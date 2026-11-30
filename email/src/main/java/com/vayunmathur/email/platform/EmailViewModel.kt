@@ -269,8 +269,12 @@ class EmailViewModel(application: Application) :
     }
 
     override fun bulkMarkAsRead(accountEmail: String, uids: List<Long>, isRead: Boolean) {
+        // Capture the displayed folder once so the local flip and the server
+        // STORE below always target the same folder, even if the user
+        // navigates away while the coroutine is in flight.
+        val folderName = _selectedFolderName.value
         viewModelScope.launch {
-            messagesDao.updateBulkReadStatus(accountEmail, uids, isRead)
+            messagesDao.updateBulkReadStatus(accountEmail, folderName, uids, isRead)
             clearSelection()
             // Push to the server like the single-message path does. Without
             // this the next read-status pull (sync worker / IDLE) overwrote
@@ -283,7 +287,7 @@ class EmailViewModel(application: Application) :
                     server = account.imapServer(),
                     user = account.loginUser(),
                     auth = account.resolveAuth(appContext),
-                    folderName = _selectedFolderName.value,
+                    folderName = folderName,
                     uids = uids,
                     seen = isRead,
                 )

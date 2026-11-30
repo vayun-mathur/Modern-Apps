@@ -34,8 +34,8 @@ class EmailMessageStore internal constructor(private val db: EmailDatabase) {
     suspend fun wakeDueSnoozed(now: Long): Int = messages.wakeDueSnoozed(now)
     suspend fun updateReadStatus(accountEmail: String, folderName: String, uid: Long, isRead: Boolean) =
         messages.updateReadStatus(accountEmail, folderName, uid, isRead)
-    suspend fun updateBulkReadStatus(accountEmail: String, uids: List<Long>, isRead: Boolean) =
-        messages.updateBulkReadStatus(accountEmail, uids, isRead)
+    suspend fun updateBulkReadStatus(accountEmail: String, folderName: String, uids: List<Long>, isRead: Boolean) =
+        messages.updateBulkReadStatus(accountEmail, folderName, uids, isRead)
 
     suspend fun insertAttachments(attachments: List<Attachment>) = messages.insertAttachments(attachments)
     suspend fun getAttachments(accountEmail: String, uid: Long): List<Attachment> =

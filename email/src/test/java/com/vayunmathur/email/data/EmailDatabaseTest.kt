@@ -228,9 +228,31 @@ class EmailDatabaseTest {
         dao.insertMessages(listOf(message(1L), message(2L), message(3L)))
         dao.updateReadStatus("me@x.com", "INBOX", 1L, true)
         assertEquals(true, dao.getMessage("me@x.com", "INBOX", 1L)!!.isRead)
-        dao.updateBulkReadStatus("me@x.com", listOf(2L, 3L), true)
+        dao.updateBulkReadStatus("me@x.com", "INBOX", listOf(2L, 3L), true)
         assertEquals(true, dao.getMessage("me@x.com", "INBOX", 2L)!!.isRead)
         assertEquals(true, dao.getMessage("me@x.com", "INBOX", 3L)!!.isRead)
+    }
+
+    @Test
+    fun bulkReadStatus_doesNotLeakAcrossFoldersWithSameUid() = runTest {
+        // IMAP UIDs are only unique within a folder (the EmailMessage PK is
+        // account+folder+UID), so the same UID legitimately exists in two
+        // folders as two unrelated messages. Bulk-marking the INBOX row read
+        // must not flip the Archive row: the server-side STORE is applied to
+        // the displayed folder only, so a leaked local flip would never be
+        // corrected for the other folder (read-status pulls only run on INBOX).
+        val dao = db.messageDao()
+        dao.insertMessages(
+            listOf(
+                message(2L, subject = "inbox copy", folder = "INBOX"),
+                message(2L, subject = "archive copy", folder = "Archive"),
+                message(3L, subject = "inbox other", folder = "INBOX"),
+            )
+        )
+        dao.updateBulkReadStatus("me@x.com", "INBOX", listOf(2L, 3L), true)
+        assertEquals(true, dao.getMessage("me@x.com", "INBOX", 2L)!!.isRead)
+        assertEquals(true, dao.getMessage("me@x.com", "INBOX", 3L)!!.isRead)
+        assertEquals(false, dao.getMessage("me@x.com", "Archive", 2L)!!.isRead)
     }
 
     @Test
@@ -266,7 +288,7 @@ class EmailDatabaseTest {
         assertEquals(listOf(2L), store.getThreadFlow("me@x.com", "t9").first().map { it.id })
         store.updateReadStatus("me@x.com", "INBOX", 1L, true)
         assertEquals(true, store.getMessage("me@x.com", "INBOX", 1L)!!.isRead)
-        store.updateBulkReadStatus("me@x.com", listOf(1L), false)
+        store.updateBulkReadStatus("me@x.com", "INBOX", listOf(1L), false)
         assertEquals(false, store.getMessage("me@x.com", "INBOX", 1L)!!.isRead)
         store.setSnooze("me@x.com", "INBOX", 1L, 9000L)
         assertEquals(9000L, store.getMessage("me@x.com", "INBOX", 1L)!!.snoozedUntil)

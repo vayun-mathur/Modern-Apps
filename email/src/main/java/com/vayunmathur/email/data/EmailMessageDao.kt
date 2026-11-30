@@ -111,8 +111,18 @@ interface EmailMessageDao {
         isRead: Boolean,
     )
 
-    @Query("UPDATE EmailMessage SET isRead = :isRead WHERE accountEmail = :accountEmail AND id IN (:uids)")
-    suspend fun updateBulkReadStatus(accountEmail: String, uids: List<Long>, isRead: Boolean)
+    /**
+     * Bulk read-status flip, scoped to one [folderName]: IMAP UIDs are only
+     * unique within a folder (the PK is account+folder+UID), so an unscoped
+     * `id IN (:uids)` update also flips the unrelated same-UID rows in every
+     * other folder, while the server-side STORE is applied to this folder
+     * only — leaving the other folders' local flags permanently diverged.
+     */
+    @Query(
+        "UPDATE EmailMessage SET isRead = :isRead WHERE accountEmail = :accountEmail " +
+            "AND folderName = :folderName AND id IN (:uids)",
+    )
+    suspend fun updateBulkReadStatus(accountEmail: String, folderName: String, uids: List<Long>, isRead: Boolean)
 
     // Attachments
     @Insert(onConflict = OnConflictStrategy.REPLACE)
