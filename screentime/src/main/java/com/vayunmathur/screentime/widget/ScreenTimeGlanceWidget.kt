@@ -156,6 +156,14 @@ private fun formatWidgetMinutes(minutes: Long): String =
 
 private const val MINUTES_PER_HOUR = 60L
 
+/**
+ * Widget total for a per-package usage map: null (usage access denied) stays
+ * null so the widget renders its no-data dash, while a granted-but-empty map
+ * is a real 0. Collapsing null to 0 would render denied as "0m".
+ */
+internal fun widgetTotalMinutes(byPackage: Map<String, Long>?): Long? =
+    byPackage?.values?.sum()?.div(60_000L)
+
 // No periodic refresh: content changes only when usage accrues, and the coordinator
 // pushes an update on every reconcile that matters (see WidgetRefresh).
 /** Glance widget receiver hosting the screen-time widget. */
@@ -179,9 +187,11 @@ object WidgetRefresh {
         CoroutineScope(Dispatchers.IO).launch {
             UsageAccess.ensure(app)
             val timers = AppTimers(app)
-            val byPackage = timers.usageTodayByPackage() ?: emptyMap()
-            val total = byPackage.values.sum() / 60_000L
-            val top = byPackage.maxByOrNull { it.value }
+            // Null means the usage-stats op is denied, not "nothing used yet":
+            // writing 0 would render denied as "0m" instead of the no-data dash.
+            val byPackage = timers.usageTodayByPackage()
+            val total = widgetTotalMinutes(byPackage)
+            val top = byPackage?.maxByOrNull { it.value }
             val topLabel = top?.key?.let { labelFor(app, it) }
             val topMinutes = (top?.value ?: 0L) / 60_000L
             runCatching {
@@ -191,7 +201,9 @@ object WidgetRefresh {
                 for (id in ids) {
                     updateAppWidgetState(app, PreferencesGlanceStateDefinition, id) { prefs ->
                         prefs.toMutablePreferences().apply {
-                            this[TotalMinutesKey] = total
+                            // Denied (total == null): clear the key so the widget
+                            // falls back to its no-data dash, never a false "0m".
+                            if (total != null) this[TotalMinutesKey] = total else remove(TotalMinutesKey)
                             if (topLabel != null) {
                                 this[TopLabelKey] = topLabel
                                 this[TopMinutesKey] = topMinutes
