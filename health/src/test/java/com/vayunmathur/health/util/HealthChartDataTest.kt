@@ -276,4 +276,45 @@ class HealthChartDataTest {
         val total = HealthChartData.computeRecipeNutrition(repo, "rcp-chart-1", 2.0)
         assertEquals(400.0, total.calories)
     }
+
+    @Test
+    fun `recipe nutrition keeps micronutrients scaled to grams used`() = runTest {
+        val repo = repository()
+        // Per-100g facts carrying fields beyond the seven macros the old
+        // hand-enumerated scaling kept: logging this recipe used to store
+        // all of these as 0.0.
+        val ingredient = Ingredient(
+            id = "ing-chart-micro",
+            originalName = "Spinach",
+            nutritionData = NutritionData(
+                protein = 2.0, carbohydrates = 3.0, fat = 1.0, fiber = 2.0,
+                sugar = 1.0, sodium = 80.0, calcium = 100.0, iron = 4.0,
+                potassium = 500.0, cholesterol = 10.0, saturatedFat = 0.5,
+                vitaminA = 900.0, vitaminC = 30.0, vitaminD = 2.0,
+                calories = 25.0,
+            ),
+        )
+        val unit = ServingUnit(id = "unit-chart-micro", ingredientId = ingredient.id, name = "Gram", grams = 1.0)
+        repo.insertIngredient(ingredient)
+        repo.insertServingUnit(unit)
+        repo.insertRecipe(Recipe(id = "rcp-chart-micro", name = "Salad"))
+        repo.insertRecipeIngredient(
+            RecipeIngredient(id = "ri-chart-micro", recipeId = "rcp-chart-micro", ingredientId = ingredient.id, quantity = 50.0, unitId = unit.id)
+        )
+        // 50g is half the per-100g facts; one serving.
+        val scaled = HealthChartData.computeRecipeNutrition(repo, "rcp-chart-micro", 1.0)
+        assertEquals(50.0, scaled.calcium)
+        assertEquals(2.0, scaled.iron)
+        assertEquals(250.0, scaled.potassium)
+        assertEquals(5.0, scaled.cholesterol)
+        assertEquals(0.25, scaled.saturatedFat)
+        assertEquals(450.0, scaled.vitaminA)
+        assertEquals(15.0, scaled.vitaminC)
+        assertEquals(1.0, scaled.vitaminD)
+        assertEquals(12.5, scaled.calories)
+        // Two servings double every field, not just calories.
+        val doubled = HealthChartData.computeRecipeNutrition(repo, "rcp-chart-micro", 2.0)
+        assertEquals(100.0, doubled.calcium)
+        assertEquals(30.0, doubled.vitaminC)
+    }
 }

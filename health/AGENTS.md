@@ -30,6 +30,7 @@ _Install: ./install health (dev by default)._
 ### data/ — Room entities + repository
 - com/vayunmathur/health/data/HealthRepository.kt
 - com/vayunmathur/health/data/Record.kt
+- com/vayunmathur/health/data/NutritionScaling.kt
 - com/vayunmathur/health/data/MedicationSchedule.kt
 - com/vayunmathur/health/data/MedicalRecords.kt
 - com/vayunmathur/health/data/FoodModels.kt

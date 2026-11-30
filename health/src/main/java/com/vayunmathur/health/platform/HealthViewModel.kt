@@ -28,6 +28,7 @@ import com.vayunmathur.health.data.RecipeIngredient
 import com.vayunmathur.health.data.Record
 import com.vayunmathur.health.data.RecordType
 import com.vayunmathur.health.data.ServingUnit
+import com.vayunmathur.health.data.scaledBy
 import com.vayunmathur.health.data.storedBodyFatRecord
 import com.vayunmathur.health.data.storedBodyWaterMassRecord
 import com.vayunmathur.health.data.storedBoneMassRecord
@@ -386,18 +387,11 @@ class HealthViewModel(
             val nutrition: NutritionData = when (target) {
                 is LogMealTarget.FromRecipe ->
                     HealthChartData.computeRecipeNutrition(repository, target.recipeId, quantity)
-                is LogMealTarget.FromIngredient -> {
-                    val ing = target.ingredient
-                    NutritionData(
-                        protein = ing.nutritionData.protein * quantity,
-                        carbohydrates = ing.nutritionData.carbohydrates * quantity,
-                        fat = ing.nutritionData.fat * quantity,
-                        fiber = ing.nutritionData.fiber * quantity,
-                        sugar = ing.nutritionData.sugar * quantity,
-                        sodium = ing.nutritionData.sodium * quantity,
-                        calories = ing.nutritionData.calories * quantity,
-                    )
-                }
+                is LogMealTarget.FromIngredient ->
+                    // Quantity is in 100g units (the dialog labels it
+                    // "Quantity x 100g") and the facts are per 100g, so this
+                    // is a plain scale of every field, micronutrients included.
+                    target.ingredient.nutritionData.scaledBy(quantity)
             }
             val displayName = when (target) {
                 is LogMealTarget.FromRecipe -> target.name

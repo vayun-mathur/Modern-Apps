@@ -224,6 +224,46 @@ class HealthViewModelTest {
     }
 
     @Test
+    fun `log meal from ingredient keeps micronutrients scaled by quantity`() = runTest {
+        val repo = repository()
+        val vm = viewModel()
+        HealthAPI.initLocal(context, repo)
+        // Per-100g facts with micronutrients: the old hand-enumerated copy
+        // stored only protein/carbs/fat/fiber/sugar/sodium/calories and
+        // silently zeroed the rest in the logged record (and therefore in
+        // the day totals and the Health Connect export built from it).
+        val ingredient = Ingredient(
+            id = "ing-vm-micro",
+            originalName = "Spinach",
+            nutritionData = NutritionData(
+                protein = 2.0, carbohydrates = 3.0, fat = 1.0, fiber = 2.0,
+                sugar = 1.0, sodium = 80.0, calcium = 100.0, iron = 4.0,
+                potassium = 500.0, vitaminC = 30.0, vitaminD = 2.0,
+                calories = 25.0,
+            ),
+        )
+        repo.insertIngredient(ingredient)
+        // A day no other test logs on: the in-memory database is shared
+        // across this class, so reusing another test's instant would leak
+        // this row into its unfiltered range query.
+        val at = Instant.parse("2026-03-06T09:30:00Z")
+        // Quantity is in 100g units, so 2.0 means 200g: double every field.
+        vm.logMeal(HealthViewModel.LogMealTarget.FromIngredient(ingredient), 2.0, at)
+        val start = kotlin.time.Instant.fromEpochMilliseconds(at.toEpochMilli() - 3_600_000)
+        val end = kotlin.time.Instant.fromEpochMilliseconds(at.toEpochMilli() + 3_600_000)
+        settle { repo.getAllInRange(RecordType.Nutrition, start, end).first().any { it.metadata == "Spinach" } }
+        val stored = repo.getAllInRange(RecordType.Nutrition, start, end).first()
+            .first { it.metadata == "Spinach" }.nutritionData
+        assertNotNull(stored)
+        assertEquals(200.0, stored.calcium)
+        assertEquals(8.0, stored.iron)
+        assertEquals(1000.0, stored.potassium)
+        assertEquals(60.0, stored.vitaminC)
+        assertEquals(4.0, stored.vitaminD)
+        assertEquals(50.0, stored.calories)
+    }
+
+    @Test
     fun `ingredient crud round trips`() = runTest {
         val repo = repository()
         val vm = viewModel()

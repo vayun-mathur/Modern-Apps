@@ -5,6 +5,8 @@ import com.vayunmathur.health.R
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.NutritionData
 import com.vayunmathur.health.data.RecordType
+import com.vayunmathur.health.data.plus
+import com.vayunmathur.health.data.scaledBy
 import com.vayunmathur.health.ui.HealthMetricConfig
 import com.vayunmathur.health.ui.HistoryItem
 import com.vayunmathur.health.ui.MetricDashboardData
@@ -429,29 +431,18 @@ internal object HealthChartData {
         quantity: Double,
     ): NutritionData {
         val ingredients = repository.getIngredientsForRecipe(recipeId)
-        var protein = 0.0
-        var carbs = 0.0
-        var fat = 0.0
-        var fiber = 0.0
-        var sugar = 0.0
-        var sodium = 0.0
-        var kcal = 0.0
-
+        var total = NutritionData()
         ingredients.forEach { ri ->
             val ing = repository.getIngredient(ri.ingredientId) ?: return@forEach
             val units = repository.getUnitsForIngredient(ing.id)
             val unit = units.find { it.id == ri.unitId }
             val grams = unit?.grams ?: 1.0
             val totalGrams = ri.quantity * grams * quantity
-            // Nutrition facts are per 100g; scale to the actual grams in the recipe.
-            protein += (ing.nutritionData.protein / GRAMS_PER_100G) * totalGrams
-            carbs += (ing.nutritionData.carbohydrates / GRAMS_PER_100G) * totalGrams
-            fat += (ing.nutritionData.fat / GRAMS_PER_100G) * totalGrams
-            fiber += (ing.nutritionData.fiber / GRAMS_PER_100G) * totalGrams
-            sugar += (ing.nutritionData.sugar / GRAMS_PER_100G) * totalGrams
-            sodium += (ing.nutritionData.sodium / GRAMS_PER_100G) * totalGrams
-            kcal += (ing.nutritionData.calories / GRAMS_PER_100G) * totalGrams
+            // Nutrition facts are per 100g; scale every field to the actual
+            // grams in the recipe (scaledBy owns the field list, so
+            // micronutrients are not dropped here).
+            total += ing.nutritionData.scaledBy(totalGrams / GRAMS_PER_100G)
         }
-        return NutritionData(protein, carbs, fat, fiber, sugar, sodium, calories = kcal)
+        return total
     }
 }
