@@ -130,29 +130,28 @@ class SafePdfListingsTest {
      * WHY THE IMAGE ARM SPECIFICALLY. It is the one primitive Rust pins to an exact length
      * independently, in `wire::tests::wire_version_matches_the_image_payload_layout`:
      *
-     *     let v10_len = (4 + 4 + 4 + 4 + 4) + 1 + 24 + 4 + 4 + 1 + 4 + 1 + 4 + 4;   // = 67
-     *     assert_eq!((serialize(&page).len(), WIRE_VERSION), (v10_len, 10), ...)
+     *     let v11_len = (4 + 4 + 4 + 4 + 4) + 1 + 24 + 4 + 4 + 1 + 4 + 1 + 1 + 4 + 4;   // = 68
+     *     assert_eq!((serialize(&page).len(), WIRE_VERSION), (v11_len, 11), ...)
      *
-     * for a 1x1 image with four bytes of data. Asserting the same 67 here couples the two:
+     * for a 1x1 image with four bytes of data. Asserting the same 68 here couples the two:
      * change the Image layout in `wire.rs` and that test fails; change it in [WireWriter] and
      * this one does. Reproducing the arithmetic term by term rather than writing `67` is
      * deliberate — a bare total would still match if two fields changed by offsetting amounts.
      *
-     * VERSION 10, NOT [SafePdfParser.WIRE_VERSION]. Rust EMITS 10; the parser merely
-     * understands up to 11. Building at the parser's constant would add the v11 interpolate
-     * byte and describe a stream nothing currently produces.
+     * VERSION 11 IS [SafePdfParser.WIRE_VERSION]. Rust EMITS 11 with the v11
+     * interpolate byte; building at any older version would describe a stream nothing
+     * currently produces.
      *
      * RESIDUAL, stated because it is not closed: the other thirteen tags have no Rust-side
      * length constant to pair with, so they remain transcription-against-transcription. A full
      * fix is a golden buffer emitted by Rust and checked into the test resources; this covers
-     * the arm that has actually moved twice (v9 alpha, v10 blend) and is next in line to move
-     * again (v11 interpolate).
+     * the arm that has actually moved three times (v9 alpha, v10 blend, v11 interpolate).
      */
     @Test
     fun theImageArmMatchesTheByteCountRustSerializes() {
         val header = 4 + 4 + 4 + 4 + 4
-        val payload = 1 + 24 + 4 + 4 + 1 + 4 + 1 + 4 + 4
-        val bytes = WireWriter(version = 10)
+        val payload = 1 + 24 + 4 + 4 + 1 + 4 + 1 + 1 + 4 + 4
+        val bytes = WireWriter(version = 11)
             .image(w = 1, h = 1, format = 0, data = ByteArray(4))
             .build()
         assertEquals(
@@ -197,14 +196,14 @@ class SafePdfListingsTest {
      * field by field, not as totals: a bare total still matches when two fields change by
      * offsetting amounts.
      *
-     * VERSION 10, not [SafePdfParser.WIRE_VERSION] — Rust EMITS 10, so the v11 interpolate
-     * byte is not in the stream and must not be in the arithmetic.
+     * VERSION 11 IS [SafePdfParser.WIRE_VERSION] — Rust EMITS 11, so the v11
+     * interpolate byte is in the stream and must be in the arithmetic.
      */
     @Test
     fun everyArmMatchesTheByteCountRustSerializes() {
         val header = 4 + 4 + 4 + 4 + 4
         fun armLen(write: WireWriter.() -> Unit): Int =
-            WireWriter(version = 10).apply(write).build().size - header
+            WireWriter(version = 11).apply(write).build().size - header
 
         // Text with an N-byte string: tag + x + y + size + argb + len + N + hasStroke +
         // strokeArgb + strokeWidth + renderMode + blend + advance + fontFlags + hScale.
@@ -226,9 +225,9 @@ class SafePdfListingsTest {
             "Stroke arm width",
         )
 
-        // Image: tag + 6 ctm + w + h + format + alpha + blend + len + payload.
+        // Image: tag + 6 ctm + w + h + format + alpha + blend + interpolate + len + payload.
         assertEquals(
-            1 + 24 + 4 + 4 + 1 + 4 + 1 + 4 + 4,
+            1 + 24 + 4 + 4 + 1 + 4 + 1 + 1 + 4 + 4,
             armLen { image(w = 1, h = 1, data = ByteArray(4)) },
             "Image arm width",
         )

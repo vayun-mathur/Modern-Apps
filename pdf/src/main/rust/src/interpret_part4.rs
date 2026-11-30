@@ -21,7 +21,7 @@ impl SeededInterp {
                             if !text_only && !self.oc_stack.last().copied().unwrap_or(false) {
                                 if let Some(img) = extract_image(doc, stream, self.gs.fill, &self.colorspaces) {
                                     let sm_start = prims.len();
-                                    if prims.len() < MAX_PRIMITIVES { prims.push(Prim::Image { ctm: self.gs.ctm, w: img.w, h: img.h, format: img.format, data: img.data, alpha: self.gs.alpha_fill as f32, blend: self.gs.blend_mode }); }
+                                    if prims.len() < MAX_PRIMITIVES { prims.push(Prim::Image { ctm: self.gs.ctm, w: img.w, h: img.h, format: img.format, data: img.data, alpha: self.gs.alpha_fill as f32, blend: self.gs.blend_mode, interpolate: image_should_interpolate(doc, &stream.dict) }); }
                                     if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox }); }
                                 }
                             }

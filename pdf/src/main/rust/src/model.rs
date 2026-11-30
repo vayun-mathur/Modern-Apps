@@ -85,6 +85,10 @@ pub(crate) enum Prim {
         alpha: f32,
         /// Blend mode (from the graphics-state `/BM`) for compositing the image.
         blend: BlendMode,
+        /// Whether the consumer may smooth this image when magnifying it
+        /// (§8.9.5.1 `/Interpolate`, decided by `images::image_should_interpolate`).
+        /// Serialized in v11.
+        interpolate: bool,
     },
     /// A tiling pattern (§8.7.3.3) as ONE cell bitmap repeated periodically, rather than
     /// as thousands of re-interpreted cells. Renders as a `BitmapShader` with

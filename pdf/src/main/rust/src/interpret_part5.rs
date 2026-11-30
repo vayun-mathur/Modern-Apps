@@ -141,7 +141,7 @@ impl SeededInterp {
                                 if let Some((ctm,w,h,data)) = rasterize_shading(doc, obj, &self.gs.ctm, &self.colorspaces, 0, clip_bbox_device) {
                                     if prims.len() < MAX_PRIMITIVES && !self.oc_stack.last().copied().unwrap_or(false) {
                                         let sm_start = prims.len();
-                                        prims.push(Prim::Image { ctm, w, h, format: 0, data, alpha: self.gs.alpha_fill as f32, blend: self.gs.blend_mode });
+                                        prims.push(Prim::Image { ctm, w, h, format: 0, data, alpha: self.gs.alpha_fill as f32, blend: self.gs.blend_mode, interpolate: true });
                                         if let Some(m) = self.gs.soft_mask.clone() { wrap_with_soft_mask(SoftMaskWrap { prims: &mut *prims, start: sm_start, doc, resources, mask: &m, depth, bracket: &mut self.mask_bracket, masked_extent: self.current_clip_bbox }); }
                                     }
                                 }

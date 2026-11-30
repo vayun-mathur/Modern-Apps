@@ -1,8 +1,8 @@
 use crate::*;
 
 const WIRE_MAGIC: u32 = 0x50444657; // 'PDFW'
-/// The version this serializer EMITS. V10 carries the per-image blend mode (V9 added
-/// per-image alpha).
+/// The version this serializer EMITS. V11 carries the per-image interpolate flag
+/// (V10 added the per-image blend mode, V9 the per-image alpha).
 ///
 /// KEEP IN SYNC WITH `SafePdfParser.WIRE_VERSION` in
 /// `pdf/src/main/java/com/vayunmathur/pdf/platform/SafePdfParser.kt`. That constant is the
@@ -21,10 +21,10 @@ const WIRE_MAGIC: u32 = 0x50444657; // 'PDFW'
 /// `u32 len` as interpolate and desyncs every primitive from there on, so the bump and the
 /// field must land in the same change — and a jump straight from 10 to 12 must write BOTH
 /// the interpolate byte and whatever v12 adds.
-/// `images::image_should_interpolate` already computes the value, but `Prim::Image` does
-/// not carry it yet, so nothing serializes it and the parser's pre-v11 default (smooth)
-/// applies.
-const WIRE_VERSION: u32 = 10;
+/// `Prim::Image` carries the value from `images::image_should_interpolate` and this
+/// serializer writes it, so bilevel art is no longer smoothed by the parser's
+/// pre-v11 default.
+const WIRE_VERSION: u32 = 11;
 #[allow(dead_code)]
 const WIRE_VERSION_V2: u32 = 2;
 #[allow(dead_code)]
@@ -96,15 +96,15 @@ fn truncate_str_safe(s: &str, max_bytes: usize) -> &str {
     }
 }
 
-/// Serialize a page into a compact little-endian buffer v10:
+/// Serialize a page into a compact little-endian buffer v11:
 ///
 /// ```text
-/// header: u32 MAGIC=0x50444657, u32 VERSION=10, f32 pageWidth, f32 pageHeight, u32 primitiveCount
+/// header: u32 MAGIC=0x50444657, u32 VERSION=11, f32 pageWidth, f32 pageHeight, u32 primitiveCount
 /// per primitive: u8 tag, then payload
 ///   1 Text:   f32 x, f32 y, f32 size, u32 argb, u16 len, [utf8], u8 hasStroke, u32 strokeArgb, f32 strokeWidth, u8 renderMode (v4), u8 blend (v5), f32 advance (v7), u8 fontFlags (v8: bit0 bold bit1 italic, bits2-3 family 0=sans 1=serif 2=mono, bit4 outline-drawn), f32 hScale (v8)
 ///   2 Fill:   u32 argb, u8 evenOdd, u16 nContours, [u16 nPts, [f32 x,y]...]... (v6), u8 blend (v5)
 ///   3 Stroke: u32 argb, f32 width, u8 nDash, [f32 dash]..., f32 phase, u8 cap, u8 join, f32 miter, u16 nPts, [f32 x, f32 y]..., u8 blend (v5)
-///   4 Image:  6×f32 ctm, u32 w, u32 h, u8 format, f32 alpha (v9), u8 blend (v10), u8 interpolate (v11, NOT emitted while VERSION is 10), u32 len, [bytes] (format 1=JPEG, 2=raw ARGB words — little-endian, i.e. B,G,R,A bytes in memory, exactly Android's ARGB_8888 layout so the consumer can `copyPixelsFromBuffer` with no swizzle; format 0=RGBA8888 is the legacy layout the serializer no longer emits for this arm, kept decodable on the consumer side)
+///   4 Image:  6×f32 ctm, u32 w, u32 h, u8 format, f32 alpha (v9), u8 blend (v10), u8 interpolate (v11), u32 len, [bytes] (format 1=JPEG, 2=raw ARGB words — little-endian, i.e. B,G,R,A bytes in memory, exactly Android's ARGB_8888 layout so the consumer can `copyPixelsFromBuffer` with no swizzle; format 0=RGBA8888 is the legacy layout the serializer no longer emits for this arm, kept decodable on the consumer side)
 ///   5 ClipPush: u8 evenOdd, u16 nPts, [f32 x,y]..., u16 nPathOps, [u8 kind, coords]...  (path-ops section is v4)
 ///              path-op kinds: 0 Move(2f32) 1 Line(2f32) 2 Cubic(6f32) 3 Close(0)
 ///
@@ -215,7 +215,7 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
                 write_points(&mut buf, pts);
                 buf.push(*blend as u8); // v5
             }
-            Prim::Image { ctm, w, h, format, data, alpha, blend } => {
+            Prim::Image { ctm, w, h, format, data, alpha, blend, interpolate } => {
                 buf.push(TAG_IMAGE);
                 for v in ctm {
                     buf.extend_from_slice(&(*v as f32).to_le_bytes());
@@ -235,6 +235,7 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
                 // V9 now serializes per-image alpha (from SMask or alpha_fill).
                 buf.extend_from_slice(&alpha.to_le_bytes()); // v9
                 buf.push(*blend as u8); // v10: image blend mode
+                buf.push(if *interpolate { 1 } else { 0 }); // v11: /Interpolate decision
                 // FIX #9: data.len() as u32 truncates >4GB crafted image -> Kotlin OOB read.
                 // Use try_from and cap data to u32::MAX, ensuring length field matches actual bytes written.
                 let (len_u32, data_slice) = match u32::try_from(data.len()) {

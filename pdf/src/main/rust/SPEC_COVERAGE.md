@@ -312,14 +312,15 @@ Ordered by (likelihood × visibility), which is the only ordering worth having.
    though rarely present.
 3. **ExtGState `/FL` — FIXED in round 3.** The one Table 58 key that had full plumbing
    (`bezier_steps_for_flatness`) and no parser.
-4. **`/Interpolate` on images — built, never wired.** `images::image_should_interpolate`
-   computes the right answer and nothing calls it, so every image is bilinearly smoothed on
-   magnification, including bilevel art: a magnified QR code, barcode or scanned fax gets a
-   grey ramp and a translucent fringe instead of hard black and white (§8.9.5.1 Table 89).
-   Blocked on the wire format — `wire.rs` reserves a v11 `u8 interpolate` in the Image arm
-   and the Kotlin parser already has the `isV11` gate, so this needs a `Prim::Image` field,
-   a `WIRE_VERSION` bump and a Kotlin constant bump **atomically**. Cross-language; not
-   landed here.
+4. **`/Interpolate` on images — FIXED.** `Prim::Image` carries the
+   `images::image_should_interpolate` decision, wire v11 writes the `u8 interpolate`
+   byte in the Image arm, and the Kotlin parser/drawer (which already had the
+   `isV11` gate and `isFilterBitmap = prim.interpolate`) now receives it, so
+   bilevel art — a magnified QR code, barcode or scanned fax — keeps hard black
+   and white instead of a grey ramp and a translucent fringe (§8.9.5.1 Table 89).
+   Covered end to end by `issue321_interpolate_tests`. The one remaining surface
+   is the rasterized tiling-pattern cell (`ImageTiled`), drawn with filtering
+   hard-coded on; it is a generated raster with no source `/Interpolate` value.
 5. **Text clip (`Tr` 4-7) from Type 3 glyphs and from glyphs with no recoverable Unicode.**
    The clip is accumulated on the Kotlin side from substitute-glyph text records, and those
    two cases emit none, so the clip ends up under-constrained: content that should show
@@ -349,7 +350,7 @@ first but not the second is read **only by tests**.
 
 | Item | Verdict |
 | --- | --- |
-| `images::image_should_interpolate` | **Built and never wired up — a real gap.** Its own doc comment names the handoff and `wire.rs` reserves the field for it. Blocked on wire.rs + Kotlin; see §7 item 4. |
+| `images::image_should_interpolate` | **Wired up.** `Prim::Image` carries it, wire v11 serializes it, and the Kotlin drawer applies it; see §7 item 4. |
 | `images::shading_device_size` | **Superseded leftover — delete.** `rasterize_shading`'s own `auto_size()` closure does the same job from the device-space clip bbox, which is the right quantity; `shading_device_size` uses the unit-square→device matrix, which is not. Every caller passes `size == 0`, so `auto_size()` always wins. Its only reference is its own test. |
 | `FontInfo::base_font` | **Diagnostic field, not unfinished work.** Its only reader is a `println!` in `debug_ishi_test`. The parts of the base font name that matter downstream are already distilled into `style.bold`/`style.italic` and `family` at parse time and shipped in the v8 `fontFlags` byte. Using the raw string for exact-family substitution would need a per-primitive wire string that nobody has started. Keep and annotate, or delete. |
 

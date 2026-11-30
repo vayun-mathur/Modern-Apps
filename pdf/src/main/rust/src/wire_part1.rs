@@ -348,14 +348,14 @@ mod tests {
             "Stroke arm width changed",
         );
 
-        // 4 Image: tag + 6 ctm + w + h + format + alpha + blend + len + payload. No v11
-        // interpolate byte while WIRE_VERSION is 10 — see the note on that constant.
+        // 4 Image: tag + 6 ctm + w + h + format + alpha + blend + interpolate (v11) +
+        // len + payload.
         assert_eq!(
             arm_len(Prim::Image {
                 ctm: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], w: 1, h: 1, format: 0,
-                data: vec![1, 2, 3, 4], alpha: 1.0, blend: BlendMode::Normal,
+                data: vec![1, 2, 3, 4], alpha: 1.0, blend: BlendMode::Normal, interpolate: false,
             }),
-            1 + 24 + 4 + 4 + 1 + 4 + 1 + 4 + 4,
+            1 + 24 + 4 + 4 + 1 + 4 + 1 + 1 + 4 + 4,
             "Image arm width changed",
         );
 
@@ -440,12 +440,13 @@ mod tests {
                 data,
                 alpha: 1.0,
                 blend: BlendMode::Normal,
+                interpolate: true,
             }],
         };
         // Payload offset: header (20) + tag (1) + ctm (24) + w/h (8).
         fn payload_at<'a>(buf: &'a [u8]) -> (u8, &'a [u8]) {
             let format_at = HEADER_LEN + 1 + 24 + 8;
-            (buf[format_at], &buf[format_at + 1 + 4 + 1 + 4..])
+            (buf[format_at], &buf[format_at + 1 + 4 + 1 + 1 + 4..])
         }
         // RGBA red pixel (255,0,0,255) -> ARGB word bytes B,G,R,A.
         let raw_buf = serialize(&image_page(0, vec![255, 0, 0, 255]));
@@ -459,7 +460,7 @@ mod tests {
     }
 
     /// A version bump only means something if the payload changes with it, and the reverse
-    /// is just as fatal. Pin the emitted Image payload to the exact v10 field list so that
+    /// is just as fatal. Pin the emitted Image payload to the exact v11 field list so that
     /// bumping WIRE_VERSION without writing the v11 interpolate byte — or writing the byte
     /// without bumping — fails here instead of silently desyncing the decoder.
     #[test]
@@ -475,14 +476,16 @@ mod tests {
                 data: vec![1, 2, 3, 4],
                 alpha: 1.0,
                 blend: BlendMode::Normal,
+                interpolate: false,
             }],
         };
         // header: magic + version + width + height + count. Payload: tag + 6xf32 ctm +
-        // u32 w + u32 h + u8 format + f32 alpha (v9) + u8 blend (v10) + u32 len + 4 bytes.
-        let v10_len = (4 + 4 + 4 + 4 + 4) + 1 + 24 + 4 + 4 + 1 + 4 + 1 + 4 + 4;
+        // u32 w + u32 h + u8 format + f32 alpha (v9) + u8 blend (v10) + u8 interpolate
+        // (v11) + u32 len + 4 bytes.
+        let v11_len = (4 + 4 + 4 + 4 + 4) + 1 + 24 + 4 + 4 + 1 + 4 + 1 + 1 + 4 + 4;
         assert_eq!(
             (serialize(&page).len(), WIRE_VERSION),
-            (v10_len, 10),
+            (v11_len, 11),
             "the Image payload and WIRE_VERSION must move together: SafePdfParser.kt reads \
              a u8 interpolate between the blend byte and the u32 length once the declared \
              version reaches 11"

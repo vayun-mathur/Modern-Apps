@@ -13,7 +13,7 @@ import java.nio.ByteOrder
  *
  * Wire format v11 (must stay in sync with `pdf/src/main/rust/src/wire.rs`):
  * ```
- * header: u32 MAGIC=0x50444657, u32 VERSION (11 is the newest understood; Rust emits 10),
+ * header: u32 MAGIC=0x50444657, u32 VERSION (11 is the newest understood; Rust emits 11),
  *         f32 pageWidth, f32 pageHeight, u32 primitiveCount
  *  Legacy v1 fallback: header is f32 W,H,u32 count (no magic)
  *  v2..v10 fallbacks: same layout with fewer trailing fields for older cached pages
@@ -44,8 +44,8 @@ import java.nio.ByteOrder
  *      absent emitter is a no-op.
  * ```
  * Pure function -> unit-testable. v9 adds per-image alpha, v10 per-image blend mode, v11 the
- * per-image /Interpolate flag. Rust still declares v10 until it writes that byte, at which
- * point the two must be bumped together — see the note on WIRE_VERSION in wire.rs.
+ * per-image /Interpolate flag. Rust emits v11 with that byte — see the note on
+ * WIRE_VERSION in wire.rs.
  *
  * Robustness contract: a single malformed or over-sized primitive must never discard the
  * page. [parse] returns whatever decoded cleanly, because the caller
@@ -80,7 +80,7 @@ object SafePdfParser {
     /**
      * Highest wire version this parser understands — NOT the version the producer emits.
      * `WIRE_VERSION` in `pdf/src/main/rust/src/wire.rs` is the emitted one and currently
-     * declares 10; it may lag this constant, because every field newer than what it
+     * declares 11; it may lag this constant, because every field newer than what it
      * declares stays gated off below, but it must never exceed it. A higher version is not
      * rejected here — [parse] warns and carries on with those gates closed, so it reads too
      * few bytes per primitive and desyncs the rest of the buffer.

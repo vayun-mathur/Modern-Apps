@@ -163,7 +163,7 @@ fn fp_prim(p: &Prim) -> String {
             fp_pts(pts),
             *blend as u8
         ),
-        Prim::Image { ctm, w, h, format, data, alpha, blend } => format!(
+        Prim::Image { ctm, w, h, format, data, alpha, blend, .. } => format!(
             "Image|{}|{}|{}|{}|{}|{:016x}|{}|{}",
             fp_mat(ctm),
             w,

@@ -328,7 +328,7 @@ fn rasterize(page: &PageData, scale: f32) -> (Canvas, Skipped) {
                 let argb = apply_alpha_to_argb(*argb, a as f64);
                 r.fill_contours(&cs, false, argb);
             }
-            Prim::Image { ctm, w: iw, h: ih, format, data, alpha, blend } => {
+            Prim::Image { ctm, w: iw, h: ih, format, data, alpha, blend, .. } => {
                 if !matches!(blend, BlendMode::Normal) {
                     r.skipped.blended += 1;
                 }

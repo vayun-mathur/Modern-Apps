@@ -127,7 +127,7 @@ UTF-8 text, so Kotlin never touches the raw PDF bytes.
 - **Encryption** (`crypto.rs` + `decrypt.rs`): open and save with the Standard
   security handler — RC4-128 and **AES-128 (V4/R4)** and **AES-256 (V5/R6)**.
   `save_encrypted` defaults to AES-128.
-- **Wire format v10**: header `MAGIC 0x50444657 VERSION=10 f32 w,h u32 count`;
+- **Wire format v11**: header `MAGIC 0x50444657 VERSION=11 f32 w,h u32 count`;
   tags 1 Text, 2 Fill, 3 Stroke, 4 Image, 5 ClipPush (with a bezier-retentive
   path-ops section), 6 ClipPop, 7 GroupPush, 8 GroupPop, 9 TextClipApply,
   10 SoftMaskPush, 11 SoftMaskContent, 12 SoftMaskPop, 13 SoftMaskTransfer (a
@@ -135,16 +135,12 @@ UTF-8 text, so Kotlin never touches the raw PDF bytes.
   rasterized tiling-pattern cell plus its step and lattice extent, so a periodic
   fill costs one bitmap rather than one image per tile). Tags 13 and 14 are
   *tag*-gated rather than version-gated — a decoder that never sees one is
-  unaffected — so the declared version stays 10. Text carries its render
+  unaffected. Text carries its render
   mode (v4); Text/Fill/Stroke each carry a per-primitive blend byte (v5); Text
   also carries its device advance (v7) and bold/italic/family/outline flags plus
-  the horizontal scale (v8); images carry per-image alpha (v9) and blend (v10).
-  `SafePdfParser.kt` parses v10 and keeps the earlier versions as fallbacks. It is
-  also written to consume a **v11** that adds the per-image `/Interpolate` byte, but
-  that read is gated on v11 and Rust still declares v10, so the byte is neither
-  written nor read; the two sides are consistent, not desynchronized. Whoever bumps
-  Rust to v11 must start writing the byte in the same change (see the `/Interpolate`
-  limitation).
+  the horizontal scale (v8); images carry per-image alpha (v9), blend (v10) and
+  the `/Interpolate` decision (v11).
+  `SafePdfParser.kt` parses v11 and keeps the earlier versions as fallbacks.
 - **Blend modes**: honored not just on transparency groups but on individual
   fills, strokes and text — the graphics-state `/BM` travels with each Text/Fill/
   Stroke primitive and is applied per-draw in Kotlin via `android.graphics.BlendMode`.
@@ -401,21 +397,13 @@ slight shift in the darkest tones rather than missing content.
   signature *verification* and byte-range-preserving incremental updates are not
   implemented. Signing scaffolding (`prepare_signature`) and detached CMS
   creation exist, but existing signatures are not validated on open.
-- **`/Interpolate` is decided but never transmitted** (8.9.5.1): an image that asks
-  for smoothing and one that asks for none are filtered identically, so a magnified
-  QR code, barcode, scanned fax or 1-bit stencil turns into grey mush.
-  `image_should_interpolate` computes the right answer in Rust, but `Prim::Image`
-  has no field for it, the Image arm writes no interpolate byte, and the renderer
-  filters unconditionally. The same root cause has a second surface: a rasterized
-  tiling-pattern cell (`ImageTiled`) is drawn with bitmap filtering hard-coded on,
-  so a bilevel hatch pattern blurs when zoomed.
-  The two sides are consistent about it rather than desynchronized: the wire spec
-  defines the byte at v11 and the Kotlin decoder is written to consume it, but that
-  read is gated on v11 and Rust still declares v10 — so the byte is never written
-  and never read, and the gate fails safe. This is the same half-wired shape `/TR`
-  had before it was completed, which is why it can look finished from either side
-  alone. Whoever bumps Rust to v11 **must** write the byte in the same change;
-  `wire.rs` says so at the constant.
+- **`/Interpolate` on a rasterized tiling-pattern cell** (8.9.5.1): the v11
+  interpolate byte covers image XObjects and inline images, so a magnified
+  QR code, barcode, scanned fax or 1-bit stencil now keeps hard edges. A
+  rasterized tiling-pattern cell (`ImageTiled`) is still drawn with bitmap
+  filtering hard-coded on, so a bilevel hatch pattern blurs when zoomed; the
+  cell is a generated raster rather than a source image, so there is no
+  source `/Interpolate` value to carry for it.
 - **A very dense page is truncated at 300,000 drawing primitives**: past that the
   rest of the page is not emitted, so a large-format vector drawing — a map, CAD
   sheet or dense chart — renders only partially. This is a memory floor rather

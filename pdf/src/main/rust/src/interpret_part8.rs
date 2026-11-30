@@ -53,7 +53,7 @@ pub(crate) fn paint_pattern_fill(fill: PatternFill<'_>) {
             // `/Background`, the `sh` operator ignores it.
             if let Some((ctm, w, h, data)) = rasterize_shading_as_pattern(doc, shobj, &pmat, cs_resources, 0, fill_bbox) {
                 if prims.len() < MAX_PRIMITIVES {
-                    prims.push(Prim::Image { ctm, w, h, format: 0, data, alpha: alpha_fill, blend });
+                    prims.push(Prim::Image { ctm, w, h, format: 0, data, alpha: alpha_fill, blend, interpolate: true });
                 }
             }
         }

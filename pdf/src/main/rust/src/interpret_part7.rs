@@ -472,7 +472,7 @@ pub(crate) fn paint_pattern_stroke(stroke: PatternStroke<'_>) {
             // plain entry point.
             if let Some((ctm, w, h, data)) = rasterize_shading_as_pattern(doc, shobj, &pmat, cs_resources, 0, stroke_bbox) {
                 if prims.len() < MAX_PRIMITIVES {
-                    prims.push(Prim::Image { ctm, w, h, format: 0, data, alpha: gs.alpha_stroke as f32, blend: gs.blend_mode });
+                    prims.push(Prim::Image { ctm, w, h, format: 0, data, alpha: gs.alpha_stroke as f32, blend: gs.blend_mode, interpolate: true });
                 }
             }
         }

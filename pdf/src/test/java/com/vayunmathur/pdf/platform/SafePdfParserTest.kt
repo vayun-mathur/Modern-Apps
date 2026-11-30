@@ -33,14 +33,14 @@ class SafePdfParserTest {
     }
 
     /**
-     * Rust declares `WIRE_VERSION = 10` and Kotlin understands up to 11. Every tag must
+     * Rust declares `WIRE_VERSION = 11` and Kotlin understands up to 11. Every tag must
      * decode from the version Rust actually emits — a mishandled version renders every page
      * of every document blank.
      */
     @Test
     fun theVersionRustActuallyEmitsDecodesEveryTag() {
         val page = SafePdfParser.parse(
-            WireWriter(version = 10)
+            WireWriter(version = 11)
                 .text(renderMode = 2)
                 .fill()
                 .stroke(dash = floatArrayOf(3f, 2f))
