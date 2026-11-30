@@ -72,9 +72,10 @@ object DownloadCache {
     /**
      * Delete crash leftovers older than [staleAfterMs] (default [STALE_AFTER_MS]):
      * root `*.apk` files, `*.tmp` resume files under `PlayDownloads/`, version
-     * dirs under `PlayDownloads/<pkg>/` with nothing fresh in them, and
+     * dirs under `PlayDownloads/<pkg>/` with nothing fresh in them,
      * `fdroid-index/` work dirs (normally deleted in a `finally`, orphaned by
-     * a crash mid-sync). Returns the number of files/dirs removed.
+     * a crash mid-sync), and staged APKs under `wear/` (see below). Returns
+     * the number of files/dirs removed.
      *
      * Small verification downloads (`fdroid-verified.json`,
      * `izzy-verified-*.json`) are deliberately left alone: they are kilobytes,
@@ -107,6 +108,22 @@ object DownloadCache {
             ) {
                 removed++
             }
+        }
+        // Watch staging: WearSyncManager.stageApk downloads each watch-sent
+        // APK once into wear/<package>.apk (up to the 200 MB watch limit) and
+        // reuses it on a re-send, but nothing ever deletes it afterwards.
+        // Without this, every distinct package ever sent leaves a full APK
+        // behind forever — the same unbounded growth as #871, in the one
+        // staging dir the original sweep did not cover. Age-gated like the
+        // rest, so a re-send shortly after the first send still reuses it.
+        val wearRoot = File(cacheDir, "wear")
+        wearRoot.listFiles { file ->
+            file.isFile && file.name.endsWith(".apk") && file.lastModified() < cutoff
+        }?.forEach { if (runCatching { it.delete() }.getOrDefault(false)) removed++ }
+        if (wearRoot.isDirectory && wearRoot.listFiles()?.isEmpty() == true &&
+            runCatching { wearRoot.delete() }.getOrDefault(false)
+        ) {
+            removed++
         }
         // Index-sync work dirs are deleted in a finally on the normal path; a
         // crash between mkdirs and the finally leaves them behind (tens of MB).

@@ -150,6 +150,27 @@ class DownloadCacheTest {
     }
 
     @Test
+    fun `sweepStale deletes old wear staging apks but keeps fresh ones`() {
+        // WearSyncManager.stageApk downloads each watch-sent APK once into
+        // wear/<package>.apk and reuses it on a re-send. Nothing else ever
+        // deletes those files, so the startup sweep is the only thing that
+        // can stop one full APK per package ever sent accumulating forever.
+        val wearDir = File(cacheDir, "wear").apply { mkdirs() }
+        val old = File(wearDir, "com.example.old.apk").apply { writeBytes(ByteArray(8)) }
+        old.setLastModified(1000L)
+        val now = 1000L + DownloadCache.STALE_AFTER_MS + 1
+        // Sent just now: a re-send this process may still make, not debris.
+        val fresh = File(wearDir, "com.example.new.apk").apply { writeBytes(ByteArray(8)) }
+        fresh.setLastModified(now)
+
+        val removed = DownloadCache.sweepStale(cacheDir, nowMs = now)
+
+        assertEquals(1, removed)
+        assertFalse(old.exists())
+        assertTrue(fresh.exists())
+    }
+
+    @Test
     fun `sweepStale ignores small verification downloads`() {
         val verified = File(cacheDir, "fdroid-verified.json").apply { writeBytes(ByteArray(8)) }
         verified.setLastModified(1000L)
