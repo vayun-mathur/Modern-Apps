@@ -64,12 +64,19 @@ class PanoramaEngineExtraTest {
         assertTrue(!e.isSweeping.value)
     }
 
-    @Test fun sphereSweepLaysOutFortyDotsAcrossPitchRows() {
+    @Test fun sphereSweepLaysOutFovDerivedDotsAcrossPitchRows() {
         val e = engine()
         e.startSweep(fullSphere = true)
         val dots = e.guideDots.value
-        assertEquals(40, dots.size)
-        assertEquals(listOf(0f, -30f, 30f, -60f, 60f), dots.map { it.targetPitch }.distinct())
+        // Default-FOV layout (SphereWaypointsTest pins the math): equator
+        // ring plus alternating pitch rows whose frame edges reach the poles.
+        assertEquals(46, dots.size)
+        assertEquals(
+            listOf(-57, -40, 0, 40, 57),
+            dots.map { Math.round(it.targetPitch) }.distinct().sorted(),
+        )
+        assertEquals(GuideDotState.CAPTURING, dots[0].state)
+        assertTrue(dots.drop(1).all { it.state == GuideDotState.PENDING })
         e.stopSweep()
     }
 

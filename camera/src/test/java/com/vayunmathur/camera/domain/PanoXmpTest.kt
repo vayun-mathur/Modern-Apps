@@ -41,6 +41,30 @@ class PanoXmpTest {
         assertTrue(xmp.contains("GPano:FullPanoWidthPixels=\"8000\""), xmp)
     }
 
+    @Test fun spherePacketDescribesFullEquirectWithCropWindow() {
+        // Partial-coverage sphere: the JPEG is a crop window inside the full
+        // 360x180 equirect (2:1). Google Photos renders the sphere from the
+        // full dimensions + crop offsets, so all six must agree with reality.
+        val partial = PanoInfo(
+            projectionType = "equirectangular",
+            fullWidth = 6000,
+            fullHeight = 3000,
+            croppedWidth = 5000,
+            croppedHeight = 2400,
+            croppedLeft = 500,
+            croppedTop = 300,
+        )
+        assertEquals(partial.fullWidth, 2 * partial.fullHeight, "equirect full pano must be 2:1")
+        val xmp = PanoXmp.buildGPanoXmp(partial)
+        assertTrue(xmp.contains("GPano:ProjectionType=\"equirectangular\""), xmp)
+        assertTrue(xmp.contains("GPano:FullPanoWidthPixels=\"6000\""), xmp)
+        assertTrue(xmp.contains("GPano:FullPanoHeightPixels=\"3000\""), xmp)
+        assertTrue(xmp.contains("GPano:CroppedAreaImageWidthPixels=\"5000\""), xmp)
+        assertTrue(xmp.contains("GPano:CroppedAreaImageHeightPixels=\"2400\""), xmp)
+        assertTrue(xmp.contains("GPano:CroppedAreaLeftPixels=\"500\""), xmp)
+        assertTrue(xmp.contains("GPano:CroppedAreaTopPixels=\"300\""), xmp)
+    }
+
     @Test fun injectAfterSoi() {
         val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x11, 0x22, 0x33)
         val out = PanoXmp.injectXmp(jpeg, "<x/>")

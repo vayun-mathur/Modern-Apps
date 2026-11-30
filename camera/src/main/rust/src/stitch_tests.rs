@@ -122,8 +122,46 @@ fn build_compose_masks_empty_input_gives_empty_masks() {
 
 #[test]
 fn stitch_panorama_degenerate_inputs_return_none_or_single_frame() {
-    assert!(stitch_panorama(&[], &[], &[]).is_none());
-    assert!(stitch_panorama(&[vec![1, 2, 3]], &[0.0], &[0.0]).is_none(), "bad JPEG");
-    assert!(estimate_pano(&[vec![1, 2, 3]], &[0.0], &[0.0]).is_none(), "needs >= 2 frames");
-    assert!(estimate_pano(&[], &[], &[]).is_none());
+    assert!(stitch_panorama(&[], &[], &[], false, 0.0).is_none());
+    assert!(stitch_panorama(&[vec![1, 2, 3]], &[0.0], &[0.0], false, 0.0).is_none(), "bad JPEG");
+    assert!(estimate_pano(&[vec![1, 2, 3]], &[0.0], &[0.0], false, 0.0).is_none(), "needs >= 2 frames");
+    assert!(estimate_pano(&[], &[], &[], false, 0.0).is_none());
+}
+
+#[test]
+fn sphere_canvas_is_exactly_two_to_one() {
+    // GPano equirect geometry: full width must be exactly twice full height,
+    // with u0 at -180 degrees and v0 at the north pole.
+    let (w, h, u0, v0) = sphere_canvas(1000.0);
+    assert_eq!(w, 2 * h);
+    assert_eq!(u0, -(w as f64) / 2.0);
+    assert_eq!(v0, 0.0);
+    // Odd circumferences round up to an even width so 2:1 stays exact.
+    let (w2, h2, _, _) = sphere_canvas(1000.3);
+    assert_eq!(w2, 2 * h2);
+}
+
+#[test]
+fn focal_prior_reg_scales_and_rejects_unknown() {
+    // focal_over_width 0.8 at 1000px wide, half-scale registration -> 400px.
+    let prior = focal_prior_reg(0.8, 1000, 0.5).expect("prior");
+    assert!((prior - 400.0).abs() < 0.01, "prior {prior}");
+    assert_eq!(focal_prior_reg(0.0, 1000, 0.5), None);
+    assert_eq!(focal_prior_reg(-1.0, 1000, 0.5), None);
+    assert_eq!(focal_prior_reg(f32::NAN, 1000, 0.5), None);
+}
+
+#[test]
+fn estimate_sphere_uses_full_equirect_canvas() {
+    let a = std::fs::read("testdata/q11.jpg").expect("read sample a");
+    let b = std::fs::read("testdata/q22.jpg").expect("read sample b");
+    let est = estimate_pano(&[a, b], &[0.0, 0.0], &[0.0, 0.0], true, 0.0)
+        .expect("sphere estimate returned None");
+    // A sphere result must be a true 360x180 equirect: exactly 2:1, u0 at
+    // -180 degrees, v0 at the north pole — otherwise GPano viewers
+    // (Google Photos) wrap a bounding box as if it were the whole sphere.
+    assert_eq!(est.canvas_w, 2 * est.canvas_h, "equirect must be 2:1");
+    assert_eq!(est.u0, -(est.canvas_w as f64) / 2.0, "u0 must be -180deg in px");
+    assert_eq!(est.v0, 0.0, "v0 must be the north pole");
+    assert!(est.scale.is_finite() && est.scale > 1.0, "bad scale {}", est.scale);
 }

@@ -32,6 +32,8 @@ use std::sync::{Mutex, OnceLock};
 
 struct Session {
     sphere: bool,
+    /// HAL focal in pixels per unit frame width (0 = unknown); seeds focal estimation.
+    focal_over_width: f32,
     frames: Vec<Vec<u8>>, // JPEG-compressed frames (decoded on demand at stitch time)
     yaw: Vec<f32>,
     pitch: Vec<f32>,
@@ -89,8 +91,7 @@ fn do_stitch(s: &mut Session) -> Option<Vec<u8>> {
     let frames = std::mem::take(&mut s.frames);
     let yaw = std::mem::take(&mut s.yaw);
     let pitch = std::mem::take(&mut s.pitch);
-    let _ = s.sphere;
-    let result = stitch::stitch_panorama(&frames, &yaw, &pitch)?;
+    let result = stitch::stitch_panorama(&frames, &yaw, &pitch, s.sphere, s.focal_over_width)?;
     encode_jpeg(&result, 92)
 }
 
@@ -139,7 +140,7 @@ fn serialize_estimate(est: &stitch::Estimate) -> Vec<u8> {
 // Registration-only path for the GPU compositor. Borrows the session (does not
 // consume its frames) so a CPU-stitch fallback can still run if the GPU path fails.
 fn do_estimate(s: &Session) -> Option<Vec<u8>> {
-    let est = stitch::estimate_pano(&s.frames, &s.yaw, &s.pitch)?;
+    let est = stitch::estimate_pano(&s.frames, &s.yaw, &s.pitch, s.sphere, s.focal_over_width)?;
     Some(serialize_estimate(&est))
 }
 
@@ -160,7 +161,7 @@ mod tests {
             (img.w, img.h)
         };
         let t0 = std::time::Instant::now();
-        let out = crate::stitch::stitch_panorama(&[a, b], &[0.0, 0.0], &[0.0, 0.0])
+        let out = crate::stitch::stitch_panorama(&[a, b], &[0.0, 0.0], &[0.0, 0.0], false, 0.0)
             .expect("stitch returned None");
         let dt = t0.elapsed();
         let jpeg = encode_jpeg(&out, 92).expect("encode");
@@ -219,7 +220,7 @@ mod tests {
     fn estimate_two_samples() {
         let a = load("testdata/q11.jpg");
         let b = load("testdata/q22.jpg");
-        let est = crate::stitch::estimate_pano(&[a, b], &[0.0, 0.0], &[0.0, 0.0])
+        let est = crate::stitch::estimate_pano(&[a, b], &[0.0, 0.0], &[0.0, 0.0], false, 0.0)
             .expect("estimate returned None");
         let blob = serialize_estimate(&est);
         let u32_at = |o: usize| u32::from_le_bytes(blob[o..o + 4].try_into().unwrap());
@@ -248,6 +249,7 @@ mod tests {
             assert!(gain.is_finite() && (0.5..=2.0).contains(&gain), "bad gain {gain}");
         }
     }
+
 }
 
 mod jni_bindings {
@@ -261,11 +263,18 @@ mod jni_bindings {
         _env: EnvUnowned<'l>,
         _class: JClass<'l>,
         sphere: jboolean,
+        focal_over_width: jfloat,
     ) -> jlong {
         let h = next_handle();
         registry().lock().unwrap().insert(
             h,
-            Session { sphere, frames: Vec::new(), yaw: Vec::new(), pitch: Vec::new() },
+            Session {
+                sphere,
+                focal_over_width,
+                frames: Vec::new(),
+                yaw: Vec::new(),
+                pitch: Vec::new(),
+            },
         );
         h
     }
@@ -333,6 +342,7 @@ mod jni_bindings {
             let session = match registry().lock().unwrap().get_mut(&handle) {
                 Some(s) => Session {
                     sphere: s.sphere,
+                    focal_over_width: s.focal_over_width,
                     frames: std::mem::take(&mut s.frames),
                     yaw: std::mem::take(&mut s.yaw),
                     pitch: std::mem::take(&mut s.pitch),
@@ -449,6 +459,7 @@ mod jni_bindings {
         let mut session = match registry().lock().unwrap().get_mut(&handle) {
             Some(s) => Session {
                 sphere: s.sphere,
+                focal_over_width: s.focal_over_width,
                 frames: std::mem::take(&mut s.frames),
                 yaw: std::mem::take(&mut s.yaw),
                 pitch: std::mem::take(&mut s.pitch),

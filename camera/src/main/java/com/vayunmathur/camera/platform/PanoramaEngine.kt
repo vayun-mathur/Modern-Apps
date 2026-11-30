@@ -19,6 +19,8 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import com.vayunmathur.camera.data.MediaStoreSaver
 import com.vayunmathur.camera.domain.PanoXmp
+import com.vayunmathur.camera.domain.SphereOrientation
+import com.vayunmathur.camera.domain.SphereWaypoints
 import com.vayunmathur.camera.data.SafDocuments
 import com.vayunmathur.camera.data.SaveTarget
 
@@ -50,6 +52,28 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val gyroscope = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+    // Fused absolute orientation is preferred over gyro dead reckoning: pure
+    // gyro integration drifts without bound over a multi-minute sphere sweep
+    // (an uncalibrated Xiaomi gyro bias of ~0.5°/s is ~30° by the last row),
+    // which misplaces every guide dot after the first ring and feeds the
+    // stitcher gyro angles that no longer match the frames.
+    private val rotationVector = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        ?: sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+    private val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val magnetometer = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+
+    /** Which sensor family currently drives heading/pitch. */
+    private enum class TrackingSource { FUSED, GYRO, ACCEL_MAG, NONE }
+
+    private var trackingSource = TrackingSource.NONE
+    /** Sweep-start orientation (row-major 3x3) for fused tracking; null until seeded. */
+    private var fusedReference: FloatArray? = null
+    private var fusedMatrix = FloatArray(9)
+    private var lastAccel: FloatArray? = null
+    private var lastMag: FloatArray? = null
+    private var prevFusedYaw = 0f
+    private var prevFusedPitch = 0f
+    private var prevFusedTimestamp = 0L
 
     private val _isSweeping = MutableStateFlow(false)
     val isSweeping = _isSweeping.asStateFlow()
@@ -153,7 +177,19 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         private const val PANO_MAX_ANGLE = 380f
     }
 
-    fun startSweep(fullSphere: Boolean = false) {
+    /**
+     * Starts a sweep. [hFovDeg]/[vFovDeg] are the upright capture frame's
+     * field of view (from the active lens; defaults assume a typical 1x wide
+     * lens) — sphere waypoints are spaced from them at
+     * [SphereWaypoints.OVERLAP_FRACTION] overlap, and [focalOverWidth] seeds
+     * the stitcher's focal estimate with the real lens intrinsics.
+     */
+    fun startSweep(
+        fullSphere: Boolean = false,
+        hFovDeg: Float = SphereWaypoints.DEFAULT_H_FOV_DEG,
+        vFovDeg: Float = SphereWaypoints.DEFAULT_V_FOV_DEG,
+        focalOverWidth: Float = SphereWaypoints.focalOverWidth(hFovDeg),
+    ) {
         sphereMode = fullSphere
         accumulatedAngle = 0f
         accumulatedPitch = 0f
@@ -161,38 +197,29 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         lastTimestamp = 0L
         angularVelocity = 0f
         pitchVelocity = 0f
+        fusedReference = null
+        lastAccel = null
+        lastMag = null
+        prevFusedTimestamp = 0L
+        prevFusedYaw = 0f
+        prevFusedPitch = 0f
         _frameCount.value = 0
         _sweepAngle.value = 0f
         _sweepDirection.value = 0
         _currentAngle.value = 0f
         _currentPitch.value = 0f
 
-        // Guide-dot layout: a full-sphere grid (pitch rows) or a full horizontal ring.
+        // Guide-dot layout: an FOV-derived full-sphere grid (pitch rows whose
+        // frame edges reach the poles) or a full horizontal ring.
         val dots = if (fullSphere) {
-            var idx = 0
-            val result = mutableListOf<GuideDot>()
-            val rows = listOf(
-                0f to 30f,
-                -30f to 40f,
-                30f to 40f,
-                -60f to 72f,
-                60f to 72f
-            )
-            for ((pitch, yawStep) in rows) {
-                val count = (360f / yawStep).toInt()
-                for (i in 0 until count) {
-                    result.add(
-                        GuideDot(
-                            idx,
-                            i * yawStep,
-                            pitch,
-                            if (idx == 0) GuideDotState.CAPTURING else GuideDotState.PENDING
-                        )
-                    )
-                    idx++
-                }
+            SphereWaypoints.generate(hFovDeg, vFovDeg).mapIndexed { idx, wp ->
+                GuideDot(
+                    idx,
+                    wp.yawDeg,
+                    wp.pitchDeg,
+                    if (idx == 0) GuideDotState.CAPTURING else GuideDotState.PENDING
+                )
             }
-            result
         } else {
             // Full horizontal ring: 12 dots every 30° around the whole circle.
             (0 until 12).map { i ->
@@ -202,7 +229,11 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         _guideDots.value = dots
 
         if (nativeHandle != 0L && StitchNative.isAvailable) StitchNative.free(nativeHandle)
-        nativeHandle = if (StitchNative.isAvailable) StitchNative.newSession(fullSphere) else 0L
+        nativeHandle = if (StitchNative.isAvailable) {
+            StitchNative.newSession(fullSphere, focalOverWidth)
+        } else {
+            0L
+        }
         capturedFrames.clear()
 
         // Seed with the starting frame, but only mark dot 0 captured if a frame was actually
@@ -214,8 +245,28 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         }
 
         _isSweeping.value = true
-        gyroscope?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+        // Sensor selection, best first: fused rotation vector (absolute,
+        // drift-free) -> gyro dead reckoning -> accelerometer+magnetometer
+        // fusion. The old code registered the gyroscope only, so a device
+        // without one silently never advanced the sweep.
+        trackingSource = when {
+            rotationVector != null -> {
+                sensorManager.registerListener(this, rotationVector, SensorManager.SENSOR_DELAY_GAME)
+                TrackingSource.FUSED
+            }
+            gyroscope != null -> {
+                sensorManager.registerListener(this, gyroscope, SensorManager.SENSOR_DELAY_GAME)
+                TrackingSource.GYRO
+            }
+            accelerometer != null && magnetometer != null -> {
+                sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME)
+                sensorManager.registerListener(this, magnetometer, SensorManager.SENSOR_DELAY_GAME)
+                TrackingSource.ACCEL_MAG
+            }
+            else -> {
+                Log.error("PanoramaEngine", "no orientation sensor available; sweep cannot track")
+                TrackingSource.NONE
+            }
         }
     }
 
@@ -283,8 +334,26 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
 
     override fun onSensorChanged(event: SensorEvent) {
         if (!_isSweeping.value) return
-        if (event.sensor.type != Sensor.TYPE_GYROSCOPE) return
+        when (event.sensor.type) {
+            Sensor.TYPE_ROTATION_VECTOR, Sensor.TYPE_GAME_ROTATION_VECTOR -> {
+                SensorManager.getRotationMatrixFromVector(fusedMatrix, event.values)
+                onFusedOrientation(event.timestamp)
+            }
+            Sensor.TYPE_ACCELEROMETER -> {
+                lastAccel = event.values.copyOf()
+                tryAccelMagOrientation(event.timestamp)
+            }
+            Sensor.TYPE_MAGNETIC_FIELD -> {
+                lastMag = event.values.copyOf()
+                tryAccelMagOrientation(event.timestamp)
+            }
+            Sensor.TYPE_GYROSCOPE -> onGyroEvent(event)
+            else -> Unit
+        }
+    }
 
+    /** Gyro dead reckoning (fallback when no fused orientation sensor exists). */
+    private fun onGyroEvent(event: SensorEvent) {
         val timestamp = event.timestamp
         if (lastTimestamp != 0L) {
             val dt = (timestamp - lastTimestamp) / 1_000_000_000f
@@ -299,20 +368,68 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
             _currentPitch.value = accumulatedPitch
             _currentAngle.value = accumulatedAngle
             _sweepAngle.value = Math.abs(accumulatedAngle)
-
-            // Mirror the dot ring to match the sweep direction (flat pano only).
-            if (_sweepDirection.value == 0 && Math.abs(accumulatedAngle) > SWEEP_DIRECTION_MIN_ANGLE) {
-                val dir = if (accumulatedAngle > 0) 1 else -1
-                _sweepDirection.value = dir
-                if (dir == -1 && !sphereMode) {
-                    _guideDots.value = _guideDots.value.map { it.copy(targetAngle = -it.targetAngle) }
-                }
-            }
-
-            checkDotAlignment()
+            onOrientationUpdated()
         }
         lastTimestamp = timestamp
+    }
 
+    /** Accelerometer+magnetometer fusion fallback (no rotation vector, no gyro). */
+    private fun tryAccelMagOrientation(timestamp: Long) {
+        val accel = lastAccel ?: return
+        val mag = lastMag ?: return
+        // Fails near free fall or magnetic poles; the next event retries.
+        if (!SensorManager.getRotationMatrix(fusedMatrix, null, accel, mag)) return
+        onFusedOrientation(timestamp)
+    }
+
+    /**
+     * Absolute heading/pitch from the fused orientation in [fusedMatrix],
+     * relative to the sweep-start orientation. Unlike gyro integration this
+     * cannot drift: every event re-derives the angle from the fused matrix.
+     * Fused yaw wraps at ±180°; dot matching wraps differences, so the ring
+     * still completes across the seam.
+     */
+    private fun onFusedOrientation(timestamp: Long) {
+        val ref = fusedReference
+        if (ref == null) {
+            fusedReference = fusedMatrix.copyOf()
+            prevFusedTimestamp = timestamp
+            return
+        }
+        val rel = SphereOrientation.relativeRotation(ref, fusedMatrix)
+        val (yawDeg, pitchDeg) = SphereOrientation.yawPitchDegrees(rel)
+        // Same sign convention as the gyro path (angle grows with -omega_y),
+        // so dots progress identically whichever sensor source is running.
+        val newYaw = -yawDeg
+        if (prevFusedTimestamp != 0L) {
+            val dt = (timestamp - prevFusedTimestamp) / 1_000_000_000f
+            if (dt > 0f) {
+                angularVelocity = wrapDegrees(newYaw - prevFusedYaw) / dt
+                pitchVelocity = (pitchDeg - prevFusedPitch) / dt
+            }
+        }
+        prevFusedYaw = newYaw
+        prevFusedPitch = pitchDeg
+        prevFusedTimestamp = timestamp
+        accumulatedAngle = newYaw
+        accumulatedPitch = pitchDeg
+        _currentPitch.value = accumulatedPitch
+        _currentAngle.value = accumulatedAngle
+        _sweepAngle.value = Math.abs(accumulatedAngle)
+        onOrientationUpdated()
+    }
+
+    /** Dot-ring direction mirroring, alignment capture, and sweep completion. */
+    private fun onOrientationUpdated() {
+        // Mirror the dot ring to match the sweep direction (flat pano only).
+        if (_sweepDirection.value == 0 && Math.abs(accumulatedAngle) > SWEEP_DIRECTION_MIN_ANGLE) {
+            val dir = if (accumulatedAngle > 0) 1 else -1
+            _sweepDirection.value = dir
+            if (dir == -1 && !sphereMode) {
+                _guideDots.value = _guideDots.value.map { it.copy(targetAngle = -it.targetAngle) }
+            }
+        }
+        checkDotAlignment()
         val allCaptured = _guideDots.value.all { it.state == GuideDotState.CAPTURED }
         if (allCaptured || (!sphereMode && Math.abs(accumulatedAngle) > PANO_MAX_ANGLE)) {
             stopSweep()

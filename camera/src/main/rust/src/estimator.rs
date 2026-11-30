@@ -5,15 +5,24 @@
 
 use crate::camera::CameraParams;
 use crate::matching::MatchInfo;
-use crate::sphere::{estimate_focal, k_matrix, orthonormalize};
+use crate::sphere::{estimate_focal_with_prior, k_matrix, orthonormalize};
 use crate::linalg::Matrix3;
 
 /// `node -> [(neighbour, num_inliers, confidence, H_node->neighbour)]`.
 type Adjacency = Vec<Vec<(usize, usize, f64, Matrix3<f64>)>>;
 
-pub fn estimate_cameras(n: usize, w: usize, h: usize, matches: &[MatchInfo]) -> Vec<CameraParams> {
+/// Estimates per-image rotations around a shared focal. `focal_prior` is the
+/// device-measured focal in pixels at this (registration) resolution, when
+/// the HAL provided one; see `estimate_focal_with_prior`.
+pub fn estimate_cameras(
+    n: usize,
+    w: usize,
+    h: usize,
+    matches: &[MatchInfo],
+    focal_prior: Option<f64>,
+) -> Vec<CameraParams> {
     let hs: Vec<Matrix3<f64>> = matches.iter().map(|m| m.h).collect();
-    let focal = estimate_focal(&hs, w, h);
+    let focal = estimate_focal_with_prior(&hs, w, h, focal_prior);
     let ppx = w as f64 / 2.0;
     let ppy = h as f64 / 2.0;
     let k = k_matrix(focal, ppx, ppy);

@@ -4,7 +4,8 @@
 //! captured resolution. Matching is windowed to nearby frames and the slow
 //! stages are parallelised with rayon.
 
-use crate::blend::multiband_blend;
+use crate::blend::{build_compose_masks, multiband_blend, multiband_blend_with_rect, resize_gain};
+use crate::sphere::{focal_prior_reg, sphere_canvas};
 use crate::bundle::bundle_adjust;
 use crate::camera::CameraParams;
 use crate::estimator::estimate_cameras;
@@ -104,12 +105,22 @@ fn median_f32(vals: &[f32]) -> f32 {
     }
 }
 
+
 /// Registration-only path for the GPU compositor: runs the same low-res
 /// features → matching → estimate → bundle-adjust → wave-correct stages as
 /// [`stitch_panorama`], computes the compose canvas geometry, and returns
 /// per-frame camera solutions + a cheap exposure gain — **without** running the
-/// expensive per-pixel warp/seam/blend (those move to the GPU).
-pub fn estimate_pano(frames_jpeg: &[Vec<u8>], yaw: &[f32], pitch: &[f32]) -> Option<Estimate> {
+/// expensive per-pixel warp/seam/blend (those move to the GPU). In sphere
+/// mode the canvas is the full 360x180 equirect (see [`sphere_canvas`]), not
+/// the warped tiles' bounding box: labelling a bounding box as a full sphere
+/// is what made viewers wrap/stretch sphere results beyond recognition.
+pub fn estimate_pano(
+    frames_jpeg: &[Vec<u8>],
+    yaw: &[f32],
+    pitch: &[f32],
+    sphere: bool,
+    focal_over_width: f32,
+) -> Option<Estimate> {
     let n = frames_jpeg.len();
     if n < 2 {
         return None;
@@ -151,7 +162,13 @@ pub fn estimate_pano(frames_jpeg: &[Vec<u8>], yaw: &[f32], pitch: &[f32]) -> Opt
     }
     let m = kept.len();
 
-    let mut cams = estimate_cameras(m, reg_w, reg_h, &matches);
+    let mut cams = estimate_cameras(
+        m,
+        reg_w,
+        reg_h,
+        &matches,
+        focal_prior_reg(focal_over_width, full_w, reg_scale),
+    );
     bundle_adjust(&mut cams, &matches);
     wave_correct_horizontal(&mut cams);
 
@@ -164,11 +181,15 @@ pub fn estimate_pano(frames_jpeg: &[Vec<u8>], yaw: &[f32], pitch: &[f32]) -> Opt
 
     // Choose the compose scale (bounded so the canvas stays within memory), the
     // same way stitch_panorama does, so GPU and CPU paths size the canvas alike.
+    // A sphere canvas is the whole 360x180 equirect (2*pi^2*scale^2 px), a flat
+    // panorama the warped tiles' bounding box.
     let mut scale = median_focal(&cams);
     if !scale.is_finite() || scale <= 1.0 {
         return None;
     }
-    let compose_area = {
+    let compose_area = if sphere {
+        2.0 * std::f64::consts::PI * std::f64::consts::PI * scale * scale
+    } else {
         let mut gx0 = f64::MAX;
         let mut gy0 = f64::MAX;
         let mut gx1 = f64::MIN;
@@ -187,21 +208,31 @@ pub fn estimate_pano(frames_jpeg: &[Vec<u8>], yaw: &[f32], pitch: &[f32]) -> Opt
         scale *= (COMPOSE_MAX_PIXELS / compose_area).sqrt();
     }
 
-    // Final global bounds at the committed scale -> canvas geometry.
-    let (mut gx0, mut gy0, mut gx1, mut gy1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
-    for c in cams.iter() {
-        if let Some((u0, v0, u1, v1)) = warped_bounds(full_w, full_h, &c.k(), &c.r, scale) {
-            gx0 = gx0.min(u0);
-            gy0 = gy0.min(v0);
-            gx1 = gx1.max(u1);
-            gy1 = gy1.max(v1);
+    // Final canvas geometry: the full equirect for a sphere, else the warped
+    // tiles' global bounds.
+    let (canvas_w, canvas_h, gx0, gy0) = if sphere {
+        let (w, h, u0, v0) = sphere_canvas(scale);
+        (w as i64, h as i64, u0, v0)
+    } else {
+        let (mut gx0, mut gy0, mut gx1, mut gy1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+        for c in cams.iter() {
+            if let Some((u0, v0, u1, v1)) = warped_bounds(full_w, full_h, &c.k(), &c.r, scale) {
+                gx0 = gx0.min(u0);
+                gy0 = gy0.min(v0);
+                gx1 = gx1.max(u1);
+                gy1 = gy1.max(v1);
+            }
         }
-    }
-    if !gx0.is_finite() || !gy0.is_finite() || !gx1.is_finite() || !gy1.is_finite() {
-        return None;
-    }
-    let canvas_w = ((gx1 - gx0).ceil() as i64 + 1).max(1);
-    let canvas_h = ((gy1 - gy0).ceil() as i64 + 1).max(1);
+        if !gx0.is_finite() || !gy0.is_finite() || !gx1.is_finite() || !gy1.is_finite() {
+            return None;
+        }
+        (
+            ((gx1 - gx0).ceil() as i64 + 1).max(1),
+            ((gy1 - gy0).ceil() as i64 + 1).max(1),
+            gx0,
+            gy0,
+        )
+    };
 
     // Cheap per-frame exposure gain: pull each kept frame toward the median luma.
     let kept_lumas: Vec<f32> = kept.iter().map(|&i| lumas[i]).collect();
@@ -238,7 +269,13 @@ pub fn estimate_pano(frames_jpeg: &[Vec<u8>], yaw: &[f32], pitch: &[f32]) -> Opt
     })
 }
 
-pub fn stitch_panorama(frames_jpeg: &[Vec<u8>], yaw: &[f32], pitch: &[f32]) -> Option<Rgba> {
+pub fn stitch_panorama(
+    frames_jpeg: &[Vec<u8>],
+    yaw: &[f32],
+    pitch: &[f32],
+    sphere: bool,
+    focal_over_width: f32,
+) -> Option<Rgba> {
     let n = frames_jpeg.len();
     if n == 0 {
         return None;
@@ -286,7 +323,13 @@ pub fn stitch_panorama(frames_jpeg: &[Vec<u8>], yaw: &[f32], pitch: &[f32]) -> O
     let m = kept.len();
 
     // 4) estimate cameras -> 5) bundle adjust -> 6) wave correct  (all at reg res)
-    let mut cams = estimate_cameras(m, reg_w, reg_h, &matches);
+    let mut cams = estimate_cameras(
+        m,
+        reg_w,
+        reg_h,
+        &matches,
+        focal_prior_reg(focal_over_width, full_w, reg_scale),
+    );
     bundle_adjust(&mut cams, &matches);
     wave_correct_horizontal(&mut cams);
 
@@ -306,7 +349,10 @@ pub fn stitch_panorama(frames_jpeg: &[Vec<u8>], yaw: &[f32], pitch: &[f32]) -> O
     if !scale.is_finite() || scale <= 1.0 {
         return None;
     }
-    let mut compose_area = {
+    let mut compose_area = if sphere {
+        // The sphere output is the full 360x180 equirect, not the tile bbox.
+        2.0 * std::f64::consts::PI * std::f64::consts::PI * scale * scale
+    } else {
         let mut gx0 = f64::MAX;
         let mut gy0 = f64::MAX;
         let mut gx1 = f64::MIN;
@@ -351,94 +397,44 @@ pub fn stitch_panorama(frames_jpeg: &[Vec<u8>], yaw: &[f32], pitch: &[f32]) -> O
         .map(|i| resize_gain(&seam_gains[i], seam_tiles[i].img.w, seam_tiles[i].img.h, tiles[i].img.w, tiles[i].img.h))
         .collect();
 
-    multiband_blend(&tiles, &masks, &gain_maps)
-}
-
-/// Build compose-resolution seam masks as a partition of the actual coverage:
-/// every pixel covered by any tile is assigned to exactly one covering tile
-/// (preferring the tile the low-res seam assigned there), so the masks' union
-/// equals the coverage — no unassigned black gaps.
-fn build_compose_masks(tiles: &[WarpedTile], seam_tiles: &[WarpedTile], low_masks: &[Vec<u8>]) -> Vec<Vec<u8>> {
-    let num = tiles.len();
-    let mut masks: Vec<Vec<u8>> = tiles.iter().map(|t| vec![0u8; t.img.w * t.img.h]).collect();
-    if num == 0 {
-        return masks;
+    if !sphere {
+        return multiband_blend(&tiles, &masks, &gain_maps);
     }
+    // Sphere: paste the cropped blend onto the full 360x180 equirect canvas
+    // at its true longitude/latitude (wrapping at the +-180 meridian), so the
+    // JPEG itself is the full sphere the GPano tags describe. Uncovered
+    // pixels stay transparent-black; with pole-reaching waypoints there
+    // should be none.
+    let (blended, crop_x, crop_y) = multiband_blend_with_rect(&tiles, &masks, &gain_maps)?;
+    let (canvas_w, canvas_h, u0, v0) = sphere_canvas(scale);
+    let (canvas_w, canvas_h) = (canvas_w as usize, canvas_h as usize);
     let mut gx0 = i32::MAX;
     let mut gy0 = i32::MAX;
-    let mut gx1 = i32::MIN;
-    let mut gy1 = i32::MIN;
-    for t in tiles {
+    for t in &tiles {
         gx0 = gx0.min(t.corner_x);
         gy0 = gy0.min(t.corner_y);
-        gx1 = gx1.max(t.corner_x + t.img.w as i32);
-        gy1 = gy1.max(t.corner_y + t.img.h as i32);
     }
-    for gy in gy0..gy1 {
-        for gx in gx0..gx1 {
-            let mut owner = usize::MAX;
-            let mut fallback = usize::MAX;
-            for ti in 0..num {
-                let t = &tiles[ti];
-                let lx = gx - t.corner_x;
-                let ly = gy - t.corner_y;
-                if lx < 0 || ly < 0 || lx >= t.img.w as i32 || ly >= t.img.h as i32 {
-                    continue;
-                }
-                if t.img.get(lx as usize, ly as usize)[3] == 0 {
-                    continue;
-                }
-                if fallback == usize::MAX {
-                    fallback = ti;
-                }
-                // Does the low-res seam assign this region to tile ti?
-                let st = &seam_tiles[ti];
-                let slx = (lx as usize * st.img.w / t.img.w.max(1)).min(st.img.w.saturating_sub(1));
-                let sly = (ly as usize * st.img.h / t.img.h.max(1)).min(st.img.h.saturating_sub(1));
-                if low_masks[ti].get(sly * st.img.w + slx).copied().unwrap_or(0) != 0 {
-                    owner = ti;
-                    break;
-                }
+    // Blended image top-left in sphere (u, v), then in canvas pixels.
+    let origin_x = gx0 + crop_x as i32 - u0.round() as i32;
+    let origin_y = gy0 + crop_y as i32 - v0.round() as i32;
+    let mut canvas = Rgba::new(canvas_w, canvas_h);
+    for y in 0..blended.h {
+        let cy = origin_y + y as i32;
+        if cy < 0 || cy >= canvas_h as i32 {
+            continue;
+        }
+        for x in 0..blended.w {
+            let px = blended.get(x, y);
+            if px[3] == 0 {
+                continue;
             }
-            let chosen = if owner != usize::MAX { owner } else { fallback };
-            if chosen != usize::MAX {
-                let t = &tiles[chosen];
-                let lx = (gx - t.corner_x) as usize;
-                let ly = (gy - t.corner_y) as usize;
-                masks[chosen][ly * t.img.w + lx] = 1;
-            }
+            let cx = (origin_x + x as i32).rem_euclid(canvas_w as i32);
+            canvas.set(cx as usize, cy as usize, px);
         }
     }
-    masks
+    Some(canvas)
 }
 
-/// Bilinear upscale of a per-pixel gain map.
-fn resize_gain(src: &[f32], sw: usize, sh: usize, dw: usize, dh: usize) -> Vec<f32> {
-    if sw == 0 || sh == 0 {
-        return vec![1.0f32; dw * dh];
-    }
-    let mut out = vec![1.0f32; dw * dh];
-    for y in 0..dh {
-        let fy = ((y as f64 + 0.5) * sh as f64 / dh as f64 - 0.5).clamp(0.0, sh as f64 - 1.0);
-        let y0 = fy.floor() as usize;
-        let y1 = (y0 + 1).min(sh - 1);
-        let ay = (fy - y0 as f64) as f32;
-        for x in 0..dw {
-            let fx = ((x as f64 + 0.5) * sw as f64 / dw as f64 - 0.5).clamp(0.0, sw as f64 - 1.0);
-            let x0 = fx.floor() as usize;
-            let x1 = (x0 + 1).min(sw - 1);
-            let ax = (fx - x0 as f64) as f32;
-            let g00 = src[y0 * sw + x0];
-            let g10 = src[y0 * sw + x1];
-            let g01 = src[y1 * sw + x0];
-            let g11 = src[y1 * sw + x1];
-            let top = g00 * (1.0 - ax) + g10 * ax;
-            let bot = g01 * (1.0 - ax) + g11 * ax;
-            out[y * dw + x] = top * (1.0 - ay) + bot * ay;
-        }
-    }
-    out
-}
 
 #[cfg(test)]
 #[path = "stitch_tests.rs"]

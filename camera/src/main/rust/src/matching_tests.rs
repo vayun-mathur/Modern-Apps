@@ -14,19 +14,23 @@ fn angular_dist_zero_for_same_orientation() {
 
 #[test]
 fn angular_dist_wraps_yaw_across_zero() {
-    // 359° and 1° are 2° apart, not 358°.
+    // 359° and 1° are 2° apart, not 358°. (Tolerance is loose: f32 acos
+    // loses precision near 0 degrees.)
     let yaw = [359.0f32, 1.0];
     let pitch = [0.0f32, 0.0];
-    assert!((angular_dist(&yaw, &pitch, 0, 1) - 2.0).abs() < 1e-5);
+    assert!((angular_dist(&yaw, &pitch, 0, 1) - 2.0).abs() < 0.01);
     let yaw2 = [1.0f32, 359.0];
-    assert!((angular_dist(&yaw2, &pitch, 0, 1) - 2.0).abs() < 1e-5);
+    assert!((angular_dist(&yaw2, &pitch, 0, 1) - 2.0).abs() < 0.01);
 }
 
 #[test]
-fn angular_dist_combines_yaw_and_pitch_as_euclidean() {
+fn angular_dist_combines_yaw_and_pitch_on_the_sphere() {
+    // Small angles: great-circle distance matches the Euclidean 3-4-5 to
+    // within f32 acos precision; large ones follow the sphere (covered by
+    // angular_dist_uses_great_circle_not_euclidean_yaw_pitch).
     let yaw = [0.0f32, 3.0];
     let pitch = [0.0f32, 4.0];
-    assert!((angular_dist(&yaw, &pitch, 0, 1) - 5.0).abs() < 1e-5, "3-4-5");
+    assert!((angular_dist(&yaw, &pitch, 0, 1) - 5.0).abs() < 0.01, "3-4-5");
 }
 
 #[test]
@@ -120,4 +124,24 @@ fn match_all_gyro_gate_excludes_distant_pairs() {
     assert!(gated.is_empty(), "gyro gate must suppress distant pairs");
     // Mismatched yaw length disables the gate (falls back to all pairs).
     let _ = match_all(&feats, &[0.0], &[0.0, 0.0], 55.0);
+}
+
+#[test]
+fn angular_dist_uses_great_circle_not_euclidean_yaw_pitch() {
+    // At pitch 60 a 72-degree yaw step is only ~34 degrees on the sphere;
+    // the old Euclidean metric reported 72 and excluded polar-ring
+    // neighbours from the matching window entirely.
+    let yaw = [0.0f32, 72.0];
+    let pitch = [60.0f32, 60.0];
+    let d = angular_dist(&yaw, &pitch, 0, 1);
+    assert!(d > 30.0 && d < 40.0, "great-circle distance {d}");
+    // Equator: yaw difference is the angle, unchanged.
+    let d_eq = angular_dist(&[0.0, 30.0], &[0.0, 0.0], 0, 1);
+    assert!((d_eq - 30.0).abs() < 0.01, "equatorial distance {d_eq}");
+    // Pure pitch difference is the angle, unchanged.
+    let d_p = angular_dist(&[10.0, 10.0], &[0.0, 30.0], 0, 1);
+    assert!((d_p - 30.0).abs() < 0.01, "pitch distance {d_p}");
+    // Yaw wrap: -170 vs 170 is 20 degrees, not 340.
+    let d_w = angular_dist(&[-170.0, 170.0], &[0.0, 0.0], 0, 1);
+    assert!((d_w - 20.0).abs() < 0.01, "wrapped distance {d_w}");
 }

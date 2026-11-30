@@ -182,3 +182,32 @@ fn sample_reflect_101_mirrors_at_borders() {
     let clear = Rgba::new(4, 4);
     assert!(sample_reflect_101(&clear, 1.0, 1.0).is_none());
 }
+
+#[test]
+fn estimate_focal_with_prior_falls_back_to_lens_not_w_plus_h() {
+    // No valid homography pair: with a HAL prior the fallback is the real
+    // lens focal, not (w + h) (~32 deg FOV at 640x480).
+    assert_eq!(estimate_focal_with_prior(&[], 640, 480, Some(500.0)), 500.0);
+    assert_eq!(estimate_focal_with_prior(&[Matrix3::identity()], 640, 480, Some(500.0)), 500.0);
+    // Without a prior the historical fallback is unchanged.
+    assert_eq!(estimate_focal_with_prior(&[], 640, 480, None), 1120.0);
+    // A non-finite / degenerate prior is ignored.
+    assert_eq!(estimate_focal_with_prior(&[], 640, 480, Some(f64::NAN)), 1120.0);
+    assert_eq!(estimate_focal_with_prior(&[], 640, 480, Some(0.5)), 1120.0);
+}
+
+#[test]
+fn estimate_focal_with_prior_clamps_noisy_homography_estimates() {
+    // True focal 500 homography, but the device prior says 100: a homography
+    // estimate 5x the measured lens focal is noise, clamped to 2x prior.
+    let k = k_matrix(500.0, 320.0, 240.0);
+    let kinv = k.try_inverse().unwrap();
+    let r = rodrigues_to_mat(Vector3::new(0.0, 0.3, 0.0));
+    let h = k * r * kinv;
+    let clamped = estimate_focal_with_prior(&[h], 640, 480, Some(100.0));
+    assert!(approx(clamped, 200.0, 1e-9), "clamped focal {clamped}");
+    // A plausible prior (within band) leaves the estimate untouched.
+    let raw = estimate_focal(&[h], 640, 480);
+    let kept = estimate_focal_with_prior(&[h], 640, 480, Some(raw));
+    assert!(approx(kept, raw, 1e-9), "in-band estimate {kept} vs {raw}");
+}

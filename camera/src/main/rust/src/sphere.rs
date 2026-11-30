@@ -63,7 +63,28 @@ fn sanitize(f: Option<f64>) -> Option<f64> {
 
 /// OpenCV `estimateFocal`: median of sqrt(f0*f1) over pairwise homographies that
 /// yield both focals; falls back to (w + h) when nothing is estimable.
+/// (Production uses [`estimate_focal_with_prior`]; this parity entry point is
+/// exercised by the focal-estimation tests.)
+#[allow(dead_code)]
 pub fn estimate_focal(pairs: &[Matrix3<f64>], w: usize, h: usize) -> f64 {
+    estimate_focal_with_prior(pairs, w, h, None)
+}
+
+/// [`estimate_focal`] with a device-intrinsics prior (focal length in pixels
+/// at this resolution, from the camera HAL). When no homography yields a
+/// focal, the old fallback `(w + h)` implies a ~32° FOV at 640x480 — wildly
+/// wrong for a real wide lens, and the warp then crushes every frame into a
+/// narrow wedge that blends into a ghosted stack. With a prior, the fallback
+/// is the measured lens focal, and any homography estimate is clamped to
+/// [0.5, 2.0]x the prior (HAL focals are accurate to a few percent; a
+/// homography estimate outside that band is estimation noise, not truth).
+pub fn estimate_focal_with_prior(
+    pairs: &[Matrix3<f64>],
+    w: usize,
+    h: usize,
+    prior: Option<f64>,
+) -> f64 {
+    let prior = prior.filter(|v| v.is_finite() && *v > 1.0);
     let mut all = Vec::new();
     for hmat in pairs {
         let (f0, f1) = focals_from_homography(hmat);
@@ -72,14 +93,18 @@ pub fn estimate_focal(pairs: &[Matrix3<f64>], w: usize, h: usize) -> f64 {
         }
     }
     if all.is_empty() {
-        return (w + h) as f64;
+        return prior.unwrap_or((w + h) as f64);
     }
     all.sort_by(|a, b| a.total_cmp(b));
     let m = all.len() / 2;
-    if all.len() % 2 == 1 {
+    let median = if all.len() % 2 == 1 {
         all[m]
     } else {
         (all[m - 1] + all[m]) / 2.0
+    };
+    match prior {
+        Some(p) => median.clamp(0.5 * p, 2.0 * p),
+        None => median,
     }
 }
 
@@ -332,6 +357,29 @@ pub fn warp_one(frame: &Rgba, k: &Matrix3<f64>, r: &Matrix3<f64>, scale: f64) ->
         }
     }
     Some(WarpedTile { img, corner_x: cx, corner_y: cy })
+}
+
+/// Full-sphere equirect canvas for warp `scale`: width spans 360°, height
+/// 180°, so `canvas_w == 2 * canvas_h` exactly and the GPano geometry written
+/// for the result describes a real 360x180 sphere. Returns
+/// (canvas_w, canvas_h, u0, v0) with u0 = -canvas_w/2, v0 = 0.
+pub fn sphere_canvas(scale: f64) -> (u32, u32, f64, f64) {
+    let mut w = (2.0 * std::f64::consts::PI * scale).round() as u32;
+    if w % 2 == 1 {
+        w += 1;
+    }
+    let w = w.max(2);
+    (w, w / 2, -(w as f64) / 2.0, 0.0)
+}
+
+/// Device focal prior in registration-resolution pixels, from the HAL focal
+/// expressed as focal-over-frame-width at full resolution (0 = unknown).
+pub fn focal_prior_reg(focal_over_width: f32, full_w: usize, reg_scale: f64) -> Option<f64> {
+    if focal_over_width > 0.0 && focal_over_width.is_finite() {
+        Some(focal_over_width as f64 * full_w as f64 * reg_scale)
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]

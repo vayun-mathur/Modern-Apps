@@ -164,7 +164,7 @@ object NightCaptureEngine {
         tryLosslessRgba(burst)?.let { return it }
         // Fallback: old JPEG-compressed path (backwards compat)
         return try {
-            val handle = StitchNative.newSession(false)
+            val handle = StitchNative.newSession(false, 0f)
             try {
                 for (f in burst) {
                     val baos = java.io.ByteArrayOutputStream()

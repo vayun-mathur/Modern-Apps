@@ -16,8 +16,13 @@ import java.nio.ByteBuffer
 object StitchNative {
     val isAvailable: Boolean = NativeLoader.load("camera_stitch", "StitchNative")
 
-    /** Opens a stitch session. [sphere] selects full-sphere vs flat panorama. */
-    external fun newSession(sphere: Boolean): Long
+    /**
+     * Opens a stitch session. [sphere] selects full-sphere vs flat panorama.
+     * [focalOverWidth] is the lens focal length in pixels per unit frame width
+     * (`f_px / width`, from the HAL via the lens FOV; 0 = unknown) and seeds
+     * the stitcher's focal estimation with the real device intrinsics.
+     */
+    external fun newSession(sphere: Boolean, focalOverWidth: Float): Long
 
     /** Adds one JPEG-compressed frame with its gyro orientation (degrees). Decoded on demand at stitch time. */
     external fun addFrame(handle: Long, jpeg: ByteArray, yaw: Float, pitch: Float, roll: Float)

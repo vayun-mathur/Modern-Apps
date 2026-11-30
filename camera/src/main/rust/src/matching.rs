@@ -123,7 +123,13 @@ fn match_pair(src: usize, dst: usize, fs: &Features, fd: &Features) -> Option<Ma
     })
 }
 
-/// Angular separation (deg) between two frames' gyro orientations.
+/// Angular separation (deg) between two frames' gyro orientations: the true
+/// great-circle angle between their viewing directions. The old Euclidean
+/// `sqrt(dyaw^2 + dpitch^2)` overestimates separation toward the poles — at
+/// pitch 60° a 72° yaw step is really ~34° on the sphere — so the polar
+/// rings of a sphere grid fell outside the matching window and were only
+/// ever connected diagonally, weakening exactly the rows with the least
+/// overlap to spare.
 fn angular_dist(yaw: &[f32], pitch: &[f32], i: usize, j: usize) -> f32 {
     let mut dy = (yaw[i] - yaw[j]) % 360.0;
     if dy > 180.0 {
@@ -132,8 +138,11 @@ fn angular_dist(yaw: &[f32], pitch: &[f32], i: usize, j: usize) -> f32 {
     if dy < -180.0 {
         dy += 360.0;
     }
-    let dp = pitch[i] - pitch[j];
-    (dy * dy + dp * dp).sqrt()
+    let dy = dy.to_radians();
+    let p1 = pitch[i].to_radians();
+    let p2 = pitch[j].to_radians();
+    let cos_ang = (p1.sin() * p2.sin() + p1.cos() * p2.cos() * dy.cos()).clamp(-1.0, 1.0);
+    cos_ang.acos().to_degrees()
 }
 
 /// Match pairs (i<j). When per-frame gyro orientations are available, only pairs

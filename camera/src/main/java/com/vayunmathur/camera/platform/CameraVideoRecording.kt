@@ -480,6 +480,22 @@ fun CameraViewModel.captureVideoSnapshot() {
     )
 }
 
+/**
+ * (horizontal FOV, vertical FOV, focal-over-width) of the upright capture
+ * frame for the selected lens, from its 35mm-equivalent focal length; the
+ * sphere-typical defaults when the HAL reported no equivalent focal length.
+ */
+internal fun CameraViewModel.panoLensIntrinsics(): Triple<Float, Float, Float> {
+    val eq = selectedLensMutable.value?.focalLengthMm35Eq
+    val (hFov, vFov) = if (eq != null && eq > 0f) {
+        com.vayunmathur.camera.domain.SphereWaypoints.fovFromEq35(eq)
+    } else {
+        com.vayunmathur.camera.domain.SphereWaypoints.DEFAULT_H_FOV_DEG to
+            com.vayunmathur.camera.domain.SphereWaypoints.DEFAULT_V_FOV_DEG
+    }
+    return Triple(hFov, vFov, com.vayunmathur.camera.domain.SphereWaypoints.focalOverWidth(hFov))
+}
+
 fun CameraViewModel.startPanorama() {
     if (panoramaEngine.isSweeping.value || panoramaEngine.isStitching.value || isCapturingMutable.value) return
     // Stitch input must be 1x: re-assert the lock on the session whose
@@ -488,7 +504,8 @@ fun CameraViewModel.startPanorama() {
     // mode entry. (Mode entry already applied 1x; this is the capture-
     // time backstop.)
     activeCamera2Session?.setZoomRatio(ZOOM_LOCK_RATIO)
-    panoramaEngine.startSweep()
+    val (hFov, vFov, focalOverWidth) = panoLensIntrinsics()
+    panoramaEngine.startSweep(hFovDeg = hFov, vFovDeg = vFov, focalOverWidth = focalOverWidth)
 }
 
 fun CameraViewModel.stopPanorama() = finishPanoramaSweep()
@@ -497,7 +514,8 @@ fun CameraViewModel.startPhotosphere() {
     if (panoramaEngine.isSweeping.value || panoramaEngine.isStitching.value || isCapturingMutable.value) return
     // Same 1x stitch-input lock as startPanorama (see there).
     activeCamera2Session?.setZoomRatio(ZOOM_LOCK_RATIO)
-    panoramaEngine.startSweep(fullSphere = true)
+    val (hFov, vFov, focalOverWidth) = panoLensIntrinsics()
+    panoramaEngine.startSweep(fullSphere = true, hFovDeg = hFov, vFovDeg = vFov, focalOverWidth = focalOverWidth)
 }
 
 fun CameraViewModel.stopPhotosphere() = finishPanoramaSweep()
