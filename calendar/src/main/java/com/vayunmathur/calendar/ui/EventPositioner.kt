@@ -29,7 +29,19 @@ fun computePositionedEventsForDay(instances: List<Instance>, day: LocalDate): Li
         val startMinutes = if (day == instance.spanDays.first()) {
             instance.startDateTime.hour * 60 + instance.startDateTime.minute
         } else 0
-        val endMinutes = if (day == instance.spanDays.last()) {
+        // An end exactly at midnight belongs to the day it closes, not the day
+        // it opens: spanDays already excludes the midnight day (the end is
+        // exclusive), so that instant reads as 24:00 on the last span day.
+        // Taking its wall time (00:00) instead would give this day an end
+        // before its start (an evening event is dropped outright) or a
+        // 30-minute zero-duration slice (a whole-day event).
+        val endsAtMidnightAfterDay = day == instance.spanDays.last() &&
+            instance.end > instance.begin &&
+            instance.endDateTime.date > day &&
+            instance.endDateTime.hour == 0 && instance.endDateTime.minute == 0
+        val endMinutes = if (endsAtMidnightAfterDay) {
+            24 * 60
+        } else if (day == instance.spanDays.last()) {
             instance.endDateTime.hour * 60 + instance.endDateTime.minute
         } else 24 * 60
 
