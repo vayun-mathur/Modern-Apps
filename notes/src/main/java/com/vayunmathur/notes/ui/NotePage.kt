@@ -190,9 +190,20 @@ fun NotePage(
                 val i = blocks.indexOfFirst { it.id == id }
                 if (i < 0) return
                 val block = blocks[i]
-                if (block is NoteBlock.Image) NoteImageStore.delete(context, block.fileName)
                 blocks.removeAt(i)
                 if (blocks.isEmpty()) blocks.add(NoteBlock.Text("", randomBlockId()))
+                if (block is NoteBlock.Image) {
+                    // Content-addressed images dedupe to one shared file:
+                    // only delete it when no other block or note references
+                    // it (see NotesViewModel.deleteImageIfUnreferenced).
+                    notesViewModel.deleteImageIfUnreferenced(
+                        fileName = block.fileName,
+                        excludingNoteId = note.id,
+                        stillReferenced = blocks.any {
+                            it is NoteBlock.Image && it.fileName == block.fileName
+                        },
+                    )
+                }
                 commit()
             }
 

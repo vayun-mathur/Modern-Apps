@@ -94,6 +94,21 @@ class NotesRepository private constructor(context: Context) :
         return dao.purgeTombstonesOlderThan(cutoff)
     }
 
+    /**
+     * True when any note other than [excludingNoteId] still references the
+     * image file [fileName]. Image files are content-addressed, so identical
+     * images in different notes (or twice in one note) share one file: that
+     * file must not be deleted while another reference remains. Tombstones
+     * count as references — a deleted note can be resurrected by sync, and
+     * losing its image file would lose the image with it.
+     */
+    suspend fun isImageReferenced(fileName: String, excludingNoteId: Long): Boolean =
+        dao.getAllIncludingDeleted().any { note ->
+            note.id != excludingNoteId && note.body().blocks.any {
+                it is NoteBlock.Image && it.fileName == fileName
+            }
+        }
+
     suspend fun getAllSnapshots(): List<SyncSnapshot> = snapshotDao.getAll()
     suspend fun upsertSnapshot(snapshot: SyncSnapshot) = snapshotDao.upsert(snapshot)
     suspend fun deleteSnapshotBySyncId(syncId: String) = snapshotDao.deleteBySyncId(syncId)

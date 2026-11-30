@@ -4,6 +4,9 @@ import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.notes.data.Note
+import com.vayunmathur.notes.data.NoteBlock
+import com.vayunmathur.notes.data.NoteBody
+import com.vayunmathur.notes.data.withBody
 import com.vayunmathur.notes.seedNotesDb
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -178,6 +181,50 @@ class NotesViewModelTest {
         await { runBlocking { repo.getAll().any { it.content == "tiny body" } } }
         val titles = runBlocking { repo.getAll().map { it.title } }
         assertTrue(titles.none { it.contains("oversized-skip") }, "titles=$titles")
+    }
+
+    @Test fun deleteImageIfUnreferencedKeepsSharedFileAndDeletesUnshared() {
+        // Regression: image files are content-addressed, so two notes that
+        // imported the same photo reference ONE file. Deleting the image
+        // block from one note used to delete that shared file, silently
+        // blanking the image in the other note (and dropping it from its
+        // export, which omits undecodable images).
+        val vm = vm()
+        val shared = NoteImageStore.fileFor(app, "vm-shared.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val solo = NoteImageStore.fileFor(app, "vm-solo.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val keptLocal = NoteImageStore.fileFor(app, "vm-kept-local.jpg").apply { writeBytes(byteArrayOf(7, 8, 9)) }
+        val aId = runBlocking {
+            repo.upsert(
+                Note(title = "A", content = "", syncId = "vm-img-a").withBody(
+                    NoteBody(listOf(
+                        NoteBlock.Image("vm-shared.jpg", id = "a-shared"),
+                        NoteBlock.Image("vm-solo.jpg", id = "a-solo"),
+                        NoteBlock.Image("vm-kept-local.jpg", id = "a-kept"),
+                    )),
+                ),
+            )
+        }
+        runBlocking {
+            repo.upsert(
+                Note(title = "B", content = "", syncId = "vm-img-b").withBody(
+                    NoteBody(listOf(NoteBlock.Image("vm-shared.jpg", id = "b-shared"))),
+                ),
+            )
+        }
+
+        // Deleting A's copy of the shared image must keep the file for B;
+        // deleting A's solo image (its last reference) must remove it; a
+        // block still present in the edited note must keep its file.
+        vm.deleteImageIfUnreferenced("vm-shared.jpg", excludingNoteId = aId, stillReferenced = false)
+        vm.deleteImageIfUnreferenced("vm-kept-local.jpg", excludingNoteId = aId, stillReferenced = true)
+        vm.deleteImageIfUnreferenced("vm-solo.jpg", excludingNoteId = aId, stillReferenced = false)
+
+        // The solo deletion proves the IO work ran; the shared and locally
+        // kept files must have survived it.
+        await { !solo.exists() }
+        assertTrue(shared.exists(), "shared image file must survive deletion from one note")
+        assertTrue(keptLocal.exists(), "image still referenced in the edited note must survive")
+        assertEquals("B", runBlocking { repo.getBySyncId("vm-img-b") }?.title)
     }
 
     @Test fun factoryCreatesAndRejects() {

@@ -126,6 +126,25 @@ class NotesViewModel(
         viewModelScope.launch(Dispatchers.IO) { repository.upsertAll(notes) }
     }
 
+    /**
+     * Deletes the image file [fileName] only when nothing still references
+     * it. Image files are content-addressed (see [NoteImageStore.import]):
+     * identical images dedupe to one shared file, so deleting one image
+     * block must not delete the file while another note — or another block
+     * in the same note ([stillReferenced], computed by the caller after the
+     * block is removed locally) — still points at it. The note being edited
+     * is excluded from the database check because its stored copy still
+     * contains the just-removed block until the debounced save lands.
+     */
+    fun deleteImageIfUnreferenced(fileName: String, excludingNoteId: Long, stillReferenced: Boolean) {
+        if (stillReferenced) return
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!repository.isImageReferenced(fileName, excludingNoteId)) {
+                NoteImageStore.delete(getApplication(), fileName)
+            }
+        }
+    }
+
     fun renameTag(from: String, to: String) {
         viewModelScope.launch(Dispatchers.IO) { repository.renameTag(from, to) }
     }

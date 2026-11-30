@@ -146,6 +146,34 @@ class NotesRepositoryTest {
         assertEquals("plain", repo.getBySyncId("plain")!!.title)
     }
 
+    @Test fun imageReferencedExcludesOnlyTheGivenNote() = runTest {
+        // Content-addressed images are shared: the same file name can be
+        // referenced by several notes (and by tombstones, which sync can
+        // resurrect). The reference check must only exclude the edited note.
+        val sharedBody = NoteBody(listOf(
+            NoteBlock.Image("shared.jpg", id = "i1"),
+            NoteBlock.Image("solo.jpg", id = "i2"),
+        ))
+        val aId = repo.upsert(Note(title = "A", content = "", syncId = "img-a").withBody(sharedBody))
+        repo.upsert(Note(title = "B", content = "").withBody(
+            NoteBody(listOf(NoteBlock.Image("shared.jpg", id = "i3"))),
+        ).copy(syncId = "img-b"))
+        repo.upsertRaw(Note(title = "gone", content = "", syncId = "img-gone", deleted = true).withBody(
+            NoteBody(listOf(NoteBlock.Image("gone.jpg", id = "i4"))),
+        ))
+
+        // Another live note still references shared.jpg.
+        assertTrue(repo.isImageReferenced("shared.jpg", excludingNoteId = aId))
+        // solo.jpg is referenced only by the excluded note.
+        assertTrue(!repo.isImageReferenced("solo.jpg", excludingNoteId = aId))
+        assertTrue(repo.isImageReferenced("solo.jpg", excludingNoteId = 424242L))
+        // A tombstone's image still counts: deleting it would lose the image
+        // if the note is ever resurrected.
+        assertTrue(repo.isImageReferenced("gone.jpg", excludingNoteId = aId))
+        // An unreferenced file is not reported.
+        assertTrue(!repo.isImageReferenced("missing.jpg", excludingNoteId = aId))
+    }
+
     @Test fun readAndClearLegacyWithoutLegacyDbIsEmpty() = runTest {
         assertTrue(repo.readAndClearLegacyNotes().isEmpty())
     }
