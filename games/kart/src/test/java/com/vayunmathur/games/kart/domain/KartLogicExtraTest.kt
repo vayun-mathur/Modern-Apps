@@ -145,6 +145,22 @@ class KartLogicExtraTest {
         assertEquals(0f, race.lapProgress("p1"))
     }
 
+    @Test fun brakeFromSpeedHoldsPositionNeverReverses() {
+        // Braking to a standstill holds position (PlaceholderRace.tick doc; the native
+        // engine clamps speed at 0 the same way). Starting from rest hides a backwards
+        // slide, so drive first: full brake must then leave progress untouched.
+        val race = PlaceholderRace(playerIds = listOf("p1"), aiCount = 0)
+        race.setControl("p1", KartControl(throttle = 1f))
+        race.tick(1f)
+        val before = race.lapProgress("p1")
+        assertTrue(before > 0f)
+        race.setControl("p1", KartControl(throttle = 0f, brake = 1f))
+        race.tick(1f)
+        assertEquals(before, race.lapProgress("p1"))
+        repeat(5) { race.tick(1f) }
+        assertEquals(before, race.lapProgress("p1"))
+    }
+
     @Test fun negativeAndHugeDtAreClamped() {
         val race = PlaceholderRace(playerIds = listOf("p1"), aiCount = 0)
         race.setControl("p1", KartControl(throttle = 1f))

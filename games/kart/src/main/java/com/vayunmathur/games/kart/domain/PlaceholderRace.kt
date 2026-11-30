@@ -154,8 +154,11 @@ class PlaceholderRace(
                 val control = controls[kart.id] ?: KartControl.NEUTRAL
                 val scrub = 1f - kotlin.math.abs(control.steering) *
                     (if (control.drift) 1f - DRIFT_KEEP else 0.18f)
-                TOP_SPEED * control.throttle * scrub -
-                    TOP_SPEED * 0.5f * control.brake
+                // Braking holds at a standstill, never reverses (the native engine
+                // clamps speed at 0 the same way): without this, full brake from
+                // speed gives a negative speed and the kart slides backwards.
+                (TOP_SPEED * control.throttle * scrub -
+                    TOP_SPEED * 0.5f * control.brake).coerceAtLeast(0f)
             }
             kart.progress = (kart.progress + speed * dt).coerceAtLeast(0f)
         }
