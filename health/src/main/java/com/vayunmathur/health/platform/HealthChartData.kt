@@ -215,13 +215,64 @@ internal object HealthChartData {
                     value = triple.second,
                     secondaryValue = if (config.isDualSeries) triple.third else null,
                     unit = config.unit,
-                    isGoalMet = triple.second >= config.dailyGoal,
+                    isGoalMet = triple.second >= historyGoal(config, selectedTab, startDate, triple.first),
                     useDecimals = config.useDecimals,
                 )
             }.reversed()
         } else {
             listOf()
         }
+    }
+
+    /**
+     * The goal a history row must reach. Daily rows (week tab) and line-chart rows
+     * (bucket averages on every tab) compare against the daily goal directly. Bar-chart
+     * rows on the month/year tabs are weekly/monthly *sums*, so their goal is the daily
+     * goal scaled by the number of days the bucket covers: a 60,000-step week has not
+     * met a 10,000-steps-a-day goal, even though 60,000 >= 10,000.
+     */
+    private fun historyGoal(
+        config: HealthMetricConfig,
+        selectedTab: Int,
+        startDate: LocalDate,
+        bucketKey: Long,
+    ): Double {
+        if (config.isLineChart) return config.dailyGoal
+        return when (selectedTab) {
+            2 -> {
+                // Weekly bucket intersected with the displayed month: the first and
+                // last weeks of a month are usually partial (e.g. only Jun 30 falls
+                // in the week starting Jun 30), so they carry proportionally fewer days.
+                val bucketStart = bucketDate(bucketKey).toEpochDays()
+                val monthStart = LocalDate(startDate.year, startDate.month, 1)
+                val from = maxOf(bucketStart, monthStart.toEpochDays())
+                val to = minOf(
+                    bucketStart + DAYS_PER_WEEK,
+                    monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays(),
+                )
+                config.dailyGoal * (to - from).coerceAtLeast(1)
+            }
+            3 -> {
+                val bucketStart = bucketDate(bucketKey)
+                val monthStart = LocalDate(bucketStart.year, bucketStart.month, 1)
+                val days = monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() -
+                    monthStart.toEpochDays()
+                config.dailyGoal * days
+            }
+            else -> config.dailyGoal
+        }
+    }
+
+    /** Days in the calendar month containing [date]. */
+    private fun daysInMonth(date: LocalDate): Int {
+        val monthStart = LocalDate(date.year, date.month, 1)
+        return (monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() - monthStart.toEpochDays()).toInt()
+    }
+
+    /** Days in the calendar year containing [date] (366 in a leap year). */
+    private fun daysInYear(date: LocalDate): Int {
+        val yearStart = LocalDate(date.year, 1, 1)
+        return (yearStart.plus(1, DateTimeUnit.YEAR).toEpochDays() - yearStart.toEpochDays()).toInt()
     }
 
     /** The calendar date a bucket key names (pure; label rendering needs Resources). */
@@ -251,6 +302,17 @@ internal object HealthChartData {
         mappedChart: List<Pair<String, Double?>>,
         mappedSecondaryChart: List<Pair<String, Double?>>?,
         history: List<HistoryItem>,
+    ): MetricDashboardData =
+        buildDashboardData(config, selectedTab, null, rawPairs, mappedChart, mappedSecondaryChart, history)
+
+    internal fun buildDashboardData(
+        config: HealthMetricConfig,
+        selectedTab: Int,
+        startDate: LocalDate?,
+        rawPairs: List<Tuple3<Long, Double, Double>>,
+        mappedChart: List<Pair<String, Double?>>,
+        mappedSecondaryChart: List<Pair<String, Double?>>?,
+        history: List<HistoryItem>,
     ): MetricDashboardData {
         val nonNullPrimary =
             if (selectedTab == 0) rawPairs.map { it.second } else history.map { it.value }
@@ -273,10 +335,27 @@ internal object HealthChartData {
             config.isLineChart -> nonNullSecondary.average()
             else -> nonNullSecondary.sum()
         }
+        // Month/year tabs: history buckets are weekly (tab 2) / monthly (tab 3) sums
+        // for bar metrics, so averaging the buckets gives a per-week/per-month figure,
+        // not the per-day average the header labels it as (a 300,000-step June showed
+        // ~60,000 steps per day). Divide the period total by its calendar days
+        // instead, matching the week tab, whose filled 7 daily rows (missing = 0)
+        // already average over the whole week. Line metrics keep averaging their
+        // bucket averages, as on the day tab (#947).
+        val periodDays = when {
+            config.isLineChart || startDate == null -> null
+            selectedTab == 2 -> daysInMonth(startDate)
+            selectedTab == 3 -> daysInYear(startDate)
+            else -> null
+        }
         return MetricDashboardData(
             totalValue = if (selectedTab == 0) dayPrimary else nonNullPrimary.sum(),
-            dailyAverage = if (nonNullPrimary.isEmpty()) 0.0
-            else (if (selectedTab == 0) dayPrimary else nonNullPrimary.average()),
+            dailyAverage = when {
+                nonNullPrimary.isEmpty() -> 0.0
+                selectedTab == 0 -> dayPrimary
+                periodDays != null -> nonNullPrimary.sum() / periodDays
+                else -> nonNullPrimary.average()
+            },
             secondaryAverage = if (selectedTab == 0) daySecondary
             else if (nonNullSecondary.isEmpty()) null else nonNullSecondary.average(),
             chartData = mappedChart,

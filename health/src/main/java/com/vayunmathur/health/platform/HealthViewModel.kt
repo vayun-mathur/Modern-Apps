@@ -286,7 +286,7 @@ class HealthViewModel(
             )
 
             _barChartData.value = HealthChartData.buildDashboardData(
-                config, selectedTab, rawPairs, mappedChart, mappedSecondaryChart, history,
+                config, selectedTab, startDate, rawPairs, mappedChart, mappedSecondaryChart, history,
             )
             _hasLoadedBarChart.value = true
         }
