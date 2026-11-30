@@ -135,7 +135,9 @@ data class Circuit(
         val inIdx = nodes.filterIsInstance<LevelInput>().map { it.index }.toSet()
         val outIdx = nodes.filterIsInstance<LevelOutput>().map { it.index }.toSet()
         val fresh = forLevel(io)
-        var next = nextId
+        // A stale save can carry a nextId that is already taken by an existing node; fresh
+        // level pins must be allocated above every id present, never on top of one.
+        var next = maxOf(nextId, (nodes.maxOfOrNull { it.id.raw } ?: -1) + 1)
         val missing = fresh.nodes.filter {
             (it is LevelInput && it.index !in inIdx) || (it is LevelOutput && it.index !in outIdx)
         }.map { n ->

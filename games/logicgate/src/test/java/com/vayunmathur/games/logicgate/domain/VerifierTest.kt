@@ -6,6 +6,7 @@ import com.vayunmathur.games.logicgate.domain.model.Circuit
 import com.vayunmathur.games.logicgate.domain.model.ConnectCheck
 import com.vayunmathur.games.logicgate.domain.model.Gate
 import com.vayunmathur.games.logicgate.domain.model.LevelInput
+import com.vayunmathur.games.logicgate.domain.model.NodeId
 import com.vayunmathur.games.logicgate.domain.model.Point
 import com.vayunmathur.games.logicgate.domain.model.Wire
 import com.vayunmathur.games.logicgate.domain.sim.Scoring
@@ -154,6 +155,26 @@ class CircuitTest {
         assertTrue(c.wires.isEmpty())
         val input = c.nodes.first { it is LevelInput }
         assertEquals(c, c.removeNode(input.id))
+    }
+
+    @Test
+    fun sanitizingAllocatesRestoredLevelPinsAboveExistingNodeIds() {
+        // A stale save whose nextId was already taken by a gate: restoring the missing
+        // level pins must not mint a second node with the gate's id (which would shadow
+        // the gate in every id-keyed map downstream, simulator included).
+        val stale = Circuit(
+            nodes = listOf(
+                LevelInput(NodeId(0), 0, Point(0f, 0f)),
+                Gate(NodeId(1), Chips.NAND, Point(100f, 0f)),
+            ),
+            wires = emptyList(),
+            nextId = 1,
+        )
+        val clean = stale.sanitized(level.io, lookup)
+        assertEquals(clean.nodes.map { it.id }.toSet().size, clean.nodes.size)
+        assertTrue(clean.nodes.any { it is Gate && it.id == NodeId(1) })
+        assertEquals(level.inputs.size + level.outputs.size + 1, clean.nodes.size)
+        assertTrue(clean.nextId > clean.nodes.maxOf { it.id.raw })
     }
 
     @Test
