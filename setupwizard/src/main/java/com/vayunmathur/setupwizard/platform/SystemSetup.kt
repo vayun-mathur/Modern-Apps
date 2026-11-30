@@ -330,6 +330,31 @@ class SystemSetup(context: Context) {
     fun isUserSetupComplete(): Boolean =
         Settings.Secure.getInt(appContext.contentResolver, SETTING_USER_SETUP_COMPLETE, 0) == 1
 
+    // ---- progress (survives process death) ------------------------------------------------
+
+    /**
+     * The persisted navigation progress for this user (see
+     * [SetupFlow.encodeStack]), or null when setup has not started or has completed.
+     * [Settings.Secure] is per user, so the owner and a secondary user each resume
+     * their own flow. Best effort like the provisioning writes below: a build without
+     * the privapp grant loses resume, not setup itself.
+     */
+    fun loadSetupProgress(): String? = runCatching {
+        Settings.Secure.getString(appContext.contentResolver, SETTING_SETUP_PROGRESS)
+    }.onFailure { Log.status(TAG, "could not read setup progress", it) }.getOrNull()
+
+    fun saveSetupProgress(encoded: String) {
+        runCatching {
+            Settings.Secure.putString(appContext.contentResolver, SETTING_SETUP_PROGRESS, encoded)
+        }.onFailure { Log.status(TAG, "could not save setup progress", it) }
+    }
+
+    fun clearSetupProgress() {
+        runCatching {
+            Settings.Secure.putString(appContext.contentResolver, SETTING_SETUP_PROGRESS, null)
+        }.onFailure { Log.status(TAG, "could not clear setup progress", it) }
+    }
+
     /**
      * The write that ends setup. `DEVICE_PROVISIONED` is global and belongs to the device, so
      * only the owner sets it; `user_setup_complete` is per user and every user sets their own.
@@ -381,6 +406,9 @@ class SystemSetup(context: Context) {
 
         /** `Settings.Secure.USER_SETUP_COMPLETE` is itself `@hide`. */
         const val SETTING_USER_SETUP_COMPLETE = "user_setup_complete"
+
+        /** Encoded [SetupFlow] back stack for the in-progress setup of this user. */
+        const val SETTING_SETUP_PROGRESS = "setupwizard_progress"
 
         /** `Settings.Secure.MIRROR_BUILT_IN_DISPLAY` is itself `@hide`. */
         const val SETTING_MIRROR_BUILT_IN_DISPLAY = "mirror_built_in_display"

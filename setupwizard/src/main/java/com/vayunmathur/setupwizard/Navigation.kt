@@ -5,10 +5,13 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.setupwizard.platform.SetupFlow
 import com.vayunmathur.setupwizard.platform.SetupViewModel
 import com.vayunmathur.setupwizard.ui.FinishStep
@@ -22,7 +25,16 @@ import com.vayunmathur.setupwizard.ui.WifiStep
 
 @Composable
 fun Navigation(viewModel: SetupViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.Welcome)
+    // Resumed from the persisted stack, not rebuilt at Welcome: the retained back
+    // stack and the ViewModel both die with the process, and a kill mid-setup (low
+    // memory during a restore, a reboot into a locked bootloader) otherwise re-showed
+    // every completed step. Persisted on every change below; cleared by finishSetup.
+    val backStack = remember(viewModel) {
+        NavBackStack(viewModel.restoredBackStack().toTypedArray())
+    }
+    LaunchedEffect(backStack) {
+        snapshotFlow { backStack.backStack.toList() }.collect(viewModel::persistBackStack)
+    }
     val context = LocalContext.current
     val activity = LocalActivity.current
     val state = viewModel.state

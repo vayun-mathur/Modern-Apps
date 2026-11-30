@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.setupwizard.Route
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -183,6 +184,24 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         state = state.copy(deviceSecure = system.isDeviceSecure())
     }
 
+    // ---- progress ---------------------------------------------------------------------------
+
+    /**
+     * The back stack to resume from after process death, validated against this user's
+     * flow by [SetupFlow.decodeStack]. The ViewModel and the navigation back stack are
+     * both process-lifetime only, so without this a kill mid-setup restarted the wizard
+     * at Welcome and re-showed steps the user had already completed; the step state
+     * itself (language, location, lock) is system state and is re-read in `init`, so the
+     * stack is the only progress that needs persisting.
+     */
+    fun restoredBackStack(): List<Route> =
+        SetupFlow.decodeStack(state.isPrimaryUser, system.loadSetupProgress())
+
+    fun persistBackStack(stack: List<Route>) {
+        if (stack.isEmpty()) return
+        system.saveSetupProgress(SetupFlow.encodeStack(stack))
+    }
+
     // ---- finish ---------------------------------------------------------------------------
 
     /**
@@ -198,6 +217,10 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         system.seedDisplayMirroring()
         if (disableOemUnlocking) system.setOemUnlockAllowedByUser(false)
         system.markSetupComplete(activity)
+        // After the completion write, not before: a kill between the two must resume
+        // through MainActivity's setup-complete path (which re-runs this), not restart
+        // a finished setup at Welcome.
+        system.clearSetupProgress()
         system.finishAllTasks(activity)
         activity.finish()
         system.setStatusBarHiddenForSetup(false)

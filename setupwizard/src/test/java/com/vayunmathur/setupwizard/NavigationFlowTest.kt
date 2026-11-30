@@ -5,6 +5,7 @@ import android.app.Application
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResult
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -99,6 +100,34 @@ class NavigationFlowTest {
         rule.onNodeWithText(str(R.string.skip)).performClick()
         awaitText(R.string.you_re_all_set_now)
         rule.onNodeWithText(str(R.string.start)).assertExists()
+    }
+
+    @Test fun `process death mid setup resumes at the current step instead of welcome`() {
+        val first = SetupViewModel(app)
+        rule.setContent { Navigation(first) }
+        awaitText(R.string.welcome_to_modern_apps_os)
+        rule.onNodeWithText(str(R.string.next)).performClick()
+        deliverHandoffResult(Activity.RESULT_OK)
+        awaitText(R.string.location_services)
+
+        // Process death: a fresh ViewModel and a fresh composition (a new
+        // ComposeView on the activity, bypassing the test rule's one-shot
+        // setContent) over the same system state. Before the fix this rebuilt
+        // the stack at Welcome and the user re-walked (and re-handed-off)
+        // every completed step.
+        val second = SetupViewModel(app)
+        kotlin.test.assertEquals(
+            listOf(Route.Welcome, Route.Location),
+            second.restoredBackStack(),
+        )
+        rule.runOnUiThread { rule.activity.setContent { Navigation(second) } }
+        awaitText(R.string.location_services)
+        awaitNoText(R.string.welcome_to_modern_apps_os)
+
+        // The resumed flow still continues from there.
+        rule.onNodeWithText(str(R.string.next)).performClick()
+        deliverHandoffResult(Activity.RESULT_OK)
+        awaitText(R.string.swipe_gestures_title)
     }
 
     @Test fun `cancelling the wifi handoff returns to welcome`() {

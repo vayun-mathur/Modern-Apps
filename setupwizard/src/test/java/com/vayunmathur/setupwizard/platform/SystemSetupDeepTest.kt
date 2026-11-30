@@ -94,6 +94,16 @@ class SystemSetupDeepTest {
         assertEquals(0, Settings.Secure.getInt(ctx.contentResolver, "mirror_built_in_display", 1))
     }
 
+    @Test fun `setup progress saves loads and clears per user`() {
+        val system = SystemSetup(app)
+        system.clearSetupProgress()
+        assertEquals(null, system.loadSetupProgress())
+        system.saveSetupProgress("welcome,location")
+        assertEquals("welcome,location", system.loadSetupProgress())
+        system.clearSetupProgress()
+        assertEquals(null, system.loadSetupProgress())
+    }
+
     @Test fun `emergency dialer intent and setup-complete lifecycle`() {
         val system = SystemSetup(app)
         val intent = system.emergencyDialerIntent()
