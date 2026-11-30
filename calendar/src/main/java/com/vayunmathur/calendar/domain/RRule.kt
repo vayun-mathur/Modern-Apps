@@ -78,8 +78,13 @@ sealed class RRule {
             val common = parseCommonFields(parts)
 
             return when (freq) {
+                // BYDAY is a valid filter on DAILY too (the standard "every weekday"
+                // shape, FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR): dropping it here made any
+                // save/import/export round-trip expand the series onto every day.
                 "DAILY" -> EveryXDays(interval, endCondition, common.byMonthDay, common.byMonth,
-                    common.bySetPos, common.byYearDay, common.byWeekNo, common.wkst)
+                    common.bySetPos, common.byYearDay, common.byWeekNo, common.wkst,
+                    parts["BYDAY"]?.split(",")?.mapNotNull { dayOfWeekByIcal[it.takeLast(2)] }
+                        ?.takeIf { it.isNotEmpty() })
                 "WEEKLY" -> parseWeekly(parts, interval, endCondition, common)
                 "MONTHLY" -> parseMonthly(parts, interval, endCondition, common)
                 "YEARLY" -> parseYearly(parts, interval, endCondition, common)

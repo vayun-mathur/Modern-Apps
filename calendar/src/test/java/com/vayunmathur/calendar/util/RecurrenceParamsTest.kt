@@ -60,6 +60,17 @@ class RecurrenceParamsTest {
     }
 
     @Test
+    fun `daily keeps its BYDAY weekday filter`() {
+        val days = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+            DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
+        val params = RecurrenceParams.fromRRule(
+            RRule.EveryXDays(1, RRule.EndCondition.Never, byDay = days),
+        )
+        assertEquals("days", params?.freq)
+        assertEquals(days, params?.byDay)
+    }
+
+    @Test
     fun `advanced BY lists and WKST survive`() {
         val rule = RRule.EveryXDays(
             days = 1,

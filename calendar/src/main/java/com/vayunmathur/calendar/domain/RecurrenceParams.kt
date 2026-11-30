@@ -24,7 +24,10 @@ data class RecurrenceParams(
     val bySetPos: List<Int> = emptyList(),
     val byYearDay: List<Int> = emptyList(),
     val byWeekNo: List<Int> = emptyList(),
-    val wkst: DayOfWeek? = null
+    val wkst: DayOfWeek? = null,
+    /** Plain BYDAY filter carried by a DAILY rule (e.g. weekdays only); the dialog has no
+     * editor for it, so it is passed through untouched on confirm instead of being dropped. */
+    val byDay: List<DayOfWeek> = emptyList()
 ) {
     /** Conversion from a parsed recurrence rule into dialog recurrence settings. */
     companion object {
@@ -38,7 +41,8 @@ data class RecurrenceParams(
                 bySetPos = rr.bySetPos.orEmpty(),
                 byYearDay = rr.byYearDay.orEmpty(),
                 byWeekNo = rr.byWeekNo.orEmpty(),
-                wkst = rr.wkst
+                wkst = rr.wkst,
+                byDay = rr.byDay.orEmpty()
             )
             return when (rr) {
                 is RRule.EveryXDays -> base.copy(freq = "days", interval = rr.days)

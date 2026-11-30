@@ -317,6 +317,33 @@ class RRuleTest {
     }
 
     @Test
+    fun testParseDailyWithByDayKeepsWeekdayFilter() {
+        val rrule = RRule.parse("FREQ=DAILY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR", timeZone)
+        assertTrue(rrule is RRule.EveryXDays)
+        val daily = rrule as RRule.EveryXDays
+        assertEquals(
+            listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+            daily.byDay,
+        )
+    }
+
+    @Test
+    fun testDailyByDayRoundTripsUnchanged() {
+        // The "every weekday" shape emitted by other calendar apps: dropping BYDAY
+        // on a save round-trip would expand the series onto Saturdays and Sundays.
+        for (input in listOf(
+            "FREQ=DAILY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR",
+            "FREQ=DAILY;INTERVAL=2;BYDAY=SA,SU",
+            "FREQ=DAILY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR;COUNT=10",
+        )) {
+            val parsed = RRule.parse(input, timeZone)
+            assertTrue(parsed is RRule.EveryXDays, input)
+            assertEquals(input, parsed.asString(LocalDate(2025, 1, 6), timeZone), input)
+        }
+    }
+
+    @Test
     fun testImportedMonthlyByMonthDayRoundTripsUnchanged() {
         // Calendar keeps RFC semantics for imported rules: BYMONTHDAY=31 is
         // not rewritten here. Clamp encoding is gated to todo-mirror rules

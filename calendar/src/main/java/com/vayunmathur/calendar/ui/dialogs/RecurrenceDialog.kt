@@ -123,7 +123,11 @@ fun RecurrenceDialog(
                 // provider never sees INTERVAL=0 (rejected/misbehaving).
                 val interval = (intervalStr.toIntOrNull() ?: 1).coerceAtLeast(1)
                 val rrule: RRule = when (freq) {
-                    "days" -> RRule.EveryXDays(interval, endCondition)
+                    // A parsed DAILY rule may carry a BYDAY filter (weekdays only);
+                    // the dialog cannot edit it, so pass it through rather than
+                    // silently expanding the series onto every day on confirm.
+                    "days" -> RRule.EveryXDays(interval, endCondition,
+                        byDay = initial?.byDay?.takeIf { it.isNotEmpty() })
                     "weeks" -> RRule.EveryXWeeks(
                         interval,
                         daysOfWeek.ifEmpty { listOf(startDate.dayOfWeek) },
