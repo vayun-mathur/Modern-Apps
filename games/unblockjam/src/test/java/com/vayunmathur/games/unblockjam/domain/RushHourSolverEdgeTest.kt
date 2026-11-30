@@ -49,6 +49,32 @@ class RushHourSolverEdgeTest {
     }
 
     @Test
+    fun offBoardOverlappingAndDegenerateBlocksAreMalformed() {
+        val main = hBlock(0, 2)
+        // Hangs off the bottom: occupies (0,5) and (0,6), off the 6x6 board. This used to
+        // crash the cell indexing in Board.fill instead of reporting a malformed board.
+        assertNull(RushHourSolver.explore(level(listOf(main, vBlock(0, 5)))))
+        assertNull(RushHourSolver.optimalMoves(level(listOf(main, vBlock(0, 5)))))
+        // Hangs off the right edge: occupies (5,0) and (6,0). The (6,0) cell used to alias
+        // (0,1) in the occupied array, so the solver silently solved a different board.
+        assertNull(RushHourSolver.explore(level(listOf(main, hBlock(5, 0)))))
+        // Negative position, degenerate size, and overlapping blocks are malformed too.
+        assertNull(RushHourSolver.explore(level(listOf(main, vBlock(-1, 0)))))
+        assertNull(
+            RushHourSolver.explore(
+                level(listOf(main, Block(Coord(3, 0), Dimension(0, 2), false)))
+            )
+        )
+        assertNull(RushHourSolver.explore(level(listOf(main, hBlock(1, 2)))))
+        // A zero-sized board extent is malformed as well.
+        assertNull(
+            RushHourSolver.explore(
+                level(listOf(hBlock(0, 0)), dimension = Dimension(0, 6), exit = Coord(0, 0))
+            )
+        )
+    }
+
+    @Test
     fun openBoardWinsInOneAndExplorationRebuildsLevels() {
         val lvl = level(listOf(hBlock(0, 2), vBlock(4, 0)))
         assertEquals(1, RushHourSolver.optimalMoves(lvl))

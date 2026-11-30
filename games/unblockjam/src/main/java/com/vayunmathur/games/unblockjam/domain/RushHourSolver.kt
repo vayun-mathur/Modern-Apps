@@ -212,7 +212,33 @@ object RushHourSolver {
                 if (main.position.y != level.exit.y) return null
                 // Bit-packing bound. The shipped pack tops out at 15 blocks on a 6x6.
                 if (blocks.size > MAX_BLOCKS) return null
-                if (level.dimension.width > MAX_EXTENT || level.dimension.height > MAX_EXTENT) return null
+                if (level.dimension.width !in 1..MAX_EXTENT) return null
+                if (level.dimension.height !in 1..MAX_EXTENT) return null
+                // The board arrays below are indexed by cell, assuming every block is a
+                // positive-sized rectangle lying wholly on the board; a block hanging off
+                // an edge either crashes that indexing or silently wraps into the next
+                // row. Overlapping blocks are not a legal board either.
+                for (block in blocks) {
+                    val w = block.dimension.width
+                    val h = block.dimension.height
+                    if (w < 1 || h < 1 || w > level.dimension.width || h > level.dimension.height) {
+                        return null
+                    }
+                    if (block.position.x < 0 || block.position.y < 0) return null
+                    if (block.position.x > level.dimension.width - w) return null
+                    if (block.position.y > level.dimension.height - h) return null
+                }
+                for (i in blocks.indices) {
+                    for (j in i + 1 until blocks.size) {
+                        val a = blocks[i]
+                        val b = blocks[j]
+                        val overlap = a.position.x < b.position.x + b.dimension.width &&
+                            a.position.x + a.dimension.width > b.position.x &&
+                            a.position.y < b.position.y + b.dimension.height &&
+                            a.position.y + a.dimension.height > b.position.y
+                        if (overlap) return null
+                    }
+                }
 
                 val n = blocks.size
                 val horizontal = BooleanArray(n) {
