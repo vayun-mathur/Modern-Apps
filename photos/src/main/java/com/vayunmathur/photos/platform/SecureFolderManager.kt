@@ -321,11 +321,24 @@ class SecureFolderManager(val context: Context) {
 
     /** Insert the MediaStore row the vault file is restored into, or null if rejected. */
     private fun insertRestoreTarget(vaultPhoto: VaultPhoto): Uri? {
-        val isVideo = vaultPhoto.videoDuration != null
+        val mimeType = restoreMimeType(vaultPhoto)
+        val isVideo = vaultPhoto.videoDuration != null || mimeType.startsWith("video/")
         val contentValues = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, vaultPhoto.name)
-            put(MediaStore.MediaColumns.MIME_TYPE, if (isVideo) "video/mp4" else "image/jpeg")
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Restored")
+            // Carry the metadata the vault row stored across the restore: without
+            // these the restored row is re-dated to the restore moment (and, for
+            // non-JPEG bytes, mis-typed), so the next sync sorts and classifies
+            // it as a brand-new item instead of the photo that entered the vault.
+            // DATE_TAKEN is in milliseconds; DATE_MODIFIED is in seconds, matching
+            // the units the sync reads back into Photo.date / Photo.dateModified.
+            if (vaultPhoto.date > 0) put(MediaStore.MediaColumns.DATE_TAKEN, vaultPhoto.date)
+            if (vaultPhoto.dateModified > 0) {
+                put(MediaStore.MediaColumns.DATE_MODIFIED, vaultPhoto.dateModified)
+            }
+            if (vaultPhoto.width > 0) put(MediaStore.MediaColumns.WIDTH, vaultPhoto.width)
+            if (vaultPhoto.height > 0) put(MediaStore.MediaColumns.HEIGHT, vaultPhoto.height)
         }
         val collection = if (isVideo) {
             MediaStore.Video.Media.EXTERNAL_CONTENT_URI
@@ -333,5 +346,36 @@ class SecureFolderManager(val context: Context) {
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         }
         return context.contentResolver.insert(collection, contentValues)
+    }
+
+    /**
+     * The restored item's MIME type, derived from the stored file name's
+     * extension (the vault row carries no MIME column, but [VaultPhoto.name]
+     * is the original MediaStore display name, extension included). Falls back
+     * to the previous video/mp4-vs-image/jpeg guess for extensionless names.
+     */
+    private fun restoreMimeType(vaultPhoto: VaultPhoto): String {
+        val videoMime = when (vaultPhoto.name.substringAfterLast('.', "").lowercase()) {
+            "mp4", "m4v" -> "video/mp4"
+            "mov" -> "video/quicktime"
+            "mkv" -> "video/x-matroska"
+            "webm" -> "video/webm"
+            "3gp" -> "video/3gpp"
+            else -> null
+        }
+        // The collection is chosen from the same signals (see insertRestoreTarget),
+        // and MediaStore rejects a MIME that disagrees with its collection: a row
+        // the vault recorded as a video keeps a video MIME even when its display
+        // name carries no (or a misleading) extension.
+        if (vaultPhoto.videoDuration != null) return videoMime ?: "video/mp4"
+        if (videoMime != null) return videoMime
+        return when (vaultPhoto.name.substringAfterLast('.', "").lowercase()) {
+            "png" -> "image/png"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
+            "heic" -> "image/heic"
+            "heif" -> "image/heif"
+            else -> "image/jpeg"
+        }
     }
 }

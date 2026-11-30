@@ -44,6 +44,11 @@ class SecureFolderRestoreRealTest {
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private lateinit var sink: File
 
+    companion object {
+        var lastInsertUri: Uri? = null
+        var lastInsertValues: ContentValues? = null
+    }
+
     private inner class MediaProvider : ContentProvider() {
         override fun onCreate() = true
         override fun query(
@@ -51,8 +56,11 @@ class SecureFolderRestoreRealTest {
             selectionArgs: Array<out String>?, sortOrder: String?,
         ): Cursor = MatrixCursor(projection ?: arrayOf("_id"))
         override fun getType(uri: Uri): String? = null
-        override fun insert(uri: Uri, values: ContentValues?): Uri =
-            Uri.parse("content://media/external/images/media/777")
+        override fun insert(uri: Uri, values: ContentValues?): Uri {
+            lastInsertUri = uri
+            lastInsertValues = values?.let { ContentValues(it) }
+            return Uri.parse("content://media/external/images/media/777")
+        }
         override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 1
         override fun update(
             uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?,
@@ -67,6 +75,8 @@ class SecureFolderRestoreRealTest {
     @BeforeTest
     fun setup() {
         kotlinx.coroutines.Dispatchers.setMain(kotlinx.coroutines.Dispatchers.Unconfined)
+        lastInsertUri = null
+        lastInsertValues = null
         sink = File(app.cacheDir, "restored.jpg")
         sink.delete()
         val provider = MediaProvider()
@@ -168,6 +178,45 @@ class SecureFolderRestoreRealTest {
         secure.lock()
         secure.restorePhotos(listOf(row))
         assertEquals(null, secure.vaultPassword.value)
+        Unit
+    }
+
+    @Test fun restoreCarriesStoredMetadataIntoMediaStoreInsert() = runBlocking {
+        // Regression: insertRestoreTarget used to insert only name + a guessed
+        // image/jpeg (or video/mp4) MIME + Restored path, discarding the date,
+        // dateModified and dimensions the vault row stored. A restored PNG was
+        // re-typed as JPEG and re-dated to the restore moment, so the next sync
+        // sorted/classified it as a new item (a GIF likewise lost Photo.isGif).
+        val manager = SecureFolderManager(app)
+        val key = SecureFolderManager::class.java.getDeclaredMethod("getSecretKey", String::class.java)
+            .apply { isAccessible = true }.invoke(manager, "pw123") as SecretKey
+        val encrypt = SecureFolderManager::class.java.getDeclaredMethod(
+            "encryptStreamChunked", java.io.InputStream::class.java, java.io.OutputStream::class.java, SecretKey::class.java,
+        ).apply { isAccessible = true }
+        val plaintext = ByteArray(1024) { (it % 251).toByte() }
+        val encFile = File(app.cacheDir, "vault-meta.enc")
+        FileOutputStream(encFile).use { encrypt.invoke(manager, ByteArrayInputStream(plaintext), it, key) }
+        val thumbFile = File(app.cacheDir, "vault-meta_thumb.enc")
+        FileOutputStream(thumbFile).use { encrypt.invoke(manager, ByteArrayInputStream(byteArrayOf(1)), it, key) }
+
+        val takenMs = 1_700_000_000_000L
+        val modifiedSec = 1_700_000_123L
+        val photo = VaultPhoto(
+            name = "holiday.png", path = encFile.absolutePath, thumbnailPath = thumbFile.absolutePath,
+            date = takenMs, width = 4032, height = 3024, dateModified = modifiedSec,
+        )
+        val restored = manager.decryptAndRestore(photo, "pw123")
+        assertEquals(Uri.parse("content://media/external/images/media/777"), restored)
+        assertTrue(plaintext.contentEquals(sink.readBytes()))
+
+        val values = lastInsertValues
+        assertEquals("content://media/external/images/media", lastInsertUri.toString())
+        assertEquals("holiday.png", values?.getAsString(android.provider.MediaStore.MediaColumns.DISPLAY_NAME))
+        assertEquals("image/png", values?.getAsString(android.provider.MediaStore.MediaColumns.MIME_TYPE))
+        assertEquals(takenMs, values?.getAsLong(android.provider.MediaStore.MediaColumns.DATE_TAKEN))
+        assertEquals(modifiedSec, values?.getAsLong(android.provider.MediaStore.MediaColumns.DATE_MODIFIED))
+        assertEquals(4032, values?.getAsInteger(android.provider.MediaStore.MediaColumns.WIDTH))
+        assertEquals(3024, values?.getAsInteger(android.provider.MediaStore.MediaColumns.HEIGHT))
         Unit
     }
 }
