@@ -60,6 +60,42 @@ class CentsTest {
     }
 
     @Test
+    fun nearestMidiHonoursTheTemperament() {
+        // C stretched +60 cents, A flattened -60 cents; every other pitch class equal.
+        val temperament = DoubleArray(12)
+        temperament[0] = 60.0
+        temperament[9] = -60.0
+        val reference = PitchReference(DEFAULT_A4_HZ, temperament)
+        for (midi in listOf(48, 57, 60, 69, 72)) {
+            val hz = reference.referenceHz(midi)
+            assertEquals(
+                midi, reference.nearestMidi(hz),
+                "a tone exactly on ${spell(midi)}'s tempered reference was mapped elsewhere",
+            )
+            assertEquals(0.0, reference.centsFrom(hz, midi), 1e-9)
+        }
+        // Near the tempered centre the note must hold: +10 cents sharp of it is still C4,
+        // even though equal temperament alone would round it up to C#4 (+70 cents).
+        val sharp = reference.referenceHz(60) * Math.pow(2.0, 10.0 / 1200.0)
+        assertEquals(60, reference.nearestMidi(sharp))
+        assertEquals(10.0, reference.centsFrom(sharp, 60), 1e-6)
+    }
+
+    @Test
+    fun nearestMidiRoundTripsEveryTemperedReference() {
+        // A historical-style temperament: every pitch class offset, none beyond +/-40 cents.
+        val temperament = doubleArrayOf(
+            -10.0, 5.0, -15.0, 20.0, -5.0, 10.0, -20.0, 15.0, -25.0, 30.0, -30.0, 40.0,
+        )
+        val reference = PitchReference(DEFAULT_A4_HZ, temperament)
+        for (midi in 21..108) {
+            val hz = reference.referenceHz(midi)
+            assertEquals(midi, reference.nearestMidi(hz), "tempered reference lost at midi $midi")
+            assertEquals(0.0, reference.centsFrom(hz, midi), 1e-9)
+        }
+    }
+
+    @Test
     fun temperamentOffsetsShiftOnlyTheirOwnPitchClass() {
         val stretched = DoubleArray(12).also { it[0] = 5.0 }
         val reference = PitchReference(DEFAULT_A4_HZ, stretched)
