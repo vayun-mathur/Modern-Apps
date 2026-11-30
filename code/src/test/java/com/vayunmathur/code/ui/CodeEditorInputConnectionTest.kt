@@ -138,6 +138,31 @@ class CodeEditorInputConnectionTest {
         assertNull(h.composingChanges.last())
     }
 
+    @Test fun deleteSurroundingTextInCodePointsDeletesWholeSupplementaryCharBeforeCaret() {
+        // "a" + U+1F600 (one code point, two UTF-16 chars) + "b"; caret sits after the emoji.
+        val h = Harness(tf("a\uD83D\uDE00b", 3))
+        assertTrue(h.connection.deleteSurroundingTextInCodePoints(1, 0))
+        // The whole code point goes: no lone high surrogate may remain.
+        assertEquals(tf("ab", 1), h.emitted.last())
+    }
+
+    @Test fun deleteSurroundingTextInCodePointsDeletesWholeSupplementaryCharAfterCaret() {
+        val h = Harness(tf("\uD83D\uDE00b", 0))
+        assertTrue(h.connection.deleteSurroundingTextInCodePoints(0, 1))
+        assertEquals(tf("b", 0), h.emitted.last())
+    }
+
+    @Test fun deleteSurroundingTextInCodePointsCountsMixedCodePointsAndClamps() {
+        // Caret after "a<emoji>": deleting 2 code points removes both, not 2 UTF-16 chars.
+        val h = Harness(tf("a\uD83D\uDE00b", 3))
+        assertTrue(h.connection.deleteSurroundingTextInCodePoints(2, 0))
+        assertEquals(tf("b", 0), h.emitted.last())
+        // Over-long counts clamp at the edges instead of throwing.
+        val h2 = Harness(tf("a\uD83D\uDE00b", 3))
+        assertTrue(h2.connection.deleteSurroundingTextInCodePoints(99, 99))
+        assertEquals(tf("", 0), h2.emitted.last())
+    }
+
     @Test fun deleteSurroundingTextClampsAtEdgesAndCodePointsVariantMatches() {
         val h = Harness(tf("ab", 0, 2))
         assertTrue(h.connection.deleteSurroundingTextInCodePoints(10, 10))

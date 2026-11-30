@@ -205,8 +205,36 @@ private class CodeEditorInputNode(
             return true
         }
 
-        override fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int): Boolean =
-            deleteSurroundingText(beforeLength, afterLength)
+        override fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int): Boolean {
+            // Unlike deleteSurroundingText (UTF-16 char counts), the lengths here are Unicode
+            // code points: one supplementary character (e.g. an emoji) is a single code point
+            // but two chars. Counting it as one char would delete only half of its surrogate
+            // pair, leaving a lone surrogate that later encodes as U+FFFD on save. Convert the
+            // code-point counts to char offsets around the selection, clamped at the edges.
+            val v = value
+            val text = v.text
+            val selMin = v.selection.min.coerceIn(0, text.length)
+            val selMax = v.selection.max.coerceIn(selMin, text.length)
+            val start = if (beforeLength <= 0) {
+                selMin
+            } else {
+                val available = Character.codePointCount(text, 0, selMin)
+                runCatching {
+                    Character.offsetByCodePoints(text, selMin, -minOf(beforeLength, available))
+                }.getOrDefault(selMin)
+            }
+            val end = if (afterLength <= 0) {
+                selMax
+            } else {
+                val available = Character.codePointCount(text, selMax, text.length)
+                runCatching {
+                    Character.offsetByCodePoints(text, selMax, minOf(afterLength, available))
+                }.getOrDefault(selMax)
+            }
+            setComposing(null)
+            emit(TextFieldValue(text.substring(0, start) + text.substring(end), TextRange(start)))
+            return true
+        }
 
         override fun setSelection(start: Int, end: Int): Boolean {
             val len = value.text.length
