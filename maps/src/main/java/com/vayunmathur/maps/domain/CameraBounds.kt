@@ -25,6 +25,17 @@ fun CameraState.visibleBoundsOrWorld(): GeoBounds =
     projection?.queryVisibleBoundingBox() ?: World
 
 /**
+ * The longitude of the middle of [bounds]. A view straddling the antimeridian stores
+ * west > east (177 to -178), whose plain average is -0.5 — the opposite hemisphere — so
+ * the east edge is unwrapped past 180 before averaging and the result wrapped back.
+ */
+private fun centreLongitude(bounds: GeoBounds): Double {
+    if (bounds.west <= bounds.east) return (bounds.west + bounds.east) / 2.0
+    val centre = (bounds.west + bounds.east + 360.0) / 2.0
+    return if (centre > 180.0) centre - 360.0 else centre
+}
+
+/**
  * Where a search should be centred: the user's own position when they are looking at it,
  * otherwise the middle of the screen.
  *
@@ -45,6 +56,6 @@ fun searchBiasPoint(bounds: GeoBounds, user: GeoPoint): GeoPoint {
     return if (hasFix && lonInside && user.latitude in bounds.south..bounds.north) {
         user
     } else {
-        GeoPoint((bounds.east + bounds.west) / 2.0, (bounds.north + bounds.south) / 2.0)
+        GeoPoint(centreLongitude(bounds), (bounds.north + bounds.south) / 2.0)
     }
 }

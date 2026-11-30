@@ -53,4 +53,20 @@ class CameraBoundsSlice2Test {
         val user = GeoPoint(179.5, -17.5)
         assertEquals(user, searchBiasPoint(fiji, user))
     }
+
+    @Test
+    fun `a view across the antimeridian centres on the view, not the opposite hemisphere`() {
+        val fiji = GeoBounds(west = 177.0, south = -19.0, east = -178.0, north = -16.0)
+        // The view spans 177 eastward through 180 to -178 (5 degrees), so its
+        // middle is 179.5. Averaging the stored edges naively gives -0.5.
+        val centre = GeoPoint(179.5, -17.5)
+        assertEquals(centre, searchBiasPoint(fiji, GeoPoint(2.3376, 48.8606)))
+        assertEquals(centre, searchBiasPoint(fiji, GeoPoint(0.0, 0.0)))
+    }
+
+    @Test
+    fun `a view centred exactly on the antimeridian stays there`() {
+        val bounds = GeoBounds(west = 170.0, south = -19.0, east = -170.0, north = -16.0)
+        assertEquals(180.0, searchBiasPoint(bounds, GeoPoint(0.0, 0.0)).longitude)
+    }
 }
