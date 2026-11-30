@@ -48,6 +48,9 @@ import kotlinx.coroutines.withContext
 internal fun CameraViewModel.registerCamera2Session(session: Camera2Session?) {
     activeCamera2Session = session
     if (session != null) {
+        // A session bound after the user already rotated the phone
+        // must not start from the portrait default.
+        session.setCaptureDisplayRotationDegrees(captureDisplayRotationDegrees)
         // Zoom-locked modes (PANORAMA/PHOTOSPHERE) bind at 1x in the
         // session itself — the strongest guarantee, applied before the
         // capability refresh below re-asserts it — regardless of the
@@ -188,12 +191,21 @@ internal fun CameraViewModel.saveCamera2Still(still: CapturedStill): Uri? {
             try {
                 val saved = saveProcessedStill(
                     cropped, still.metadata.rotationDegrees, still.jpegBytes,
+                    mirrored = still.metadata.mirrored,
                 ) ?: return null
                 if (saved.format == com.vayunmathur.camera.domain.StillFormat.JPEG) {
-                    writeCaptureExif(
-                        saved.uri, still.jpegBytes,
-                        still.metadata.rotationDegrees, mirrored = still.metadata.mirrored,
-                    )
+                    // Baked output carries upright pixels: only the copied
+                    // tags/GPS with a Normal orientation may be stamped.
+                    // Otherwise the cropped pixels are still raw sensor
+                    // pixels, so the tag must carry the flip itself.
+                    if (saved.orientationBaked) {
+                        writeCaptureExif(saved.uri, still.jpegBytes, 0)
+                    } else {
+                        writeRawCaptureExif(
+                            saved.uri, still.jpegBytes,
+                            still.metadata.rotationDegrees, mirrored = still.metadata.mirrored,
+                        )
+                    }
                 }
                 return saved.uri
             } finally {
@@ -266,13 +278,20 @@ private fun CameraViewModel.saveCamera2EncodedStill(still: CapturedStill): Uri? 
     val bitmap = BitmapFactory.decodeByteArray(still.jpegBytes, 0, still.jpegBytes.size)
         ?: return saveJpegStill(still)
     try {
-        val saved = saveProcessedStill(bitmap, rotation, still.jpegBytes) ?: return null
+        val saved = saveProcessedStill(
+            bitmap, rotation, still.jpegBytes, mirrored = still.metadata.mirrored,
+        ) ?: return null
         if (saved.format == StillFormat.JPEG) {
             // The JPEG re-encode dropped the HAL EXIF; restore it from
-            // the original frame, exactly as the processed CameraX path.
-            writeCaptureExif(
-                saved.uri, still.jpegBytes, rotation, mirrored = still.metadata.mirrored,
-            )
+            // the original frame. Baked (AVIF-fallback) pixels are already
+            // upright/mirrored, so they take only a Normal orientation.
+            if (saved.orientationBaked) {
+                writeCaptureExif(saved.uri, still.jpegBytes, 0)
+            } else {
+                writeCaptureExif(
+                    saved.uri, still.jpegBytes, rotation, mirrored = still.metadata.mirrored,
+                )
+            }
         }
         return saved.uri
     } finally {

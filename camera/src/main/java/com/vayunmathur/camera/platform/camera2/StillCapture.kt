@@ -142,20 +142,32 @@ data class ResolvedStillParams(
 object StillCapturePlanner {
 
     /**
-     * Rotation (clockwise, EXIF sense) for a JPEG from this lens at
-     * [displayRotationDegrees]. Uses the same relative rotation as
-     * [MeteringTransform] (`sensor - display`, normalised): e.g. the usual
-     * back lens (sensor 90°) in portrait (display 0°) yields 90, exactly
-     * the `rotationDegrees` CameraX reports for that frame, which is what
-     * `stampStillBytes`/`rawStillOrientationString` expect.
+     * Rotation (clockwise, EXIF sense) for a JPEG from a back lens at
+     * [displayRotationDegrees]; kept for the back-lens callers/tests.
+     * The facing-aware overload is the capture decision (see
+     * [com.vayunmathur.camera.domain.CaptureRotation]).
      */
     fun jpegRotationDegrees(
         sensorOrientationDegrees: Int,
         displayRotationDegrees: Int,
-    ): Int {
-        val relative = (sensorOrientationDegrees - displayRotationDegrees) % 360
-        return (relative + 360) % 360
-    }
+    ): Int = jpegRotationDegrees(
+        sensorOrientationDegrees, displayRotationDegrees, LensFacing.BACK,
+    )
+
+    /**
+     * The one still rotation decision: [CaptureRotation] over the
+     * lens's sensor orientation, physical display rotation and facing.
+     * The old back-only formula (`sensor - display`) was wrong for the
+     * front lens at display 90/270 by 180° — landscape selfies saved
+     * upside down (issue #932's front-camera half).
+     */
+    fun jpegRotationDegrees(
+        sensorOrientationDegrees: Int,
+        displayRotationDegrees: Int,
+        facing: LensFacing?,
+    ): Int = com.vayunmathur.camera.domain.CaptureRotation.rotationDegrees(
+        sensorOrientationDegrees, displayRotationDegrees, facing,
+    )
 
     /**
      * Resolves the still request for the session's current [state].
@@ -203,7 +215,7 @@ object StillCapturePlanner {
             flashResolution = resolution,
             requiresScreenFlash = resolution == FlashResolution.SCREEN,
             jpegOrientationDegrees = jpegRotationDegrees(
-                snapshot.sensorOrientationDegrees, displayRotationDegrees,
+                snapshot.sensorOrientationDegrees, displayRotationDegrees, facing,
             ),
             mirrored = mirrored,
             manualExposureTimeNs = preview.manualExposureTimeNs,

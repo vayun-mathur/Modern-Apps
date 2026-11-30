@@ -171,6 +171,17 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
     internal var activeCamera2Session:
         com.vayunmathur.camera.platform.camera2.Camera2Session? = null
 
+    /**
+     * Physical display rotation (0/90/180/270) at this moment, fed from
+     * the screen's `OrientationEventListener` (see
+     * `domain.CaptureRotation`). The portrait-locked window rotation is
+     * always 0, so this is the only rotation capture orientation may
+     * be computed from. Sessions are pushed the same value, so a still,
+     * its analysis frames and a video started now all agree.
+     */
+    @Volatile
+    internal var captureDisplayRotationDegrees: Int = 0
+
     internal val cameraModeMutable = MutableStateFlow(CameraMode.PHOTO)
     val cameraMode = cameraModeMutable.asStateFlow()
 

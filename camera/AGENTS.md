@@ -25,6 +25,7 @@ _Install: ./install camera (dev by default)._
 - Listing screenshots are preview-rendered (`:camera:metadata`): Layoutlib can't open a camera, so `src/screenshotTest` draws the deterministic `FakeCameraPreview` scene behind the real top bar/grid/shutter/mode controls. The `screenshotFakePreview` parameter on `CameraScreen`/`CameraPreviewSurface` is the same seam in `main` — production-default null, never passed by `MainActivity`, so no fake frame can appear on device
 - Volume keys act as the shutter, gated on the camera route being foreground; Esc/space covers desktop keyboards
 - `.maml` model assets ship uncompressed (`noCompress`) — never compress them
+- Capture rotation is one decision in `domain/CaptureRotation.kt` (sensor orientation from characteristics + physical display rotation + facing), consumed by stills (`StillCapturePlanner`), analysis frames, and video/slo-mo/Motion-Photo muxer hints. The activity is portrait-locked, so the window display rotation is always 0 and must never orient captures: the physical quadrant comes from the `OrientationEventListener` (fed to sessions via `CameraViewModel.setCaptureDisplayRotationDegrees`); preview sizing/metering keep the window rotation. Metadata convention: JPEG/JPEG_R keep sensor pixels + EXIF orientation (flip-carrying for mirrored raw front pixels), AVIF bakes rotation/mirror into pixels with EXIF Normal and no `irot`, MP4 carries only the muxer orientation hint, night/pano RGB outputs bake pixels upright. No DNG writer is wired (`DngMetadata` only assembles requirements)
 
 ## Key files
 ### Root — entry + navigation
@@ -36,6 +37,8 @@ _Install: ./install camera (dev by default)._
 - com/vayunmathur/camera/domain/ArgbToI420Converter.kt — bulk ARGB→YUV 4:2:0 for the Motion Photo clip
 - com/vayunmathur/camera/domain/MotionSaveQueue.kt — bound on Motion Photos still saving after the shutter
 - com/vayunmathur/camera/domain/StillCaptureModePolicy.kt — ZSL vs MINIMIZE_LATENCY choice
+- com/vayunmathur/camera/domain/CaptureRotation.kt — the one capture-rotation decision (sensor + physical display + facing) and EXIF convention
+- com/vayunmathur/camera/domain/AnalysisRotation.kt — analysis-frame rotation (same formula as CaptureRotation)
 - com/vayunmathur/camera/domain/PanoXmp.kt
 - com/vayunmathur/camera/domain/MotionPhotoWriter.kt
 ### platform/ — capability queries
@@ -70,6 +73,7 @@ _Install: ./install camera (dev by default)._
 - com/vayunmathur/camera/platform/CameraViewModelTypes.kt
 - com/vayunmathur/camera/platform/CameraStartup.kt
 - com/vayunmathur/camera/platform/CameraSessions.kt
+- com/vayunmathur/camera/platform/CaptureOrientation.kt — pushes the physical display rotation to live sessions
 - com/vayunmathur/camera/platform/CameraSingleCapture.kt
 - com/vayunmathur/camera/platform/CameraPhotoCapture.kt
 - com/vayunmathur/camera/platform/CameraCaptureProcessing.kt

@@ -7,7 +7,16 @@ import com.vayunmathur.library.log.Log
 import java.io.ByteArrayOutputStream
 
 /** One encoded still plus the container it actually landed in. */
-internal data class EncodedStill(val bytes: ByteArray, val format: StillFormat) {
+internal data class EncodedStill(
+    val bytes: ByteArray,
+    val format: StillFormat,
+    /**
+     * True when rotation (and any requested mirror) was baked into
+     * the pixels: the caller must not stamp a rotation EXIF on top,
+     * only the copied tags/GPS with a Normal orientation.
+     */
+    val orientationBaked: Boolean = false,
+) {
     override fun equals(other: Any?): Boolean =
         other is EncodedStill && format == other.format && bytes.contentEquals(other.bytes)
 
@@ -35,14 +44,18 @@ internal object StillEncoder {
 
     /**
      * Encoded container for [bitmap] under the current settings.
-     * [rotationDegrees] is baked into the pixels on the AVIF path; the
-     * JPEG path leaves pixels untouched and the caller stamps
-     * orientation via EXIF as before.
+     * [rotationDegrees] (and [mirrored], when the source pixels are not
+     * yet mirrored) is baked into the pixels on the AVIF path; a JPEG
+     * fallback for an attempted AVIF encodes those same upright pixels
+     * and reports [EncodedStill.orientationBaked] so the caller stamps
+     * no second rotation. The plain JPEG path leaves pixels untouched
+     * and the caller stamps orientation via EXIF as before.
      */
     fun CameraViewModel.encode(
         bitmap: Bitmap,
         rotationDegrees: Int = 0,
         exifTiff: ByteArray? = null,
+        mirrored: Boolean = false,
     ): EncodedStill {
         val requested = requestedStillFormat()
         val effective = StillFormatRouting.effectiveFormat(
@@ -54,7 +67,7 @@ internal object StillEncoder {
             if (exifTiff == null || exifTiff.isEmpty()) {
                 Log.status("StillEncoder", "AVIF without EXIF payload; falling back to JPEG")
             } else {
-                val upright = uprightCopy(bitmap, rotationDegrees, 0)
+                val upright = uprightCopy(bitmap, rotationDegrees, 0, mirrored)
                 try {
                     // Hardware still encoder first when the device ships
                     // one (cached MediaCodecList probe, warmed at startup);
@@ -67,12 +80,22 @@ internal object StillEncoder {
                     } else {
                         null
                     }
-                    hw?.let { return EncodedStill(it, StillFormat.AVIF) }
-                    encodeAvif(upright, exifTiff)?.let { return EncodedStill(it, StillFormat.AVIF) }
+                    hw?.let {
+                        return EncodedStill(it, StillFormat.AVIF, orientationBaked = true)
+                    }
+                    encodeAvif(upright, exifTiff)?.let {
+                        return EncodedStill(it, StillFormat.AVIF, orientationBaked = true)
+                    }
+                    Log.status("StillEncoder", "AVIF encode failed; falling back to JPEG")
+                    // Same upright pixels as JPEG, never a sensor-oriented
+                    // JPEG under an AVIF decision: the caller writes only
+                    // a Normal orientation for baked output.
+                    return EncodedStill(
+                        encodeJpeg(upright), StillFormat.JPEG, orientationBaked = true,
+                    )
                 } finally {
                     if (upright !== bitmap) upright.recycle()
                 }
-                Log.status("StillEncoder", "AVIF encode failed; falling back to JPEG")
             }
         }
         return EncodedStill(encodeJpeg(bitmap), StillFormat.JPEG)

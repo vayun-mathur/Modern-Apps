@@ -141,7 +141,10 @@ class Camera2RecordingCore(
      * codec is created at all and the recording proceeds video-only with
      * a logged reason — never an AAC fallback.
      */
-    fun setupMuxerAndAudio(outputFile: File) {
+    fun setupMuxerAndAudio(
+        outputFile: File,
+        orientationDegrees: Int = config.orientationDegrees,
+    ) {
         if (videoCodec == null) configureVideoCodec()
         audioTrackExpected = false
         audioMuxerRejected = false
@@ -181,6 +184,12 @@ class Camera2RecordingCore(
             }
         }
         muxer = MediaMuxer(outputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        // Encoder frames stay sensor-oriented; the hint is the only
+        // rotation a dumb player will ever apply, so it must be set
+        // before the muxer starts (and before any track is added).
+        muxer?.setOrientationHint(
+            com.vayunmathur.camera.domain.CaptureRotation.normalize(orientationDegrees)
+        )
     }
 
     fun startVideoCodec() {

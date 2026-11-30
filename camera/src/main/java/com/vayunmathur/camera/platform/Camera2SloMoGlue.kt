@@ -226,6 +226,13 @@ internal fun CameraViewModel.startCamera2SloMoRecording() {
             null
         }
         val selection = facade?.let { HighSpeedPlanner.select(it.snapshot) }
+        // Rotation for this recording, from the probed lens + the
+        // physical display rotation at the record press.
+        facade?.snapshot?.let { snapshot ->
+            control.setOrientationDegrees(
+                captureRotationDegrees(snapshot.sensorOrientationDegrees, snapshot.lensFacing)
+            )
+        }
         if (selection == null || !encoderSupportsSloMoCaptureRate(selection)) {
             Log.error("SloMo", "No encoder supports the slo-mo capture rate; recording not started")
             com.vayunmathur.library.util.AppMessages.show(

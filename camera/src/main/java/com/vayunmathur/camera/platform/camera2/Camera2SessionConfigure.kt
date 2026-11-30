@@ -101,7 +101,10 @@ internal fun Camera2Session.configureSession(opened: DeviceHandle, gen: Long, re
                 AnalysisFrameMetadata(
                     sensorOrientationDegrees = snapshot.sensorOrientationDegrees,
                     lensFacing = snapshot.lensFacing,
-                    displayRotationDegrees = { displayRotationDegrees },
+                    // Physical rotation, not the locked window's: analysis
+                    // frames (QR, bokeh, pano, Motion Photo) must orient
+                    // like the still taken at the same moment.
+                    displayRotationDegrees = { captureDisplayRotationDegrees },
                 ),
             )
         }.getOrNull()

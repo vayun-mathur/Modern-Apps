@@ -52,7 +52,12 @@ internal fun CameraViewModel.saveStillBytes(displayName: String, bytes: ByteArra
 }
 
 /** A saved processed still: where it landed and the container actually used. */
-internal data class SavedStill(val uri: Uri, val format: StillFormat)
+internal data class SavedStill(
+    val uri: Uri,
+    val format: StillFormat,
+    /** True when the encoder baked rotation/mirror into the pixels. */
+    val orientationBaked: Boolean = false,
+)
 
 /**
  * Encodes a processed [bitmap] in the user's still format and saves it.
@@ -72,6 +77,12 @@ internal fun CameraViewModel.saveProcessedStill(
     rotationDegrees: Int,
     sourceJpeg: ByteArray? = null,
     fileStem: String? = null,
+    /**
+     * True when [bitmap]'s pixels are not yet mirrored and a mirrored
+     * front capture must be flipped. Only the AVIF (baked) path can
+     * honour it; callers whose bitmap is already mirrored pass false.
+     */
+    mirrored: Boolean = false,
 ): SavedStill? {
     val started = android.os.SystemClock.elapsedRealtime()
     val exifTiff = if (photoFormatMutable.value == com.vayunmathur.camera.platform.PhotoFormat.AVIF) {
@@ -85,7 +96,7 @@ internal fun CameraViewModel.saveProcessedStill(
     }
     val exifMs = android.os.SystemClock.elapsedRealtime() - started
     val encodeStarted = android.os.SystemClock.elapsedRealtime()
-    val encoded: EncodedStill = encode(bitmap, rotationDegrees, exifTiff)
+    val encoded: EncodedStill = encode(bitmap, rotationDegrees, exifTiff, mirrored)
     // StillSave breadcrumb: the two segments a processed still spends
     // before MediaStore — EXIF TIFF build (full-res JPEG carrier encode
     // + tag copy) and the container encode itself (ravif segment is
@@ -103,7 +114,7 @@ internal fun CameraViewModel.saveProcessedStill(
     }
     val uri = saveStillBytes(name, encoded.bytes, StillFormatRouting.mimeType(encoded.format))
         ?: return null
-    return SavedStill(uri, encoded.format)
+    return SavedStill(uri, encoded.format, encoded.orientationBaked)
 }
 
 /** Same as [saveStillBytes] for a [bitmap]. */

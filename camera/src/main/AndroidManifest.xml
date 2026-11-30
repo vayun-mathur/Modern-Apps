@@ -33,8 +33,9 @@
         android:theme="@style/Theme.General">
         <!-- Portrait-locked on purpose: the viewfinder layout never rotates, so
              capture controls stay in the same place in portrait and landscape;
-             only the control icons rotate in place (OrientationEventListener in
-             CameraScreenEffects) and CameraX auto-rotation orients captures. -->
+             only the control icons rotate in place, and capture orientation is
+             derived from the same physical quadrant (OrientationEventListener
+             in CameraScreenEffects, via domain.CaptureRotation). -->
         <activity
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:name=".MainActivity"

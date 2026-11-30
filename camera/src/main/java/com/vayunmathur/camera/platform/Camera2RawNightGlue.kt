@@ -67,11 +67,21 @@ internal fun CameraViewModel.tryCaptureCamera2RawNight(): Boolean {
                             if (merged == null) {
                                 null
                             } else {
+                                // RAW frames merge in sensor orientation
+                                // (unlike the YUV night path, whose frames
+                                // are uprighted before merging): bake the
+                                // capture rotation/mirror in, then save as
+                                // already-upright pixels.
+                                val rotation = captureRotationDegrees(
+                                    snapshot.sensorOrientationDegrees, snapshot.lensFacing,
+                                )
+                                val upright = uprightCopy(merged, rotation, 0, mirrorCaptures)
                                 try {
                                     withContext(Dispatchers.IO) {
-                                        saveProcessedStill(merged, 0)?.uri
+                                        saveProcessedStill(upright, 0)?.uri
                                     }
                                 } finally {
+                                    if (upright !== merged) upright.recycle()
                                     merged.recycle()
                                 }
                             }

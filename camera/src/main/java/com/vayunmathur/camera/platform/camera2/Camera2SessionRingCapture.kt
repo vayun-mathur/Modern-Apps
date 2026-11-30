@@ -51,7 +51,7 @@ fun Camera2Session.captureFromRing(
                     state = controls,
                     snapshot = snapshot,
                     displayRotationDegrees = displayRotationDegrees
-                        ?: this@captureFromRing.displayRotationDegrees,
+                        ?: this@captureFromRing.captureDisplayRotationDegrees,
                     mirrored = mirrored,
                 )
                 val output = stillOutput

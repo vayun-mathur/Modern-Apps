@@ -28,6 +28,7 @@ import com.vayunmathur.camera.platform.onLuminance
 import com.vayunmathur.camera.platform.onSessionBound
 import com.vayunmathur.camera.platform.refreshNightExtensionUsable
 import com.vayunmathur.camera.platform.runSessionBindWithRetry
+import com.vayunmathur.camera.platform.setCaptureDisplayRotationDegrees
 import com.vayunmathur.camera.platform.setQrResult
 import com.vayunmathur.camera.platform.setAnalysisSink
 import com.vayunmathur.camera.platform.onSceneMotionSample
@@ -58,13 +59,20 @@ internal fun CameraScreenEffects(
     val useCamera2NightPreview = state.useCamera2NightPreview
     val useCamera2SloMoPreview = state.useCamera2SloMoPreview
 
-    // Tracks physical orientation purely to rotate the on-screen control icons. Capture output
-    // rotation is handled by CameraX via SessionConfig.setAutoRotationEnabled(true).
+    // Tracks physical orientation to rotate the on-screen control icons, and
+    // feeds the same quadrant to capture orientation: the activity is
+    // portrait-locked, so this listener is the only live source of how the
+    // user holds the phone (the window display rotation is always 0).
     DisposableEffect(Unit) {
         val listener = object : OrientationEventListener(context) {
             override fun onOrientationChanged(orientation: Int) {
                 // Unknown angle keeps the last rotation (helper returns null).
-                state.deviceRotation = deviceRotationForOrientation(orientation) ?: return
+                val iconRotation = deviceRotationForOrientation(orientation) ?: return
+                state.deviceRotation = iconRotation
+                viewModel.setCaptureDisplayRotationDegrees(
+                    com.vayunmathur.camera.domain.CaptureRotation
+                        .displayRotationDegrees(iconRotation)
+                )
             }
         }
         listener.enable()

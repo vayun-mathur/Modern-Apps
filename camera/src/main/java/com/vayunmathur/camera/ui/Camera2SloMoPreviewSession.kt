@@ -40,6 +40,10 @@ internal class Camera2SloMoPreviewSession(
     @Volatile
     private var selection: com.vayunmathur.camera.platform.camera2.HighSpeedSelection? = null
 
+    /** Muxer orientation hint for the next recording, set at record press. */
+    @Volatile
+    private var orientationDegrees: Int = 0
+
     @Volatile
     private var lastPreviewSurface: android.view.Surface? = null
 
@@ -167,6 +171,7 @@ internal class Camera2SloMoPreviewSession(
         com.vayunmathur.camera.platform.SloMoRecordingControl(
             start = { file, callback -> startRecording(file, callback) },
             stop = { stopRecording() },
+            setOrientationDegrees = { orientationDegrees = it },
         )
 
     private fun startRecording(
@@ -183,7 +188,7 @@ internal class Camera2SloMoPreviewSession(
         recordCallback = callback
         recordStartedAtMs = android.os.SystemClock.elapsedRealtime()
         try {
-            liveCore.setupMuxerAndAudio(file)
+            liveCore.setupMuxerAndAudio(file, orientationDegrees)
             liveCore.startVideoCodec()
             liveCore.markSessionStreaming()
             liveCore.startDrain()

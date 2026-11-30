@@ -75,6 +75,10 @@ class Camera2ExtensionSession(
         val requestedSize: FrameSize,
     )
     private var displayRotationDegrees: Int = 0
+
+    /** Physical display rotation for still orientation; see [Camera2Session]. */
+    @Volatile
+    internal var captureDisplayRotationDegrees: Int = 0
     private var controls: Camera2ControlState = Camera2ControlState.DEFAULT
 
     private class PendingStill(
@@ -103,9 +107,15 @@ class Camera2ExtensionSession(
         }
     }
 
-    /** Records the display rotation still orientations are computed from. */
+    /** Records the window display rotation preview sizing is computed from. */
     fun setDisplayRotationDegrees(degrees: Int) {
         executor.execute { displayRotationDegrees = degrees }
+    }
+
+    /** Records the physical display rotation still orientation uses. */
+    fun setCaptureDisplayRotationDegrees(degrees: Int) {
+        captureDisplayRotationDegrees =
+            com.vayunmathur.camera.domain.CaptureRotation.normalize(degrees)
     }
 
     /**
@@ -184,7 +194,7 @@ class Camera2ExtensionSession(
                         state = controls,
                         snapshot = snapshot,
                         displayRotationDegrees = displayRotationDegrees
-                            ?: this@Camera2ExtensionSession.displayRotationDegrees,
+                            ?: this@Camera2ExtensionSession.captureDisplayRotationDegrees,
                         mirrored = mirrored,
                     )
                     val pending = PendingStill(params, callback)

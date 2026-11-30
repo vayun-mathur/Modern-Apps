@@ -194,6 +194,11 @@ internal fun CameraViewModel.startRecording() {
         audioEnabled = audioEnabled,
         // Physical mic from the bind-time snapshot (held during a take).
         audioInputDevice = bindTimeSettings.value.audioInputDevice,
+        // Rotation decided at record start from this lens's sensor
+        // orientation + the physical display rotation.
+        orientationDegrees = snapshot0?.let {
+            captureRotationDegrees(it.sensorOrientationDegrees, it.lensFacing)
+        } ?: 0,
     )
     val controller = com.vayunmathur.camera.domain.LiveBitrateController(decision)
     val engine = Camera2VideoRecordingEngine(

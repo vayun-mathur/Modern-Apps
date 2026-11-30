@@ -16,12 +16,6 @@ import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
 import com.vayunmathur.camera.data.updateLocation
 
-/** EXIF orientation buckets (degrees clockwise). */
-private const val EXIF_DEGREES_90 = 90
-private const val EXIF_DEGREES_180 = 180
-private const val EXIF_DEGREES_270 = 270
-private const val EXIF_FULL_CIRCLE_DEGREES = 360
-
 /** Center-crop [src] to [rect] (the ImageProxy cropRect), returning [src] unchanged for a
  *  full-frame/empty rect. Recycles the pre-crop bitmap when a new one is produced. */
 internal fun CameraViewModel.cropToRect(src: Bitmap, rect: Rect): Bitmap {
@@ -74,12 +68,20 @@ private fun isFullFrame(src: Bitmap, left: Int, top: Int, w: Int, h: Int): Boole
  * [downscaledThumbnail] it does not mirror — the processed bitmap already is. Always returns a
  * bitmap distinct from [src] so the caller can recycle it.
  */
-internal fun uprightCopy(src: Bitmap, rotationDegrees: Int, maxSide: Int): Bitmap {
+internal fun uprightCopy(
+    src: Bitmap,
+    rotationDegrees: Int,
+    maxSide: Int,
+    mirrored: Boolean = false,
+): Bitmap {
     val scale = if (maxSide > 0) {
         (maxSide.toFloat() / maxOf(src.width, src.height)).coerceAtMost(1f)
     } else 1f
     val matrix = Matrix().apply {
         postRotate(rotationDegrees.toFloat())
+        // Rotate-then-flip, the same order downscaledThumbnail and the
+        // raw-still EXIF flip tags describe for unmirrored sensor pixels.
+        if (mirrored) postScale(-1f, 1f)
         if (scale < 1f) postScale(scale, scale)
     }
     val out = Bitmap.createBitmap(src, 0, 0, src.width, src.height, matrix, true)
@@ -143,11 +145,32 @@ internal fun CameraViewModel.writeCaptureExif(
     // and getLastKnownLocation is a cheap cached lookup, so no main-thread concern.
     updateLocation()
     try {
-        writeExifAttributes(uri, sourceJpeg, rotationDegrees, mirrored)
+        writeExifAttributes(uri, sourceJpeg, orientationString(rotationDegrees, mirrored))
     } catch (e: java.io.IOException) {
         Log.status("CameraViewModel", "Failed to write EXIF for adjusted capture", e)
     } catch (e: SecurityException) {
         Log.status("CameraViewModel", "Failed to write EXIF for adjusted capture", e)
+    }
+}
+
+/**
+ * Same restore as [writeCaptureExif] for pixels that are still raw
+ * sensor pixels (not yet mirrored): the orientation tag itself must
+ * carry the rotate-then-flip for a mirrored front capture.
+ */
+internal fun CameraViewModel.writeRawCaptureExif(
+    uri: Uri,
+    sourceJpeg: ByteArray?,
+    rotationDegrees: Int,
+    mirrored: Boolean = false
+) {
+    updateLocation()
+    try {
+        writeExifAttributes(uri, sourceJpeg, rawStillOrientationString(rotationDegrees, mirrored))
+    } catch (e: java.io.IOException) {
+        Log.status("CameraViewModel", "Failed to write EXIF for raw capture", e)
+    } catch (e: SecurityException) {
+        Log.status("CameraViewModel", "Failed to write EXIF for raw capture", e)
     }
 }
 
@@ -189,18 +212,17 @@ internal fun CameraViewModel.buildAvifExifTiff(sourceJpeg: ByteArray?, carrierJp
     }
 }
 
-/** Opens [uri] for EXIF read/write and stamps orientation (+GPS +copied tags). */
+/** Opens [uri] for EXIF read/write and stamps [orientation] (+GPS +copied tags). */
 private fun CameraViewModel.writeExifAttributes(
     uri: Uri,
     sourceJpeg: ByteArray?,
-    rotationDegrees: Int,
-    mirrored: Boolean
+    orientation: String
 ) {
     val source = sourceJpeg?.let { ExifInterface(ByteArrayInputStream(it)) }
     app.contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
         val dest = ExifInterface(pfd.fileDescriptor)
         copyExifTags(source, dest)
-        dest.setAttribute(ExifInterface.TAG_ORIENTATION, orientationString(rotationDegrees, mirrored))
+        dest.setAttribute(ExifInterface.TAG_ORIENTATION, orientation)
         if (locationEnabledMutable.value) lastLocation?.let { dest.setGpsInfo(it) }
         dest.saveAttributes()
     }
@@ -216,22 +238,15 @@ private fun copyExifTags(source: ExifInterface?, dest: ExifInterface) {
 }
 
 /**
- * EXIF orientation tag for [rotationDegrees], inverted when the pixels were already
- * mirrored (front camera): flip and rotate don't commute, and FLIP∘ROTATE(θ)∘FLIP =
- * ROTATE(−θ). Without this, portrait selfies (θ=90/270) save upside down; landscape
- * (θ=0/180) commutes and is unaffected.
+ * EXIF orientation tag for [rotationDegrees] over pixels that were
+ * already mirrored as a bitmap when [mirrored] is set: flip and rotate
+ * don't commute, and FLIP∘ROTATE(θ)∘FLIP = ROTATE(−θ). Delegates to
+ * the pure [com.vayunmathur.camera.domain.CaptureRotation] decision.
  */
-private fun orientationString(rotationDegrees: Int, mirrored: Boolean): String {
-    val effectiveDegrees =
-        if (mirrored) (EXIF_FULL_CIRCLE_DEGREES - rotationDegrees) % EXIF_FULL_CIRCLE_DEGREES
-        else rotationDegrees
-    return when (effectiveDegrees) {
-        EXIF_DEGREES_90 -> ExifInterface.ORIENTATION_ROTATE_90
-        EXIF_DEGREES_180 -> ExifInterface.ORIENTATION_ROTATE_180
-        EXIF_DEGREES_270 -> ExifInterface.ORIENTATION_ROTATE_270
-        else -> ExifInterface.ORIENTATION_NORMAL
-    }.toString()
-}
+private fun orientationString(rotationDegrees: Int, mirrored: Boolean): String =
+    com.vayunmathur.camera.domain.CaptureRotation.exifOrientation(
+        rotationDegrees, mirrored = false, pixelsAlreadyMirrored = mirrored,
+    ).toString()
 
 /**
  * EXIF orientation for a still whose pixels are still in sensor orientation (the raw
@@ -244,18 +259,10 @@ private fun orientationString(rotationDegrees: Int, mirrored: Boolean): String {
  * displays portrait selfies (θ=90/270) upside down, while landscape (θ=0/180) still
  * reads the right way up (issue #932).
  */
-internal fun rawStillOrientationString(rotationDegrees: Int, mirrored: Boolean): String {
-    if (!mirrored) return orientationString(rotationDegrees, mirrored = false)
-    val normalized =
-        ((rotationDegrees % EXIF_FULL_CIRCLE_DEGREES) + EXIF_FULL_CIRCLE_DEGREES) %
-            EXIF_FULL_CIRCLE_DEGREES
-    return when (normalized) {
-        EXIF_DEGREES_90 -> ExifInterface.ORIENTATION_TRANSPOSE
-        EXIF_DEGREES_180 -> ExifInterface.ORIENTATION_FLIP_VERTICAL
-        EXIF_DEGREES_270 -> ExifInterface.ORIENTATION_TRANSVERSE
-        else -> ExifInterface.ORIENTATION_FLIP_HORIZONTAL
-    }.toString()
-}
+internal fun rawStillOrientationString(rotationDegrees: Int, mirrored: Boolean): String =
+    com.vayunmathur.camera.domain.CaptureRotation.exifOrientation(
+        rotationDegrees, mirrored = mirrored, pixelsAlreadyMirrored = false,
+    ).toString()
 
 /**
  * Stamps orientation + GPS into an in-memory still's JPEG [jpeg] and returns the updated

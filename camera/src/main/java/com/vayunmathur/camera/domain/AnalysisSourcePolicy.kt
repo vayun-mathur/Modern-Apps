@@ -47,16 +47,12 @@ data class AnalysisSourceInput(
  * still blocks feeding `segment(Bitmap)`/`offerFrame` from Camera2, in
  * order:
  *
- * 1. No rotation/crop metadata on the Camera2 frame. `AnalysisFrame`
- *    carries planes + timestamp only; CameraX consumers read
- *    `imageInfo.rotationDegrees` (BokehAnalyzer's orient-to-display,
- *    PanoramaEngine's per-frame upright, MotionPhotoEncoder's clip
- *    rotation) and, on the night path, `ImageProxy.cropRect`. Deriving
- *    the Camera2 equivalent needs sensor orientation + display rotation
- *    + facing at the analysis source (the still path's
- *    `StillCapturePlanner.jpegRotationDegrees` is the back-lens half of
- *    that formula; the front-lens analysis formula is unproven), and no
- *    crop is ever applied to the Camera2 analysis stream.
+ * 1. Rotation/crop metadata on the Camera2 frame. `AnalysisFrame`
+ *    carries planes + timestamp plus the rotation from
+ *    [CaptureRotation] (sensor orientation + physical display
+ *    rotation + facing at the analysis source, the same decision the
+ *    still path consumes); no crop is applied to the Camera2 analysis
+ *    stream, so frames carry a full-frame [FrameCrop].
  * 2. The bitmap sessions never compose a Camera2 session. Portrait,
  *    panorama and Motion-Photo (PHOTO with its excluded still routes)
  *    bind CameraX sessions; under `PreviewEnginePolicy` a Camera2

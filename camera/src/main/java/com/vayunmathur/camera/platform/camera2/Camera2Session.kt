@@ -138,6 +138,19 @@ class Camera2Session(
     private var latestPreviewMeta: RawStillMetadata? = null
     internal var pendingStill: PendingStill? = null
     internal var displayRotationDegrees: Int = 0
+
+    /**
+     * Physical display rotation (0/90/180/270) captures and analysis
+     * frames are oriented by. The window rotation in
+     * [displayRotationDegrees] is always 0 in the portrait-locked
+     * activity and only describes the preview surface; this separate
+     * value tracks how the user holds the phone (fed from the
+     * `OrientationEventListener` via the ViewModel, see
+     * `CaptureRotation`). Written from the main thread, read on the
+     * executor and the analysis thread, hence volatile.
+     */
+    @Volatile
+    internal var captureDisplayRotationDegrees: Int = 0
     internal var controls: Camera2ControlState = Camera2ControlState.DEFAULT
 
     /** In-flight still: JPEG bytes and result metadata pair up by arrival. */
@@ -312,9 +325,15 @@ class Camera2Session(
         }
     }
 
-    /** Records the display rotation still orientations are computed from. */
+    /** Records the window display rotation preview sizing is computed from. */
     fun setDisplayRotationDegrees(degrees: Int) {
         executor.execute { displayRotationDegrees = degrees }
+    }
+
+    /** Records the physical display rotation still/analysis orientation uses. */
+    fun setCaptureDisplayRotationDegrees(degrees: Int) {
+        captureDisplayRotationDegrees =
+            com.vayunmathur.camera.domain.CaptureRotation.normalize(degrees)
     }
 
     /** The JPEG still size configured at [open], or null when unavailable. */
@@ -429,7 +448,7 @@ class Camera2Session(
             state = controls,
             snapshot = snapshot,
             displayRotationDegrees = displayRotationDegrees
-                ?: this@Camera2Session.displayRotationDegrees,
+                ?: this@Camera2Session.captureDisplayRotationDegrees,
             mirrored = mirrored,
         )
         val pending = PendingStill(params, callback, tag)

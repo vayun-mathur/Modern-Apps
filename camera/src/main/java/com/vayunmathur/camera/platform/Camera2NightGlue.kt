@@ -46,6 +46,7 @@ internal fun CameraViewModel.registerCamera2ExtensionSession(session: Camera2Ext
     activeCamera2ExtensionSession = session
     camera2NightSessionActiveMutable.value = session != null
     if (session != null) {
+        session.setCaptureDisplayRotationDegrees(captureDisplayRotationDegrees)
         // No Camera2 strength flow: never carry a CameraX strength value over.
         extensionStrengthMutable.value = null
     }

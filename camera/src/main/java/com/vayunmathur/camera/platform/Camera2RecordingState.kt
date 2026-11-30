@@ -65,4 +65,6 @@ internal class Camera2RecordingState {
 internal class SloMoRecordingControl(
     val start: (java.io.File, (java.io.File, Boolean) -> Unit) -> Unit,
     val stop: () -> Unit,
+    /** Sets the muxer orientation hint for the next recording. */
+    val setOrientationDegrees: (Int) -> Unit = {},
 )

@@ -52,6 +52,13 @@ data class CustomRecordingConfig(
      */
     val audioInputDevice: com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection =
         com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection.AUTO,
+    /**
+     * Muxer orientation hint for the sensor-oriented encoder frames:
+     * the [com.vayunmathur.camera.domain.CaptureRotation] decision at
+     * record start. Without it every recording saved with a 0 hint and
+     * played sideways/upside-down outside portrait back-lens use.
+     */
+    val orientationDegrees: Int = 0,
 )
 
 /** Read-back summary of a finished file (see [Camera2VideoRecordingEngine.validateOutput]). */

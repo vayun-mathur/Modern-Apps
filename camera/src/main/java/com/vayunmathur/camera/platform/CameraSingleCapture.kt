@@ -180,7 +180,14 @@ private fun CameraViewModel.processSingleFrame(
     adjusted.recycle()
     if (saved == null) return null
     if (saved.format == com.vayunmathur.camera.domain.StillFormat.JPEG) {
-        writeCaptureExif(saved.uri, sourceJpeg, degrees, mirrored = plan.mirror)
+        // Baked (AVIF-fallback) pixels are already upright; the plain
+        // JPEG re-encode keeps sensor pixels whose bitmap was mirrored
+        // by the colour/bokeh pass, so it takes the inverted tag.
+        if (saved.orientationBaked) {
+            writeCaptureExif(saved.uri, sourceJpeg, 0)
+        } else {
+            writeCaptureExif(saved.uri, sourceJpeg, degrees, mirrored = plan.mirror)
+        }
     }
     return saved.uri
 }

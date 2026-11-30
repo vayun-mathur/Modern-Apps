@@ -407,8 +407,11 @@ internal fun CameraViewModel.assembleAndSaveMotionPhoto(request: MotionSaveReque
         val tmp = java.io.File(app.cacheDir, "motion_${System.currentTimeMillis()}.mp4")
         val spanNs = (sized.last().timestampNanos - sized.first().timestampNanos).coerceAtLeast(1)
         val fps = (sized.size * 1_000_000_000.0 / spanNs).roundToInt().coerceIn(5, 30)
+        // The clip's hint must agree with the still it trails: use the
+        // still's capture rotation, not an analysis frame's (the two
+        // are the same decision now, but the still is the authority).
         val ok = MotionPhotoEncoder.encode(
-            sized.map { it.bitmap }, tmp, sized.last().rotationDegrees, fps
+            sized.map { it.bitmap }, tmp, request.rotationDegrees, fps
         )
         if (ok && tmp.exists()) {
             val mp4 = tmp.readBytes()

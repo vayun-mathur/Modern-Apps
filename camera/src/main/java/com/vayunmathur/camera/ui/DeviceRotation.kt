@@ -8,8 +8,9 @@ package com.vayunmathur.camera.ui
  * portrait and landscape. What changes with the physical device is only the
  * glyph orientation: [deviceRotationForOrientation] maps the sensor angle from
  * `OrientationEventListener` onto the quadrant the on-screen icons must rotate
- * to (via `Modifier.rotate`), while capture output rotation is handled by
- * CameraX (`SessionConfig.setAutoRotationEnabled(true)` in the session binder).
+ * to (via `Modifier.rotate`). Capture output rotation derives from the same
+ * physical quadrant via `domain.CaptureRotation` (the locked window's
+ * display rotation is always 0 and cannot describe the holding).
  */
 
 /**
