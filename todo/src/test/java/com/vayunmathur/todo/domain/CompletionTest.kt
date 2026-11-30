@@ -55,6 +55,31 @@ class CompletionTest {
     }
 
     @Test
+    fun `monthly task on the 31st keeps its anchor day across sequential completions`() {
+        // Regression: rolling Jan 31 forward clamps to Feb 28; completing that
+        // occurrence must return to Mar 31, not drift to Mar 28 (and Apr 30
+        // must be followed by May 31, not May 30).
+        var todo = Todo(title = "x", dueAt = day(2026, 1, 31), recurrence = "FREQ=MONTHLY")
+        todo = Completion.complete(todo, now = day(2026, 1, 31), zone = zone)
+        assertEquals(day(2026, 2, 28), todo.dueAt)
+        assertEquals("FREQ=MONTHLY;BYMONTHDAY=31", todo.recurrence)
+        todo = Completion.complete(todo, now = day(2026, 2, 28), zone = zone)
+        assertEquals(day(2026, 3, 31), todo.dueAt)
+        todo = Completion.complete(todo, now = day(2026, 3, 31), zone = zone)
+        assertEquals(day(2026, 4, 30), todo.dueAt)
+        todo = Completion.complete(todo, now = day(2026, 4, 30), zone = zone)
+        assertEquals(day(2026, 5, 31), todo.dueAt)
+    }
+
+    @Test
+    fun `monthly task on a day present in every month keeps its implicit recurrence`() {
+        val todo = Todo(title = "x", dueAt = day(2026, 1, 15), recurrence = "FREQ=MONTHLY")
+        val next = Completion.complete(todo, now = day(2026, 1, 15), zone = zone)
+        assertEquals(day(2026, 2, 15), next.dueAt)
+        assertEquals("FREQ=MONTHLY", next.recurrence)
+    }
+
+    @Test
     fun `after-completion repeats work without a due date`() {
         val todo = Todo(recurrence = "FREQ=DAILY;INTERVAL=3;X-FROM=COMPLETION")
         val next = Completion.complete(todo, now = at(2026, 3, 1, 12), zone = zone)

@@ -136,7 +136,13 @@ private fun CustomRecurrence(current: Recurrence?, onSet: (Recurrence) -> Unit) 
                     fromCompletion && unit == Unit4.WEEKS -> Recurrence.AfterCompletion(n * DAYS_PER_WEEK)
                     unit == Unit4.DAYS -> Recurrence.Daily(n)
                     unit == Unit4.WEEKS -> Recurrence.Weekly(n, days)
-                    unit == Unit4.MONTHS -> Recurrence.Monthly(n, if (lastDay) Recurrence.LAST_DAY else null)
+                    // Preserve an explicit anchor day (e.g. 31, pinned when a
+                    // clamped monthly task rolled forward): this form has no
+                    // day picker, so re-saving must not drop it back to null.
+                    unit == Unit4.MONTHS -> Recurrence.Monthly(
+                        n,
+                        if (lastDay) Recurrence.LAST_DAY else (current as? Recurrence.Monthly)?.dayOfMonth,
+                    )
                     else -> Recurrence.Yearly(n)
                 },
             )
