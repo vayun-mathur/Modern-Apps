@@ -32,6 +32,8 @@ class TranslateScreensTest {
     private class RecText : TextTranslateActions {
         var sourcePicker = 0; var targetPicker = 0; var swap = 0; var mic = 0
         var copy = 0; var speak = 0; var fav = 0; var camera = 0; var image = 0; var history = 0
+        var retryLoad = 0
+        override fun retryTranslatorLoad() { retryLoad++ }
         var typed: String? = null; var src: String? = null; var tgt: String? = null
         override fun setSource(code: String) { src = code }
         override fun setTarget(code: String) { tgt = code }
@@ -60,6 +62,26 @@ class TranslateScreensTest {
         }
         rule.onNodeWithText("Loading translator…").assertIsDisplayed()
         rule.onNodeWithText(Languages.displayName("es")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `text screen failed load shows error with retry instead of loading`() {
+        // #842 regression: a failed load is terminal and retryable, not a spinner.
+        val actions = RecText()
+        rule.setContent {
+            TextTranslateScreen(
+                TextTranslateUiState(
+                    translationAvailable = false,
+                    translatorLoadState = com.vayunmathur.translate.platform.TranslatorLoadState.Failed,
+                    sourceLang = "auto", targetLang = "es",
+                ),
+                actions,
+            )
+        }
+        rule.onNodeWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.").assertIsDisplayed()
+        rule.onNodeWithText("Retry").performClick()
+        assertEquals(1, actions.retryLoad)
+        assertTrue(rule.onAllNodesWithText("Loading translator…").fetchSemanticsNodes().isEmpty())
     }
 
     @Test

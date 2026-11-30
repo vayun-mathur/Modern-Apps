@@ -105,8 +105,13 @@ class DbBackedPagesTest {
             )
         }
         rule.onNodeWithText("good morning").assertIsDisplayed()
-        // No model files in this sandbox: the loading state is the honest output.
-        rule.onNodeWithText("Loading translator…").assertIsDisplayed()
+        // No model files in this sandbox: the failed-load state with retry
+        // is the terminal honest output (#842), not an endless loading label.
+        rule.waitUntil(8_000) {
+            rule.onAllNodesWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.").assertIsDisplayed()
         rule.onNodeWithContentDescription("History").performClick()
         assertEquals(1, history)
         rule.onNodeWithContentDescription("Camera").performClick()
@@ -141,7 +146,7 @@ class DbBackedPagesTest {
         rule.waitForIdle()
         assertTrue(
             rule.onAllNodesWithText("Translation will appear here").fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("Loading translator…").fetchSemanticsNodes().isNotEmpty(),
+                rule.onAllNodesWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.").fetchSemanticsNodes().isNotEmpty(),
         )
     }
 
@@ -184,10 +189,10 @@ class DbBackedPagesTest {
         assertEquals("en", viewModel.sourceLang.value)
         assertEquals("es", viewModel.targetLang.value)
         rule.onNodeWithText("reuse hello").assertIsDisplayed()
-        // Without the model the output card stays in its loading state; the
-        // star/copy wiring for a landed translation is covered on the
+        // Without the model the output card reaches its failed-load state;
+        // the star/copy wiring for a landed translation is covered on the
         // stateless screen (TranslateScreensTest) and needs a real model here.
-        rule.onNodeWithText("Loading translator…").assertIsDisplayed()
+        rule.onNodeWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.").assertIsDisplayed()
     }
 
     @Test

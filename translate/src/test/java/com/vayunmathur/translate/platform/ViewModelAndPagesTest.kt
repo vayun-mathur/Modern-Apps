@@ -147,6 +147,43 @@ class ViewModelAndPagesTest {
     }
 
     @Test
+    fun `viewmodel translator load terminates in failed without model and retry stays terminal`() {
+        // #842: with no model downloaded the init attempt must land in Failed
+        // (visible error + retry on screen), never linger in Loading.
+        val viewModel = vm()
+        waitForLoadTerminal(viewModel)
+        assertEquals(
+            com.vayunmathur.translate.platform.TranslatorLoadState.Failed,
+            viewModel.translatorLoadState.value,
+        )
+        assertFalse(viewModel.translationAvailable.value)
+        viewModel.retryTranslatorLoad()
+        waitForLoadTerminal(viewModel)
+        assertEquals(
+            com.vayunmathur.translate.platform.TranslatorLoadState.Failed,
+            viewModel.translatorLoadState.value,
+        )
+        viewModel.loadTranslator()
+        waitForLoadTerminal(viewModel)
+        assertEquals(
+            com.vayunmathur.translate.platform.TranslatorLoadState.Failed,
+            viewModel.translatorLoadState.value,
+        )
+    }
+
+    private fun waitForLoadTerminal(viewModel: TranslateViewModel) {
+        repeat(200) {
+            if (viewModel.translatorLoadState.value !=
+                com.vayunmathur.translate.platform.TranslatorLoadState.Loading
+            ) {
+                return
+            }
+            idle()
+            Thread.sleep(10)
+        }
+    }
+
+    @Test
     fun `viewmodel speak and stop delegate to tts safely`() {
         val viewModel = vm()
         idle()

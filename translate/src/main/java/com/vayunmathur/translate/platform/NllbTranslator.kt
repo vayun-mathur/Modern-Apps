@@ -65,7 +65,12 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
             }
         }
 
-    /** Call after a successful model download so the next use loads it. */
+    /**
+     * Call after a successful model download so the next use loads it. Also
+     * the explicit-retry escape from the [MAX_ATTEMPTS] latch in [ensure]:
+     * without a reset, two failed session creations would make every later
+     * load attempt a no-op and a user retry could never succeed.
+     */
     suspend fun reset() = lock.withLock { attempts = 0 }
 
     /**
@@ -100,7 +105,17 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
         if (reclaimed > 0) {
             Log.status(TAG, "reclaimed $reclaimed bytes of retired SMaLL-100 weights")
         }
-        val handle = NllbHandle.inDirectory(NllbModel.modelDir(context))
+        // inDirectory is documented never to throw, but a load failure must
+        // read as "unavailable" here, not propagate and leave a caller in a
+        // permanent loading state; TranslatorLoader also guards this.
+        val handle = try {
+            NllbHandle.inDirectory(NllbModel.modelDir(context))
+        } catch (e: Throwable) {
+            // Native/session failures can surface as linkage Errors, not
+            // Exceptions; any of them means "unavailable", not a crash.
+            Log.error(TAG, "cannot load the NLLB model", e)
+            return null
+        }
         if (!handle.isAvailable) {
             handle.close()
             return null

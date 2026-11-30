@@ -43,6 +43,32 @@ class PlatformEnginesTest {
     }
 
     @Test
+    fun `nllb translator with present but invalid files fails terminally and reset re-attempts`() =
+        runBlocking {
+            // Model files present (already-downloaded path) but not a loadable
+            // model: session init must fail closed, and an explicit reset —
+            // what the retry action calls — must allow a fresh attempt rather
+            // than leaving the attempt latch permanently closed (#842).
+            val root = context.getExternalFilesDir(null)
+            assertNotNull(root)
+            for (item in NllbModel.FILES) {
+                val f = File(root, item.fileName)
+                f.parentFile?.mkdirs()
+                if (!f.exists()) f.writeBytes(byteArrayOf(1))
+            }
+            assertTrue(NllbModel.isDownloaded(context))
+            val translator = NllbTranslator(context)
+            assertFalse(translator.isAvailable())
+            assertFalse(translator.isAvailable())
+            assertFalse(translator.isAvailable())
+            translator.reset()
+            assertFalse(translator.isAvailable())
+            assertNull(translator.translate("hello", "en", "es"))
+            translator.close()
+            for (item in NllbModel.FILES) File(root, item.fileName).delete()
+        }
+
+    @Test
     fun `madlad translator without downloads is unavailable and fails closed`() = runBlocking {
         val translator = MadladTranslator(context)
         assertFalse(translator.isAvailable())

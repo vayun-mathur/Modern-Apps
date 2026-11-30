@@ -29,12 +29,23 @@ import com.vayunmathur.translate.domain.Languages
  */
 enum class MicState { IDLE, LISTENING, TRANSCRIBING }
 
+/**
+ * Terminal-aware translator load state. Every load attempt ends in [Ready] or
+ * [Failed]; [Loading] is only the in-flight state between an explicit attempt
+ * (ViewModel init, text-page entry, or retry) and its outcome. There is no
+ * path that stays in [Loading] without an attempt running.
+ */
+enum class TranslatorLoadState { Loading, Ready, Failed }
+
 /** Everything the text translation screen draws. */
 data class TextTranslateUiState(
     val sourceLang: String = Languages.AUTO.code,
     val targetLang: String = "es",
-    /** False only while the NLLB engine is still loading; the model itself is pre-installed. */
+    /** True only in [TranslatorLoadState.Ready]; kept for camera/image pages. */
     val translationAvailable: Boolean = false,
+    /** Load state behind [translationAvailable]; [Failed] shows an error with retry. */
+    val translatorLoadState: TranslatorLoadState =
+        if (translationAvailable) TranslatorLoadState.Ready else TranslatorLoadState.Loading,
     val inputText: String = "",
     val outputText: String = "",
     val isTranslating: Boolean = false,
@@ -62,6 +73,9 @@ interface TextTranslateActions {
     fun copyOutput() {}
     fun speakOutput() {}
     fun toggleFavorite() {}
+
+    /** Retry a failed translator load (also the scaffold pull-to-refresh action). */
+    fun retryTranslatorLoad() {}
     fun openCamera() {}
     fun openImage() {}
     fun openHistory() {}

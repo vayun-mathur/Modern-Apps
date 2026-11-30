@@ -3,6 +3,7 @@ package com.vayunmathur.translate.ui
 import android.Manifest
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -39,6 +40,7 @@ private fun CameraContent(
     onBack: () -> Unit,
     onOpenLanguagePicker: (Boolean) -> Unit,
 ) {
+    LaunchedEffect(Unit) { viewModel.loadTranslator() }
     val context = LocalContext.current
     val previewView = remember {
         // The overlay maths below assumes a centre-crop preview; make that explicit

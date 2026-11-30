@@ -34,11 +34,17 @@ sealed interface SharedImageArrival {
 
 /**
  * Holds the shared engines (translation, OCR, TTS) and the persisted language
- * selection. The NLLB-200 model is now gated via
+ * selection. The NLLB-200 model is gated via
  * [com.vayunmathur.library.downloadservice.InitialModelDownloadChecker] in
  * MainActivity — just like OpenAssistant — so it starts installing automatically
- * as soon as the page is opened. By the time this screen is shown,
- * [NllbModel] files are already present, and we just load the Vulkan engine.
+ * as soon as the page is opened.
+ *
+ * This ViewModel is created before that gate finishes, so its init load
+ * attempt can legitimately read "not downloaded yet" on a first run. That
+ * attempt terminates in [TranslatorLoadState.Failed] (see [TranslatorLoader]),
+ * and the text page re-attempts on entry — by then the gate has passed and
+ * the files are present. No state waits forever for a download or a native
+ * session that already failed.
  */
 class TranslateViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -61,9 +67,39 @@ class TranslateViewModel(app: Application) : AndroidViewModel(app) {
     private val _recentTargetLangs = MutableStateFlow<List<String>>(emptyList())
     val recentTargetLangs: StateFlow<List<String>> = _recentTargetLangs.asStateFlow()
 
+    private val translatorLoader = TranslatorLoader { translator.isAvailable() }
+
+    /** Load state of the NLLB engine; every attempt ends Ready or Failed. */
+    val translatorLoadState: StateFlow<TranslatorLoadState> = translatorLoader.state
+
     /** True once the NLLB engine is loaded (model already downloaded by the checker). */
     private val _translationAvailable = MutableStateFlow(false)
     val translationAvailable: StateFlow<Boolean> = _translationAvailable.asStateFlow()
+
+    /**
+     * Attempt (or re-attempt) loading the translator. Called from init, from
+     * the text page on entry — the point where the download gate has passed —
+     * and from retry. Concurrent calls join the attempt already in flight.
+     */
+    fun loadTranslator() {
+        viewModelScope.launch { refreshTranslatorAvailability() }
+    }
+
+    /**
+     * User retry after a failed load: clears the engine's failed-attempt
+     * latch first, otherwise [NllbTranslator.ensure] would refuse to try
+     * again and the retry could never reach Ready.
+     */
+    fun retryTranslatorLoad() {
+        viewModelScope.launch {
+            (translator as? NllbTranslator)?.reset()
+            refreshTranslatorAvailability()
+        }
+    }
+
+    private suspend fun refreshTranslatorAvailability() {
+        _translationAvailable.value = translatorLoader.load()
+    }
 
     /** Saved translations, favorites first then newest — for the history screen. */
     val history: StateFlow<List<TranslationRecord>> = historyRepo.history.stateIn(
@@ -112,7 +148,7 @@ class TranslateViewModel(app: Application) : AndroidViewModel(app) {
             }
             _recentSourceLangs.value = settings.recentSources()
             _recentTargetLangs.value = settings.recentTargets()
-            _translationAvailable.value = translator.isAvailable()
+            refreshTranslatorAvailability()
         }
     }
 

@@ -42,8 +42,11 @@ private const val TRANSLATE_DEBOUNCE_MS = 400L
  *
  * The NLLB-200 model is auto-installed on open via
  * [com.vayunmathur.library.downloadservice.InitialModelDownloadChecker] in MainActivity
- * (like OpenAssistant), so this screen never needs to show a manual Download button. By the
- * time we get here the files are on disk and [TranslateViewModel] has loaded the engine.
+ * (like OpenAssistant), so this screen never needs to show a manual Download button.
+ * The ViewModel predates that gate, so its init attempt may already have
+ * failed on a first run; entering this page re-attempts the load (below),
+ * which is what turns a finished download into a ready translator without
+ * an app restart.
  */
 @Composable
 fun TextTranslatePage(
@@ -62,7 +65,14 @@ fun TextTranslatePage(
     val sourceLang by viewModel.sourceLang.collectAsState()
     val targetLang by viewModel.targetLang.collectAsState()
     val translationAvailable by viewModel.translationAvailable.collectAsState()
+    val translatorLoadState by viewModel.translatorLoadState.collectAsState()
     val history by viewModel.history.collectAsState()
+
+    // Re-attempt on entry: this page only composes after the model-download
+    // gate has passed, while the ViewModel's init attempt ran before it.
+    // Keyed on Unit so a Failed result does not auto-loop; the retry action
+    // and scaffold pull-to-refresh are the explicit re-attempts after that.
+    LaunchedEffect(Unit) { viewModel.loadTranslator() }
 
     var inputText by remember { mutableStateOf(initialText) }
     var outputText by remember { mutableStateOf("") }
@@ -155,6 +165,7 @@ fun TextTranslatePage(
             sourceLang = sourceLang,
             targetLang = targetLang,
             translationAvailable = translationAvailable,
+            translatorLoadState = translatorLoadState,
             inputText = inputText,
             outputText = outputText,
             isTranslating = isTranslating,
@@ -178,6 +189,8 @@ fun TextTranslatePage(
             override fun setInput(text: String) {
                 inputText = text
             }
+
+            override fun retryTranslatorLoad() = viewModel.retryTranslatorLoad()
 
             // Idle → start. Listening → end capture; the recognizer still delivers its last
             // result via onFinal, it does not cancel. Transcribing → busy finishing.

@@ -3,6 +3,9 @@
     <string name="app_name">Translate</string>
     <string name="enter_text">Enter text</string>
     <string name="loading_translator">Loading translator…</string>
+    <!-- Error in the translation output card when the on-device translator failed to load (model missing or native session failed); shown with a retry action. -->
+    <string name="translator_load_failed">Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.</string>
+    <string name="retry_translator_load">Retry</string>
     <string name="copy">Copy</string>
     <string name="speak">Speak</string>
     <string name="translation">Translation</string>

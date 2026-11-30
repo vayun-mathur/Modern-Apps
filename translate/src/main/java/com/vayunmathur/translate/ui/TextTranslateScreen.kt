@@ -42,6 +42,7 @@ import com.vayunmathur.translate.domain.Languages
 import com.vayunmathur.translate.platform.MicState
 import com.vayunmathur.translate.platform.TextTranslateActions
 import com.vayunmathur.translate.platform.TextTranslateUiState
+import com.vayunmathur.translate.platform.TranslatorLoadState
 
 /**
  * The text translation screen, with no dependency on the ViewModel so it can be rendered
@@ -52,6 +53,11 @@ import com.vayunmathur.translate.platform.TextTranslateUiState
 fun TextTranslateScreen(state: TextTranslateUiState, actions: TextTranslateActions) {
     AppScaffold(
         title = stringResource(R.string.app_name),
+        // Loading indication goes through the scaffold pull-to-refresh
+        // contract, never a standalone spinner; pulling (or the Retry
+        // action in the output card) re-attempts a failed load.
+        isRefreshing = state.translatorLoadState == TranslatorLoadState.Loading,
+        onRefresh = actions::retryTranslatorLoad,
         actions = {
             IconButton(onClick = actions::openHistory) {
                 IconHistory()
@@ -123,6 +129,8 @@ fun TextTranslateScreen(state: TextTranslateUiState, actions: TextTranslateActio
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         OutputCard(
+                            translatorLoadState = state.translatorLoadState,
+                            onRetryTranslatorLoad = actions::retryTranslatorLoad,
                             translationAvailable = state.translationAvailable,
                             isTranslating = state.isTranslating,
                             outputText = state.outputText,
@@ -143,6 +151,8 @@ fun TextTranslateScreen(state: TextTranslateUiState, actions: TextTranslateActio
                 )
 
                 OutputCard(
+                    translatorLoadState = state.translatorLoadState,
+                    onRetryTranslatorLoad = actions::retryTranslatorLoad,
                     translationAvailable = state.translationAvailable,
                     isTranslating = state.isTranslating,
                     outputText = state.outputText,
@@ -230,6 +240,8 @@ private fun LanguageBar(
 
 @Composable
 private fun OutputCard(
+    translatorLoadState: TranslatorLoadState,
+    onRetryTranslatorLoad: () -> Unit,
     translationAvailable: Boolean,
     isTranslating: Boolean,
     outputText: String,
@@ -247,12 +259,23 @@ private fun OutputCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!translationAvailable) {
-                // Should never happen — the outer InitialModelDownloadChecker
-                // downloads the model before any Navigation is composed, and
-                // TranslateViewModel loads the engine on init. Show a loading
-                // spinner if the engine is still initializing.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.loading_translator), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Loading is transient (an attempt is running; the scaffold
+                // shows its pull-to-refresh indicator). Failed is terminal:
+                // a visible error with retry, never an endless loading label.
+                // This branch is reachable — the ViewModel is created before
+                // the download gate passes, and a native session can fail.
+                if (translatorLoadState == TranslatorLoadState.Failed) {
+                    Text(
+                        stringResource(R.string.translator_load_failed),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(onClick = onRetryTranslatorLoad) {
+                        Text(stringResource(R.string.retry_translator_load))
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.loading_translator), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 return@Column
             }

@@ -16,7 +16,7 @@ _Install: ./install translate (dev by default)._
 - Text translation over the on-device NLLB engine (`NllbTranslator` + `NllbModel`); language catalog + recents in `domain/`
 - Camera mode: `CameraPreviewLayer` + `CameraOverlay` over `:library:ocr`; speech in via `SpeechRecognizerEngine`, spoken output via `TtsSpeaker`
 - History + persistent settings (`data/TranslateSettings`); translation available from the system selection menu
-**Architecture / data-flow:** `ui/` text/camera/language pages → `platform/TranslateViewModel` (+ `TranslateUiContract`) → `domain/TranslationEngine` → `platform/NllbTranslator` on the `:library:ml` runtime; models fetched once via `:library:downloadservice` and hash-verified before first use.
+**Architecture / data-flow:** `ui/` text/camera/language pages → `platform/TranslateViewModel` (+ `TranslateUiContract`) → `domain/TranslationEngine` → `platform/NllbTranslator` on the `:library:ml` runtime; models fetched once via `:library:downloadservice` and hash-verified before first use. Translator loading is a terminal state machine (`platform/TranslatorLoader` + `TranslatorLoadState`): the ViewModel is created before the download gate passes, so the text/camera/image pages re-attempt the load on entry, and every attempt ends in Ready or a Failed error with retry (Retry action / scaffold pull-to-refresh) — never an endless loading state.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/TextTranslateScreen.kt` → `platform/TranslateViewModel.kt` → `domain/TranslationEngine.kt` → `platform/NllbTranslator.kt`.
 **Gotchas:**
 - First run without downloaded models must degrade gracefully — never assume the NLLB weights exist
@@ -35,6 +35,7 @@ _Install: ./install translate (dev by default)._
 ### platform/ — ViewModel, NLLB, speech, TTS
 - com/vayunmathur/translate/platform/TranslateViewModel.kt
 - com/vayunmathur/translate/platform/TranslateUiContract.kt
+- com/vayunmathur/translate/platform/TranslatorLoader.kt
 - com/vayunmathur/translate/platform/NllbTranslator.kt
 - com/vayunmathur/translate/platform/NllbModel.kt
 - com/vayunmathur/translate/platform/SpeechRecognizerEngine.kt

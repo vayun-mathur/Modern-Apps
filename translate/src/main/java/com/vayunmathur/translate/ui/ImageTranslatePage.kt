@@ -1,6 +1,7 @@
 package com.vayunmathur.translate.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import com.vayunmathur.translate.platform.TranslateViewModel
 
 /**
@@ -19,6 +20,8 @@ fun ImageTranslatePage(
     onBack: () -> Unit,
     onOpenLanguagePicker: (Boolean) -> Unit,
 ) {
+    // A shared image can land here without the text page ever composing.
+    LaunchedEffect(Unit) { viewModel.loadTranslator() }
     val pickImage = rememberImagePickerLauncher(onPicked = onReplaceImage)
     ImageTranslateScreen(
         viewModel = viewModel,
