@@ -7,6 +7,7 @@ import com.vayunmathur.flashcards.ui.StudyParams
 
 import com.vayunmathur.flashcards.data.Card
 import com.vayunmathur.flashcards.data.CardState
+import com.vayunmathur.flashcards.data.ReviewLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -145,6 +146,29 @@ class ReviewSessionTest {
         )
         assertEquals(3, session.totalCards)
         assertTrue(session.previewOnly)
+    }
+
+    private fun log(cardId: Long, reviewedAt: Long) = ReviewLog(
+        cardId = cardId, deckId = 1, reviewedAt = reviewedAt,
+        grade = 3, elapsedDays = 0.0, scheduledDays = 1.0, state = 2,
+    )
+
+    @Test
+    fun introducedTodayCountsOnlyCardsFirstReviewedToday() {
+        val dayStart = now - 12 * 60 * 60 * 1000L // earlier today
+        val yesterday = dayStart - Scheduler.DAY_MS
+        val logs = listOf(
+            // Introduced today, then re-reviewed in a learning step: counts once.
+            log(cardId = 1, reviewedAt = dayStart + 1_000),
+            log(cardId = 1, reviewedAt = dayStart + 61_000),
+            // Introduced yesterday, reviewed again today: not a new introduction.
+            log(cardId = 2, reviewedAt = yesterday),
+            log(cardId = 2, reviewedAt = dayStart + 2_000),
+            // At the boundary: exactly at day start counts as today.
+            log(cardId = 3, reviewedAt = dayStart),
+        )
+        assertEquals(2, ReviewSession.newCardsIntroducedSince(logs, dayStart))
+        assertEquals(0, ReviewSession.newCardsIntroducedSince(emptyList(), dayStart))
     }
 
     @Test

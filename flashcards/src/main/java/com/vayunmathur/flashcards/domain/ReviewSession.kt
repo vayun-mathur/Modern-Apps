@@ -4,13 +4,16 @@ import com.vayunmathur.flashcards.ui.StudyParams
 
 import com.vayunmathur.flashcards.data.Card
 import com.vayunmathur.flashcards.data.CardState
+import com.vayunmathur.flashcards.data.ReviewLog
 
 /**
  * An in-memory review queue for a single study session. Pure Kotlin (no Android
  * dependency) so it can be unit-tested directly.
  *
  * The queue is seeded from the deck's due cards, capped at [newPerDay] new cards
- * and [maxReviews] review cards. Grading runs the [Scheduler]; cards that land in
+ * (the *remaining* daily allowance: the session factory subtracts the new cards
+ * already introduced today, see [newCardsIntroducedSince]) and [maxReviews]
+ * review cards. Grading runs the [Scheduler]; cards that land in
  * a learning/relearning step (e.g. after `AGAIN`) are re-inserted a few positions
  * back so they resurface later in *this* session instead of dropping out, while
  * graduated cards leave the queue and count towards [progress].
@@ -147,5 +150,17 @@ class ReviewSession(
     /** How many cards ahead a failed card is re-queued in a session. */
     companion object {
         private const val RE_QUEUE_GAP = 3
+
+        /**
+         * Distinct cards whose first-ever review in [logs] happened at or after
+         * [sinceMs]: the new cards already introduced in the current day, which
+         * count against a deck's daily new-card limit. A card first reviewed
+         * before [sinceMs] never counts, however often it was reviewed since,
+         * and a card reviewed many times today counts once.
+         */
+        fun newCardsIntroducedSince(logs: List<ReviewLog>, sinceMs: Long): Int =
+            logs.groupBy { it.cardId }.values.count { cardLogs ->
+                cardLogs.minOf { it.reviewedAt } >= sinceMs
+            }
     }
 }

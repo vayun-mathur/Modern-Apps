@@ -173,9 +173,21 @@ internal fun FlashcardsViewModel.startSessionImpl(
         allCards.filter { it.noteId in allowedNoteIds }
     }
     val now = System.currentTimeMillis()
+    // newPerDay is a *daily* limit ("New cards per day"), not a per-session
+    // one: subtract the new cards already introduced today (their first-ever
+    // review is in today's log) so restarting a session cannot exceed it.
+    // Explicit custom-study modes ignore newPerDay and are unaffected.
+    val dayStartMs = java.time.LocalDate.now()
+        .atStartOfDay(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+    val introducedToday = ReviewSession.newCardsIntroducedSince(
+        repository.getReviewLogsByDeckOrderedImpl(deckId),
+        dayStartMs,
+    )
     session = ReviewSession(
         cards = cards,
-        newPerDay = deck.newPerDay,
+        newPerDay = (deck.newPerDay - introducedToday).coerceAtLeast(0),
         maxReviews = deck.maxReviewsPerDay,
         now = now,
         desiredRetention = deck.desiredRetention,

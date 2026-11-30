@@ -8,8 +8,10 @@ import kotlinx.serialization.Serializable
 /**
  * A deck of [Card]s plus its per-deck study configuration.
  *
- * [newPerDay]/[maxReviewsPerDay] cap how many cards a session introduces, and
- * [desiredRetention] (0..1) is the FSRS target recall probability that drives the
+ * [newPerDay] caps how many new cards are introduced per calendar day across
+ * all sessions (the session factory subtracts today's introductions from the
+ * review log); [maxReviewsPerDay] caps how many review cards one session
+ * serves. [desiredRetention] (0..1) is the FSRS target recall probability that drives the
  * scheduled intervals. [fsrsWeights] holds a JSON array of 19 FSRS doubles
  * (empty = use `Scheduler.DEFAULT_W`) and [leechThreshold] is the number of lapses
  * before a card is auto-suspended as a leech (0 = disabled).
