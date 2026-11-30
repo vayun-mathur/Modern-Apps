@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class SudokuProgressCodecTest {
@@ -38,13 +39,35 @@ class SudokuProgressCodecTest {
         val history = listOf(
             SudokuSnapshot(List(size.cellCount) { 0 }, List(size.cellCount) { 0 }),
         )
-        return SavedSudokuGame(game, history, elapsedSeconds = 87)
+        return SavedSudokuGame(game, history, elapsedSeconds = 87, madeMistake = true)
     }
 
     @Test
     fun midGameRoundTripsThroughCodec() {
         val saved = midGame()
         assertEquals(saved, SudokuProgressCodec.decode(SudokuProgressCodec.encode(saved), config))
+    }
+
+    @Test
+    fun madeMistakeRoundTripsEvenWhenNoWrongEntryRemains() {
+        // The wrong digit was erased before the save: the board is clean, so only
+        // the persisted flag can still say a mistake happened in this game.
+        val saved = midGame().let {
+            it.copy(game = it.game.copy(entries = List(it.game.size.cellCount) { 0 }))
+        }
+        val decoded = SudokuProgressCodec.decode(SudokuProgressCodec.encode(saved), config)
+        assertEquals(saved, decoded)
+        assertTrue(decoded!!.madeMistake)
+    }
+
+    @Test
+    fun legacySaveWithoutMadeMistakeFallsBackToWrongEntriesOnBoard() {
+        // Saves written before the flag existed: a wrong entry still showing is
+        // the only mistake evidence they carry, and it must still be honoured.
+        val encoded = SudokuProgressCodec.encode(midGame())
+        val legacy = encoded.replace("\"madeMistake\":true,", "")
+        assertTrue(legacy != encoded, "the field must really be stripped: $encoded")
+        assertTrue(SudokuProgressCodec.decode(legacy, config)!!.madeMistake)
     }
 
     @Test

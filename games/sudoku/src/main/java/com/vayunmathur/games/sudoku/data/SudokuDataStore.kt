@@ -26,6 +26,15 @@ data class SavedSudokuGame(
     val game: SudokuGameState,
     val history: List<SudokuSnapshot>,
     val elapsedSeconds: Int,
+    /**
+     * Whether the player has ever entered or been refused a wrong digit in this game.
+     *
+     * Saved explicitly rather than re-derived from the board on restore: an erased,
+     * undone or hint-corrected wrong entry leaves no trace in [SudokuGameState.entries],
+     * and an answer-mode rejection never lands there at all, so the board alone cannot
+     * say whether the `no_mistakes` achievement is still earnable.
+     */
+    val madeMistake: Boolean = false,
 )
 
 /**
@@ -54,6 +63,7 @@ object SudokuProgressCodec {
             put("moveCount", game.moveCount)
             put("hintsUsed", game.hintsUsed)
             put("usedUndo", game.usedUndo)
+            put("madeMistake", saved.madeMistake)
             put("lives", game.livesRemaining)
             put("h", JsonArray(saved.history.map { snap ->
                 buildJsonObject { put("e", ints(snap.entries)); put("n", ints(snap.notes)) }
@@ -107,7 +117,11 @@ object SudokuProgressCodec {
             livesRemaining = root.getValue("lives").jsonPrimitive.int,
         )
         if (game.isWon || game.isGameOver || game.livesRemaining !in 0..ANSWER_MODE_LIVES) return null
-        SavedSudokuGame(game, history, elapsed)
+        // Saves written before the flag existed carry no trace of an erased mistake;
+        // the best they can offer is a wrong entry still on the board.
+        val madeMistake = root["madeMistake"]?.jsonPrimitive?.content?.toBooleanStrict()
+            ?: entries.indices.any { entries[it] != 0 && entries[it] != solution[it] }
+        SavedSudokuGame(game, history, elapsed, madeMistake)
     }.getOrNull()
 
     private fun ints(values: List<Int>): JsonArray = buildJsonArray { for (v in values) add(v) }

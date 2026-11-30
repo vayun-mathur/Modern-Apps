@@ -136,7 +136,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application),
             val variant = game.variant
             withContext(Dispatchers.IO) { settingsStore.clearInProgress(variant) }
         } else {
-            val saved = SavedSudokuGame(game, history.toList(), _elapsedSeconds.value)
+            val saved = SavedSudokuGame(game, history.toList(), _elapsedSeconds.value, madeMistake)
             withContext(Dispatchers.IO) { settingsStore.saveInProgress(saved) }
         }
     }
@@ -161,9 +161,11 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application),
             } else {
                 history.clear()
                 history.addAll(saved.history)
-                madeMistake = saved.game.entries.indices.any { i ->
-                    saved.game.entries[i] != 0 && saved.game.entries[i] != saved.game.solution[i]
-                }
+                // The saved flag, not the board: an erased wrong entry and an
+                // answer-mode rejection both leave the entries clean (see
+                // SavedSudokuGame.madeMistake), so re-deriving it here would
+                // hand back a no-mistakes game the player did not play.
+                madeMistake = saved.madeMistake
                 winRecorded = false
                 rejectionAttempt = 0
                 _elapsedSeconds.value = saved.elapsedSeconds

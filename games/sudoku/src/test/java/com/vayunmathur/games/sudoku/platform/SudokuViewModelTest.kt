@@ -481,6 +481,44 @@ class SudokuViewModelTest {
     }
 
     @Test
+    fun restoredAnswerModeRejectionStillCountsAgainstNoMistakes() {
+        val config = GameConfig(BoardSize.SIX, Difficulty.EASY, answerMode = true)
+        val vm = startedVm(config)
+        val cell = blank(vm)
+        val game = vm.uiState.value.game!!
+        val wrong = (1..game.size.side).first { it != game.solution[cell] }
+        vm.selectCell(cell)
+        vm.enterDigit(wrong)
+        assertEquals(2, vm.uiState.value.game!!.livesRemaining, "rejection costs a life")
+
+        vm.saveInProgress()
+        await("rejected game saved") {
+            runBlocking { SudokuDataStore(app).loadInProgress(config) }?.game?.livesRemaining == 2
+        }
+
+        // A fresh ViewModel restores the saved game, as after process death.
+        val restored = SudokuViewModel(app)
+        restored.ensureGame(config)
+        await("game restored") { restored.uiState.value.game != null }
+        assertEquals(2, restored.uiState.value.game!!.livesRemaining)
+
+        var guard = 0
+        while (guard++ < 100) {
+            val current = restored.uiState.value.game!!
+            val next = current.blankIndices().firstOrNull() ?: break
+            restored.selectCell(next)
+            restored.enterDigit(current.solution[next])
+        }
+        assertTrue(restored.uiState.value.game!!.isWon)
+        val noMistakes = runBlocking { restored.achievementsManager.getAchievementStatuses().first() }
+            .first { it.achievement.id == "no_mistakes" }
+        assertFalse(
+            noMistakes.isUnlocked,
+            "a rejection before save/restore must still deny the no-mistakes achievement",
+        )
+    }
+
+    @Test
     fun answerModeCorrectDigitPlacesWithoutCostingLife() {
         val vm = startedVm(GameConfig(BoardSize.SIX, Difficulty.EASY, answerMode = true))
         val cell = blank(vm)
