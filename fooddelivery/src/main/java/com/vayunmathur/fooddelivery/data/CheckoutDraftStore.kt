@@ -47,9 +47,23 @@ enum class CheckoutDraftAction { RestorePlaced, CheckOrders, ResumeDraft, None }
  * PaymentSheet was presented but whose order is not placed has an unknown payment
  * outcome, so it reconciles to "check your orders" rather than re-presenting or
  * re-creating; anything else simply resumes the same draft order uuid.
+ *
+ * The draft only ever applies to the merchant it was created for: its order uuid
+ * belongs to that merchant's checkout, so applying it to a different merchant's
+ * cart would either post the uuid to the wrong merchant's endpoint (ResumeDraft)
+ * or declare the other merchant's already-placed order a success for this cart
+ * and clear it unpaid (RestorePlaced). A mismatched draft is left persisted, not
+ * applied — switching back to its merchant's cart can still resume it. While the
+ * current cart's merchant is unknown (0, cart not restored yet) a merchant-bound
+ * draft likewise defers rather than applying blind.
  */
-fun checkoutDraftAction(draft: CheckoutDraft?, existingOrderFound: Boolean): CheckoutDraftAction = when {
+fun checkoutDraftAction(
+    draft: CheckoutDraft?,
+    existingOrderFound: Boolean,
+    currentMerchantId: Int,
+): CheckoutDraftAction = when {
     draft == null -> CheckoutDraftAction.None
+    draft.merchantId != 0 && draft.merchantId != currentMerchantId -> CheckoutDraftAction.None
     existingOrderFound -> CheckoutDraftAction.RestorePlaced
     draft.paymentPresented -> CheckoutDraftAction.CheckOrders
     else -> CheckoutDraftAction.ResumeDraft

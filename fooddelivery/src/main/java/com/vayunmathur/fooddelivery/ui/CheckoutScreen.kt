@@ -83,6 +83,8 @@ fun CheckoutScreen(
     var selectedAddress by remember { mutableStateOf<SavedAddress?>(null) }
     /** Address id restored from a persisted checkout draft, applied once addresses load. */
     var restoredAddressId by remember { mutableStateOf<String?>(null) }
+    /** Merchant this checkout is for: the cart's first line, or 0 while it is unrestored/empty. */
+    val merchantId = items.firstOrNull()?.merchantId ?: 0
 
     LaunchedEffect(Unit) {
         val all = AddressStore.getAll(context)
@@ -103,13 +105,16 @@ fun CheckoutScreen(
     // success/tracking path, never pay again); presented-but-not-found means the
     // payment outcome is unknown (check Orders, don't re-create or re-present);
     // otherwise resume the same draft uuid so re-pricing UPDATEs it in place.
-    LaunchedEffect(Unit) {
+    // Keyed on merchantId: entry can compose before the cart restore lands, and a
+    // persisted draft must only be reconciled once the cart's merchant is known —
+    // and only against that merchant (see checkoutDraftAction).
+    LaunchedEffect(merchantId) {
         val draft = CheckoutDraftStore.get(context) ?: return@LaunchedEffect
         AppInit.awaitReady()
         val existing = draft.orderUuid?.takeIf { it.isNotBlank() }?.let { uuid ->
             BitesOrders.getOrders().firstOrNull { it.uuid == uuid }
         }
-        when (checkoutDraftAction(draft, existing != null)) {
+        when (checkoutDraftAction(draft, existing != null, merchantId)) {
             CheckoutDraftAction.RestorePlaced -> {
                 CheckoutDraftStore.clear(context)
                 if (existing != null) {
@@ -129,7 +134,7 @@ fun CheckoutScreen(
                     selectedAddress = addresses.firstOrNull { it.id == draft.addressId } ?: selectedAddress
                 }
                 lastOrderUuid = draft.orderUuid
-                if (checkoutDraftAction(draft, existing != null) == CheckoutDraftAction.CheckOrders) {
+                if (checkoutDraftAction(draft, existing != null, merchantId) == CheckoutDraftAction.CheckOrders) {
                     error = "Your last payment may have completed. Check Orders before paying again."
                 }
             }
@@ -152,7 +157,6 @@ fun CheckoutScreen(
     /** Reference formula: component sum minus the reward credit applied to this order. */
     val rewardsApplied = (rewards?.rewardsAvailable ?: 0) / 100.0
     val payTotal = confirmedOrder?.let { it.componentTotal - rewardsApplied }
-    val merchantId = items.firstOrNull()?.merchantId ?: 0
     val canFetch = items.isNotEmpty() && (isPickup || selectedAddress != null)
 
     // Deals the merchant currently has running; picking one sends its dealId with checkout.
