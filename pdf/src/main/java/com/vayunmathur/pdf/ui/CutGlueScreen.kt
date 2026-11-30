@@ -91,11 +91,14 @@ fun CutGlueScreen(onBack: () -> Unit) {
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) scope.launch {
-            // Same bounded read as the viewer open: a huge source PDF is
-            // refused instead of being loaded whole into the heap.
-            val bytes = SafePdfDocument.readUriBytes(context, uri) ?: return@launch
-            val added = doc.appendPdf(bytes)
-            repeat(added) { pageKeys.add(nextKey++.toLong()) }
+            // Same descriptor path as the viewer open: the appended file is
+            // mmap'd by native, never materialised in the heap, so a huge
+            // source PDF appends instead of being refused for its size.
+            val acquired = SafePdfDocument.acquireDocumentFd(context, uri) ?: return@launch
+            acquired.use {
+                val added = doc.appendPdfFd(it.pfd)
+                repeat(added) { pageKeys.add(nextKey++.toLong()) }
+            }
         }
     }
 

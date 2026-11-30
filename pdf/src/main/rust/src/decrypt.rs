@@ -9,11 +9,21 @@ type CryptFnFactory = Box<dyn Fn(ObjectId) -> CryptFn>;
 /// the empty password does not satisfy. Returns: 0 no, 1 needs password, 2
 /// unsupported encryption (e.g. AES).
 pub(crate) fn pdf_password_state(bytes: &[u8]) -> i32 {
+    pdf_password_state_capped(bytes, true)
+}
+
+/// As [`pdf_password_state`] with no size ceiling, for the descriptor
+/// (mmap) path whose bytes were never materialised as a heap copy.
+pub(crate) fn pdf_password_state_unbounded(bytes: &[u8]) -> i32 {
+    pdf_password_state_capped(bytes, false)
+}
+
+fn pdf_password_state_capped(bytes: &[u8], capped: bool) -> i32 {
     // The same size guard `open_document_pw` applies, for the same bytes: this probe
     // runs FIRST in the UI flow, so without it a 1 GB file is fully parsed here and
     // only then refused at open. Reporting "no password needed" matches what open
     // will do with it.
-    if bytes.len() > crate::registry::MAX_PDF_BYTES {
+    if capped && bytes.len() > crate::registry::MAX_PDF_BYTES {
         return 0;
     }
     // Must match open_document_pw's loader: using the strict Document::load_mem here made a

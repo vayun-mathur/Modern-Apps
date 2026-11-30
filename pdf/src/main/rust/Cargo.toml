@@ -28,6 +28,7 @@ aes.workspace = true
 sha2 = { workspace = true, features = ["oid"] }
 indexmap.workspace = true
 getrandom.workspace = true
+memmap2.workspace = true
 
 # Signing (features preserved per no-feature-loss)
 # PDF signature *creation* removed as a feature – dropped rsa/cms/x509-cert/spki/const-oid

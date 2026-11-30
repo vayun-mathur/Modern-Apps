@@ -47,6 +47,8 @@ mod type3;
 
 mod registry;
 pub(crate) use registry::*;
+mod fdopen;
+pub(crate) use fdopen::*;
 mod content;
 mod decrypt;
 pub(crate) use decrypt::*;

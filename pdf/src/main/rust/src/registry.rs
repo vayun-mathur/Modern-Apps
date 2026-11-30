@@ -15,7 +15,9 @@ use indexmap::IndexMap;
 //   Documented order: registry → index_cache.
 
 const MAX_REG_DOCS: usize = 8;
-/// Max PDF size accepted to prevent zip-bomb / OOM DoS (200 MB).
+/// Max PDF size accepted on the byte[] entry points, to prevent zip-bomb /
+/// OOM DoS from a materialised copy (200 MB). The descriptor (mmap) path
+/// does not consult this: it materialises nothing.
 pub(crate) const MAX_PDF_BYTES: usize = 200 * 1024 * 1024;
 
 /// Nesting-depth ceiling for the raw pre-scan (see [`nesting_exceeds`]).
@@ -46,7 +48,6 @@ pub(crate) fn next_handle() -> i64 {
 /// supports RC4 and AES (V4/V5) standard security handlers. Returns 0 on parse
 /// failure, wrong password, or unsupported encryption.
 ///
-/// Size guard: rejects inputs larger than 200 MB to prevent OOM DoS.
 /// Load `bytes` and, if encrypted, decrypt with `password`; None on any
 /// failure (bad password, unparseable, unsupported).
 ///
@@ -80,15 +81,9 @@ pub(crate) fn open_decrypted(bytes: &[u8], password: &[u8]) -> Option<Document> 
     Some(doc)
 }
 
-pub(crate) fn open_document_pw(bytes: &[u8], password: &[u8]) -> i64 {
-    // Zip-bomb / OOM guard: reject absurdly large PDF before parsing.
-    if bytes.len() > MAX_PDF_BYTES {
-        return 0;
-    }
-    let doc = match open_decrypted(bytes, password) {
-        Some(d) => d,
-        None => return 0,
-    };
+/// Store `doc` under a fresh handle, evicting the least-recently-used
+/// document when the registry is full. Returns the non-zero handle.
+fn register_document(doc: Document) -> i64 {
     let handle = next_handle();
     // Lock ordering: registry first, then index_cache if eviction needed.
     let mut map = registry()
@@ -107,6 +102,29 @@ pub(crate) fn open_document_pw(bytes: &[u8], password: &[u8]) -> i64 {
     map.insert(handle, doc);
     drop(map);
     handle
+}
+
+pub(crate) fn open_document_pw(bytes: &[u8], password: &[u8]) -> i64 {
+    // Zip-bomb / OOM guard: reject absurdly large PDF before parsing. This
+    // guards the byte[] entry points, whose input already exists as a heap
+    // copy; the descriptor path (fdopen) mmaps and enters below instead.
+    if bytes.len() > MAX_PDF_BYTES {
+        return 0;
+    }
+    match open_decrypted(bytes, password) {
+        Some(d) => register_document(d),
+        None => 0,
+    }
+}
+
+/// Open with no size ceiling: the caller's bytes are a memory map of the
+/// file (fdopen), so no materialised copy exists for a cap to protect.
+/// Genuine parse failure is the only refusal, exactly as for small files.
+pub(crate) fn open_document_unbounded(bytes: &[u8], password: &[u8]) -> i64 {
+    match open_decrypted(bytes, password) {
+        Some(d) => register_document(d),
+        None => 0,
+    }
 }
 
 pub(crate) fn open_document(bytes: &[u8]) -> i64 {

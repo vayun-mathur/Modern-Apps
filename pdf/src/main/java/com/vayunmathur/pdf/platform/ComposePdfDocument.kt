@@ -28,6 +28,16 @@ class ComposePdfDocument private constructor(private var handle: Long) {
         PdfNative.appendPdf(handle, bytes)
     }
 
+    /**
+     * Append all pages of the PDF behind [pfd]; returns pages added. The
+     * caller keeps and closes [pfd]; native dups the descriptor (see
+     * [PdfNative.appendPdfFd]).
+     */
+    suspend fun appendPdfFd(pfd: android.os.ParcelFileDescriptor): Int = withContext(Dispatchers.IO) {
+        if (closed || handle == 0L) return@withContext 0
+        PdfNative.appendPdfFd(handle, pfd)
+    }
+
     /** Append a JPEG image ([w]x[h]) as a new page; returns 1 on success. */
     suspend fun appendImage(jpeg: ByteArray, w: Int, h: Int): Int = withContext(Dispatchers.IO) {
         if (closed || handle == 0L) return@withContext 0

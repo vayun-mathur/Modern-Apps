@@ -4,18 +4,19 @@ import com.vayunmathur.pdf.util.PdfNative
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
+import android.os.ParcelFileDescriptor
 import com.vayunmathur.library.log.Log
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
+import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
  * A parsed PDF for the "safe" viewer, backed by the native Rust renderer.
  *
- * Reads the [Uri] bytes through the [Context]'s content resolver, hands them to
- * [PdfNative.openDocument], and exposes the [pageCount] plus a per-page
+ * Opens the [Uri] through a file descriptor handed to
+ * [PdfNative.openDocumentFd] (native dups and mmaps it; no whole-file copy
+ * ever exists in the Kotlin heap), and exposes the [pageCount] plus a per-page
  * [renderPage]. Rendered pages are cached so scrolling back does not re-decode.
  * All native work happens on [Dispatchers.IO]; callers must [close] when done.
  *
@@ -85,9 +86,9 @@ class SafePdfDocument private constructor(
     }
 
     /**
-     * Outcome of one open attempt, classified from a single bounded read of
-     * the document bytes so a failed open never triggers a second full read
-     * just to ask whether the file was encrypted.
+     * Outcome of one open attempt, classified by the same descriptor open
+     * so a failed open never triggers a second read just to ask whether the
+     * file was encrypted.
      */
     sealed interface OpenOutcome {
         /** Opened; carries document. */
@@ -340,80 +341,79 @@ class SafePdfDocument private constructor(
          * most a re-render if that page is requested again. The budget can therefore be tight.
          */
         private const val MAX_CACHED_BYTES = 96L * 1024 * 1024
-        /**
-         * Largest document the viewer will materialise, in bytes. The native
-         * open API takes the whole file as one [ByteArray], so the Kotlin
-         * copy plus the native parse must fit alongside the page cache in a
-         * phone heap; past this size opening fails cleanly with the viewer's
-         * error state instead of dying in an out-of-memory allocation while
-         * reading. Reading itself is chunked and aborts the moment the cap
-         * is crossed, so an oversized file is never fully loaded.
-         */
-        internal const val MAX_PDF_BYTES: Long = 256L * 1024 * 1024
-
+        /** Chunk size of the spool copy used when no descriptor is available. */
         private const val READ_CHUNK_BYTES = 64 * 1024
 
+        // Negative results of PdfNative.openDocumentFd (see fdopen.rs).
+        private const val FD_NEEDS_PASSWORD = -1L
+        private const val FD_NOT_PDF = -3L
+
         /**
-         * Read [input] fully in chunks, or return `null` as soon as more
-         * than [maxBytes] bytes have been seen (the rest of the stream is
-         * never consumed). [expectedSize], when known, pre-sizes the buffer
-         * so a large-but-legal file is accumulated in a single allocation
-         * instead of a doubling copy.
+         * A provider (or spool-file) descriptor plus the spool file backing
+         * it, if any. The caller owns [pfd] and must [close] it — native
+         * dups the descriptor, so closing the original after the call is
+         * always safe and never a double-close. Closing also deletes the
+         * spool, which is only valid once native has returned (the parsed
+         * document owns its objects by then).
          */
-        internal fun readBoundedBytes(
-            input: InputStream,
-            maxBytes: Long,
-            expectedSize: Long = -1L,
-        ): ByteArray? {
-            if (maxBytes < 0L) return null
-            val initial = if (expectedSize in 1..maxBytes) expectedSize.toInt() else READ_CHUNK_BYTES
-            val out = ByteArrayOutputStream(initial)
-            val chunk = ByteArray(READ_CHUNK_BYTES)
-            var total = 0L
-            while (true) {
-                val n = input.read(chunk)
-                if (n < 0) break
-                total += n
-                if (total > maxBytes) return null
-                out.write(chunk, 0, n)
+        internal class DocumentFd(
+            val pfd: ParcelFileDescriptor,
+            private val spool: File?,
+        ) : java.io.Closeable {
+            override fun close() {
+                runCatching { pfd.close() }
+                spool?.let { runCatching { it.delete() } }
             }
-            return out.toByteArray()
         }
 
-        /** Declared byte size of [uri] when the provider reports one, else -1. */
-        private fun declaredSizeBytes(context: Context, uri: Uri): Long = runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
-                ?.use { cursor ->
-                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else -1L
-                } ?: -1L
-        }.getOrDefault(-1L)
-
         /**
-         * The bytes of [uri], read once through [readBoundedBytes]; `null`
-         * when unreadable or larger than [maxBytes]. A provider-declared
-         * size past the cap is rejected without opening the stream at all.
+         * A descriptor for [uri]'s content, or `null` when the content
+         * cannot be reached at all.
+         *
+         * Preferred path: the provider's own descriptor. Where a provider
+         * offers none, the stream is spooled to a cache file in
+         * [READ_CHUNK_BYTES] chunks — memory stays O(chunk) at any file
+         * size — and that file's descriptor is used. There is deliberately
+         * no size cap: no path here materialises the file in the heap.
          */
-        internal suspend fun readUriBytes(
-            context: Context,
-            uri: Uri,
-            maxBytes: Long = MAX_PDF_BYTES,
-        ): ByteArray? = withContext(Dispatchers.IO) {
-            val declared = declaredSizeBytes(context, uri)
-            if (declared > maxBytes) return@withContext null
+        internal fun acquireDocumentFd(context: Context, uri: Uri): DocumentFd? {
             runCatching {
-                context.contentResolver.openInputStream(uri)
-                    ?.use { readBoundedBytes(it, maxBytes, declared) }
+                context.contentResolver.openFileDescriptor(uri, "r")?.let { return DocumentFd(it, null) }
+            }
+            return runCatching {
+                val spool = File.createTempFile("pdf-open-", ".pdf", context.cacheDir)
+                try {
+                    val copied = context.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(spool).use { out ->
+                            val chunk = ByteArray(READ_CHUNK_BYTES)
+                            while (true) {
+                                val n = input.read(chunk)
+                                if (n < 0) break
+                                out.write(chunk, 0, n)
+                            }
+                        }
+                        true
+                    } ?: false
+                    if (!copied) {
+                        runCatching { spool.delete() }
+                        return null
+                    }
+                    DocumentFd(
+                        ParcelFileDescriptor.open(spool, ParcelFileDescriptor.MODE_READ_ONLY),
+                        spool,
+                    )
+                } catch (t: Throwable) {
+                    runCatching { spool.delete() }
+                    throw t
+                }
             }.getOrNull()
         }
 
-        /** True if [bytes] begins like a real PDF (header in the first 1024 bytes). */
-        private fun bytesLookLikePdf(bytes: ByteArray): Boolean =
-            indexOf(bytes.copyOf(minOf(bytes.size, 1024)), "%PDF-".toByteArray(Charsets.US_ASCII)) >= 0
-
         /**
-         * Open [uri] and classify the outcome from the same bytes: opened,
-         * encrypted (password needed/rejected), or failed. This is the
-         * viewer's open path — one bounded read per attempt.
+         * Open [uri] and classify the outcome from that one descriptor open:
+         * opened, encrypted (password needed/rejected), or failed. This is
+         * the viewer's open path — one mmap'd open attempt, no Kotlin
+         * whole-file read at any size.
          */
         suspend fun openOutcome(
             context: Context,
@@ -421,26 +421,29 @@ class SafePdfDocument private constructor(
             password: String? = null,
         ): OpenOutcome = withContext(Dispatchers.IO) {
             if (!PdfNative.isAvailable) return@withContext OpenOutcome.Failed(notPdf = false)
-            val bytes = readUriBytes(context, uri)
+            val acquired = acquireDocumentFd(context, uri)
                 ?: return@withContext OpenOutcome.Failed(notPdf = !looksLikePdf(context, uri))
-            val handle = if (password == null) {
-                PdfNative.openDocument(bytes)
-            } else {
-                PdfNative.openDocumentWithPassword(bytes, password)
+            acquired.use { doc ->
+                when (val result = PdfNative.openDocumentFd(doc.pfd, password)) {
+                    FD_NEEDS_PASSWORD ->
+                        OpenOutcome.NeedsPassword(rejected = password != null)
+                    FD_NOT_PDF -> OpenOutcome.Failed(notPdf = true)
+                    else ->
+                        if (result > 0L) {
+                            OpenOutcome.Opened(
+                                SafePdfDocument(result, PdfNative.getPageCount(result)),
+                            )
+                        } else {
+                            OpenOutcome.Failed(notPdf = false)
+                        }
+                }
             }
-            if (handle != 0L) {
-                return@withContext OpenOutcome.Opened(SafePdfDocument(handle, PdfNative.getPageCount(handle)))
-            }
-            if (PdfNative.pdfPasswordState(bytes) == 1) {
-                return@withContext OpenOutcome.NeedsPassword(rejected = password != null)
-            }
-            OpenOutcome.Failed(notPdf = !bytesLookLikePdf(bytes))
         }
 
         /**
          * Open [uri] as a safe PDF, or return `null` when the native lib is
-         * unavailable, the bytes can't be read, or parsing fails. Encrypted PDFs
-         * are opened with [password] (empty by default). Runs off the main thread.
+         * unavailable, the content can't be reached, or parsing fails.
+         * Encrypted PDFs are opened with [password]. Runs off the main thread.
          */
         suspend fun open(context: Context, uri: Uri, password: String? = null): SafePdfDocument? =
             (openOutcome(context, uri, password) as? OpenOutcome.Opened)?.document
@@ -448,8 +451,9 @@ class SafePdfDocument private constructor(
         /** Encryption state of [uri]: 0 none, 1 needs password, 2 unsupported. */
         suspend fun passwordState(context: Context, uri: Uri): Int =
             withContext(Dispatchers.IO) {
-                val bytes = readUriBytes(context, uri) ?: return@withContext 0
-                PdfNative.pdfPasswordState(bytes)
+                if (!PdfNative.isAvailable) return@withContext 0
+                val acquired = acquireDocumentFd(context, uri) ?: return@withContext 0
+                acquired.use { PdfNative.pdfPasswordStateFd(it.pfd) }
             }
 
         /**

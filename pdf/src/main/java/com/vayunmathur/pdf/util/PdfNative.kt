@@ -2,6 +2,7 @@
 // (Java_com_vayunmathur_pdf_util_PdfNative_* in Rust jni_bindings)
 package com.vayunmathur.pdf.util
 
+import android.os.ParcelFileDescriptor
 import com.vayunmathur.library.log.NativeLoader
 
 /**
@@ -32,6 +33,27 @@ object PdfNative {
 
     /** Encryption state of [data]: 0 none, 1 needs password, 2 unsupported (AES). */
     external fun pdfPasswordState(data: ByteArray): Int
+
+    /**
+     * Open the document behind [pfd], decrypting with [password] when
+     * non-null. Returns a handle (>0), 0 on plain failure, or a negative
+     * classification: -1 needs password, -2 unsupported encryption, -3 not a
+     * PDF. Ownership: the caller keeps [pfd] and must close it; native dups
+     * the underlying descriptor on entry and closes that dup exactly once.
+     */
+    external fun openDocumentFd(pfd: ParcelFileDescriptor, password: String?): Long
+
+    /**
+     * Encryption state of the document behind [pfd] (same codes and same
+     * descriptor-ownership rule as [openDocumentFd]).
+     */
+    external fun pdfPasswordStateFd(pfd: ParcelFileDescriptor): Int
+
+    /**
+     * Append the document behind [pfd] to [handle]; returns pages added.
+     * Same descriptor-ownership rule as [openDocumentFd].
+     */
+    external fun appendPdfFd(handle: Long, pfd: ParcelFileDescriptor): Int
 
     /** Serialize [handle] encrypted with the given passwords (RC4-128), or null. */
     external fun saveEncrypted(handle: Long, userPw: String, ownerPw: String): ByteArray?

@@ -44,8 +44,8 @@ internal fun rememberSafePdfDocument(
 
     val loadState by produceState<LoadState>(LoadState.Loading, uri, password) {
         value = LoadState.Loading
-        // One bounded read classifies opened / encrypted / failed; a failed
-        // open no longer re-reads the whole file to ask about encryption.
+        // One descriptor open classifies opened / encrypted / failed; a
+        // failed open never re-reads the file to ask about encryption.
         value = when (val outcome = SafePdfDocument.openOutcome(context, uri, password)) {
             is SafePdfDocument.OpenOutcome.Opened -> {
                 needsPassword = false

@@ -3,9 +3,8 @@ package com.vayunmathur.pdf.platform
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import java.io.ByteArrayInputStream
+import com.vayunmathur.pdf.util.PdfNative
 import java.io.File
-import java.io.InputStream
 import java.io.RandomAccessFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,35 +19,15 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Issue #951: opening a large PDF crashed the app. The viewer open path
- * used to materialise the whole file with `readBytes()` (plus a second
- * whole-file read on the failure path to probe encryption). Opening now
- * goes through one chunked, capped read: oversized inputs fail with the
- * viewer's error state instead of an out-of-memory kill, and nothing at
- * open scales unboundedly with file size.
+ * used to materialise the whole file in the Kotlin heap (a second capped
+ * attempt then failed larger files on an error screen). Opening now hands
+ * native a detached descriptor, which Rust mmaps: no whole-file copy exists
+ * in Kotlin or across JNI, and file size alone never refuses an open.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SafePdfOpenBoundsTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
-
-    /** Generates zero bytes on demand; counts how many were consumed. */
-    private class GeneratingInputStream(private val total: Long) : InputStream() {
-        var bytesRead: Long = 0
-            private set
-
-        override fun read(): Int {
-            if (bytesRead >= total) return -1
-            bytesRead++
-            return 0
-        }
-
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
-            if (bytesRead >= total) return -1
-            val n = minOf(len.toLong(), total - bytesRead).toInt()
-            bytesRead += n
-            return n
-        }
-    }
 
     private fun manyPagePdf(pages: Int): ByteArray {
         val sb = StringBuilder("%PDF-1.4\n")
@@ -90,36 +69,55 @@ class SafePdfOpenBoundsTest {
         return Uri.fromFile(f)
     }
 
-    @Test fun boundedReadRoundTripsContent() {
-        for (size in listOf(0, 1, 65_535, 65_536, 65_537, 200_001)) {
-            val data = ByteArray(size) { (it % 251).toByte() }
-            val read = SafePdfDocument.readBoundedBytes(ByteArrayInputStream(data), maxBytes = 1_000_000)
-            assertNotNull(read, "size $size")
-            assertTrue(data.contentEquals(read), "size $size must round-trip byte-exact")
-        }
-    }
-
-    @Test fun boundedReadAtExactCapSucceeds() {
-        val cap = 100_000L
-        val data = ByteArray(cap.toInt()) { 0x41 }
-        val read = SafePdfDocument.readBoundedBytes(ByteArrayInputStream(data), maxBytes = cap)
-        assertNotNull(read)
-        assertEquals(cap, read.size.toLong())
-    }
-
-    @Test fun boundedReadOverCapReturnsNullAndStopsEarly() {
-        // A 5 MB logical stream with a 100 KB cap: the reader must refuse
-        // after at most one chunk past the cap, never consuming the stream.
-        val stream = GeneratingInputStream(total = 5_000_000)
-        val read = SafePdfDocument.readBoundedBytes(stream, maxBytes = 100_000)
-        assertNull(read)
-        assertTrue(
-            stream.bytesRead <= 100_000 + 65_536,
-            "reader consumed ${stream.bytesRead} bytes for a 100 KB cap",
+    /**
+     * A one-page PDF whose file is larger than the old 256 MiB refusal cap,
+     * without materialising that many bytes: one unreferenced stream object
+     * declares a huge length and the gap is a sparse hole (zeros on read).
+     */
+    private fun sparseLargePdfFile(): File {
+        val content = "BT /F1 12 Tf 72 720 Td (Sparse) Tj ET"
+        val objs = listOf(
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
+                "/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            "<< /Length ${content.length} >>\nstream\n$content\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
         )
+        val head = StringBuilder("%PDF-1.4\n")
+        val offsets = mutableListOf<Long>()
+        objs.forEachIndexed { i, body ->
+            offsets.add(head.length.toLong())
+            head.append("${i + 1} 0 obj\n$body\nendobj\n")
+        }
+        val hugeLen = 270_000_000L
+        val obj6Offset = head.length.toLong()
+        val streamHead = "6 0 obj\n<< /Length $hugeLen >>\nstream\n"
+        val streamDataStart = obj6Offset + streamHead.length
+        val tail = "\nendstream\nendobj\n"
+        val xrefPos = streamDataStart + hugeLen + tail.length
+        val xref = StringBuilder("xref\n0 7\n0000000000 65535 f \n")
+        for (off in offsets + obj6Offset) {
+            xref.append(off.toString().padStart(10, '0')).append(" 00000 n \n")
+        }
+        xref.append("trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n$xrefPos\n%%EOF")
+
+        val f = File(ctx.cacheDir, "bounds-sparse-huge.pdf")
+        RandomAccessFile(f, "rw").use { raf ->
+            raf.setLength(0)
+            raf.write(head.toString().toByteArray(Charsets.US_ASCII))
+            raf.write(streamHead.toByteArray(Charsets.US_ASCII))
+            raf.seek(xrefPos)
+            // Seeking past the stream data leaves a sparse hole; the xref
+            // section itself is the only other real bytes in the file.
+            raf.seek(streamDataStart + hugeLen)
+            raf.write(tail.toByteArray(Charsets.US_ASCII))
+            raf.write(xref.toString().toByteArray(Charsets.US_ASCII))
+        }
+        return f
     }
 
-    @Test fun openOutcomeClassifiesFromOneRead() { runBlocking {
+    @Test fun openOutcomeClassifiesFromOneOpen() { runBlocking {
         val garbage = SafePdfDocument.openOutcome(ctx, fileFor("hello".toByteArray(), "bounds-plain.pdf"))
         assertTrue(garbage is SafePdfDocument.OpenOutcome.Failed)
         assertTrue(garbage.notPdf)
@@ -135,7 +133,31 @@ class SafePdfOpenBoundsTest {
         opened.document.close()
     } }
 
-    @Test fun openManyPageBookThroughBoundedPath() { runBlocking {
+    @Test fun encryptedOutcomeClassifiesFromOneOpen() { runBlocking {
+        val srcHandle = PdfNative.openDocument(manyPagePdf(1))
+        assertTrue(srcHandle != 0L)
+        val encrypted = try {
+            PdfNative.saveEncrypted(srcHandle, "userpw", "ownerpw")
+        } finally {
+            PdfNative.closeDocument(srcHandle)
+        }
+        assertNotNull(encrypted)
+        val uri = fileFor(encrypted, "bounds-encrypted.pdf")
+
+        val noPassword = SafePdfDocument.openOutcome(ctx, uri)
+        assertTrue(noPassword is SafePdfDocument.OpenOutcome.NeedsPassword)
+        assertFalse(noPassword.rejected)
+
+        val wrong = SafePdfDocument.openOutcome(ctx, uri, "wrong")
+        assertTrue(wrong is SafePdfDocument.OpenOutcome.NeedsPassword)
+        assertTrue(wrong.rejected)
+
+        val opened = SafePdfDocument.openOutcome(ctx, uri, "userpw")
+        assertTrue(opened is SafePdfDocument.OpenOutcome.Opened)
+        opened.document.close()
+    } }
+
+    @Test fun openManyPageBookThroughDescriptorPath() { runBlocking {
         val pages = 600
         val doc = SafePdfDocument.open(ctx, fileFor(manyPagePdf(pages), "bounds-book.pdf"))
         assertNotNull(doc)
@@ -150,13 +172,37 @@ class SafePdfOpenBoundsTest {
         }
     } }
 
-    @Test fun oversizedFileFailsCleanlyInsteadOfLoading() { runBlocking {
-        val f = File(ctx.cacheDir, "bounds-huge.pdf")
-        RandomAccessFile(f, "rw").use { it.setLength(SafePdfDocument.MAX_PDF_BYTES + 1) }
-        assertNull(SafePdfDocument.open(ctx, Uri.fromFile(f)))
+    @Test fun sparseFileOverOldCapOpensThroughDescriptorPath() { runBlocking {
+        val f = sparseLargePdfFile()
+        assertTrue(
+            f.length() > 256L * 1024 * 1024,
+            "fixture must exceed the removed 256 MiB refusal cap: ${f.length()}",
+        )
         val outcome = SafePdfDocument.openOutcome(ctx, Uri.fromFile(f))
-        assertTrue(outcome is SafePdfDocument.OpenOutcome.Failed)
+        assertTrue(outcome is SafePdfDocument.OpenOutcome.Opened, "outcome=$outcome")
+        try {
+            assertEquals(1, outcome.document.pageCount)
+            assertNotNull(outcome.document.renderPage(0))
+        } finally {
+            outcome.document.close()
+        }
     } }
+
+    @Test fun viewerOpenPathHasNoWholeFileReadSeam() {
+        // By construction: the capped whole-file reader that used to feed
+        // the viewer open (and refuse oversize) no longer exists, so no
+        // Kotlin code path can materialise the document or cap its size.
+        val companion = SafePdfDocument.Companion::class.java
+        assertFalse(
+            companion.declaredFields.any { it.name == "MAX_PDF_BYTES" },
+            "the 256 MiB refusal constant must be gone",
+        )
+        // Internal members carry a `$module` suffix in bytecode.
+        val methods = companion.declaredMethods.map { it.name }
+        assertFalse(methods.any { it.startsWith("readUriBytes") }, "whole-file URI read must be gone")
+        assertFalse(methods.any { it.startsWith("readBoundedBytes") }, "capped whole-file read must be gone")
+        assertTrue(methods.any { it.startsWith("acquireDocumentFd") }, "descriptor acquisition is the open seam")
+    }
 
     @Test fun hugeEmbeddedImagePayloadIsSkippedNotDecoded() {
         // Format 1 is the JPEG passthrough; a payload past the image budget

@@ -4270,6 +4270,7 @@ dependencies = [
  "jpeg-decoder",
  "lopdf",
  "md-5 0.11.0",
+ "memmap2",
  "openjp2",
  "rand 0.10.4",
  "rand_core 0.10.1",
