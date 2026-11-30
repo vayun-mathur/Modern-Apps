@@ -191,6 +191,23 @@ class FilesViewModelTest {
     }
 
     @Test
+    fun `create with a path-like name stays in the current folder`() {
+        vm.createFile("../escaped.txt")
+        await { File(dirA, "escaped.txt").isFile || File(base, "escaped.txt").isFile }
+        assertTrue(File(dirA, "escaped.txt").isFile, "the new file must be created in the current folder")
+        assertFalse(File(base, "escaped.txt").exists(), "the new file must not escape the current folder")
+        vm.createFolder("sub/nested-dir")
+        await { File(dirA, "nested-dir").isDirectory || File(dirA, "sub/nested-dir").isDirectory }
+        assertTrue(File(dirA, "nested-dir").isDirectory, "the new folder must be created in the current folder")
+        assertFalse(File(dirA, "sub/nested-dir").exists(), "the new folder must not be created in a subfolder")
+        // a bare parent reference is a no-op, like a blank create name
+        vm.createFile("..")
+        vm.createFolder("..")
+        Thread.sleep(400); ShadowLooper.idleMainLooper()
+        assertTrue(dirA.isDirectory)
+    }
+
+    @Test
     fun `rename moves the file and clears selection`() {
         val one = itemOf("one.txt")
         vm.addToSelection(one)

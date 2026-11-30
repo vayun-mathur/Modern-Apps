@@ -21,9 +21,14 @@ abstract class FilesEditModel(application: Application) :
     CreateActions {
 
     internal fun createDestination(trimmedName: String, mkdir: Boolean) {
+        // The dialog passes raw text, which may contain separators: keep the
+        // creation inside the current folder, the same rule rename, archive
+        // and the share paths enforce via sanitizedFileName. A blank name or
+        // a bare "." / ".." is a no-op, like a blank create name.
+        val safeName = sanitizedFileName(trimmedName) ?: return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val dest = uniqueDestination(currentDirectoryState.value, trimmedName)
+                val dest = uniqueDestination(currentDirectoryState.value, safeName)
                 val created = if (mkdir) dest.mkdirs() else dest.createNewFile()
                 if (created) {
                     loadDirectory()
