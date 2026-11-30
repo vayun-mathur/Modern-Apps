@@ -66,6 +66,28 @@ class LauncherRootTest {
         rule.onNodeWithText("Maps").assertExists()
     }
 
+    @Test fun `tapping an app moves host focus to it`() {
+        val focused = mutableListOf<ComponentName>()
+        CarLauncherState.setDiscovered(listOf(maps, music))
+        CarLauncherState.updateActions { it.copy(onAppSelected = { c -> focused += c }) }
+        rule.setContent { LauncherRoot() }
+        rule.onAllNodes(androidx.compose.ui.test.hasText("Music"))[0].performClick()
+        rule.waitForIdle()
+        assertEquals(music.id, CarLauncherState.selectedApp.value)
+        assertEquals(listOf(music.component), focused)
+    }
+
+    @Test fun `pre-selected app moves host focus on composition`() {
+        // Reconnect shape: a selection survives the old session, so the
+        // rebuilt launcher must focus that app, not the session default.
+        val focused = mutableListOf<ComponentName>()
+        CarLauncherState.setDiscovered(listOf(maps, music))
+        CarLauncherState.selectApp(music.id)
+        CarLauncherState.updateActions { it.copy(onAppSelected = { c -> focused += c }) }
+        rule.setContent { LauncherRoot() }
+        assertEquals(listOf(music.component), focused)
+    }
+
     @Test fun `tapping open app dock icon fires home tap action`() {
         var homeTaps = 0
         CarLauncherState.setDiscovered(listOf(maps, music))

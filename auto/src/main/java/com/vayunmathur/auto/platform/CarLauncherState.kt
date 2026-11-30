@@ -202,4 +202,10 @@ data class CarLauncherActions(
      * starts.
      */
     val onAppHomeTap: (android.content.ComponentName) -> Unit = {},
+    /**
+     * Selecting an app in the launcher: moves the host's surface/touch
+     * focus to that app's session. Late-wired by [CarAppHostSession]
+     * like [onAppHomeTap]; no-op until the session starts.
+     */
+    val onAppSelected: (android.content.ComponentName) -> Unit = {},
 )

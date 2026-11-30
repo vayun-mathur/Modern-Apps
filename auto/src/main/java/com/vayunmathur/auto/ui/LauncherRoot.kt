@@ -49,7 +49,14 @@ fun LauncherRoot(modifier: Modifier = Modifier) {
     val pinnedIds by CarLauncherState.pinnedOrder.collectAsStateWithLifecycle()
     val actions by CarLauncherState.actions.collectAsStateWithLifecycle()
     val backStack = rememberNavBackStack<Route>(carRouteFor(selected))
-    LaunchedEffect(selected) { syncCarRoute(backStack, selected) }
+    LaunchedEffect(selected, discovered, actions) {
+        syncCarRoute(backStack, selected)
+        // The stack above is only the screen: the host session's surface
+        // and touch focus must follow the same selection, or the open
+        // app's map surface is handed to the previously focused app.
+        discovered.firstOrNull { it.id == selected }
+            ?.let { actions.onAppSelected(it.component) }
+    }
     val top = backStack.backStack.lastOrNull()
     val openAppId = (top as? Route.App)?.appId
     val pinned = remember(pinnedIds, discovered) {

@@ -42,12 +42,18 @@ class CarAppHostSession(
         CarLauncherState.setDiscovered(apps)
         host.bindAll(apps)
         CarLauncherState.updateActions {
-            it.copy(onAppHomeTap = { component -> resetApp(component) })
+            it.copy(
+                onAppHomeTap = { component -> resetApp(component) },
+                onAppSelected = { component -> host.setFocused(component) },
+            )
         }
-        // Default focus: Maps when present, else the first discovered app, so
-        // the map surface attaches without waiting for a launcher tap.
+        // Focus follows the launcher selection when one survives from a
+        // previous session; otherwise Maps when present, else the first
+        // discovered app, so the map surface attaches without waiting for
+        // a launcher tap.
+        val selected = apps.firstOrNull { it.id == CarLauncherState.selectedApp.value }
         val maps = apps.firstOrNull { it.component.packageName == MAPS_PACKAGE }
-        host.setFocused(maps?.component ?: apps.firstOrNull()?.component)
+        host.setFocused(selected?.component ?: maps?.component ?: apps.firstOrNull()?.component)
     }
 
     /**
