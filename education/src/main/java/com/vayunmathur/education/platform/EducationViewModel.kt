@@ -156,11 +156,27 @@ class EducationViewModel(
         )
     }
 
+    /** Today's local epoch day, the unit every streak/deadline calculation uses. */
+    private fun todayEpochDay(): Long =
+        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toEpochDays()
+
+    /**
+     * The streak as it stands today. The stored [Learner.streakCount] only
+     * changes when a result is committed, so after a missed day it still
+     * holds the old run; read through [effectiveStreak] it correctly shows
+     * as broken (0) until the next activity starts a new one. The stored
+     * value is left untouched — [nextStreak] already restarts at 1 then.
+     */
+    fun currentStreak(learner: Learner?): Int {
+        if (learner == null) return 0
+        return effectiveStreak(learner.streakCount, learner.lastActivityEpochDay, todayEpochDay())
+    }
+
     /** Persists a graded [result]: best-of star per skill, streak, and total stars. */
     fun commitResult(result: QuizResult) {
         viewModelScope.launch(Dispatchers.IO) {
             writeMutex.withLock {
-            val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toEpochDays()
+            val today = todayEpochDay()
             for ((skillId, stars) in result.perSkillStars) {
                 val existing = repository.getSkillProgress(skillId)
                 repository.upsertSkillProgress(
@@ -229,6 +245,15 @@ class EducationViewModel(
             lastEpochDay == today - 1 -> current + 1
             else -> 1
         }
+
+        /**
+         * The streak still alive on [today]: a run whose last activity was
+         * today or yesterday can still be extended, so it stands; once a
+         * whole day has been missed the run is over and reads as 0. A
+         * future [lastEpochDay] (clock moved backwards) has missed nothing.
+         */
+        fun effectiveStreak(current: Int, lastEpochDay: Long, today: Long): Int =
+            if (current > 0 && lastEpochDay >= today - 1) current else 0
 
         /** Maps a correct/total ratio to a 0-3 star (lite mastery) rating. */
         fun starsFor(correct: Int, total: Int): Int {

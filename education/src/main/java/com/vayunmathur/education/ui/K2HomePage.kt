@@ -63,7 +63,7 @@ fun K2HomePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
     }
 
     AppScaffold(
-        title = { SunStreak(l.streakCount) },
+        title = { SunStreak(viewModel.currentStreak(l)) },
         actions = {
             IconButton(onClick = { backStack.add(Route.Badges) }) {
                 Text("\uD83C\uDF1F", fontSize = 24.sp)

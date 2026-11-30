@@ -87,7 +87,7 @@ fun ExplorerHomePage(backStack: NavBackStack<Route>, viewModel: EducationViewMod
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StreakChip(l.streakCount)
+                StreakChip(viewModel.currentStreak(l))
                 StarsChip(l.totalStars)
             }
         }

@@ -61,7 +61,7 @@ fun ResultsPage(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.primary,
             )
-            learner?.let { StreakChip(it.streakCount) }
+            learner?.let { StreakChip(viewModel.currentStreak(it)) }
 
             Button(
                 onClick = { backStack.pop() },

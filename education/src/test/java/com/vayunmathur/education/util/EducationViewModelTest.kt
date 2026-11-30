@@ -188,6 +188,29 @@ class EducationViewModelTest {
         assertEquals(1, EducationViewModel.nextStreak(3, 1, 5))
     }
 
+    @Test fun effectiveStreakExpiresAfterAMissedDay() {
+        // Alive: activity today, or yesterday (today can still extend it).
+        assertEquals(3, EducationViewModel.effectiveStreak(3, 5, 5))
+        assertEquals(3, EducationViewModel.effectiveStreak(3, 4, 5))
+        // Regression: a whole missed day ends the run, so it reads as 0
+        // instead of the stored count (which only changes on the next commit).
+        assertEquals(0, EducationViewModel.effectiveStreak(3, 3, 5))
+        assertEquals(0, EducationViewModel.effectiveStreak(3, 1, 5))
+        // No activity ever (sentinel 0) is not a streak on any real today.
+        assertEquals(0, EducationViewModel.effectiveStreak(3, 0, 5))
+        assertEquals(0, EducationViewModel.effectiveStreak(0, 5, 5))
+        // Clock moved backwards: the last activity is in the future, nothing missed.
+        assertEquals(3, EducationViewModel.effectiveStreak(3, 6, 5))
+    }
+
+    @Test fun currentStreakReadsExpiredLearnerAsZero() {
+        // Epoch day 100 is far in the past for any real "today", so a stored
+        // streak from then has certainly missed a day since.
+        assertEquals(0, vm.currentStreak(Learner(streakCount = 4, lastActivityEpochDay = 100)))
+        assertEquals(0, vm.currentStreak(Learner()))
+        assertEquals(0, vm.currentStreak(null))
+    }
+
     // --- VM persistence flows --------------------------------------------
 
     @Test fun learnerEditsPersistAndPinVerifies() = runBlocking<Unit> {

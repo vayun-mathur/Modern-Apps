@@ -51,7 +51,7 @@ fun ScholarHomePage(backStack: NavBackStack<Route>, viewModel: EducationViewMode
     ScholarHomeScreen(
         state = HomeUiState(
             learnerName = l.name,
-            streakCount = l.streakCount,
+            streakCount = viewModel.currentStreak(l),
             totalStars = l.totalStars,
             deadlines = deadlines.map { d ->
                 val type = runCatching { ModuleType.valueOf(d.moduleType) }.getOrNull()

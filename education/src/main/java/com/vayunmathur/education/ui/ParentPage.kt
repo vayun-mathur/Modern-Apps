@@ -113,7 +113,7 @@ fun ParentPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
             // --- Progress ---
             SectionHeader(stringResource(R.string.progress))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StreakChip(l.streakCount)
+                StreakChip(viewModel.currentStreak(l))
                 StarsChip(l.totalStars)
             }
             val practiced = progress.values.count { it.stars > 0 }
