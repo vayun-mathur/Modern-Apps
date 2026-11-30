@@ -77,7 +77,12 @@ object Scheduler {
 
     /** Probability of recall after [elapsedDays] given [stability] (in days). */
     fun retrievability(elapsedDays: Double, stability: Double): Double {
-        if (stability <= 0.0) return 0.0
+        if (!stability.isFinite() || stability <= 0.0) return 0.0
+        // A future lastReview (clock moved backwards, restored state) gives a
+        // negative elapsed time: nothing has decayed yet, so recall is 1.
+        // Without this the base of the power goes negative for large skews and
+        // the result is NaN, which poisons stability and crashes interval math.
+        if (elapsedDays <= 0.0) return 1.0
         return (1.0 + FACTOR * elapsedDays / stability).pow(DECAY)
     }
 
@@ -87,8 +92,14 @@ object Scheduler {
         return (stability / FACTOR) * (r.pow(1.0 / DECAY) - 1.0)
     }
 
-    private fun clampStability(s: Double) = s.coerceIn(MIN_STABILITY, MAX_STABILITY)
-    private fun clampDifficulty(d: Double) = d.coerceIn(MIN_DIFFICULTY, MAX_DIFFICULTY)
+    // NaN fails every coerceIn comparison and would survive as NaN, so
+    // non-finite memory state (e.g. persisted by the negative-elapsed bug)
+    // falls back to the clamp floor instead of propagating forever.
+    private fun clampStability(s: Double) =
+        (if (s.isFinite()) s else MIN_STABILITY).coerceIn(MIN_STABILITY, MAX_STABILITY)
+
+    private fun clampDifficulty(d: Double) =
+        (if (d.isFinite()) d else MIN_DIFFICULTY).coerceIn(MIN_DIFFICULTY, MAX_DIFFICULTY)
 
     private fun initialStability(w: DoubleArray, grade: Grade) =
         clampStability(w[grade.value - 1])
@@ -149,7 +160,11 @@ object Scheduler {
         val w = if (weights.size == DEFAULT_W.size) weights else DEFAULT_W
         val firstReview = card.reps == 0 || card.state == CardState.NEW
         val elapsedDays =
-            if (card.lastReview > 0) (now - card.lastReview).toDouble() / DAY_MS else 0.0
+            if (card.lastReview > 0) {
+                ((now - card.lastReview).toDouble() / DAY_MS).coerceAtLeast(0.0)
+            } else {
+                0.0
+            }
 
         val (newDifficulty, newStability) = updateMemory(w, card, grade, firstReview, elapsedDays)
         val (newState, due) = resolveDue(card, grade, now, desiredRetention, newStability, firstReview)

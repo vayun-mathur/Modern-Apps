@@ -125,6 +125,31 @@ class SchedulerTest {
     }
 
     @Test
+    fun retrievabilityNeverExceedsOneOrNaNForFutureLastReview() {
+        // A lastReview in the future (device clock moved backwards, restored
+        // state) yields a negative elapsed time: recall cannot exceed 100%
+        // and must never be NaN, or it poisons the stability update below.
+        val r = Scheduler.retrievability(-50.0, 10.0)
+        assertTrue(r.isFinite(), "retrievability must be finite for negative elapsed, was $r")
+        assertTrue(r in 0.0..1.0, "retrievability must be a probability, was $r")
+        assertEquals(1.0, r, 1e-9)
+    }
+
+    @Test
+    fun schedulingCardWithFutureLastReviewDoesNotCrashOrPoisonState() {
+        val card = reviewCard(stability = 10.0, difficulty = 5.0, daysAgo = 10)
+            .copy(lastReview = now + 50 * Scheduler.DAY_MS)
+        val graded = Scheduler.schedule(card, Grade.GOOD, now)
+        assertTrue(graded.stability.isFinite() && graded.stability > 0.0, "stability was ${graded.stability}")
+        assertTrue(graded.difficulty in 1.0..10.0, "difficulty was ${graded.difficulty}")
+        assertEquals(CardState.REVIEW, graded.state)
+        assertTrue(graded.dueDate >= now + Scheduler.DAY_MS, "dueDate was ${graded.dueDate}")
+        val lapsed = Scheduler.schedule(card, Grade.AGAIN, now)
+        assertTrue(lapsed.stability.isFinite() && lapsed.stability > 0.0, "lapse stability was ${lapsed.stability}")
+        assertEquals(CardState.RELEARNING, lapsed.state)
+    }
+
+    @Test
     fun goodGraduatesToReviewWithDayScaleInterval() {
         val graded = Scheduler.schedule(newCard(), Grade.EASY, now)
         assertEquals(CardState.REVIEW, graded.state)
