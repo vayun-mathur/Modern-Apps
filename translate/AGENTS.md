@@ -21,6 +21,7 @@ _Install: ./install translate (dev by default)._
 **Gotchas:**
 - First run without downloaded models must degrade gracefully — never assume the NLLB weights exist
 - Camera overlay coordinates must track preview rotation; test on rotation, not just portrait
+- Long input is translated in sentence-sized chunks (`domain/TranslationChunks` via `NllbTranslator`): the native decoder caps one call's output and returns hitting the cap as a successful partial translation, so a whole paragraph in one call silently loses its tail
 
 ## Key files
 ### Root — entry + navigation
@@ -30,6 +31,7 @@ _Install: ./install translate (dev by default)._
 ### data/ + domain/ — settings, languages, engine contract
 - com/vayunmathur/translate/data/TranslateSettings.kt
 - com/vayunmathur/translate/domain/TranslationEngine.kt
+- com/vayunmathur/translate/domain/TranslationChunks.kt
 - com/vayunmathur/translate/domain/Languages.kt
 - com/vayunmathur/translate/domain/RecentLanguages.kt
 ### platform/ — ViewModel, NLLB, speech, TTS

@@ -5,6 +5,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ml.NllbHandle
 import com.vayunmathur.translate.domain.Languages
 import com.vayunmathur.translate.domain.TranslationEngine
+import com.vayunmathur.translate.domain.translateInChunks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,6 +25,12 @@ import kotlinx.coroutines.withContext
  * sentinel) falls back to the [AUTO_FALLBACK] source rather than running in the wrong
  * language: native cannot detect, and guessing any other language would mistranslate
  * instead of failing.
+ *
+ * Long input is translated in sentence-sized chunks
+ * ([com.vayunmathur.translate.domain.translateInChunks]) under the same lock:
+ * the native decoder caps one call's output and returns hitting the cap as a
+ * successful partial translation, so a whole paragraph in one call silently
+ * loses its tail.
  *
  * # The lock is not only for the handle
  *
@@ -57,7 +64,13 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
             lock.withLock {
                 val handle = ensure() ?: return@withContext null
                 try {
-                    handle.translate(text, source, target)?.ifBlank { null }
+                    // Chunked, per the handle's contract: one call per
+                    // sentence-sized piece (see domain/TranslationChunks).
+                    // A single whole-text call is silently capped by the
+                    // native decoder and loses everything past the cap.
+                    translateInChunks(text) { chunk ->
+                        handle.translate(chunk, source, target)
+                    }
                 } catch (e: Exception) {
                     Log.error(TAG, "translate failed", e)
                     null
