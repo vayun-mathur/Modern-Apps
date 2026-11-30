@@ -29,11 +29,37 @@ class VcfParamsW5Test {
         )
         assertEquals(1, contacts.size)
         val numbers = contacts[0].details.phoneNumbers.map { it.number }
-        // Group-prefixed properties go through the param parser even when
-        // the parser ultimately keeps only the ungrouped rows.
-        assertTrue(numbers.isNotEmpty(), "phones should parse, got $numbers")
+        assertTrue(numbers.contains("+14155550102"), "grouped phone should parse, got $numbers")
         assertTrue(numbers.contains("+442071234567"), "quoted multi-type phone should parse, got $numbers")
         assertEquals(listOf("grouped@x.com"), contacts[0].details.emails.map { it.address })
+    }
+
+    @Test
+    fun groupedOnlyPropertiesAreImported() {
+        val contacts = parse(
+            """
+            BEGIN:VCARD
+            VERSION:3.0
+            FN:Grouped Only
+            N:Only;Grouped;;;
+            item1.TEL;TYPE=CELL:+14155550102
+            item1.X-ABLabel:Mobile
+            item2.EMAIL;TYPE=HOME:grouped-only@x.com
+            item3.ADR;TYPE=HOME:;;1 Group Way;Springfield;IL;12345;US
+            item4.BDAY:19900102
+            END:VCARD
+            """.trimIndent()
+        )
+        assertEquals(1, contacts.size)
+        val contact = contacts[0]
+        assertEquals(listOf("+14155550102"), contact.details.phoneNumbers.map { it.number })
+        assertEquals(listOf("grouped-only@x.com"), contact.details.emails.map { it.address })
+        assertEquals(1, contact.details.addresses.size)
+        assertTrue(contact.details.addresses[0].formattedAddress.contains("1 Group Way"))
+        assertEquals(
+            listOf("1990-01-02"),
+            contact.details.dates.map { it.startDate.toString() },
+        )
     }
 
     @Test

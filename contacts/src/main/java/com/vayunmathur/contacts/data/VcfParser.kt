@@ -120,7 +120,12 @@ private class VcfParser(
         val valuePart = line.substring(colonIndex + 1)
 
         val segments = nameAndParams.split(';')
-        val propName = segments.firstOrNull()?.uppercase() ?: return
+        // Group-prefixed properties ("item1.TEL", "item2.ADR", …) are how
+        // Apple and other exporters attach related lines; the group name is
+        // framing, not part of the property name. Strip it or every grouped
+        // phone/email/address/date is silently dropped on import.
+        val propName = segments.firstOrNull()?.uppercase()
+            ?.substringAfterLast('.') ?: return
         val params = parseParams(segments.drop(1))
         val decodedValue = decodeValue(params, valuePart)
 
