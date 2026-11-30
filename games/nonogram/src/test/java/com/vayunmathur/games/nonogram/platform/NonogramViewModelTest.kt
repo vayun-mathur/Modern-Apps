@@ -403,6 +403,51 @@ awaitStore("undo persisted") { vm.dataStore.filledCells.first { it.isEmpty() } }
         assertFalse(vm.uiState.value.canUndo)
     }
 
+    @Test fun undoAfterRevealOnCrossedCellRevertsPreviousFillInOnePress() {
+        val vm = loadedVm()
+        val g = vm.uiState.value.game!!
+        val correct = g.puzzle.solution.indices.first { g.puzzle.solution[it] }
+        val wrong = g.puzzle.solution.indices.first { !g.puzzle.solution[it] }
+        vm.tapCell(correct)
+        awaitState("fill lands", vm) { it.game?.filled?.contains(correct) == true }
+        // Note the blank, then fill-tap it: the guess reveals it, spends a
+        // heart and drops the note as it settles the cell.
+        vm.crossCell(wrong)
+        awaitState("note placed", vm) { it.game?.crossed?.contains(wrong) == true }
+        vm.tapCell(wrong)
+        awaitState("reveal lands", vm) { it.game?.hearts == STARTING_HEARTS - 1 }
+        assertTrue(vm.uiState.value.game!!.revealedBlanks.contains(wrong))
+        assertFalse(vm.uiState.value.game!!.crossed.contains(wrong))
+        // One press must reach the fill: the reveal stroke restores nothing,
+        // and the note it destroyed cannot be restored either, so neither may
+        // eat the press.
+        vm.undo()
+        val s = vm.uiState.value.game!!
+        assertFalse(correct in s.filled, "one Undo press must revert the fill")
+        assertTrue(wrong in s.revealedBlanks, "the revealed mistake stays")
+        assertEquals(STARTING_HEARTS - 1, s.hearts, "undo never refunds a heart")
+        assertFalse(vm.uiState.value.canUndo)
+    }
+
+    @Test fun undoIsNotOfferedWhenOnlyARevealedNoteCouldBeTakenBack() {
+        val vm = loadedVm()
+        val g = vm.uiState.value.game!!
+        val wrong = g.puzzle.solution.indices.first { !g.puzzle.solution[it] }
+        vm.crossCell(wrong)
+        assertTrue(vm.uiState.value.canUndo, "the note can still be taken back here")
+        // Revealing the noted cell settles it: the note is gone for good, so
+        // there is nothing left for Undo to offer.
+        vm.tapCell(wrong)
+        assertTrue(vm.uiState.value.game!!.revealedBlanks.contains(wrong))
+        assertFalse(
+            vm.uiState.value.canUndo,
+            "a stroke whose only mark was destroyed by a reveal offers no undo",
+        )
+        vm.undo() // no-op: the board is exactly as the reveal left it
+        assertEquals(STARTING_HEARTS - 1, vm.uiState.value.game!!.hearts)
+        assertTrue(vm.uiState.value.game!!.revealedBlanks.contains(wrong))
+    }
+
     @Test fun longPressInFillModeNotesAndRestartClears() {
         val vm = loadedVm()
         val g = vm.uiState.value.game!!

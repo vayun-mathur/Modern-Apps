@@ -301,7 +301,13 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
      */
     private val undoStack = ArrayDeque<NonogramGameState>()
 
-    private fun canUndo(game: NonogramGameState) = undoStack.isNotEmpty() && !game.isOver
+    /**
+     * Whether Undo would change [game]: an entry only counts while restoring it
+     * still takes a mark back. A later reveal settles the cell an entry's note
+     * sat on, which can leave the entry with nothing to restore.
+     */
+    private fun canUndo(game: NonogramGameState): Boolean =
+        !game.isOver && undoStack.any { NonogramMoves.undo(game, it) != game }
 
     override fun beginStroke(index: Int, alternate: Boolean) {
         val state = _uiState.value
@@ -330,11 +336,13 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         val after = _uiState.value.game
         stroke = null
         strokeBefore = null
-        // Only strokes that changed a fill or a note are worth undoing; one that only revealed a
-        // mistake has nothing undo could give back.
+        // Only strokes undo can still take back are worth a slot. Judging by the
+        // raw sets is not enough: a wrong fill on a crossed cell drops that
+        // cell's note as it reveals it, so the sets change while undo — which
+        // restores neither the heart nor a note on a settled cell — would give
+        // nothing back. Asking undo itself keeps the two in agreement.
         if (before == null || after == null) return
-        if (before.filled == after.filled && before.crossed == after.crossed &&
-            before.autoCrossed == after.autoCrossed) return
+        if (NonogramMoves.undo(after, before) == after) return
         undoStack.addLast(before)
         while (undoStack.size > MAX_UNDO) undoStack.removeFirst()
         _uiState.value = _uiState.value.copy(canUndo = canUndo(after))
@@ -343,9 +351,19 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     override fun undo() {
         val game = _uiState.value.game ?: return
         if (stroke != null || game.isOver) return
-        val before = undoStack.removeLastOrNull() ?: return
-        val next = NonogramMoves.undo(game, before)
-        if (next == game) {
+        // Skip entries a later reveal has left with nothing to restore (their
+        // only mark sat on the cell the reveal settled), so one press always
+        // lands on a stroke that still takes something back.
+        var next: NonogramGameState? = null
+        while (true) {
+            val before = undoStack.removeLastOrNull() ?: break
+            val restored = NonogramMoves.undo(game, before)
+            if (restored != game) {
+                next = restored
+                break
+            }
+        }
+        if (next == null) {
             _uiState.value = _uiState.value.copy(canUndo = canUndo(game))
         } else {
             commit(next)
