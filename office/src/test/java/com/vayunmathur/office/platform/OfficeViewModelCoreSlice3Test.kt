@@ -115,6 +115,37 @@ class OfficeViewModelCoreSlice3Test : OfficeViewModelSlice3Harness() {
     }
 
     @Test
+    fun `clearDocument does not cancel the auto-save loop`() = runTest {
+        // Regression: closing a document must not kill auto-save for the
+        // next one. loadSettings (MainActivity.onCreate) is the only place
+        // that starts the loop, and it is not re-run when a second document
+        // is opened in the same process.
+        val vm = idleVm()
+        vm.setAutoSave(true, 30)
+        dispatcher.scheduler.runCurrent()
+        assertTrue(vm.autoSaveJob?.isActive == true)
+        vm.stateMutable.value = OfficeViewModel.ViewState.Loaded(textDoc("one"))
+        vm.clearDocument()
+        assertTrue(vm.autoSaveJob?.isActive == true)
+        assertTrue(vm.autoSaveEnabled.value)
+        // A subsequently opened/created document is covered by the same loop.
+        vm.createNewTextDocument()
+        assertTrue(vm.autoSaveJob?.isActive == true)
+        vm.setAutoSave(false)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    @Test
+    fun `clearDocument keeps auto-save disabled when it was off`() = runTest {
+        val vm = idleVm()
+        vm.setAutoSave(false)
+        vm.clearDocument()
+        assertFalse(vm.autoSaveEnabled.value)
+        assertTrue(vm.autoSaveJob?.isActive != true)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    @Test
     fun `saveSettings persists and restores`() = runTest {
         val vm = idleVm()
         vm.saveSettings(app, autoSave = true, autoSaveInterval = 45, defaultFontSize = 18f)

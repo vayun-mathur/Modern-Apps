@@ -129,7 +129,12 @@ fun OfficeViewModel.clearDocument() {
     presenceTickJob?.cancel()
     remotePresenceMutable.value = emptyList()
     isOnlineMutable.value = false
-    autoSaveJob?.cancel()
+    // Do NOT cancel autoSaveJob here: the auto-save loop is owned by the
+    // settings lifecycle (setAutoSave, started from loadSettings in
+    // MainActivity.onCreate), not by the open document. Cancelling it on
+    // editor exit left every subsequently opened document without
+    // auto-save for the rest of the process. The loop is already gated
+    // on hasUnsavedChanges, so it is a no-op while no document is open.
 }
 
 fun OfficeViewModel.createNewTextDocument() {
