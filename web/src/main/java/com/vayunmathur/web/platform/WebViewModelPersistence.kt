@@ -23,9 +23,15 @@ internal fun WebViewModel.persistTabsSync() {
     runCatching {
         val sp = context.getSharedPreferences("web_prefs", Context.MODE_PRIVATE)
         val toSave = tabs.filter { !it.isPrivate }
+        // Private tabs are not saved, so their id must not be saved as the
+        // active id either: restore would point at a tab that is not in the
+        // saved list and leave the browser with no active tab. Fall back to
+        // the last saved tab, which is the most recent non-private one.
+        val savedActiveId = activeTabId?.takeIf { id -> toSave.any { it.id == id } }
+            ?: toSave.lastOrNull()?.id
         sp.edit {
             putString(savedTabsKey, json.encodeToString(toSave))
-            putString(activeTabKey, activeTabId)
+            putString(activeTabKey, savedActiveId)
         }
     }.onFailure { e -> Log.error(TAG, "persistTabs failed", e) }
 }

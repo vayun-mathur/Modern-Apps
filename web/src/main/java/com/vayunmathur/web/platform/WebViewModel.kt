@@ -356,15 +356,15 @@ class WebViewModel(
                         ) {
                             preExistingActive
                         } else {
-                            activeId ?: tabs.firstOrNull()?.id
+                            activeId?.takeIf { id -> tabs.any { it.id == id } } ?: tabs.firstOrNull()?.id
                         }
                     } else {
-                        activeTabId = activeId ?: tabs.firstOrNull()?.id
+                        activeTabId = activeId?.takeIf { id -> tabs.any { it.id == id } } ?: tabs.firstOrNull()?.id
                     }
                 } else {
                     tabs.clear()
                     tabs.addAll(decodedSaved)
-                    activeTabId = activeId ?: tabs.firstOrNull()?.id
+                    activeTabId = activeId?.takeIf { id -> tabs.any { it.id == id } } ?: tabs.firstOrNull()?.id
                 }
             }
             preExisting.isNotEmpty() -> {
@@ -393,7 +393,7 @@ class WebViewModel(
         }
         // Ensure active id is still valid after migration
         if (activeTabId == null || tabs.none { it.id == activeTabId }) {
-            activeTabId = activeId ?: tabs.firstOrNull()?.id
+            activeTabId = activeId?.takeIf { id -> tabs.any { it.id == id } } ?: tabs.firstOrNull()?.id
         }
     }
 

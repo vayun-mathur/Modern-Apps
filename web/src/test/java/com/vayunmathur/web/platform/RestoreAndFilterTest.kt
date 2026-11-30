@@ -140,6 +140,40 @@ class RestoreAndFilterTest {
         assertEquals(v.activeTabId, sp.getString("web_active_tab_id_roundtrip-window", null))
     }
 
+    @Test fun privateActiveTabIsNotPersistedAsRestoredActiveId() {
+        prefs().edit().clear().commit()
+        val v = WebViewModel(stores, context, windowId = "private-active-window", incognito = false)
+        createdVms += v
+        await("initial tab") { v.tabs.isNotEmpty() }
+        v.newTab(url = "https://normal.example/page")
+        val normalId = v.activeTabId
+        v.newTab(url = "https://secret.example/page", isPrivate = true)
+        assertTrue(v.activeTab?.isPrivate == true)
+        v.onClearedPersist()
+        val decoded = json.decodeFromString<List<BrowserTab>>(
+            prefs().getString("web_saved_tabs_private-active-window", null)!!
+        )
+        assertTrue(decoded.none { it.isPrivate })
+        assertEquals(normalId, prefs().getString("web_active_tab_id_private-active-window", null))
+        assertTrue(decoded.any { it.id == normalId })
+    }
+
+    @Test fun restoreIgnoresSavedActiveIdThatIsNotAmongSavedTabs() {
+        val saved = listOf(
+            BrowserTab(id = "t1", url = "https://one.example", title = "One"),
+            BrowserTab(id = "t2", url = "https://two.example", title = "Two"),
+        )
+        prefs().edit()
+            .putString("web_saved_tabs", json.encodeToString(saved))
+            .putString("web_active_tab_id", "private-tab-not-saved")
+            .commit()
+        val v = WebViewModel(stores, context, windowId = WebViewModel.DEFAULT_WINDOW_ID, incognito = false)
+        createdVms += v
+        await("tabs restored") { v.tabs.map { it.id }.containsAll(listOf("t1", "t2")) }
+        assertEquals("t1", v.activeTabId)
+        assertEquals("https://one.example", v.activeTab?.url)
+    }
+
     private fun request(url: String, mainFrame: Boolean): android.webkit.WebResourceRequest =
         object : android.webkit.WebResourceRequest {
             override fun getUrl(): Uri = Uri.parse(url)
