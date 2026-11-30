@@ -59,6 +59,23 @@ class LocalNewsTest {
         assertFalse(LocalNews.matches("California, United States", "  "))
     }
 
+    @Test fun tokenSubsetComponentsNeverMatchAcrossRegions() {
+        // Regression: matching used to accept token-subset components, so
+        // one region boosted a different region that merely shares tokens.
+        // Both states are real catalog regions (statewide outlets).
+        assertFalse(LocalNews.matches("West Virginia, United States", "Virginia"))
+        assertFalse(LocalNews.matches("West Virginia, United States", "Virginia, United States"))
+        assertFalse(LocalNews.matches("Virginia, United States", "West Virginia, United States"))
+        // "York" (e.g. the English city) is not New York.
+        assertFalse(LocalNews.matches("New York City, New York, United States", "York"))
+        assertFalse(LocalNews.matches("New York, United States", "York"))
+        assertFalse(LocalNews.matches("New Hampshire, United States", "Hampshire"))
+        // Whole-component sharing still matches, in both directions.
+        assertTrue(LocalNews.matches("New York, United States", "New York City, New York, United States"))
+        assertTrue(LocalNews.matches("Virginia, United States", "Virginia"))
+        assertTrue(LocalNews.matches("West Virginia, United States", "West Virginia"))
+    }
+
     @Test fun catalogMatchingUsesSourceRegions() {
         assertTrue(SourceCatalog.matchesLocalLocation("latimes", "California"))
         assertTrue(SourceCatalog.matchesLocalLocation("calmatters", "Los Angeles, California, United States"))

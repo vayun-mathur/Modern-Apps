@@ -28,19 +28,20 @@ object LocalNews {
      * Rule: drop the trailing country component from both sides when a
      * comma hierarchy is present (country alone is not local enough to
      * boost), then a match is any remaining component of one side that
-     * equals, or token-wise contains / is contained by, a component of
-     * the other side. This makes "California" match both
-     * "California, United States" and "Los Angeles, California, United
-     * States", and "Los Angeles, California, United States" match the
-     * statewide "California, United States" (its California component).
+     * exactly equals a component of the other side. Components compare
+     * as whole token sets, never by subset: "Virginia" must not match
+     * "West Virginia", and "York" must not match "New York", however
+     * many tokens they share. Exact equality still makes "California"
+     * match both "California, United States" and "Los Angeles,
+     * California, United States", and "Los Angeles, California, United
+     * States" match the statewide "California, United States" (its
+     * California component), because those share a whole component.
      */
     fun matches(sourceRegion: String?, location: String?): Boolean {
         val chosen = specificComponents(location)
         val region = specificComponents(sourceRegion)
         if (chosen.isEmpty() || region.isEmpty()) return false
-        return chosen.any { c ->
-            region.any { r -> c == r || c.containsAll(r) || r.containsAll(c) }
-        }
+        return chosen.any { c -> region.any { r -> c == r } }
     }
 
     /**
