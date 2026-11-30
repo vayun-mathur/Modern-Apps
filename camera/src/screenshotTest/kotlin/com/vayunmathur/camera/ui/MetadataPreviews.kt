@@ -1,20 +1,32 @@
 package com.vayunmathur.camera.ui
 
+import android.media.AudioDeviceInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.camera.data.SaveTarget
 import com.vayunmathur.camera.platform.AspectRatioOption
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.FlashMode
+import com.vayunmathur.camera.platform.MotionPhotoDuration
+import com.vayunmathur.camera.platform.PhotoFormat
 import com.vayunmathur.camera.platform.TimerDuration
+import com.vayunmathur.camera.platform.VideoCodec
+import com.vayunmathur.camera.platform.camera2.AudioInputDeviceOption
+import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.R as UiR
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -41,6 +53,11 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  *
  * `./gradlew :camera:metadata` renders these previews and collects them into
  * `metadata_data/photos/camera/phone/` and `.../large-tablet/`.
+ *
+ * Coverage: `Route.Camera` on phone (`2-camera`) and large-tablet
+ * (`1-wide-controls-expanded`), plus `Route.Settings` on phone (`3-settings`)
+ * rendering the real stateless [CameraSettingsContent] slice with literal
+ * fixture values inside the same `AppScaffold` chrome `SettingsPage` uses.
  *
  * Rules (same as every other module's MetadataPreviews): order comes from the
  * function names, each preview needs `@PreviewTest` plus a `group`, and previews
@@ -112,7 +129,60 @@ class MetadataPreviews {
             }
         }
     }
+
+    @PreviewTest
+    @Preview(name = "3-settings", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview3Settings() {
+        DynamicTheme(darkTheme = true) {
+            // The real settings form (CameraSettingsContent) with literal
+            // fixture values, in the same scaffold chrome SettingsPage uses.
+            AppScaffold(
+                title = stringResource(UiR.string.settings),
+                onNavigateBack = {},
+            ) { padding ->
+                DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+                    CameraSettingsContent(
+                        saveTarget = SaveTarget.MediaStoreDefault,
+                        videoCodec = VideoCodec.AVC,
+                        audioInputDevice = FIXTURE_AUDIO_DEVICE,
+                        audioInputDeviceOptions = listOf(FIXTURE_AUDIO_DEVICE_OPTION),
+                        mirrorFront = true,
+                        photoFormat = PhotoFormat.JPEG,
+                        noiseReductionEnabled = true,
+                        edgeSharpeningEnabled = true,
+                        motionPhotoDuration = MotionPhotoDuration.THREE,
+                        motionPhotoBlockedByAvif = false,
+                        locationEnabled = true,
+                        onChooseFolder = {},
+                        onResetSaveLocation = {},
+                        onVideoCodecChange = {},
+                        onAudioInputDeviceChange = {},
+                        onMirrorFrontChange = {},
+                        onPhotoFormatChange = {},
+                        onNoiseReductionChange = {},
+                        onEdgeSharpeningChange = {},
+                        onMotionDurationChange = {},
+                        onLocationEnabledChange = {},
+                    )
+                }
+            }
+        }
+    }
 }
+
+/** The one fixture microphone: a literal built-in mic, selected in the picker. */
+private val FIXTURE_AUDIO_DEVICE = AudioInputDeviceSelection(
+    deviceId = 3,
+    deviceType = AudioDeviceInfo.TYPE_BUILTIN_MIC,
+    productName = "Built-in microphone",
+)
+
+private val FIXTURE_AUDIO_DEVICE_OPTION = AudioInputDeviceOption(
+    selection = FIXTURE_AUDIO_DEVICE,
+    label = "Built-in microphone",
+    description = "This device",
+)
 
 @Composable
 private fun FixtureShutterPane() {

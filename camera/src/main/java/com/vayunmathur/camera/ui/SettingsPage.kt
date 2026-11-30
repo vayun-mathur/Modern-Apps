@@ -31,6 +31,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.camera.R
 import com.vayunmathur.camera.platform.CameraViewModel
+import com.vayunmathur.camera.platform.MotionPhotoDuration
+import com.vayunmathur.camera.platform.PhotoFormat
+import com.vayunmathur.camera.platform.VideoCodec
+import com.vayunmathur.camera.platform.camera2.AudioInputDeviceOption
+import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
 import com.vayunmathur.camera.platform.requestedStillFormat
 import com.vayunmathur.camera.data.SafDocuments
 import com.vayunmathur.camera.data.SaveTarget
@@ -144,13 +149,21 @@ fun <T : NavKey> SettingsPage(backStack: NavBackStack<T>, viewModel: CameraViewM
         // Cap the form at a readable measure when the detail pane is wide
         // (large tablet beside the viewfinder); narrower panes pass through.
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-        ) {
-            SaveLocationSection(
+            CameraSettingsContent(
                 saveTarget = saveTarget,
+                videoCodec = videoCodec,
+                audioInputDevice = effectiveAudioDevice,
+                audioInputDeviceOptions = audioDeviceOptions,
+                mirrorFront = mirrorFront,
+                photoFormat = photoFormat,
+                noiseReductionEnabled = noiseReductionEnabled,
+                edgeSharpeningEnabled = edgeSharpeningEnabled,
+                motionPhotoDuration = motionPhotoDuration,
+                // Effective AVIF only (native encoder present): a JPEG-fallback
+                // AVIF selection leaves Motion Photo available, as at capture.
+                motionPhotoBlockedByAvif = com.vayunmathur.camera.domain.StillFormatRouting
+                    .avifPrecludesMotionPhoto(viewModel.requestedStillFormat(), com.vayunmathur.camera.platform.StitchNative.isAvailable),
+                locationEnabled = locationEnabled,
                 onChooseFolder = {
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
                         addFlags(
@@ -164,56 +177,107 @@ fun <T : NavKey> SettingsPage(backStack: NavBackStack<T>, viewModel: CameraViewM
                             messenger.show(saveLocationError)
                         }
                 },
-                onReset = { viewModel.clearSaveTreeUri() },
-            )
-            CameraCodecSettings(
-                videoCodec = videoCodec,
-                audioInputDevice = effectiveAudioDevice,
-                audioInputDeviceOptions = audioDeviceOptions,
+                onResetSaveLocation = { viewModel.clearSaveTreeUri() },
                 onVideoCodecChange = { viewModel.setVideoCodec(it); noteIfDeferred() },
                 onAudioInputDeviceChange = { viewModel.setAudioInputDevice(it); noteIfDeferred() },
-            )
-
-            SettingsSection(title = stringResource(R.string.settings_mirror_front)) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_mirror_front_description),
-                    checked = mirrorFront,
-                    onCheckedChange = { viewModel.setMirrorFront(it); noteIfDeferred() },
-                )
-            }
-
-            CameraPhotoFormatSettings(
-                photoFormat = photoFormat,
+                onMirrorFrontChange = { viewModel.setMirrorFront(it); noteIfDeferred() },
                 onPhotoFormatChange = { viewModel.setPhotoFormat(it); noteIfDeferred() },
-            )
-
-            CameraPostProcessingSettings(
-                noiseReductionEnabled = noiseReductionEnabled,
-                edgeSharpeningEnabled = edgeSharpeningEnabled,
-                motionPhotoDuration = motionPhotoDuration,
-                // Effective AVIF only (native encoder present): a JPEG-fallback
-                // AVIF selection leaves Motion Photo available, as at capture.
-                motionPhotoBlockedByAvif = com.vayunmathur.camera.domain.StillFormatRouting
-                    .avifPrecludesMotionPhoto(viewModel.requestedStillFormat(), com.vayunmathur.camera.platform.StitchNative.isAvailable),
                 onNoiseReductionChange = { viewModel.setNoiseReductionEnabled(it) },
                 onEdgeSharpeningChange = { viewModel.setEdgeSharpeningEnabled(it) },
                 onMotionDurationChange = { viewModel.setMotionPhotoDuration(it) },
+                onLocationEnabledChange = { enabled ->
+                    if (enabled) {
+                        requestLocation()
+                    } else {
+                        viewModel.setLocationEnabled(false)
+                    }
+                },
             )
-
-            SettingsSection(title = stringResource(R.string.settings_location)) {
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_location_description),
-                    checked = locationEnabled,
-                    onCheckedChange = { enabled ->
-                        if (enabled) {
-                            requestLocation()
-                        } else {
-                            viewModel.setLocationEnabled(false)
-                        }
-                    },
-                )
-            }
         }
+    }
+}
+
+/**
+ * The settings form itself, stateless: every value is passed in and every
+ * change is reported through a callback, so the screen renders identically
+ * from the ViewModel (in [SettingsPage]) or from literal fixtures (the
+ * `src/screenshotTest` capture for `Route.Settings`). All side-effectful
+ * plumbing — the location-permission request, the folder picker, the
+ * audio-device callback, the deferred-recording note and the foreground
+ * route — stays in [SettingsPage]; this composable only lays out the rows.
+ */
+@Composable
+internal fun CameraSettingsContent(
+    saveTarget: SaveTarget,
+    videoCodec: VideoCodec,
+    audioInputDevice: AudioInputDeviceSelection,
+    audioInputDeviceOptions: List<AudioInputDeviceOption>,
+    mirrorFront: Boolean,
+    photoFormat: PhotoFormat,
+    noiseReductionEnabled: Boolean,
+    edgeSharpeningEnabled: Boolean,
+    motionPhotoDuration: MotionPhotoDuration,
+    motionPhotoBlockedByAvif: Boolean,
+    locationEnabled: Boolean,
+    onChooseFolder: () -> Unit,
+    onResetSaveLocation: () -> Unit,
+    onVideoCodecChange: (VideoCodec) -> Unit,
+    onAudioInputDeviceChange: (AudioInputDeviceSelection) -> Unit,
+    onMirrorFrontChange: (Boolean) -> Unit,
+    onPhotoFormatChange: (PhotoFormat) -> Unit,
+    onNoiseReductionChange: (Boolean) -> Unit,
+    onEdgeSharpeningChange: (Boolean) -> Unit,
+    onMotionDurationChange: (MotionPhotoDuration) -> Unit,
+    onLocationEnabledChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        SaveLocationSection(
+            saveTarget = saveTarget,
+            onChooseFolder = onChooseFolder,
+            onReset = onResetSaveLocation,
+        )
+        CameraCodecSettings(
+            videoCodec = videoCodec,
+            audioInputDevice = audioInputDevice,
+            audioInputDeviceOptions = audioInputDeviceOptions,
+            onVideoCodecChange = onVideoCodecChange,
+            onAudioInputDeviceChange = onAudioInputDeviceChange,
+        )
+
+        SettingsSection(title = stringResource(R.string.settings_mirror_front)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_mirror_front_description),
+                checked = mirrorFront,
+                onCheckedChange = onMirrorFrontChange,
+            )
+        }
+
+        CameraPhotoFormatSettings(
+            photoFormat = photoFormat,
+            onPhotoFormatChange = onPhotoFormatChange,
+        )
+
+        CameraPostProcessingSettings(
+            noiseReductionEnabled = noiseReductionEnabled,
+            edgeSharpeningEnabled = edgeSharpeningEnabled,
+            motionPhotoDuration = motionPhotoDuration,
+            motionPhotoBlockedByAvif = motionPhotoBlockedByAvif,
+            onNoiseReductionChange = onNoiseReductionChange,
+            onEdgeSharpeningChange = onEdgeSharpeningChange,
+            onMotionDurationChange = onMotionDurationChange,
+        )
+
+        SettingsSection(title = stringResource(R.string.settings_location)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_location_description),
+                checked = locationEnabled,
+                onCheckedChange = onLocationEnabledChange,
+            )
         }
     }
 }
