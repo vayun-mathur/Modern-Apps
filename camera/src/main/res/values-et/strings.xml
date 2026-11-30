@@ -28,7 +28,6 @@
     <string name="settings_mirror_front">Peegepilt selfie jaoks</string>
     <string name="settings_mirror_front_description">Peegelda esikaamera pilti selfie jaoks nii eelvaates, kui salvestatud failides</string>
     <string name="qr_scanning_paused">QR-koodi skaneerimine on peatatud</string>
-    <string name="lens_picker_description">Kaamera</string>
     <string name="settings_save_location">Salvesta asukoht</string>
     <string name="settings_save_location_default">DCIM/Camera</string>
     <string name="settings_save_location_choose">Vali kaust</string>

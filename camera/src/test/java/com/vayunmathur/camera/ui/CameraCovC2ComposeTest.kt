@@ -14,9 +14,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.vayunmathur.camera.domain.LensFacing
-import com.vayunmathur.camera.domain.LensType
-import com.vayunmathur.camera.domain.PhysicalLens
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.GuideDot
 import com.vayunmathur.camera.platform.GuideDotState
@@ -26,25 +23,17 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Cov-c2: settings bars, panorama overlay, overlays, status indicators, lens bar. */
+/** Cov-c2: settings bars, panorama overlay, overlays, status indicators, zoom bar. */
 @RunWith(AndroidJUnit4::class)
 class CameraCovC2ComposeTest {
 
     @get:Rule val rule = createComposeRule()
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
-    private fun lens(id: String, type: LensType, zoom: Float) = PhysicalLens(
-        logicalCameraId = id, lensType = type, facing = LensFacing.BACK,
-        focalLengthMm35Eq = 24f * zoom, nominalZoomRatio = zoom, fallbackPriority = 0, labelKey = id,
-    )
-
     private fun settingsColumn(mode: CameraMode, setting: CameraSetting?) {
         rule.setContent {
             CameraSettingsColumn(
-                activeSetting = setting,
-                availableLenses = listOf(lens("0", LensType.WIDE, 1f), lens("1", LensType.TELEPHOTO, 2f)),
-                selectedLens = lens("0", LensType.WIDE, 1f),
-                onLensSelected = {}, zoomRatio = 1.5f,
+                activeSetting = setting, zoomRatio = 1.5f,
                 availableZoomLevels = listOf("0.5" to 0.5f, "1" to 1f, "2" to 2f),
                 onZoomSelected = {}, exposureComp = 0.5f, onExposureComp = {},
                 shadows = -0.5f, onShadows = {}, warmth = 0f, onWarmth = {},
@@ -189,19 +178,18 @@ class CameraCovC2ComposeTest {
         assertTrue(rule.onRoot().fetchSemanticsNode() != null)
     }
 
-    @Test fun lensBarSelectsTelephoto() {
-        val wide = lens("0", LensType.WIDE, 1f)
-        val tele = lens("1", LensType.TELEPHOTO, 3f)
-        var selected: PhysicalLens? = null
-        rule.setContent { LensBar(lenses = listOf(tele, wide), selected = wide, onSelect = { selected = it }) }
+    @Test fun zoomBarSelectsTelephotoLensStop() {
+        // Lens stops are reached through the zoom path now: tapping the
+        // 3x chip applies that ratio via onZoomSelected (setZoomRatio).
+        var selected: Float? = null
+        rule.setContent {
+            ZoomBar(
+                currentZoom = 1f,
+                zoomLevels = listOf("1x" to 1f, "3x" to 3f),
+                onZoomSelected = { selected = it },
+            )
+        }
         rule.onNodeWithText("3x").performClick()
-        assertEquals(tele, selected)
-    }
-
-    @Test fun lensBarSingleLensHidden() {
-        val wide = lens("0", LensType.WIDE, 1f)
-        rule.setContent { LensBar(lenses = listOf(wide), selected = wide, onSelect = {}) }
-        rule.waitForIdle()
-        assertTrue(rule.onAllNodesWithText("1x").fetchSemanticsNodes().isEmpty())
+        assertEquals(3f, selected)
     }
 }

@@ -24,9 +24,6 @@ import com.vayunmathur.library.ui.IconSunny
 @Composable
 internal fun CameraSettingsColumn(
     activeSetting: CameraSetting?,
-    availableLenses: List<com.vayunmathur.camera.domain.PhysicalLens>,
-    selectedLens: com.vayunmathur.camera.domain.PhysicalLens?,
-    onLensSelected: (com.vayunmathur.camera.domain.PhysicalLens) -> Unit,
     zoomRatio: Float,
     availableZoomLevels: List<Pair<String, Float>>,
     onZoomSelected: (Float) -> Unit,
@@ -85,26 +82,18 @@ internal fun CameraSettingsColumn(
             }
         }
         // A pane the current mode does not offer (e.g. SHADOWS left open
-        // when switching PHOTO -> VIDEO) falls back to the lens/zoom bar
+        // when switching PHOTO -> VIDEO) falls back to the zoom bar
         // instead of rendering the stale slider; CameraScreenEffects also
         // clears the stored pane so it does not resurrect on switching back.
         val effectiveSetting = effectiveSettingForMode(activeSetting, cameraMode)
         when (effectiveSetting) {
             null, CameraSetting.ZOOM -> {
-                // Zoom-locked modes (PANORAMA/PHOTOSPHERE) show NEITHER
-                // bar: the ZoomBar is a control that cannot take effect
-                // at the locked 1x, and the LensBar is hidden too —
-                // picking a physical lens (0.5x UW, 3x tele, …) changes
-                // the native field of view, which is exactly the zoom
-                // change the lock forbids for stitch input. The lens
-                // selection itself is left untouched, so leaving the
-                // mode restores the previous lens + stored zoom.
+                // Zoom-locked modes (PANORAMA/PHOTOSPHERE) show no zoom
+                // bar: it is a control that cannot take effect at the
+                // locked 1x, which is exactly the field-of-view change
+                // the lock forbids for stitch input. The stored zoom is
+                // left untouched, so leaving the mode restores it.
                 if (!cameraMode.isZoomLockedTo1x()) {
-                    LensBar(
-                        lenses = availableLenses,
-                        selected = selectedLens,
-                        onSelect = onLensSelected
-                    )
                     ZoomBar(
                         currentZoom = zoomRatio,
                         zoomLevels = availableZoomLevels,

@@ -131,9 +131,7 @@ class ZoomBarScrubComposeTest {
         // PanoramaZoomLockTest), so a scrub cannot move the locked 1x.
         rule.setContent {
             CameraSettingsColumn(
-                activeSetting = null,
-                availableLenses = emptyList(), selectedLens = null,
-                onLensSelected = {}, zoomRatio = 1f,
+                activeSetting = null, zoomRatio = 1f,
                 availableZoomLevels = levels,
                 onZoomSelected = {}, exposureComp = 0f, onExposureComp = {},
                 shadows = 0f, onShadows = {}, warmth = 0f, onWarmth = {},

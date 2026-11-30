@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.camera.platform.BOKEH_SHADER
@@ -40,18 +39,9 @@ import com.vayunmathur.camera.platform.setManualIsoIndex
 import com.vayunmathur.camera.platform.setQrResult
 import com.vayunmathur.camera.data.setShadows
 import com.vayunmathur.camera.data.setWarmth
-import com.vayunmathur.camera.platform.selectLens
 import com.vayunmathur.camera.platform.currentZoomRange
 import com.vayunmathur.camera.platform.setZoomRatio
 import com.vayunmathur.camera.platform.toggleNightModeOverride
-import com.vayunmathur.camera.R
-import com.vayunmathur.library.ui.rememberMessenger
-
-/** Maps the CameraX selector facing int to the pure lens-facing model. */
-private fun currentLensFacing(selectorInt: Int): com.vayunmathur.camera.domain.LensFacing =
-    if (selectorInt == android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT)
-        com.vayunmathur.camera.domain.LensFacing.FRONT
-    else com.vayunmathur.camera.domain.LensFacing.BACK
 
 /**
  * The still-crop ratios in [CameraScreenState.previewAspectRatio] are portrait (3:4, 9:16,
@@ -216,18 +206,8 @@ internal fun BoxWithConstraintsScope.CameraPreviewBox(
     // below the settings column so its controls stay visually on top.
     TapToFocus(state = tapToFocusState, modifier = previewSize)
 
-    // A lens switch rebinds the session, which would stop an active recording:
-    // gated in the ViewModel and explained here instead of silently killing the take.
-    val lensMessenger = rememberMessenger()
-    val lensBlockedNote = stringResource(R.string.switch_blocked_while_recording)
     CameraSettingsColumn(
         activeSetting = state.activeSetting,
-        availableLenses = state.availableLenses.filter { it.facing == currentLensFacing(state.lensFacing) },
-        selectedLens = state.selectedLens,
-        onLensSelected = { lens ->
-            if (state.isRecording && lens != state.selectedLens) lensMessenger.show(lensBlockedNote)
-            else viewModel.selectLens(lens)
-        },
         zoomRatio = state.zoomRatio,
         availableZoomLevels = state.availableZoomLevels,
         onZoomSelected = { viewModel.setZoomRatio(it) },

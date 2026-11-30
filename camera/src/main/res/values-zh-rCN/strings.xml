@@ -28,7 +28,6 @@
     <string name="settings_mirror_front">自拍镜像</string>
     <string name="settings_mirror_front_description">镜像前置摄像头预览和已保存的自拍照</string>
     <string name="qr_scanning_paused">二维码扫描已暂停</string>
-    <string name="lens_picker_description">相机镜头</string>
     <string name="settings_save_location">保存位置</string>
     <string name="settings_save_location_default">DCIM/Camera</string>
     <string name="settings_save_location_choose">选择文件夹</string>

@@ -32,6 +32,7 @@ fun CameraViewModel.onViewfinderZoomRatio(ratio: Float) {
     }
     zoomRatioMutable.value = ratio
     viewModelScope.launch { ds.setString("camera_zoom_ratio", ratio.toString()) }
+    syncSelectedLensToZoomStop(ratio)
 }
 
 /** Live device zoom range from the active session's characteristics; 1x-only when no session. */
@@ -54,6 +55,10 @@ fun CameraViewModel.setZoomRatio(ratio: Float) {
     zoomRatioMutable.value = clamped
     viewModelScope.launch { ds.setString("camera_zoom_ratio", clamped.toString()) }
     session?.setZoomRatio(clamped)
+    // A committed zoom landing on a lens stop commits that lens too
+    // (selectedLens + startup persistence + night reset); between stops
+    // the selection is left alone. See syncSelectedLensToZoomStop.
+    syncSelectedLensToZoomStop(clamped)
 }
 
 /**

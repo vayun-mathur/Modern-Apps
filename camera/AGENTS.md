@@ -19,7 +19,7 @@ _Install: ./install camera (dev by default)._
 - Portrait mode with on-device segmentation (MediaPipe selfie + MODNet matting on a Vulkan compute runtime, `.maml` assets)
 - QR/barcode scanning (zxing) and optional GPS geotagging written into EXIF
 **Architecture / data-flow:** Single-screen `ui/CameraScreen` + `platform/CameraViewModel` over per-mode `platform/` session objects on the `platform/camera2/` driver; `domain/` holds pure lens-selection logic, `platform/` capability queries; heavy work (stitch, night align, bokeh) goes through Rust JNI (`platform/StitchNative`) and lands in MediaStore via `data/MediaStoreSaver`. `onCreateBeforeContent` only honors the `ACTION_IMAGE_CAPTURE` capture-for-result intent; `Content()` sits behind a camera+mic permission gate.
-**Lens selection:** `platform/LensSelector.enumerateLenses` feeds `domain/LensDiscovery` with every top-level camera id plus each logical camera's `getPhysicalCameraIds()` sub-cameras (validated against their stream-configuration maps); the Camera2 preview always opens the facing's logical camera, so picking a lens applies its nominal zoom ratio to that session (sub-1x / tele stops included) rather than opening a sub-camera id.
+**Lens selection:** `platform/LensSelector.enumerateLenses` feeds `domain/LensDiscovery` with every top-level camera id plus each logical camera's `getPhysicalCameraIds()` sub-cameras (validated against their stream-configuration maps); the Camera2 preview always opens the facing's logical camera, so lens stops (sub-1x / tele included) are reached through the single continuous `ui/ZoomBar` row and pinch zoom, which apply the ratio to that session via `setZoomRatio` rather than opening a sub-camera id; a committed zoom landing on a lens's nominal ratio also syncs `selectedLens` to that lens (startup persistence + night-detection reset, via `syncSelectedLensToZoomStop`), while a ratio between stops leaves the selection alone.
 **Entry points + reading order:** `MainActivity.kt` → `Route.kt` (`Route.Camera`/`Settings`) → `ui/CameraScreen.kt` → `platform/CameraViewModel.kt` → `platform/CameraSessions.kt` → `platform/PanoramaEngine.kt` / `NightCaptureEngine.kt`.
 **Gotchas:**
 - Capture code lives in `platform/` (the Camera2 driver in `platform/camera2/`); there is no `util/` root in this module
@@ -68,7 +68,7 @@ _Install: ./install camera (dev by default)._
 - com/vayunmathur/camera/ui/CameraSettingsColumn.kt
 - com/vayunmathur/camera/ui/CameraStatusIndicators.kt
 - com/vayunmathur/camera/ui/CameraWideLayout.kt
-- com/vayunmathur/camera/ui/LensBar.kt
+- com/vayunmathur/camera/ui/ZoomBar.kt — the single zoom row: continuous scrub + lens-stop chips, applying ratios via `setZoomRatio`
 - com/vayunmathur/camera/ui/SettingsPage.kt
 - com/vayunmathur/camera/ui/CameraPostProcessingSettings.kt
 ### platform/ — ViewModel, sessions, engines

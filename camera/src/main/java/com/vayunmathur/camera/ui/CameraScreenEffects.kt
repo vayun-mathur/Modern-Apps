@@ -102,7 +102,7 @@ internal fun CameraScreenEffects(
     // new mode also offers (BRIGHTNESS/ZOOM in VIDEO) stays open with its
     // correct control; a photo-only pane (SHADOWS/WARMTH/EXPOSURE_TIME/
     // ISO/PORTRAIT_BLUR) is cleared so the column falls back to the new
-    // mode's lens/zoom bar instead of showing the stale photo slider, and
+    // mode's zoom bar instead of showing the stale photo slider, and
     // does not resurrect when switching back. CameraSettingsColumn applies
     // the same effectiveSettingForMode check at render time.
     LaunchedEffect(cameraMode) {

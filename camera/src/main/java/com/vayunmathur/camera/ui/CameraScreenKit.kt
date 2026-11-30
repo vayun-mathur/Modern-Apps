@@ -67,7 +67,7 @@ internal fun settingsForMode(mode: CameraMode): List<CameraSetting> {
 
 /**
  * The pane to actually show for [setting] in [mode]: a pane the new mode
- * does not offer resolves to null (the lens/zoom bar), so switching modes
+ * does not offer resolves to null (the zoom bar), so switching modes
  * with a photo-only pane open re-renders the mode-appropriate set instead
  * of leaving the stale slider on screen.
  */

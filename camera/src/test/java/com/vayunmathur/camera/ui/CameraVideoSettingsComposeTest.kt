@@ -32,9 +32,7 @@ class CameraVideoSettingsComposeTest {
     ) {
         rule.setContent {
             CameraSettingsColumn(
-                activeSetting = setting,
-                availableLenses = emptyList(), selectedLens = null,
-                onLensSelected = {}, zoomRatio = 1f,
+                activeSetting = setting, zoomRatio = 1f,
                 availableZoomLevels = listOf("1x" to 1f, "2x" to 2f),
                 onZoomSelected = onZoom, exposureComp = 0.5f, onExposureComp = {},
                 shadows = -0.5f, onShadows = {}, warmth = 0f, onWarmth = {},
@@ -84,9 +82,7 @@ class CameraVideoSettingsComposeTest {
         // rendering in VIDEO must not show the stale slider.
         rule.setContent {
             CameraSettingsColumn(
-                activeSetting = CameraSetting.SHADOWS,
-                availableLenses = emptyList(), selectedLens = null,
-                onLensSelected = {}, zoomRatio = 1f,
+                activeSetting = CameraSetting.SHADOWS, zoomRatio = 1f,
                 availableZoomLevels = listOf("1x" to 1f, "2x" to 2f),
                 onZoomSelected = { zoom = it }, exposureComp = 0f, onExposureComp = {},
                 shadows = -0.5f, onShadows = {}, warmth = 0f, onWarmth = {},

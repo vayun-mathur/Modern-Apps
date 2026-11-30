@@ -176,14 +176,6 @@
     <!-- Messenger note when a video recording fails to start or finalize -->
     <string name="camera_recording_failed">Recording failed — nothing was saved. Try again.</string>
 
-    <!-- LensBar: physical-lens picker above the zoom bar -->
-    <!-- LensBar: label for the ultra-wide (0.5x) physical lens. Short pill label -->
-    <!-- LensBar: label for the default wide (1x) physical lens. Short pill label -->
-    <!-- LensBar: label for the telephoto physical lens. Short pill label -->
-    <!-- LensBar: label for the monochrome physical lens. Short pill label -->
-    <!-- LensBar: label for the front-facing lens. Short pill label -->
-    <!-- LensBar: content description for the physical-lens picker row -->
-    <string name="lens_picker_description">Camera lens</string>
 
     <!-- Save location settings (SettingsPage) -->
     <!-- SettingsPage: section header for photo/video save location -->

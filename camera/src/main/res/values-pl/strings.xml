@@ -28,7 +28,6 @@
     <string name="settings_mirror_front">Lustrzane odbicie selfie</string>
     <string name="settings_mirror_front_description">Lustrzane odbicie podglądu z przedniego aparatu oraz zapisanych zdjęć selfie</string>
     <string name="qr_scanning_paused">Skanowanie kodów QR wstrzymane</string>
-    <string name="lens_picker_description">Obiektyw</string>
     <string name="settings_save_location">Miejsce zapisu</string>
     <string name="settings_save_location_default">DCIM/Camera</string>
     <string name="settings_save_location_choose">Wybierz folder</string>

@@ -28,7 +28,6 @@
     <string name="auto">Automatiskt</string>
     <string name="night_2">Natt %1$s%%</string>
     <string name="qr_scanning_paused">QR-skanning pausad</string>
-    <string name="lens_picker_description">Kameralins</string>
     <string name="mode_photo">Foto</string>
     <string name="mode_portrait">Porträtt</string>
     <string name="mode_panorama">Panorama</string>

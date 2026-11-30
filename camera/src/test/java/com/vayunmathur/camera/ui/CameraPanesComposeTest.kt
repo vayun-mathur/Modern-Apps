@@ -7,9 +7,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.vayunmathur.camera.domain.LensFacing
-import com.vayunmathur.camera.domain.LensType
-import com.vayunmathur.camera.domain.PhysicalLens
 import com.vayunmathur.camera.platform.AspectRatioOption
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.FlashMode
@@ -27,11 +24,6 @@ import kotlin.test.assertTrue
 class CameraPanesComposeTest {
 
     @get:Rule val rule = createComposeRule()
-
-    private val lens = PhysicalLens(
-        logicalCameraId = "0", lensType = LensType.WIDE, facing = LensFacing.BACK,
-        focalLengthMm35Eq = 24f, nominalZoomRatio = 1f, fallbackPriority = 0, labelKey = "wide",
-    )
 
     @Test fun topBarPhotoControlsInvokeCallbacks() {
         var flash = 0; var grid = 0; var aspect = 0
@@ -150,12 +142,10 @@ class CameraPanesComposeTest {
         assertTrue(rule.onRoot().fetchSemanticsNode() != null)
     }
 
-    @Test fun settingsColumnWithLensAndZoom() {
+    @Test fun settingsColumnWithZoom() {
         rule.setContent {
             CameraSettingsColumn(
-                activeSetting = null,
-                availableLenses = listOf(lens), selectedLens = lens,
-                onLensSelected = {}, zoomRatio = 1f,
+                activeSetting = null, zoomRatio = 1f,
                 availableZoomLevels = listOf("1x" to 1f, "2x" to 2f),
                 onZoomSelected = {}, exposureComp = 0f, onExposureComp = {},
                 shadows = 0f, onShadows = {}, warmth = 0f, onWarmth = {},
@@ -171,9 +161,7 @@ class CameraPanesComposeTest {
     @Test fun settingsColumnActiveSettingShowsSlider() {
         rule.setContent {
             CameraSettingsColumn(
-                activeSetting = CameraSetting.BRIGHTNESS,
-                availableLenses = emptyList(), selectedLens = null,
-                onLensSelected = {}, zoomRatio = 1f,
+                activeSetting = CameraSetting.BRIGHTNESS, zoomRatio = 1f,
                 availableZoomLevels = emptyList(),
                 onZoomSelected = {}, exposureComp = 0f, onExposureComp = {},
                 shadows = 0f, onShadows = {}, warmth = 0f, onWarmth = {},
@@ -202,13 +190,18 @@ class CameraPanesComposeTest {
         assertEquals(null, noise)
     }
 
-    @Test fun lensBarSelectsLens() {
-        var selected: PhysicalLens? = null
+    @Test fun zoomBarSelectsLensStopRatio() {
+        // Lens stops are reached through the zoom path now: the zoom
+        // chip applies the lens's nominal ratio via onZoomSelected.
+        var selected: Float? = null
         rule.setContent {
-            LensBar(lenses = listOf(lens), selected = lens, onSelect = { selected = it })
+            ZoomBar(
+                currentZoom = 1f, zoomLevels = listOf("1x" to 1f, "2x" to 2f),
+                onZoomSelected = { selected = it },
+            )
         }
-        assertTrue(rule.onRoot().fetchSemanticsNode() != null)
-        assertEquals(null, selected)
+        rule.onNodeWithText("2x").performClick()
+        assertEquals(2f, selected)
     }
 
     @Test fun zoomAndIsoBarsRender() {

@@ -100,9 +100,49 @@ fun CameraViewModel.flipCamera() {
  * and honours the panorama/photosphere 1x lock, so a lens tap can never
  * request a ratio the HAL did not expose.
  */
+/** Float tolerance for a committed zoom ratio landing on a lens stop. */
+private const val LENS_STOP_MATCH_TOLERANCE = 0.01f
+
+/**
+ * Syncs [selectedLens] to the lens whose nominal ratio a committed zoom
+ * change landed on (ZoomBar chip/scrub, pinch — all through
+ * `setZoomRatio`). Zoom is the only lens-stop UI now, so crossing onto a
+ * stop must commit the same lens identity the removed lens pills did:
+ * the selection itself, its startup persistence, and the night-detection
+ * reset. A ratio between stops leaves the selection alone (it stays the
+ * nearest committed stop / facing default).
+ *
+ * This deliberately does NOT call [selectLens] (which itself calls
+ * `setZoomRatio` — that would recurse) and does not re-apply zoom: the
+ * caller has already applied [ratio] to the session. No-op when the stop
+ * is already selected, while recording (the [selectLens] gate), or in a
+ * zoom-locked mode.
+ */
+internal fun CameraViewModel.syncSelectedLensToZoomStop(ratio: Float) {
+    if (cameraModeMutable.value.isZoomLockedTo1x()) return
+    if (isRecordingMutable.value) return
+    val facing = if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK)
+        com.vayunmathur.camera.domain.LensFacing.BACK
+    else com.vayunmathur.camera.domain.LensFacing.FRONT
+    val match = availableLensesMutable.value
+        .filter { it.facing == facing }
+        .filter { kotlin.math.abs(it.nominalZoomRatio - ratio) <= LENS_STOP_MATCH_TOLERANCE }
+        .minWithOrNull(
+            compareBy(
+                { kotlin.math.abs(it.nominalZoomRatio - ratio) },
+                { it.fallbackPriority },
+            )
+        )
+        ?: return
+    if (match == selectedLensMutable.value) return
+    selectedLensMutable.value = match
+    persistStartupLens(match)
+    resetNightModeDetection()
+}
+
 fun CameraViewModel.selectLens(lens: com.vayunmathur.camera.domain.PhysicalLens) {
     // A lens switch rebinds the session and teardown would stop an active
-    // recording; gated while recording (the lens bar explains why in the UI).
+    // recording; gated while recording.
     if (isRecordingMutable.value) return
     if (lens.facing != (
         if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK)

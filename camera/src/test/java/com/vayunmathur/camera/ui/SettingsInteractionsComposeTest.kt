@@ -14,9 +14,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.camera.MainActivity
 import com.vayunmathur.camera.Route
-import com.vayunmathur.camera.domain.LensFacing
-import com.vayunmathur.camera.domain.LensType
-import com.vayunmathur.camera.domain.PhysicalLens
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.library.util.NavBackStack
@@ -55,17 +52,11 @@ class SettingsInteractionsComposeTest {
     }
 
     @Test fun settingsColumnSettingVariants() {
-        val lens = PhysicalLens(
-            logicalCameraId = "0", lensType = LensType.WIDE, facing = LensFacing.BACK,
-            focalLengthMm35Eq = 24f, nominalZoomRatio = 1f, fallbackPriority = 0, labelKey = "wide",
-        )
         var setting by androidx.compose.runtime.mutableStateOf<CameraSetting?>(CameraSetting.BRIGHTNESS)
         var qr by androidx.compose.runtime.mutableStateOf<String?>("WIFI:T:WPA;S:Home;P:secretpw;;")
         rule.setContent {
             CameraSettingsColumn(
-                activeSetting = setting,
-                availableLenses = listOf(lens), selectedLens = lens,
-                onLensSelected = {}, zoomRatio = 2f,
+                activeSetting = setting, zoomRatio = 2f,
                 availableZoomLevels = listOf("1x" to 1f, "2x" to 2f),
                 onZoomSelected = {}, exposureComp = 0.3f, onExposureComp = {},
                 shadows = 0.2f, onShadows = {}, warmth = 0.1f, onWarmth = {},

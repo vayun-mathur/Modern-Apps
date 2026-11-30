@@ -28,7 +28,6 @@
     <string name="processing_panorama_u2026">Panorama emal edilir…</string>
     <string name="auto">Avto</string>
     <string name="night_2">Gecə %1$s%%</string>
-    <string name="lens_picker_description">Kamera obyektivi</string>
     <string name="settings_save_location">Məkanı yadda saxla</string>
     <string name="settings_save_location_default">DCIM/Kamera</string>
     <string name="settings_save_location_choose">Qovluq seçin</string>

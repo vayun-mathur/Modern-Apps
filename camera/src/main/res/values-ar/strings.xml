@@ -27,7 +27,6 @@
     <string name="processing_panorama_u2026">جارٍ معالجة البانورامة…</string>
     <string name="auto">تلقائي</string>
     <string name="night_2">ليلي %1$s%%</string>
-    <string name="lens_picker_description">عدسة الكاميرا</string>
     <string name="settings_save_location">حفظ الموقع</string>
     <string name="settings_save_location_choose">اختيار مجلد</string>
     <string name="settings_save_location_reset">إعادة التعيين للافتراضي</string>
