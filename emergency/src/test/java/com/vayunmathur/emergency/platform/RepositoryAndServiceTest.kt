@@ -1,5 +1,7 @@
 package com.vayunmathur.emergency.platform
 
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -94,6 +96,56 @@ class RepositoryTest {
         FakeContactsProvider.phones.remove(phoneUri.toString())
         repo.load()
         assertTrue(repo.info.value.contacts.isEmpty())
+        Unit
+    }
+
+    // The repository singleton keeps the prefs it was created with; read that
+    // exact store (a fresh Context here is a different Robolectric storage).
+    private fun storedContacts(): String {
+        val field = EmergencyRepository::class.java.getDeclaredField("prefs")
+        field.isAccessible = true
+        val prefs = field.get(EmergencyRepository.get(ctx)) as android.content.SharedPreferences
+        return prefs.getString(
+            com.vayunmathur.emergency.data.EmergencyKeys.CONTACTS, "",
+        ).orEmpty()
+    }
+
+    @Test
+    fun `repository removes dead contacts from storage on load`() = runBlocking {
+        val repo = EmergencyRepository.get(ctx)
+        repo.info.value.contacts.toList().forEach { repo.removeContact(it.phoneUri) }
+        assertTrue(repo.addContact(phoneUri))
+        assertTrue(storedContacts().contains(phoneUri.toString()))
+
+        // The contact is deleted from the address book: load must drop it from
+        // the stored list too, not just from the in-memory snapshot, so the
+        // dead URI is not re-read (and re-failed) on every later load.
+        FakeContactsProvider.phones.remove(phoneUri.toString())
+        repo.load()
+        assertTrue(repo.info.value.contacts.isEmpty())
+        assertFalse(storedContacts().contains(phoneUri.toString()))
+        assertEquals("", storedContacts())
+        Unit
+    }
+
+    @Test
+    fun `repository keeps stored contacts when a load cannot resolve them`() = runBlocking {
+        val repo = EmergencyRepository.get(ctx)
+        repo.info.value.contacts.toList().forEach { repo.removeContact(it.phoneUri) }
+        assertTrue(repo.addContact(phoneUri))
+        assertTrue(storedContacts().contains(phoneUri.toString()))
+
+        // A read failure (permission revoked, provider unavailable) is not a
+        // deletion: the stored URI must survive the failed load and resolve
+        // again once reads work, or a transient failure would permanently
+        // erase the user's emergency contacts.
+        FakeContactsProvider.failUris += phoneUri.toString()
+        repo.load()
+        assertTrue(storedContacts().contains(phoneUri.toString()))
+
+        FakeContactsProvider.failUris -= phoneUri.toString()
+        repo.load()
+        assertEquals(listOf(phoneUri), repo.info.value.contacts.map { it.phoneUri })
         Unit
     }
 }

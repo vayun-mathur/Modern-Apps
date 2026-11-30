@@ -42,8 +42,9 @@ class EmergencyRepository private constructor(
     val info: StateFlow<EmergencyInfo> = mutable.asStateFlow()
 
     suspend fun load() = withContext(Dispatchers.IO) {
-        val info = readStored()
-        val resolved = if (isUnlocked()) resolveAndPrune(info) else info
+        val storedUris = storedContactUris()
+        val info = readStored(storedUris)
+        val resolved = if (isUnlocked()) resolveAndPrune(info, storedUris) else info
         mutable.value = resolved
     }
 
@@ -94,7 +95,8 @@ class EmergencyRepository private constructor(
         updateSuggestionState()
     }
 
-    private fun readStored(): EmergencyInfo {
+    /** The stored contact URIs exactly as persisted, before any resolution. */
+    private fun storedContactUris(): List<Uri> {
         // Legacy guard (b/28194605): contacts were once a string set; a ClassCastException
         // means the stored value predates the `|` format and is ignored.
         val serialized = runCatching { prefs.getString(EmergencyKeys.CONTACTS, "") }
@@ -102,7 +104,10 @@ class EmergencyRepository private constructor(
                 Log.status(TAG, "ignoring legacy contact storage", it)
                 ""
             }.orEmpty()
-        val uris = parseContactUris(serialized)
+        return parseContactUris(serialized)
+    }
+
+    private fun readStored(uris: List<Uri>): EmergencyInfo {
         // Pre-unlock the contacts cannot be resolved; carry the URIs with blank snapshots.
         val contacts = if (isUnlocked()) {
             contacts.readAll(uris)
@@ -122,11 +127,16 @@ class EmergencyRepository private constructor(
     /**
      * Re-validates stored URIs, dropping contacts deleted from the address book and
      * re-persisting when anything was pruned - GrapheneOS's `deserializeAndFilter`.
+     *
+     * The comparison runs against the URIs exactly as persisted ([storedUris]),
+     * not against [info]'s contacts: [readStored] has already resolved (and
+     * dropped dead URIs from) that list, so comparing against it could never
+     * observe a prune and the stored list was never cleaned. An inconclusive
+     * read (see [ContactReader.readAllForPrune]) leaves storage untouched.
      */
-    private fun resolveAndPrune(info: EmergencyInfo): EmergencyInfo {
-        val uris = info.contacts.map { it.phoneUri }
-        val resolved = contacts.readAll(uris)
-        if (resolved.size != uris.size) {
+    private fun resolveAndPrune(info: EmergencyInfo, storedUris: List<Uri>): EmergencyInfo {
+        val resolved = contacts.readAllForPrune(storedUris) ?: return info
+        if (resolved.map { it.phoneUri } != storedUris) {
             persistUris(resolved.map { it.phoneUri })
             return info.copy(contacts = resolved)
         }
