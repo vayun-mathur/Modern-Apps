@@ -50,10 +50,8 @@ import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.library.util.round
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
 
 /** Binds [HealthViewModel] and the back stack to the stateless [TodayScreen]. */
 @Composable
@@ -62,8 +60,7 @@ fun TodayPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
     val today = now.date
 
     val dayRange = remember(today) {
-        val start = today.atStartOfDayIn(TimeZone.currentSystemDefault())
-        start to start.plus(24.hours)
+        com.vayunmathur.health.platform.HealthChartData.dayRange(today, TimeZone.currentSystemDefault())
     }
     val dayStart = dayRange.first
     val dayEnd = dayRange.second

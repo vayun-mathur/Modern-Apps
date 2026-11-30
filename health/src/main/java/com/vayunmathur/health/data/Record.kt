@@ -156,9 +156,16 @@ interface HealthDao {
     @Query("SELECT * FROM Record WHERE type = :type ORDER BY startTime DESC LIMIT 1")
     suspend fun getLastRecord(type: RecordType): Record?
 
+    // Range queries below are half-open on startTime: [startTime, endTime). A record is
+    // bucketed by the day/hour its startTime falls in (matching the GROUP BY below), so a
+    // point record exactly at midnight belongs only to the new day, and an interval that
+    // straddles the range end (e.g. a sleep/exercise/step record crossing midnight) is
+    // counted on its start day instead of vanishing from both days (#947). The previous
+    // `endTime <= :endTime` containment dropped every straddling record and double-counted
+    // midnight point records.
     @Query(
         "SELECT COALESCE(SUM(CASE WHEN :type = 'Nutrition' THEN nutrition_calories ELSE value END), 0.0) " +
-            "FROM Record WHERE type = :type AND startTime >= :startTime AND endTime <= :endTime"
+            "FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime"
     )
     fun sumInRange(type: RecordType, startTime: kotlin.time.Instant, endTime: kotlin.time.Instant): Flow<Double>
 
@@ -210,7 +217,7 @@ interface HealthDao {
             COALESCE(SUM(nutrition_vitaminK), 0.0) AS vitaminK,
             COALESCE(SUM(nutrition_zinc), 0.0) AS zinc,
             COALESCE(SUM(nutrition_calories), 0.0) AS calories
-        FROM Record WHERE type = :type AND startTime >= :startTime AND endTime <= :endTime
+        FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime
     """)
     fun sumNutritionInRange(
         type: RecordType,
@@ -218,11 +225,11 @@ interface HealthDao {
         endTime: kotlin.time.Instant,
     ): Flow<NutritionData>
 
-    @Query("SELECT MIN(value) FROM Record WHERE type = :type AND startTime >= :startTime AND endTime <= :endTime")
+    @Query("SELECT MIN(value) FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime")
     fun minInRange(type: RecordType, startTime: kotlin.time.Instant, endTime: kotlin.time.Instant): Flow<Double?>
-    @Query("SELECT MAX(value) FROM Record WHERE type = :type AND startTime >= :startTime AND endTime <= :endTime")
+    @Query("SELECT MAX(value) FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime")
     fun maxInRange(type: RecordType, startTime: kotlin.time.Instant, endTime: kotlin.time.Instant): Flow<Double?>
-    @Query("SELECT * FROM Record WHERE type = :type AND startTime >= :startTime AND endTime <= :endTime")
+    @Query("SELECT * FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime")
     fun getAllInRange(
         type: RecordType,
         startTime: kotlin.time.Instant,
@@ -237,7 +244,7 @@ interface HealthDao {
     FROM Record 
     WHERE type = :type 
       AND startTime >= :startTime 
-      AND endTime <= :endTime
+      AND startTime < :endTime
     GROUP BY day
     ORDER BY day ASC
 """)
@@ -255,7 +262,7 @@ interface HealthDao {
     FROM Record 
     WHERE type = :type 
       AND startTime >= :startTime 
-      AND endTime <= :endTime
+      AND startTime < :endTime
     GROUP BY hourBlock
     ORDER BY hourBlock ASC
 """)
@@ -273,7 +280,7 @@ interface HealthDao {
     FROM Record 
     WHERE type = :type 
       AND startTime >= :startTime 
-      AND endTime <= :endTime
+      AND startTime < :endTime
     GROUP BY day
     ORDER BY day ASC
 """)
@@ -291,7 +298,7 @@ interface HealthDao {
     FROM Record 
     WHERE type = :type 
       AND startTime >= :startTime 
-      AND endTime <= :endTime
+      AND startTime < :endTime
     GROUP BY hourBlock
     ORDER BY hourBlock ASC
 """)

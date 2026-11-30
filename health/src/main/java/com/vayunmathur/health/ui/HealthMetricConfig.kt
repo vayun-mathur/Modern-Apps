@@ -23,8 +23,11 @@ enum class HealthMetricConfig(
         "cal",
         500.0
     ),
+    // Basal rate is stored kcal/day (a rate, not a cumulative total), so it must be
+    // averaged like the other line metrics — summing hourly/daily rates overstates it (#947).
     BASAL_METABOLIC_RATE(
-        R.string.metric_basal_metabolic_rate, RecordType.CaloriesBasal, "cal", 1800.0
+        R.string.metric_basal_metabolic_rate, RecordType.CaloriesBasal, "cal", 1800.0,
+        isLineChart = true, useDecimals = true
     ),
     STEPS(
         R.string.metric_steps,

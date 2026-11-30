@@ -91,12 +91,55 @@ class HealthDaoTest {
             listOf(
                 record("in1", startMillis = 1_000L, endMillis = 2_000L, value = 10.0),
                 record("in2", startMillis = 3_000L, endMillis = 4_000L, value = 20.0),
-                // Starts inside but ends outside: excluded by the end bound.
-                record("out", startMillis = 5_000L, endMillis = 50_000L, value = 100.0),
+                // Starts after the window: excluded by the start bound.
+                record("out", startMillis = 50_000L, endMillis = 51_000L, value = 100.0),
             )
         )
         val (start, end) = range()
         assertEquals(30.0, dao.sumInRange(RecordType.Steps, start, end).first())
+    }
+
+    @Test
+    fun `sumInRange counts a straddling interval on its start day - 947`() = runTest {
+        // Interval crossing the range end (e.g. steps/sleep/exercise over midnight)
+        // used to vanish from both days under `endTime <= :endTime` containment (#947).
+        dao.upsert(
+            listOf(record("straddle", startMillis = 5_000L, endMillis = 50_000L, value = 100.0))
+        )
+        val (start, end) = range()
+        assertEquals(100.0, dao.sumInRange(RecordType.Steps, start, end).first())
+        // ...and is not counted again by the following window (its start is before it).
+        val next = dao.sumInRange(
+            RecordType.Steps,
+            kotlin.time.Instant.fromEpochMilliseconds(10_000L),
+            kotlin.time.Instant.fromEpochMilliseconds(60_000L),
+        ).first()
+        assertEquals(0.0, next)
+    }
+
+    @Test
+    fun `midnight point record belongs only to the new day - 947`() = runTest {
+        dao.upsert(
+            listOf(record("midnight", startMillis = 10_000L, endMillis = 10_000L, value = 42.0))
+        )
+        val before = dao.sumInRange(
+            RecordType.Steps,
+            kotlin.time.Instant.fromEpochMilliseconds(0),
+            kotlin.time.Instant.fromEpochMilliseconds(10_000L),
+        ).first()
+        val after = dao.sumInRange(
+            RecordType.Steps,
+            kotlin.time.Instant.fromEpochMilliseconds(10_000L),
+            kotlin.time.Instant.fromEpochMilliseconds(20_000L),
+        ).first()
+        assertEquals(0.0, before)
+        assertEquals(42.0, after)
+        val inDay = dao.getAllInRange(
+            RecordType.Steps,
+            kotlin.time.Instant.fromEpochMilliseconds(10_000L),
+            kotlin.time.Instant.fromEpochMilliseconds(20_000L),
+        ).first().map { it.id }
+        assertEquals(listOf("midnight"), inDay)
     }
 
     @Test

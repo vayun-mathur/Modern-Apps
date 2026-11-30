@@ -17,6 +17,7 @@ import com.vayunmathur.library.util.localizedMonthNames
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
@@ -49,6 +50,18 @@ internal object HealthChartData {
 
     /** Nutrition facts are quoted per this many grams. */
     private const val GRAMS_PER_100G = 100.0
+
+    /**
+     * The half-open local-calendar day range [start of [day], start of next day) in [tz].
+     * Calendar arithmetic, not `start + 24h`: DST days are 23/25 hours long, and a fixed
+     * 24-hour span leaks the next day's first hour (spring) or drops the day's last hour
+     * (fall) from Today/Nutrition day views (#947).
+     */
+    internal fun dayRange(
+        day: LocalDate,
+        tz: TimeZone,
+    ): Pair<kotlin.time.Instant, kotlin.time.Instant> =
+        day.atStartOfDayIn(tz) to day.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz)
 
     /** Date range and aggregation periods for each chart tab. */
     internal fun resolveChartRange(
@@ -246,12 +259,26 @@ internal object HealthChartData {
         } else {
             if (config.isDualSeries) history.mapNotNull { it.secondaryValue } else emptyList()
         }
+        // Day tab: rawPairs are hourly buckets. Bar metrics bucket hourly *sums*, so the
+        // day value is their sum; line metrics bucket hourly *averages*, so the day value
+        // must average them — summing averaged weight/heart-rate/BP hourly values showed
+        // e.g. a whole day of hourly weights added together (#947).
+        val dayPrimary = when {
+            nonNullPrimary.isEmpty() -> 0.0
+            config.isLineChart -> nonNullPrimary.average()
+            else -> nonNullPrimary.sum()
+        }
+        val daySecondary = when {
+            nonNullSecondary.isEmpty() -> null
+            config.isLineChart -> nonNullSecondary.average()
+            else -> nonNullSecondary.sum()
+        }
         return MetricDashboardData(
-            totalValue = nonNullPrimary.sum(),
+            totalValue = if (selectedTab == 0) dayPrimary else nonNullPrimary.sum(),
             dailyAverage = if (nonNullPrimary.isEmpty()) 0.0
-            else (if (selectedTab == 0) nonNullPrimary.sum() else nonNullPrimary.average()),
-            secondaryAverage = if (nonNullSecondary.isEmpty()) null
-            else (if (selectedTab == 0) nonNullSecondary.sum() else nonNullSecondary.average()),
+            else (if (selectedTab == 0) dayPrimary else nonNullPrimary.average()),
+            secondaryAverage = if (selectedTab == 0) daySecondary
+            else if (nonNullSecondary.isEmpty()) null else nonNullSecondary.average(),
             chartData = mappedChart,
             secondaryChartData = mappedSecondaryChart,
             historyItems = history,

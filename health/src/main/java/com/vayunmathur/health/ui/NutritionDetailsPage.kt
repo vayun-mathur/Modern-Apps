@@ -12,7 +12,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
@@ -42,7 +41,6 @@ import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.round
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
 
 /** Full per-day nutrition breakdown — heavy content lives here. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,8 +59,8 @@ fun NutritionDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewMo
     ) { padding ->
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             val day = today.minus(initialPage - page, DateTimeUnit.DAY)
-            val dayStart = day.atStartOfDayIn(tz)
-            val dayEnd = dayStart.plus(24.hours)
+            val (dayStart, dayEnd) =
+                com.vayunmathur.health.platform.HealthChartData.dayRange(day, tz)
 
             val loggedMeals by remember(dayStart, dayEnd) {
                 viewModel.getAllRecordsInRange(RecordType.Nutrition, dayStart, dayEnd)

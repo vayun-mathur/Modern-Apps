@@ -136,7 +136,7 @@ class HealthViewModel(
     fun sleepRecordForDay(day: LocalDate): Flow<Record?> {
         val tz = TimeZone.currentSystemDefault()
         val searchStart = day.atStartOfDayIn(tz).minus(12.hours)
-        val searchEnd = day.atStartOfDayIn(tz).plus(24.hours)
+        val searchEnd = day.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz)
         return repository.getAllInRange(RecordType.Sleep, searchStart, searchEnd)
             .onEach { _hasLoadedRecords.value = true }
             .map { records ->

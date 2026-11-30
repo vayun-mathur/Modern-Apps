@@ -26,7 +26,6 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ToggleFloatingActionButton
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import androidx.compose.runtime.Composable
@@ -55,7 +54,6 @@ import com.vayunmathur.health.platform.NutritionUiState
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.round
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
 
 /** Immutable value describing nutrient dv. */
 data class NutrientDV(
@@ -120,8 +118,7 @@ internal val hydrationNutrient = NutrientDV("Hydration", 3.0, "L") { 0.0 }
 fun NutritionPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
     val tz = TimeZone.currentSystemDefault()
     val today = Clock.System.todayIn(tz)
-    val dayStart = today.atStartOfDayIn(tz)
-    val dayEnd = dayStart.plus(24.hours)
+    val (dayStart, dayEnd) = com.vayunmathur.health.platform.HealthChartData.dayRange(today, tz)
 
     val totals by remember(dayStart, dayEnd) {
         viewModel.sumNutritionInRange(RecordType.Nutrition, dayStart, dayEnd)
