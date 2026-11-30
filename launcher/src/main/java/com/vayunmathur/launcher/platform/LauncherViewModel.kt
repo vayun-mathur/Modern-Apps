@@ -149,6 +149,7 @@ internal const val KEY_HOTSEAT = "launcher_hotseat_slots"
 internal const val KEY_SHOW_LABELS = "launcher_show_labels"
 internal const val KEY_ICON_SCALE = "launcher_icon_scale"
 internal const val KEY_DRAWER_LIST_LAYOUT = "launcher_drawer_list_layout"
+internal const val KEY_SEEDED = "launcher_seeded"
 
 /** Launcher3's own all-apps blur, in pixels; density-independent enough not to be a dp. */
 internal const val WALLPAPER_BLUR_PX = 60

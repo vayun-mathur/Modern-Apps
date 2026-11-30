@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.os.Bundle
 import android.os.Looper
 import android.os.Process
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.launcher.data.LauncherItemEntity
 import com.vayunmathur.launcher.data.LauncherRepository
@@ -26,6 +27,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -67,6 +69,24 @@ class LauncherViewModelOpsTest {
         // Deliberately NOT holder.close(): this database is also the
         // LauncherRepository singleton's db (swapped in setUp), and other
         // test classes' ViewModels collect from it after this class ends.
+    }
+
+    /**
+     * Clears the persisted seeded flag through the ViewModel's own scope:
+     * a suspending DataStore write issued straight from this (paused main)
+     * thread never gets the looper turns it needs to complete.
+     */
+    private fun resetSeededFlag() {
+        vm.viewModelScope.launch { vm.ds.setBoolean(KEY_SEEDED, false) }
+        flushDataStoreWrites()
+    }
+
+    /** Gives queued DataStore writes time to land (idle turns plus sleeps). */
+    private fun flushDataStoreWrites() {
+        repeat(300) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
     }
 
     private fun await(description: String, cond: () -> Boolean) {
@@ -476,12 +496,63 @@ class LauncherViewModelOpsTest {
     }
 
     @Test fun seedIfEmptySeedsFromMonitorApps() {
+        // The seeded flag lives in the shared DataStore, so each seed test
+        // starts from a genuine first run regardless of test order.
+        resetSeededFlag()
         setMonitorApps((0 until 7).map { appEntry("com.example.s$it", label = "Seed$it") })
         vm.seedIfEmptyImpl()
         await("seeded rows") { all().isNotEmpty() }
         // First row takes up to grid columns of non-work apps on the desktop.
         assertTrue(all().any { it.container == ContainerRef.Desktop })
         assertTrue(all().all { it.itemType == LauncherItemType.APPLICATION })
+    }
+
+    @Test fun clearedHomeScreenIsNotReseeded() {
+        resetSeededFlag()
+        setMonitorApps((0 until 7).map { appEntry("com.example.s$it", label = "Seed$it") })
+        vm.seedIfEmptyImpl()
+        await("seeded rows") { all().isNotEmpty() }
+        flushDataStoreWrites()
+        // The user removes every item: the table is empty again, which is
+        // exactly the state a first run starts in. Empty alone cannot tell
+        // the two apart.
+        all().map { it.id }.forEach { vm.remove(it) }
+        await("home cleared") { all().isEmpty() }
+        // The next app-list refresh (any package event, or a relaunch)
+        // must not resurrect the seeded layout over the deliberate clear.
+        vm.seedIfEmptyImpl()
+        repeat(100) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (all().isNotEmpty()) fail("cleared home screen was reseeded: ${all()}")
+            Thread.sleep(10)
+        }
+        assertTrue(all().isEmpty())
+    }
+
+    @Test fun existingLayoutCountsAsSeeded() {
+        resetSeededFlag()
+        setMonitorApps((0 until 7).map { appEntry("com.example.s$it", label = "Seed$it") })
+        // A layout the user built by hand: no seeding, but its existence
+        // records that the first run is over.
+        vm.addPendingToHome(
+            ComponentKey(ComponentName("com.example.manual", "com.example.manual.Main"), 0),
+            screen = 0,
+            rect = CellRect(0, 0),
+        )
+        await("manual row added") { all().isNotEmpty() }
+        vm.seedIfEmptyImpl()
+        // The recording write is asynchronous; give it time to land before
+        // the clear below, or the second call could still read it as unset.
+        flushDataStoreWrites()
+        all().map { it.id }.forEach { vm.remove(it) }
+        await("home cleared") { all().isEmpty() }
+        vm.seedIfEmptyImpl()
+        repeat(100) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (all().isNotEmpty()) fail("hand-built layout was reseeded after a clear: ${all()}")
+            Thread.sleep(10)
+        }
+        assertTrue(all().isEmpty())
     }
 
     @Test fun reconcileNowDeletesRowsForUninstalledApps() = runTest {

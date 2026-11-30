@@ -89,8 +89,10 @@ class LauncherRepository private constructor(context: Context) :
     /**
      * Seeds the first run.
      *
-     * Called only when the table is empty, so a user who deliberately empties their home
-     * screen does not get it refilled on the next launch.
+     * The transaction keeps this a no-op when rows already exist. Whether an empty
+     * table is a first run or a home screen the user deliberately emptied is the
+     * caller's call (the seeded flag in `seedIfEmptyImpl`): the row count cannot
+     * tell the two states apart.
      */
     suspend fun seed(spec: GridSpec, apps: List<LauncherItemEntity>, hotseat: List<LauncherItemEntity>) {
         db.withWriteTransaction {

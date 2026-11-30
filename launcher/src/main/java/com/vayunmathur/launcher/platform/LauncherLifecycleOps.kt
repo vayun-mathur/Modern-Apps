@@ -215,12 +215,19 @@ internal fun LauncherViewModel.labelForImpl(entity: LauncherItemEntity): String 
  * Seeds a first run: the hotseat from the apps that answer the obvious intents, and one
  * row on the first page from what is left.
  *
- * Guarded on the table being empty rather than on a "seeded" flag, so a user who
- * deliberately clears their home screen does not have it refilled on the next launch.
+ * An empty table cannot tell a first run from a user who removed every item, so the
+ * decision rides on the persisted [KEY_SEEDED] flag: seeding sets it, and a non-empty
+ * table sets it too, because a layout existing at all means the first run is over.
+ * Without the flag, the next package event (or the next launch) would resurrect the
+ * seeded layout over a home screen the user deliberately cleared.
  */
 internal fun LauncherViewModel.seedIfEmptyImpl() {
     viewModelScope.launch {
-        if (!repository.isEmpty()) return@launch
+        if (!repository.isEmpty()) {
+            if (!ds.getBooleanAwait(KEY_SEEDED, false)) ds.setBoolean(KEY_SEEDED, true)
+            return@launch
+        }
+        if (ds.getBooleanAwait(KEY_SEEDED, false)) return@launch
         val apps = appsMonitor.apps.value
         if (apps.isEmpty()) return@launch
 
@@ -239,6 +246,7 @@ internal fun LauncherViewModel.seedIfEmptyImpl() {
             apps = firstRow.map(::entityForAppImpl),
             hotseat = hotseatApps.map(::entityForAppImpl),
         )
+        ds.setBoolean(KEY_SEEDED, true)
     }
 }
 
