@@ -366,9 +366,11 @@ interface SignalCachedMessageDao {
 
     /** Most-recent message per conversation, newest first (for the thread list). */
     @Query(
-        "SELECT * FROM signal_cached_message WHERE timestamp IN " +
-            "(SELECT MAX(timestamp) FROM signal_cached_message GROUP BY conversationId) " +
-            "ORDER BY timestamp DESC",
+        "SELECT * FROM signal_cached_message AS m WHERE m.messageId = " +
+            "(SELECT i.messageId FROM signal_cached_message AS i " +
+            "WHERE i.conversationId = m.conversationId " +
+            "ORDER BY i.timestamp DESC, i.messageId DESC LIMIT 1) " +
+            "ORDER BY m.timestamp DESC, m.messageId DESC",
     )
     suspend fun getLatestPerConversation(): List<SignalCachedMessage>
 

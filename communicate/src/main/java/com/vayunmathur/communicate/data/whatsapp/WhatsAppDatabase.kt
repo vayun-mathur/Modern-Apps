@@ -533,9 +533,11 @@ interface WhatsAppCachedMessageDao {
 
     /** Most-recent message per conversation, newest first (for the thread list). */
     @Query(
-        "SELECT * FROM whatsapp_cached_message WHERE timestamp IN " +
-            "(SELECT MAX(timestamp) FROM whatsapp_cached_message GROUP BY conversationJid) " +
-            "ORDER BY timestamp DESC",
+        "SELECT * FROM whatsapp_cached_message AS m WHERE m.messageId = " +
+            "(SELECT i.messageId FROM whatsapp_cached_message AS i " +
+            "WHERE i.conversationJid = m.conversationJid " +
+            "ORDER BY i.timestamp DESC, i.messageId DESC LIMIT 1) " +
+            "ORDER BY m.timestamp DESC, m.messageId DESC",
     )
     suspend fun getLatestPerConversation(): List<WhatsAppCachedMessage>
 
