@@ -166,13 +166,28 @@ open class SupertonicTtsService : TextToSpeechService() {
             callback.error()
             return
         }
-        SupertonicVoices.resolve(
+        // A request that names a language or voice this bundle does not have is an
+        // error, not a cue to reuse the previous utterance's selection: synthesising
+        // Thai text in the loaded German voice and reporting success is worse than
+        // failing, because the caller has no way to tell it heard the wrong language.
+        // A request that names nothing keeps the loaded selection, as before.
+        val requested = SupertonicVoices.resolve(
             lang = request.language,
             country = request.country,
             variant = request.variant,
             voiceName = request.voiceName,
-        )?.let { language = it }
-        SupertonicVoices.styleIn(request.voiceName)?.let { voice = it }
+        )
+        val requestedStyle = SupertonicVoices.styleIn(request.voiceName)
+        val namesUnsupportedLanguage = requested == null &&
+            (!request.language.isNullOrEmpty() || !request.voiceName.isNullOrEmpty())
+        val namesUnsupportedStyle = requestedStyle == null &&
+            SupertonicVoices.namesAStyle(request.voiceName)
+        if (namesUnsupportedLanguage || namesUnsupportedStyle) {
+            callback.error()
+            return
+        }
+        requested?.let { language = it }
+        requestedStyle?.let { voice = it }
 
         val rate = engine.sampleRate
         val text = request.charSequenceText?.toString().orEmpty()

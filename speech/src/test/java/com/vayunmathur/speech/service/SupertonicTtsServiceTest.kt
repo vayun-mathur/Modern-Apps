@@ -320,6 +320,73 @@ class SupertonicTtsServiceTest {
         assertEquals(2, cb.audio.size)
     }
 
+    /**
+     * A framework-populated request: the public constructor leaves the language/voice
+     * fields null, so set them the way the framework's parcel path does.
+     */
+    private fun requestWith(
+        text: String,
+        language: String? = null,
+        country: String? = null,
+        variant: String? = null,
+        voiceName: String? = null,
+    ): SynthesisRequest {
+        val request = SynthesisRequest(text, Bundle())
+        fun setField(name: String, value: String?) {
+            SynthesisRequest::class.java.getDeclaredField(name)
+                .apply { isAccessible = true }
+                .set(request, value)
+        }
+        setField("mLanguage", language)
+        setField("mCountry", country)
+        setField("mVariant", variant)
+        setField("mVoiceName", voiceName)
+        return request
+    }
+
+    @Test
+    fun synthesizeUnsupportedLanguageErrorsInsteadOfReusingLoadedLanguage() {
+        val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
+        assertEquals(TextToSpeech.LANG_COUNTRY_AVAILABLE, s.loadLanguage("de", "DE", null))
+        val cb = RecordingCallback()
+        // Thai is not in the bundle: onIsLanguageAvailable("th", …) is LANG_NOT_SUPPORTED,
+        // so synthesising it must not silently speak the text in the loaded German.
+        s.synthesize(requestWith("Sawasdee", language = "th", country = "TH"), cb)
+        assertEquals(1, cb.errorCalls); assertEquals(0, cb.doneCalls)
+        assertTrue(cb.startCalls.isEmpty())
+        assertTrue(fake.synthCalls.isEmpty(), "synthCalls=${fake.synthCalls}")
+        // The loaded language is untouched by the rejected request.
+        assertEquals(arrayOf("deu", "DEU", "").toList(), s.language().toList())
+    }
+
+    @Test
+    fun synthesizeBogusVoiceStyleErrorsInsteadOfReusingLoadedVoice() {
+        val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
+        assertEquals(TextToSpeech.SUCCESS, s.loadVoice("de-DE-x-M3"))
+        fake.voicesSeen.clear()
+        val cb = RecordingCallback()
+        // onIsValidVoiceName("en-US-x-BOGUS") is ERROR, so synthesis must not accept
+        // the name silently and speak English in the previously loaded M3 voice.
+        s.synthesize(
+            requestWith("Hello.", language = "en", country = "US", voiceName = "en-US-x-BOGUS"),
+            cb,
+        )
+        assertEquals(1, cb.errorCalls); assertEquals(0, cb.doneCalls)
+        assertTrue(fake.synthCalls.isEmpty(), "synthCalls=${fake.synthCalls}")
+        assertTrue(fake.voicesSeen.isEmpty(), "voicesSeen=${fake.voicesSeen}")
+        assertEquals(arrayOf("deu", "DEU", "").toList(), s.language().toList())
+    }
+
+    @Test
+    fun synthesizeRequestLanguageOverridesLoadedLanguage() {
+        val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
+        assertEquals(TextToSpeech.LANG_COUNTRY_AVAILABLE, s.loadLanguage("de", "DE", null))
+        val cb = RecordingCallback()
+        s.synthesize(requestWith("Bonjour.", language = "fr", country = "FR"), cb)
+        assertEquals(1, cb.doneCalls); assertEquals(0, cb.errorCalls)
+        assertEquals(listOf("Bonjour." to "fr"), fake.synthCalls)
+    }
+
     @Test
     fun destroyShutsEngineDown() {
         val controller = Robolectric.buildService(Harness::class.java).create()
