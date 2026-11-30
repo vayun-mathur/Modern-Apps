@@ -16,6 +16,12 @@ import java.io.OutputStream
  * `ACTION_OPEN_DOCUMENT_TREE` and persisted with a takePersistableUriPermission
  * grant. Paths map to a directory/file hierarchy under the tree, addressed through
  * [DocumentsContract] (no androidx.documentfile dependency).
+ *
+ * Writes are staged: the new blob is written to a hidden sibling staging file
+ * and only then replaces the previous blob (rename, with a copy fallback for
+ * providers without rename support). A writer that fails midway — a media
+ * stream dying during encryption, a full disk — therefore leaves the previous
+ * good blob intact instead of a truncated file the manifest still points at.
  */
 class SafBackend(
     private val context: Context,
@@ -39,16 +45,49 @@ class SafBackend(
             val name = segments.last()
             val parent = resolveDir(segments.dropLast(1), create = true)
                 ?: throw IOException("cannot create parent of: $path")
-            val existing = findChild(parent, name)
-            val fileUri = if (existing != null) {
-                docUri(existing.docId)
-            } else {
-                DocumentsContract.createDocument(resolver, docUri(parent), MIME_OCTET, name)
-                    ?: throw IOException("cannot create file: $path")
+            // Stage into a hidden sibling: opening the destination with "wt"
+            // truncates it before the writer runs, so a mid-write failure
+            // would destroy the previous good blob (the exact failure the
+            // manifest-preservation logic in FileBackupManager assumes cannot
+            // happen). The destination is only touched once staging is whole.
+            val stagingName = stagingName(name)
+            findChild(parent, stagingName)?.let { stale ->
+                runCatching { DocumentsContract.deleteDocument(resolver, docUri(stale.docId)) }
             }
-            val out = openOutput(fileUri) ?: throw IOException("cannot open for write: $path")
-            out.use { writer(it) }
+            val stagingUri = DocumentsContract.createDocument(resolver, docUri(parent), MIME_OCTET, stagingName)
+                ?: throw IOException("cannot create file: $path")
+            val stagingDocId = DocumentsContract.getDocumentId(stagingUri)
+            try {
+                val out = openOutput(stagingUri) ?: throw IOException("cannot open for write: $path")
+                out.use { writer(it) }
+            } catch (t: Throwable) {
+                runCatching { DocumentsContract.deleteDocument(resolver, docUri(stagingDocId)) }
+                throw t
+            }
+            commitStaged(parent, name, stagingDocId, path)
         }
+
+    /** Replaces [name] under [parent] with the fully written staging file. */
+    private fun commitStaged(parent: String, name: String, stagingDocId: String, path: String) {
+        val renamed = runCatching {
+            findChild(parent, name)?.let {
+                DocumentsContract.deleteDocument(resolver, docUri(it.docId))
+            }
+            DocumentsContract.renameDocument(resolver, docUri(stagingDocId), name)
+        }.getOrNull()
+        if (renamed != null) return
+        // Provider cannot rename (or refuses this name): the staged blob is
+        // complete, so copy it over the destination and drop staging. This
+        // still keeps writer failures from ever touching the destination.
+        val destUri = findChild(parent, name)?.let { docUri(it.docId) }
+            ?: DocumentsContract.createDocument(resolver, docUri(parent), MIME_OCTET, name)
+            ?: throw IOException("cannot commit file: $path")
+        val input = resolver.openInputStream(docUri(stagingDocId))
+            ?: throw IOException("cannot read staged file: $path")
+        val out = openOutput(destUri) ?: throw IOException("cannot open for write: $path")
+        input.use { inp -> out.use { inp.copyTo(it) } }
+        runCatching { DocumentsContract.deleteDocument(resolver, docUri(stagingDocId)) }
+    }
 
     override suspend fun <T> read(path: String, reader: suspend (InputStream) -> T): T =
         withContext(Dispatchers.IO) {
@@ -65,7 +104,13 @@ class SafBackend(
                 childrenUri(parent),
                 arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
                 null, null, null,
-            )?.use { c -> while (c.moveToNext()) add(c.getString(0)) }
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val childName = c.getString(0)
+                    // Staging files are an internal write detail, never blobs.
+                    if (!isStagingName(childName)) add(childName)
+                }
+            }
         }
     }
 
@@ -147,8 +192,13 @@ class SafBackend(
     private fun segments(path: String): List<String> =
         path.split('/').filter { it.isNotEmpty() }
 
+    private fun stagingName(name: String): String = "$STAGING_PREFIX$name"
+
+    private fun isStagingName(name: String): Boolean = name.startsWith(STAGING_PREFIX)
+
     /** MIME type used when creating backup blobs in the SAF tree. */
     companion object {
         private const val MIME_OCTET = "application/octet-stream"
+        private const val STAGING_PREFIX = ".tmp-"
     }
 }

@@ -88,6 +88,34 @@ class SafBackendTest {
         assertEquals(3, File(root, "kv/com.example/k2").length().toInt())
     }
 
+    @Test fun failedOverwritePreservesPreviousBlob() = runBlocking<Unit> {
+        backend.save("files/abc", "previous-good-blob".toByteArray())
+        // A writer that emits partial bytes then fails (a media stream dying
+        // during encryption, a full disk) must not truncate the blob the
+        // manifest still points at.
+        assertFailsWith<java.io.IOException> {
+            backend.write("files/abc") {
+                it.write("partial".toByteArray())
+                throw java.io.IOException("simulated mid-write failure")
+            }
+        }
+        assertEquals("previous-good-blob", backend.load("files/abc").decodeToString())
+        assertEquals(listOf("abc"), backend.list("files"))
+        assertFalse(File(root, "files/.tmp-abc").exists())
+    }
+
+    @Test fun failedFirstWriteLeavesNoBlobOrStaging() = runBlocking<Unit> {
+        assertFailsWith<java.io.IOException> {
+            backend.write("files/new") {
+                it.write("partial".toByteArray())
+                throw java.io.IOException("simulated mid-write failure")
+            }
+        }
+        assertFalse(backend.exists("files/new"))
+        assertEquals(emptyList(), backend.list("files"))
+        assertFalse(File(root, "files/.tmp-new").exists())
+    }
+
     @Test fun ensureDirBlockedByFile() = runBlocking<Unit> {
         backend.save("blocker", "x".toByteArray())
         assertFailsWith<Exception> { backend.ensureDir("blocker/sub") }

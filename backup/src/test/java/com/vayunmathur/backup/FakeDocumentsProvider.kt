@@ -84,6 +84,14 @@ class FakeDocumentsProvider : DocumentsProvider() {
         if (f.isDirectory) f.deleteRecursively() else f.delete()
     }
 
+    override fun renameDocument(documentId: String, displayName: String): String {
+        val src = file(documentId)
+        if (!src.exists()) throw FileNotFoundException(documentId)
+        val dst = File(src.parentFile, displayName)
+        check(src.renameTo(dst)) { "rename $documentId to $displayName failed" }
+        return docId(dst)
+    }
+
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
         val f = file(documentId)
         if (!f.exists() && mode.contains("w")) { f.parentFile?.mkdirs(); f.createNewFile() }

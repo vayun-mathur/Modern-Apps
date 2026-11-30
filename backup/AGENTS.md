@@ -22,6 +22,7 @@ _Install: ./install backup (dev by default)._
 - Onboarding ends when the ViewModel has key + destination, not via navigation — the stack follows the flag
 - Media-permission grant funnels straight into `backupFilesNow()`
 - Internet is used only for WebDAV remotes; everything else is offline
+- SAF blob writes are staged to a hidden `.tmp-` sibling and committed by rename (copy fallback when a provider cannot rename); a failed writer leaves the previous blob intact, and staging names never appear in `list()`
 
 ## Why this is the reference (copy this, not others)
 **Copy-this checklist:**
