@@ -21,6 +21,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -38,8 +39,15 @@ class UpdateInstallServiceTest {
     private val store get() = DataStoreUtils.getInstance(ctx)
 
     // The engine must complete through the callback registered at bind time; capture it there.
-    private class CapturingEngine(var completionCode: Int = 0) : OtaInstaller.PayloadEngine {
+    private class CapturingEngine(
+        var completionCode: Int = 0,
+        var neverCompletes: Boolean = false,
+    ) : OtaInstaller.PayloadEngine {
         private var complete: ((Int) -> Unit)? = null
+
+        @Volatile var applyCalled: Boolean = false
+            private set
+
         override fun bind(
             onStatusUpdate: (Int, Float) -> Unit,
             onPayloadApplicationComplete: (Int) -> Unit,
@@ -49,7 +57,12 @@ class UpdateInstallServiceTest {
         }
 
         override fun applyPayload(url: String, offset: Long, headers: Array<String>) {
-            complete?.invoke(completionCode)
+            applyCalled = true
+            if (!neverCompletes) complete?.invoke(completionCode)
+        }
+
+        fun completeManually(code: Int) {
+            complete?.invoke(code)
         }
 
         override fun cancel() = Unit
@@ -139,6 +152,31 @@ class UpdateInstallServiceTest {
         val service = startService(startIntent(build = null))
         assertEquals(Service.START_NOT_STICKY, service.onStartCommand(Intent(), 0, 2))
         assertNull(service.onBind(null))
+    }
+
+    @Test
+    fun `a duplicate start does not stop the in-flight update`() {
+        // Two overlapping checks (e.g. the immediate + periodic workers racing) both call
+        // start(). The first start's job is mid-apply when the second arrives. That second
+        // start carries the most recent startId, so stopSelf(thatId) would stop the service
+        // and onDestroy would cancel the running job mid-apply.
+        responses.add(FakeHttpsConnection(URL("https://ota.example/inc"), 200, zipBytes()))
+        val engine = CapturingEngine(completionCode = 0, neverCompletes = true)
+        OtaInstaller.payloadEngineOverride = { engine }
+        val service = startService(startIntent())
+        await("payload apply started") { engine.applyCalled }
+
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(startIntent(), 0, 2))
+        assertFalse(
+            shadowOf(service).isStoppedBySelf,
+            "duplicate start must not stop the service running the update",
+        )
+
+        // The original run is still alive and can finish normally.
+        engine.completeManually(0)
+        await("pending reboot after duplicate start") {
+            store.getStringAwait(UpdaterPreferences.PENDING_REBOOT_BUILD) == "2026090700"
+        }
     }
 
     @Test

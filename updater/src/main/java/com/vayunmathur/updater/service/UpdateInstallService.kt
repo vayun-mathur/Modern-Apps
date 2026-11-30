@@ -61,22 +61,24 @@ class UpdateInstallService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val build = intent?.getStringExtra(EXTRA_BUILD)
-        val buildDate = intent?.getLongExtra(EXTRA_BUILD_DATE, 0L) ?: 0L
-        if (build.isNullOrEmpty() || buildDate <= 0L) {
-            Log.status(TAG, "started without a target build")
-            stopSelf(startId)
-            return START_NOT_STICKY
-        }
-
         // Checked before entering the foreground so a duplicate start does not re-post the
         // progress notification for work it is about to discard. Applying two payloads at once
         // is rejected by update_engine anyway, and a second download would fight the first over
         // the same `.part` file.
+        //
+        // A duplicate must NOT stopSelf here: the startId it arrived with is by definition the
+        // most recent one, and stopSelf with the most recent startId stops the service even
+        // though the original start's job is still running — onDestroy then cancels that job
+        // mid-download/apply. Just return; the in-flight job stops the service when it ends.
         if (job?.isActive == true) {
             Log.status(TAG, "an update is already in progress")
-            // stopSelf takes the LATEST startId, so without this the in-flight job's own
-            // stopSelf(startId) becomes a no-op and the service outlives its work.
+            return START_NOT_STICKY
+        }
+
+        val build = intent?.getStringExtra(EXTRA_BUILD)
+        val buildDate = intent?.getLongExtra(EXTRA_BUILD_DATE, 0L) ?: 0L
+        if (build.isNullOrEmpty() || buildDate <= 0L) {
+            Log.status(TAG, "started without a target build")
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -95,7 +97,10 @@ class UpdateInstallService : Service() {
                 // terminal one, and leaving the ongoing copy behind would show an update
                 // permanently stuck at whatever percent it reached.
                 ServiceCompat.stopForeground(this@UpdateInstallService, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                stopSelf(startId)
+                // Unconditional, not stopSelf(startId): a duplicate start ignored above carries
+                // a newer startId, so this start's id is no longer the most recent and
+                // stopSelf(startId) would be a no-op, stranding a foreground service.
+                stopSelf()
             }
         }
         return START_NOT_STICKY
