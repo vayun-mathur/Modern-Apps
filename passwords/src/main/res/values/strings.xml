@@ -127,6 +127,8 @@
     <!-- Message when the device has no Bluetooth adapter, so cross-device passkeys cannot run -->
     <string name="cable_bluetooth_unsupported_message">This device does not support Bluetooth, so cross-device sign-in is unavailable.</string>
     <string name="name_required">Name cannot be empty</string>
+    <!-- Error under the edit form when the pending website text cannot be a website. Sentence -->
+    <string name="website_invalid">Enter a website without spaces, e.g. example.com</string>
 
     <!-- Section header for the two-way KeePass file sync settings. KDBX = KeePass database file extension, keep as-is -->
     <string name="sync_section">KDBX Sync</string>

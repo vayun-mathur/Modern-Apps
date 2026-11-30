@@ -33,6 +33,8 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.passwords.R
+import com.vayunmathur.passwords.domain.PendingWebsite
+import com.vayunmathur.passwords.domain.withPendingWebsite
 import com.vayunmathur.passwords.platform.PasswordEditUiState
 import com.vayunmathur.passwords.platform.PasswordsActions
 
@@ -53,17 +55,36 @@ fun PasswordEditScreen(
 
     var saveError by remember { mutableStateOf<String?>(null) }
     val nameRequired = stringResource(R.string.name_required)
+    val websiteInvalid = stringResource(R.string.website_invalid)
     val focusManager = LocalFocusManager.current
 
-    fun addWebsiteFromInput() {
-        val candidate = websiteInput.trim()
-        if (candidate.isNotEmpty()) {
-            actions.updateDraft { d ->
-                if (d.websites.contains(candidate)) d
-                else d.copy(websites = d.websites + candidate)
+    /**
+     * Commits the website field's pending text into the draft. Returns false when
+     * the text cannot be a website: the error is shown and the text is kept, so it
+     * is never silently dropped. Blank text is not an error (no website pending).
+     */
+    fun addWebsiteFromInput(): Boolean {
+        if (websiteInput.isBlank()) {
+            websiteInput = ""
+            return true
+        }
+        var rejected = false
+        actions.updateDraft { d ->
+            when (val result = d.withPendingWebsite(websiteInput)) {
+                is PendingWebsite.Accepted -> result.password
+                is PendingWebsite.Rejected -> {
+                    rejected = true
+                    d
+                }
             }
         }
+        if (rejected) {
+            saveError = websiteInvalid
+            return false
+        }
+        saveError = null
         websiteInput = ""
+        return true
     }
 
     DetailScaffold(
@@ -76,6 +97,11 @@ fun PasswordEditScreen(
                     saveError = nameRequired
                     return@Button
                 }
+                // The website field's text lives outside the draft until committed;
+                // commit it here too, or typing a website and tapping Save would
+                // silently drop it. An implausible website aborts the save with a
+                // visible error instead.
+                if (!addWebsiteFromInput()) return@Button
                 // Normalize empty TOTP to null before saving.
                 actions.updateDraft { it.copy(totpSecret = it.totpSecret?.ifBlank { null }) }
                 if (d.id == 0L) {

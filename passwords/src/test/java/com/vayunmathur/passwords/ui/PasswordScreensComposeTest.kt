@@ -1,6 +1,7 @@
 package com.vayunmathur.passwords.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasScrollAction
@@ -150,6 +151,50 @@ class PasswordScreensComposeTest {
         rule.onNodeWithText("Save").performClick()
         rule.onNodeWithText("Name cannot be empty").assertIsDisplayed()
         assertTrue(!saved)
+    }
+
+    @Test fun editScreenSaveCommitsPendingWebsiteWithoutImeDone() {
+        // Regression (#949): typing a website and tapping Save without pressing
+        // IME Done used to drop the website silently, because only IME Done
+        // committed the field's local text into the draft.
+        var draft = Password(id = 5, name = "GitHub", username = "octocat")
+        var savedDraft: Password? = null
+        val actions = object : PasswordsActions {
+            override fun updateDraft(transform: (Password) -> Password) { draft = transform(draft) }
+            override fun saveDraft(onSaved: ((Long) -> Unit)?) { savedDraft = draft }
+        }
+        rule.setContent {
+            PasswordEditScreen(
+                state = PasswordEditUiState(saved = draft, draft = draft),
+                actions = actions,
+            )
+        }
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[fields.fetchSemanticsNodes().size - 1].performTextReplacement("example.com")
+        rule.onNodeWithText("Save").performClick()
+        assertEquals(listOf("example.com"), savedDraft?.websites)
+    }
+
+    @Test fun editScreenSaveWithImplausibleWebsiteShowsErrorAndDoesNotSave() {
+        var draft = Password(id = 5, name = "GitHub", username = "octocat")
+        var saved = false
+        val actions = object : PasswordsActions {
+            override fun updateDraft(transform: (Password) -> Password) { draft = transform(draft) }
+            override fun saveDraft(onSaved: ((Long) -> Unit)?) { saved = true }
+        }
+        rule.setContent {
+            PasswordEditScreen(
+                state = PasswordEditUiState(saved = draft, draft = draft),
+                actions = actions,
+            )
+        }
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[fields.fetchSemanticsNodes().size - 1].performTextReplacement("exa mple.com")
+        rule.onNodeWithText("Save").performClick()
+        // The error renders at the top of the form, above the scrolled-to website field.
+        rule.onNodeWithText("Enter a website without spaces, e.g. example.com").assertExists()
+        assertTrue(!saved)
+        assertEquals(emptyList(), draft.websites)
     }
 
     @Test fun editScreenFieldEditsFlowThroughUpdateDraft() {
