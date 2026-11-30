@@ -26,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -249,6 +250,45 @@ class SyncWorkersRealRepoTest {
         // A second pass over the same provider rows changes nothing.
         syncLibrary(context, installed.photos, 0L, false, flag)
         assertEquals(3, installed.photos.getAll().size)
+        Unit
+    }
+
+    @Test fun syncAlbumChangePreservesOcrAndClipIndexing() = runBlocking {
+        // Photo 501 is already indexed: OCR text/geometry and a CLIP embedding
+        // are stored, and both scanned flags are set. The provider row differs
+        // only in its bucket ("Camera" vs the seeded "OldAlbum") — the change
+        // this app's own album move, an edit in another app, or a trash toggle
+        // produces on the next sync.
+        installed.photos.upsertAll(listOf(
+            Photo(
+                id = 501L, name = "beach.jpg",
+                uri = "content://media/external/images/media/501",
+                date = 1_700_000_000_000L, width = 0, height = 0,
+                dateModified = 1_700_000_000L, exifSet = true, lat = 10.0, long = 20.0,
+                videoData = null, panoData = null, isTrashed = false,
+                faceScanned = true, ocrText = "hello sign", ocrScanned = true,
+                clipEmbedding = byteArrayOf(1, 2, 3), clipScanned = true,
+                mimeType = "image/jpeg", ocrBoxes = "{\"lines\":[]}",
+                album = "OldAlbum", isFavorite = true,
+            ),
+        ))
+        syncPhotos(context, installed.photos, null, 0L)
+        val after = installed.photos.getAll().first { it.id == 501L }
+        // The MediaStore change is applied...
+        assertEquals("Camera", after.album)
+        // ...without wiping the indexing the row already had. Before the fix
+        // the rebuilt-row upsert stored ocrText/ocrBoxes/clipEmbedding as
+        // null (and clipScanned as false) while ocrScanned stayed true, so
+        // OCR search text was lost permanently (never rescanned) and the
+        // CLIP embedding had to be recomputed.
+        assertEquals("hello sign", after.ocrText)
+        assertEquals("{\"lines\":[]}", after.ocrBoxes)
+        assertTrue(after.ocrScanned)
+        assertContentEquals(byteArrayOf(1, 2, 3), after.clipEmbedding)
+        assertTrue(after.clipScanned)
+        assertTrue(after.faceScanned)
+        assertEquals(10.0, after.lat)
+        assertEquals(20.0, after.long)
         Unit
     }
 

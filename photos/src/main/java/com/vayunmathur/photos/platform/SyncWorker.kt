@@ -389,7 +389,14 @@ suspend fun syncPhotos(
     )
 
     if (newOrUpdatedPhotos.isNotEmpty()) {
-        repository.upsertAll(newOrUpdatedPhotos)
+        // New rows are inserted whole. Already-known rows are written by
+        // column only: the rebuilt Photo carries no clipEmbedding/ocrText/
+        // ocrBoxes (the sync projection excludes those blobs), so upserting
+        // it wiped a changed photo's indexing — OCR text permanently, since
+        // ocrScanned stayed set and the OCR worker never rescanned it.
+        val (updates, inserts) = newOrUpdatedPhotos.partition { it.id in existingPhotos }
+        if (inserts.isNotEmpty()) repository.upsertAll(inserts)
+        if (updates.isNotEmpty()) repository.updateSyncFields(updates)
     }
     // Favourite-only diffs (a toggle here or in another gallery app) are written
     // by column: an upsert of the row rebuilt above would drop its CLIP

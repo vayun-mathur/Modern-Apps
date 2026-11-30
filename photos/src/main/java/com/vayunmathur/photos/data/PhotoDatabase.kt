@@ -95,6 +95,57 @@ interface PhotoDao {
     @Query("UPDATE Photo SET isFavorite = :value WHERE id IN (:ids)")
     suspend fun setFavorite(ids: List<Long>, value: Boolean)
 
+    /**
+     * Apply the MediaStore-owned columns of an already-known row by column.
+     * Deliberately not an upsert of the rebuilt [Photo]: the sync projection
+     * ([getAllForSync]) has no clipEmbedding/ocrText/ocrBoxes, so upserting
+     * its rows wrote NULL over a changed photo's OCR text/geometry and CLIP
+     * embedding — while leaving ocrScanned set, so the text was never
+     * rescanned and silently left search. Columns the sync does not own
+     * (EXIF/pano, face/OCR/CLIP scan state and payloads) are untouched.
+     */
+    @Query(
+        "UPDATE Photo SET name = :name, uri = :uri, date = :date, width = :width, " +
+            "height = :height, dateModified = :dateModified, duration = :duration, " +
+            "isTrashed = :isTrashed, mimeType = :mimeType, album = :album, " +
+            "isFavorite = :isFavorite WHERE id = :id"
+    )
+    suspend fun updateSyncFieldValues(
+        id: Long,
+        name: String,
+        uri: String,
+        date: Long,
+        width: Int,
+        height: Int,
+        dateModified: Long,
+        duration: Long?,
+        isTrashed: Boolean,
+        mimeType: String?,
+        album: String?,
+        isFavorite: Boolean,
+    )
+
+    /** Batched form of [updateSyncFieldValues] (one transaction per sync write). */
+    @Transaction
+    suspend fun updateSyncFields(photos: List<Photo>) {
+        for (photo in photos) {
+            updateSyncFieldValues(
+                id = photo.id,
+                name = photo.name,
+                uri = photo.uri,
+                date = photo.date,
+                width = photo.width,
+                height = photo.height,
+                dateModified = photo.dateModified,
+                duration = photo.videoData?.duration,
+                isTrashed = photo.isTrashed,
+                mimeType = photo.mimeType,
+                album = photo.album,
+                isFavorite = photo.isFavorite,
+            )
+        }
+    }
+
     @Query(
         "SELECT Photo.* FROM Photo JOIN PhotoFts ON PhotoFts.rowid = Photo.id " +
             "WHERE Photo.isTrashed = 0 AND PhotoFts MATCH :match ORDER BY Photo.date DESC"

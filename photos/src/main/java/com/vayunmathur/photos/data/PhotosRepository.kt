@@ -41,6 +41,9 @@ open class PhotosRepository internal constructor(context: Context) :
     open suspend fun getAll(): List<Photo> = photoDao.getAll()
     suspend fun getByUri(uri: String): List<Photo> = photoDao.getByUri(uri)
     open suspend fun upsertAll(photos: List<Photo>) = photoDao.upsertAll(photos)
+
+    /** Column-targeted MediaStore sync update for known rows (see [PhotoDao.updateSyncFields]). */
+    open suspend fun updateSyncFields(photos: List<Photo>) = photoDao.updateSyncFields(photos)
     open suspend fun delete(value: Photo): Int {
         var deleted = 0
         db.withWriteTransaction {

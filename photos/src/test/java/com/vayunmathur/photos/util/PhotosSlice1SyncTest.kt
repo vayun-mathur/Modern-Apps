@@ -56,6 +56,11 @@ class PhotosSlice1SyncTest {
         override suspend fun upsertAll(photos: List<Photo>) {
             upsertedBatches += photos
         }
+        // Known-row sync writes are column-targeted in production; record
+        // them with the inserts so assertions see every row the sync wrote.
+        override suspend fun updateSyncFields(photos: List<Photo>) {
+            upsertedBatches += photos
+        }
     }
 
     private class FakeScanRepository(context: Context) : PhotoScanRepository(context) {

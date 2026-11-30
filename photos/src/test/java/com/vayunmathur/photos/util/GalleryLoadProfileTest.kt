@@ -436,6 +436,9 @@ class GalleryLoadProfileTest {
         override suspend fun getAllForSync(): List<Photo> = all
         override suspend fun deleteByIds(ids: List<Long>) { deletedBatches += ids }
         override suspend fun upsertAll(photos: List<Photo>) { upsertedBatches += photos }
+        // Known-row sync writes are column-targeted in production; record
+        // them with the inserts so assertions see every row the sync wrote.
+        override suspend fun updateSyncFields(photos: List<Photo>) { upsertedBatches += photos }
         override suspend fun setFavorite(ids: List<Long>, value: Boolean) {}
     }
 

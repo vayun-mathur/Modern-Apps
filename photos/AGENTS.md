@@ -24,6 +24,7 @@ _Install: ./install photos (dev by default)._
 - `ACTION_VIEW` from another app (e.g. the camera) makes that one photo the stack root with no gallery beneath; in-app back handling must not swallow the system predictive-back gesture there
 - `MaFragmentActivity` (not `MaActivity`) — biometric + fragment-hosting requirement
 - Widget code is flat in `widget/` (widget + receiver in one file); ViewModels/ML/compositing live in `platform/`, pure helpers in `domain/`
+- MediaStore sync writes already-known rows by column (`PhotoDao.updateSyncFields`), never as rebuilt-row upserts: the sync projection excludes the OCR/CLIP payload columns, so an upsert of a changed row would null its OCR text/geometry and CLIP embedding while leaving the scanned flags set
 
 ## Key files
 ### Root — entry + inline navigation
