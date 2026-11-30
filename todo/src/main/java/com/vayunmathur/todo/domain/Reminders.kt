@@ -31,6 +31,15 @@ object Reminders {
     }
 
     /**
+     * [reminderAt] moved along with a due-date change from [oldDueAt] to [newDueAt], so the
+     * reminder keeps the same lead before the due moment. Clearing the due date, or setting
+     * the first one, leaves the reminder alone — the editor's due-date sheet behaves the same.
+     */
+    fun shifted(reminderAt: Long?, oldDueAt: Long?, newDueAt: Long?): Long? =
+        if (reminderAt == null || oldDueAt == null || newDueAt == null) reminderAt
+        else reminderAt + (newDueAt - oldDueAt)
+
+    /**
      * When [todo]'s reminder should next go off, or null for never. A one-time reminder fires
      * once at its `reminderAt`. A repeating task keeps the same lead before every later
      * occurrence, so a daily task left unchecked still reminds tomorrow instead of going quiet.

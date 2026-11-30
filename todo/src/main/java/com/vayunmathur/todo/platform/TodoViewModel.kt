@@ -17,6 +17,7 @@ import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.data.TodoSettings
 import com.vayunmathur.todo.domain.QuickAddParser
+import com.vayunmathur.todo.domain.Reminders
 import com.vayunmathur.todo.domain.SortMode
 import com.vayunmathur.todo.domain.TodoListModel
 import com.vayunmathur.todo.domain.TodoQuery
@@ -226,7 +227,13 @@ class TodoViewModel(
         upsertAll(todos.map { it.copy(listSyncId = listSyncId, section = null) })
 
     fun reschedule(todos: List<Todo>, dueAt: Long?) =
-        upsertAll(todos.map { it.copy(dueAt = dueAt, dueAllDay = true) })
+        upsertAll(todos.map {
+            it.copy(
+                dueAt = dueAt,
+                dueAllDay = true,
+                reminderAt = Reminders.shifted(it.reminderAt, it.dueAt, dueAt),
+            )
+        })
 
     fun setPriority(todos: List<Todo>, priority: Int) = upsertAll(todos.map { it.copy(priority = priority) })
 

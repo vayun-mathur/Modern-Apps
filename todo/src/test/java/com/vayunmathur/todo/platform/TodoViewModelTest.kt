@@ -179,6 +179,25 @@ class TodoViewModelTest {
         await("upsertAll") { repo.getBySyncId("a")!!.title == "Renamed" }
     }
 
+    @Test fun rescheduleShiftsReminderAlongWithDueDate() = runBlocking {
+        // Fixed instants: a due time and a reminder 30 min before it.
+        val due = 1_772_942_400_000L
+        val reminder = due - 30 * 60_000L
+        repo.upsert(Todo(syncId = "a", title = "A", dueAt = due, dueAllDay = false, reminderAt = reminder))
+        val vm = viewModel()
+
+        val newDue = due + 12 * 86_400_000L
+        vm.reschedule(listOf(repo.getBySyncId("a")!!), newDue)
+        await("reschedule shifts reminder") { repo.getBySyncId("a")!!.dueAt == newDue }
+        assertEquals(newDue, repo.getBySyncId("a")!!.dueAt)
+        assertEquals(reminder + 12 * 86_400_000L, repo.getBySyncId("a")!!.reminderAt)
+
+        // Clearing the due date keeps the reminder, as the editor does.
+        vm.reschedule(listOf(repo.getBySyncId("a")!!), null)
+        await("clear due") { repo.getBySyncId("a")!!.dueAt == null }
+        assertEquals(reminder + 12 * 86_400_000L, repo.getBySyncId("a")!!.reminderAt)
+    }
+
     @Test fun upsertAllWithEmptyListIsNoOp() = runBlocking {
         val vm = viewModel()
         vm.upsertAll(emptyList())

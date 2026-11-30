@@ -348,14 +348,16 @@ class WearTodoSync private constructor(context: Context) {
         WearTodoOpKind.QUICK_ADD -> applyQuickAdd(op, now, zone)
         WearTodoOpKind.EDIT -> {
             val todo = repository.getBySyncId(op.syncId)?.takeIf { !it.deleted } ?: return false
+            val newDueAt = when {
+                op.clearDue -> null
+                op.dueAt != null -> op.dueAt
+                else -> todo.dueAt
+            }
             val edited = todo.copy(
                 title = op.title?.trim()?.take(WearTodoProtocol.MAX_TITLE_CHARS)
                     ?.takeIf { it.isNotEmpty() } ?: todo.title,
-                dueAt = when {
-                    op.clearDue -> null
-                    op.dueAt != null -> op.dueAt
-                    else -> todo.dueAt
-                },
+                dueAt = newDueAt,
+                reminderAt = Reminders.shifted(todo.reminderAt, todo.dueAt, newDueAt),
                 dueAllDay = if (op.dueAt != null && !op.clearDue) true else todo.dueAllDay,
                 priority = op.priority?.coerceIn(Todo.PRIORITY_NONE, Todo.PRIORITY_MAX)
                     ?: todo.priority,

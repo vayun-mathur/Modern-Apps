@@ -35,6 +35,17 @@ class RemindersTest {
     }
 
     @Test
+    fun `shifting a reminder follows its due date`() {
+        val due = at(10, 15)
+        val reminder = at(10, 14)
+        assertEquals(at(12, 14), Reminders.shifted(reminder, due, at(12, 15)))
+        // Clearing the due date, or setting the first one, leaves the reminder alone.
+        assertEquals(reminder, Reminders.shifted(reminder, due, null))
+        assertEquals(reminder, Reminders.shifted(reminder, null, at(12, 15)))
+        assertNull(Reminders.shifted(null, due, at(12, 15)))
+    }
+
+    @Test
     fun `a future reminder fires as set`() {
         val todo = Todo(dueAt = at(10, 15), dueAllDay = false, reminderAt = at(10, 14))
         assertEquals(at(10, 14), Reminders.nextFire(todo, now = at(10, 8), zone = zone))

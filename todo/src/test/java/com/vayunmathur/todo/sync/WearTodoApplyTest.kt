@@ -159,6 +159,21 @@ class WearTodoApplyTest {
         )
     }
 
+    @Test fun editDueShiftsReminderAlongWithDueDate() = runTest {
+        val due = DueDates.startOfDay(LocalDate(2026, 1, 20), zone)
+        val reminder = due - 30 * 60_000L
+        repo.upsert(Todo(syncId = "a", title = "A", dueAt = due, dueAllDay = false, reminderAt = reminder))
+        val newDue = DueDates.startOfDay(LocalDate(2026, 1, 27), zone)
+        assertTrue(
+            sync.applyWearOp(
+                WearTodoOp(WearTodoOpKind.EDIT, syncId = "a", dueAt = newDue), now, zone,
+            ),
+        )
+        val edited = repo.getBySyncId("a")!!
+        assertEquals(newDue, edited.dueAt)
+        assertEquals(reminder + (newDue - due), edited.reminderAt)
+    }
+
     @Test fun pageSnapshotPagesThroughView() = runTest {
         repeat(25) { repo.upsert(Todo(syncId = "t$it", title = "Task $it", position = it.toDouble())) }
         val first = sync.buildPage(
