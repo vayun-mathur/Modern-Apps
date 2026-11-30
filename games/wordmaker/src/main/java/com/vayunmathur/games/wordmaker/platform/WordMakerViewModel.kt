@@ -373,23 +373,36 @@ class WordMakerViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch { levelDataStore.setDifficulty(difficulty) }
     }
 
-    /** Player solved the competitive level in time: award points and return to the lobby. */
+    /**
+     * Player solved the competitive level in time: award points and return to the lobby.
+     *
+     * A level ends exactly once. The win is reported from the board's
+     * win effect and the timeout from its timer effect, and in the timer's
+     * last wake window both can fire for the same level (the final word was
+     * credited, but the deadline passed before the win recomposed). The
+     * first report therefore claims the level synchronously, before the
+     * score edit suspends, exactly as [setGameMode] resets this state
+     * synchronously; the second report then sees an inactive level and
+     * does nothing instead of also applying its delta.
+     */
     fun onCompetitiveWin() {
+        if (!_competitiveActive.value) return
+        _competitiveActive.value = false
+        _competitiveDeadline.value = 0L
         viewModelScope.launch {
             levelDataStore.addToCompetitiveScore(difficulty.value.winDelta)
             _competitiveResult.value = CompetitiveResult(won = true, delta = difficulty.value.winDelta)
-            _competitiveDeadline.value = 0L
-            _competitiveActive.value = false
         }
     }
 
-    /** Timer ran out: deduct points and return to the lobby. */
+    /** Timer ran out: deduct points and return to the lobby. First terminal report wins; see [onCompetitiveWin]. */
     override fun onCompetitiveTimeout() {
+        if (!_competitiveActive.value) return
+        _competitiveActive.value = false
+        _competitiveDeadline.value = 0L
         viewModelScope.launch {
             levelDataStore.addToCompetitiveScore(-difficulty.value.lossDelta)
             _competitiveResult.value = CompetitiveResult(won = false, delta = -difficulty.value.lossDelta)
-            _competitiveDeadline.value = 0L
-            _competitiveActive.value = false
         }
     }
 

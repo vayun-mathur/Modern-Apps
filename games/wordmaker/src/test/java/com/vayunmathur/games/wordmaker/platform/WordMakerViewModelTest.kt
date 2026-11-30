@@ -175,6 +175,40 @@ class WordMakerViewModelTest {
         vm.setGameMode(GameMode.CASUAL)
         pollUntil { vm.gameMode.value == GameMode.CASUAL }
     }
+    @Test fun competitiveLevelEndsWithExactlyOneOutcome() {
+        val vm = vm()
+        vm.setGameMode(GameMode.COMPETITIVE)
+        pollUntil { vm.gameMode.value == GameMode.COMPETITIVE }
+        vm.setDifficulty(Difficulty.EASY)
+        pollUntil { vm.difficulty.value == Difficulty.EASY }
+        // Win reported first, timeout second (the final word was credited in
+        // the timer's last wake window): only the win may be scored.
+        vm.loadNextCompetitiveLevel()
+        pollUntil { vm.competitiveActive.value && vm.crosswordData.value != null }
+        val score0 = vm.competitiveScore.value
+        vm.onCompetitiveWin()
+        vm.onCompetitiveTimeout()
+        pollUntil { vm.competitiveResult.value?.won == true }
+        assertEquals(Difficulty.EASY.winDelta, vm.competitiveResult.value!!.delta)
+        pollUntil { vm.competitiveScore.value == score0 + Difficulty.EASY.winDelta }
+        assertEquals(0L, vm.competitiveDeadline.value)
+        assertFalse(vm.competitiveActive.value)
+        // And the mirror image on the next level: timeout first, win second.
+        vm.loadNextCompetitiveLevel()
+        pollUntil { vm.competitiveActive.value && vm.crosswordData.value != null }
+        val score1 = vm.competitiveScore.value
+        vm.onCompetitiveTimeout()
+        vm.onCompetitiveWin()
+        pollUntil { vm.competitiveResult.value?.won == false }
+        assertEquals(-Difficulty.EASY.lossDelta, vm.competitiveResult.value!!.delta)
+        pollUntil {
+            vm.competitiveScore.value ==
+                (score1 - Difficulty.EASY.lossDelta).coerceAtLeast(0)
+        }
+        vm.setDifficulty(Difficulty.MEDIUM)
+        vm.setGameMode(GameMode.CASUAL)
+        pollUntil { vm.gameMode.value == GameMode.CASUAL }
+    }
     @Test fun competitiveBonusWordsAndHintsStayOutOfCasual() {
         val vm = vm()
         pollUntil { vm.crosswordData.value != null }
