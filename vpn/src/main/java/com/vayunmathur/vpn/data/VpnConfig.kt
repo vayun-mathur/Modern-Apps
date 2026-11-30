@@ -48,9 +48,10 @@ object WgConfigParser {
 
     private fun splitSections(confText: String): Map<String, Map<String, String>> {
         val sections = mutableMapOf<String, MutableMap<String, String>>()
+        val seenSections = mutableSetOf<String>()
         var cur = ""
         confText.lineSequence().forEach { raw ->
-            cur = consumeLine(raw, cur, sections)
+            cur = consumeLine(raw, cur, sections, seenSections)
         }
         return sections
     }
@@ -59,11 +60,22 @@ object WgConfigParser {
         raw: String,
         cur: String,
         sections: MutableMap<String, MutableMap<String, String>>,
+        seenSections: MutableSet<String>,
     ): String {
         val line = raw.trim()
         if (isComment(line)) return cur
         if (isSectionHeader(line)) {
             val name = line.removeSurrounding("[", "]").trim()
+            // The tunnel model (VpnConfig + VpnNative.newTunnel) is single-peer, but
+            // wg-quick allows one [Peer] section per peer. Reusing one map for a
+            // second [Peer] would merge both peers into one: keys the second peer
+            // omits (AllowedIPs, PresharedKey, …) would be inherited from the first,
+            // silently connecting to one peer with the other's routes. Reject
+            // multi-peer configs instead of importing a merged, wrong tunnel.
+            if (name == "Peer" && !seenSections.add(name)) {
+                error("Multiple [Peer] sections are not supported (single-peer tunnel)")
+            }
+            seenSections.add(name)
             sections.getOrPut(name) { mutableMapOf() }
             return name
         }

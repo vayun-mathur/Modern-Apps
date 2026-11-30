@@ -63,7 +63,9 @@ servers/<name>.conf
 - Entry paths must stay inside the bundle: absolute paths, `..`/`.` segments
   and backslash separators are rejected.
 - Every referenced `.conf` must parse as a WireGuard config with an
-  `[Interface]` `PrivateKey` and a `[Peer]` `PublicKey`.
+  `[Interface]` `PrivateKey` and a `[Peer]` `PublicKey`. Configs with more
+  than one `[Peer]` section are rejected: the tunnel is single-peer, and
+  merging peers would connect to one peer with another's routes.
 - Configs are stored only in app-private storage
   (`files/mavpn-bundles/<bundle>/`) and in the app's encrypted config
   database. Private keys are never logged.

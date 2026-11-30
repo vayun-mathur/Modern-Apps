@@ -34,6 +34,27 @@ class WgConfigParserTest {
         assertEquals(25, imp.peerKeepalive)
     }
 
+    @Test fun multiPeerConfIsRejectedInsteadOfMerged() {
+        // Two [Peer] sections are valid wg-quick (one peer each), but this app's
+        // tunnel model is single-peer. The sections must not be merged into one
+        // peer: below, the second peer would silently inherit the first peer's
+        // AllowedIPs and connect to peer-two with peer-one's routes.
+        val conf = """
+            [Interface]
+            PrivateKey = priv=
+            [Peer]
+            PublicKey = peer-one=
+            AllowedIPs = 10.1.0.0/16
+            Endpoint = one.example:1111
+            [Peer]
+            PublicKey = peer-two=
+            Endpoint = two.example:2222
+        """.trimIndent()
+        val result = WgConfigParser.parse(conf)
+        assertTrue(result.isFailure, "multi-peer conf must be rejected, got ${result.getOrNull()}")
+        assertTrue(result.exceptionOrNull()?.message?.contains("Peer") == true)
+    }
+
     @Test fun defaultsForMissingOptionalFields() {
         val imp = WgConfigParser.parse("[Interface]\nPrivateKey = abc=\n[Peer]\nPublicKey = def=\n").getOrThrow()
         assertEquals("", imp.address); assertEquals("", imp.dns)

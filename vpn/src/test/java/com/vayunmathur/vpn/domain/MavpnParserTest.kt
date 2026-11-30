@@ -128,6 +128,14 @@ class MavpnParserTest {
         assertTrue("SECRETKEY" !in message, "parser error leaked config contents: $message")
     }
 
+    @Test fun rejectsMultiPeerServerConf() {
+        // Bundle servers go through the same single-peer WireGuard parser, so a
+        // multi-peer .conf must fail the bundle instead of importing a merged peer.
+        val multiPeer = conf + "\n[Peer]\nPublicKey = cGVlcm9uZXR3bzEyMzQ1Njc4OTBhYmNkZWZnaGlqaw==\n" +
+            "Endpoint = other.example:51820\n"
+        assertTrue(parse(bundle(confText = multiPeer)).isFailure)
+    }
+
     @Test fun rejectsNonZipAndEmptyInput() {
         assertTrue(parse(ByteArray(0)).isFailure)
         assertTrue(parse("not a zip".encodeToByteArray()).isFailure)

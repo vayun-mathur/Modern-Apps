@@ -22,6 +22,7 @@ _Install: ./install vpn (dev by default)._
 - `util/` is NOT a closed package root — don't add more files there
 - Tunnel state lives in the service + Rust core — UI reflects, never drives; reconnect races come from driving twice
 - VPN permission + always-on/blocking modes are system-mediated; test grant/revoke, not just in-app toggles
+- WireGuard import (`WgConfigParser`, also used for `.mavpn` servers) is single-peer: configs with multiple `[Peer]` sections are rejected rather than merged into one tunnel
 
 ## Key files
 ### Root — entry + navigation
