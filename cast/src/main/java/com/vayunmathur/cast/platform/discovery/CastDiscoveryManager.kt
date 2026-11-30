@@ -40,8 +40,6 @@ class CastDiscoveryManager(context: Context) {
     private val nsdManager: NsdManager? =
         context.getSystemService(Context.NSD_SERVICE) as? NsdManager
 
-    private var discoveryListener: NsdManager.DiscoveryListener? = null
-
     private val _devices = MutableStateFlow<List<CastDevice>>(emptyList())
     val devices: StateFlow<List<CastDevice>> = _devices.asStateFlow()
 
@@ -106,7 +104,11 @@ class CastDiscoveryManager(context: Context) {
                 Log.status(TAG, "stopDiscovery failed: $errorCode")
             }
         }
-        discoveryListener = listener
+        // The listener is this collection's own, never a field of the manager: the
+        // Cast screen, the Quick Settings tile and the remote-display provider
+        // collect this flow concurrently from the one shared manager, so a
+        // shared field would let one collection's cancellation stop (and leak)
+        // another collection's browse.
         try {
             manager.discoverServices(MACAST_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         } catch (e: SecurityException) {
@@ -114,22 +116,19 @@ class CastDiscoveryManager(context: Context) {
             // OS blocks mDNS outright until ACCESS_LOCAL_NETWORK is granted.
             Log.error(TAG, "mDNS browse blocked - ACCESS_LOCAL_NETWORK not granted", e)
             _localNetworkBlocked.value = true
-            discoveryListener = null
             close()
             return@callbackFlow
         } catch (e: IllegalArgumentException) {
             Log.status(TAG, "discoverServices threw", e)
-            discoveryListener = null
             close(e)
             return@callbackFlow
         }
         awaitClose {
             try {
-                discoveryListener?.let { manager.stopServiceDiscovery(it) }
+                manager.stopServiceDiscovery(listener)
             } catch (_: IllegalArgumentException) {
             } catch (_: SecurityException) {
             }
-            discoveryListener = null
         }
     }
 
