@@ -46,6 +46,15 @@ fun CardPaymentHost(
     onSheetAmountConsumed: () -> Unit,
     onStartCardPurchase: (amountCents: Long, publishableKey: String?, onKey: (String) -> Unit) -> Unit,
     onPresentPaymentSheet: ((secret: String) -> Unit)? = null,
+    /**
+     * A pending secret arrived with no card (and no launcher) left to
+     * confirm it — e.g. the sheet was dismissed or recreated while the
+     * secret was being fetched. The secret is abandoned through here so
+     * the ViewModel can clear it; leaving it pending would keep every
+     * top-up rail disabled (`busy` includes a pending secret) with no
+     * reachable action that clears it.
+     */
+    onAbandonCardPurchase: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val keyStore = remember { StripeKeyStore(context) }
@@ -81,6 +90,12 @@ fun CardPaymentHost(
                     )
                     confirming = true
                     paymentLauncher.confirm(confirmParams)
+                } else {
+                    // No card/launcher can ever confirm this secret now.
+                    // Abandon it instead of consuming it as "presented":
+                    // an orphaned pending secret disables both top-up
+                    // rails in TopUpCard with nothing left to clear it.
+                    onAbandonCardPurchase()
                 }
             }
         }
@@ -107,7 +122,11 @@ fun CardPaymentHost(
                 }
             },
             onDismiss = {
-                if (!confirming && state.pendingClientSecret == null) {
+                // Never dismiss while a secret fetch is in flight: the
+                // guard below would pass (secret still null, not yet
+                // confirming) but the arriving secret would have no card
+                // left to confirm it. Busy already disables the fields.
+                if (!confirming && !state.loading && state.pendingClientSecret == null) {
                     pendingCard = null
                     onDismissSheet()
                 }

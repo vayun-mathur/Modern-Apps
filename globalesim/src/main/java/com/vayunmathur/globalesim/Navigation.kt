@@ -57,6 +57,7 @@ fun Navigation(viewModel: EsimViewModel, launchers: CardPaymentLaunchers? = null
                     onClearCryptoInvoice = viewModel::clearPendingInvoice,
                     onClaim = viewModel::claim,
                     onRefresh = viewModel::refresh,
+                    onAbandonCardPurchase = { viewModel.finishCardPurchase(false) },
                 )
             }
             entry<Route.Pricing>(metadata = SiblingPage()) {

@@ -59,6 +59,51 @@ class CardPaymentHostTest {
         assertEquals(listOf("secret_123"), presented)
     }
 
+    @Test fun orphanSecretWithoutCardOrLauncherIsAbandoned() {
+        // Regression: the sheet was dismissed (or recreated) while the
+        // secret fetch was in flight, so it arrives with no pending card
+        // and no launcher to confirm it. The host must abandon it through
+        // the ViewModel clear path instead of consuming it as presented —
+        // an orphaned pendingClientSecret keeps TopUpCard's busy flag on
+        // (both Card and Crypto buttons disabled) with nothing to clear it.
+        var abandoned = 0
+        composeRule.setContent {
+            DynamicTheme {
+                CardPaymentHost(
+                    state = EsimUiState(pendingClientSecret = "secret_orphan"),
+                    launchers = null,
+                    sheetAmountCents = null,
+                    onDismissSheet = {},
+                    onSheetAmountConsumed = {},
+                    onStartCardPurchase = { _, _, _ -> },
+                    onAbandonCardPurchase = { abandoned++ })
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(1, abandoned)
+    }
+
+    @Test fun hoistedSecretPresentationDoesNotAbandon() {
+        var abandoned = 0
+        val presented = mutableListOf<String>()
+        composeRule.setContent {
+            DynamicTheme {
+                CardPaymentHost(
+                    state = EsimUiState(pendingClientSecret = "secret_hoisted"),
+                    launchers = null,
+                    sheetAmountCents = null,
+                    onDismissSheet = {},
+                    onSheetAmountConsumed = {},
+                    onStartCardPurchase = { _, _, _ -> },
+                    onPresentPaymentSheet = { presented.add(it) },
+                    onAbandonCardPurchase = { abandoned++ })
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(listOf("secret_hoisted"), presented)
+        assertEquals(0, abandoned)
+    }
+
     @Test fun sheetPayFlowStartsPurchaseAndCachesKey() {
         var startedAmount: Long? = null
         composeRule.setContent {

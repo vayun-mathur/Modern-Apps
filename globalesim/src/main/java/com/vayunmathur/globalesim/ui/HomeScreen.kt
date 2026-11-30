@@ -64,6 +64,8 @@ fun HomeScreen(
      * [launchers]; previews pass neither and render launcher-free.
      */
     onPresentPaymentSheet: ((secret: String) -> Unit)? = null,
+    /** Clear a pending card secret that nothing can confirm anymore. */
+    onAbandonCardPurchase: () -> Unit = {},
 ) {
     val messenger = rememberMessenger()
     val context = LocalContext.current
@@ -77,6 +79,7 @@ fun HomeScreen(
         onSheetAmountConsumed = { sheetAmountCents = null },
         onStartCardPurchase = onStartCardPurchase,
         onPresentPaymentSheet = onPresentPaymentSheet,
+        onAbandonCardPurchase = onAbandonCardPurchase,
     )
     AppScaffold(
         title = stringResource(R.string.purchase_title),
