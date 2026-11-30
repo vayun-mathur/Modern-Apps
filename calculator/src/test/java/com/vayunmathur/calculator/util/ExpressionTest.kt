@@ -52,6 +52,19 @@ class ExpressionTest {
     }
 
     @Test
+    fun fractionalExponentsWorkForDimensionlessBases() {
+        // Regression: Quantity.pow required an integer exponent for every base,
+        // so plain `4^0.5` threw "Cannot raise a unit to a non-integer power"
+        // and the calculator preview/evaluate silently did nothing.
+        assertClose(2.0, eval("4^0.5"), 1e-12)
+        assertClose(kotlin.math.sqrt(2.0), eval("2^0.5"), 1e-12)
+        assertClose(2.0, eval("8^(1/3)"), 1e-9)
+        assertClose(0.5, eval("2^-1"), 1e-12)
+        // A negative base with a fractional exponent has no real result.
+        assertTrue(eval("(-8)^(1/3)").isNaN())
+    }
+
+    @Test
     fun unaryMinusAppliesToThePowerNotTheBase() {
         // Documented in parsePower: -x^2 means -(x^2).
         assertEquals(-9.0, eval("-3^2"))

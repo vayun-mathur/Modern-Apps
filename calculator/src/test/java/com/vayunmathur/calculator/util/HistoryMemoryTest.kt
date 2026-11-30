@@ -72,6 +72,16 @@ class HistoryMemoryTest {
     }
 
     @Test
+    fun fractionalPowerEvaluatesAndRecords() {
+        val tab = CalculatorTab()
+        tab.updateInput("4^0.5")
+        assertEquals("2", tab.preview)
+        tab.evaluate()
+        assertEquals(2.0, tab.lastAnswer, 0.0)
+        assertEquals(HistoryEntry("4^0.5", "2"), tab.history[0])
+    }
+
+    @Test
     fun memoryAddAndSubtractFoldPreview() {
         val tab = CalculatorTab()
         tab.updateInput("5")

@@ -161,16 +161,13 @@ class Quantity(
 
     fun pow(other: Quantity): Quantity {
         if (instant || other.instant) throw ExpressionError("A date only supports + or − with a duration")
-        val n = checkPowExponent(other)
-        if (isDimensionless) return Quantity(value.pow(n), Dimension.NONE)
-        return Quantity(value.pow(n), dimension.pow(n.toInt()))
-    }
-
-    private fun checkPowExponent(other: Quantity): Double {
         if (!other.isDimensionless) throw ExpressionError("Exponent must be dimensionless")
         val n = other.value
+        // Plain numbers take any real exponent (`4^0.5` = 2); only a dimensional
+        // base is restricted to integers, because dimension exponents are integers.
+        if (isDimensionless) return Quantity(value.pow(n), Dimension.NONE)
         if (n != floor(n)) throw ExpressionError("Cannot raise a unit to a non-integer power")
-        return n
+        return Quantity(value.pow(n), dimension.pow(n.toInt()))
     }
 
     fun abs(): Quantity = Quantity(kotlin.math.abs(value), dimension, tempOffsetK)
