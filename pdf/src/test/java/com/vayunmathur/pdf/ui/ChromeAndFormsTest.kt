@@ -92,7 +92,7 @@ class ChromeAndFormsTest {
                 SafePdfViewerChrome(
                     state = state, bundle = bundle(null, LoadState.Loading),
                     scroll = SafePdfScrollState(), zoom = SafePdfZoomState(),
-                    drawerState = rememberDrawerState(DrawerValue.Closed),
+                    drawerState = rememberDrawerState(DrawerValue.Closed), outlineState = rememberPdfOutlineState(),
                     pageViewer = { androidx.compose.foundation.layout.Box(it) { com.vayunmathur.library.ui.Text("PagesHere") } },
                     searchFocus = remember { FocusRequester() }, onBack = {}, onShare = {}, onSaveInPlace = {}, onSaveCopyName = {},
                 )
@@ -112,7 +112,7 @@ class ChromeAndFormsTest {
                 SafePdfViewerChrome(
                     state = state, bundle = bundle(null, LoadState.Loading),
                     scroll = SafePdfScrollState(), zoom = SafePdfZoomState(),
-                    drawerState = rememberDrawerState(DrawerValue.Closed),
+                    drawerState = rememberDrawerState(DrawerValue.Closed), outlineState = rememberPdfOutlineState(),
                     pageViewer = { androidx.compose.foundation.layout.Box(it) {} },
                     searchFocus = remember { FocusRequester() }, onBack = {}, onShare = {}, onSaveInPlace = {}, onSaveCopyName = {},
                 )
@@ -132,7 +132,7 @@ class ChromeAndFormsTest {
                 SafePdfViewerChrome(
                     state = state, bundle = bundle(null, LoadState.Loading),
                     scroll = SafePdfScrollState(), zoom = SafePdfZoomState(),
-                    drawerState = rememberDrawerState(DrawerValue.Closed),
+                    drawerState = rememberDrawerState(DrawerValue.Closed), outlineState = rememberPdfOutlineState(),
                     pageViewer = { androidx.compose.foundation.layout.Box(it) {} },
                     searchFocus = remember { FocusRequester() }, onBack = {}, onShare = {}, onSaveInPlace = {}, onSaveCopyName = {},
                 )

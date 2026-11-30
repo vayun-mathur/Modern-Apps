@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.DrawerValue
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.ui.currentWindowWidthClass
 import com.vayunmathur.library.ui.rememberDrawerState
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.pdf.R
@@ -46,7 +47,11 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
     val document = bundle.document
 
     val scroll = rememberSafePdfScrollState()
+    // Outline open intent is owned by [outlineState] (explicit user action
+    // only); [drawerState] is just the draggable rendering of that intent.
+    val outlineState = rememberPdfOutlineState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    BindPdfOutlineDrawer(outlineState, drawerState, currentWindowWidthClass())
     val (zoom, transform) = rememberSafePdfZoomState(scroll)
 
     val launchers = rememberSafePdfLaunchers(
@@ -93,7 +98,7 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
 
     BackHandler {
         when {
-            drawerState.isOpen -> scope.launch { drawerState.close() }
+            drawerState.isOpen -> outlineState.closeDrawer()
             state.searching -> { state.searching = false; state.query = "" }
             state.editMode -> { state.editMode = false; state.selected = null }
             else -> onBack()
@@ -129,6 +134,7 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
         scroll = scroll,
         zoom = zoom,
         drawerState = drawerState,
+        outlineState = outlineState,
         pageViewer = { modifier ->
             SafePdfPageViewer(
                 modifier = modifier,

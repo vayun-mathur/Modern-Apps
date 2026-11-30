@@ -90,6 +90,7 @@ internal fun SafePdfViewerChrome(
     scroll: SafePdfScrollState,
     zoom: SafePdfZoomState,
     drawerState: DrawerState,
+    outlineState: PdfOutlineState,
     pageViewer: @Composable (Modifier) -> Unit,
     searchFocus: FocusRequester,
     onBack: () -> Unit,
@@ -110,7 +111,7 @@ internal fun SafePdfViewerChrome(
         onSelectPage = { page ->
             scope.launch {
                 if (page >= 0) scroll.scrollToPage(page, zoom.zoom)
-                drawerState.close()
+                outlineState.closeDrawer()
             }
         },
     ) {
@@ -135,7 +136,8 @@ internal fun SafePdfViewerChrome(
                 if (state.searching) {
                     IconNavigation { state.searching = false; state.query = "" }
                 } else if (bundle.outline.isNotEmpty()) {
-                    IconButton({ scope.launch { drawerState.open() } }) { IconMenu() }
+                    // The only place the drawer opens: explicit user action.
+                    IconButton({ outlineState.openDrawer() }) { IconMenu() }
                 } else {
                     IconNavigation { onBack() }
                 }
