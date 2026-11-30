@@ -106,12 +106,20 @@ class ArrowsDataStore(private val context: Context) {
      * The check and the bump share one edit, so a won board replaying through a fresh ViewModel
      * after process death — or two collectors firing at once — cannot count it twice. Returns the
      * new total, or null if [key] was already counted.
+     *
+     * Every banked key is kept, not just the latest: a casual board and today's daily can both
+     * sit won at once, and switching back to either replays its clear through the progress
+     * collector, so remembering only the most recent key would count the other one again.
+     * [BANKED_KEY] is the pre-set store's single key; it still counts as banked and is kept
+     * updated so a downgrade keeps its guard for the latest clear.
      */
     suspend fun recordClearedOnce(key: Long): Int? {
         var total: Int? = null
         context.dataStore.edit { prefs ->
-            if (prefs[BANKED_KEY] == key) return@edit
+            val banked = prefs[BANKED_KEYS_KEY] ?: emptySet()
+            if (key.toString() in banked || prefs[BANKED_KEY] == key) return@edit
             val next = (prefs[CLEARED_KEY] ?: 0) + 1
+            prefs[BANKED_KEYS_KEY] = banked + key.toString()
             prefs[BANKED_KEY] = key
             prefs[CLEARED_KEY] = next
             total = next
@@ -136,7 +144,9 @@ class ArrowsDataStore(private val context: Context) {
 
     private companion object {
         val LEVEL_KEY = intPreferencesKey("current_level")
-        /** The clear key already banked; guards the lifetime counter across process death. */
+        /** Every clear key already banked; guards the lifetime counter across process death. */
+        val BANKED_KEYS_KEY = stringSetPreferencesKey("banked_clears")
+        /** The latest banked clear key, kept for stores written before [BANKED_KEYS_KEY]. */
         val BANKED_KEY = longPreferencesKey("last_banked_clear")
         val REMOVED_KEY = stringSetPreferencesKey("removed_arrows")
         val HEARTS_KEY = intPreferencesKey("hearts")

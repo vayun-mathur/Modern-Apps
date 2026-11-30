@@ -108,6 +108,28 @@ class ArrowsDataStoreTest {
     }
 
     @Test
+    fun recordClearedOnceDoesNotRecountAfterAnotherBoardIntervenes() = runBlocking {
+        val s = store()
+        // A casual clear (negative key) and a daily clear (day key) can both sit won at
+        // once; switching modes replays the other's clear, so banking must survive the
+        // interleaving A -> B -> A rather than only remembering the latest key.
+        val casualKey = -777101L
+        val dailyKey = 777102L
+        val casualTotal = s.recordClearedOnce(casualKey)
+        val dailyTotal = s.recordClearedOnce(dailyKey)
+        assertEquals(casualTotal!! + 1, dailyTotal)
+        assertNull(
+            s.recordClearedOnce(casualKey),
+            "replaying the casual clear after a daily clear must not count twice",
+        )
+        assertNull(
+            s.recordClearedOnce(dailyKey),
+            "replaying the daily clear after a casual clear must not count twice",
+        )
+        assertEquals(dailyTotal, s.boardsCleared.first())
+    }
+
+    @Test
     fun ensureDailyDayRollsOverOnlyOnNewDay() = runBlocking {
         val s = store()
         s.ensureDailyDay(20_000L)
