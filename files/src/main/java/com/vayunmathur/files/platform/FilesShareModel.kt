@@ -67,16 +67,31 @@ abstract class FilesShareModel(application: Application) :
         viewModelScope.launch(Dispatchers.IO) {
             var lastError: IOException? = null
             var lastSecurityError: SecurityException? = null
+            // A cut source that was not actually moved (paste blocked or
+            // failed) must stay on the clipboard: its file is untouched, so
+            // clearing here would silently discard the user's cut and the
+            // paste action would disappear, leaving no way to retry in a
+            // valid folder. Only sources that were moved are dropped.
+            val unmoved = mutableListOf<File>()
             sources.forEach { source ->
                 try {
                     pasteOne(source, target, isCut)
                 } catch (e: IOException) {
+                    unmoved.add(source)
                     lastError = e
                 } catch (e: SecurityException) {
+                    unmoved.add(source)
                     lastSecurityError = e
                 }
             }
-            if (isCut) clearClipboard()
+            if (isCut) {
+                if (unmoved.isEmpty()) {
+                    clearClipboard()
+                } else {
+                    clipboardState.value = unmoved
+                    clipboardIsCutState.value = true
+                }
+            }
             loadDirectory()
             lastError?.let { emitMoveFailed(it) }
             lastSecurityError?.let { emitMoveFailedMessage(it.localizedMessage) }
@@ -89,12 +104,14 @@ abstract class FilesShareModel(application: Application) :
         val targetPath = target.absolutePath
         if (targetPath == source.absolutePath ||
             targetPath.startsWith(source.absolutePath + "/")
-        ) return
+        ) throw IOException("Cannot paste a folder into itself")
         val dest = uniqueDestination(target, source.name)
         if (isCut) {
             source.atomicMoveTo(dest)
         } else if (source.isDirectory) {
-            source.copyRecursively(dest, overwrite = false)
+            if (!source.copyRecursively(dest, overwrite = false)) {
+                throw IOException("Could not copy ${source.absolutePath}")
+            }
         } else {
             source.copyTo(dest, overwrite = false)
         }

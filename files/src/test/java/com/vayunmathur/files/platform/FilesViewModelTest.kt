@@ -292,6 +292,61 @@ class FilesViewModelTest {
     }
 
     @Test
+    fun `cut paste into own subtree keeps clipboard and source`() {
+        val outer = File(dirA, "outer").apply { mkdirs() }
+        File(outer, "inner").mkdirs()
+        File(outer, "keep.txt").writeText("keep")
+        vm.navigateTo(dirA)
+        await { vm.entries.value.first.any { it.name == "outer" } }
+        vm.addToSelection(itemOf("outer"))
+        vm.cutSelection()
+        assertTrue(vm.clipboardIsCut.value)
+        assertEquals(listOf(outer), vm.clipboard.value)
+        // Paste while standing inside the cut folder itself: nothing can
+        // move, so the cut must survive for a retry elsewhere and the
+        // source must be untouched.
+        vm.navigateTo(File(outer, "inner"))
+        vm.pasteHere()
+        Thread.sleep(500); ShadowLooper.idleMainLooper()
+        assertEquals(listOf(outer), vm.clipboard.value)
+        assertTrue(vm.clipboardIsCut.value)
+        assertTrue(File(outer, "keep.txt").isFile)
+        assertFalse(File(outer, "inner/outer").exists())
+        // The retained cut still pastes normally into a valid folder.
+        vm.navigateTo(dirB)
+        vm.pasteHere()
+        await { File(dirB, "outer/keep.txt").isFile && !outer.exists() }
+        assertTrue(vm.clipboard.value.isEmpty())
+        assertFalse(vm.clipboardIsCut.value)
+    }
+
+    @Test
+    fun `cut paste that fails keeps clipboard and source`() {
+        val readonly = File(base, "readonly").apply { mkdirs() }
+        vm.navigateTo(dirA)
+        await { vm.entries.value.second.isNotEmpty() }
+        vm.addToSelection(itemOf("one.txt"))
+        vm.cutSelection()
+        assertTrue(vm.clipboardIsCut.value)
+        vm.navigateTo(readonly)
+        readonly.setWritable(false)
+        try {
+            vm.pasteHere()
+            Thread.sleep(500); ShadowLooper.idleMainLooper()
+            // As root a read-only directory does not block writes; only
+            // assert the retained-cut invariant where the paste really
+            // could not create the destination.
+            if (!File(readonly, "one.txt").exists()) {
+                assertEquals(listOf(File(dirA, "one.txt")), vm.clipboard.value)
+                assertTrue(vm.clipboardIsCut.value)
+                assertEquals("one", File(dirA, "one.txt").readText())
+            }
+        } finally {
+            readonly.setWritable(true)
+        }
+    }
+
+    @Test
     fun `moveInto and moveToBreadcrumb move files with guards`() {
         val target = File(dirA, "sub")
         vm.moveInto(listOf(File(dirA, "two.md")), target)
