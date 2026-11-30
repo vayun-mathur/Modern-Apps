@@ -90,6 +90,15 @@ fun CameraViewModel.flipCamera() {
  * rebind effect is keyed on [selectedLens], so this triggers a rebind with
  * the filtered selector plus a capability refresh. Unknown lenses are
  * ignored so a stale UI entry can never crash a bind.
+ *
+ * The Camera2 preview opens the facing's logical camera, so the lens
+ * takes effect through zoom: selecting a lens applies its nominal ratio
+ * (ultra-wide < 1x, tele > 1x, wide/front back to 1x) to the live
+ * session. That is also the only reachability path for a
+ * zoom-range-synthesized lens, whose camera id is the logical camera
+ * itself. [setZoomRatio] clamps to the bound camera's advertised range
+ * and honours the panorama/photosphere 1x lock, so a lens tap can never
+ * request a ratio the HAL did not expose.
  */
 fun CameraViewModel.selectLens(lens: com.vayunmathur.camera.domain.PhysicalLens) {
     // A lens switch rebinds the session and teardown would stop an active
@@ -106,5 +115,6 @@ fun CameraViewModel.selectLens(lens: com.vayunmathur.camera.domain.PhysicalLens)
     if (lens !in availableLensesMutable.value) return
     selectedLensMutable.value = lens
     persistStartupLens(lens)
+    setZoomRatio(lens.nominalZoomRatio)
     resetNightModeDetection()
 }

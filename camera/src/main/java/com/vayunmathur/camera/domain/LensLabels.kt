@@ -175,13 +175,17 @@ object LensLabels {
     }
 
     /**
-     * Drops duplicate enumerations of one physical lens: same logical camera
-     * ID twice, or identical characteristics (facing, type, 35mm-eq,
-     * nominal ratio) surfacing under two IDs. Order-preserving.
+     * Drops duplicate enumerations of one physical lens: the same lens
+     * twice (same camera ID, type and factors), or identical
+     * characteristics (facing, type, 35mm-eq, nominal ratio) surfacing
+     * under two IDs. Order-preserving. The camera ID alone is not the key:
+     * zoom-range-synthesized stops legitimately share their anchor logical
+     * camera's ID with the wide lens and differ by type/factor.
      */
     fun dedupe(lenses: List<PhysicalLens>): List<PhysicalLens> {
-        return lenses.distinctBy { it.logicalCameraId }
-            .distinctBy { "${it.facing}/${it.lensType}/${it.focalLengthMm35Eq}/${it.nominalZoomRatio}" }
+        return lenses.distinctBy {
+            "${it.logicalCameraId}/${it.lensType}/${it.focalLengthMm35Eq}/${it.nominalZoomRatio}"
+        }.distinctBy { "${it.facing}/${it.lensType}/${it.focalLengthMm35Eq}/${it.nominalZoomRatio}" }
     }
 }
 

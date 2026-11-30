@@ -40,6 +40,14 @@ enum class LensType {
  *   facing (wide/front default = 0).
  * @param labelKey stable key for the display label ("ultrawide", "wide",
  *   "tele", "mono", "front"); the UI maps it to `strings.xml`.
+ * @param synthesizedFromZoomRange true when this entry was synthesized from
+ *   the logical camera's zoom-ratio range (CONTROL_ZOOM_RATIO_RANGE) rather
+ *   than enumerated as its own camera id: the HAL exposes no separate
+ *   ultra-wide/telephoto camera id on such devices, so the stop is reached
+ *   by applying [nominalZoomRatio] to the logical camera ([logicalCameraId])
+ *   instead of opening a different device. Such an entry is only offered
+ *   when the logical camera's characteristics were validated to cover the
+ *   ratio and to configure a session (see `domain/LensDiscovery.kt`).
  */
 data class PhysicalLens(
     val logicalCameraId: String,
@@ -50,4 +58,5 @@ data class PhysicalLens(
     val intrinsicZoomRatio: Float? = null,
     val fallbackPriority: Int,
     val labelKey: String,
+    val synthesizedFromZoomRange: Boolean = false,
 )

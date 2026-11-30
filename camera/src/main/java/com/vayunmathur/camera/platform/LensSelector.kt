@@ -6,7 +6,6 @@ import android.hardware.camera2.CameraMetadata
 import com.vayunmathur.library.log.Log
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.camera.domain.LensFacing
-import com.vayunmathur.camera.domain.LensLabels
 import com.vayunmathur.camera.domain.LensSelectionLogic
 import com.vayunmathur.camera.domain.LensType
 import com.vayunmathur.camera.domain.PhysicalLens
@@ -28,42 +27,67 @@ fun Int.toLensFacing(): LensFacing? = when (this) {
 }
 
 /**
- * Enumerates every physical/logical lens from `CameraManager.cameraIdList`
- * + `CameraCharacteristics` (`LENS_FACING`, focal lengths, sensor physical
- * size for the 35mm-equivalent label, mono color-filter detection).
+ * Enumerates every physical/logical lens the HAL exposes.
  *
- * Types are assigned per facing family sorted by focal length: the lens whose
- * 35mm-equivalent is closest to ~27mm is the wide reference (1x); shorter is
- * ultra-wide, longer is telephoto; a MONO color-filter arrangement wins over the
- * focal heuristic. Front-facing families mark their reference lens FRONT.
+ * Discovery walks `CameraManager.cameraIdList` **and** the physical
+ * sub-camera ids each logical multi-camera reports via
+ * `CameraCharacteristics.getPhysicalCameraIds()` (API 28+): on devices
+ * whose back camera is one logical camera hiding wide/ultra-wide/tele
+ * sub-cameras, the sub-cameras are not guaranteed to appear in the
+ * top-level list, so iterating that list alone offers a single lens
+ * (issue #878). `getCameraCharacteristics` accepts those physical ids
+ * whether or not they are listed. The pure offered-set computation
+ * (classification, configurability gate, zoom-range synthesis for
+ * logical-only devices) lives in `domain/LensDiscovery.kt`.
  *
  * Safe to call off the main thread; never throws (returns empty on failure).
  */
 fun enumerateLenses(manager: CameraManager): List<PhysicalLens> {
-    val raws = manager.cameraIdList.mapNotNull { id -> readRawLens(manager, id) }
-
-    // Logical multi-camera (e.g. a UW stop reachable via the wide camera's
-    // zoom range) plus same-physical-lens duplicates would each render an
-    // extra identical pill — `buildFamily` handles the former per facing,
-    // and the dedupe collapses the latter (issue #876).
-    return LensLabels.dedupe(
-        LensFacing.entries.flatMap { facing -> buildFamily(facing, raws) }
-    )
+    val topLevelIds = try {
+        manager.cameraIdList.toList()
+    } catch (e: RuntimeException) {
+        Log.status("LensSelector", "cameraIdList failed during lens enumeration", e)
+        return emptyList()
+    }
+    val candidates = mutableListOf<com.vayunmathur.camera.domain.LensCandidate>()
+    val seen = mutableSetOf<String>()
+    for (id in topLevelIds) {
+        val raw = readRawLens(manager, id, isLogicalCamera = true) ?: continue
+        if (seen.add(id)) candidates += raw.candidate
+        // Expand the logical camera's physical sub-cameras: they carry the
+        // real focal lengths behind the logical zoom range, and on many
+        // HALs they exist nowhere else.
+        for (physicalId in raw.physicalCameraIds) {
+            if (physicalId in seen || physicalId.isBlank()) continue
+            val sub = readRawLens(manager, physicalId, isLogicalCamera = false) ?: continue
+            if (seen.add(physicalId)) {
+                // A sub-camera that reports no stream map of its own is
+                // still configurable through its logical parent (the
+                // session is opened on the parent, never on the sub-id),
+                // so it inherits the parent's configurability; a top-level
+                // camera gets no such inheritance.
+                candidates += if (sub.candidate.canConfigureSession) {
+                    sub.candidate
+                } else {
+                    sub.candidate.copy(canConfigureSession = raw.candidate.canConfigureSession)
+                }
+            }
+        }
+    }
+    return com.vayunmathur.camera.domain.LensDiscovery.discover(candidates)
 }
 
-/** Full-frame diagonal (mm) of 35mm film; wide-reference eq focal length + family ratios. */
-/** Value CameraX returns from `CameraInfo.getIntrinsicZoomRatio()` when unknown. */
-private const val INTRINSIC_ZOOM_RATIO_UNKNOWN_SENTINEL = 1.0f
-
+/** Full-frame diagonal (mm) of 35mm film, for the 35mm-equivalent label. */
 private const val FULL_FRAME_DIAGONAL_MM = 43.27f
-private const val WIDE_REFERENCE_EQ_MM = 27f
-private const val ULTRA_WIDE_RATIO = 0.85f
-private const val TELEPHOTO_RATIO = 1.4f
 
-/** Reads one camera id's physical-lens description; null when unusable. */
-private fun readRawLens(manager: CameraManager, cameraId: String): RawLens? {
+/** Reads one camera id's lens candidate; null when unusable. */
+private fun readRawLens(
+    manager: CameraManager,
+    cameraId: String,
+    isLogicalCamera: Boolean,
+): RawLens? {
     return try {
-        readRawLensOrThrow(manager, cameraId)
+        readRawLensOrThrow(manager, cameraId, isLogicalCamera)
     } catch (e: IllegalArgumentException) {
         Log.status("LensSelector", "Skipping camera during lens enumeration", e)
         null
@@ -73,8 +97,12 @@ private fun readRawLens(manager: CameraManager, cameraId: String): RawLens? {
     }
 }
 
-/** Physical-lens description probed off one camera id (null for external/unknown lenses). */
-private fun readRawLensOrThrow(manager: CameraManager, cameraId: String): RawLens? {
+/** Lens candidate probed off one camera id (null for external/unknown lenses). */
+private fun readRawLensOrThrow(
+    manager: CameraManager,
+    cameraId: String,
+    isLogicalCamera: Boolean,
+): RawLens? {
     val chars = manager.getCameraCharacteristics(cameraId)
     val facing = when (
         chars.get(CameraCharacteristics.LENS_FACING)
@@ -99,98 +127,48 @@ private fun readRawLensOrThrow(manager: CameraManager, cameraId: String): RawLen
     val mono = chars.get(
         CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT
     ) == CameraMetadata.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_MONO
-    // CameraX's intrinsic zoom ratio has no Camera2 equivalent; the
-    // eq-35mm ratio stays primary and the field stays null (unknown).
-    val intrinsic: Float? = null
-    val zoomFloor = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-        chars.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)?.lower
-    } else {
-        null
-    }
-    return RawLens(cameraId, facing, focal, eq35, mono, intrinsic, zoomFloor)
+    // minSdk is 31, so the API-30 zoom-ratio range is always readable.
+    val zoomRange = chars.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE)
+    // Session-configurability gate: a lens whose stream configuration map
+    // advertises no output size at all can never configure a capture
+    // session, so it must not be offered (issue #878).
+    val canConfigure = canConfigureSession(chars)
+    // A physical sub-camera is configurable in this architecture when its
+    // logical parent is: selection opens the logical camera and reaches
+    // the sub-camera through its zoom range / HAL sensor switching. Its
+    // own stream map still has to describe real outputs.
+    val candidate = com.vayunmathur.camera.domain.LensCandidate(
+        cameraId = cameraId,
+        facing = facing,
+        focalMm = focal,
+        eq35Mm = eq35,
+        mono = mono,
+        minZoomRatio = zoomRange?.lower,
+        maxZoomRatio = zoomRange?.upper
+            ?: chars.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM),
+        canConfigureSession = canConfigure,
+        isLogicalCamera = isLogicalCamera,
+    )
+    val physicalIds = runCatching { chars.physicalCameraIds }.getOrDefault(emptySet())
+    return RawLens(candidate, physicalIds)
+}
+
+/** True when the stream configuration map advertises at least one output size. */
+private fun canConfigureSession(chars: CameraCharacteristics): Boolean {
+    val map = runCatching {
+        chars.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+    }.getOrNull() ?: return false
+    return runCatching {
+        map.outputFormats.any { format ->
+            !map.getOutputSizes(format).isNullOrEmpty()
+        }
+    }.getOrDefault(false)
 }
 
 private data class RawLens(
-    val id: String,
-    val facing: LensFacing,
-    val focalMm: Float,
-    val eq35Mm: Float?,
-    val mono: Boolean,
-    val intrinsicZoomRatio: Float?,
-    val minZoomRatio: Float?,
+    val candidate: com.vayunmathur.camera.domain.LensCandidate,
+    val physicalCameraIds: Set<String>,
 )
-
-/** Classifies one facing family into [PhysicalLens] entries with fallback priorities. */
-private fun buildFamily(facing: LensFacing, raws: List<RawLens>): List<PhysicalLens> {
-    val family = raws.filter { it.facing == facing }.sortedBy { it.focalMm }
-    if (family.isEmpty()) return emptyList()
-    val nonMono = family.filterNot { it.mono }
-    // Wide reference: 35mm-eq closest to ~27mm; fall back to the median focal length.
-    val reference = nonMono.minByOrNull {
-        it.eq35Mm?.let { eq -> kotlin.math.abs(eq - WIDE_REFERENCE_EQ_MM) } ?: Float.MAX_VALUE
-    }
-        ?: nonMono.getOrNull(nonMono.size / 2)
-        ?: family.first()
-    val classified = family.map { raw -> classifyLens(raw, reference, facing) }
-    // Logical multi-camera dedup: when the wide logical camera already
-    // reaches a UW stop via zoom-out (min zoom at/below its factor),
-    // a separate UW pill would duplicate the zoom bar's sub-1x range —
-    // drop it (issue #876).
-    val wideFloor = classified.firstOrNull {
-        it.lensType == LensType.WIDE || it.lensType == LensType.FRONT
-    }?.let { ref -> family.firstOrNull { it.id == ref.logicalCameraId }?.minZoomRatio }
-    return LensLabels.dropCoveredUltrawides(classified, wideFloor)
-}
-
-/** Classifies one raw lens against the family reference into a [PhysicalLens]. */
-private fun classifyLens(raw: RawLens, reference: RawLens, facing: LensFacing): PhysicalLens {
-    val type = classifyType(raw, reference, facing)
-    return PhysicalLens(
-        logicalCameraId = raw.id,
-        lensType = type,
-        facing = facing,
-        focalLengthMm35Eq = raw.eq35Mm,
-        nominalZoomRatio = raw.focalMm / reference.focalMm,
-        intrinsicZoomRatio = raw.intrinsicZoomRatio,
-        fallbackPriority = priorityOf(type),
-        labelKey = labelOf(type),
-    )
-}
-
-/** Lens type from the family reference geometry (mono wins over the focal heuristic). */
-private fun classifyType(raw: RawLens, reference: RawLens, facing: LensFacing): LensType {
-    if (raw.mono) return LensType.MONOCHROME
-    if (raw == reference) return if (facing == LensFacing.FRONT) LensType.FRONT else LensType.WIDE
-    if (raw.focalMm < reference.focalMm * ULTRA_WIDE_RATIO) return LensType.ULTRA_WIDE
-    if (raw.focalMm > reference.focalMm * TELEPHOTO_RATIO) return LensType.TELEPHOTO
-    return LensType.WIDE
-}
-
-/** Bind-attempt order for a lens type (wide/front first). */
-private fun priorityOf(type: LensType): Int {
-    return when (type) {
-        LensType.WIDE, LensType.FRONT -> PRIORITY_WIDE
-        LensType.ULTRA_WIDE -> PRIORITY_ULTRA_WIDE
-        LensType.TELEPHOTO -> PRIORITY_TELEPHOTO
-        LensType.MONOCHROME -> PRIORITY_MONO
-    }
-}
-
-private const val PRIORITY_WIDE = 0
-private const val PRIORITY_ULTRA_WIDE = 1
-private const val PRIORITY_TELEPHOTO = 2
-private const val PRIORITY_MONO = 3
-
-/** Short UI key for a lens type. */
-private fun labelOf(type: LensType): String {
-    return when (type) {
-        LensType.ULTRA_WIDE -> "ultrawide"
-        LensType.WIDE -> "wide"
-        LensType.TELEPHOTO -> "tele"
-        LensType.MONOCHROME -> "mono"
-        LensType.FRONT -> "front"
-    }
-}
 
 /**
  * Fills [availableLensesMutable][com.vayunmathur.camera.platform.CameraViewModel] once per
