@@ -97,7 +97,7 @@ fun SearchPage(
             videoInfo = video,
             showAuthor = true,
             reason = reason,
-            percentWatched = if (video.duration > 0) (watched.toDouble() / video.duration).toFloat() else 0f,
+            percentWatched = watchedPercent(watched, video.duration),
             deArrowTitle = deArrow?.title,
             deArrowThumbnailURL = deArrow?.thumbnailUrl,
         )

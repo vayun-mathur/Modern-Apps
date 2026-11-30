@@ -247,7 +247,7 @@ fun VideoPage(
                     context = context,
                     videoInfo = related,
                     showAuthor = true,
-                    percentWatched = if (related.duration > 0) (watched.toDouble() / related.duration).toFloat() else 0f,
+                    percentWatched = watchedPercent(watched, related.duration),
                     deArrowTitle = relatedDeArrow?.title,
                     deArrowThumbnailURL = relatedDeArrow?.thumbnailUrl,
                 )

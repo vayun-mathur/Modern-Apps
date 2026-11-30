@@ -69,7 +69,7 @@ fun VideoItem(
     val historyFlow = remember(videoInfo.videoID) { youPipeViewModel.historyById(videoInfo.videoID) }
     val historyItem by historyFlow.collectAsState(initial = null)
     val timeWatched = historyItem?.progress ?: 0
-    val percentWatched = if (videoInfo.duration > 0) timeWatched.toDouble() / videoInfo.duration.toDouble() else 0.0
+    val percentWatched = watchedPercent(timeWatched, videoInfo.duration)
 
     val deArrowEnabled by youPipeViewModel.deArrowEnabled.collectAsState()
     val deArrowCache by youPipeViewModel.deArrowCache.collectAsState()
@@ -91,7 +91,7 @@ fun VideoItem(
             videoInfo = videoInfo,
             showAuthor = showAuthor,
             reason = reason,
-            percentWatched = percentWatched.toFloat(),
+            percentWatched = percentWatched,
             deArrowTitle = deArrowData?.title,
             deArrowThumbnailURL = deArrowData?.thumbnailUrl,
         ),

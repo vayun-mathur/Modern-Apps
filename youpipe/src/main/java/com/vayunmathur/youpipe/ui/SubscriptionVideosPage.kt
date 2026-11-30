@@ -66,7 +66,7 @@ fun SubscriptionVideosPage(
                 context = context,
                 videoInfo = video,
                 showAuthor = true,
-                percentWatched = if (video.duration > 0) (watched.toDouble() / video.duration).toFloat() else 0f,
+                percentWatched = watchedPercent(watched, video.duration),
                 deArrowTitle = deArrow?.title,
                 deArrowThumbnailURL = deArrow?.thumbnailUrl,
             )

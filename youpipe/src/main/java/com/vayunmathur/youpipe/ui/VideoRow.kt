@@ -45,6 +45,22 @@ import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.network.decodeHtml
 
 /**
+ * Fraction watched for a resume bar, in `[0f, 1f]`.
+ *
+ * [progressMs] is a persisted watch position in milliseconds
+ * (`HistoryVideo.progress`, written from the player's millisecond playhead);
+ * [durationSeconds] is a [VideoInfo] duration in seconds. Dividing the former
+ * by the latter without converting pins the bar full after about a second of
+ * watching, which is how the phone rows behaved before this helper (the TV
+ * rows already converted). Unknown/live durations and non-positive progress
+ * show no bar; over-long positions clamp to complete.
+ */
+fun watchedPercent(progressMs: Long, durationSeconds: Long): Float {
+    if (progressMs <= 0L || durationSeconds <= 0L) return 0f
+    return (progressMs / 1_000.0 / durationSeconds).toFloat().coerceIn(0f, 1f)
+}
+
+/**
  * Resolve [videoInfo] into the display state [VideoRow] draws.
  *
  * Deliberately not a `@Composable`: the two counts it formats need a Context, not a
@@ -78,7 +94,9 @@ fun videoRowState(
     },
     reason = reason,
     channelKey = videoInfo.author.lowercase(),
-    percentWatched = percentWatched,
+    // The thumbnail bar weights its two segments by this fraction and by
+    // `1f - this`; an out-of-range caller value would pin or invert it.
+    percentWatched = percentWatched.coerceIn(0f, 1f),
     deArrowThumbnail = deArrowThumbnailURL != null,
 )
 
