@@ -62,7 +62,7 @@ class EnforcementTest {
     fun precedenceIsBedtimeThenDowntimeThenSchoolThenDeviceThenApp() {
         val rules = listOf(
             AppRestriction("com.example.game", blockedAtBedtime = true),
-            AppRestriction("com.example.reader", allowedInDowntime = true),
+            AppRestriction("com.example.reader", dailyLimitMinutes = 30, allowedInDowntime = true),
         )
         val all = EnforcementInput(
             launchablePackages = launchable,
@@ -85,9 +85,51 @@ class EnforcementTest {
                 schoolTimeActive = false, deviceOverBudget = false,
             ),
         )
-        assertEquals(EnforcementReason.AppLimit, noWindows["com.example.video"])
         assertEquals(EnforcementReason.AppLimit, noWindows["com.example.reader"])
+        // video carries a spent mark but no cap (its rule is gone): the mark governs nothing.
+        assertNull(noWindows["com.example.video"])
         assertNull(noWindows["com.example.game"])
+    }
+
+    @Test
+    fun spentMarkWithoutACapBlocksNothing() {
+        // Regression: the observer trips at 30 min, LimitState marks the app spent, and the
+        // parent then removes the cap. AppLimits.sync unregisters the observer for the removed
+        // cap, but the mark stays in the per-day scratch state until midnight — it must not
+        // keep the now-uncapped app blocked for the rest of the day.
+        val reached = setOf("com.example.game")
+        // Rule row deleted entirely (the editor deletes a row with no restriction left).
+        assertTrue(
+            decideEnforcement(
+                EnforcementInput(launchable, restrictions = emptyList(), reachedPackages = reached),
+            ).isEmpty(),
+        )
+        // Rule row kept for another restriction, cap removed: that restriction still applies,
+        // the retired cap does not.
+        val bedtimeOnly = listOf(
+            AppRestriction("com.example.game", dailyLimitMinutes = null, blockedAtBedtime = true),
+        )
+        assertTrue(
+            decideEnforcement(
+                EnforcementInput(launchable, bedtimeOnly, reachedPackages = reached),
+            ).isEmpty(),
+        )
+        assertEquals(
+            EnforcementReason.Bedtime,
+            decideEnforcement(
+                EnforcementInput(
+                    launchable, bedtimeOnly, bedtimeActive = true, reachedPackages = reached,
+                ),
+            )["com.example.game"],
+        )
+        // And a package that still carries its cap stays blocked by its spent mark.
+        val capped = listOf(AppRestriction("com.example.game", dailyLimitMinutes = 30))
+        assertEquals(
+            EnforcementReason.AppLimit,
+            decideEnforcement(
+                EnforcementInput(launchable, capped, reachedPackages = reached),
+            )["com.example.game"],
+        )
     }
 
     @Test

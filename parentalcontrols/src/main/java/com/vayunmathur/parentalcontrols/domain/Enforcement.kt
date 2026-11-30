@@ -26,7 +26,12 @@ data class EnforcementInput(
     val downtimeActive: Boolean = false,
     val schoolTimeActive: Boolean = false,
     val deviceOverBudget: Boolean = false,
-    /** Packages whose per-app daily budget has already been observed as spent today. */
+    /**
+     * Packages whose per-app daily budget has already been observed as spent today. A mark
+     * governs only while the package still carries a cap: removing the cap (or deleting the
+     * rule) retires the mark with it, so a stale mark left in the per-day scratch state can
+     * never keep an uncapped app blocked until midnight.
+     */
     val reachedPackages: Set<String> = emptySet(),
     /**
      * Packages that must never be blocked (see [ExemptApps.kt]): the home/launcher and
@@ -59,7 +64,8 @@ fun decideEnforcement(input: EnforcementInput): Map<String, EnforcementReason> {
             input.downtimeActive && !allowedInWindow -> EnforcementReason.Downtime
             input.schoolTimeActive && !allowedInWindow -> EnforcementReason.SchoolTime
             input.deviceOverBudget -> EnforcementReason.DailyLimit
-            packageName in input.reachedPackages -> EnforcementReason.AppLimit
+            packageName in input.reachedPackages && rule?.dailyLimitMinutes != null ->
+                EnforcementReason.AppLimit
             else -> null
         }
         if (reason != null) result[packageName] = reason
