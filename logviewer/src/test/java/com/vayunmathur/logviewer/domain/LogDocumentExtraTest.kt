@@ -143,6 +143,33 @@ class LogDocumentExtraTest {
     }
 
     @Test
+    fun `clip text stays within byte budget at the non-truncated boundary`() {
+        // Counted body size is 199,996 bytes (line + newline), under the 200,000 cap on its
+        // own - but the emitted text also carries the two fences, so it must not be emitted
+        // whole if the total would pass the cap.
+        val d = doc(bodyLines = listOf("x".repeat(199_995)))
+        val clip = d.clipText()
+        assertTrue(clip.truncated)
+        assertTrue(clip.text.toByteArray(Charsets.UTF_8).size <= 200_000)
+    }
+
+    @Test
+    fun `clip text stays within byte budget when truncated`() {
+        // Header (4) + tail (5) + the long line (199,971) count to 199,980, under the cap;
+        // adding the fences and the [[TRUNCATED]] marker takes the emitted text over it, so
+        // the long line cannot be kept whole alongside the tail.
+        val d = doc(
+            headerLines = listOf("hdr"),
+            bodyLines = listOf("early filler", "b".repeat(199_970), "tail"),
+        )
+        val clip = d.clipText()
+        assertTrue(clip.truncated)
+        assertTrue(clip.text.toByteArray(Charsets.UTF_8).size <= 200_000)
+        assertTrue(clip.text.contains("tail"))
+        assertFalse(clip.text.contains("b".repeat(199_970)))
+    }
+
+    @Test
     fun `clip keeps header even when body is truncated`() {
         val body = (1..20_000).map { "line $it with enough padding to fill" }
         val clip = doc(headerLines = listOf("hdr"), bodyLines = body).clipText()

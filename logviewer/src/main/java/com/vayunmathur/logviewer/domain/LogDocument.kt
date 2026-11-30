@@ -55,22 +55,33 @@ class LogDocument(
      * over it is a `TransactionTooLargeException`, not a truncated paste.
      */
     fun clipText(): ClipText {
-        var sumSize = headerLines.sumOf { utf8Length(it) + 1 }
-        var sumChars = 0
-        var bodyStartIndex = 0
+        val fence = "```\n"
+        val truncatedMarker = "[[TRUNCATED]]\n"
+        // The budget covers the whole emitted text, not just header + body: the fences, the
+        // blank separator after a multi-line header and the truncation marker are bytes the
+        // clipboard transaction has to carry too, so they are accounted for up front.
+        val headerBytes = headerLines.sumOf { utf8Length(it) + 1 }
+        val separatorBytes = if (headerLines.size > 1) 1 else 0
+        val fixedBytes = headerBytes + separatorBytes + fence.length * 2
 
-        for (i in bodyLines.indices.reversed()) {
-            val line = bodyLines[i]
-            sumChars += line.length + 1
-            sumSize += utf8Length(line) + 1
-            if (sumSize > MAX_CLIP_BYTES) {
-                bodyStartIndex = i + 1
-                break
+        var bodyStartIndex = 0
+        var wholeBodyBytes = 0
+        for (line in bodyLines) wholeBodyBytes += utf8Length(line) + 1
+        if (fixedBytes + wholeBodyBytes > MAX_CLIP_BYTES) {
+            // Truncated: keep the longest whole-line tail that fits alongside the marker.
+            var sumSize = fixedBytes + truncatedMarker.length
+            bodyStartIndex = bodyLines.size
+            for (i in bodyLines.indices.reversed()) {
+                val lineBytes = utf8Length(bodyLines[i]) + 1
+                if (sumSize + lineBytes > MAX_CLIP_BYTES) break
+                sumSize += lineBytes
+                bodyStartIndex = i
             }
         }
 
+        val sumChars = (bodyStartIndex until bodyLines.size).sumOf { bodyLines[it].length + 1 }
         val sb = StringBuilder(sumChars + 1000)
-        sb.append("```\n")
+        sb.append(fence)
 
         for (line in headerLines) {
             sb.append(line)
@@ -78,14 +89,14 @@ class LogDocument(
         }
         if (headerLines.size > 1) sb.append('\n')
 
-        if (bodyStartIndex != 0) sb.append("[[TRUNCATED]]\n")
+        if (bodyStartIndex != 0) sb.append(truncatedMarker)
 
         for (i in bodyStartIndex until bodyLines.size) {
             sb.append(kind.copyLine(bodyLines[i]))
             sb.append('\n')
         }
 
-        sb.append("```\n")
+        sb.append(fence)
 
         return ClipText(sb.toString(), truncated = bodyStartIndex != 0)
     }
