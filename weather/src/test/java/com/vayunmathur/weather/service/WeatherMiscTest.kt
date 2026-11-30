@@ -18,6 +18,7 @@ import com.vayunmathur.weather.service.car.WeatherCarAppService
 import com.vayunmathur.weather.service.car.WeatherCarState
 import com.vayunmathur.weather.service.car.cacheKeyFor
 import com.vayunmathur.weather.service.car.decodeCarForecast
+import com.vayunmathur.weather.domain.localIsoToUtcIso
 import com.vayunmathur.weather.ui.cacheKey
 import com.vayunmathur.weather.ui.indexForIso
 import com.vayunmathur.weather.ui.rasterSize
@@ -118,6 +119,28 @@ class WeatherMiscTest {
         assertEquals(1, indexForIso(listOf("2026-07-01T17:00Z", "2026-07-01T18:30Z"), "2026-07-01T18:00"))
         assertEquals(0, indexForIso(listOf("2026-07-02T00:00Z"), "2026-07-01T18:00"))
         assertEquals(0, indexForIso(listOf("2026-07-01T00:00Z"), null))
+    }
+
+    // Regression: the graph sheet's selection is a naive location-local ISO
+    // string, while the map's valid_times are UTC. The producer converts with
+    // the forecast offset (localIsoToUtcIso); the map must then open on that
+    // hour — the old string-prefix match read the local wall clock as UTC and
+    // landed on 00:00Z of the same UTC date (or index 0).
+    @Test fun mapTimeSeedConvertsLocalSelectionToUtc() {
+        val times = (0..23).map { h -> "2026-07-15T${h.toString().padStart(2, '0')}:00Z" }
+        // Denver (UTC-6): 14:00 local = 20:00Z.
+        val denver = localIsoToUtcIso("2026-07-15T14:00", -6 * 3600)
+        assertEquals("2026-07-15T20:00Z", denver)
+        assertEquals(20, indexForIso(times, denver))
+        // Tokyo (UTC+9): local midnight is the previous UTC day.
+        val tokyo = localIsoToUtcIso("2026-07-15T00:00", 9 * 3600)
+        assertEquals("2026-07-14T15:00Z", tokyo)
+        assertEquals(15, indexForIso((0..23).map { h -> "2026-07-14T${h.toString().padStart(2, '0')}:00Z" }, tokyo))
+        // Nearest-step: a half-hour UTC string lands on the closest hour.
+        assertEquals(18, indexForIso(times, "2026-07-15T18:30:00Z"))
+        assertEquals(18, indexForIso(times, "2026-07-15T18:00:00Z"))
+        // Unparseable input keeps the old prefix fallback (malformed hour, same day).
+        assertEquals(2, indexForIso(listOf("2026-07-01T00:00Z", "2026-07-02T00:00Z", "2026-07-03T00:00Z"), "2026-07-03T99:99"))
     }
 
     @Test fun mapStateDefaultsAndFallback() {

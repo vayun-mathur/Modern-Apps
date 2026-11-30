@@ -116,10 +116,29 @@ fun formatInstantInZone(utcIso: String, zone: TimeZone, use24Hour: Boolean): Str
     return "$hour · $weekday"
 }
 
-/** Parse a UTC ISO string with a trailing `Z`, an explicit offset, or none. */
-private fun parseUtcIsoToEpochSec(iso: String): Long? =
+/** Parse a UTC ISO string with a trailing `Z`, an explicit offset, or none (naive = UTC). */
+fun parseUtcIsoToEpochSec(iso: String): Long? =
     runCatching { Instant.parse(iso).epochSeconds }.getOrNull()
         ?: runCatching { LocalDateTime.parse(iso.removeSuffix("Z")).toInstant(UtcOffset.ZERO).epochSeconds }.getOrNull()
+
+/** Format [epochSec] as a UTC ISO string (`2026-07-15T20:00Z`), the shape of the map's `valid_times`. */
+fun formatUtcIso(epochSec: Long): String {
+    val ldt = Instant.fromEpochSeconds(epochSec).toLocalDateTime(TimeZone.UTC)
+    val d = ldt.date
+    val t = ldt.time
+    return String.format(
+        java.util.Locale.US, "%04d-%02d-%02dT%02d:%02dZ",
+        d.year, d.monthNumber, d.dayOfMonth, t.hour, t.minute,
+    )
+}
+
+/**
+ * Convert a naive location-local ISO string (e.g. `2026-07-15T14:00`, as in
+ * `hourly.time`) to the UTC ISO shape the map's `valid_times` use, via the
+ * forecast's [utcOffsetSec]. Null when [iso] does not parse.
+ */
+fun localIsoToUtcIso(iso: String, utcOffsetSec: Int): String? =
+    parseLocalIsoToEpochSec(iso, utcOffsetSec)?.let { formatUtcIso(it) }
 
 /**
  * The bundle mapper emits local-time ISO strings with no offset (e.g.

@@ -3,6 +3,7 @@ package com.vayunmathur.weather.ui
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.map.GeoBounds
 import com.vayunmathur.weather.domain.map.OmMapMetadata
+import com.vayunmathur.weather.domain.parseUtcIsoToEpochSec
 import com.vayunmathur.weather.domain.map.colorizeToBitmap
 import com.vayunmathur.weather.domain.map.omVariable
 import com.vayunmathur.weather.network.WxStatic
@@ -232,14 +233,33 @@ internal fun cacheKey(bbox: GeoBounds, variable: String, validTime: String): Str
 }
 
 /**
- * Index of the timestamp matching [isoTime] (by exact string, then by date+hour
- * prefix, then by date), or 0. Handles the trailing `Z` on `valid_times`.
+ * Index of the timestamp matching [isoTime] in [times] (UTC `valid_times`),
+ * or 0. Comparison is by parsed instant first (exact, then nearest step) so
+ * equivalent strings in different shapes (`…T18:00Z` vs `…T18:30:00Z`) still
+ * land on the right hour; the string-prefix fallbacks keep malformed inputs
+ * (and persisted routes) behaving as before. Callers must pass a UTC string:
+ * naive location-local selections are converted by `localIsoToUtcIso` at the
+ * call site that knows the forecast offset.
  */
 internal fun indexForIso(times: List<String>, isoTime: String?): Int {
     if (times.isEmpty()) return 0
     if (isoTime != null) {
         val exact = times.indexOf(isoTime)
         if (exact >= 0) return exact
+        val target = parseUtcIsoToEpochSec(isoTime)
+        if (target != null) {
+            var best = -1
+            var bestDiff = Long.MAX_VALUE
+            for (i in times.indices) {
+                val t = parseUtcIsoToEpochSec(times[i]) ?: continue
+                val diff = kotlin.math.abs(t - target)
+                if (diff < bestDiff) {
+                    bestDiff = diff
+                    best = i
+                }
+            }
+            if (best >= 0) return best
+        }
         val hourPrefix = isoTime.take(13) // yyyy-MM-ddTHH
         val byHour = times.indexOfFirst { it.take(13) == hourPrefix }
         if (byHour >= 0) return byHour

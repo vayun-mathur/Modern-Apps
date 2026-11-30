@@ -31,6 +31,7 @@ import com.vayunmathur.weather.domain.WeatherMetric
 import com.vayunmathur.weather.domain.formatHourAxisLabel
 import com.vayunmathur.weather.domain.metricSeries
 import com.vayunmathur.weather.domain.metricValueFormatter
+import com.vayunmathur.weather.domain.localIsoToUtcIso
 import com.vayunmathur.weather.domain.parseLocalIsoToEpochSec
 import com.vayunmathur.weather.domain.resolveConditions
 import com.vayunmathur.weather.platform.WeatherActions
@@ -260,11 +261,16 @@ internal fun ForecastColumn(
                 valueLabel = metricValueFormatter(gm, units.temperature, units.wind, units.pressure),
                 timeLabel = { epoch -> formatHourAxisLabel(epoch, units.use24Hour, forecast.utcOffsetSeconds) },
                 onOpenMap = {
-                    val iso = when (val s = selected) {
+                    // Selections are naive location-local ISO strings, but the
+                    // map's valid_times are UTC: convert with the forecast's
+                    // offset so the map opens on the selected hour, not the
+                    // same wall-clock string read as UTC.
+                    val localIso = when (val s = selected) {
                         is SelectedDateOrTime.Time -> s.isoTime
                         is SelectedDateOrTime.Day -> "${s.isoDate}T00:00"
                         null -> null
                     }
+                    val iso = localIso?.let { localIsoToUtcIso(it, forecast.utcOffsetSeconds) ?: it }
                     onOpenMap(gm, iso)
                     graphMetric = null
                 },
