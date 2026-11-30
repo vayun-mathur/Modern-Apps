@@ -162,7 +162,8 @@ internal suspend fun LocationTrackingService.publishDirectBoot(targets: List<Dir
         Coord(location.latitude, location.longitude),
         if (location.hasSpeed()) location.speed else 0f,
         location.accuracy,
-        Clock.System.now(),
+        // Measured time of the held fix, not publish time — see fixMeasuredAt.
+        fixMeasuredAt(location, Clock.System.now()),
         battery,
         // Pre-unlock fixes are own fixes too: hybrid reportedAt from the same
         // device-protected high-water the unlocked path uses (OwnFixStamps).

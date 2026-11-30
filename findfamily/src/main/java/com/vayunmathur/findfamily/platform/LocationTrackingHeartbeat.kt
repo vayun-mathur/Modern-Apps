@@ -3,6 +3,7 @@ import com.vayunmathur.findfamily.network.Networking
 
 import android.location.Location
 import android.os.BatteryManager
+import android.os.SystemClock
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.findfamily.data.Coord
 import com.vayunmathur.findfamily.data.DirectBootStore
@@ -15,6 +16,7 @@ import com.vayunmathur.findfamily.data.TemporaryLink
 import com.vayunmathur.findfamily.domain.NoShowPolicy
 import com.vayunmathur.findfamily.R
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -57,6 +59,21 @@ private fun Location.hasUsableAccuracy(): Boolean {
     return accuracy <= MAX_FIX_ACCURACY_METERS
 }
 
+/**
+ * When [location] was actually measured, derived from the monotonic clock rather
+ * than the wall clock alone. Same derivation as the parting-report path
+ * (`FinalLocationReporter`): a held fix is re-published on every heartbeat, so
+ * stamping it with the heartbeat's wall time would claim the phone is at that
+ * position *now* however old the fix is — receivers render `timestamp` as the
+ * "last updated" time and the no-show freshness gate trusts it, so the lie
+ * propagates. Wall time can also be stepped between the fix and now; the
+ * elapsed-realtime age cannot.
+ */
+internal fun fixMeasuredAt(location: Location, now: Instant): Instant {
+    val ageMs = (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / 1_000_000
+    return now - ageMs.coerceAtLeast(0).milliseconds
+}
+
 internal fun LocationTrackingService.recordFix(location: Location) {
     if (!location.hasUsableAccuracy()) {
         return
@@ -95,10 +112,13 @@ private suspend fun LocationTrackingService.upsertSelfLocation(
         // card read 0 forever, however fast they were actually moving.
         if (location.hasSpeed()) location.speed else 0f,
         location.accuracy,
-        // timestamp (measuredAt) unchanged; only reportedAt is hybrid-stamped
-        // (see OwnFixStamps) so a backwards clock correction cannot make this
+        // timestamp is the fix's own measured time (see fixMeasuredAt): the
+        // held fix may be minutes or hours old when the heartbeat re-publishes
+        // it, and stamping it "now" would show every receiver a stale position
+        // as if it were current. Only reportedAt is hybrid-stamped (see
+        // OwnFixStamps) so a backwards clock correction cannot make this
         // heartbeat arrive stale against our own high-water at receivers.
-        now,
+        fixMeasuredAt(location, now),
         bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).toFloat(),
         reportedAt = OwnFixStamps.next(this@upsertSelfLocation),
     )

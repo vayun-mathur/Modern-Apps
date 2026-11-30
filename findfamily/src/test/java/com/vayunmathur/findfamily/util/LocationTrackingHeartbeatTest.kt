@@ -1,4 +1,6 @@
 package com.vayunmathur.findfamily.util
+
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.findfamily.platform.LocationTrackingService
 import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.platform.recordFix
@@ -113,6 +115,32 @@ class LocationTrackingHeartbeatTest {
         val stored = repo.locationHistory(Networking.userid).first()
         assertEquals(1, stored.size)
         assertEquals(13.5f, stored[0].speed)
+    }
+
+    @Test
+    fun syncHeartbeatKeepsFixMeasuredTime() = runBlocking {
+        // Hold a fix measured two hours ago (elapsed-realtime age, not wall time):
+        // the heartbeat re-publishes the held fix, and it must keep its real
+        // measured time. Stamping it "now" made every receiver render the stale
+        // position as current and let it satisfy the no-show freshness gate.
+        val twoHoursNanos = 2L * 60 * 60 * 1_000_000_000L
+        val held = location().apply {
+            elapsedRealtimeNanos =
+                android.os.SystemClock.elapsedRealtimeNanos() - twoHoursNanos
+        }
+        service.lastKnownLocation = held
+        service.syncHeartbeat()
+        val stored = repo.locationHistory(Networking.userid).first()
+        assertEquals(1, stored.size)
+        val ageMs = Clock.System.now().toEpochMilliseconds() -
+            stored[0].timestamp.toEpochMilliseconds()
+        assertTrue(
+            ageMs > 90 * 60_000L,
+            "stored fix must be ~2h old, was ${ageMs}ms"
+        )
+        // The send stamp stays fresh: freshness lives in reportedAt, not in
+        // rewriting when the position was measured.
+        assertTrue(stored[0].reportedAt > stored[0].timestamp)
     }
 
     @Test
