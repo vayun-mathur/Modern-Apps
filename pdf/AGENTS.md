@@ -24,6 +24,7 @@ _Install: ./install pdf (dev by default)._
 - `util/` holds only `PdfNative` (the Rust engine bridge) — don't add more files there; the capture model is in `data/`
 - Search-index prewarm at open is page-count gated (`SafePdfDocument.MAX_PREWARM_PAGES`, 256): opening a document never eagerly interprets the whole book; larger documents build the same index lazily on first search
 - Adobe YCCK (APP14 transform 2) CMYK JPEGs reach the Rust decoder with all four samples in inverted-ink polarity; the CMYK32 arm inverts all four before converting (transform 0 samples are already true ink)
+- Opening reads the document bytes once through a chunked, capped read (`SafePdfDocument.MAX_PDF_BYTES`, 256 MiB): oversized or unreadable inputs fail with the viewer error state instead of loading whole into the heap, the same read classifies encryption for the password prompt, and cut-and-glue appends use the same bounded read; redaction presence is probed lazily once editing starts, not at open
 
 ## Key files
 ### Root — entry + navigation

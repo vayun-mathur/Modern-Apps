@@ -59,6 +59,7 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.pdf.R
 import com.vayunmathur.pdf.platform.ComposePdfDocument
+import com.vayunmathur.pdf.platform.SafePdfDocument
 import com.vayunmathur.pdf.platform.SafePdfPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -90,9 +91,9 @@ fun CutGlueScreen(onBack: () -> Unit) {
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) scope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-            } ?: return@launch
+            // Same bounded read as the viewer open: a huge source PDF is
+            // refused instead of being loaded whole into the heap.
+            val bytes = SafePdfDocument.readUriBytes(context, uri) ?: return@launch
             val added = doc.appendPdf(bytes)
             repeat(added) { pageKeys.add(nextKey++.toLong()) }
         }

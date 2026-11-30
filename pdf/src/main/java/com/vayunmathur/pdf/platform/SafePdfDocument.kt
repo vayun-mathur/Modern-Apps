@@ -4,7 +4,10 @@ import com.vayunmathur.pdf.util.PdfNative
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import com.vayunmathur.library.log.Log
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -79,6 +82,20 @@ class SafePdfDocument private constructor(
         data class Decoded(val page: SafePdfPage) : PageLoad
         /** [reason] is a log/diagnostic string, not user-facing copy. */
         data class Failed(val reason: String) : PageLoad
+    }
+
+    /**
+     * Outcome of one open attempt, classified from a single bounded read of
+     * the document bytes so a failed open never triggers a second full read
+     * just to ask whether the file was encrypted.
+     */
+    sealed interface OpenOutcome {
+        /** Opened; carries document. */
+        data class Opened(val document: SafePdfDocument) : OpenOutcome
+        /** Encrypted: a password is needed ([rejected] if one was tried). */
+        data class NeedsPassword(val rejected: Boolean) : OpenOutcome
+        /** Unopenable; [notPdf] when the bytes lack a PDF header. */
+        data class Failed(val notPdf: Boolean) : OpenOutcome
     }
 
     /** Decode page [index] (0-based), or `null` if the native render fails. */
@@ -324,32 +341,114 @@ class SafePdfDocument private constructor(
          */
         private const val MAX_CACHED_BYTES = 96L * 1024 * 1024
         /**
+         * Largest document the viewer will materialise, in bytes. The native
+         * open API takes the whole file as one [ByteArray], so the Kotlin
+         * copy plus the native parse must fit alongside the page cache in a
+         * phone heap; past this size opening fails cleanly with the viewer's
+         * error state instead of dying in an out-of-memory allocation while
+         * reading. Reading itself is chunked and aborts the moment the cap
+         * is crossed, so an oversized file is never fully loaded.
+         */
+        internal const val MAX_PDF_BYTES: Long = 256L * 1024 * 1024
+
+        private const val READ_CHUNK_BYTES = 64 * 1024
+
+        /**
+         * Read [input] fully in chunks, or return `null` as soon as more
+         * than [maxBytes] bytes have been seen (the rest of the stream is
+         * never consumed). [expectedSize], when known, pre-sizes the buffer
+         * so a large-but-legal file is accumulated in a single allocation
+         * instead of a doubling copy.
+         */
+        internal fun readBoundedBytes(
+            input: InputStream,
+            maxBytes: Long,
+            expectedSize: Long = -1L,
+        ): ByteArray? {
+            if (maxBytes < 0L) return null
+            val initial = if (expectedSize in 1..maxBytes) expectedSize.toInt() else READ_CHUNK_BYTES
+            val out = ByteArrayOutputStream(initial)
+            val chunk = ByteArray(READ_CHUNK_BYTES)
+            var total = 0L
+            while (true) {
+                val n = input.read(chunk)
+                if (n < 0) break
+                total += n
+                if (total > maxBytes) return null
+                out.write(chunk, 0, n)
+            }
+            return out.toByteArray()
+        }
+
+        /** Declared byte size of [uri] when the provider reports one, else -1. */
+        private fun declaredSizeBytes(context: Context, uri: Uri): Long = runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else -1L
+                } ?: -1L
+        }.getOrDefault(-1L)
+
+        /**
+         * The bytes of [uri], read once through [readBoundedBytes]; `null`
+         * when unreadable or larger than [maxBytes]. A provider-declared
+         * size past the cap is rejected without opening the stream at all.
+         */
+        internal suspend fun readUriBytes(
+            context: Context,
+            uri: Uri,
+            maxBytes: Long = MAX_PDF_BYTES,
+        ): ByteArray? = withContext(Dispatchers.IO) {
+            val declared = declaredSizeBytes(context, uri)
+            if (declared > maxBytes) return@withContext null
+            runCatching {
+                context.contentResolver.openInputStream(uri)
+                    ?.use { readBoundedBytes(it, maxBytes, declared) }
+            }.getOrNull()
+        }
+
+        /** True if [bytes] begins like a real PDF (header in the first 1024 bytes). */
+        private fun bytesLookLikePdf(bytes: ByteArray): Boolean =
+            indexOf(bytes.copyOf(minOf(bytes.size, 1024)), "%PDF-".toByteArray(Charsets.US_ASCII)) >= 0
+
+        /**
+         * Open [uri] and classify the outcome from the same bytes: opened,
+         * encrypted (password needed/rejected), or failed. This is the
+         * viewer's open path — one bounded read per attempt.
+         */
+        suspend fun openOutcome(
+            context: Context,
+            uri: Uri,
+            password: String? = null,
+        ): OpenOutcome = withContext(Dispatchers.IO) {
+            if (!PdfNative.isAvailable) return@withContext OpenOutcome.Failed(notPdf = false)
+            val bytes = readUriBytes(context, uri)
+                ?: return@withContext OpenOutcome.Failed(notPdf = !looksLikePdf(context, uri))
+            val handle = if (password == null) {
+                PdfNative.openDocument(bytes)
+            } else {
+                PdfNative.openDocumentWithPassword(bytes, password)
+            }
+            if (handle != 0L) {
+                return@withContext OpenOutcome.Opened(SafePdfDocument(handle, PdfNative.getPageCount(handle)))
+            }
+            if (PdfNative.pdfPasswordState(bytes) == 1) {
+                return@withContext OpenOutcome.NeedsPassword(rejected = password != null)
+            }
+            OpenOutcome.Failed(notPdf = !bytesLookLikePdf(bytes))
+        }
+
+        /**
          * Open [uri] as a safe PDF, or return `null` when the native lib is
          * unavailable, the bytes can't be read, or parsing fails. Encrypted PDFs
          * are opened with [password] (empty by default). Runs off the main thread.
          */
         suspend fun open(context: Context, uri: Uri, password: String? = null): SafePdfDocument? =
-            withContext(Dispatchers.IO) {
-                if (!PdfNative.isAvailable) return@withContext null
-                val bytes = runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                }.getOrNull() ?: return@withContext null
-
-                val handle = if (password == null) {
-                    PdfNative.openDocument(bytes)
-                } else {
-                    PdfNative.openDocumentWithPassword(bytes, password)
-                }
-                if (handle == 0L) return@withContext null
-                SafePdfDocument(handle, PdfNative.getPageCount(handle))
-            }
+            (openOutcome(context, uri, password) as? OpenOutcome.Opened)?.document
 
         /** Encryption state of [uri]: 0 none, 1 needs password, 2 unsupported. */
         suspend fun passwordState(context: Context, uri: Uri): Int =
             withContext(Dispatchers.IO) {
-                val bytes = runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                }.getOrNull() ?: return@withContext 0
+                val bytes = readUriBytes(context, uri) ?: return@withContext 0
                 PdfNative.pdfPasswordState(bytes)
             }
 

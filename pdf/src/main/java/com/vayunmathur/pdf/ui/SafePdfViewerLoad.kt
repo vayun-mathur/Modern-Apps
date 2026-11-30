@@ -44,15 +44,19 @@ internal fun rememberSafePdfDocument(
 
     val loadState by produceState<LoadState>(LoadState.Loading, uri, password) {
         value = LoadState.Loading
-        val doc = SafePdfDocument.open(context, uri, password)
-        value = if (doc != null) {
-            needsPassword = false
-            LoadState.Loaded(doc)
-        } else {
-            when (SafePdfDocument.passwordState(context, uri)) {
-                1 -> { needsPassword = true; pwError = password != null; LoadState.Loading }
-                else -> LoadState.Error(notPdf = !SafePdfDocument.looksLikePdf(context, uri))
+        // One bounded read classifies opened / encrypted / failed; a failed
+        // open no longer re-reads the whole file to ask about encryption.
+        value = when (val outcome = SafePdfDocument.openOutcome(context, uri, password)) {
+            is SafePdfDocument.OpenOutcome.Opened -> {
+                needsPassword = false
+                LoadState.Loaded(outcome.document)
             }
+            is SafePdfDocument.OpenOutcome.NeedsPassword -> {
+                needsPassword = true
+                pwError = outcome.rejected
+                LoadState.Loading
+            }
+            is SafePdfDocument.OpenOutcome.Failed -> LoadState.Error(notPdf = outcome.notPdf)
         }
     }
     val document = (loadState as? LoadState.Loaded)?.document
@@ -82,9 +86,17 @@ internal fun rememberSafePdfDocument(
     val outline by produceState(emptyList<SafeOutlineItem>(), document) {
         value = document?.outline() ?: emptyList()
     }
-    // Show the Apply-redactions action only while redaction annotations exist.
-    val hasRedactions by produceState(false, state.undoStack.size, state.redoStack.size, state.pageMgrVersion) {
-        value = document?.hasRedactions() ?: false
+    // Show the Apply-redactions action only while redaction annotations
+    // exist. The native check walks every page's annotations, so it runs
+    // lazily once editing starts (an explicit user action) instead of
+    // scaling open time with the page count; before that the action simply
+    // stays hidden. Once probed it keeps refreshing on edit bookkeeping.
+    var redactionsProbed by remember(document) { mutableStateOf(false) }
+    LaunchedEffect(state.editMode) { if (state.editMode) redactionsProbed = true }
+    val hasRedactions by produceState(
+        false, redactionsProbed, state.undoStack.size, state.redoStack.size, state.pageMgrVersion,
+    ) {
+        if (redactionsProbed) value = document?.hasRedactions() ?: false
     }
 
     LaunchedEffect(document) {
