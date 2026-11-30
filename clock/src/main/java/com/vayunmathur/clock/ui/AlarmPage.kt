@@ -40,8 +40,15 @@ fun AlarmPage(backStack: NavBackStack<Route>, clockViewModel: ClockViewModel) {
             val picked = ringtonePickerResult(result.data)
             clockViewModel.alarms.value.firstOrNull { it.id == pickingAlarmId }?.let { target ->
                 // Same reschedule requirement as setGradualVolumeSeconds below:
-                // the fire intent carries the ringtone URI.
-                val updated = target.copy(ringtoneUri = picked)
+                // the fire intent carries the ringtone URI. Clearing
+                // snoozedUntil follows save()'s rule for edited alarms (the
+                // pending snooze carries the old ringtone); cancel the armed
+                // snooze as save() does, since a disabled alarm is not
+                // rescheduled below and so never reaches schedule()'s guard.
+                if (target.snoozedUntil != null) {
+                    alarmScheduler.cancelPendingSnooze(context, target.id)
+                }
+                val updated = target.copy(ringtoneUri = picked, snoozedUntil = null)
                 if (updated.enabled) alarmScheduler.schedule(context, updated)
                 clockViewModel.upsert(updated)
             }
@@ -53,8 +60,17 @@ fun AlarmPage(backStack: NavBackStack<Route>, clockViewModel: ClockViewModel) {
         object : AlarmActions {
             private fun save(alarm: Alarm) {
                 // Snooze state belongs to the old schedule: re-arming the alarm
-                // (new time, new days) drops any pending snooze with it.
-                val cleared = if (alarm.snoozedUntil != null) alarm.copy(snoozedUntil = null) else alarm
+                // (new time, new days) drops any pending snooze with it. The
+                // armed snooze lives in AlarmManager on its own request code,
+                // so clearing the field alone leaves it armed — cancel it too
+                // (schedule() also guards this, but a disabled alarm is not
+                // rescheduled at all).
+                val cleared = if (alarm.snoozedUntil != null) {
+                    alarmScheduler.cancelPendingSnooze(context, alarm.id)
+                    alarm.copy(snoozedUntil = null)
+                } else {
+                    alarm
+                }
                 if (cleared.enabled) alarmScheduler.schedule(context, cleared)
                 clockViewModel.upsert(cleared)
             }

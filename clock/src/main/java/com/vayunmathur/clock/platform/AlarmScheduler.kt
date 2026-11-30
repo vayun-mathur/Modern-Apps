@@ -62,6 +62,20 @@ object AlarmScheduler {
         // Convert LocalTime to actual milliseconds for today or tomorrow
         val triggerTime = calculateNextTriggerMillis(alarm)
 
+        // A snooze PendingIntent armed earlier carries the ring settings from
+        // when it was created and is independent of this ring schedule (it
+        // lives on its own request code, and cancel() is the only other place
+        // that drops it). Callers that edit an alarm clear snoozedUntil on the
+        // copy they pass in precisely so the pending snooze dies with the old
+        // schedule, so enforce that here: an alarm that says it has no snooze
+        // pending must not have one armed in AlarmManager either. Callers
+        // that keep snoozedUntil set (BootReceiver's restore, which re-arms
+        // the snooze right after this, and AlarmReceiver's repeat re-arm)
+        // retain their pending snooze untouched.
+        if (alarm.snoozedUntil == null) {
+            cancelSnooze(context, alarmManager, alarm.id)
+        }
+
         // Use setAlarmClock so the user sees the alarm icon in their status bar
         setAlarmClockOrFallback(alarmManager, triggerTime, pendingIntent, alarm.id)
     }
@@ -95,6 +109,18 @@ object AlarmScheduler {
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         cancelRing(context, alarmManager, alarm.id)
         cancelSnooze(context, alarmManager, alarm.id)
+    }
+
+    /**
+     * Drops only the armed snooze PendingIntent for [alarmId], leaving the
+     * ring schedule untouched. For edit paths that clear `snoozedUntil` in
+     * the database but do not (re)schedule the ring — a disabled alarm being
+     * edited has no ring to re-arm, so [schedule]'s matching guard cannot
+     * cover it.
+     */
+    fun cancelPendingSnooze(context: Context, alarmId: Long) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java)
+        cancelSnooze(context, alarmManager, alarmId)
     }
 
     /**
