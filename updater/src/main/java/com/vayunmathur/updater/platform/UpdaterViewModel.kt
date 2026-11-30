@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.updater.domain.UpdateComparison
 import com.vayunmathur.updater.domain.UpdateMetadata
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,8 +23,27 @@ class UpdaterViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         viewModelScope.launch {
+            val current = SystemBuild.current()
+            val availableBuild = store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD)
+            val availableDate = store.getLongAwait(UpdaterPreferences.AVAILABLE_BUILD_DATE) ?: 0L
+            val persisted = if (!availableBuild.isNullOrEmpty() && availableDate > 0L) {
+                UpdateMetadata(availableBuild, availableDate)
+            } else {
+                null
+            }
+            // Restore the update an earlier check found, but only while it is still newer
+            // than what is running: after the reboot into it, the same persisted entry is
+            // stale and must not be offered again.
+            val available = persisted?.takeIf {
+                current == null || UpdateComparison.isNewer(current, it)
+            }
+            if (persisted != null && available == null && current != null) {
+                store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
+                store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 0L)
+            }
             state = state.copy(
-                currentBuild = SystemBuild.current()?.build.orEmpty(),
+                currentBuild = current?.build.orEmpty(),
+                available = available,
                 autoInstall = store.getBooleanAwait(UpdaterPreferences.AUTO_INSTALL, default = true),
                 meteredAllowed = store.getBooleanAwait(
                     UpdaterPreferences.METERED_ALLOWED,
@@ -40,24 +60,38 @@ class UpdaterViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { UpdateChecker.check() }
             val now = System.currentTimeMillis()
-            store.setLong(UpdaterPreferences.LAST_CHECKED, now)
             state = when (result) {
-                is UpdateChecker.Result.Available -> state.copy(
-                    checking = false,
-                    available = result.metadata,
-                    lastCheckedMillis = now,
-                )
+                is UpdateChecker.Result.Available -> {
+                    store.setLong(UpdaterPreferences.LAST_CHECKED, now)
+                    store.setString(UpdaterPreferences.AVAILABLE_BUILD, result.metadata.build)
+                    store.setLong(
+                        UpdaterPreferences.AVAILABLE_BUILD_DATE,
+                        result.metadata.buildDateUtcSeconds,
+                    )
+                    state.copy(
+                        checking = false,
+                        available = result.metadata,
+                        lastCheckedMillis = now,
+                    )
+                }
 
-                UpdateChecker.Result.UpToDate -> state.copy(
-                    checking = false,
-                    available = null,
-                    lastCheckedMillis = now,
-                )
+                UpdateChecker.Result.UpToDate -> {
+                    store.setLong(UpdaterPreferences.LAST_CHECKED, now)
+                    store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
+                    store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 0L)
+                    state.copy(
+                        checking = false,
+                        available = null,
+                        lastCheckedMillis = now,
+                    )
+                }
 
+                // A failed check learned nothing: the timestamp and any previously found
+                // update stay as the last successful check left them, so a later restart
+                // cannot turn this failure into "up to date".
                 is UpdateChecker.Result.Failed -> state.copy(
                     checking = false,
                     lastFailure = result.reason,
-                    lastCheckedMillis = now,
                 )
             }
         }
@@ -81,7 +115,7 @@ data class UpdaterUiState(
     val checking: Boolean = false,
     /** Non-null when a newer build exists. */
     val available: UpdateMetadata? = null,
-    /** Epoch millis, or 0 when never checked. */
+    /** Epoch millis, or 0 when no check has ever succeeded. */
     val lastCheckedMillis: Long = 0L,
     /**
      * Why the last check failed, or null. Shown verbatim rather than flattened to "try again":

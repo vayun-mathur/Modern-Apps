@@ -15,8 +15,28 @@ internal object UpdaterPreferences {
     /** Whether auto-install may use a metered connection. Off by default — an OTA is 1-2 GB. */
     const val METERED_ALLOWED = "updater_metered_allowed"
 
-    /** When the last check finished, epoch millis, so the UI can say how stale it is. */
+    /**
+     * When the last successful check finished, epoch millis, so the UI can say how stale it is.
+     *
+     * Only a check the server actually answered (an update is available, or there is none)
+     * stamps this. A failed check must not: after a restart the failure itself is gone, and a
+     * timestamp alone is read by the UI as "up to date".
+     */
     const val LAST_CHECKED = "updater_last_checked"
+
+    /**
+     * The target build of the last successful check that found an update, or empty when the
+     * last successful check found none (or none has run).
+     *
+     * Persisted alongside [LAST_CHECKED] because the timestamp alone cannot distinguish
+     * "checked, update available" from "checked, up to date": a ViewModel created after a
+     * process restart would restore the time, drop the update, and claim the device is up to
+     * date while the older build is still running.
+     */
+    const val AVAILABLE_BUILD = "updater_available_build"
+
+    /** Build date (epoch seconds) paired with [AVAILABLE_BUILD]; 0 when there is none. */
+    const val AVAILABLE_BUILD_DATE = "updater_available_build_date"
 
     /**
      * The build sitting on the inactive slot, waiting for a reboot, or absent when there is

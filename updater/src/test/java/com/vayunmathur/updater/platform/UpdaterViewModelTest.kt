@@ -32,6 +32,8 @@ class UpdaterViewModelTest {
         store.setBoolean(UpdaterPreferences.AUTO_INSTALL, true)
         store.setBoolean(UpdaterPreferences.METERED_ALLOWED, false)
         store.setLong(UpdaterPreferences.LAST_CHECKED, 0L)
+        store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
+        store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 0L)
         Unit
     }
 
@@ -73,6 +75,37 @@ class UpdaterViewModelTest {
     }
 
     @Test
+    fun `init restores an available update found before a restart`() = runBlocking {
+        // The exact state a background check that found 2026090700 leaves behind, read by a
+        // ViewModel created after the process died. Before the fix this restored only the
+        // timestamp, so the screen claimed the still-old build was up to date.
+        store.setLong(UpdaterPreferences.LAST_CHECKED, 777L)
+        store.setString(UpdaterPreferences.AVAILABLE_BUILD, "2026090700")
+        store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 2000L)
+        val vm = UpdaterViewModel(app)
+        awaitState(vm) { it.available != null }
+        assertEquals("2026090700", vm.state.available?.build)
+        assertEquals(2000L, vm.state.available?.buildDateUtcSeconds)
+        assertEquals(777L, vm.state.lastCheckedMillis)
+    }
+
+    @Test
+    fun `init drops a persisted update that is no longer newer than the running build`() = runBlocking {
+        // After the reboot into the found build, its date (1000) no longer beats the
+        // running build's date (1000), so the persisted entry must not be offered again.
+        store.setString(UpdaterPreferences.AVAILABLE_BUILD, "2026090700")
+        store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 1000L)
+        val vm = UpdaterViewModel(app)
+        awaitState(vm) { it.currentBuild == "2026090500" }
+        assertNull(vm.state.available)
+        repeat(100) {
+            if (store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD).isNullOrEmpty()) return@runBlocking
+            Thread.sleep(20)
+        }
+        assertTrue(store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD).isNullOrEmpty())
+    }
+
+    @Test
     fun `check now surfaces an available update and stamps the check time`() {
         fakeBody("2026090700 2000 shiba stable")
         val vm = UpdaterViewModel(app)
@@ -87,11 +120,17 @@ class UpdaterViewModelTest {
         assertTrue(vm.state.lastCheckedMillis >= before)
         assertNull(vm.state.lastFailure)
         assertEquals(1, fetchCount.get())
-        runBlocking { assertTrue((store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L) >= before) }
+        runBlocking {
+            assertTrue((store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L) >= before)
+            assertEquals("2026090700", store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD))
+            assertEquals(2000L, store.getLongAwait(UpdaterPreferences.AVAILABLE_BUILD_DATE))
+        }
     }
 
     @Test
-    fun `check now clears the update when the device is up to date`() {
+    fun `check now clears the update when the device is up to date`() = runBlocking {
+        store.setString(UpdaterPreferences.AVAILABLE_BUILD, "2026090700")
+        store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 2000L)
         fakeBody("2026090500 1000 shiba stable")
         val vm = UpdaterViewModel(app)
         awaitState(vm) { it.currentBuild == "2026090500" }
@@ -99,6 +138,8 @@ class UpdaterViewModelTest {
         awaitState(vm) { !it.checking && it.lastCheckedMillis > 0L }
         assertNull(vm.state.available)
         assertNull(vm.state.lastFailure)
+        assertTrue(store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD).isNullOrEmpty())
+        assertEquals(0L, store.getLongAwait(UpdaterPreferences.AVAILABLE_BUILD_DATE) ?: 0L)
     }
 
     @Test
@@ -110,6 +151,25 @@ class UpdaterViewModelTest {
         awaitState(vm) { !it.checking && it.lastFailure != null }
         assertTrue(vm.state.lastFailure!!.contains("metadata line"), vm.state.lastFailure)
         assertNull(vm.state.available)
+    }
+
+    @Test
+    fun `a failed check does not become up to date after a restart`() {
+        fakeBody("<html>portal</html>")
+        val vm = UpdaterViewModel(app)
+        awaitState(vm) { it.currentBuild == "2026090500" }
+        vm.checkNow()
+        awaitState(vm) { !it.checking && it.lastFailure != null }
+        assertEquals(0L, vm.state.lastCheckedMillis)
+        runBlocking {
+            assertEquals(0L, store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L)
+        }
+        // A fresh ViewModel (the post-restart one) must not read a stamped time and
+        // report the device up to date: no check has ever succeeded.
+        val restarted = UpdaterViewModel(app)
+        awaitState(restarted) { it.currentBuild == "2026090500" }
+        assertEquals(0L, restarted.state.lastCheckedMillis)
+        assertNull(restarted.state.available)
     }
 
     @Test

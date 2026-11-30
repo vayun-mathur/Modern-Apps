@@ -53,21 +53,31 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) :
 
         // UpdateChecker.check() blocks on a socket, and doWork runs on Dispatchers.Default.
         val result = withContext(Dispatchers.IO) { UpdateChecker.check() }
-        store.setLong(UpdaterPreferences.LAST_CHECKED, System.currentTimeMillis())
 
         val metadata = when (result) {
             is UpdateChecker.Result.Available -> result.metadata
             UpdateChecker.Result.UpToDate -> {
+                // A successful answer: stamp it and drop any update an earlier check found,
+                // so a restarted UI cannot resurrect it.
+                store.setLong(UpdaterPreferences.LAST_CHECKED, System.currentTimeMillis())
+                store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
+                store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 0L)
                 UpdateNotifications.clearResult(context)
                 return WorkResult.success()
             }
             // Retry rather than fail: the realistic cause is a captive portal or a flaky
-            // connection, and there is nothing to tell the user about either.
+            // connection, and there is nothing to tell the user about either. Neither the
+            // timestamp nor a previously found update is touched — this check learned
+            // nothing, so the last successful state stays the honest one.
             is UpdateChecker.Result.Failed -> {
                 Log.status(TAG, "check failed: ${result.reason}")
                 return WorkResult.retry()
             }
         }
+
+        store.setLong(UpdaterPreferences.LAST_CHECKED, System.currentTimeMillis())
+        store.setString(UpdaterPreferences.AVAILABLE_BUILD, metadata.build)
+        store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, metadata.buildDateUtcSeconds)
 
         val decision = AutoInstallPolicy.decide(
             AutoInstallPolicy.Conditions(

@@ -36,6 +36,8 @@ class UpdateCheckWorkerTest {
         store.setBoolean(UpdaterPreferences.AUTO_INSTALL, true)
         store.setBoolean(UpdaterPreferences.METERED_ALLOWED, false)
         store.setLong(UpdaterPreferences.LAST_CHECKED, 0L)
+        store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
+        store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 0L)
         Unit
     }
 
@@ -66,24 +68,35 @@ class UpdateCheckWorkerTest {
 
     @Test
     fun `up to date is a success and stamps the last check`() = runBlocking {
+        store.setString(UpdaterPreferences.AVAILABLE_BUILD, "2026090700")
+        store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 2000L)
         fakeBody("2026090500 1000 shiba stable")
         assertEquals(ListenableWorker.Result.success(), doWork())
         assertTrue((store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L) > 0L)
+        assertTrue(store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD).isNullOrEmpty())
+        assertEquals(0L, store.getLongAwait(UpdaterPreferences.AVAILABLE_BUILD_DATE) ?: 0L)
     }
 
     @Test
-    fun `a failed check asks WorkManager to retry`() {
+    fun `a failed check asks WorkManager to retry`() = runBlocking {
         fakeBody("", code = 404)
         assertEquals(ListenableWorker.Result.retry(), doWork())
+        // No successful check has happened, so no timestamp may be left behind for a
+        // restarted UI to read as "up to date".
+        assertEquals(0L, store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L)
     }
 
     @Test
-    fun `an update on an unconnected device is held and announced`() {
+    fun `an update on an unconnected device is held and announced`() = runBlocking {
         fakeBody("2026090700 2000 shiba stable")
         assertEquals(ListenableWorker.Result.success(), doWork())
         val posted = ctx.getSystemService(android.app.NotificationManager::class.java)
             .activeNotifications
         assertTrue(posted.any { it.id == 2 }, "held update should post the available notification")
+        // Held is still found: a restarted UI must restore it, not claim up to date.
+        assertEquals("2026090700", store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD))
+        assertEquals(2000L, store.getLongAwait(UpdaterPreferences.AVAILABLE_BUILD_DATE))
+        assertTrue((store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L) > 0L)
     }
 
     @Test
