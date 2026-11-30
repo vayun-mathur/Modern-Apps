@@ -2,6 +2,7 @@ package com.vayunmathur.games.hub.provider
 
 import android.app.Application
 import android.content.ContentValues
+import android.net.Uri
 import android.provider.BaseColumns
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
@@ -139,6 +140,63 @@ class HubProviderTest {
             assertTrue(c.moveToFirst())
             assertEquals(1, c.getInt(c.getColumnIndex(GameHubContract.Legacy.UNLOCKED)))
         }
+    }
+
+    @Test
+    fun bulkProgressInsertNeverRegressesUnlockOrDuplicatesUnlockActivity() = runBlocking {
+        val gameId = "bulkchess"
+        provider.insert(
+            GameHubContract.buildAchievementDefsUri(gameId),
+            values {
+                put(GameHubContract.AchievementDefs.ACHIEVEMENT_ID, "bulk1")
+                put(GameHubContract.AchievementDefs.NAME, "Bulk Win")
+                put(GameHubContract.AchievementDefs.DESCRIPTION, "Win via bulk")
+                put(GameHubContract.AchievementDefs.XP_REWARD, 50)
+            },
+        )
+        // Total XP is hub-global over the shared test DB, so assert deltas.
+        val xpBefore = repo.achievements.totalXpFlow().first()
+        provider.insert(
+            GameHubContract.buildAchievementProgressItemUri(gameId, "bulk1"),
+            values {
+                put(GameHubContract.AchievementProgressCols.PROGRESS, 1)
+                put(GameHubContract.AchievementProgressCols.IS_UNLOCKED, 1)
+                put(GameHubContract.AchievementProgressCols.UNLOCKED_AT, 1234L)
+            },
+        )
+        assertEquals(xpBefore + 50, repo.achievements.totalXpFlow().first())
+
+        // A stale collection-level re-report (progress 0, not unlocked) must not
+        // un-unlock the achievement, drop its XP, or clear its unlock time.
+        val bulkUri = Uri.parse("content://${GameHubContract.AUTHORITY}/achievements/$gameId/progress")
+        provider.insert(
+            bulkUri,
+            values {
+                put(GameHubContract.AchievementProgressCols.ACHIEVEMENT_ID, "bulk1")
+                put(GameHubContract.AchievementProgressCols.PROGRESS, 0)
+            },
+        )
+        val kept = repo.achievements.getProgress(gameId, "bulk1")!!
+        assertEquals(1, kept.progress)
+        assertTrue(kept.isUnlocked)
+        assertEquals(1234L, kept.unlockedAt)
+        assertEquals(xpBefore + 50, repo.achievements.totalXpFlow().first())
+
+        // Re-reporting the unlock through the collection path must not log a
+        // second ACHIEVEMENT_UNLOCKED activity for the same achievement.
+        provider.insert(
+            bulkUri,
+            values {
+                put(GameHubContract.AchievementProgressCols.ACHIEVEMENT_ID, "bulk1")
+                put(GameHubContract.AchievementProgressCols.PROGRESS, 1)
+                put(GameHubContract.AchievementProgressCols.IS_UNLOCKED, 1)
+            },
+        )
+        assertEquals(
+            1,
+            repo.activity.allActivityFlow().first()
+                .count { it.type == ActivityEventEntity.TYPE_ACHIEVEMENT_UNLOCKED && it.gameId == gameId },
+        )
     }
 
     @Test

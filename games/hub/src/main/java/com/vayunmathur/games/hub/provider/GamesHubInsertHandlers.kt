@@ -41,15 +41,19 @@ internal suspend fun GamesHubProvider.insertProgress(
     repo: GamesHubRepository,
 ): Uri? {
     val prog = valuesToProgress(v, uri)
-    val wasUnlocked = repo.achievements.getProgress(prog.gameId, prog.achievementId)?.isUnlocked
-        ?: false
+    val existing = repo.achievements.getProgress(prog.gameId, prog.achievementId)
+    val wasUnlocked = existing?.isUnlocked ?: false
     val def = repo.achievements.getAchievementDef(prog.gameId, prog.achievementId)
-    repo.achievements.upsertProgress(prog)
-    if (prog.isUnlocked && !wasUnlocked && def != null) {
+    // Same non-regression merge as the per-item insert/update paths: a stale
+    // collection-level re-report must not un-unlock an achievement, drop its
+    // XP, or clear its unlock time (which would also re-log the unlock).
+    val merged = mergeProgress(existing, prog)
+    repo.achievements.upsertProgress(merged)
+    if (merged.isUnlocked && !wasUnlocked && def != null) {
         repo.activity.upsertActivity(
             ActivityEventEntity(
                 type = ActivityEventEntity.TYPE_ACHIEVEMENT_UNLOCKED,
-                gameId = prog.gameId,
+                gameId = merged.gameId,
                 title = def.name,
                 description = def.description
             )
