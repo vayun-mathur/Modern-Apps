@@ -105,6 +105,45 @@ fn password_field_is_stored_protected() {
 }
 
 #[test]
+fn recycle_bin_entries_are_not_imported_as_live() {
+    // KeePass clients delete by moving entries into the recycle-bin group
+    // (meta.recyclebin_uuid), not by erasing them. Importing that subtree
+    // would resurrect deleted credentials as live entries.
+    let mut db = Database::new();
+    db.root_mut()
+        .add_entry()
+        .set_unprotected(fields::TITLE, "Live");
+    let bin_id = db
+        .root_mut()
+        .add_group()
+        .edit(|g| g.name = "Recycle Bin".into())
+        .id();
+    db.meta.recyclebin_enabled = Some(true);
+    db.meta.recyclebin_uuid = Some(bin_id.uuid());
+    db.group_mut(bin_id)
+        .unwrap()
+        .add_entry()
+        .set_unprotected(fields::TITLE, "Deleted");
+    let nested_id = db
+        .group_mut(bin_id)
+        .unwrap()
+        .add_group()
+        .edit(|g| g.name = "BinSub".into())
+        .id();
+    db.group_mut(nested_id)
+        .unwrap()
+        .add_entry()
+        .set_unprotected(fields::TITLE, "DeletedNested");
+
+    let mut bytes = Vec::new();
+    db.save(&mut bytes, DatabaseKey::new().with_password(PW)).unwrap();
+
+    let parsed = entries_of(&import_kdbx(PW, &bytes).expect("import"));
+    let titles: Vec<String> = parsed.iter().filter_map(|e| e.get("Title").cloned()).collect();
+    assert_eq!(titles, vec!["Live".to_string()]);
+}
+
+#[test]
 fn wrong_password_fails_to_import() {
     let mut m = EntryMap::new();
     m.insert("Title".into(), "x".into());

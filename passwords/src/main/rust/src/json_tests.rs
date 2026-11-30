@@ -182,7 +182,7 @@ fn parse_rejects_trailing_garbage_but_allows_trailing_whitespace() {
 fn collect_group_with_unknown_id_collects_nothing() {
     let db = Database::new();
     let mut out: Vec<EntryMap> = Vec::new();
-    collect_group(&db, GroupId::new(), &mut out);
+    collect_group(&db, GroupId::new(), None, &mut out);
     assert!(out.is_empty());
 }
 

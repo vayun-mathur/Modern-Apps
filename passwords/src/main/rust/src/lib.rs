@@ -182,19 +182,33 @@ fn parse_json_string(bytes: &[u8], pos: &mut usize) -> Option<String> {
 // core API
 // ---------------------------------------------------------------------------
 
-/// Open a KDBX vault and return every entry (from every group, recursively) as
-/// a JSON array of `{ field: value }` objects. Returns `None` on wrong password
-/// or malformed input.
+/// Open a KDBX vault and return every live entry (from every group,
+/// recursively) as a JSON array of `{ field: value }` objects. Returns `None`
+/// on wrong password or malformed input.
+///
+/// The recycle-bin subtree is skipped: KeePass clients delete by moving
+/// entries into the group named by `meta.recyclebin_uuid`, not by erasing
+/// them, so importing that subtree would resurrect deleted credentials as
+/// live entries (and sync would then push them back to the file as live).
 pub fn import_kdbx(password: &str, data: &[u8]) -> Option<String> {
     let key = DatabaseKey::new().with_password(password);
     let db = Database::parse(data, key).ok()?;
 
+    let recycle_bin_id = db.recycle_bin().map(|g| g.id());
     let mut out: Vec<EntryMap> = Vec::new();
-    collect_group(&db, db.root().id(), &mut out);
+    collect_group(&db, db.root().id(), recycle_bin_id, &mut out);
     to_json_std(&out)
 }
 
-fn collect_group(db: &Database, group_id: keepass::db::GroupId, out: &mut Vec<EntryMap>) {
+fn collect_group(
+    db: &Database,
+    group_id: keepass::db::GroupId,
+    recycle_bin_id: Option<keepass::db::GroupId>,
+    out: &mut Vec<EntryMap>,
+) {
+    if Some(group_id) == recycle_bin_id {
+        return;
+    }
     let group = match db.group(group_id) {
         Some(g) => g,
         None => return,
@@ -208,7 +222,7 @@ fn collect_group(db: &Database, group_id: keepass::db::GroupId, out: &mut Vec<En
     }
     let child_ids: Vec<_> = group.group_ids().collect();
     for child in child_ids {
-        collect_group(db, child, out);
+        collect_group(db, child, recycle_bin_id, out);
     }
 }
 
