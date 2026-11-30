@@ -121,6 +121,9 @@ class RideStateTest {
         assertTrue(RideStatus.COMPLETED.isTerminal)
         assertTrue(RideStatus.PROCESSED.isTerminal)
         assertTrue(RideStatus.CANCELED.isTerminal)
+        // Lapsed = request expired with no driver: an end state, so tracking
+        // must stop instead of polling "finding driver" forever.
+        assertTrue(RideStatus.LAPSED.isTerminal)
         assertFalse(RideStatus.PICKED_UP.isTerminal)
         assertFalse(RideStatus.ACCEPTED.isTerminal)
     }

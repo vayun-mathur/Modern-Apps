@@ -82,7 +82,7 @@ class RideModelsTest {
 
     @Test
     fun terminalStatusesStopPolling() {
-        val terminal = setOf(RideStatus.DROPPED_OFF, RideStatus.COMPLETED, RideStatus.PROCESSED, RideStatus.CANCELED)
+        val terminal = setOf(RideStatus.DROPPED_OFF, RideStatus.COMPLETED, RideStatus.PROCESSED, RideStatus.CANCELED, RideStatus.LAPSED)
         for (status in RideStatus.entries) assertEquals(status in terminal, status.isTerminal)
     }
 

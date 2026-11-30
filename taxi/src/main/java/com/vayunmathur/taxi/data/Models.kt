@@ -245,8 +245,8 @@ enum class RideStatus(val wire: String) {
     /** Driver assigned and on the way to the pickup, but the rider isn't in the car yet. */
     val isPrePickup: Boolean get() = this == PENDING || this == ACCEPTED || this == APPROACHING || this == ARRIVED
 
-    /** The ride has finished (or was cancelled) — polling should stop. */
-    val isTerminal: Boolean get() = this == DROPPED_OFF || this == COMPLETED || this == PROCESSED || this == CANCELED
+    /** The ride has finished (or was cancelled/lapsed) — polling should stop. */
+    val isTerminal: Boolean get() = this == DROPPED_OFF || this == COMPLETED || this == PROCESSED || this == CANCELED || this == LAPSED
 
     /** There is a live ride worth tracking (pre-pickup or in-trip). */
     val isActive: Boolean get() = isPrePickup || this == PICKED_UP
