@@ -74,6 +74,12 @@ object MinesweeperProgressCodec {
             started = started,
         )
         if (game.explodedAt != -1 || game.isOver) return null
+        // A revealed mine is a lost field and a fully revealed safe field is a won
+        // one; neither is ever written (finished fields clear their slot), so a
+        // save claiming either while PLAYING is inconsistent and must be dropped
+        // rather than restored as a game that can still be won or lost.
+        if (revealed.indices.any { revealed[it] && mines[it] }) return null
+        if (game.isCleared) return null
         SavedMinesweeperGame(
             game = game,
             elapsedSeconds = elapsed,

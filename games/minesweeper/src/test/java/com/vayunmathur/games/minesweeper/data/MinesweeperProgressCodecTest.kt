@@ -51,6 +51,34 @@ class MinesweeperProgressCodecTest {
     }
 
     @Test
+    fun saveWithARevealedMineIsDropped() {
+        // Index 20 is a mine in the fixture. A revealed mine means the field was
+        // lost, so it cannot restore as a PLAYING game with that mine open.
+        val saved = midGame()
+        val tampered = saved.copy(
+            game = saved.game.copy(
+                revealed = saved.game.revealed.mapIndexed { i, v -> v || i == 20 },
+                flagged = saved.game.flagged.mapIndexed { i, v -> if (i == 20) false else v },
+            ),
+        )
+        assertNull(MinesweeperProgressCodec.decode(MinesweeperProgressCodec.encode(tampered), config))
+    }
+
+    @Test
+    fun saveWithEverySafeCellRevealedIsDropped() {
+        // Every non-mine cell open is a won field; restoring it as PLAYING would
+        // let the next dig on a mine turn a finished win into a loss.
+        val saved = midGame()
+        val tampered = saved.copy(
+            game = saved.game.copy(
+                revealed = saved.game.mines.map { !it },
+                flagged = List(saved.game.cellCount) { false },
+            ),
+        )
+        assertNull(MinesweeperProgressCodec.decode(MinesweeperProgressCodec.encode(tampered), config))
+    }
+
+    @Test
     fun midGameRoundTripsThroughStore() {
         val store = InProgressField(app)
         store.clear(config.variant)
