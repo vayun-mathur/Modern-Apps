@@ -8,6 +8,8 @@ import com.vayunmathur.games.chess.data.PieceColor
 import com.vayunmathur.games.chess.data.PieceType
 import com.vayunmathur.games.chess.data.Position
 import com.vayunmathur.games.chess.data.opposite
+import com.vayunmathur.games.chess.data.isFivefoldRepetition
+import com.vayunmathur.games.chess.data.isSeventyFiveMoveDraw
 import com.vayunmathur.games.chess.data.parseUciMove
 import com.vayunmathur.games.chess.data.toFen
 import com.vayunmathur.games.chess.data.toUci
@@ -45,6 +47,10 @@ sealed class GameResult {
     data object Stalemate : GameResult()
     /** Singleton holding insufficient material state and operations. */
     data object InsufficientMaterial : GameResult()
+    /** Singleton holding fivefold repetition state and operations. */
+    data object FivefoldRepetition : GameResult()
+    /** Singleton holding seventy-five-move state and operations. */
+    data object SeventyFiveMove : GameResult()
 
     val isGameOver: Boolean get() = true
 }
@@ -377,9 +383,13 @@ class ChessViewModel(application: Application) : AndroidViewModel(application), 
 
     /** Terminal result for [board] when it is [turn]'s move, or null if play continues. */
     private fun resultFor(board: Board, turn: PieceColor): GameResult? = when {
+        // Checkmate first: a mating move wins even when it is also the move that
+        // completes the fifth repetition or the seventy-fifth move without progress.
         board.isCheckmate(turn) -> GameResult.Checkmate(turn.opposite)
         board.isInsufficientMaterial() -> GameResult.InsufficientMaterial
         board.isStalemate(turn) -> GameResult.Stalemate
+        board.isFivefoldRepetition(turn) -> GameResult.FivefoldRepetition
+        board.isSeventyFiveMoveDraw() -> GameResult.SeventyFiveMove
         else -> null
     }
 
@@ -393,6 +403,8 @@ class ChessViewModel(application: Application) : AndroidViewModel(application), 
                 else ctx.getString(R.string.black_wins)
             GameResult.Stalemate -> ctx.getString(R.string.stalemate)
             GameResult.InsufficientMaterial -> ctx.getString(R.string.draw_insufficient_material)
+            GameResult.FivefoldRepetition -> ctx.getString(R.string.draw_fivefold_repetition)
+            GameResult.SeventyFiveMove -> ctx.getString(R.string.draw_seventy_five_move)
             null -> if (board.isKingInCheck(turn)) ctx.getString(R.string.check) else null
         }
         return result to text

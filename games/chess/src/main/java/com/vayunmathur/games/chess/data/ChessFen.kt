@@ -18,6 +18,80 @@ fun Board.toFen(): String {
     return "$boardStr $turn ${castling.ifEmpty { "-" }} $enPassant 0 1"
 }
 
+private const val FIVEFOLD_OCCURRENCES = 5
+private const val SEVENTY_FIVE_MOVE_PLIES = 150
+
+/**
+ * Draw under the seventy-five-move rule: the last 75 moves by each player (150 plies)
+ * contained no pawn move and no capture. This is the mandatory form of the fifty-move
+ * rule — at 50 moves a player may only *claim* a draw, and this game has no claim
+ * mechanism, so play correctly continues until 75. A checkmate on the final move
+ * still wins; callers must test mate before this.
+ *
+ * Reads only [Board.moves], so it is meaningful only for boards whose move list is
+ * the full game history from the initial position (local games), not puzzle boards.
+ */
+fun Board.isSeventyFiveMoveDraw(): Boolean =
+    moves.takeLastWhile { it.piece.type != PieceType.PAWN && it.capturedPiece == null }
+        .size >= SEVENTY_FIVE_MOVE_PLIES
+
+/**
+ * Draw by fivefold repetition: the current position, with [sideToMove] to play, has
+ * occurred at least five times in this game. This is the mandatory form of threefold
+ * repetition — the third occurrence only entitles a player to claim, so the game
+ * correctly continues until the fifth.
+ *
+ * Occurrences are counted by replaying [Board.moves] from the initial position and
+ * comparing position keys (placement, side to move, castling rights, and en-passant
+ * capture availability), so this is meaningful only for boards whose move list is the
+ * full game history from the initial position (local games), not puzzle boards.
+ */
+fun Board.isFivefoldRepetition(sideToMove: PieceColor): Boolean {
+    if (moves.isEmpty()) return false
+    val target = repetitionKey(sideToMove)
+    var occurrences = 0
+    var replay = Board.initialState
+    var turn = PieceColor.WHITE
+    if (replay.repetitionKey(turn) == target) occurrences++
+    for (move in moves) {
+        replay = replay.movePiece(move.start, move.end, move.promotedTo)
+        turn = turn.opposite
+        if (replay.repetitionKey(turn) == target) occurrences++
+    }
+    return occurrences >= FIVEFOLD_OCCURRENCES
+}
+
+/**
+ * Identity of a position for repetition purposes. The en-passant field of [toFen] is
+ * set after every pawn double-step, but two positions differ under the Laws only when
+ * the same moves are possible in both, so the target square counts only when a legal
+ * en-passant capture actually exists for the side to move.
+ */
+private fun Board.repetitionKey(sideToMove: PieceColor): String {
+    val fields = toFen().split(" ")
+    val enPassant = if (hasLegalEnPassantCapture(sideToMove)) fields[3] else "-"
+    val turnField = if (sideToMove == PieceColor.WHITE) "w" else "b"
+    return "${fields[0]} $turnField ${fields[2]} $enPassant"
+}
+
+private fun Board.hasLegalEnPassantCapture(sideToMove: PieceColor): Boolean {
+    val last = lastMove ?: return false
+    if (last.piece.type != PieceType.PAWN) return false
+    if (abs(last.start.row - last.end.row) != PAWN_DOUBLE_STEP) return false
+    val target = Position((last.start.row + last.end.row) / 2, last.start.col)
+    for (col in listOf(target.col - 1, target.col + 1)) {
+        if (col !in 0 until BOARD_SIZE) continue
+        val pawnPos = Position(last.end.row, col)
+        val pawn = pieces[pawnPos.row][pawnPos.col]
+        if (pawn?.type == PieceType.PAWN && pawn.color == sideToMove &&
+            isValidMove(pawnPos, target)
+        ) {
+            return true
+        }
+    }
+    return false
+}
+
 /** UCI text for this move (`e2e4`, `e7e8q`): the move-list encoding saved games persist. */
 fun Move.toUci(): String = buildString {
     append(getFileChar(start.col)); append(getRankChar(start.row))

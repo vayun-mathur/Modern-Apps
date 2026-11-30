@@ -80,6 +80,22 @@ class ChessViewModelTest {
         assertNull(vm.uiState.value.selectedPiece)
     }
 
+    @Test fun `fifth repetition of the start position ends the game as a draw`() {
+        val vm = ChessViewModel(app)
+        fun cycle() {
+            fun move(f1: Char, r1: Int, f2: Char, r2: Int) {
+                vm.onSquareClick(sq(f1, r1)); vm.onSquareClick(sq(f2, r2))
+            }
+            move('g', 1, 'f', 3); move('g', 8, 'f', 6)
+            move('f', 3, 'g', 1); move('f', 6, 'g', 8)
+        }
+        repeat(2) { cycle() }
+        assertNull(vm.uiState.value.gameResult, "third occurrence is claim-only: play continues")
+        repeat(2) { cycle() }
+        assertEquals(GameResult.FivefoldRepetition, vm.uiState.value.gameResult)
+        assertTrue(vm.uiState.value.gameStatus?.isNotBlank() == true)
+    }
+
     @Test fun `vs ai as black flips board and promote without pending promotion is ignored`() {
         val vm = ChessViewModel(app)
         vm.onNewGame(GameMode.VsAI(PieceColor.BLACK, Difficulty.BEGINNER))

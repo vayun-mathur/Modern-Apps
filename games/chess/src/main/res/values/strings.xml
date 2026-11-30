@@ -33,6 +33,10 @@
     <string name="stalemate">Stalemate! It\'s a draw.</string>
     <!-- ChessViewModel: Game over insufficient material draw. Sentence -->
     <string name="draw_insufficient_material">Draw — insufficient material.</string>
+    <!-- ChessViewModel: Game over fivefold repetition draw. Sentence -->
+    <string name="draw_fivefold_repetition">Draw — same position five times.</string>
+    <!-- ChessViewModel: Game over seventy-five-move draw. Sentence -->
+    <string name="draw_seventy_five_move">Draw — seventy-five moves without a pawn move or capture.</string>
 
     <!-- ChessBoard: Accessibility content description for white king piece. Noun phrase -->
     <string name="piece_white_king">White King</string>
