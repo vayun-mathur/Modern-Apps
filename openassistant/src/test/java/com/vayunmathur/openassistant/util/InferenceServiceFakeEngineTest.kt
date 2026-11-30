@@ -182,6 +182,49 @@ class InferenceServiceFakeEngineTest {
         assertTrue(history.any { it.text == "earlier answer" && !it.fromUser })
     }
 
+    // A second message sent while the first still waits for the engine (cold
+    // start, or a reply still streaming) is already in the DB when the first
+    // job loads history. It belongs to the next job: it must not appear as a
+    // history turn before its own reply, nor again as that job's history.
+    @Test fun queuedSecondMessageDoesNotLeakIntoFirstTurn() {
+        val now = System.currentTimeMillis()
+        var firstId = 0L
+        var secondId = 0L
+        kotlinx.coroutines.runBlocking {
+            firstId = messageDao.upsert(Message(41L, "first question", "user", timestamp = now - 2_000))
+            secondId = messageDao.upsert(Message(41L, "second question", "user", timestamp = now - 1_000))
+        }
+        val fake = FakeEngine()
+        val service = startService(fake)
+        val firstIntent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("conversation_id", 41L); putExtra("user_text", "first question")
+            putExtra("user_message_id", firstId)
+        }
+        service.onStartCommand(firstIntent, 0, 1)
+        await("first reply") { fake.lastRequest != null && messageDao.assistantTexts(41L).contains("default reply") }
+        val firstRequest = assertNotNull(fake.lastRequest)
+        assertEquals("first question", firstRequest.userText)
+        assertTrue(
+            firstRequest.history.isEmpty(),
+            "queued second message must not leak into the first turn: ${firstRequest.history}",
+        )
+
+        fake.lastRequest = null
+        val secondIntent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("conversation_id", 41L); putExtra("user_text", "second question")
+            putExtra("user_message_id", secondId)
+        }
+        service.onStartCommand(secondIntent, 0, 2)
+        await("second reply") { fake.lastRequest != null }
+        val secondRequest = assertNotNull(fake.lastRequest)
+        assertEquals("second question", secondRequest.userText)
+        assertEquals(
+            listOf("first question", "default reply"),
+            secondRequest.history.map { it.text },
+            "second turn keeps the first exchange, in order, with no duplicate of itself",
+        )
+    }
+
     @Test fun haltedReplyDeletesPlaceholder() {
         val fake = FakeEngine(chatBehavior = { _, _ -> ChatResult.Reply("partial", halted = true) })
         val service = startService(fake)

@@ -39,10 +39,11 @@ class AssistantViewModelTest {
     private fun nextService(): Intent = Shadows.shadowOf(app).nextStartedService
 
     @Test fun requestInferenceDispatchesExtras() {
-        vm.requestInference(42L, "hello there", listOf("/a.png", "/b.png"), "/audio.wav")
+        vm.requestInference(42L, "hello there", listOf("/a.png", "/b.png"), "/audio.wav", 99L)
         val intent = nextService()
         assertEquals(InferenceService::class.java.name, intent.component?.className)
         assertEquals(42L, intent.getLongExtra("conversation_id", -1L))
+        assertEquals(99L, intent.getLongExtra("user_message_id", -1L))
         assertEquals("hello there", intent.getStringExtra("user_text"))
         assertEquals(
             listOf("/a.png", "/b.png"),

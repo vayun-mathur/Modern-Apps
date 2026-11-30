@@ -31,6 +31,35 @@ class HistoryFitTest {
         assertNull(fitConversation(history, current, T::user, fitsUnder(4)))
     }
 
+    private data class Row(val id: Long, val user: Boolean, val text: String)
+
+    private fun kept(rows: List<Row>, echoId: Long, echoText: String) =
+        historyForCurrentTurn(rows, echoId, echoText, Row::id, Row::user, Row::text)
+
+    @Test
+    fun echoByIdDropsQueuedLaterUserTurnsButKeepsLaterReplies() {
+        val rows = listOf(
+            Row(1, true, "first question"),
+            Row(2, true, "second question"),
+            Row(3, false, "first answer"),
+        )
+        // First turn (only the two user rows exist yet): the queued second
+        // question is not history.
+        assertEquals(emptyList(), kept(rows.take(2), echoId = 1, echoText = "first question"))
+        // Second turn: the first exchange is history, in order, no self-duplicate.
+        assertEquals(listOf(rows[0], rows[2]), kept(rows, echoId = 2, echoText = "second question"))
+    }
+
+    @Test
+    fun echoByIdBeatsDuplicateTextAndTextFallbackStillWorks() {
+        val rows = listOf(Row(1, true, "repeat"), Row(2, false, "answer"), Row(3, true, "repeat"))
+        assertEquals(listOf(rows[0], rows[1]), kept(rows, echoId = 3, echoText = "repeat"))
+        // No id (legacy sender): last matching user row is the echo.
+        assertEquals(listOf(rows[0], rows[1]), kept(rows, echoId = -1, echoText = "repeat"))
+        // Unknown id falls back to text matching rather than dropping nothing.
+        assertEquals(listOf(rows[0], rows[1]), kept(rows, echoId = 99, echoText = "repeat"))
+    }
+
     @Test
     fun emptyHistory() {
         assertEquals(listOf(current), fitConversation(emptyList(), current, T::user, fitsUnder(5)))

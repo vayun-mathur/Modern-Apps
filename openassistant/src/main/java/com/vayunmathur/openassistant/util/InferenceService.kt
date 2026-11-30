@@ -53,6 +53,7 @@ import com.vayunmathur.openassistant.data.MessageDao
 import com.vayunmathur.openassistant.data.PendingToolCallDao
 import com.vayunmathur.openassistant.data.PendingToolCallEntity
 import com.vayunmathur.openassistant.domain.ParsedToolCall
+import com.vayunmathur.openassistant.domain.historyForCurrentTurn
 import com.vayunmathur.openassistant.domain.PendingToolCall
 import com.vayunmathur.openassistant.domain.redactedArgsSummary
 import com.vayunmathur.openassistant.platform.A2uiTemplates
@@ -153,6 +154,8 @@ class InferenceService : Service() {
             val userText: String,
             val imagePaths: Array<String>,
             val audioPath: String?,
+            /** Persisted row id of the user message this job answers, or -1 when the sender did not supply one. */
+            val userMessageId: Long = -1L,
         ) : InferenceJob()
     }
 
@@ -248,6 +251,7 @@ class InferenceService : Service() {
         intent.setExtrasClassLoader(SecureResultReceiver::class.java.classLoader)
 
         val conversationId = intent.getLongExtra("conversation_id", -1L)
+        val userMessageId = intent.getLongExtra("user_message_id", -1L)
         val userText = intent.getStringExtra("user_text") ?: ""
         val audioPath = intent.getStringExtra("audio_path")
         val schema = intent.getStringExtra("schema")
@@ -268,7 +272,7 @@ class InferenceService : Service() {
                 intentQueue.trySend(InferenceJob.Intent(userText, imagePaths, schema, receiver, nowMillis()))
             } else if (conversationId != -1L) {
                 Log.dev("InferenceService", "Queueing standard inference for conversation: $conversationId")
-                standardQueue.trySend(InferenceJob.Standard(conversationId, userText, imagePaths, audioPath))
+                standardQueue.trySend(InferenceJob.Standard(conversationId, userText, imagePaths, audioPath, userMessageId))
             }
         }
 
@@ -348,20 +352,16 @@ class InferenceService : Service() {
         }
     }
 
-    private suspend fun loadHistory(conversationId: Long, userText: String): List<HistoryTurn> {
-        val stored = store.history(conversationId)
-        // Exclude exactly the just-sent echo by position, not the old 1 s
-        // recency window: a slow first service/model load kept that echo as a
-        // text-only history turn and its photo never reached the model (#929).
-        val echoIndex = stored.indexOfLast { it.role == "user" && it.text == userText }
-        return stored.filterIndexed { index, _ -> index != echoIndex }
+    // The just-sent echo is excluded by row id (see domain historyForCurrentTurn),
+    // not the old 1 s recency window that kept it text-only on slow starts (#929).
+    private suspend fun loadHistory(conversationId: Long, userText: String, userMessageId: Long = -1L): List<HistoryTurn> =
+        historyForCurrentTurn(store.history(conversationId), userMessageId, userText, { it.id }, { it.role == "user" }, { it.text })
             .map { HistoryTurn(it.role != "assistant", withA2uiBlock(it.text, it.a2ui), it.imagePaths) }
-    }
 
     private suspend fun executeStandardInference(job: InferenceJob.Standard) {
         try {
             ensureEngineInitialized()
-            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath)
+            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath, job.userMessageId)
         } catch (e: CancellationException) {
             throw e
         } catch (expected: Exception) {
@@ -379,7 +379,7 @@ class InferenceService : Service() {
         }
         try {
             ensureEngineInitialized()
-            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath)
+            runInferenceLoop(job.conversationId, job.userText, job.imagePaths, job.audioPath, job.userMessageId)
         } catch (e: CancellationException) {
             throw e
         } catch (retryExpected: Exception) {
@@ -589,13 +589,14 @@ class InferenceService : Service() {
         userText: String,
         imagePaths: Array<String>,
         audioPath: String?,
+        userMessageId: Long = -1L,
     ) {
         if (handleHostSendMarker(conversationId, userText)) return
         val chat = engine ?: failEngine()
         val effectiveUserText = handleHostMarker(conversationId, userText) ?: userText
         val request = ChatRequest(
             system = systemPrompt(),
-            history = loadHistory(conversationId, userText),
+            history = loadHistory(conversationId, userText, userMessageId),
             userText = effectiveUserText,
             imagePaths = imagePaths.toList(),
             audioPath = audioPath?.takeIf { File(it).exists() },

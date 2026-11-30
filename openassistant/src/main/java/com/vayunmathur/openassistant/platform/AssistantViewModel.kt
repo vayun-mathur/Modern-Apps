@@ -100,8 +100,8 @@ class AssistantViewModel(
         viewModelScope,
         onAction = { conversationId, text ->
             viewModelScope.launch {
-                upsertMessage(Message(conversationId, text, "user"))
-                requestInference(conversationId, text, emptyList(), null)
+                val userMessageId = upsertMessage(Message(conversationId, text, "user"))
+                requestInference(conversationId, text, emptyList(), null, userMessageId)
             }
         },
         onHostAction = { conversationId, eventName, context ->
@@ -156,8 +156,8 @@ class AssistantViewModel(
         }.toString()
         val text = "[HostSendMsg $payload]"
         viewModelScope.launch {
-            upsertMessage(Message(conversationId, text, "user"))
-            requestInference(conversationId, text, emptyList(), null)
+            val userMessageId = upsertMessage(Message(conversationId, text, "user"))
+            requestInference(conversationId, text, emptyList(), null, userMessageId)
         }
         return true
     }
@@ -187,8 +187,8 @@ class AssistantViewModel(
             // (see AssistantWebTools), so index resolution works here.
             val fetched = AssistantWebTools().webReadResultText(index)
             val text = "[Web read $index: $fetched]"
-            upsertMessage(Message(conversationId, text, "user"))
-            requestInference(conversationId, text, emptyList(), null)
+            val userMessageId = upsertMessage(Message(conversationId, text, "user"))
+            requestInference(conversationId, text, emptyList(), null, userMessageId)
         }
         return true
     }
@@ -203,8 +203,8 @@ class AssistantViewModel(
         if (id.isBlank()) return false
         val text = "[$marker $id]"
         viewModelScope.launch {
-            upsertMessage(Message(conversationId, text, "user"))
-            requestInference(conversationId, text, emptyList(), null)
+            val userMessageId = upsertMessage(Message(conversationId, text, "user"))
+            requestInference(conversationId, text, emptyList(), null, userMessageId)
         }
         return true
     }
@@ -358,6 +358,10 @@ class AssistantViewModel(
         userText: String,
         imagePaths: List<String>,
         audioPath: String?,
+        // Row id of the already-persisted user message, so the service can
+        // name that exact echo (and any later queued sends) in its history
+        // load instead of matching by text. Null for senders with no row.
+        userMessageId: Long? = null,
     ) {
         val screenContext = pendingScreenContext
         pendingScreenContext = null
@@ -372,6 +376,7 @@ class AssistantViewModel(
             putExtra("user_text", effectiveText)
             putExtra("image_paths", imagePaths.toTypedArray())
             putExtra("audio_path", audioPath)
+            if (userMessageId != null) putExtra("user_message_id", userMessageId)
         })
     }
 

@@ -168,8 +168,10 @@ fun LiteRTChatUi(
                     currentId = assistantViewModel.upsertConversation(Conversation(newConv))
                     backStack.reset(Route.ConversationPage(currentId))
                 }
-                assistantViewModel.upsertMessage(Message(currentId, textToSend, "user", imagePaths, audioPath != null))
-                assistantViewModel.requestInference(currentId, textToSend, imagePaths, audioPath)
+                val userMessageId = assistantViewModel.upsertMessage(
+                    Message(currentId, textToSend, "user", imagePaths, audioPath != null),
+                )
+                assistantViewModel.requestInference(currentId, textToSend, imagePaths, audioPath, userMessageId)
                 inputText = ""; selectedImageCopies.clear(); selectedImageUris.clear()
                 assistantViewModel.consumeRecordedAudio()
             }
