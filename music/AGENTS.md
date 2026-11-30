@@ -21,6 +21,7 @@ _Install: ./install music (dev by default)._
 **Gotchas:**
 - Playback state lives in the service, not the ViewModel — UI binds, never owns
 - Cast and local are separate player paths sharing one queue model; test handoff, not just each side
+- While casting, the TV plays single resources and knows no repeat/shuffle: `CastQueue` honours the phone's repeat mode on a TV `ended` (repeat-one re-offers the same track, repeat-all wraps via the local queue, shuffle order comes from the local timeline)
 
 ## Key files
 ### Root — entry + navigation

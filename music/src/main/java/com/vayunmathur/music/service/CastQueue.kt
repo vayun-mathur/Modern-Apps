@@ -150,11 +150,39 @@ class CastQueue(context: Context, private val local: ExoPlayer) {
         // anything was offered - a session that ended before a track loaded - moves nothing.
         if (offered == null) return
         advancedOnEnded = true
-        if (local.hasNextMediaItem()) {
-            // The transition this causes is what issues the next `PLAY_MEDIA`; nothing is sent here.
-            local.seekToNextMediaItem()
-        } else {
-            Log.status(TAG, "the queue is finished; the television stays where it is")
+        when (endedAction(local.repeatMode, local.hasNextMediaItem())) {
+            EndedAction.REPLAY ->
+                // No item transition happens for the same item, so the transition hook cannot
+                // re-offer it: tell the television to play it again directly.
+                offer(local.currentMediaItem, startPositionMs = 0)
+            EndedAction.ADVANCE ->
+                // The transition this causes is what issues the next `PLAY_MEDIA`; nothing is sent here.
+                local.seekToNextMediaItem()
+            EndedAction.STOP ->
+                Log.status(TAG, "the queue is finished; the television stays where it is")
+        }
+    }
+
+    /** What an `ended` from the television should do to the phone's queue. */
+    internal enum class EndedAction { REPLAY, ADVANCE, STOP }
+
+    internal companion object {
+
+        /**
+         * The one decision behind [onTvPlayback]'s handling of a finished track.
+         *
+         * The television plays single resources and knows nothing of repeat, so the phone's
+         * repeat mode has to be honoured here - the local player, which would repeat on its
+         * own, is paused for the whole cast. [hasNext] is `Player.hasNextMediaItem`, whose
+         * navigation semantics already wrap at the end under `REPEAT_MODE_ALL` and already
+         * disregard `REPEAT_MODE_ONE`, which is why repeat-one must be decided before it is
+         * consulted rather than inferred from it. Unknown modes fall through to the
+         * off behaviour, matching `nextRepeatMode`.
+         */
+        internal fun endedAction(repeatMode: Int, hasNext: Boolean): EndedAction = when {
+            repeatMode == Player.REPEAT_MODE_ONE -> EndedAction.REPLAY
+            hasNext -> EndedAction.ADVANCE
+            else -> EndedAction.STOP
         }
     }
 
