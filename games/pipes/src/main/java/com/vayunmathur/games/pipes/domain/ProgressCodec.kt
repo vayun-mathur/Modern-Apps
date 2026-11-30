@@ -36,7 +36,7 @@ object ProgressCodec {
     /**
      * Decodes [json] for [level], or null when it is unreadable or does not fit the level
      * (a cell off the board, a broken or self-crossing line, an unknown colour, a line
-     * touching another colour's dot).
+     * touching another colour's dot, two lines sharing a cell outside a bridge).
      * A level whose layout changed under a saved game then simply starts fresh.
      */
     fun decode(json: String, level: LevelData): SavedProgress? = runCatching {
@@ -72,6 +72,14 @@ object ProgressCodec {
             if (path.zipWithNext().any { (a, b) -> b !in level.adjacency[a].orEmpty() }) return null
             val foreignDots = level.endpoints.filter { it.colorIndex != color }.flatMap { it.cells }
             if (path.any { it in foreignDots }) return null
+        }
+        // BoardState's invariant is one line per cell outside a bridge (two at a bridge,
+        // the under-pipe owning it). BoardStatus.isSolved trusts that invariant — it only
+        // counts owners and checks each pair is joined — so lines that share a cell would
+        // restore as a board that reads as solved while its pipes overlap.
+        val coverCounts = paths.values.flatten().groupingBy { it }.eachCount()
+        if (coverCounts.any { (cell, count) -> count > 1 && (cell !in level.bridges || count > 2) }) {
+            return null
         }
         val bridgeOwners = obj["o"]?.jsonObject.orEmpty().entries.associate { (k, v) ->
             val (r, c) = k.split(",").map { it.toInt() }

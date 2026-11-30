@@ -7,6 +7,7 @@ import com.vayunmathur.games.pipes.data.computeAdjacency
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ProgressCodecTest {
     private fun p(r: Int, c: Int) = CellPos(r, c)
@@ -34,6 +35,30 @@ class ProgressCodecTest {
     @Test fun emptyProgressRoundTrips() {
         val empty = SavedProgress(BoardState(), emptyList())
         assertEquals(empty, ProgressCodec.decode(ProgressCodec.encode(empty), level))
+    }
+
+    @Test fun overlappingLinesOutsideABridgeAreDropped() {
+        // 3x4: red (0,0)-(0,3) on top, blue (2,0)-(2,3) below, no bridges. Both lines
+        // below join their dots and together cover all 12 cells, but they share (1,1)
+        // and (1,2) — impossible in play, where drawing into a line cuts it. Restored
+        // unchecked, the board satisfied isSolved (owners counted 12, both pairs joined).
+        val cells34 = buildSet { for (r in 0 until 3) for (c in 0 until 4) add(p(r, c)) }
+        val level34 = LevelData(
+            "o", 3, 4, cells34, computeAdjacency(cells34), null,
+            listOf(EndpointPair(0, listOf(p(0, 0), p(0, 3))), EndpointPair(1, listOf(p(2, 0), p(2, 3)))),
+            emptySet(), 2,
+        )
+        val red = listOf(p(0, 0), p(0, 1), p(1, 1), p(1, 2), p(0, 2), p(0, 3))
+        val blue = listOf(p(2, 0), p(1, 0), p(1, 1), p(2, 1), p(2, 2), p(1, 2), p(1, 3), p(2, 3))
+        val paths = mapOf(0 to red, 1 to blue)
+        assertTrue(BoardStatus.isSolved(level34, BoardState(paths, BoardEdits.owners(level34, paths))))
+        val json = """{"v":1,"s":{"p":{"0":[0,0,0,1,1,1,1,2,0,2,0,3],""" +
+            """"1":[2,0,1,0,1,1,2,1,2,2,1,2,1,3,2,3]},"o":{}},"h":[]}"""
+        assertNull(ProgressCodec.decode(json, level34))
+        // The same overlap inside the saved history is dropped too.
+        val inHistory = """{"v":1,"s":{"p":{},"o":{}},"h":[{"p":{"0":[0,0,0,1,1,1,1,2,0,2,0,3],""" +
+            """"1":[2,0,1,0,1,1,2,1,2,2,1,2,1,3,2,3]},"o":{}}]}"""
+        assertNull(ProgressCodec.decode(inHistory, level34))
     }
 
     @Test fun progressThatDoesNotFitTheLevelIsDropped() {
