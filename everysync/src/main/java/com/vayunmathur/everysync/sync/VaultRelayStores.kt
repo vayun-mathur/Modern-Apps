@@ -35,6 +35,13 @@ import com.vayunmathur.everysync.sync.adapters.TodoListKind
  *    (vault, kind) — never the app-side snapshot tables, which belong to the
  *    app processes.
  *
+ * `parseRemote` in every store below must NOT drop an envelope for a blank
+ * `uid`: records written by a client that does not know our sync ids carry
+ * no identity, and [RelayMerge] adopts them (content-key match or a fresh
+ * id, then a re-append identified). Filtering blank ids here would silently
+ * lose those records before the merge ever sees them. Corrupt JSON still
+ * parses to null and is skipped.
+ *
  * Contacts/calendar identity notes:
  *  - contacts key on [RemoteContact.uid] ↔ RawContacts.SOURCE_ID (see
  *    `ContactKind`); the calendarId field is unused.
@@ -89,7 +96,7 @@ class ContactRelayStore(
     }
 
     override fun parseRemote(json: String): RemoteContact? =
-        ContactKind.fromJson(json)?.takeIf { it.uid.isNotBlank() }
+        ContactKind.fromJson(json)
 
     override fun serializeForRemote(entity: RemoteContact): String =
         ContactKind.toJson(entity)
@@ -132,7 +139,7 @@ class CalendarRelayStore(
     }
 
     override fun parseRemote(json: String): RemoteEvent? =
-        CalendarKind.fromJson(json)?.takeIf { it.uid.isNotBlank() }
+        CalendarKind.fromJson(json)
 
     override fun serializeForRemote(entity: RemoteEvent): String =
         CalendarKind.toJson(entity)
@@ -178,7 +185,7 @@ class PasswordRelayStore(
     }
 
     override fun parseRemote(json: String): RemotePassword? =
-        PasswordKind.fromJson(json)?.takeIf { it.uid.isNotBlank() }
+        PasswordKind.fromJson(json)
 
     override fun serializeForRemote(entity: RemotePassword): String =
         PasswordKind.toJson(entity)
@@ -223,7 +230,7 @@ class NoteRelayStore(
     }
 
     override fun parseRemote(json: String): RemoteNote? =
-        NoteKind.fromJson(json)?.takeIf { it.uid.isNotBlank() }
+        NoteKind.fromJson(json)
 
     override fun serializeForRemote(entity: RemoteNote): String =
         NoteKind.toJson(entity)
@@ -265,7 +272,7 @@ class TodoRelayStore(
     }
 
     override fun parseRemote(json: String): RemoteTodo? =
-        TodoKind.fromJson(json)?.takeIf { it.uid.isNotBlank() }
+        TodoKind.fromJson(json)
 
     override fun serializeForRemote(entity: RemoteTodo): String =
         TodoKind.toJson(entity)
@@ -302,7 +309,7 @@ class TodoListRelayStore(
     }
 
     override fun parseRemote(json: String): RemoteTodoList? =
-        TodoListKind.fromJson(json)?.takeIf { it.uid.isNotBlank() }
+        TodoListKind.fromJson(json)
 
     override fun serializeForRemote(entity: RemoteTodoList): String =
         TodoListKind.toJson(entity)

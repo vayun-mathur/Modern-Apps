@@ -272,8 +272,17 @@ object RelayMerge {
         // copy still lacks it).
         val adoptableByContentKey = local.values.filter { kind.syncId(it) !in remote }
             .associateBy({ kind.contentKey(it) }, { kind.syncId(it) })
+        // The original blank envelope stays in the append-only log after its
+        // identified re-append, so on later cycles it folds in beside that
+        // copy. Re-adopting it then would mint a fresh id and duplicate the
+        // record every cycle: an unidentified envelope whose content already
+        // exists identified in this fold is that pre-adoption original, not
+        // a new record. (Distinct blanks in the same fold are unaffected:
+        // only ids identified before adoption count.)
+        val identifiedHashes = remote.values.map { kind.contentHash(it) }.toSet()
         val claimed = mutableSetOf<String>()
         for (entity in unidentified) {
+            if (kind.contentHash(entity) in identifiedHashes) continue
             val match = adoptableByContentKey[kind.contentKey(entity)]
             val id = match?.takeIf { it !in claimed && it !in remote } ?: newRelaySyncId()
             claimed += id

@@ -100,7 +100,8 @@ class PlatformTest {
     @Test fun relayStoresParseAndBaseline() { runBlocking {
         val contact = ContactRelayStore(ctx, "acc", "v1")
         assertNull(contact.parseRemote("bad")); assertTrue(contact.parseRemote("""{"uid":"c1","displayName":"Ann"}""") != null)
-        assertNull(contact.parseRemote("""{"uid":""}""")); assertTrue(contact.serializeForRemote(contact.parseRemote("""{"uid":"c1"}""")!!).contains("c1"))
+        // Blank uid is kept: RelayMerge adopts unidentified envelopes.
+        assertTrue(contact.parseRemote("""{"uid":""}""") != null); assertTrue(contact.serializeForRemote(contact.parseRemote("""{"uid":"c1"}""")!!).contains("c1"))
         assertTrue(contact.loadBaseline().isEmpty()); contact.saveSnapshots(emptyList()); contact.removeSnapshots(emptyList())
         // listLocal via sinks without providers: empty but callable
         contact.listLocal(); contact.upsertLocal(emptyList()); contact.deleteLocal(emptyList())

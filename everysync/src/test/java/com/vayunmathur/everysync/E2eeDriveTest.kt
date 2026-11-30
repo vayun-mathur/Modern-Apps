@@ -1,5 +1,7 @@
 package com.vayunmathur.everysync
 
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -206,7 +208,8 @@ class E2eeDriveTest {
         val (meta, _) = makeVault("notes", "v-store1")
         val store = NoteRelayStore(ctx, meta.vaultId)
         assertNull(store.parseRemote("not json"))
-        assertNull(store.parseRemote(NoteKind.toJson(RemoteNote(uid = "", title = "blank"))))
+        // Blank uid is kept: RelayMerge adopts unidentified envelopes.
+        assertEquals("", store.parseRemote(NoteKind.toJson(RemoteNote(uid = "", title = "blank")))!!.uid)
         val note = RemoteNote(uid = "s1", title = "Stored", updatedAt = 7)
         assertEquals(note, store.parseRemote(store.serializeForRemote(note)))
         store.upsertLocal(listOf(note))

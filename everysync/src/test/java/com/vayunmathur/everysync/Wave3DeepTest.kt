@@ -311,7 +311,8 @@ class Wave3DeepTest {
         val contact = RemoteContact(uid = "sc1", displayName = "Store Contact")
         assertEquals(contact, contacts.parseRemote(contacts.serializeForRemote(contact)))
         assertNull(contacts.parseRemote("not json"))
-        assertNull(contacts.parseRemote(ContactKind.toJson(RemoteContact(uid = "", displayName = "x"))))
+        // Blank uid is kept: RelayMerge adopts unidentified envelopes.
+        assertEquals("", contacts.parseRemote(ContactKind.toJson(RemoteContact(uid = "", displayName = "x")))!!.uid)
         contacts.upsertLocal(listOf(contact))
         contacts.saveSnapshots(listOf(RelaySnapshot("sc1", ContactKind.kind, "h1", 1, 1, 1)))
         assertEquals("h1", contacts.loadBaseline()["sc1"]?.contentHash)
