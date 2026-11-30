@@ -179,6 +179,37 @@ class OpsAndRepositoriesCoverageTest {
     }
 
     @Test
+    fun freeCellAutoMoveSkipsEmptyColumnBeyondSupermoveCapacity() {
+        val vm = vm()
+        // A 3-card run (8-7-6) with one free cell: onto the empty column the
+        // supermove limit is (1+1)*2^0 = 2, so that move is illegal; onto the
+        // red 9 the empty column counts as a buffer, (1+1)*2^1 = 4, and the
+        // same run is legal. Auto-move must skip the doomed empty column.
+        setF(vm, FreeCellState(
+            tableauPiles = listOf(
+                listOf(c(Suit.SPADES, Rank.EIGHT), c(Suit.HEARTS, Rank.SEVEN), c(Suit.SPADES, Rank.SIX)),
+                emptyList(),
+                listOf(c(Suit.HEARTS, Rank.NINE)),
+                listOf(c(Suit.CLUBS, Rank.TWO)),
+                listOf(c(Suit.DIAMONDS, Rank.THREE)),
+                listOf(c(Suit.CLUBS, Rank.FOUR)),
+                listOf(c(Suit.DIAMONDS, Rank.FIVE)),
+                listOf(c(Suit.CLUBS, Rank.TEN)),
+            ),
+            freeCells = listOf(c(Suit.SPADES, Rank.KING), c(Suit.HEARTS, Rank.KING), c(Suit.CLUBS, Rank.QUEEN), null),
+        ))
+        vm.autoMove("tableau_0_0")
+        val f = vm.uiState.value.freeCell!!
+        assertEquals(1, f.moveCount)
+        assertTrue(f.tableauPiles[0].isEmpty())
+        assertTrue(f.tableauPiles[1].isEmpty())
+        assertEquals(
+            listOf(c(Suit.HEARTS, Rank.NINE), c(Suit.SPADES, Rank.EIGHT), c(Suit.HEARTS, Rank.SEVEN), c(Suit.SPADES, Rank.SIX)),
+            f.tableauPiles[2],
+        )
+    }
+
+    @Test
     fun freeCellAutoMovePrefersFoundationThenColumnThenCell() {
         val vm = vm()
         // Ace on tableau: auto-move goes to foundation.

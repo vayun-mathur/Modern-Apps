@@ -123,14 +123,7 @@ internal fun SolitaireViewModel.freeCellMoveTableauToTableauImpl(fromColumn: Int
     val movingCards = fromPile.subList(cardIndex, fromPile.size)
     if (!isFreeCellSequence(movingCards)) return
     val toPile = state.tableauPiles[toColumn]
-    if (movingCards.size > 1) {
-        val emptyFreeCells = state.freeCells.count { it == null }
-        val emptyColumns = state.tableauPiles.indices.count {
-            it != fromColumn && it != toColumn && state.tableauPiles[it].isEmpty()
-        }
-        val maxMove = (1 + emptyFreeCells) * (1 shl emptyColumns)
-        if (movingCards.size > maxMove) return
-    }
+    if (movingCards.size > 1 && movingCards.size > freeCellMaxMove(state, fromColumn, toColumn)) return
     if (!canPlaceOnFreeCellTableau(movingCards.first(), toPile)) return
     saveHistory()
     val newPiles = state.tableauPiles.toMutableList()
@@ -272,6 +265,22 @@ private fun isLoneCardChurn(
     return state.tableauPiles[origin.fromCol].size == SINGLE_CARD
 }
 
+/**
+ * The supermove limit for moving a run from [fromColumn] onto [toColumn]:
+ * `(1 + empty free cells) * 2^empty columns`, with empty columns other than
+ * the source and the target as buffers (the target column itself, empty or
+ * not, can never hold a card mid-move). Shared by the move itself and by
+ * auto-move target resolution, so a target is only ever resolved to when the
+ * move it names would actually be accepted.
+ */
+private fun freeCellMaxMove(state: FreeCellState, fromColumn: Int, toColumn: Int): Int {
+    val emptyFreeCells = state.freeCells.count { it == null }
+    val emptyColumns = state.tableauPiles.indices.count {
+        it != fromColumn && it != toColumn && state.tableauPiles[it].isEmpty()
+    }
+    return (1 + emptyFreeCells) * (1 shl emptyColumns)
+}
+
 private fun SolitaireViewModel.isViableTableauTarget(
     state: FreeCellState,
     cards: List<Card>,
@@ -280,6 +289,13 @@ private fun SolitaireViewModel.isViableTableauTarget(
 ): Boolean {
     val toPile = state.tableauPiles[toCol]
     if (!canPlaceOnFreeCellTableau(cards.first(), toPile)) return false
+    // The run must be a legal supermove for this target, not just landable:
+    // an empty target cannot serve as its own buffer, so a run that fits
+    // onto a card (other empties counting) may exceed the limit there, and
+    // resolving to it would strand the tap even though a legal move exists.
+    if (!isFreeCellSequence(cards)) return false
+    val fromCol = origin.fromCol
+    if (fromCol != null && cards.size > 1 && cards.size > freeCellMaxMove(state, fromCol, toCol)) return false
     // Skip moving a lone card between empty columns — pointless churn.
     return !isLoneCardChurn(state, cards, origin, toPile)
 }
