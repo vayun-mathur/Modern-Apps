@@ -130,7 +130,11 @@ internal fun ScaleBleManager.handleUserSyncResult(v: ByteArray) {
  * likely to be someone else's than ours.
  */
 internal fun ScaleBleManager.requestStoredRecords() {
-    val mask = vaUserIndex?.let { 1 shl it } ?: 1
+    // Visitor mode holds no slot, so there is no mask that selects only our records:
+    // bit 0 is the unattributed bucket, and asking for it would drain weigh-ins that
+    // cannot be told apart from anyone else's. Live measurements still work.
+    val index = vaUserIndex ?: return
+    val mask = 1 shl index
     enqueue(
         bleWriteChar,
         buildCmd(CMD_START, (mask shr KEY_HIGH_SHIFT) and BYTE_MASK, mask and BYTE_MASK),
@@ -153,7 +157,7 @@ internal fun ScaleBleManager.handleVaStored(v: ByteArray) {
     // The mask should already have filtered these scale-side; re-check rather than risk
     // filing someone else's weigh-in, or an unattributed one (0xF0), as ours.
     val ours = vaUserIndex
-    if (ours != null && recordUser != ours) {
+    if (ours == null || recordUser != ours) {
         Log.dev(ScaleBleManager.TAG, "stored record $index/$total belongs to user $recordUser; skipped")
         return
     }

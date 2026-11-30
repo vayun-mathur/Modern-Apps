@@ -1,5 +1,7 @@
 package com.vayunmathur.things.platform
 
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+
 import android.content.Context
 import android.os.Looper
 import androidx.health.connect.client.HealthConnectClient
@@ -289,6 +291,32 @@ class ScaleBlePacketTest {
             mgr.dispatch(vaStored(user = 2, secondsSince2000 = nowSec + 7200))
             flush()
             assertEquals(1, fake.inserted.size)
+        }
+    }
+
+    @Test
+    fun `va stored records are ignored in visitor mode without a user slot`() {
+        val mgr = manager(va = true)
+        // Visitor mode: the visit to 0xFE left us with no slot of our own.
+        mgr.vaUserIndex = null
+        val fake = FakeHealthConnect()
+        withFakeHealth(fake) {
+            fun vaStored(user: Int, secondsSince2000: Long): ByteArray {
+                val b = ByteArray(18)
+                b[0] = PACKET_STORED.toByte()
+                b[3] = 1; b[4] = 1; b[5] = user.toByte()
+                for (i in 0 until 4) b[6 + i] = (secondsSince2000 shr (8 * i)).toByte()
+                b[10] = 0x02; b[11] = 0xEE.toByte() // 750 * 0.1 = 75
+                b[12] = 0x01; b[13] = 0xF4.toByte(); b[14] = 0x01; b[15] = 0x2C
+                return b
+            }
+            val nowSec = System.currentTimeMillis() / 1000 - BASE_TIME_2000_SECONDS
+            // Another slot's record and an unattributed (0xF0) record must not be
+            // filed to Health Connect as ours when we hold no slot.
+            mgr.dispatch(vaStored(user = 2, secondsSince2000 = nowSec - 60))
+            mgr.dispatch(vaStored(user = 0xF0, secondsSince2000 = nowSec - 60))
+            flush()
+            assertEquals(0, fake.inserted.size)
         }
     }
 
