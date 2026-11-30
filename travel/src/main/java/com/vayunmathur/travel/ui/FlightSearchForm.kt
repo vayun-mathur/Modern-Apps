@@ -71,7 +71,7 @@ fun FlightSearchForm(
     // (they own their editing text internally).
     var swapNonce by remember { mutableIntStateOf(0) }
 
-    val today = remember { todayUtc() }
+    val today = remember { todayLocal() }
     val departDate = remember(state.depart) { runCatching { LocalDate.parse(state.depart) }.getOrNull() }
     val returnLocalDate = remember(state.returnDate) { runCatching { LocalDate.parse(state.returnDate) }.getOrNull() }
 

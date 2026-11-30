@@ -44,7 +44,7 @@ fun StaySearchForm(
     modifier: Modifier = Modifier,
     onSearch: (place: String, checkIn: String, checkOut: String, rooms: Int, adults: Int, latitude: Double?, longitude: Double?) -> Unit,
 ) {
-    val today = remember { todayUtc() }
+    val today = remember { todayLocal() }
     val checkInDate = remember(state.checkIn) { runCatching { LocalDate.parse(state.checkIn) }.getOrNull() }
     val checkOutDate = remember(state.checkOut) { runCatching { LocalDate.parse(state.checkOut) }.getOrNull() }
 

@@ -115,5 +115,13 @@ internal fun isoToUtcMillis(iso: String): Long? =
 internal fun utcMillisToIso(ms: Long): String =
     Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date.toString()
 
-/** Today in UTC as a [LocalDate], for clamping pickers to no-past-dates. */
-fun todayUtc(): LocalDate = Clock.System.now().toLocalDateTime(TimeZone.UTC).date
+/** The calendar date of [instant] in [zone] (pure, for tests). */
+fun todayIn(zone: TimeZone, instant: Instant): LocalDate = instant.toLocalDateTime(zone).date
+
+/**
+ * Today in the device's local zone as a [LocalDate], for clamping pickers to
+ * no-past-dates. Departure/check-in dates are calendar dates, so "today" is
+ * the traveller's local date — not the UTC date, which is already tomorrow
+ * in the evening west of UTC (and still yesterday in the morning east of it).
+ */
+fun todayLocal(): LocalDate = todayIn(TimeZone.currentSystemDefault(), Clock.System.now())
