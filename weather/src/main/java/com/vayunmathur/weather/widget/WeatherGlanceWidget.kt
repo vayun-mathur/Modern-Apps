@@ -2,6 +2,7 @@ package com.vayunmathur.weather.widget
 import com.vayunmathur.weather.network.ForecastResponse
 import com.vayunmathur.weather.domain.roundCoord
 import com.vayunmathur.weather.data.weatherJson
+import com.vayunmathur.weather.data.SavedLocation
 import com.vayunmathur.weather.data.WeatherRepository
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.weather.data.WeatherRefreshWorker
@@ -254,9 +255,12 @@ class WeatherGlanceWidgetReceiver : MaWidgetReceiver<WeatherGlanceWidget>(
 /**
  * Snapshot of cached weather used by the widgets. Populated from the
  * most-recent [com.vayunmathur.weather.data.WeatherCache] row for the
- * user's primary saved location (preferring the device-location row).
- * `null` while no forecast has been cached yet — the widget renders a
- * dash in that case rather than failing to load.
+ * user's primary saved location (preferring the device-location row,
+ * then the saved locations in display order). A location whose cache is
+ * missing or unusable is skipped, so one uncached location never blanks
+ * the widget while another location's forecast is cached. `null` only
+ * while no location has a usable cached forecast yet — the widget
+ * renders a dash in that case rather than failing to load.
  */
 data class WidgetWeather(
     val temperatureCelsius: Double,
@@ -270,25 +274,35 @@ data class WidgetWeather(
 internal suspend fun loadWeatherSnapshot(context: Context): WidgetWeather? {
     return try {
         val repo = WeatherRepository.get(context)
-        // Prefer the device-current row, fall back to the first pinned location.
-        val location = repo.getCurrentDeviceLocation()
-            ?: repo.getLocations().firstOrNull()
-            ?: return null
-        val cache = repo.getCache(
-            roundCoord(location.latitude),
-            roundCoord(location.longitude),
-        ) ?: return null
-        val forecast = runCatching {
-            weatherJson.decodeFromString<ForecastResponse>(cache.forecastJson)
-        }.getOrNull() ?: return null
-        val current = forecast.current ?: return null
-        WidgetWeather(
-            temperatureCelsius = current.temperature,
-            weatherCode = current.weatherCode,
-            isDay = current.isDay != 0,
-        )
+        // Prefer the device-current row, then the saved locations in
+        // display order; skip any whose cache cannot produce a snapshot.
+        val candidates = buildList {
+            repo.getCurrentDeviceLocation()?.let { add(it) }
+            addAll(repo.getLocations())
+        }.distinctBy { it.id }
+        candidates.firstNotNullOfOrNull { snapshotFor(repo, it) }
     } catch (e: Exception) {
         Log.dev("WeatherWidget", "no cached snapshot yet", e)
         null
     }
+}
+
+/** The snapshot for one [location]'s cache row, or null when unusable. */
+private suspend fun snapshotFor(
+    repo: WeatherRepository,
+    location: SavedLocation,
+): WidgetWeather? {
+    val cache = repo.getCache(
+        roundCoord(location.latitude),
+        roundCoord(location.longitude),
+    ) ?: return null
+    val forecast = runCatching {
+        weatherJson.decodeFromString<ForecastResponse>(cache.forecastJson)
+    }.getOrNull() ?: return null
+    val current = forecast.current ?: return null
+    return WidgetWeather(
+        temperatureCelsius = current.temperature,
+        weatherCode = current.weatherCode,
+        isDay = current.isDay != 0,
+    )
 }

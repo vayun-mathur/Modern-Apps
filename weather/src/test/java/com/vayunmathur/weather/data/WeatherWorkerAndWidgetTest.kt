@@ -103,6 +103,47 @@ class WeatherWorkerAndWidgetTest {
         assertEquals(false, snapshot.isDay)
     }
 
+    private fun forecastAt(temp: Double, code: Int = 1, isDay: Int = 1) = ForecastResponse(
+        latitude = 0.0, longitude = 0.0,
+        current = com.vayunmathur.weather.network.Current(
+            time = "2026-07-15T14:30", temperature = temp, apparentTemperature = temp,
+            relativeHumidity = 50, windSpeed = 5.0, windDirection = 90,
+            weatherCode = code, isDay = isDay,
+        ),
+    )
+
+    @Test fun widgetSnapshotFallsBackToPinnedWhenDeviceCacheMissing() = runTest {
+        // Device row exists (e.g. just created, or moved before its first
+        // fetch landed) but has no cache; the pinned location does.
+        repo.insertLocation(loc("GPS", current = true, lat = 52.5, lon = 13.4))
+        repo.insertLocation(loc("Paris", lat = 48.85, lon = 2.35))
+        repo.writeForecastCache(48.85, 2.35, forecastAt(18.0, code = 2), fetchedAtEpochMs = 3000L)
+        val snapshot = assertNotNull(loadWeatherSnapshot(ctx))
+        assertEquals(18.0, snapshot.temperatureCelsius)
+        assertEquals(2, snapshot.weatherCode)
+    }
+
+    @Test fun widgetSnapshotFallsBackToPinnedWhenDeviceCacheCorrupt() = runTest {
+        repo.insertLocation(loc("GPS", current = true, lat = 52.5, lon = 13.4))
+        repo.insertLocation(loc("Paris", lat = 48.85, lon = 2.35))
+        repo.upsertCache(
+            WeatherCache(
+                latRounded = roundCoord(52.5), lonRounded = roundCoord(13.4),
+                forecastJson = "{broken", fetchedAtEpochMs = 1L,
+            )
+        )
+        repo.writeForecastCache(48.85, 2.35, forecastAt(19.5), fetchedAtEpochMs = 3000L)
+        assertEquals(19.5, assertNotNull(loadWeatherSnapshot(ctx)).temperatureCelsius)
+    }
+
+    @Test fun widgetSnapshotPrefersDeviceCacheOverPinned() = runTest {
+        repo.insertLocation(loc("GPS", current = true, lat = 52.5, lon = 13.4))
+        repo.insertLocation(loc("Paris", lat = 48.85, lon = 2.35))
+        repo.writeForecastCache(48.85, 2.35, forecastAt(18.0), fetchedAtEpochMs = 3000L)
+        repo.writeForecastCache(52.5, 13.4, forecastAt(24.0), fetchedAtEpochMs = 4000L)
+        assertEquals(24.0, assertNotNull(loadWeatherSnapshot(ctx)).temperatureCelsius)
+    }
+
     @Test fun widgetSnapshotFallsBackToFirstPinnedAndHandlesMisses() = runTest {
         // No locations at all -> no snapshot.
         assertNull(loadWeatherSnapshot(ctx))
