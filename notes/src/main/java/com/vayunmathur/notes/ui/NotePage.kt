@@ -88,6 +88,36 @@ fun NotePage(
     // of the app, by which time focus is gone.
     var insertAfterId by remember { mutableStateOf<String?>(null) }
 
+    // Ink block waiting for this note to be persisted. A new note starts as
+    // Route.Note(0) with no row: opening the ink editor at id 0 would make
+    // InkEditorPage save the drawing into a separate blank note. Instead the
+    // edit below is committed (which enqueues the first save) and the editor
+    // opens under the assigned id once it lands.
+    var pendingDrawingBlockId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(note.id, pendingDrawingBlockId) {
+        val blockId = pendingDrawingBlockId ?: return@LaunchedEffect
+        if (note.id == 0L) return@LaunchedEffect
+        pendingDrawingBlockId = null
+        // Canonicalise a new-note route to the persisted id, so returning
+        // from the editor lands on the same note the drawing was saved to.
+        if (noteID == 0L && backStack.last() is Route.Note) {
+            backStack.setLast(Route.Note(note.id))
+        }
+        backStack.add(Route.InkEditor(note.id, blockId))
+    }
+
+    fun openDrawing(blockId: String) {
+        // The route's id is stale for a note created in this editor: its real
+        // id only exists on the editable note once its first save lands.
+        val effectiveId = note.id.takeIf { it != 0L } ?: noteID.takeIf { it != 0L }
+        if (effectiveId != null) {
+            backStack.add(Route.InkEditor(effectiveId, blockId))
+        } else {
+            commit()
+            pendingDrawingBlockId = blockId
+        }
+    }
+
     fun insertBlock(block: NoteBlock) {
         val at = blocks.indexOfFirst { it.id == insertAfterId }.takeIf { it >= 0 }?.plus(1) ?: blocks.size
         blocks.add(at, block)
@@ -163,11 +193,11 @@ fun NotePage(
                 // (and inserts nothing on cancel, as before). [afterBlockId] is
                 // not carried in the route, so a confirmed new drawing lands at
                 // the end of the note.
-                backStack.add(Route.InkEditor(noteID, randomBlockId()))
+                openDrawing(randomBlockId())
             }
 
             override fun editDrawing(block: NoteBlock.Ink) {
-                backStack.add(Route.InkEditor(noteID, block.id))
+                openDrawing(block.id)
             }
 
             override fun resizeImage(id: String, widthFraction: Float) {

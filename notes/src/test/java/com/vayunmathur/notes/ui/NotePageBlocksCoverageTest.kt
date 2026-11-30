@@ -112,14 +112,36 @@ class NotePageBlocksCoverageTest {
         assertEquals(Route.Note(id), stack.last())
     }
 
+    @Test fun notePageAddDrawingOnUnsavedNewNoteTargetsPersistedNote() {
+        // Regression: a new note is Route.Note(0) and has no row until its
+        // first save. Routing the ink editor at 0 made InkEditorPage save the
+        // drawing into a separate blank note; the note being edited never
+        // got the ink block.
+        val stack = NavBackStack<Route>(arrayOf(Route.NotesList, Route.Note(0)))
+        val vm = vm()
+        rule.setContent { NotePage(stack, vm, 0) }
+        idle()
+        rule.onNodeWithContentDescription("Add drawing").performClick()
+        // The editor must only open once the note is persisted, addressed by
+        // its real id, with exactly that one note in the store.
+        rule.waitUntil(timeoutMillis = 8000) {
+            idle()
+            val top = stack.last() as? Route.InkEditor
+            top != null && top.noteId != 0L &&
+                runBlocking { repo.getAll() }.singleOrNull()?.id == top.noteId
+        }
+        val top = stack.last() as Route.InkEditor
+        assertEquals(runBlocking { repo.getAll() }.single().id, top.noteId)
+        assertEquals(Route.Note(top.noteId), stack.backStack[stack.backStack.size - 2])
+    }
+
     @Test fun listPageTagRenameAndDeleteForwardToRepository() {
         runBlocking {
             repo.upsert(Note(title = "Home Note", content = "h", tags = listOf("Home"), syncId = "lp1"))
             repo.upsert(Note(title = "Idea Note", content = "i", tags = listOf("Ideas"), syncId = "lp2"))
         }
-        val stack = NavBackStack<Route>(arrayOf(Route.NotesList))
         val vm = vm()
-        rule.setContent { NotesListPage(stack, vm) }
+        rule.setContent { com.vayunmathur.notes.Navigation(vm) }
         rule.waitUntil(timeoutMillis = 8000) {
             runCatching { rule.onNodeWithText("Home Note").assertIsDisplayed(); true }.getOrDefault(false)
         }
