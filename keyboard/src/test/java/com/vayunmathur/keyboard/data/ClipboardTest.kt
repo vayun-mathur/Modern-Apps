@@ -93,6 +93,23 @@ class ClipboardTest {
         assertEquals(listOf("one", "two"), store.items.map { it.text })
     }
 
+    /**
+     * Image capture de-duplicates by bytes and hands back the entry already kept; the
+     * service then records that entry again on every field-start re-sweep. Recording it
+     * must be a move-to-front, not a second entry with the same id and image file.
+     */
+    @Test
+    fun `re-recording a captured image does not duplicate it`() {
+        val store = ClipboardStore(java.io.File("/tmp/clip-test-does-not-exist"))
+        val captured = image(1)
+        assertEquals(captured, store.add(captured))
+        store.add(text(2, "two"))
+        val returnedAgain = store.items.first { it.isImage }
+        assertEquals(null, store.add(returnedAgain), "a re-captured image is not a new clip")
+        assertEquals(listOf(1L, 2L), store.items.map { it.id })
+        assertEquals(1, store.items.count { it.isImage })
+    }
+
     /** The same text copied from a password field must not stay plain in the history. */
     @Test
     fun `re-copying as sensitive upgrades the existing entry`() {

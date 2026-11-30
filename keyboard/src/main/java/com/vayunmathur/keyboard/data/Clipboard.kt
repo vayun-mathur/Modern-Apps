@@ -96,7 +96,10 @@ class ClipboardStore(private val imageDir: File) {
      * pop up a chip for a clip the user is only re-using.
      */
     fun add(item: ClipItem): ClipItem? {
-        val existing = items.firstOrNull { it.sameContentAs(item) }
+        // An image re-capture hands back the entry already kept (see captureImage), so
+        // identity is a duplicate too: sameContentAs is text-only and would prepend a
+        // second entry with the same id and the same image file.
+        val existing = items.firstOrNull { it.id == item.id || it.sameContentAs(item) }
         if (existing != null) {
             // Sensitivity only ever upgrades: the same text re-copied from a
             // password field is a credential now, whatever it was before, and
