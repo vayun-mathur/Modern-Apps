@@ -118,4 +118,5 @@
         <item quantity="one">%1$d blockerad på den här sidan</item>
         <item quantity="other">%1$d blockerade på den här sidan</item>
     </plurals>
+    <string name="retry">Försök igen</string>
 </resources>
