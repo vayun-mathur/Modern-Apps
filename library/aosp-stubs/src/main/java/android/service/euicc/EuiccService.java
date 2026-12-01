@@ -20,8 +20,14 @@ public abstract class EuiccService extends Service {
 
     public static final int OTA_STATUS_NOT_UPDATED = 1;
 
-    public interface OtaStatusChangedCallback {
-        void onOtaStatusChanged(int status);
+    /**
+     * An abstract class upstream, not an interface. Mirrored as one here: a stub
+     * interface makes consumers emit {@code invokeinterface} for
+     * {@link #onOtaStatusChanged}, which the real abstract class rejects with
+     * {@code IncompatibleClassChangeError} on the OTA path.
+     */
+    public abstract static class OtaStatusChangedCallback {
+        public abstract void onOtaStatusChanged(int status);
     }
 
     @Override
