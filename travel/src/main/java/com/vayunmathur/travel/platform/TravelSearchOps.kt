@@ -18,15 +18,26 @@ suspend fun TravelViewModel.autocomplete(query: String): List<PlaceDto> {
     return runCatching { AirportCatalog.search(query) }.getOrDefault(emptyList())
 }
 
-/** Parsed first-leg details used for the recent-search label. */
-private data class FirstLeg(val origin: String, val destination: String, val depart: String)
+/** Parsed first-leg details used for the recent-search label, plus the return date of a second leg. */
+private data class FirstLeg(
+    val origin: String,
+    val destination: String,
+    val depart: String,
+    val returnDate: String? = null,
+)
 
 private fun parseFirstLeg(slices: String): FirstLeg {
-    val parts = slices.substringBefore(',').split(':')
+    val legs = slices.split(',')
+    val parts = legs.firstOrNull().orEmpty().split(':')
+    // The second leg of a round trip carries the return date; dropping it
+    // would re-run the recent as a one-way search (see openRecent, which
+    // rebuilds the two-leg slices from returnDate).
+    val returnDate = legs.getOrNull(1)?.split(':')?.getOrNull(2)?.ifBlank { null }
     return FirstLeg(
         origin = parts.getOrNull(0).orEmpty(),
         destination = parts.getOrNull(1).orEmpty(),
-        depart = parts.getOrNull(2).orEmpty()
+        depart = parts.getOrNull(2).orEmpty(),
+        returnDate = returnDate,
     )
 }
 
@@ -38,7 +49,7 @@ private fun TravelViewModel.recordFlightSearch(query: FlightQuery, leg: FirstLeg
             origin = leg.origin,
             destination = leg.destination,
             depart = leg.depart,
-            returnDate = null,
+            returnDate = leg.returnDate,
             adults = query.adults,
             cabin = query.cabin,
         )
@@ -167,6 +178,9 @@ fun TravelViewModel.refreshOffer(offerId: String) {
  * on-device (outbound slices first).
  */
 fun TravelViewModel.startPartialSearch(query: FlightQuery) {
+    // Round trips enter through here, not searchFlights: record the recent
+    // here too, or a round-trip search leaves no (or a one-way) recent.
+    recordFlightSearch(query, parseFirstLeg(query.slices))
     partialFlowMutable.value = PartialFlowState(loading = true)
     viewModelScope.launch {
         val loyalty = loyaltyParam()
