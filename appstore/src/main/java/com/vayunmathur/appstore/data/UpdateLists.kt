@@ -37,16 +37,20 @@ fun partitionUpdates(
         // A disabled source contributes nothing, even if its in-memory snapshot
         // has not been cleared yet (issue #845).
         .filter { it.source in enabled }
-        // The surviving row's source decides which download-and-verify path the
-        // update takes, so this stays the same precedence search uses.
-        .sortedBy { it.source.priority }
-        .distinctBy { it.packageName }
         // Re-check against what is on the device rather than trusting the
-        // lists: the Play half is a snapshot from the last network check.
+        // lists: the Play half is a snapshot from the last network check. This
+        // runs BEFORE the per-package dedupe: a preferred source's snapshot row
+        // that the device has since caught up with (or passed) must not shadow
+        // another source's row that is still genuinely newer — deduping first
+        // would keep the stale row, drop it here, and lose the real update.
         .filter { app ->
             val installedVersion = installed[app.packageName]?.versionCode ?: return@filter false
             app.versionCode > installedVersion
         }
+        // The surviving row's source decides which download-and-verify path the
+        // update takes, so this stays the same precedence search uses.
+        .sortedBy { it.source.priority }
+        .distinctBy { it.packageName }
         .sortedBy { it.name.lowercase() }
     val (foreign, eligible) = fresh.partition { app ->
         val info = installed.getValue(app.packageName)

@@ -74,6 +74,56 @@ class UpdateListsTest {
     }
 
     @Test
+    fun `a caught-up preferred source does not shadow a newer update from another source`() {
+        // The preferred source's snapshot matches what is now installed (the
+        // device caught up after the check ran); another source's still-newer
+        // row is a real update and must survive the merge.
+        val result = partitionUpdates(
+            pending = listOf(
+                app("a", AppSource.MODERN_APPS, versionCode = 2L),
+                app("a", AppSource.PLAYSTORE, versionCode = 3L),
+            ),
+            installed = mapOf("a" to installed("a", versionCode = 2L)),
+            enabled = enabled,
+            ownPackage = self,
+        )
+        assertEquals(
+            listOf(3L),
+            result.actionable.map { it.versionCode },
+        )
+        assertEquals(AppSource.PLAYSTORE, result.actionable.single().source)
+    }
+
+    @Test
+    fun `an older preferred source does not shadow a newer update from another source`() {
+        val result = partitionUpdates(
+            pending = listOf(
+                app("a", AppSource.MODERN_APPS, versionCode = 1L),
+                app("a", AppSource.PLAYSTORE, versionCode = 3L),
+            ),
+            installed = mapOf("a" to installed("a", versionCode = 2L)),
+            enabled = enabled,
+            ownPackage = self,
+        )
+        assertEquals(listOf(3L), result.actionable.map { it.versionCode })
+    }
+
+    @Test
+    fun `preferred source still wins when both sources offer a newer version`() {
+        val result = partitionUpdates(
+            pending = listOf(
+                app("a", AppSource.PLAYSTORE, versionCode = 3L),
+                app("a", AppSource.MODERN_APPS, versionCode = 2L),
+            ),
+            installed = mapOf("a" to installed("a", versionCode = 1L)),
+            enabled = enabled,
+            ownPackage = self,
+        )
+        assertEquals(listOf(2L), result.actionable.map { it.versionCode })
+        assertEquals(AppSource.MODERN_APPS, result.actionable.single().source)
+    }
+
+    @Test
     fun `update owner counts when installer does not`() {
         val info = installed("a", installer = "com.android.vending").copy(
             updateOwnerPackage = self,
