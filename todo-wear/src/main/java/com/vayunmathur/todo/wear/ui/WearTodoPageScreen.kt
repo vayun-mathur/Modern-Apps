@@ -19,9 +19,9 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.wearlink.todo.overlayPendingTasks
 import com.vayunmathur.todo.wear.R
 import com.vayunmathur.todo.wear.data.WearTodoStore
-import com.vayunmathur.todo.wear.domain.overlayPendingTasks
 import com.vayunmathur.todo.wear.sync.WearLinkBridge
 import kotlinx.coroutines.launch
 
@@ -71,7 +71,7 @@ fun WearTodoPageScreen(
 @Composable
 internal fun WearTodoPageContent(
     title: String,
-    tasks: List<com.vayunmathur.todo.wear.domain.WearTodoTask>,
+    tasks: List<com.vayunmathur.library.wearlink.todo.WearTodoTask>,
     slicesEmpty: Boolean,
     hasMore: Boolean,
     onOpenTask: (String) -> Unit,

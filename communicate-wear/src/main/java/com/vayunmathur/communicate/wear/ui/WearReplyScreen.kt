@@ -23,7 +23,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.communicate.wear.R
 import com.vayunmathur.communicate.wear.data.WearCommunicateStore
-import com.vayunmathur.communicate.wear.domain.WearCommunicateProtocol
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
 
 /**
  * Quick reply: canned replies plus a free-text field (the watch IME's

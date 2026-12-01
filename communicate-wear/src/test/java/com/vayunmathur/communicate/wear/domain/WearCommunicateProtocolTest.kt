@@ -1,10 +1,28 @@
 package com.vayunmathur.communicate.wear.domain
 
+
+import com.vayunmathur.library.wearlink.communicate.WearCallEntry
+import com.vayunmathur.library.wearlink.communicate.WearCommLine
+import com.vayunmathur.library.wearlink.communicate.WearCommOp
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot
+import com.vayunmathur.library.wearlink.communicate.WearMessage
+import com.vayunmathur.library.wearlink.communicate.WearOpKind
+import com.vayunmathur.library.wearlink.communicate.WearOpResult
+import com.vayunmathur.library.wearlink.communicate.WearThread
+import com.vayunmathur.library.wearlink.communicate.WearVoicemail
+import com.vayunmathur.library.wearlink.communicate.buildWearCommunicateSnapshot
+import com.vayunmathur.library.wearlink.communicate.buildWearNewMessageAlert
+import com.vayunmathur.library.wearlink.communicate.buildWearThreadPage
+import com.vayunmathur.library.wearlink.communicate.mergeWearThreadPage
+import com.vayunmathur.library.wearlink.communicate.pendingAfterResult
+import com.vayunmathur.library.wearlink.communicate.validWearReply
+import com.vayunmathur.library.wearlink.communicate.wearThreadKey
+import kotlinx.serialization.encodeToString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.serialization.encodeToString
 
 class WearCommunicateProtocolTest {
 

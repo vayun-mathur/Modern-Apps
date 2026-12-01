@@ -31,7 +31,7 @@ fun WearCallLogScreen(
 
 /** Stateless call log behind [WearCallLogScreen]: snapshot is a parameter for previews. */
 @Composable
-internal fun WearCallLogContent(snapshot: com.vayunmathur.communicate.wear.domain.WearCommunicateSnapshot, onBack: () -> Unit) {
+internal fun WearCallLogContent(snapshot: com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot, onBack: () -> Unit) {
 
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item {

@@ -1,5 +1,18 @@
 package com.vayunmathur.camera.domain
 
+
+import com.vayunmathur.library.wearlink.camera.PreviewFrame
+import com.vayunmathur.library.wearlink.camera.WearCameraOp
+import com.vayunmathur.library.wearlink.camera.WearCameraState
+import com.vayunmathur.library.wearlink.camera.WearOpDecision
+import com.vayunmathur.library.wearlink.camera.WearOpKind
+import com.vayunmathur.library.wearlink.camera.clampWearZoom
+import com.vayunmathur.library.wearlink.camera.decodeWearCameraOp
+import com.vayunmathur.library.wearlink.camera.decodeWearCameraState
+import com.vayunmathur.library.wearlink.camera.encodeWearCameraOp
+import com.vayunmathur.library.wearlink.camera.encodeWearCameraState
+import com.vayunmathur.library.wearlink.camera.planWearCameraOp
+import com.vayunmathur.library.wearlink.camera.wearZoomPreset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

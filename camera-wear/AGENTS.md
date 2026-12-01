@@ -19,9 +19,11 @@ ADB sideload of this APK onto the watch. The watch has no camera here —
 with no phone nearby the app says so; it never fakes a local camera.
 
 ## Protocol
-`domain/WearCameraProtocol.kt` is a copy of the phone's file (Gradle
-cannot depend on another app module). Change both copies together; each
-side's `WearCameraProtocolTest` pins the same golden JSON/frame bytes.
+The wire protocol (`WearCameraProtocol`, WCF1 preview frames) lives in
+`:library:wearlink` at `com.vayunmathur.library.wearlink.camera` (shared
+by `:camera` and `:camera-wear`; neither app module depends on the
+other). Each side's `WearCameraProtocolTest` pins the same golden
+JSON/frame bytes against that shared code.
 
 - Mirrored state + last-capture thumbnail: WearLink data items
   (`/camera/state`, `/camera/thumbnail` JPEG)

@@ -10,10 +10,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.todo.wear.domain.WearTodoCatalog
-import com.vayunmathur.todo.wear.domain.WearTodoSubtask
-import com.vayunmathur.todo.wear.domain.WearTodoTask
-import com.vayunmathur.todo.wear.domain.WearTodoViewEntry
+import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
+import com.vayunmathur.library.wearlink.todo.WearTodoSubtask
+import com.vayunmathur.library.wearlink.todo.WearTodoTask
+import com.vayunmathur.library.wearlink.todo.WearTodoViewEntry
 
 /** Round watch, 454x454px class (227dp at 320dpi). */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"

@@ -45,11 +45,11 @@ fun WearConversationListScreen(
 /** Stateless conversation list behind [WearConversationListScreen]: snapshot/alert are parameters for previews. */
 @Composable
 internal fun WearConversationListContent(
-    snapshot: com.vayunmathur.communicate.wear.domain.WearCommunicateSnapshot,
+    snapshot: com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot,
     pendingCount: Int,
-    alert: com.vayunmathur.communicate.wear.domain.WearNewMessageAlert?,
+    alert: com.vayunmathur.library.wearlink.communicate.WearNewMessageAlert?,
     onOpenThread: (String) -> Unit,
-    onOpenAlert: (com.vayunmathur.communicate.wear.domain.WearNewMessageAlert) -> Unit,
+    onOpenAlert: (com.vayunmathur.library.wearlink.communicate.WearNewMessageAlert) -> Unit,
     onOpenCalls: () -> Unit,
     onOpenVoicemail: () -> Unit,
     onOpenPhoneOnly: () -> Unit,

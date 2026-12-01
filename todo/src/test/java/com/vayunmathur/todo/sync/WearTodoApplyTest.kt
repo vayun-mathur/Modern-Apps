@@ -2,12 +2,12 @@ package com.vayunmathur.todo.sync
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.library.wearlink.todo.WearTodoOp
+import com.vayunmathur.library.wearlink.todo.WearTodoOpKind
 import com.vayunmathur.todo.data.TestTodoRepository
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.domain.DueDates
-import com.vayunmathur.todo.domain.WearTodoOp
-import com.vayunmathur.todo.domain.WearTodoOpKind
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -177,13 +177,13 @@ class WearTodoApplyTest {
     @Test fun pageSnapshotPagesThroughView() = runTest {
         repeat(25) { repo.upsert(Todo(syncId = "t$it", title = "Task $it", position = it.toDouble())) }
         val first = sync.buildPage(
-            com.vayunmathur.todo.domain.WearTodoPageRequest("all", 0), now,
+            com.vayunmathur.library.wearlink.todo.WearTodoPageRequest("all", 0), now,
         )
         assertEquals(25, first.totalCount)
         assertEquals(20, first.tasks.size)
         assertTrue(first.hasMore)
         val second = sync.buildPage(
-            com.vayunmathur.todo.domain.WearTodoPageRequest("all", first.nextOffset), now,
+            com.vayunmathur.library.wearlink.todo.WearTodoPageRequest("all", first.nextOffset), now,
         )
         assertEquals(5, second.tasks.size)
         assertFalse(second.hasMore)

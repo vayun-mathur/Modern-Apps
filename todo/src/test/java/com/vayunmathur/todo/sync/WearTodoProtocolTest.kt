@@ -1,16 +1,16 @@
 package com.vayunmathur.todo.sync
 
-import com.vayunmathur.todo.domain.WearTodoCatalog
-import com.vayunmathur.todo.domain.WearTodoOp
-import com.vayunmathur.todo.domain.WearTodoOpKind
-import com.vayunmathur.todo.domain.WearTodoPage
-import com.vayunmathur.todo.domain.WearTodoProtocol
-import com.vayunmathur.todo.domain.WearTodoTask
-import com.vayunmathur.todo.domain.WearTodoViewEntry
-import com.vayunmathur.todo.domain.WearTodoWatchState
-import com.vayunmathur.todo.domain.buildWearPage
-import com.vayunmathur.todo.domain.overlayPendingTasks
-import com.vayunmathur.todo.domain.pendingOpsNotReflectedBy
+import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
+import com.vayunmathur.library.wearlink.todo.WearTodoOp
+import com.vayunmathur.library.wearlink.todo.WearTodoOpKind
+import com.vayunmathur.library.wearlink.todo.WearTodoPage
+import com.vayunmathur.library.wearlink.todo.WearTodoProtocol
+import com.vayunmathur.library.wearlink.todo.WearTodoTask
+import com.vayunmathur.library.wearlink.todo.WearTodoViewEntry
+import com.vayunmathur.library.wearlink.todo.WearTodoWatchState
+import com.vayunmathur.library.wearlink.todo.buildWearPage
+import com.vayunmathur.library.wearlink.todo.overlayPendingTasks
+import com.vayunmathur.library.wearlink.todo.pendingOpsNotReflectedBy
 import kotlinx.serialization.encodeToString
 import kotlin.test.Test
 import kotlin.test.assertEquals

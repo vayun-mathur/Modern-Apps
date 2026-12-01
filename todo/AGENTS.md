@@ -6,7 +6,7 @@ _Install: ./install todo (dev by default)._
 - Gradle: :todo / dir: todo/
 - Package roots present: ui, data, domain, platform, sync, notifications, widget, service, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt, TodoApplication.kt
-- Deps: :library:room, :library:widgets
+- Deps: :library:room, :library:widgets, :library:wearlink
 - Metadata: metadata_data/todo.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -33,7 +33,7 @@ _Install: ./install todo (dev by default)._
 ### platform/
 - TodoViewModel.kt, TodoEditor.kt, TodoListUiContract.kt, TodoEditorUiContract.kt, TodoBackground.kt, IntentRouter.kt, TodoDataTransfer.kt, AppBackupAgent.kt
 ### sync/
-- RelayTodoProvider.kt, RelayEnvelopes.kt, CalendarMirror.kt
+- RelayTodoProvider.kt, RelayEnvelopes.kt, CalendarMirror.kt, WearTodoSync.kt (phone side of the wear companion; wire protocol `com.vayunmathur.library.wearlink.todo.WearTodoProtocol` in `:library:wearlink`, shared with `:todo-wear`)
 ### notifications/ widget/ service/ intents/
 - ReminderScheduler, ReminderReceiver, ReminderActionReceiver, BootReceiver, DigestScheduler; TodayWidget, QuickAddWidget; QuickAddTileService; Get/Insert/CompleteTodoIntent (openassistant tools)
 

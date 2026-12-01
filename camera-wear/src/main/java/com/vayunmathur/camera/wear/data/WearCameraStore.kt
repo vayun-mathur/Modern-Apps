@@ -1,7 +1,7 @@
 package com.vayunmathur.camera.wear.data
 
-import com.vayunmathur.camera.wear.domain.PreviewFrame
-import com.vayunmathur.camera.wear.domain.WearCameraState
+import com.vayunmathur.library.wearlink.camera.PreviewFrame
+import com.vayunmathur.library.wearlink.camera.WearCameraState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

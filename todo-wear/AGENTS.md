@@ -33,9 +33,11 @@ sideload of this APK onto the watch.
   available in the phone detail editor the watch data comes from.
 
 ## Protocol
-`domain/WearTodoProtocol.kt` is a copy of the phone's file (Gradle cannot
-depend on another app module). Change both copies together; each side's
-`WearTodoProtocolTest` pins the same golden JSON.
+The wire protocol lives in `:library:wearlink` at
+`com.vayunmathur.library.wearlink.todo.WearTodoProtocol` (shared by
+`:todo` and `:todo-wear`; neither app module depends on the other). Each
+side's `WearTodoProtocolTest` pins the same golden JSON against that
+shared code.
 
 - Catalog + page snapshots: WearLink data items (`/todo/catalog`,
   `/todo/page`, phone -> watch; paginated, PAGE_SIZE tasks per page)

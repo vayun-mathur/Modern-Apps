@@ -6,7 +6,7 @@ _Install: ./install communicate (dev by default)._
 - Gradle: :communicate / dir: communicate/
 - Package roots present: ui, data, domain, intents, service, telephony, notifications
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:network, :library:image, :library:room, :library:aosp-stubs (compileOnly)
+- Deps: :library:network, :library:image, :library:room, :library:aosp-stubs (compileOnly), :library:wearlink
 - Metadata: metadata_data/communicate.md (present)
 - Rust: no (both crates live in `:communicate-dev`) / screenshotTest: yes
 
@@ -37,6 +37,7 @@ _Install: ./install communicate (dev by default)._
 - com/vayunmathur/communicate/data/CommunicateRepositoryMerged.kt — plus per-line splits (`Sim`, `Send`, `Rcs`, `Signal`, `WhatsApp`)
 - com/vayunmathur/communicate/data/SimManager.kt
 - com/vayunmathur/communicate/data/SecretSealer.kt
+- com/vayunmathur/communicate/data/WearCommunicateSync.kt — phone side of the wear companion; wire protocol `com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol` in `:library:wearlink` (shared with `:communicate-wear`; each side's `WearCommunicateProtocolTest` pins the same golden JSON)
 ### data/googlevoice/ — Voice line (RPC + SIP calls)
 - com/vayunmathur/communicate/data/googlevoice/GoogleVoiceClient.kt
 - com/vayunmathur/communicate/data/googlevoice/GoogleVoiceSession.kt

@@ -1,15 +1,15 @@
 package com.vayunmathur.todo.wear.domain
 
-import com.vayunmathur.todo.wear.domain.WearTodoCatalog
-import com.vayunmathur.todo.wear.domain.WearTodoOp
-import com.vayunmathur.todo.wear.domain.WearTodoOpKind
-import com.vayunmathur.todo.wear.domain.WearTodoPage
-import com.vayunmathur.todo.wear.domain.WearTodoProtocol
-import com.vayunmathur.todo.wear.domain.WearTodoTask
-import com.vayunmathur.todo.wear.domain.WearTodoViewEntry
-import com.vayunmathur.todo.wear.domain.buildWearPage
-import com.vayunmathur.todo.wear.domain.overlayPendingTasks
-import com.vayunmathur.todo.wear.domain.pendingOpsNotReflectedBy
+import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
+import com.vayunmathur.library.wearlink.todo.WearTodoOp
+import com.vayunmathur.library.wearlink.todo.WearTodoOpKind
+import com.vayunmathur.library.wearlink.todo.WearTodoPage
+import com.vayunmathur.library.wearlink.todo.WearTodoProtocol
+import com.vayunmathur.library.wearlink.todo.WearTodoTask
+import com.vayunmathur.library.wearlink.todo.WearTodoViewEntry
+import com.vayunmathur.library.wearlink.todo.buildWearPage
+import com.vayunmathur.library.wearlink.todo.overlayPendingTasks
+import com.vayunmathur.library.wearlink.todo.pendingOpsNotReflectedBy
 import kotlinx.serialization.encodeToString
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -170,7 +170,7 @@ class WearTodoProtocolTest {
 
     @Test
     fun goldenWatchStateJson() {
-        val state = com.vayunmathur.todo.wear.domain.WearTodoWatchState(
+        val state = com.vayunmathur.library.wearlink.todo.WearTodoWatchState(
             appliedCatalogAtMillis = 1_000L,
             cachedPages = 2,
             pendingOps = 3,

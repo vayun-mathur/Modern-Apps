@@ -1,4 +1,4 @@
-package com.vayunmathur.camera.domain
+package com.vayunmathur.library.wearlink.camera
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -7,12 +7,9 @@ import kotlinx.serialization.json.Json
 /**
  * Phone <-> watch protocol for the Wear OS Camera companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module (`:camera-wear`,
- * applicationId `com.vayunmathur.camera`) carries a copy of this file under
- * `com.vayunmathur.camera.wear.domain`. Change both copies together; each
- * side's unit tests pin the same golden JSON/frame bytes so a one-sided
- * edit fails loudly.
+ * Shared by the phone (`:camera`) and the watch (`:camera-wear`) through
+ * `:library:wearlink`; neither app module depends on the other. Each
+ * side's tests pin the same golden JSON/frame bytes against this code.
  *
  * Transport (WearLink, :library:wearlink — RFCOMM, no Play services):
  * - Presence is a completed handshake for [CAPABILITY] (the appId).

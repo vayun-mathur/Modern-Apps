@@ -19,10 +19,10 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.camera.wear.R
 import com.vayunmathur.camera.wear.data.WearCameraStore
-import com.vayunmathur.camera.wear.domain.WearCameraOp
-import com.vayunmathur.camera.wear.domain.WearCameraProtocol
-import com.vayunmathur.camera.wear.domain.WearOpKind
 import com.vayunmathur.camera.wear.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.camera.WearCameraOp
+import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
+import com.vayunmathur.library.wearlink.camera.WearOpKind
 
 /**
  * Remote controls executed on the phone: zoom presets, a zoom scrub
@@ -42,7 +42,7 @@ fun WearControlsScreen(store: WearCameraStore, onBack: () -> Unit) {
 
 /** Stateless controls behind [WearControlsScreen]: mirrored state/op sink are parameters for previews. */
 @Composable
-internal fun WearControlsContent(state: com.vayunmathur.camera.wear.domain.WearCameraState, onOp: (WearCameraOp) -> Unit, onBack: () -> Unit) {
+internal fun WearControlsContent(state: com.vayunmathur.library.wearlink.camera.WearCameraState, onOp: (WearCameraOp) -> Unit, onBack: () -> Unit) {
     val listState = rememberScalingLazyListState()
     fun send(op: WearCameraOp) = onOp(op)
 

@@ -1,5 +1,8 @@
 package com.vayunmathur.camera.domain
 
+import com.vayunmathur.library.wearlink.camera.PreviewFrame
+import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
+
 /**
  * Pure live-viewfinder pipeline for the watch preview: downscale maths,
  * the latest-frame-only hand-off, the adaptive rate controller and the

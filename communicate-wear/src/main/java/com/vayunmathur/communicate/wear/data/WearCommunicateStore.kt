@@ -1,27 +1,27 @@
 package com.vayunmathur.communicate.wear.data
 
 import android.content.Context
-import com.vayunmathur.communicate.wear.domain.WearCommOp
-import com.vayunmathur.communicate.wear.domain.WearCommunicateSnapshot
-import com.vayunmathur.communicate.wear.domain.WearIncomingCall
-import com.vayunmathur.communicate.wear.domain.WearMessage
-import com.vayunmathur.communicate.wear.domain.WearNewMessageAlert
-import com.vayunmathur.communicate.wear.domain.WearCommunicateProtocol
-import com.vayunmathur.communicate.wear.domain.WearOpKind
-import com.vayunmathur.communicate.wear.domain.WearOpResult
-import com.vayunmathur.communicate.wear.domain.WearThread
-import com.vayunmathur.communicate.wear.domain.WearThreadPage
-import com.vayunmathur.communicate.wear.domain.WearVoicemail
-import com.vayunmathur.communicate.wear.domain.mergeWearThreadPage
-import com.vayunmathur.communicate.wear.domain.pendingAfterResult
 import com.vayunmathur.library.log.Log
-import java.io.File
-import java.util.UUID
+import com.vayunmathur.library.wearlink.communicate.WearCommOp
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot
+import com.vayunmathur.library.wearlink.communicate.WearIncomingCall
+import com.vayunmathur.library.wearlink.communicate.WearMessage
+import com.vayunmathur.library.wearlink.communicate.WearNewMessageAlert
+import com.vayunmathur.library.wearlink.communicate.WearOpKind
+import com.vayunmathur.library.wearlink.communicate.WearOpResult
+import com.vayunmathur.library.wearlink.communicate.WearThread
+import com.vayunmathur.library.wearlink.communicate.WearThreadPage
+import com.vayunmathur.library.wearlink.communicate.WearVoicemail
+import com.vayunmathur.library.wearlink.communicate.mergeWearThreadPage
+import com.vayunmathur.library.wearlink.communicate.pendingAfterResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import java.io.File
+import java.util.UUID
 
 /** Cached pages for one thread, persisted so threads read fully offline. */
 @Serializable

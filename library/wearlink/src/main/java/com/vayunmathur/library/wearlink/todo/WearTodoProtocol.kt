@@ -1,4 +1,4 @@
-package com.vayunmathur.todo.domain
+package com.vayunmathur.library.wearlink.todo
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -7,11 +7,9 @@ import kotlinx.serialization.json.Json
 /**
  * Phone <-> watch protocol for the Wear OS Todo companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module (`:todo-wear`,
- * applicationId `com.vayunmathur.todo`) carries a copy of this file under
- * `com.vayunmathur.todo.wear.domain`. Change both copies together; each
- * side's unit tests pin the same golden JSON so a one-sided edit fails loudly.
+ * Shared by the phone (`:todo`) and the watch (`:todo-wear`) through
+ * `:library:wearlink`; neither app module depends on the other. Each
+ * side's tests pin the same golden JSON against this code.
  *
  * The watch mirrors the phone app's navigation, not a glance card: the phone
  * `Route.TodoList(viewKey)` destinations (smart views, per-list views, tag

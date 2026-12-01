@@ -1,13 +1,13 @@
 package com.vayunmathur.communicate.data
 
-import com.vayunmathur.communicate.domain.WearCommLine
-import com.vayunmathur.communicate.domain.WearCommOp
-import com.vayunmathur.communicate.domain.WearOpKind
+import com.vayunmathur.library.wearlink.communicate.WearCommLine
+import com.vayunmathur.library.wearlink.communicate.WearCommOp
+import com.vayunmathur.library.wearlink.communicate.WearOpKind
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 class WearCommunicateOpTest {
 

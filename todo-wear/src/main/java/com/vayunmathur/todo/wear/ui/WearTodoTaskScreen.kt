@@ -16,9 +16,9 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.wearlink.todo.overlayPendingTasks
 import com.vayunmathur.todo.wear.R
 import com.vayunmathur.todo.wear.data.WearTodoStore
-import com.vayunmathur.todo.wear.domain.overlayPendingTasks
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -47,7 +47,7 @@ fun WearTodoTaskScreen(
         ?: allTasks.firstOrNull { parent -> parent.subtasks.any { it.syncId == syncId } }
             ?.let { parent ->
                 val sub = parent.subtasks.first { it.syncId == syncId }
-                com.vayunmathur.todo.wear.domain.WearTodoTask(
+                com.vayunmathur.library.wearlink.todo.WearTodoTask(
                     syncId = sub.syncId,
                     title = sub.title,
                     done = sub.done,
@@ -59,7 +59,7 @@ fun WearTodoTaskScreen(
 /** Stateless task detail behind [WearTodoTaskScreen]: the task is a parameter for previews. */
 @Composable
 internal fun WearTodoTaskContent(
-    task: com.vayunmathur.todo.wear.domain.WearTodoTask?,
+    task: com.vayunmathur.library.wearlink.todo.WearTodoTask?,
     onToggleSubtask: (String, Boolean) -> Unit,
     onSetDone: (String, Boolean) -> Unit,
     onSnooze: (String, Boolean) -> Unit,

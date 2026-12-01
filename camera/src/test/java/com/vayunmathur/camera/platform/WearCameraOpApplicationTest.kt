@@ -1,9 +1,9 @@
 package com.vayunmathur.camera.platform
 
-import com.vayunmathur.camera.domain.WearCameraOp
-import com.vayunmathur.camera.domain.WearCameraState
-import com.vayunmathur.camera.domain.WearOpDecision
-import com.vayunmathur.camera.domain.WearOpKind
+import com.vayunmathur.library.wearlink.camera.WearCameraOp
+import com.vayunmathur.library.wearlink.camera.WearCameraState
+import com.vayunmathur.library.wearlink.camera.WearOpDecision
+import com.vayunmathur.library.wearlink.camera.WearOpKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

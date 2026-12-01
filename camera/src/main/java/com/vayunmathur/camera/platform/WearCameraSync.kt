@@ -8,26 +8,25 @@ import com.vayunmathur.camera.data.setTimerDuration
 import com.vayunmathur.camera.data.toggleTorch
 import com.vayunmathur.camera.domain.AdaptivePreviewRate
 import com.vayunmathur.camera.domain.LatestOnlySlot
-import com.vayunmathur.camera.domain.PreviewFrame
 import com.vayunmathur.camera.domain.PreviewFrameProcessor
 import com.vayunmathur.camera.domain.PreviewJpegEncoder
-import com.vayunmathur.camera.domain.WearCameraOp
-import com.vayunmathur.camera.domain.WearCameraProtocol
-import com.vayunmathur.camera.domain.WearCameraState
-import com.vayunmathur.camera.domain.WearOpDecision
-import com.vayunmathur.camera.domain.WearOpKind
 import com.vayunmathur.camera.domain.Yuv420ToArgb
-import com.vayunmathur.camera.domain.clampWearZoom
-import com.vayunmathur.camera.domain.decodeWearCameraOp
-import com.vayunmathur.camera.domain.encodeWearCameraState
-import com.vayunmathur.camera.domain.planWearCameraOp
 import com.vayunmathur.camera.domain.previewDimensions
-import com.vayunmathur.camera.domain.wearZoomPreset
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
-import java.io.ByteArrayOutputStream
+import com.vayunmathur.library.wearlink.camera.PreviewFrame
+import com.vayunmathur.library.wearlink.camera.WearCameraOp
+import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
+import com.vayunmathur.library.wearlink.camera.WearCameraState
+import com.vayunmathur.library.wearlink.camera.WearOpDecision
+import com.vayunmathur.library.wearlink.camera.WearOpKind
+import com.vayunmathur.library.wearlink.camera.clampWearZoom
+import com.vayunmathur.library.wearlink.camera.decodeWearCameraOp
+import com.vayunmathur.library.wearlink.camera.encodeWearCameraState
+import com.vayunmathur.library.wearlink.camera.planWearCameraOp
+import com.vayunmathur.library.wearlink.camera.wearZoomPreset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,6 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 /**
  * The camera control seam the watch ops execute against: every call is one

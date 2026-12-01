@@ -53,7 +53,7 @@ fun WearThreadScreen(
 /** Stateless thread behind [WearThreadScreen]: thread/cache are parameters for previews. */
 @Composable
 internal fun WearThreadContent(
-    thread: com.vayunmathur.communicate.wear.domain.WearThread?,
+    thread: com.vayunmathur.library.wearlink.communicate.WearThread?,
     cache: com.vayunmathur.communicate.wear.data.WearThreadCache?,
     onLoadOlder: () -> Unit,
     onReply: (String) -> Unit,

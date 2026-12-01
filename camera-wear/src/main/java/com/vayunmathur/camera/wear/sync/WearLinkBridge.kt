@@ -2,15 +2,15 @@ package com.vayunmathur.camera.wear.sync
 
 import android.content.Context
 import com.vayunmathur.camera.wear.data.WearCameraStore
-import com.vayunmathur.camera.wear.domain.WearCameraOp
-import com.vayunmathur.camera.wear.domain.WearCameraProtocol
-import com.vayunmathur.camera.wear.domain.WearOpKind
-import com.vayunmathur.camera.wear.domain.decodeWearCameraState
-import com.vayunmathur.camera.wear.domain.encodeWearCameraOp
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.camera.WearCameraOp
+import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
+import com.vayunmathur.library.wearlink.camera.WearOpKind
+import com.vayunmathur.library.wearlink.camera.decodeWearCameraState
+import com.vayunmathur.library.wearlink.camera.encodeWearCameraOp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

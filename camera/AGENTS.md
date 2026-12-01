@@ -6,7 +6,7 @@ _Install: ./install camera (dev by default)._
 - Gradle: :camera / dir: camera/
 - Package roots present: ui, domain, platform
 - Entry files: MainActivity.kt, Route.kt (`Route.Camera` / `Route.Settings`)
-- Deps: :library:ml
+- Deps: :library:ml, :library:wearlink
 - Metadata: metadata_data/camera.md (present)
 - Rust: yes / screenshotTest: yes (phone + large-tablet preview-rendered over a screenshot-only fake viewfinder scene)
 
@@ -47,6 +47,7 @@ _Install: ./install camera (dev by default)._
 - com/vayunmathur/camera/domain/MotionPhotoWriter.kt
 ### platform/ — capability queries
 - com/vayunmathur/camera/platform/CameraCapabilities.kt
+- com/vayunmathur/camera/platform/WearCameraSync.kt — phone side of the wear companion; wire protocol `com.vayunmathur.library.wearlink.camera.WearCameraProtocol` (WCF1 frames) in `:library:wearlink` (shared with `:camera-wear`; each side's `WearCameraProtocolTest` pins the same golden JSON/frame bytes)
 - com/vayunmathur/camera/platform/LensSelector.kt
 ### ui/ — single screen + settings + panes
 - com/vayunmathur/camera/ui/CameraScreen.kt

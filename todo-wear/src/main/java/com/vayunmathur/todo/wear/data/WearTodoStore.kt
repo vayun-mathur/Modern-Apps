@@ -2,18 +2,18 @@ package com.vayunmathur.todo.wear.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.todo.wear.domain.WearTodoCatalog
-import com.vayunmathur.todo.wear.domain.WearTodoOp
-import com.vayunmathur.todo.wear.domain.WearTodoOpKind
-import com.vayunmathur.todo.wear.domain.WearTodoPage
-import com.vayunmathur.todo.wear.domain.WearTodoProtocol
-import com.vayunmathur.todo.wear.domain.pendingOpsNotReflectedBy
-import java.io.File
-import java.util.UUID
+import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
+import com.vayunmathur.library.wearlink.todo.WearTodoOp
+import com.vayunmathur.library.wearlink.todo.WearTodoOpKind
+import com.vayunmathur.library.wearlink.todo.WearTodoPage
+import com.vayunmathur.library.wearlink.todo.WearTodoProtocol
+import com.vayunmathur.library.wearlink.todo.pendingOpsNotReflectedBy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.encodeToString
+import java.io.File
+import java.util.UUID
 
 /**
  * The watch's local cache: the last phone catalog, every visited page

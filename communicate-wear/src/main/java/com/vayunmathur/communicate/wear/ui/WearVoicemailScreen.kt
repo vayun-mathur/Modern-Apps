@@ -35,7 +35,7 @@ fun WearVoicemailScreen(
 
 /** Stateless voicemail behind [WearVoicemailScreen]: snapshot is a parameter for previews. */
 @Composable
-internal fun WearVoicemailContent(snapshot: com.vayunmathur.communicate.wear.domain.WearCommunicateSnapshot, onMarkRead: (com.vayunmathur.communicate.wear.domain.WearVoicemail) -> Unit, onBack: () -> Unit) {
+internal fun WearVoicemailContent(snapshot: com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot, onMarkRead: (com.vayunmathur.library.wearlink.communicate.WearVoicemail) -> Unit, onBack: () -> Unit) {
 
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item {

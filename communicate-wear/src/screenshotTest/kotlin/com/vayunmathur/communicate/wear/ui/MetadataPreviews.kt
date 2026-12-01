@@ -11,12 +11,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.communicate.wear.data.WearThreadCache
-import com.vayunmathur.communicate.wear.domain.WearCallEntry
-import com.vayunmathur.communicate.wear.domain.WearCommunicateSnapshot
-import com.vayunmathur.communicate.wear.domain.WearIncomingCall
-import com.vayunmathur.communicate.wear.domain.WearMessage
-import com.vayunmathur.communicate.wear.domain.WearThread
-import com.vayunmathur.communicate.wear.domain.WearVoicemail
+import com.vayunmathur.library.wearlink.communicate.WearCallEntry
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot
+import com.vayunmathur.library.wearlink.communicate.WearIncomingCall
+import com.vayunmathur.library.wearlink.communicate.WearMessage
+import com.vayunmathur.library.wearlink.communicate.WearThread
+import com.vayunmathur.library.wearlink.communicate.WearVoicemail
 
 /** Round watch, 454x454px class (227dp at 320dpi). */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"

@@ -2,18 +2,18 @@ package com.vayunmathur.communicate.wear.sync
 
 import android.content.Context
 import com.vayunmathur.communicate.wear.data.WearCommunicateStore
-import com.vayunmathur.communicate.wear.domain.WearCommWatchState
-import com.vayunmathur.communicate.wear.domain.WearCommunicateProtocol
-import com.vayunmathur.communicate.wear.domain.WearCommunicateSnapshot
-import com.vayunmathur.communicate.wear.domain.WearIncomingCall
-import com.vayunmathur.communicate.wear.domain.WearNewMessageAlert
-import com.vayunmathur.communicate.wear.domain.WearOpResult
-import com.vayunmathur.communicate.wear.domain.WearThreadPage
-import com.vayunmathur.communicate.wear.domain.WearThreadRequest
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.communicate.WearCommWatchState
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot
+import com.vayunmathur.library.wearlink.communicate.WearIncomingCall
+import com.vayunmathur.library.wearlink.communicate.WearNewMessageAlert
+import com.vayunmathur.library.wearlink.communicate.WearOpResult
+import com.vayunmathur.library.wearlink.communicate.WearThreadPage
+import com.vayunmathur.library.wearlink.communicate.WearThreadRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

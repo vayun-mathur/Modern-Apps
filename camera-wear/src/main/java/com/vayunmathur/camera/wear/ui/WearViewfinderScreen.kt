@@ -2,6 +2,7 @@ package com.vayunmathur.camera.wear.ui
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,17 +24,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Arrangement
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.camera.wear.R
 import com.vayunmathur.camera.wear.data.WearCameraStore
-import com.vayunmathur.camera.wear.domain.WearCameraOp
-import com.vayunmathur.camera.wear.domain.WearCameraProtocol
-import com.vayunmathur.camera.wear.domain.WearOpKind
 import com.vayunmathur.camera.wear.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.camera.WearCameraOp
+import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
+import com.vayunmathur.library.wearlink.camera.WearOpKind
 
 /**
  * The live viewfinder: newest preview frame from the phone camera, the
@@ -71,7 +71,7 @@ fun WearViewfinderScreen(
 @Composable
 internal fun WearViewfinderContent(
     connected: Boolean,
-    state: com.vayunmathur.camera.wear.domain.WearCameraState,
+    state: com.vayunmathur.library.wearlink.camera.WearCameraState,
     bitmap: android.graphics.Bitmap?,
     rotation: Int,
     onOp: (WearCameraOp) -> Unit,

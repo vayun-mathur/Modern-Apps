@@ -1,9 +1,9 @@
 package com.vayunmathur.communicate.wear.data
 
-import com.vayunmathur.communicate.wear.domain.WearCommOp
-import com.vayunmathur.communicate.wear.domain.WearIncomingCall
-import com.vayunmathur.communicate.wear.domain.WearOpKind
-import com.vayunmathur.communicate.wear.domain.WearOpResult
+import com.vayunmathur.library.wearlink.communicate.WearCommOp
+import com.vayunmathur.library.wearlink.communicate.WearIncomingCall
+import com.vayunmathur.library.wearlink.communicate.WearOpKind
+import com.vayunmathur.library.wearlink.communicate.WearOpResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

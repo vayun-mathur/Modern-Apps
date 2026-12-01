@@ -5,12 +5,12 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
+import com.vayunmathur.library.wearlink.todo.WearTodoPage
+import com.vayunmathur.library.wearlink.todo.WearTodoPageRequest
+import com.vayunmathur.library.wearlink.todo.WearTodoProtocol
+import com.vayunmathur.library.wearlink.todo.WearTodoWatchState
 import com.vayunmathur.todo.wear.data.WearTodoStore
-import com.vayunmathur.todo.wear.domain.WearTodoCatalog
-import com.vayunmathur.todo.wear.domain.WearTodoPage
-import com.vayunmathur.todo.wear.domain.WearTodoPageRequest
-import com.vayunmathur.todo.wear.domain.WearTodoProtocol
-import com.vayunmathur.todo.wear.domain.WearTodoWatchState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

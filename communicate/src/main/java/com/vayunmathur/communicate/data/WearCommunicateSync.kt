@@ -4,26 +4,26 @@ import android.content.Context
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceParser
-import com.vayunmathur.communicate.domain.WearCommLine
-import com.vayunmathur.communicate.domain.WearCommOp
-import com.vayunmathur.communicate.domain.WearCommWatchState
-import com.vayunmathur.communicate.domain.WearCommunicateProtocol
-import com.vayunmathur.communicate.domain.WearCommunicateSnapshot
-import com.vayunmathur.communicate.domain.WearIncomingCall
-import com.vayunmathur.communicate.domain.WearMessage
-import com.vayunmathur.communicate.domain.WearOpKind
-import com.vayunmathur.communicate.domain.WearOpResult
-import com.vayunmathur.communicate.domain.WearThread
-import com.vayunmathur.communicate.domain.WearThreadRequest
-import com.vayunmathur.communicate.domain.buildWearCommunicateSnapshot
-import com.vayunmathur.communicate.domain.buildWearNewMessageAlert
-import com.vayunmathur.communicate.domain.buildWearThreadPage
-import com.vayunmathur.communicate.domain.validWearReply
-import com.vayunmathur.communicate.domain.wearThreadKey
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.communicate.WearCommLine
+import com.vayunmathur.library.wearlink.communicate.WearCommOp
+import com.vayunmathur.library.wearlink.communicate.WearCommWatchState
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol
+import com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot
+import com.vayunmathur.library.wearlink.communicate.WearIncomingCall
+import com.vayunmathur.library.wearlink.communicate.WearMessage
+import com.vayunmathur.library.wearlink.communicate.WearOpKind
+import com.vayunmathur.library.wearlink.communicate.WearOpResult
+import com.vayunmathur.library.wearlink.communicate.WearThread
+import com.vayunmathur.library.wearlink.communicate.WearThreadRequest
+import com.vayunmathur.library.wearlink.communicate.buildWearCommunicateSnapshot
+import com.vayunmathur.library.wearlink.communicate.buildWearNewMessageAlert
+import com.vayunmathur.library.wearlink.communicate.buildWearThreadPage
+import com.vayunmathur.library.wearlink.communicate.validWearReply
+import com.vayunmathur.library.wearlink.communicate.wearThreadKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -350,8 +350,8 @@ class WearCommunicateSync private constructor(context: Context) {
         )
     }
 
-    private fun CommunicateCallLogEntry.toWearCall(): com.vayunmathur.communicate.domain.WearCallEntry =
-        com.vayunmathur.communicate.domain.WearCallEntry(
+    private fun CommunicateCallLogEntry.toWearCall(): com.vayunmathur.library.wearlink.communicate.WearCallEntry =
+        com.vayunmathur.library.wearlink.communicate.WearCallEntry(
             key = "${line.name}:$id",
             displayName = displayName ?: phoneNumber,
             phoneNumber = phoneNumber,
@@ -361,8 +361,8 @@ class WearCommunicateSync private constructor(context: Context) {
             line = line.toWearLine(),
         )
 
-    private fun VoicemailEntry.toWearVoicemail(): com.vayunmathur.communicate.domain.WearVoicemail =
-        com.vayunmathur.communicate.domain.WearVoicemail(
+    private fun VoicemailEntry.toWearVoicemail(): com.vayunmathur.library.wearlink.communicate.WearVoicemail =
+        com.vayunmathur.library.wearlink.communicate.WearVoicemail(
             key = wearVoicemailKey(this),
             phoneNumber = phoneNumber,
             timestampMillis = timestampMillis,

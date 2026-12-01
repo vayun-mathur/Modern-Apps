@@ -1,5 +1,7 @@
 package com.vayunmathur.camera.domain
 
+
+import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

@@ -46,7 +46,7 @@ fun WearTodoHomeScreen(
 /** Stateless home behind [WearTodoHomeScreen]: catalog/pending count are parameters for previews. */
 @Composable
 internal fun WearTodoHomeContent(
-    catalog: com.vayunmathur.todo.wear.domain.WearTodoCatalog,
+    catalog: com.vayunmathur.library.wearlink.todo.WearTodoCatalog,
     pendingCount: Int,
     onOpenPage: (String) -> Unit,
     onQuickAdd: () -> Unit,
