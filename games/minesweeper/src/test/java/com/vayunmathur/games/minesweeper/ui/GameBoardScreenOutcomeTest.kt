@@ -27,7 +27,6 @@ import org.robolectric.annotation.Config
 
 /** Board screen end states, confirmation dialogs and the mode toggle. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class GameBoardScreenOutcomeTest {
 
     @get:Rule val rule = createComposeRule()

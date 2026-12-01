@@ -8,11 +8,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Per-variant stats: played/won/streak/best-time recording and the per-size aggregation. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MinesweeperStatsRepositoryTest {
 
     private val app: Context = ApplicationProvider.getApplicationContext()

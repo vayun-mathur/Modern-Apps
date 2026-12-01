@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 
 /** The whole field fits the window in every orientation, with square cells and no scrolling. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MinesweeperLayoutTest {
 
     @get:Rule val rule = createComposeRule()

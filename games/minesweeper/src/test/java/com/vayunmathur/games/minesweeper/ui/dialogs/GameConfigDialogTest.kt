@@ -16,11 +16,9 @@ import kotlin.test.assertNull
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** The size/density picker: live mine count, selection state, start and dismiss. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class GameConfigDialogTest {
 
     @get:Rule val rule = createComposeRule()

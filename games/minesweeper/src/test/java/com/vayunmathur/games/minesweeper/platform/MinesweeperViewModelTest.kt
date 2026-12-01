@@ -19,11 +19,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Model maths (mine counts, neighbours) and the ViewModel game lifecycle. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MinesweeperViewModelTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()

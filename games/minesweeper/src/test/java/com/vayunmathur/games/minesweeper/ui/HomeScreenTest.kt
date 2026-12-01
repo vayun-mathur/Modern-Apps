@@ -26,11 +26,9 @@ import kotlin.test.assertNull
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Home: stat cards per size, Continue only with a live field, config dialog hand-off. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HomeScreenTest {
 
     @get:Rule val rule = createComposeRule()

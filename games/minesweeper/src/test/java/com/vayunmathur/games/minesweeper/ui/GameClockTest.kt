@@ -25,14 +25,12 @@ import com.vayunmathur.games.minesweeper.platform.MinesweeperUiState
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The 1 Hz clock only ticks while the screen is resumed, running, and not covered by a dialog. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class GameClockTest {
 
     @get:Rule val rule = createComposeRule()
