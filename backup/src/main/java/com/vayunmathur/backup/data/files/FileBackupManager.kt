@@ -71,13 +71,20 @@ class FileBackupManager(
             val baseDir = File(context.getExternalFilesDir(null), "BackupRestore")
             onProgress(0, entries.size)
             var restored = 0
+            // Targets already claimed in this run, by file: two distinct
+            // backed-up files can share a directory and display name (e.g.
+            // same-named photos from two storage volumes). Writing both to
+            // the same file would silently drop the first while counting it
+            // as restored, so a later claimant is disambiguated instead.
+            val claimed = HashMap<String, String>()
             for ((i, e) in entries.withIndex()) {
-                val outFile = restoreTarget(baseDir, e)
+                val outFile = claimedTarget(restoreTarget(baseDir, e), e, claimed)
                 val result = runCatching {
                     outFile.parentFile?.mkdirs()
                     FileOutputStream(outFile).use { repo.readEncryptedTo(BackupRepository.filePath(e.fileId), it) }
                 }
                 if (result.isSuccess) {
+                    claimed[outFile.absolutePath] = e.fileId
                     restored++
                 } else {
                     // Do not leave an empty/partially decrypted file behind:
@@ -108,6 +115,35 @@ class FileBackupManager(
         val name = entry.displayName.substringAfterLast('/').substringAfterLast('\\')
             .takeIf { it.isNotBlank() && it != "." && it != ".." } ?: entry.fileId
         return File(dir, name)
+    }
+
+    /**
+     * [target], unless a different backed-up file already restored to it in
+     * this run — then a sibling name carrying this entry's file id, so both
+     * files survive. Re-restoring the same file id to the same target (a
+     * repeated manifest entry) keeps the plain name.
+     */
+    private fun claimedTarget(target: File, entry: FileEntry, claimed: Map<String, String>): File {
+        if (claimed[target.absolutePath].let { it == null || it == entry.fileId }) return target
+        val suffix = entry.fileId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+            .ifEmpty { "duplicate" }
+        var candidate = File(target.parentFile, disambiguatedName(target.name, suffix))
+        var attempt = 2
+        while (claimed[candidate.absolutePath].let { it != null && it != entry.fileId }) {
+            candidate = File(target.parentFile, disambiguatedName(target.name, "$suffix-$attempt"))
+            attempt++
+        }
+        return candidate
+    }
+
+    /** [name] with [suffix] inserted before its extension (`photo.jpg` → `photo-id2.jpg`). */
+    private fun disambiguatedName(name: String, suffix: String): String {
+        val dot = name.lastIndexOf('.')
+        return if (dot > 0) {
+            name.substring(0, dot) + "-" + suffix + name.substring(dot)
+        } else {
+            "$name-$suffix"
+        }
     }
 
     private data class Item(val uri: Uri, val entry: FileEntry)
