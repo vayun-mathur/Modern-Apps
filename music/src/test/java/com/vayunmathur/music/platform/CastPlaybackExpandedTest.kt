@@ -8,7 +8,6 @@ import com.vayunmathur.sdk.cast.PlaybackCommand
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +24,6 @@ import kotlin.test.assertTrue
  * paths are device-only and not faked here.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CastPlaybackExpandedTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

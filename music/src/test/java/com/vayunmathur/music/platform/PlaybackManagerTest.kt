@@ -6,7 +6,6 @@ import com.vayunmathur.music.data.Music
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,7 +18,6 @@ import kotlin.test.assertSame
  * calls must be safe no-ops, and invalid queues must change nothing.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PlaybackManagerTest {
 
     @Before

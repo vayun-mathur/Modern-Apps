@@ -11,7 +11,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +23,6 @@ import kotlin.test.assertEquals
  * normalisation in getSongs/getArtists is asserted column by column.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class UtilMediaStoreEdgeTest {
 
     class EdgeMediaProvider : ContentProvider() {

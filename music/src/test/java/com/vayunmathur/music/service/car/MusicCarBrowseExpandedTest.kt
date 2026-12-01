@@ -10,7 +10,6 @@ import com.vayunmathur.music.service.MusicLibraryTree
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -24,7 +23,6 @@ import kotlin.test.assertTrue
  * tree, which needs Room, so they remain device-only.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MusicCarBrowseExpandedTest {
 
     @Before

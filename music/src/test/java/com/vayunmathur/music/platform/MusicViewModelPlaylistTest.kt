@@ -24,7 +24,6 @@ import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,7 +37,6 @@ import kotlin.test.assertTrue
  * pump Robolectric's main looper while polling the repository.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MusicViewModelPlaylistTest {
 
     companion object {

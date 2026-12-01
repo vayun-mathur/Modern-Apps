@@ -3,7 +3,6 @@ package com.vayunmathur.music.service
 import androidx.media3.common.Player
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,7 +17,6 @@ import kotlin.test.assertTrue
  * main looper session, so getState/handle* remain device/TV-only.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CastingPlayerExpandedTest {
 
     private fun seekCommands(): Player.Commands = Player.Commands.Builder()

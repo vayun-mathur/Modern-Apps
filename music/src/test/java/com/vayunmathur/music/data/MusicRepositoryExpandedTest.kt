@@ -10,7 +10,6 @@ import org.junit.AfterClass
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,7 +22,6 @@ import kotlin.test.assertTrue
  * JVM, so it is not asserted here; backfillTags is likewise device-only.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MusicRepositoryExpandedTest {
 
     companion object {

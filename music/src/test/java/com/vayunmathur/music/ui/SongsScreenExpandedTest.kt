@@ -25,7 +25,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * SongsScreen over a longer list (rows below the fold are scrolled to, the
@@ -34,7 +33,6 @@ import org.robolectric.annotation.Config
  * instead of crashing on a missing now-playing state.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SongsScreenExpandedTest {
 
     @get:Rule

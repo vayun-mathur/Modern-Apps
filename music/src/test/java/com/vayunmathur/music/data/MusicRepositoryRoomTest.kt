@@ -11,7 +11,6 @@ import org.junit.AfterClass
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +24,6 @@ import kotlin.test.assertTrue
  * plus stored playlist rows, with persisted album/artist rows filtered out.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MusicRepositoryRoomTest {
 
     companion object {

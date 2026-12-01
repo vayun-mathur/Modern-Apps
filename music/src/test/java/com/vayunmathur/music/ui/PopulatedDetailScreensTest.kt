@@ -31,7 +31,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,7 +44,6 @@ import kotlin.test.assertTrue
  * land instead of assuming the first composition is final.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PopulatedDetailScreensTest {
 
     @get:Rule

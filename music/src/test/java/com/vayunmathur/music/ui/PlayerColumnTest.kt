@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * PlayerColumn (the now-playing column shared by the compact and expanded
@@ -28,7 +27,6 @@ import org.robolectric.annotation.Config
  * asserted at the NowPlayingScreen level in NowPlayingControlsTest instead.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PlayerColumnTest {
 
     @get:Rule

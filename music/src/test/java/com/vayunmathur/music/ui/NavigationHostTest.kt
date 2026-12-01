@@ -28,7 +28,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -39,7 +38,6 @@ import kotlin.test.assertTrue
  * - its entry wiring, tab resets and the refresh kickoff - never ran.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class NavigationHostTest {
 
     @get:Rule val composeRule = createComposeRule()

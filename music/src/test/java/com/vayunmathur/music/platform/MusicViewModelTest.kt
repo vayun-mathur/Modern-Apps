@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -23,7 +22,6 @@ import kotlin.test.assertTrue
  * handle, and playlist writes go to the real DAO if the database opens.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MusicViewModelTest {
 
     @Before

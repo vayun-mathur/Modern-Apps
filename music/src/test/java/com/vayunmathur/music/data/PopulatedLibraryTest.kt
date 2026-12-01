@@ -25,7 +25,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +41,6 @@ import kotlin.test.assertTrue
  * provider off and refreshes: later classes see an empty library again.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PopulatedLibraryTest {
 
     @get:Rule

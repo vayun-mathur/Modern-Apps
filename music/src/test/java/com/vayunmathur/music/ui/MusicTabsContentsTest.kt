@@ -26,7 +26,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * The tab host's pieces over an empty library. MusicTabsScreen itself is not
@@ -37,7 +36,6 @@ import org.robolectric.annotation.Config
  * PlaylistsTabContent is likewise omitted: it collects the Room playlist flow.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MusicTabsContentsTest {
 
     @get:Rule

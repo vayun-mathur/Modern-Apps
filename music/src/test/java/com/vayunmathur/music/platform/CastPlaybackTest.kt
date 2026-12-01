@@ -6,7 +6,6 @@ import com.vayunmathur.music.data.Music
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +18,6 @@ import kotlin.test.assertTrue
  * must be a silent no-op — CastingPlayer leans on exactly that contract.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CastPlaybackTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

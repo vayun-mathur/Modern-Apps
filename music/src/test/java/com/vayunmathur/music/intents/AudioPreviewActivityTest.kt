@@ -8,7 +8,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,7 +19,6 @@ import kotlin.test.assertTrue
  * (metadata lookup fails soft) and releases everything on destroy.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AudioPreviewActivityTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

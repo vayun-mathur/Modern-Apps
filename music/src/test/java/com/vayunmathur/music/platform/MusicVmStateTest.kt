@@ -20,7 +20,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -31,7 +30,6 @@ import kotlin.test.assertNull
  * "nothing here" rather than crash before the first MediaStore scan lands.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MusicVmStateTest {
 
     @get:Rule

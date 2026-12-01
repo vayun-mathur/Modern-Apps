@@ -28,7 +28,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Behaviour-rich rendering of the state-driven detail screens: album play /
@@ -40,7 +39,6 @@ import org.robolectric.annotation.Config
  * detail-body coverage here.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MusicDetailPagesExpandedTest {
 
     @get:Rule

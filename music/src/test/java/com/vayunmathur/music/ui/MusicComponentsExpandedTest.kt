@@ -26,7 +26,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Shared music components with real interactions: the mini-player's transport
@@ -36,7 +35,6 @@ import org.robolectric.annotation.Config
  * create path itself is device-only).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MusicComponentsExpandedTest {
 
     @get:Rule
