@@ -732,6 +732,7 @@ name = "camera_stitch"
 version = "0.1.0"
 dependencies = [
  "jni",
+ "jni_bridge",
  "jpeg-decoder",
  "jpeg-encoder",
  "ravif",

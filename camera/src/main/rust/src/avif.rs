@@ -15,6 +15,7 @@
 //! GPS when enabled). The tests below parse the result back with the
 //! in-file box parser and assert the item is really there.
 
+use jni_bridge::jni_fn;
 use ravif::{Encoder, Img, RGBA8};
 
 #[cfg(test)]
@@ -248,21 +249,10 @@ pub fn avif_exif_tiff(bytes: &[u8]) -> Option<Vec<u8>> {
 #[path = "avif_tests.rs"]
 mod avif_tests;
 
-/// JNI entry for `StitchNative.encodeAvifExif`: RGBA frame + TIFF Exif
+jni_fn! { /// JNI entry for `StitchNative.encodeAvifExif`: RGBA frame + TIFF Exif
 /// payload in (empty array = no payload), AVIF bytes with a muxed Exif
 /// item out, null on any failure so Kotlin falls back to JPEG.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_encodeAvifExif<'l>(
-    mut env: jni::EnvUnowned<'l>,
-    _class: jni::objects::JClass<'l>,
-    rgba: jni::objects::JByteArray<'l>,
-    width: jni::sys::jint,
-    height: jni::sys::jint,
-    quality: jni::sys::jfloat,
-    speed: jni::sys::jint,
-    exif: jni::objects::JByteArray<'l>,
-) -> jni::sys::jbyteArray {
-    env.with_env(|env| -> jni::errors::Result<jni::sys::jbyteArray> {
+Java_com_vayunmathur_camera_platform_StitchNative_encodeAvifExif -> jni::sys::jbyteArray; (_class: jni::objects::JClass<'l>, rgba: jni::objects::JByteArray<'l>, width: jni::sys::jint, height: jni::sys::jint, quality: jni::sys::jfloat, speed: jni::sys::jint, exif: jni::objects::JByteArray<'l>) |env| {
         let null = std::ptr::null_mut();
         if width <= 0 || height <= 0 {
             return Ok(null);
@@ -294,23 +284,11 @@ pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_encodeA
             },
             None => Ok(null),
         }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// JNI entry for `StitchNative.encodeAvif`: RGBA frame in, AVIF bytes out,
+jni_fn! { /// JNI entry for `StitchNative.encodeAvif`: RGBA frame in, AVIF bytes out,
 /// null on any failure so Kotlin falls back to JPEG.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_encodeAvif<'l>(
-    mut env: jni::EnvUnowned<'l>,
-    _class: jni::objects::JClass<'l>,
-    rgba: jni::objects::JByteArray<'l>,
-    width: jni::sys::jint,
-    height: jni::sys::jint,
-    quality: jni::sys::jfloat,
-    speed: jni::sys::jint,
-) -> jni::sys::jbyteArray {
-    env.with_env(|env| -> jni::errors::Result<jni::sys::jbyteArray> {
+Java_com_vayunmathur_camera_platform_StitchNative_encodeAvif -> jni::sys::jbyteArray; (_class: jni::objects::JClass<'l>, rgba: jni::objects::JByteArray<'l>, width: jni::sys::jint, height: jni::sys::jint, quality: jni::sys::jfloat, speed: jni::sys::jint) |env| {
         let null = std::ptr::null_mut();
         if width <= 0 || height <= 0 {
             return Ok(null);
@@ -330,6 +308,4 @@ pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_encodeA
             },
             None => Ok(null),
         }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }

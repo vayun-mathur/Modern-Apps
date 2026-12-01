@@ -264,15 +264,10 @@ mod jni_bindings {
     use super::*;
     use jni::objects::{JByteArray, JClass};
     use jni::sys::{jboolean, jbyteArray, jfloat, jint, jlong};
-    use jni::{Env, EnvUnowned};
+    use jni::Env;
+    use jni_bridge::{jni_direct, jni_fn};
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_newSession<'l>(
-        _env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        sphere: jboolean,
-        focal_over_width: jfloat,
-    ) -> jlong {
+    jni_direct! { Java_com_vayunmathur_camera_platform_StitchNative_newSession -> jlong; (_class: JClass<'l>, sphere: jboolean, focal_over_width: jfloat) {
         let h = next_handle();
         registry().lock().unwrap().insert(
             h,
@@ -285,184 +280,113 @@ mod jni_bindings {
             },
         );
         h
-    }
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_addFrame<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        handle: jlong,
-        jpeg: JByteArray<'l>,
-        yaw: jfloat,
-        pitch: jfloat,
-        _roll: jfloat,
-    ) {
-        env.with_env(|env| -> jni::errors::Result<()> {
-            let bytes = match env.convert_byte_array(&jpeg) {
-                Ok(b) => b,
-                Err(_) => return Ok(()),
-            };
-            if bytes.is_empty() {
-                return Ok(());
-            }
-            if let Some(s) = registry().lock().unwrap().get_mut(&handle) {
-                s.frames.push(bytes);
-                s.yaw.push(yaw);
-                s.pitch.push(pitch);
-            }
-            Ok(())
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    jni_fn! { Java_com_vayunmathur_camera_platform_StitchNative_addFrame; (_class: JClass<'l>, handle: jlong, jpeg: JByteArray<'l>, yaw: jfloat, pitch: jfloat, _roll: jfloat) |env| {
+        let bytes = match env.convert_byte_array(&jpeg) {
+            Ok(b) => b,
+            Err(_) => return Ok(()),
+        };
+        if bytes.is_empty() {
+            return Ok(());
+        }
+        if let Some(s) = registry().lock().unwrap().get_mut(&handle) {
+            s.frames.push(bytes);
+            s.yaw.push(yaw);
+            s.pitch.push(pitch);
+        }
+        Ok(())
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_stitch<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        handle: jlong,
-    ) -> jbyteArray {
-        env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-            Ok(run_and_return(env, handle, true))
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    jni_fn! { Java_com_vayunmathur_camera_platform_StitchNative_stitch -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
+        Ok(run_and_return(env, handle, true))
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_merge<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        handle: jlong,
-    ) -> jbyteArray {
-        env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-            Ok(run_and_return(env, handle, false))
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    jni_fn! { Java_com_vayunmathur_camera_platform_StitchNative_merge -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
+        Ok(run_and_return(env, handle, false))
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_estimate<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        handle: jlong,
-    ) -> jbyteArray {
-        env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-            let null = std::ptr::null_mut();
-            let session = match registry().lock().unwrap().get_mut(&handle) {
-                Some(s) => Session {
-                    sphere: s.sphere,
-                    focal_over_width: s.focal_over_width,
-                    frames: std::mem::take(&mut s.frames),
-                    yaw: std::mem::take(&mut s.yaw),
-                    pitch: std::mem::take(&mut s.pitch),
-                },
-                None => return Ok(null),
-            };
-            let bytes =
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| do_estimate(&session)))
-                    .unwrap_or(None);
-            if let Some(s) = registry().lock().unwrap().get_mut(&handle) {
-                s.frames = session.frames;
-                s.yaw = session.yaw;
-                s.pitch = session.pitch;
-            }
-            match bytes {
-                Some(b) => match env.byte_array_from_slice(&b) {
-                    Ok(arr) => Ok(arr.into_raw()),
-                    Err(_) => Ok(null),
-                },
-                None => Ok(null),
-            }
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    jni_fn! { Java_com_vayunmathur_camera_platform_StitchNative_estimate -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
+        let null = std::ptr::null_mut();
+        let session = match registry().lock().unwrap().get_mut(&handle) {
+            Some(s) => Session {
+                sphere: s.sphere,
+                focal_over_width: s.focal_over_width,
+                frames: std::mem::take(&mut s.frames),
+                yaw: std::mem::take(&mut s.yaw),
+                pitch: std::mem::take(&mut s.pitch),
+            },
+            None => return Ok(null),
+        };
+        let bytes =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| do_estimate(&session)))
+                .unwrap_or(None);
+        if let Some(s) = registry().lock().unwrap().get_mut(&handle) {
+            s.frames = session.frames;
+            s.yaw = session.yaw;
+            s.pitch = session.pitch;
+        }
+        match bytes {
+            Some(b) => match env.byte_array_from_slice(&b) {
+                Ok(arr) => Ok(arr.into_raw()),
+                Err(_) => Ok(null),
+            },
+            None => Ok(null),
+        }
+    } }
 
     // --- Lossless night path: RGBA frames without double JPEG ---
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_newNightSession<'l>(
-        _env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-    ) -> jlong {
+    jni_direct! { Java_com_vayunmathur_camera_platform_StitchNative_newNightSession -> jlong; (_class: JClass<'l>) {
         let h = next_handle();
         night_registry().lock().unwrap().insert(h, Vec::new());
         h
-    }
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_addNightRgbaFrame<
-        'l,
-    >(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        handle: jlong,
-        rgba: JByteArray<'l>,
-        width: jint,
-        height: jint,
-    ) {
-        env.with_env(|env| -> jni::errors::Result<()> {
-            let w = width as usize;
-            let h = height as usize;
-            if w == 0 || h == 0 || w > 20000 || h > 20000 {
-                return Ok(());
-            }
-            let bytes = match env.convert_byte_array(&rgba) {
-                Ok(b) => b,
-                Err(_) => return Ok(()),
-            };
-            if bytes.len() != w * h * 4 {
-                return Ok(());
-            }
-            let frame = Rgba::from_bytes(w, h, bytes);
-            if let Some(v) = night_registry().lock().unwrap().get_mut(&handle) {
-                v.push(frame);
-            }
-            Ok(())
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    jni_fn! { Java_com_vayunmathur_camera_platform_StitchNative_addNightRgbaFrame; (_class: JClass<'l>, handle: jlong, rgba: JByteArray<'l>, width: jint, height: jint) |env| {
+        let w = width as usize;
+        let h = height as usize;
+        if w == 0 || h == 0 || w > 20000 || h > 20000 {
+            return Ok(());
+        }
+        let bytes = match env.convert_byte_array(&rgba) {
+            Ok(b) => b,
+            Err(_) => return Ok(()),
+        };
+        if bytes.len() != w * h * 4 {
+            return Ok(());
+        }
+        let frame = Rgba::from_bytes(w, h, bytes);
+        if let Some(v) = night_registry().lock().unwrap().get_mut(&handle) {
+            v.push(frame);
+        }
+        Ok(())
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_mergeNight<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        handle: jlong,
-    ) -> jbyteArray {
-        env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-            let null = std::ptr::null_mut();
-            let bytes = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                do_merge_night_rgba(handle)
-            }))
-            .unwrap_or(None);
-            match bytes {
-                Some(b) => match env.byte_array_from_slice(&b) {
-                    Ok(arr) => Ok(arr.into_raw()),
-                    Err(_) => Ok(null),
-                },
-                None => Ok(null),
-            }
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    jni_fn! { Java_com_vayunmathur_camera_platform_StitchNative_mergeNight -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
+        let null = std::ptr::null_mut();
+        let bytes = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            do_merge_night_rgba(handle)
+        }))
+        .unwrap_or(None);
+        match bytes {
+            Some(b) => match env.byte_array_from_slice(&b) {
+                Ok(arr) => Ok(arr.into_raw()),
+                Err(_) => Ok(null),
+            },
+            None => Ok(null),
+        }
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_freeNight<'l>(
-        _env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        handle: jlong,
-    ) {
+    jni_direct! { Java_com_vayunmathur_camera_platform_StitchNative_freeNight; (_class: JClass<'l>, handle: jlong) {
         night_registry().lock().unwrap().remove(&handle);
         registry().lock().unwrap().remove(&handle);
-    }
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_free<'l>(
-        _env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        handle: jlong,
-    ) {
+    jni_direct! { Java_com_vayunmathur_camera_platform_StitchNative_free; (_class: JClass<'l>, handle: jlong) {
         registry().lock().unwrap().remove(&handle);
         night_registry().lock().unwrap().remove(&handle);
-    }
+    } }
 
     fn run_and_return(env: &mut Env, handle: jlong, panorama: bool) -> jbyteArray {
         let null = std::ptr::null_mut();

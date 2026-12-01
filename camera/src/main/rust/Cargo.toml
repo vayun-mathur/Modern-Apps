@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 # Shared CV primitives (linalg / imgbuf / features / geometry / camera) now live in
 # library/vision/src/main/rust so measure's VIO engine can reuse them. The `jpeg`
 # feature keeps Rgba::from_jpeg available for the panorama pipeline.

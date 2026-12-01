@@ -3,6 +3,7 @@
 //! one produced by a hardware `image/avif` MediaCodec encoder.
 
 use crate::avif::looks_like_exif;
+use jni_bridge::jni_fn;
 
 /// One parsed ISOBMFF box: type plus absolute payload span in the file.
 pub(crate) struct BoxSpan {
@@ -310,17 +311,10 @@ fn parse_iloc(bytes: &[u8], iloc: &BoxSpan) -> Option<Vec<IlocItem>> {
     Some(items)
 }
 
-/// JNI entry for `StitchNative.muxAvifExif`: splices a TIFF Exif item
+jni_fn! { /// JNI entry for `StitchNative.muxAvifExif`: splices a TIFF Exif item
 /// into an already-encoded (e.g. hardware-encoded) AVIF file. Null on
 /// any failure so Kotlin falls back to the software encoder.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_muxAvifExif<'l>(
-    mut env: jni::EnvUnowned<'l>,
-    _class: jni::objects::JClass<'l>,
-    avif: jni::objects::JByteArray<'l>,
-    exif: jni::objects::JByteArray<'l>,
-) -> jni::sys::jbyteArray {
-    env.with_env(|env| -> jni::errors::Result<jni::sys::jbyteArray> {
+Java_com_vayunmathur_camera_platform_StitchNative_muxAvifExif -> jni::sys::jbyteArray; (_class: jni::objects::JClass<'l>, avif: jni::objects::JByteArray<'l>, exif: jni::objects::JByteArray<'l>) |env| {
         let null = std::ptr::null_mut();
         let bytes = match env.convert_byte_array(&avif) {
             Ok(b) => b,
@@ -341,6 +335,4 @@ pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_muxAvif
             },
             None => Ok(null),
         }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
