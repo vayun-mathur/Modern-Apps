@@ -1,5 +1,7 @@
 package com.vayunmathur.web.ui
 
+// SCAFFOLD SEARCH EXCEPTION: browser omnibox is navigation chrome, not screen search; the editable address field is anchored to its suggestions overlay and needs TextFieldValue selection control, Uri IME navigation submit and bottom docking, which the String-typed top-title ScaffoldSearch field cannot host
+
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets

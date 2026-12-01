@@ -1,5 +1,6 @@
 package com.vayunmathur.web.ui
 
+// SCAFFOLD SEARCH EXCEPTION: browser omnibox is navigation chrome, not screen search; the read-only address pill sits in the bespoke movable top/bottom browser toolbar, which has no AppScaffold search slot, and tapping it opens the omnibox editor overlay — the pill itself never edits or filters
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -28,8 +29,8 @@ import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.Scaffold
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
@@ -70,13 +71,6 @@ internal fun BrowserChrome(
     menu: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    // RAW SCAFFOLD EXCEPTION: bespoke browser toolbar chrome. The bar is a
-    // Column of a custom TopAppBar (a tappable read-only address pill as the
-    // title, with tab-count + overflow-menu actions on a surface-colored bar)
-    // with a page LinearProgressIndicator drawn alongside it, and it can sit
-    // in either the top or the bottom slot. That composite bar has no
-    // equivalent in the shared scaffolds, and the content is the full-bleed
-    // WebView. Back/forward/shields live in the overflow menu instead.
     val bar: @Composable () -> Unit = {
         // At the bottom, TopAppBar's hardcoded top inset would be a status bar's
         // height of dead space, and nothing else applies the navigation bar inset.
@@ -136,7 +130,7 @@ internal fun BrowserChrome(
             if (!atBottom) PageProgress(progress)
         }
     }
-    Scaffold(
+    AppScaffold(
         topBar = { if (!atBottom) bar() },
         bottomBar = { if (atBottom) bar() },
         content = content,
