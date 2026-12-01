@@ -236,6 +236,36 @@ class WordMakerViewModelTest {
         pollUntil { vm.gameMode.value == GameMode.CASUAL }
         assertFalse(vm.bonusWords.value.contains("ZQXCOMPWORD"))
     }
+    @Test fun revealHintInCompetitiveModeDoesNotTouchCasualState() {
+        val vm = vm()
+        // Start from a pristine casual level, then enter a competitive level.
+        vm.setGameMode(GameMode.CASUAL)
+        pollUntil { vm.gameMode.value == GameMode.CASUAL }
+        vm.saveLevel(1)
+        pollUntil { vm.currentLevel.value == 1 && vm.foundWords.value.isEmpty() && vm.revealedHints.value.isEmpty() }
+        vm.setGameMode(GameMode.COMPETITIVE)
+        pollUntil { vm.gameMode.value == GameMode.COMPETITIVE }
+        vm.loadNextCompetitiveLevel()
+        pollUntil { vm.competitiveActive.value && vm.crosswordData.value != null }
+        // Hints cannot be earned in competitive play, so asking for one there
+        // must be a no-op. The inputs below leave exactly one cell of the
+        // CAT/ACT board unrevealed, so a hint that (wrongly) ran would reveal
+        // that cell and complete both words in whichever store it wrote to.
+        val board = CrosswordData.fromString("CAT\n C \n T ")!!
+        val allCells = board.letterPositions.values.flatMap { it.flatten() }.toSet()
+        vm.revealHint(board, emptySet(), allCells - (0 to 0))
+        // No cooldown is started and nothing lands in the saved casual game:
+        // a casual game restored later must not show a hint cell or found
+        // words the player never earned on that board.
+        assertEquals(0L, vm.hintCooldownEnd.value)
+        Thread.sleep(500)
+        val storedFound = kotlinx.coroutines.runBlocking { vm.levelDataStore.foundWords.first() }
+        val storedHints = kotlinx.coroutines.runBlocking { vm.levelDataStore.revealedHints.first() }
+        assertTrue(storedFound.isEmpty(), "competitive hint wrote casual found words: $storedFound")
+        assertTrue(storedHints.isEmpty(), "competitive hint wrote casual revealed hints: $storedHints")
+        vm.setGameMode(GameMode.CASUAL)
+        pollUntil { vm.gameMode.value == GameMode.CASUAL }
+    }
     @Test fun hintAvailableImmediatelyOnLaunch() {
         // No hint has been used yet, so there is no cooldown to serve: the
         // UiState contract uses 0 for "available now" and the wheel enables

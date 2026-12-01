@@ -469,6 +469,12 @@ class WordMakerViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     override fun revealHint(crosswordData: CrosswordData, foundWords: Set<String>, revealedHints: Set<Pair<Int, Int>>) {
+        // Hints cannot be earned in competitive play (the button is hidden there and the
+        // revealed-hints flow shows none). Refuse here rather than only hiding the button:
+        // the writes below are mode-dispatched as daily-or-casual, so a competitive call
+        // would otherwise persist its hint cell and any word it completes into the saved
+        // casual game, which then restores with progress the player never earned there.
+        if (gameMode.value == GameMode.COMPETITIVE) return
         val revealed = foundWords.flatMapTo(mutableSetOf()) { word ->
             crosswordData.letterPositions[word]?.flatten().orEmpty()
         } + revealedHints
