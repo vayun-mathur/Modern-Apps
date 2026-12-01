@@ -21,6 +21,7 @@
 
 ## Verify (this module only)
 ```
-./gradlew :library:work:compileDevKotlin
+./gradlew :library:work:compileDebugKotlin
+./gradlew :library:work:testDebugUnitTest
 ./gradlew :library:work:lint
 ```

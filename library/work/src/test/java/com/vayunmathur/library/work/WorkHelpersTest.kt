@@ -1,5 +1,6 @@
 package com.vayunmathur.library.work
 
+
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
@@ -28,6 +29,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+
+/** Fixed worker id: the value is never asserted, only carried through. */
+private val FIXED_WORKER_ID: java.util.UUID = java.util.UUID.fromString("123e4567-e89b-12d3-a456-426614174000")
 
 /** A worker class used only as the reified type parameter of [startRepeatedTask]. */
 class SampleWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -118,7 +122,7 @@ class WorkHelpersTest {
     }
 
     private fun workerParams(input: androidx.work.Data): WorkerParameters = WorkerParameters(
-        UUID.randomUUID(),
+        FIXED_WORKER_ID,
         input,
         emptyList(),
         WorkerParameters.RuntimeExtras(),
