@@ -556,6 +556,13 @@ class CalendarViewModel(application: Application) :
             } catch (expected: Exception) {
                 Log.error("CalendarViewModel", "Error deleting calendar", expected)
             }
+            // Deleting the calendar cascades to its events in the provider, so the
+            // cached event list and the reminder alarms must be rebuilt like every
+            // other event mutation: without this, an alarm armed for an event of the
+            // deleted calendar stays tracked (and mirrored for locked boot) and
+            // ReminderReceiver posts it even though the event no longer exists.
+            _events.value = Event.getAllEvents(app)
+            ReminderScheduler.reconcileAll(app, _events.value)
             refreshCalendarsAndWidgets()
         }
     }
