@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cheap structure ratchets for Modern-Apps (no build, stdlib only).
 
-Three checks, wired into ./check (see docs/structure/README.md):
+Four checks, wired into ./check (see docs/structure/README.md):
 
   wear       Token-stream identity of the duplicated Wear protocol pairs
              listed in docs/structure/wear-protocol-pairs.tsv. Each file is
@@ -19,9 +19,18 @@ Three checks, wired into ./check (see docs/structure/README.md):
              and review the TSV diff; a new marker without a reason edit
              fails here (and malformed markers fail lint anyway).
 
+  lines      Total source lines (.kt/.java/.rs/.swift, tests included,
+             via git ls-files) must not exceed the baseline in
+             docs/structure/line-budget.json. Per-module totals are
+             printed. Excluded modules (data-driven, in that file --
+             currently the forthcoming communicate-dev module) do not
+             count. Shrinking passes; growing fails until the baseline
+             is deliberately bumped in the same change.
+
 Usage:
-  python3 tools/structure_check.py [wear|generated|exceptions|all]
+  python3 tools/structure_check.py [wear|generated|exceptions|lines|all]
   python3 tools/structure_check.py exceptions --regen
+  python3 tools/structure_check.py lines [--report|--regen]
 
 Exit code 0 = clean, 1 = violations (each violation is named).
 Scope exclusions follow root AGENTS.md "Never scan": build/, target/,
@@ -29,8 +38,10 @@ third_party/, analysis/, personal/, .git/ etc. are never walked, and
 lint-rules/ + tools/ + docs/ are excluded from the marker/generated scans
 because they legitimately quote marker/header strings as data.
 """
+import json
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,6 +49,8 @@ DOCS = os.path.join(ROOT, "docs", "structure")
 WEAR_TSV = os.path.join(DOCS, "wear-protocol-pairs.tsv")
 GENERATED_TSV = os.path.join(DOCS, "generated-sources.tsv")
 EXCEPTIONS_TSV = os.path.join(DOCS, "exceptions.tsv")
+LINE_BUDGET_JSON = os.path.join(DOCS, "line-budget.json")
+SETTINGS_GRADLE = os.path.join(ROOT, "settings.gradle.kts")
 
 SKIP_DIRS = {
     ".git", ".gradle", ".kotlin", "build", "target", "analysis",
@@ -291,9 +304,223 @@ def check_exceptions(regen=False):
     return []
 
 
+# --------------------------------------------------------------- lines ----
+DEFAULT_SOURCE_EXTENSIONS = (".kt", ".java", ".rs", ".swift")
+DEFAULT_EXCLUDED_SEGMENTS = ("third_party", "build", "target")
+# Communicate dev module, pre-registered before it existed. The exact
+# Gradle/dir name is communicate-dev -- include(":communicate-dev")
+# with dir communicate-dev/ (settings.gradle.kts also has :madeveloper,
+# a different app). Only a module with exactly that name/dir is
+# excluded. infra/ (incl. infra/agents) is deliberately NOT excluded:
+# it counts.
+DEFAULT_EXCLUDED_MODULES = ("communicate-dev",)
+
+
+def default_line_budget():
+    return {
+        "version": 1,
+        "extensions": list(DEFAULT_SOURCE_EXTENSIONS),
+        "excluded_path_segments": list(DEFAULT_EXCLUDED_SEGMENTS),
+        "excluded_modules": list(DEFAULT_EXCLUDED_MODULES),
+        "baseline_lines": 0,
+        "modules": {},
+    }
+
+
+def load_line_budget(path=LINE_BUDGET_JSON):
+    """Return (budget_dict, error_or_None). Defaults fill absent keys."""
+    budget = default_line_budget()
+    if not os.path.isfile(path):
+        return budget, f"lines: missing baseline {rel(path)} -- create it with " \
+            "`python3 tools/structure_check.py lines --regen`"
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError) as exc:
+        return budget, f"lines: cannot parse {rel(path)}: {exc}"
+    if not isinstance(data, dict):
+        return budget, f"lines: {rel(path)} must be a JSON object"
+    for key in budget:
+        if key in data:
+            budget[key] = data[key]
+    if not isinstance(budget["baseline_lines"], int) or budget["baseline_lines"] < 0:
+        return budget, f"lines: {rel(path)}: baseline_lines must be a non-negative int"
+    return budget, None
+
+
+def is_counted_source(rpath, extensions, excluded_segments):
+    if not rpath.endswith(tuple(extensions)):
+        return False
+    segments = rpath.split("/")
+    return not any(seg in excluded_segments for seg in segments)
+
+
+def parse_module_dirs(settings_text):
+    """Gradle module display name (slash form) -> project dir (slash form).
+
+    Parses include(":a:b") plus project(":a:b").projectDir = file("...")
+    overrides from settings.gradle.kts. includeBuild is not a module.
+    """
+    modules = {}
+    for match in re.finditer(r'include\("(:[^"]+)"\)', settings_text):
+        name = match.group(1)[1:].replace(":", "/")
+        modules[name] = name
+    for match in re.finditer(
+            r'project\("(:[^"]+)"\)\.projectDir\s*=\s*file\("([^"]+)"\)',
+            settings_text):
+        name = match.group(1)[1:].replace(":", "/")
+        if name in modules:
+            modules[name] = match.group(2).replace("\\", "/").strip("/")
+    return modules
+
+
+def module_for_path(rpath, module_dirs):
+    """Longest matching project dir wins; fallback is the top segment."""
+    best_name, best_len = None, -1
+    for name, mdir in module_dirs.items():
+        if (rpath == mdir or rpath.startswith(mdir + "/")) and len(mdir) > best_len:
+            best_name, best_len = name, len(mdir)
+    if best_name is not None:
+        return best_name
+    return rpath.split("/")[0] if "/" in rpath else "(root)"
+
+
+def is_excluded_module(module, excluded_modules):
+    for entry in excluded_modules:
+        norm = entry.strip().lstrip(":").replace(":", "/").strip("/")
+        if module == norm or module.replace("/", "-") == norm.replace("/", "-"):
+            return True
+    return False
+
+
+def count_source_lines(path):
+    """Logical lines: newline count, plus a final unterminated line."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if not data:
+        return 0
+    return data.count(b"\n") + (0 if data.endswith(b"\n") else 1)
+
+
+def tally_lines(root, rpaths, module_dirs, budget):
+    """Return (total, per_module, excluded_total, excluded_per_module)."""
+    extensions = budget.get("extensions") or DEFAULT_SOURCE_EXTENSIONS
+    excluded_segments = set(budget.get("excluded_path_segments")
+                            or DEFAULT_EXCLUDED_SEGMENTS)
+    excluded_modules = budget.get("excluded_modules") or []
+    per_module, excluded_per_module = {}, {}
+    total = excluded_total = 0
+    for rpath in rpaths:
+        if not is_counted_source(rpath, extensions, excluded_segments):
+            continue
+        try:
+            lines = count_source_lines(os.path.join(root, rpath))
+        except OSError:
+            continue  # tracked file deleted in the working tree
+        module = module_for_path(rpath, module_dirs)
+        if is_excluded_module(module, excluded_modules):
+            excluded_per_module[module] = excluded_per_module.get(module, 0) + lines
+            excluded_total += lines
+        else:
+            per_module[module] = per_module.get(module, 0) + lines
+            total += lines
+    return total, per_module, excluded_total, excluded_per_module
+
+
+def list_source_files(root, extensions):
+    """git ls-files based enumeration (tracked + untracked, not ignored).
+
+    No full-tree walk: build/, target/, third_party/ etc. are filtered
+    afterwards by segment, and git itself drops ignored build outputs.
+    """
+    patterns = ["*" + ext for ext in extensions]
+    out = subprocess.check_output(
+        ["git", "-C", root, "ls-files", "--cached", "--others",
+         "--exclude-standard", "-z", "--"] + patterns)
+    return [p for p in out.decode("utf-8", errors="ignore").split("\0") if p]
+
+
+def write_line_budget(budget, total, per_module, path=LINE_BUDGET_JSON):
+    data = {
+        "version": 1,
+        "description": "Line-count ratchet baseline. Total source lines "
+            "(.kt/.java/.rs/.swift, tests included; third_party/, build/, "
+            "target/ segments excluded) must not exceed baseline_lines. "
+            "Shrinking passes; deliberate growth bumps baseline_lines in "
+            "the same change. Regenerate: python3 tools/structure_check.py "
+            "lines --regen (review the diff). Per-module figures are a "
+            "snapshot for reporting, not per-module caps.",
+        "extensions": list(budget.get("extensions") or DEFAULT_SOURCE_EXTENSIONS),
+        "excluded_path_segments": list(
+            budget.get("excluded_path_segments") or DEFAULT_EXCLUDED_SEGMENTS),
+        "excluded_modules": list(
+            budget.get("excluded_modules") or DEFAULT_EXCLUDED_MODULES),
+        "excluded_modules_note": "communicate-dev is the Communicate "
+            "dev module, pre-registered before it existed. The exact "
+            "name is include(\":communicate-dev\") with dir "
+            "communicate-dev/ (settings.gradle.kts also has "
+            ":madeveloper, a different app); only that exact module is "
+            "excluded. infra/ (including infra/agents) is deliberately "
+            "counted.",
+        "baseline_lines": total,
+        "modules": dict(sorted(per_module.items())),
+    }
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data, fh, indent=2, sort_keys=False)
+        fh.write("\n")
+    return data
+
+
+def check_lines(regen=False, report=False):
+    budget, error = load_line_budget()
+    violations = []
+    if error and not regen:
+        return [error]
+    try:
+        settings_text = open(SETTINGS_GRADLE, encoding="utf-8").read()
+    except OSError:
+        settings_text = ""
+    module_dirs = parse_module_dirs(settings_text)
+    extensions = budget.get("extensions") or DEFAULT_SOURCE_EXTENSIONS
+    try:
+        rpaths = list_source_files(ROOT, extensions)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        return [f"lines: git ls-files failed ({exc}); ratchet cannot run"]
+    total, per_module, excluded_total, excluded_per = tally_lines(
+        ROOT, rpaths, module_dirs, budget)
+    if regen:
+        write_line_budget(budget, total, per_module)
+        print(f"lines: regenerated {rel(LINE_BUDGET_JSON)} "
+              f"at {total:,} lines ({len(per_module)} modules)")
+        return []
+    baseline = budget["baseline_lines"]
+    print(f"lines: {total:,} source lines, baseline {baseline:,}, "
+          f"{len(per_module)} modules"
+          + (f", excluded {excluded_total:,} lines in "
+             f"{', '.join(sorted(excluded_per))}" if excluded_total else
+             " (excluded modules: "
+             + ", ".join(budget.get("excluded_modules") or []) + ")"))
+    for module in sorted(per_module, key=lambda m: (-per_module[m], m)):
+        print(f"lines: {per_module[module]:>9,}  {module}")
+    if report:
+        print("lines: --report only, ratchet not enforced")
+        return []
+    if total > baseline:
+        violations.append(
+            f"lines: total {total:,} exceeds baseline {baseline:,} by "
+            f"{total - baseline:,} -- cut lines, or if this growth is "
+            f"deliberate bump the baseline in the same change: "
+            f"`python3 tools/structure_check.py lines --regen` and review "
+            f"the docs/structure/line-budget.json diff")
+    else:
+        print(f"lines: {baseline - total:,} lines of headroom under baseline")
+    return violations
+
+
 def main(argv):
     which = argv[1] if len(argv) > 1 else "all"
     regen = "--regen" in argv
+    report = "--report" in argv
     violations = []
     if which in ("wear", "all"):
         violations += check_wear()
@@ -301,7 +528,10 @@ def main(argv):
         violations += check_generated()
     if which in ("exceptions", "all"):
         violations += check_exceptions(regen=regen)
-    if which not in ("wear", "generated", "exceptions", "all"):
+    if which in ("lines", "all"):
+        violations += check_lines(regen=regen and which == "lines",
+                                  report=report and which == "lines")
+    if which not in ("wear", "generated", "exceptions", "lines", "all"):
         print(__doc__)
         return 2
     if violations:

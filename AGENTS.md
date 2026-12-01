@@ -124,7 +124,7 @@ Rules: `release` default (dev is almost never the right install), `dev` only whe
 ```
 Never grep repo-wide when a filter will do. Always excluded: `target/ build/ .gradle/ .kotlin/ .git/ .llms/ analysis/ *.log *.onnx metadata_data/photos/`.
 
-`./check` — static verification without building: `:<module>:detekt` (rules in `detekt.yml`) + `:<module>:lint` + `:<module>:ktlintCheck` + `cargo check/clippy/fmt/doc --locked` for Rust modules (workspace members via `-p`, standalone crates in-dir; `cargo fmt --check` is blocking — drift fails the script) + structure ratchets (`tools/structure_check.py`, manifests in `docs/structure/` — Wear protocol-pair drift, generated-source guard, exception-marker inventory; runs on every invocation):
+`./check` — static verification without building: `:<module>:detekt` (rules in `detekt.yml`) + `:<module>:lint` + `:<module>:ktlintCheck` + `cargo check/clippy/fmt/doc --locked` for Rust modules (workspace members via `-p`, standalone crates in-dir; `cargo fmt --check` is blocking — drift fails the script) + structure ratchets (`tools/structure_check.py`, manifests in `docs/structure/` — Wear protocol-pair drift, generated-source guard, exception-marker inventory, line-count ratchet against `line-budget.json`; runs on every invocation):
 ```
 ./check <module> [...]   # e.g. ./check notes backup; ./check voxels
 ./check all              # every app + library module (pure-JVM modules excluded)

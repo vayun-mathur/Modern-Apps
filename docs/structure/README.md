@@ -8,11 +8,14 @@ current tree and names every violation individually.
 ## Entry points
 
 ```
-python3 tools/structure_check.py all          # all three checks
+python3 tools/structure_check.py all          # all four checks
 python3 tools/structure_check.py wear         # protocol-pair drift only
 python3 tools/structure_check.py generated    # generated-source guard only
 python3 tools/structure_check.py exceptions   # exception-marker ratchet only
 python3 tools/structure_check.py exceptions --regen   # regenerate exceptions.tsv
+python3 tools/structure_check.py lines        # line-count ratchet + per-module totals
+python3 tools/structure_check.py lines --report   # per-module totals, no enforcement
+python3 tools/structure_check.py lines --regen    # bump line budget to today's total
 ./check structure                             # same as `all`, via ./check
 ./check <module> [...]                        # structure checks run first
 ```
@@ -24,6 +27,7 @@ Manifests in this directory (tab-separated, `#` comment lines):
 | `wear-protocol-pairs.tsv` | `pair_id<TAB>phone_path<TAB>wear_path` |
 | `generated-sources.tsv` | `path<TAB>generator command` |
 | `exceptions.tsv` | `type<TAB>file<TAB>reason<TAB>count` (generated; see below) |
+| `line-budget.json` | JSON: `baseline_lines`, counted `extensions`, `excluded_path_segments`, `excluded_modules`, per-module snapshot (see §4) |
 
 ## 1. Protocol-pair drift (`wear`)
 
@@ -77,3 +81,39 @@ review the `exceptions.tsv` diff (that review is the reason edit), and
 include both in the change. Malformed markers (missing colon/reason)
 are still caught by lint (`ExceptionMarkerFormatDetector`); this
 ratchet catches growth and drift.
+
+## 4. Line-count ratchet (`lines`)
+
+Counts "all source" for the LOC-cut programme: every `.kt`, `.java`,
+`.rs` and `.swift` file, tests and screenshot tests included, enumerated
+with `git ls-files --cached --others --exclude-standard` (tracked plus
+untracked-but-not-ignored files; no full-tree walk, ~1s). Any path with
+a `third_party/`, `build/` or `target/` segment is excluded, so
+generated build outputs never count. Files are grouped by Gradle
+module (parsed from `settings.gradle.kts`, including `projectDir`
+overrides; longest project dir wins) and per-module totals are printed
+on every run (`lines --report` prints without enforcing).
+
+`line-budget.json` is the checked-in baseline. The ratchet fails when
+the counted total grows past `baseline_lines`; shrinking always
+passes. The per-module figures in the file are a snapshot for
+reporting, not per-module caps — only the total is enforced.
+Deliberate growth requires bumping the baseline in the same change:
+run `python3 tools/structure_check.py lines --regen`, review the
+`line-budget.json` diff, and include it with the source change.
+
+The baseline was measured at 1,749,740 lines on 2026-12-01 with the
+method above. (The LOC plan's 1,638,083 figure from 2026-11-30 is
+reproduced almost exactly — 1,637,724 today — only if `scripts/` and
+`infra/` are also excluded; this ratchet counts them, per the plan's
+stated `third_party/`-only exclusion, so its baseline is higher.)
+
+Exclusions are data-driven in `line-budget.json`
+(`excluded_modules`). The only exclusion is `communicate-dev`, the
+Communicate dev module, pre-registered before it existed: the exact
+name is `include(":communicate-dev")` with dir `communicate-dev/`
+(`settings.gradle.kts` also has `:madeveloper`, a different app), and
+only that exact module is excluded. `infra/` (including
+`infra/agents`) is deliberately counted.
+
+Tests: `python3 tools/test_structure_check.py`.
