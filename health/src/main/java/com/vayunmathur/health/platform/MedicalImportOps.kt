@@ -7,11 +7,14 @@ import com.vayunmathur.health.data.MedicalKind
 import com.vayunmathur.health.data.MedicationEntry
 import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.MedicationStatus
+import com.vayunmathur.health.data.PregnancyStatus
 import com.vayunmathur.health.data.ProfileAnswer
+import com.vayunmathur.health.data.SmokingStatus
 import com.vayunmathur.health.domain.FhirObservations
 import com.vayunmathur.health.domain.FhirRecords
 import com.vayunmathur.health.domain.SocialHistoryQuestions
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -319,12 +322,46 @@ private suspend fun MedicalViewModel.importProfile() {
     // appears to revert after being set.
     val newest = mutableMapOf<String, ProfileAnswer>()
 
+    // The two standing statuses get the same treatment as the answers below:
+    // keep the newest by the observation's own date, never whichever the
+    // category read happened to list last. readAll returns Health Connect's
+    // page order, which is not date order, so applying every resource in
+    // sequence let an older provider observation revert a newer answer.
+    var pregnancy: PregnancyCandidate? = null
+    var smoking: SmokingCandidate? = null
+
     resources.forEach { resource ->
         val loinc = FhirObservations.observationLoincCode(resource.data)
         when (loinc) {
-            FhirRecords.LOINC_PREGNANCY_STATUS -> applyPregnancy(resource, profile).also { profile = it }
-            FhirRecords.LOINC_SMOKING_STATUS -> applySmoking(resource, profile).also { profile = it }
+            FhirRecords.LOINC_PREGNANCY_STATUS ->
+                pregnancy = newerOf(pregnancy, parsePregnancy(resource))
+            FhirRecords.LOINC_SMOKING_STATUS ->
+                smoking = newerOf(smoking, parseSmoking(resource))
             else -> applySocialHistoryAnswer(resource, loinc, newest)
+        }
+    }
+
+    // Never overwrite a newer local answer, matching the ProfileAnswer guard
+    // below: the user may have just set a status while this import was reading.
+    pregnancy?.let { candidate ->
+        val localAt = profile.pregnancyRecordedAt
+        if (localAt == null || !candidate.effectiveOrEpoch.isBefore(localAt)) {
+            profile = profile.copy(
+                pregnancyStatus = candidate.status,
+                dueDate = candidate.dueDate,
+                pregnancyRecordedAt = candidate.effective ?: profile.pregnancyRecordedAt,
+                pregnancyFhirId = candidate.fhirId ?: profile.pregnancyFhirId,
+            )
+        }
+    }
+    smoking?.let { candidate ->
+        val localAt = profile.smokingRecordedAt
+        if (localAt == null || !candidate.effectiveOrEpoch.isBefore(localAt)) {
+            profile = profile.copy(
+                smokingStatus = candidate.status,
+                smokingRecordedAt = candidate.effective ?: profile.smokingRecordedAt,
+                smokingFhirId = candidate.fhirId ?: profile.smokingFhirId,
+            )
         }
     }
 
@@ -339,30 +376,67 @@ private suspend fun MedicalViewModel.importProfile() {
     repository.upsertProfile(profile)
 }
 
-private fun MedicalViewModel.applyPregnancy(
-    resource: PersonalHealthRecords.RawResource,
-    profile: HealthProfile,
-): HealthProfile =
-    FhirRecords.parsePregnancyStatus(resource.data)?.let { (status, due) ->
-        profile.copy(
-            pregnancyStatus = status,
-            dueDate = due,
-            pregnancyFhirId = profile.pregnancyFhirId
-                ?: FhirObservations.resourceId(resource.data),
-        )
-    } ?: profile
+/** A pregnancy observation reduced to what the profile keeps, with its date. */
+private data class PregnancyCandidate(
+    val status: PregnancyStatus,
+    val dueDate: Instant?,
+    val effective: Instant?,
+    val fhirId: String?,
+) {
+    /** Undated observations sort as oldest, so a dated one always wins. */
+    val effectiveOrEpoch: Instant get() = effective ?: Instant.EPOCH
+}
 
-private fun MedicalViewModel.applySmoking(
+/** A smoking observation reduced to what the profile keeps, with its date. */
+private data class SmokingCandidate(
+    val status: SmokingStatus,
+    val effective: Instant?,
+    val fhirId: String?,
+) {
+    /** Undated observations sort as oldest, so a dated one always wins. */
+    val effectiveOrEpoch: Instant get() = effective ?: Instant.EPOCH
+}
+
+private fun parsePregnancy(
     resource: PersonalHealthRecords.RawResource,
-    profile: HealthProfile,
-): HealthProfile =
-    FhirRecords.parseSmokingStatus(resource.data)?.let { status ->
-        profile.copy(
-            smokingStatus = status,
-            smokingFhirId = profile.smokingFhirId
-                ?: FhirObservations.resourceId(resource.data),
+): PregnancyCandidate? =
+    FhirRecords.parsePregnancyStatus(resource.data)?.let { (status, due) ->
+        PregnancyCandidate(
+            status = status,
+            dueDate = due,
+            effective = FhirObservations.observationEffective(resource.data),
+            fhirId = FhirObservations.resourceId(resource.data),
         )
-    } ?: profile
+    }
+
+private fun parseSmoking(
+    resource: PersonalHealthRecords.RawResource,
+): SmokingCandidate? =
+    FhirRecords.parseSmokingStatus(resource.data)?.let { status ->
+        SmokingCandidate(
+            status = status,
+            effective = FhirObservations.observationEffective(resource.data),
+            fhirId = FhirObservations.resourceId(resource.data),
+        )
+    }
+
+/** The newer of two parsed pregnancy observations; a tie keeps the later-listed one. */
+private fun newerOf(held: PregnancyCandidate?, candidate: PregnancyCandidate?): PregnancyCandidate? =
+    when {
+        candidate == null -> held
+        held == null -> candidate
+        candidate.effectiveOrEpoch.isBefore(held.effectiveOrEpoch) -> held
+        else -> candidate
+    }
+
+/** The newer of two parsed smoking observations; a tie keeps the later-listed one. */
+private fun newerOf(held: SmokingCandidate?, candidate: SmokingCandidate?): SmokingCandidate? =
+    when {
+        candidate == null -> held
+        held == null -> candidate
+        candidate.effectiveOrEpoch.isBefore(held.effectiveOrEpoch) -> held
+        else -> candidate
+    }
 
 private fun MedicalViewModel.applySocialHistoryAnswer(
     resource: PersonalHealthRecords.RawResource,

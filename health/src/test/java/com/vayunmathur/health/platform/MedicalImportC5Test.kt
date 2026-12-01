@@ -461,6 +461,76 @@ class MedicalImportC5Test {
     }
 
     @Test
+    fun `profile import keeps newest standing status regardless of list order`() = runTest {
+        // Newest first, older second: the category read's list order must not
+        // let the stale observation listed last win (regression: importProfile
+        // applied every pregnancy/smoking resource in sequence).
+        val newer = Instant.parse("2026-06-01T09:30:00Z")
+        val older = Instant.parse("2025-01-01T09:30:00Z")
+        // The profile is a singleton in a database shared across this class,
+        // so start and end from a clean one to stay order-independent.
+        repository().upsertProfile(com.vayunmathur.health.data.HealthProfile())
+        client.add(
+            PersonalHealthRecords.pregnancyType, PersonalHealthRecords.observationResourceType,
+            hospital, "preg-new",
+            FhirRecords.pregnancyStatusJson(
+                "preg-new", com.vayunmathur.health.data.PregnancyStatus.Pregnant, newer, null,
+            ),
+        )
+        client.add(
+            PersonalHealthRecords.pregnancyType, PersonalHealthRecords.observationResourceType,
+            hospital, "preg-old",
+            FhirRecords.pregnancyStatusJson(
+                "preg-old", com.vayunmathur.health.data.PregnancyStatus.NotPregnant, older, null,
+            ),
+        )
+        client.add(
+            PersonalHealthRecords.socialHistoryType, PersonalHealthRecords.observationResourceType,
+            hospital, "smoke-new",
+            FhirRecords.smokingStatusJson("smoke-new", SmokingStatus.Current, newer),
+        )
+        client.add(
+            PersonalHealthRecords.socialHistoryType, PersonalHealthRecords.observationResourceType,
+            hospital, "smoke-old",
+            FhirRecords.smokingStatusJson("smoke-old", SmokingStatus.Never, older),
+        )
+        val repo = repository()
+        import()
+        settle { repo.getProfile()?.smokingStatus == SmokingStatus.Current }
+        assertEquals(
+            com.vayunmathur.health.data.PregnancyStatus.Pregnant,
+            repo.getProfile()?.pregnancyStatus,
+        )
+        assertEquals(newer, repo.getProfile()?.pregnancyRecordedAt)
+        assertEquals(newer, repo.getProfile()?.smokingRecordedAt)
+        repo.upsertProfile(com.vayunmathur.health.data.HealthProfile())
+    }
+
+    @Test
+    fun `profile import does not overwrite a newer local standing status`() = runTest {
+        val localAt = Instant.parse("2026-06-01T09:30:00Z")
+        val older = Instant.parse("2025-01-01T09:30:00Z")
+        val repo = repository()
+        repo.upsertProfile(
+            com.vayunmathur.health.data.HealthProfile(
+                smokingStatus = SmokingStatus.Current,
+                smokingRecordedAt = localAt,
+            ),
+        )
+        client.add(
+            PersonalHealthRecords.socialHistoryType, PersonalHealthRecords.observationResourceType,
+            hospital, "smoke-stale",
+            FhirRecords.smokingStatusJson("smoke-stale", SmokingStatus.Never, older),
+        )
+        val vm = viewModel()
+        vm.importFromHealthConnect()
+        settle { !vm.syncing.value }
+        assertEquals(SmokingStatus.Current, repo.getProfile()?.smokingStatus)
+        assertEquals(localAt, repo.getProfile()?.smokingRecordedAt)
+        repo.upsertProfile(com.vayunmathur.health.data.HealthProfile())
+    }
+
+    @Test
     fun `pending mirrors and remote deletes are pushed before import`() = runTest {
         val repo = repository()
         // A local vaccination queued for mirroring.
