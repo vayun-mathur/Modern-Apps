@@ -71,6 +71,12 @@ class AlarmReceiver : BroadcastReceiver() {
         // opposite of the setting. That trade is only worth it when the service is likely to
         // take over: when its start was denied (or the fire carries no ringtone), an insistent
         // notification is the only sound there will ever be, so ring anyway.
+        //
+        // A silent alarm is the exception that must never take that trade. The user picked
+        // "Silent" (vibrate-only / visual), and AlarmSoundService honours it by playing
+        // nothing and leaving this notification up. Posting it on the sounding ring channel
+        // with FLAG_INSISTENT would therefore play the channel's default alarm sound on a
+        // loop for up to the ring timeout - the exact sound the user turned off.
         val gradual = intent.getIntExtra(AlarmScheduler.EXTRA_GRADUAL_SECONDS, 0) > 0
         val silent = intent.getStringExtra(AlarmScheduler.EXTRA_RINGTONE_URI) == RINGTONE_SILENT
         val canStartService = canStartForegroundService(context)
@@ -79,7 +85,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val label = intent.getStringExtra(AlarmScheduler.EXTRA_LABEL).orEmpty()
         val builder = NotificationCompat.Builder(
             context,
-            if (gradual && canStartService && !silent) ALARM_CHANNEL_ID else ALARM_RING_CHANNEL_ID,
+            if (silent || (gradual && canStartService)) ALARM_CHANNEL_ID else ALARM_RING_CHANNEL_ID,
         )
             .setSmallIcon(R.drawable.baseline_access_alarm_24)
             .setContentTitle(context.getString(R.string.label_alarm))
@@ -113,7 +119,7 @@ class AlarmReceiver : BroadcastReceiver() {
         notificationManager.notify(
             ALARM_RING_NOTIFICATION_ID,
             builder.build().apply {
-                if (!gradual || !canStartService || silent) {
+                if (!silent && (!gradual || !canStartService)) {
                     flags = flags or Notification.FLAG_INSISTENT
                 }
             },
