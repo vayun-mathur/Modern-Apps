@@ -50,14 +50,18 @@ fun NoteScreen(state: TunerUiState) {
             Text(
                 text = readout?.let { "${it.letter}${it.octave}" } ?: EMPTY_NOTE,
                 style = MaterialTheme.typography.displayLarge,
-                color = if (readout == null) {
+                color = if (readout == null || readout.stale) {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },
             )
 
-            TuningMeter(cents = readout?.cents, band = readout?.band ?: TuningBand.OUT)
+            TuningMeter(
+                cents = readout?.cents,
+                band = readout?.band ?: TuningBand.OUT,
+                stale = readout?.stale == true,
+            )
 
             if (readout == null) {
                 Text(
@@ -78,16 +82,20 @@ fun NoteScreen(state: TunerUiState) {
                 )
             } else {
                 Text(
-                    text = if (readout.band == TuningBand.IN_TUNE) {
-                        stringResource(R.string.in_tune)
-                    } else {
-                        stringResource(R.string.cents_value, formatSigned(readout.cents))
+                    text = when {
+                        readout.stale -> stringResource(R.string.reading_held)
+                        readout.band == TuningBand.IN_TUNE -> stringResource(R.string.in_tune)
+                        else -> stringResource(R.string.cents_value, formatSigned(readout.cents))
                     },
                     style = MaterialTheme.typography.headlineSmall,
-                    color = when (readout.band) {
-                        TuningBand.IN_TUNE -> MaterialTheme.colorScheme.primary
-                        TuningBand.CLOSE -> MaterialTheme.colorScheme.tertiary
-                        TuningBand.OUT -> MaterialTheme.colorScheme.error
+                    color = if (readout.stale) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        when (readout.band) {
+                            TuningBand.IN_TUNE -> MaterialTheme.colorScheme.primary
+                            TuningBand.CLOSE -> MaterialTheme.colorScheme.tertiary
+                            TuningBand.OUT -> MaterialTheme.colorScheme.error
+                        }
                     },
                 )
                 Text(

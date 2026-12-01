@@ -25,6 +25,9 @@
     <string name="cents_value">%1$s cents</string>
     <!-- Shown when the note is within a cent of its target. -->
     <string name="in_tune">In tune</string>
+    <!-- Shown instead of the live verdict when the last measured reading is being held after
+         detection stopped: it is the last thing heard, not a measurement of what is sounding now. -->
+    <string name="reading_held">Held — last heard, not live</string>
     <!-- Title of the instrument chooser. -->
     <!-- Instrument family names. These are the only names that need a code change to add. -->
     <string name="instrument_guitar">Guitar</string>

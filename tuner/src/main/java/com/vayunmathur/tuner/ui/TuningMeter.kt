@@ -24,17 +24,21 @@ fun TuningMeter(
     cents: Double?,
     band: TuningBand,
     modifier: Modifier = Modifier,
+    stale: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val trackColour = scheme.surfaceVariant
     val tickColour = scheme.onSurfaceVariant.copy(alpha = 0.5f)
     val centreColour = scheme.outline
     val inTuneZone = scheme.primary.copy(alpha = 0.18f)
-    val needleColour = when (band) {
+    val bandColour = when (band) {
         TuningBand.IN_TUNE -> scheme.primary
         TuningBand.CLOSE -> scheme.tertiary
         TuningBand.OUT -> scheme.error
     }
+    // A held reading keeps its last position but must not look live: fade the needle rather
+    // than recolour it, which would claim a tuning band the stale value no longer measures.
+    val needleColour = if (stale) bandColour.copy(alpha = 0.35f) else bandColour
 
     Canvas(modifier.fillMaxWidth().height(96.dp)) {
         val width = size.width
