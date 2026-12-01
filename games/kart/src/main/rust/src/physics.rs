@@ -74,8 +74,12 @@ pub struct KartBody {
     pub speed: f32,
     /// Arc distance along the centerline; the source of laps and progress.
     pub track_s: f32,
-    /// Completed laps.
+    /// Completed laps (forward line crossings past the halfway checkpoint).
     pub lap: u32,
+    /// True once the kart has driven forward past halfway since the last
+    /// start/finish crossing; a forward line crossing only counts as a lap
+    /// while this holds, so oscillating across the line earns nothing.
+    pub passed_half: bool,
     /// Seconds of continuous drift this corner. Resets on release.
     pub drift_charge: f32,
     /// Seconds of boost burn remaining.
@@ -96,6 +100,7 @@ impl KartBody {
             speed: 0.0,
             track_s,
             lap: 0,
+            passed_half: track_s >= track::TRACK_LENGTH * 0.5,
             drift_charge: 0.0,
             boost_left: 0.0,
             spin_left: 0.0,
@@ -178,11 +183,30 @@ impl KartBody {
         // Snap the arc position back to the centerline: project forward along
         // the tangent from the old sample. (A full closest-point solve runs in
         // the renderer path only when standings need exact progress.)
-        let p = track::point_at(self.track_s);
+        let old_s = self.track_s;
+        let p = track::point_at(old_s);
         let along = (self.x - p.x) * p.tx + (self.z - p.z) * p.tz;
-        let advanced = track::advance(self.track_s, along);
-        if advanced < self.track_s {
-            self.lap += 1;
+        let advanced = track::advance(old_s, along);
+        // Laps count only on a forward crossing of the start/finish line
+        // (raw arc position passes TRACK_LENGTH) after the halfway
+        // checkpoint has been passed going forward. Comparing the wrapped
+        // positions alone cannot tell a forward wrap from ordinary backward
+        // motion: a kart driving the wrong way steps `advanced` below
+        // `old_s` every tick, and counting those steps banks a lap per tick.
+        let raw = old_s + along;
+        let half = track::TRACK_LENGTH * 0.5;
+        if raw >= track::TRACK_LENGTH {
+            if self.passed_half {
+                self.lap += 1;
+            }
+            self.passed_half = false;
+        } else if raw < 0.0 {
+            // Wrong-way line crossing: no lap, and halfway must be re-earned.
+            self.passed_half = false;
+        } else if along > 0.0 && old_s < half && advanced >= half {
+            self.passed_half = true;
+        } else if along < 0.0 && old_s >= half && advanced < half {
+            self.passed_half = false;
         }
         self.track_s = advanced;
     }

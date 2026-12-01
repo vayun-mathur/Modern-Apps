@@ -309,6 +309,33 @@ fn grip_scrub_exceeds_drift_speed_loss() {
 }
 
 #[test]
+fn wrong_way_oscillation_across_the_line_earns_no_lap() {
+    // Face back down the top straight from the grid slot (s = 8) and drive
+    // across the start/finish line the wrong way: the arc position wraps to
+    // the end of the lap, but no forward lap has been driven. Turning around
+    // and re-crossing the line forwards must still leave lap at 0: only
+    // net forward motion of ~zero metres happened (~30 m each way).
+    let mut k = KartBody::spawn(8.0, 0.0);
+    k.yaw += std::f32::consts::PI;
+    k.speed = TOP_SPEED;
+    for _ in 0..45 {
+        k.tick(&inp(1.0, 0.0, 0.0, false), 1.0 / 60.0);
+    }
+    assert!(
+        k.track_s > track::TRACK_LENGTH - 60.0,
+        "wrong-way drive should wrap s to the lap end, got {}",
+        k.track_s
+    );
+    assert_eq!(k.lap, 0);
+    k.yaw = track::tangent_yaw(&track::point_at(k.track_s));
+    k.speed = TOP_SPEED;
+    for _ in 0..45 {
+        k.tick(&inp(1.0, 0.0, 0.0, false), 1.0 / 60.0);
+    }
+    assert_eq!(k.lap, 0, "re-crossing the line after a wrong-way wrap is not a lap");
+}
+
+#[test]
 fn no_lap_credit_for_mid_track_motion() {
     let mut k = KartBody::spawn(100.0, 0.0);
     k.speed = TOP_SPEED;
