@@ -94,10 +94,52 @@ class FoundationToTableauTest {
         assertEquals(FlightTarget.Point(Offset(1f, 2f)), vm.flights.value.single().target)
     }
 
+    @Test fun tapAutoMovesFoundationCardDownToTableau() {
+        val six = Card(Suit.SPADES, Rank.SIX)
+        val five = Card(Suit.HEARTS, Rank.FIVE)
+        val vm = vm(state(TableauPile(faceUp = listOf(six))))
+        // The drag down is legal (see dragDownIsANormalMoveWithUndo), so the
+        // tap-to-move resolver must name the same tableau target.
+        vm.autoMove("foundation_0")
+        val k = vm.uiState.value.klondike!!
+        assertEquals(listOf(six, five), k.tableauPiles[0].faceUp)
+        assertEquals(4, k.foundations[0].size)
+        assertEquals(1, k.moveCount)
+        assertEquals(1, vm.uiState.value.history.size)
+        vm.undo()
+        assertEquals(5, vm.uiState.value.klondike!!.foundations[0].size)
+        assertEquals(listOf(six), vm.uiState.value.klondike!!.tableauPiles[0].faceUp)
+    }
+
+    @Test fun tapFlightFoundationCardDownToTableau() {
+        val six = Card(Suit.SPADES, Rank.SIX)
+        val vm = vm(state(TableauPile(faceUp = listOf(six))))
+        assertTrue(vm.requestAutoMove("foundation_0", Offset.Zero, size))
+        val k = vm.uiState.value.klondike!!
+        assertEquals(listOf(six, Card(Suit.HEARTS, Rank.FIVE)), k.tableauPiles[0].faceUp)
+        assertEquals(FlightTarget.Slot("tableau_0", 0, 1), vm.flights.value.single().target)
+    }
+
+    @Test fun tapAutoMovesFoundationKingToEmptyColumnOnly() {
+        val kingUp = state().copy(
+            foundations = listOf(Rank.entries.map { Card(Suit.HEARTS, it) }) + foundations.drop(1),
+        )
+        val vm = vm(kingUp)
+        vm.autoMove("foundation_0")
+        val k = vm.uiState.value.klondike!!
+        assertEquals(listOf(Card(Suit.HEARTS, Rank.KING)), k.tableauPiles[0].faceUp)
+        assertEquals(12, k.foundations[0].size)
+        // A non-King foundation card has no landing on an empty column.
+        val vm2 = vm(state())
+        assertFalse(vm2.requestAutoMove("foundation_0", Offset.Zero, size))
+        assertEquals(5, vm2.uiState.value.klondike!!.foundations[0].size)
+        assertEquals(0, vm2.uiState.value.klondike!!.moveCount)
+    }
+
     @Test fun emptyFoundationAndFreeCellFoundationsCannotBeDragged() {
         val vm = vm(state())
         assertFalse(vm.startDrag("foundation_1", Offset.Zero, size))
-        // Tap on a foundation card has no move to make (unchanged behaviour).
+        // No legal landing here (empty columns take only a King, and 5♥ is not one).
         assertFalse(vm.requestAutoMove("foundation_0", Offset.Zero, size))
         vm.uiStateInternal.value = SolitaireUiState(
             gameMode = GameMode.FREECELL,

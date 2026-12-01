@@ -274,8 +274,10 @@ internal fun SolitaireViewModel.resolveKlondikeAutoMoveTarget(sourceId: String):
     val cards = draggedCards(sourceId)
     if (cards.isEmpty()) return null
     val origin = klondikeMoveOrigin(sourceId) ?: return null
-    // Only a single top card can go up, and it is the preferred move.
-    if (cards.size == SINGLE_CARD) {
+    // Only a single top card can go up, and it is the preferred move. A card
+    // already on a foundation cannot go up, so it only looks for a tableau
+    // landing (the drag path down, which tap-to-move must match).
+    if (cards.size == SINGLE_CARD && !sourceId.startsWith(FOUNDATION_PREFIX)) {
         for (fi in state.foundations.indices) {
             if (canPlaceOnFoundation(cards.first(), state.foundations[fi], fi)) return "foundation_$fi"
         }
@@ -289,6 +291,9 @@ private data class KlondikeMoveOrigin(val fromCol: Int?, val fromIdx: Int)
 
 private fun klondikeMoveOrigin(sourceId: String): KlondikeMoveOrigin? {
     if (sourceId == "waste") return KlondikeMoveOrigin(fromCol = null, fromIdx = 0)
+    // A foundation top has no column to exclude and is never a lone-King
+    // shuffle (it left the tableau by going up), so it resolves like the waste.
+    if (sourceId.startsWith(FOUNDATION_PREFIX)) return KlondikeMoveOrigin(fromCol = null, fromIdx = 0)
     if (!sourceId.startsWith("tableau_")) return null
     val parts = sourceId.removePrefix("tableau_").split("_")
     return KlondikeMoveOrigin(
