@@ -16,6 +16,7 @@ import android.view.Surface
 import com.vayunmathur.camera.domain.LiveBitrateController
 import com.vayunmathur.camera.domain.SceneMotion
 import com.vayunmathur.camera.platform.camera2.RecordingSessionOwnership
+import com.vayunmathur.camera.platform.camera2.toRect
 import com.vayunmathur.library.log.Log
 import java.io.File
 
@@ -59,6 +60,17 @@ data class CustomRecordingConfig(
      * played sideways/upside-down outside portrait back-lens use.
      */
     val orientationDegrees: Int = 0,
+    /**
+     * Zoom ratio the user framed with at the record press (the preview
+     * session's ratio, persisted in the ViewModel). The engine owns a
+     * different session than the preview, so without this field its
+     * `TEMPLATE_RECORD` request ran at the HAL default 1x and the saved
+     * video did not match the viewfinder. Resolved/clamped against the
+     * lens snapshot at session configure (see RecordingZoomPolicy);
+     * live changes during the take go through
+     * [Camera2VideoRecordingEngine.setZoomRatio].
+     */
+    val zoomRatio: Float = 1f,
 )
 
 /** Read-back summary of a finished file (see [Camera2VideoRecordingEngine.validateOutput]). */
@@ -134,6 +146,16 @@ class Camera2VideoRecordingEngine(
     @Volatile private var running = false
     private var adaptationThread: Thread? = null
     private var outputFile: File? = null
+
+    /** Lens snapshot read at camera open; zoom is resolved against it. */
+    @Volatile private var lensSnapshot: com.vayunmathur.camera.platform.camera2.LensCharacteristicsSnapshot? = null
+
+    /** Live zoom ratio for the recording request; starts at the config's record-press ratio. */
+    @Volatile private var currentZoomRatio: Float = config.zoomRatio
+
+    /** Device/session/targets of the live recording request, for live zoom re-issue. */
+    private var recordingDevice: CameraDevice? = null
+    private var repeatingSurfaces: List<Surface> = emptyList()
 
     /** Opens the camera + encoders and starts recording into [outputFile]. */
     @SuppressLint("MissingPermission")
@@ -289,25 +311,24 @@ class Camera2VideoRecordingEngine(
                                 hasPreviewSurface = effectivePreview != null,
                                 hasAnalysisSurface = true,
                             ).map { surfacesByRole.getValue(it) }
+                    // Lens snapshot for zoom resolution: same facade the
+                    // preview/start path reads, so the recording request
+                    // clamps/falls back exactly as the viewfinder did.
+                    lensSnapshot = com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
+                        .tryFromCameraManager(manager, cameraId)?.snapshot
                     device.createCaptureSession(configureSurfaces, object : CameraCaptureSession.StateCallback() {
                         override fun onConfigured(session: CameraCaptureSession) {
                             captureSession = session
+                            recordingDevice = device
+                            repeatingSurfaces =
+                                com.vayunmathur.camera.platform.camera2.RecordingSessionTargets
+                                    .repeatingTargets(
+                                        hasPreviewSurface = effectivePreview != null,
+                                        hasAnalysisSurface = true,
+                                    ).map { surfacesByRole.getValue(it) }
                             core.markSessionStreaming()
                             try {
-                                val repeatingSurfaces =
-                                    com.vayunmathur.camera.platform.camera2.RecordingSessionTargets
-                                        .repeatingTargets(
-                                            hasPreviewSurface = effectivePreview != null,
-                                            hasAnalysisSurface = true,
-                                        ).map { surfacesByRole.getValue(it) }
-                                val request = device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
-                                    repeatingSurfaces.forEach { addTarget(it) }
-                                    set(
-                                        CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE,
-                                        android.util.Range(config.captureFps, config.captureFps)
-                                    )
-                                }.build()
-                                session.setRepeatingRequest(request, null, cameraHandler)
+                                issueRecordingRequest()
                             } catch (e: IllegalStateException) {
                                 // Device closed under us (a competing
                                 // session took the camera): surface as an
@@ -345,6 +366,56 @@ class Camera2VideoRecordingEngine(
         Log.debug("Camera2Recorder", "opening camera $cameraId facing=$facing")
     }
 
+    /**
+     * Applies a live zoom change during the take (pinch / zoom bar / watch
+     * SET_ZOOM, all routed through `CameraViewModel.setZoomRatio`). Before
+     * the session configures this only updates the ratio the first request
+     * will carry; afterwards it re-issues the repeating request on the
+     * camera thread. Without this, zoom gestures during a recording updated
+     * only the ViewModel flow and the encoder kept the record-press framing.
+     */
+    fun setZoomRatio(ratio: Float) {
+        currentZoomRatio = com.vayunmathur.camera.platform.camera2.RecordingZoomPolicy
+            .clampedRatio(ratio, lensSnapshot)
+        val handler = cameraHandler ?: return
+        handler.post {
+            try {
+                issueRecordingRequest()
+            } catch (e: IllegalStateException) {
+                onError(e)
+            }
+        }
+    }
+
+    /** The clamped zoom ratio the live (or next) recording request carries. */
+    fun currentRecordingZoomRatio(): Float = currentZoomRatio
+
+    /** Builds and issues the `TEMPLATE_RECORD` repeating request at the current zoom. */
+    private fun issueRecordingRequest() {
+        val session = captureSession ?: return
+        val device = recordingDevice ?: return
+        val surfaces = repeatingSurfaces
+        if (surfaces.isEmpty()) return
+        val zoomParams = com.vayunmathur.camera.platform.camera2.RecordingZoomPolicy
+            .resolve(currentZoomRatio, lensSnapshot)
+        val request = device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
+            surfaces.forEach { addTarget(it) }
+            set(
+                CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE,
+                android.util.Range(config.captureFps, config.captureFps)
+            )
+            // Zoom: same resolution as the preview (CONTROL_ZOOM_RATIO
+            // when honoured, centred crop region otherwise). The ratio
+            // key is API 30+ and minSdk is 31, so it is set directly.
+            if (zoomParams.zoomRatio != null) {
+                set(CaptureRequest.CONTROL_ZOOM_RATIO, zoomParams.zoomRatio)
+            } else if (zoomParams.cropRegion != null) {
+                set(CaptureRequest.SCALER_CROP_REGION, zoomParams.cropRegion.toRect())
+            }
+        }.build()
+        session.setRepeatingRequest(request, null, cameraHandler)
+    }
+
     /** Every 2 s: ask the controller, apply via encoder parameters when it moves. */
     private fun startAdaptationThread() {
         adaptationThread = Thread({
@@ -375,6 +446,9 @@ class Camera2VideoRecordingEngine(
         // TextureView (via its bridge), never released here.
         analysisReader = null
         previousGrid = null
+        recordingDevice = null
+        captureSession = null
+        repeatingSurfaces = emptyList()
         core.release()
         try { cameraThread?.quitSafely() } catch (_: Exception) {}
     }

@@ -199,6 +199,11 @@ internal fun CameraViewModel.startRecording() {
         orientationDegrees = snapshot0?.let {
             captureRotationDegrees(it.sensorOrientationDegrees, it.lensFacing)
         } ?: 0,
+        // Framing decided at record start: the zoom the user framed the
+        // preview with. The engine owns a different session than the
+        // preview (torn down above), so this is the only way the saved
+        // video keeps that framing instead of snapping back to 1x.
+        zoomRatio = effectiveZoomRatioForMode(recordingMode, zoomRatioMutable.value),
     )
     val controller = com.vayunmathur.camera.domain.LiveBitrateController(decision)
     val engine = Camera2VideoRecordingEngine(

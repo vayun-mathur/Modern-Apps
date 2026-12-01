@@ -31,6 +31,10 @@ fun CameraViewModel.onViewfinderZoomRatio(ratio: Float) {
         return
     }
     zoomRatioMutable.value = ratio
+    // While a recording owns the camera the preview session is gone, so
+    // the ratio must also reach the recording engine or the gesture only
+    // updates the stored/displayed value.
+    camera2RecordingState.engine?.setZoomRatio(ratio)
     viewModelScope.launch { ds.setString("camera_zoom_ratio", ratio.toString()) }
     syncSelectedLensToZoomStop(ratio)
 }
@@ -55,6 +59,12 @@ fun CameraViewModel.setZoomRatio(ratio: Float) {
     zoomRatioMutable.value = clamped
     viewModelScope.launch { ds.setString("camera_zoom_ratio", clamped.toString()) }
     session?.setZoomRatio(clamped)
+    // While recording, the preview session above is torn down and the
+    // recording engine owns the camera: forward the change there (it
+    // clamps against its own lens snapshot), otherwise a pinch/zoom-bar
+    // change mid-take silently left the encoder at the record-press
+    // framing while the UI showed the new ratio.
+    camera2RecordingState.engine?.setZoomRatio(clamped)
     // A committed zoom landing on a lens stop commits that lens too
     // (selectedLens + startup persistence + night reset); between stops
     // the selection is left alone. See syncSelectedLensToZoomStop.
