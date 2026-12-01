@@ -197,8 +197,17 @@ open class SupertonicTtsService : TextToSpeechService() {
             callback.error()
             return
         }
-        requested?.let { language = it }
-        requestedStyle?.let { voice = it }
+        // The selection this request will speak in, not yet the loaded one: a
+        // request that goes on to fail — the engine cannot come up, cannot
+        // take the voice, or the callback refuses the start — must leave the
+        // loaded selection untouched, exactly as an unsupported request does
+        // above, or the next request naming nothing would silently speak in
+        // a language and voice whose only utterance never happened. The
+        // selection is committed only once the utterance has actually
+        // started, below; the engine is re-offered the loaded voice on every
+        // synthesis, so a start failure here leaves nothing to undo there.
+        val selectedLanguage = requested ?: language
+        val selectedVoice = requestedStyle ?: voice
 
         val rate = engine.sampleRate
         val text = request.charSequenceText?.toString().orEmpty()
@@ -206,19 +215,23 @@ open class SupertonicTtsService : TextToSpeechService() {
             // Still start and finish: a caller that queued an empty utterance is waiting for its
             // completion callback, and erroring would surface as a failure it did not cause.
             callback.start(rate, AudioFormat.ENCODING_PCM_16BIT, 1)
+            language = selectedLanguage
+            voice = selectedVoice
             callback.done()
             return
         }
-        if (!engine.preload() || !engine.voice(voice)) {
+        if (!engine.preload() || !engine.voice(selectedVoice)) {
             callback.error()
             return
         }
         if (callback.start(rate, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS) {
             return
         }
+        language = selectedLanguage
+        voice = selectedVoice
 
         val maxBytes = callback.maxBufferSize
-        val ok = engine.synthesize(text, language.code) { samples ->
+        val ok = engine.synthesize(text, selectedLanguage.code) { samples ->
             if (stopped) return@synthesize false
             val pcm = floatsToPcm16(samples)
             var offset = 0

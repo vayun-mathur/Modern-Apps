@@ -289,6 +289,70 @@ class SupertonicTtsServiceTest {
     }
 
     @Test
+    fun synthesizePreloadFailureLeavesLoadedSelectionUntouched() {
+        val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
+        assertEquals(TextToSpeech.SUCCESS, s.loadVoice("de-DE-x-M3"))
+        fake.preloadOk = false
+        val cb = RecordingCallback()
+        s.synthesize(
+            requestWith("Bonjour.", language = "fr", country = "FR", voiceName = "fr-FR-x-F2"),
+            cb,
+        )
+        assertEquals(1, cb.errorCalls); assertEquals(0, cb.doneCalls)
+        // The failed request must not become the loaded selection: a later
+        // request naming nothing still speaks German in M3, not French in F2.
+        assertEquals(arrayOf("deu", "DEU", "").toList(), s.language().toList())
+        fake.preloadOk = true
+        fake.synthCalls.clear(); fake.voicesSeen.clear()
+        val cb2 = RecordingCallback()
+        s.synthesize(SynthesisRequest("Hallo.", Bundle()), cb2)
+        assertEquals(1, cb2.doneCalls); assertEquals(0, cb2.errorCalls)
+        assertEquals(listOf("Hallo." to "de"), fake.synthCalls)
+        assertEquals(listOf("M3"), fake.voicesSeen)
+    }
+
+    @Test
+    fun synthesizeVoiceFailureLeavesLoadedSelectionUntouched() {
+        val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
+        assertEquals(TextToSpeech.SUCCESS, s.loadVoice("de-DE-x-M3"))
+        fake.voiceOk = false
+        val cb = RecordingCallback()
+        s.synthesize(
+            requestWith("Bonjour.", language = "fr", country = "FR", voiceName = "fr-FR-x-F2"),
+            cb,
+        )
+        assertEquals(1, cb.errorCalls); assertEquals(0, cb.doneCalls)
+        assertEquals(arrayOf("deu", "DEU", "").toList(), s.language().toList())
+        fake.voiceOk = true
+        fake.synthCalls.clear(); fake.voicesSeen.clear()
+        val cb2 = RecordingCallback()
+        s.synthesize(SynthesisRequest("Hallo.", Bundle()), cb2)
+        assertEquals(1, cb2.doneCalls); assertEquals(0, cb2.errorCalls)
+        assertEquals(listOf("Hallo." to "de"), fake.synthCalls)
+        assertEquals(listOf("M3"), fake.voicesSeen)
+    }
+
+    @Test
+    fun synthesizeStartFailureLeavesLoadedSelectionUntouched() {
+        val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
+        assertEquals(TextToSpeech.SUCCESS, s.loadVoice("de-DE-x-M3"))
+        val cb = RecordingCallback(startResult = TextToSpeech.ERROR)
+        s.synthesize(
+            requestWith("Bonjour.", language = "fr", country = "FR", voiceName = "fr-FR-x-F2"),
+            cb,
+        )
+        assertEquals(0, cb.doneCalls); assertEquals(0, cb.errorCalls)
+        assertTrue(fake.synthCalls.isEmpty())
+        assertEquals(arrayOf("deu", "DEU", "").toList(), s.language().toList())
+        fake.synthCalls.clear(); fake.voicesSeen.clear()
+        val cb2 = RecordingCallback()
+        s.synthesize(SynthesisRequest("Hallo.", Bundle()), cb2)
+        assertEquals(1, cb2.doneCalls); assertEquals(0, cb2.errorCalls)
+        assertEquals(listOf("Hallo." to "de"), fake.synthCalls)
+        assertEquals(listOf("M3"), fake.voicesSeen)
+    }
+
+    @Test
     fun synthesizeAudioFailureErrors() {
         val (s, _) = fakeService { chunks = listOf(floatArrayOf(0.5f, 0.5f)) }
         val cb = RecordingCallback()
