@@ -30,6 +30,16 @@ import com.vayunmathur.pdf.platform.setTextField
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+/** Which native setter a field type commits through on dispose. */
+internal enum class FormFieldCommit { TEXT, CHOICE, NONE }
+
+/** Type 0 is a text field and type 2 a choice field (see SafeFormField). */
+internal fun formFieldCommit(fieldType: Int): FormFieldCommit = when (fieldType) {
+    0 -> FormFieldCommit.TEXT
+    2 -> FormFieldCommit.CHOICE
+    else -> FormFieldCommit.NONE
+}
+
 /** Interactive form fields positioned over the page. */
 @Composable
 internal fun FormFieldOverlay(
@@ -63,7 +73,14 @@ internal fun FormFieldOverlay(
                 DisposableEffect(field.id) {
                     onDispose {
                         if (text != field.value) {
-                            scope.launch { document.setChoiceField(index, field.id, text); onEdited() }
+                            scope.launch {
+                                when (formFieldCommit(field.type)) {
+                                    FormFieldCommit.TEXT -> document.setTextField(index, field.id, text)
+                                    FormFieldCommit.CHOICE -> document.setChoiceField(index, field.id, text)
+                                    FormFieldCommit.NONE -> Unit
+                                }
+                                onEdited()
+                            }
                         }
                     }
                 }
@@ -101,7 +118,14 @@ internal fun FormFieldOverlay(
                 DisposableEffect(field.id) {
                     onDispose {
                         if (text != field.value) {
-                            scope.launch { document.setTextField(index, field.id, text); onEdited() }
+                            scope.launch {
+                                when (formFieldCommit(field.type)) {
+                                    FormFieldCommit.TEXT -> document.setTextField(index, field.id, text)
+                                    FormFieldCommit.CHOICE -> document.setChoiceField(index, field.id, text)
+                                    FormFieldCommit.NONE -> Unit
+                                }
+                                onEdited()
+                            }
                         }
                     }
                 }
