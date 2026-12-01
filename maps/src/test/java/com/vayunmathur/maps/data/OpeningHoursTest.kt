@@ -26,6 +26,9 @@ class OpeningHoursTest {
     private fun wed(hour: Int, minute: Int = 0) =
         LocalDateTime(2026, 8, 19, hour, minute)
 
+    private fun fri(hour: Int, minute: Int = 0) =
+        LocalDateTime(2026, 8, 21, hour, minute)
+
     private fun sat(hour: Int, minute: Int = 0) =
         LocalDateTime(2026, 8, 22, hour, minute)
 
@@ -68,6 +71,38 @@ class OpeningHoursTest {
 
         // Sunday is named by neither rule.
         assertFalse(hours.isOpen(sun(12)))
+    }
+
+    /**
+     * An overnight interval belongs to its start day, so the after-midnight
+     * tail must survive on a day the rule never names. `Mo-Su 22:00-02:00`
+     * masked this: Saturday's own rule also matched at 01:00.
+     */
+    @Test
+    fun `an overnight interval stays open after midnight on the next day`() {
+        val hours = OpeningHours.from("Fr 22:00-02:00")
+        assertTrue(hours.isOpen(fri(23)), "open before midnight on Friday")
+        assertTrue(hours.isOpen(sat(1)), "Friday's interval runs to 02:00 on Saturday")
+        assertFalse(hours.isOpen(sat(2)), "closed at the interval's end")
+        assertFalse(hours.isOpen(sat(12)), "no Saturday rule of its own")
+        assertFalse(hours.isOpen(sat(23)), "the interval does not restart on Saturday")
+        assertFalse(hours.isOpen(sun(1)), "and does not spill a second night")
+    }
+
+    /** Saturday's own hours compose with, rather than replace, Friday's tail. */
+    @Test
+    fun `an overnight tail composes with the next day's own rule`() {
+        val hours = OpeningHours.from("Fr 22:00-02:00; Sa 09:00-17:00")
+        assertTrue(hours.isOpen(sat(1)), "Friday's tail")
+        assertFalse(hours.isOpen(sat(3)), "between the tail and Saturday's hours")
+        assertTrue(hours.isOpen(sat(10)), "Saturday's own rule")
+    }
+
+    @Test
+    fun `the next status change after midnight is the overnight interval's end`() {
+        val hours = OpeningHours.from("Fr 22:00-02:00")
+        assertEquals(LocalDateTime(2026, 8, 22, 2, 0), hours.nextStatusChangeTime(sat(1)))
+        assertEquals(LocalDateTime(2026, 8, 22, 2, 0), hours.nextStatusChangeTime(fri(23)))
     }
 
     /** An interval that wraps midnight has to stay open on both sides of it. */

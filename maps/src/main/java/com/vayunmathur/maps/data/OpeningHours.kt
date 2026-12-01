@@ -175,8 +175,15 @@ class OpeningHours(val rawString: String) {
     }
 
     fun isOpen(dateTime: LocalDateTime): Boolean {
-        val rule = rules.findLast { it.days.contains(dateTime.dayOfWeek) } ?: return false
-        return rule.intervals.any { it.contains(dateTime.time) }
+        val rule = rules.findLast { it.days.contains(dateTime.dayOfWeek) }
+        if (rule != null && rule.intervals.any { it.contains(dateTime.time) }) return true
+        // An overnight interval belongs to the day it starts on: `Fr 22:00-02:00`
+        // is Friday's rule, but its tail runs into Saturday. Looking only at
+        // today's rule closed every such place at midnight — masked when the
+        // interval was written `Mo-Su`, exposed as soon as it named one day.
+        val previousDay = DayOfWeek.entries[(dateTime.dayOfWeek.ordinal + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK]
+        val previousRule = rules.findLast { it.days.contains(previousDay) } ?: return false
+        return previousRule.intervals.any { it.spillsPastMidnight && dateTime.time < it.end }
     }
 
     /**
@@ -205,9 +212,17 @@ class OpeningHours(val rawString: String) {
         current: LocalDateTime,
         currentlyOpen: Boolean,
     ): LocalDateTime? {
-        val rule = rules.findLast { it.days.contains(date.dayOfWeek) } ?: return null
-        // Collect all relevant times for this day
-        val changeTimes = rule.intervals.flatMap { listOf(it.start, it.end) }.distinct().sorted()
+        val rule = rules.findLast { it.days.contains(date.dayOfWeek) }
+        val previousDay = DayOfWeek.entries[(date.dayOfWeek.ordinal + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK]
+        val previousRule = rules.findLast { it.days.contains(previousDay) }
+        // Collect all relevant times for this day, including the end of an
+        // overnight interval that started yesterday (its start was yesterday's
+        // boundary; only its end changes today's status).
+        val changeTimes = (
+            rule?.intervals.orEmpty().flatMap { listOf(it.start, it.end) } +
+                previousRule?.intervals.orEmpty().filter { it.spillsPastMidnight }.map { it.end }
+            ).distinct().sorted()
+        if (changeTimes.isEmpty()) return null
         for (time in changeTimes) {
             val candidate = LocalDateTime(date, time)
             if (candidate > current && isOpen(candidate) != currentlyOpen) {
@@ -254,6 +269,9 @@ private data class TimeInterval(val start: LocalTime, val end: LocalTime) {
      * all-day interval render as permanently Closed.
      */
     val isAllDay: Boolean get() = start == end
+
+    /** An interval that runs past midnight into the next day (`22:00-02:00`). */
+    val spillsPastMidnight: Boolean get() = !isAllDay && end < start
 
     fun contains(time: LocalTime): Boolean {
         return when {
