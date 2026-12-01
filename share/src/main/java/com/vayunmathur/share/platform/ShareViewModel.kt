@@ -371,21 +371,29 @@ internal fun uriToTempFile(context: Context, uri: Uri): File? {
     return try {
         val name = resolveDisplayName(context, uri) ?: "share_file_${System.currentTimeMillis()}"
         val safeName = name.replace("/", "_").replace("\\", "_")
-        val dest = File(context.cacheDir, "share_send/$safeName")
-        dest.parentFile?.mkdirs()
+        val stagingDir = File(context.cacheDir, "share_send")
+        stagingDir.mkdirs()
+        val candidate = File(stagingDir, safeName)
         if (uri.scheme == "file") {
             val src = File(uri.path ?: "")
             if (src.exists() && src.isFile) {
                 // Copying a file onto itself truncates it, and shared text is staged here.
-                if (src.canonicalPath == dest.canonicalPath) return src
+                if (src.canonicalPath == candidate.canonicalPath) return src
                 if (src.length() > MAX_SHARED_FILE_BYTES) {
                     Log.status(TAG, "uriToTempFile skipped oversized file (> $MAX_SHARED_FILE_BYTES bytes): $uri")
                     return null
                 }
-                src.copyTo(dest, overwrite = true)
+                // Distinct sources can share one display name (two `photo.jpg` in a
+                // SEND_MULTIPLE batch): staging both onto `candidate` made the second
+                // copy overwrite the first, so the transfer sent the second file
+                // twice and the first never left the device. Dedupe like the
+                // receive side (`ReceivedFileStore.uniqueFile`) instead.
+                val dest = ReceivedFileStore.uniqueFile(stagingDir, safeName)
+                src.copyTo(dest, overwrite = false)
                 return dest
             }
         }
+        val dest = ReceivedFileStore.uniqueFile(stagingDir, safeName)
         // Size pre-check, enforced again while streaming below because a
         // provider may omit or understate its declared size.
         declaredSharedSize(context, uri)?.let { size ->
@@ -417,7 +425,12 @@ internal fun uriToTempFile(context: Context, uri: Uri): File? {
             Log.status(TAG, "uriToTempFile skipped oversized file (> $MAX_SHARED_FILE_BYTES bytes): $uri")
             return null
         }
-        if (dest.exists() && dest.length() > 0) dest else null
+        if (dest.exists() && dest.length() > 0) dest else {
+            // No bytes arrived; leaving the empty staging copy would consume the
+            // name and force the next same-named file onto a suffixed one.
+            dest.delete()
+            null
+        }
     } catch (e: Exception) {
         Log.status(TAG, "uriToTempFile failed for $uri", e)
         null
