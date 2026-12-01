@@ -196,29 +196,40 @@ private class ZipListingAccumulator(private val internalDir: String) {
         if (internalDir.isEmpty()) first else "$internalDir/$first"
 }
 
+/**
+ * The canonical segments of a zip entry name, mirroring the `File.canonicalFile`
+ * resolution [UnzipWorker] extracts through: empty and "." segments vanish and
+ * ".." pops the segment before it. A ".." that climbs past the archive root makes
+ * the whole name null — extraction drops such an entry, so browsing hides it too.
+ */
+private fun normalizedZipSegments(path: String): List<String>? {
+    val segments = mutableListOf<String>()
+    for (segment in path.split('/')) {
+        when (segment) {
+            "", "." -> Unit
+            ".." -> if (segments.isEmpty()) return null else segments.removeAt(segments.lastIndex)
+            else -> segments.add(segment)
+        }
+    }
+    return segments
+}
+
 /** Reduces one raw zip entry name to a listing row, or null when it is not shown here. */
 private fun classifyZipEntry(
     rawName: String,
     isDirectory: Boolean,
     size: Long,
     internalDir: String,
-    prefix: String
 ): ZipListingEntry? {
-    val normalized = rawName.trimEnd('/')
-    if (normalized.isEmpty()) return null
-    if (normalized == internalDir) return null
-    if (internalDir.isNotEmpty() &&
-        !rawName.startsWith(prefix) &&
-        !normalized.startsWith(prefix)
-    ) return null
-    val remainder = if (prefix.isEmpty()) {
-        normalized
-    } else {
-        if (normalized.length <= prefix.length) return null
-        normalized.substring(prefix.length)
-    }
+    val entrySegments = normalizedZipSegments(rawName) ?: return null
+    if (entrySegments.isEmpty()) return null
+    val internalSegments = normalizedZipSegments(internalDir) ?: return null
+    // The folder being browsed itself, an ancestor of it, or another branch entirely.
+    if (entrySegments.size <= internalSegments.size) return null
+    if (entrySegments.subList(0, internalSegments.size) != internalSegments) return null
+    val remainder = entrySegments.drop(internalSegments.size).joinToString("/")
     if (remainder.isEmpty()) return null
-    val fullInner = if (internalDir.isEmpty()) remainder else "$internalDir/$remainder"
+    val fullInner = entrySegments.joinToString("/")
     return ZipListingEntry(fullInner, remainder, isDirectory, size)
 }
 
@@ -228,10 +239,14 @@ internal fun listZipDirItems(
 ): Pair<List<FileBrowserItem>, List<FileBrowserItem>> {
     return try {
         ZipFile(zipFile).use { zf ->
-            val prefix = if (internalDir.isEmpty()) "" else "$internalDir/"
-            val acc = ZipListingAccumulator(internalDir)
+            // Browse and build rows under the canonical folder, so a folder reached
+            // through a non-canonical internal path still keys its children where
+            // extraction would put them.
+            val canonicalInternal = normalizedZipSegments(internalDir)
+                ?.joinToString("/") ?: return emptyList<FileBrowserItem>() to emptyList()
+            val acc = ZipListingAccumulator(canonicalInternal)
             for (entry in zf.entries()) {
-                classifyZipEntry(entry.name, entry.isDirectory, entry.size, internalDir, prefix)
+                classifyZipEntry(entry.name, entry.isDirectory, entry.size, canonicalInternal)
                     ?.let { acc.addEntry(it) }
             }
             acc.dirs.values.toList() to acc.files.values.toList()

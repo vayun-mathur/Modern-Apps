@@ -117,6 +117,39 @@ class FilesListingTest {
     }
 
     @Test
+    fun `list zip normalises non-canonical entry names like extraction does`() {
+        val dir = tempDir("zip-normalised")
+        // UnzipWorker resolves every entry through File.canonicalFile, so these
+        // all land at plain canonical paths on extraction: top.txt, abs.txt and
+        // rooted.txt at the root, docs/b.txt and docs/c.txt inside docs.
+        // Browsing must show that same layout, not phantom "." folders or drops.
+        val zip = makeZip(
+            dir, "a.zip",
+            mapOf(
+                "./top.txt" to "top",
+                "/abs.txt" to "abs",
+                "docs//b.txt" to "b",
+                "docs/./c.txt" to "c",
+                "docs/../rooted.txt" to "rooted",
+                "../evil.txt" to "evil",
+                "docs/../../evil2.txt" to "evil2",
+            ),
+        )
+        val (dirs, files) = listZipDirItems(zip, "")
+        assertEquals(setOf("docs"), dirs.map { it.name }.toSet())
+        assertEquals(setOf("top.txt", "abs.txt", "rooted.txt"), files.map { it.name }.toSet())
+        assertEquals("top.txt", files.first { it.name == "top.txt" }.zipInnerPath)
+        assertEquals("abs.txt", files.first { it.name == "abs.txt" }.zipInnerPath)
+
+        val (subDirs, subFiles) = listZipDirItems(zip, "docs")
+        assertTrue(subDirs.isEmpty())
+        assertEquals(setOf("b.txt", "c.txt"), subFiles.map { it.name }.toSet())
+        assertEquals("docs/b.txt", subFiles.first { it.name == "b.txt" }.zipInnerPath)
+        assertEquals("docs/c.txt", subFiles.first { it.name == "c.txt" }.zipInnerPath)
+        dir.deleteRecursively()
+    }
+
+    @Test
     fun `list zip of corrupt or missing file is empty`() {
         val dir = tempDir("badzip")
         val bad = File(dir, "bad.zip").apply { writeText("not a zip") }
