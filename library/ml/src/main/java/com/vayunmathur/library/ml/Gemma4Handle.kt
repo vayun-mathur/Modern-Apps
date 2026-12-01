@@ -280,15 +280,13 @@ class Gemma4Handle private constructor(internal val directory: File) : AutoClose
      * correct, because the tokens that produced it have not changed.
      */
     private fun reuseSharedCache(flat: IntArray?, length: Int): Int {
-        if (flat == null) return 0
-        var reused = 0
-        val prior = cachedIds
-        if (prior != null) {
-            // Never reuse the final token: its logits are the prediction this turn needs, so it
-            // has to be fed through `stepGemma4` rather than sat in the cache.
-            val ceiling = minOf(prior.size, flat.size - 1)
-            while (reused < ceiling && prior[reused] == flat[reused]) reused++
-        }
+        // A multimodal prompt (flat == null) reuses nothing, so it lands in the reset
+        // branch below like any other cache miss: the re-rendered prompt is re-fed from
+        // position zero. It used to return early here, skipping the reset, so the new
+        // prompt was appended after the previous turn's cache — the model attended over
+        // the old conversation plus a second copy of the history, at shifted positions —
+        // and the stale cachedIds record survived to misdescribe the arena afterwards.
+        var reused = reuseLength(cachedIds, flat)
         if (reused > 0 && MlNative.seekGemma4(handle, reused) == reused) {
             Log.status(TAG, "reused $reused of $length positions, feeding ${length - reused}")
         } else {
@@ -680,6 +678,25 @@ class Gemma4Handle private constructor(internal val directory: File) : AutoClose
                 }
             }
             return out
+        }
+
+        /**
+         * How many leading positions of [flat] the cache may keep from [prior].
+         *
+         * Zero for a multimodal prompt ([flat] null: its soft tokens cannot be compared
+         * against recorded ids, so the turn re-feeds after a reset) and when there is no
+         * record. Never the final token: its logits are the prediction the turn needs,
+         * so it has to be fed through `stepGemma4` rather than sat in the cache.
+         *
+         * Pure and `internal`, like [fitAudio], so the unit tests can pin the multimodal
+         * case on the JVM — a `Gemma4Handle` itself cannot be constructed there.
+         */
+        internal fun reuseLength(prior: IntArray?, flat: IntArray?): Int {
+            if (prior == null || flat == null) return 0
+            val ceiling = minOf(prior.size, flat.size - 1)
+            var reused = 0
+            while (reused < ceiling && prior[reused] == flat[reused]) reused++
+            return reused
         }
 
         /** The decoder. Native checks its graph id, so a wrong file fails at load. */
