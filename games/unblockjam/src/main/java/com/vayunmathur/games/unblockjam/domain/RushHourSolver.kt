@@ -134,8 +134,12 @@ object RushHourSolver {
         /** The main block can drive out when nothing sits between it and the right edge. */
         fun isGoal(state: Long): Boolean {
             fill(state, true)
-            val clear = (positionOf(state, 0) + length[0] until width)
-                .none { occupied[index(it, cross[0])] }
+            // The main block may span several rows: every row it occupies must be clear to
+            // the edge, not just the top one, or it would drive through a block sitting on
+            // one of its lower rows.
+            val clear = (positionOf(state, 0) + length[0] until width).all { x ->
+                (cross[0] until cross[0] + crossLength[0]).none { occupied[index(x, it)] }
+            }
             fill(state, false)
             return clear
         }

@@ -73,8 +73,13 @@ private fun exitExtension(
 ): Int {
     if (!isHorizontal || !isMainBlock) return max
     if (block.position.y != levelData.exit.y) return max
+    // The main block may span several rows: every row it occupies must be clear to the
+    // edge, not just the top one, or the drag range would extend through a block sitting
+    // on one of its lower rows.
     val pathClear = (max + axis.size until levelData.dimension.width).all { x ->
-        !isOccupied(otherBlocks, x, block.position.y)
+        (axis.perpPos until axis.perpPos + axis.perpSize).all { y ->
+            !isOccupied(otherBlocks, x, y)
+        }
     }
     return if (pathClear) levelData.exit.x else max
 }
