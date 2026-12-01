@@ -28,11 +28,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Camera2 contract: zoom levels + facing/flash logic. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CameraCovC2LogicTest {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

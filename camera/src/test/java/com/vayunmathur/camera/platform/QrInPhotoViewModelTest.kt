@@ -6,11 +6,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** In-PHOTO QR result flow on the ViewModel (no QR mode to switch to). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class QrInPhotoViewModelTest {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

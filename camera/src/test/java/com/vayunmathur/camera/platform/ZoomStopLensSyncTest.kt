@@ -12,7 +12,6 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * Zoom-stop lens sync: with the lens pills gone, a committed zoom landing
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * photosphere 1x lock is unaffected.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ZoomStopLensSyncTest {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

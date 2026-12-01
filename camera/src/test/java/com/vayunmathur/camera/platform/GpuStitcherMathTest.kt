@@ -10,13 +10,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** GpuStitcher binary estimate parsing, spherical forward map, content rect. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class GpuStitcherMathTest {
 
     private fun blob(canvasW: Int = 100, canvasH: Int = 50, count: Int = 1, truncate: Int = 0): ByteArray {

@@ -8,10 +8,8 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Camera2ControlsTest {
 
     /** Snapshot with zoom-ratio support, flash, ±4 EV in 1/6 steps, regions. */

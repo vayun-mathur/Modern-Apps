@@ -15,7 +15,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowCameraCharacteristics
 
 /**
@@ -128,7 +127,6 @@ class Camera2IdMappingTest {
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CharacteristicsFacadeMappingTest {
 
     private fun characteristicsWithFacing(facing: Int): CameraCharacteristics {

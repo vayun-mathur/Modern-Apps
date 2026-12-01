@@ -11,13 +11,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Cov-c2: PanoramaEngine gyro integration and guide-dot state machine. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CameraCovC2PanoramaSensorTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

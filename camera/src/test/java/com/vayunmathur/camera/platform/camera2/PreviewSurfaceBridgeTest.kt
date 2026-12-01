@@ -7,7 +7,6 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Bridge lifecycle: a stream size pinned onto one SurfaceTexture must be
@@ -15,7 +14,6 @@ import org.robolectric.annotation.Config
  * even when the selected stream size itself is unchanged.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PreviewSurfaceBridgeTest {
 
     @Test fun newTextureAfterDestroyIsPinnedAgain() {

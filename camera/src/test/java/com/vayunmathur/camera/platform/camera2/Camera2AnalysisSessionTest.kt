@@ -13,7 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Analysis-stream wiring on [Camera2Session]: the YUV analysis output joins
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * preview streaming.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Camera2AnalysisSessionTest {
 
     private class FakeAnalysisOutput(override val surface: Surface) : AnalysisOutput {

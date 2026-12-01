@@ -9,13 +9,11 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** MainActivity: capture-for-result intent, shutter key gating, result hand-back. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MainActivityExtraTest {
 
     @Test fun shutterKeysOnlyFireOnCameraRoute() {

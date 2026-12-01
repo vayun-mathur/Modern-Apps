@@ -10,13 +10,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** PanoramaEngine save routing and reset bookkeeping. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PanoramaSaveExtraTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

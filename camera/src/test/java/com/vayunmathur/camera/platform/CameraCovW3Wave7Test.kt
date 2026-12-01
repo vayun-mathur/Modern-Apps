@@ -10,14 +10,12 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import com.vayunmathur.camera.domain.MotionPhotoWriter
 
 /** Cov-w3 wave 7: motion-photo assembly, writer trailer and video remux maths. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CameraCovW3Wave7Test {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     private fun vm() = CameraViewModel(context.applicationContext as android.app.Application)

@@ -29,11 +29,9 @@ import kotlinx.coroutines.runBlocking
 import com.vayunmathur.camera.data.saveStillBytes
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Camera2 contract: no-session entries + save routing (saveStillBytes/saveVideoStaged seam). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CameraCovC2SessionsTest {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

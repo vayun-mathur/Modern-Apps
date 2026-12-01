@@ -49,7 +49,6 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.mockito.Mockito
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
@@ -59,7 +58,6 @@ import org.robolectric.annotation.GraphicsMode
  */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Camera2AvifRoutingTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

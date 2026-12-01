@@ -28,11 +28,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Camera2 contract: entry points degrade with no live session. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SessionEntryPointsTest {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

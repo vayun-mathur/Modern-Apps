@@ -28,11 +28,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Camera2 contract: night hysteresis + retry/teardown preservation rules. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CameraViewModelLogicTest {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

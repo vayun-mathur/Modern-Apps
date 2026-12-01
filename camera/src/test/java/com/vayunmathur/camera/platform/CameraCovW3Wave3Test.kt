@@ -28,11 +28,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Camera2 contract: fallback latch keying (fallback-latch successor). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CameraCovW3Wave3Test {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

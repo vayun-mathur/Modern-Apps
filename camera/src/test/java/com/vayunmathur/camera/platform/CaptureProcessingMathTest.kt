@@ -10,13 +10,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Capture-processing bitmap helpers: crop, upright copy, colour bake. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CaptureProcessingMathTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

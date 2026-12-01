@@ -11,14 +11,12 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Phase-5 planner tests over fake characteristics: size/range selection,
  * the fixed-FPS request resolution, and the encoder/timestamp contract.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HighSpeedCaptureTest {
 
     private fun snapshot(

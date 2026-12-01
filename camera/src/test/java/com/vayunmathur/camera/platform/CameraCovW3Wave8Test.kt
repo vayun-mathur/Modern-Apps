@@ -12,13 +12,11 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Cov-w3 wave 8: panorama stitch degradation and estimate parsing. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CameraCovW3Wave8Test {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 

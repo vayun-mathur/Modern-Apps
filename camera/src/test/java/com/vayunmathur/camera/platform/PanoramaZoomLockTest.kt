@@ -25,7 +25,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Panorama/Photosphere zoom lock: the session must sit at 1x no matter
@@ -33,7 +32,6 @@ import org.robolectric.annotation.Config
  * ratio must survive the mode so leaving restores it untouched.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PanoramaZoomLockTest {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

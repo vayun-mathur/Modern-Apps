@@ -12,7 +12,6 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Phase-6 probe tests: mapping from fake extension characteristics into the
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * ImageCapture)`).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Camera2ExtensionProbeTest {
 
     private val night = CameraExtensionCharacteristics.EXTENSION_NIGHT

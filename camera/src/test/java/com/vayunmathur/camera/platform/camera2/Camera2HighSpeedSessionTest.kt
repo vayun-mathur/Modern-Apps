@@ -12,7 +12,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Phase-5 session tests over a fake driver: the constrained-session
@@ -20,7 +19,6 @@ import org.robolectric.annotation.Config
  * the lens has no slo-mo point, and stale-generation drops.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Camera2HighSpeedSessionTest {
 
     private class FakeHighSpeedHandle : CaptureSessionHandle {

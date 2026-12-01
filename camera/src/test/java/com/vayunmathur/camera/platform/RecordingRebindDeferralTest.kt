@@ -28,11 +28,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Camera2 contract: teardown stops recording state on rebind. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RecordingRebindDeferralTest {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

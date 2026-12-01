@@ -9,13 +9,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** GpuStitcher GlEnv pure builders + GL-missing degradation (instance via Unsafe). */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class GpuGlEnvExtraTest {
 
     private fun glEnv(): Any {

@@ -28,11 +28,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Camera2 contract: controls routed to a fake Camera2Session. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CameraCovW3MockSessionsTest {
 
     private fun vm() = CameraViewModel(ApplicationProvider.getApplicationContext())

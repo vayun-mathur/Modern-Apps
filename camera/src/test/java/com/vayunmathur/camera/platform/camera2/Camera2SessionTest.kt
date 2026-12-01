@@ -14,7 +14,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Session-logic tests over a fake driver: Robolectric's Camera2 shadows
@@ -23,7 +22,6 @@ import org.robolectric.annotation.Config
  * are verified here against recorded fake calls.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Camera2SessionTest {
 
     private class FakeSessionHandle : CaptureSessionHandle {

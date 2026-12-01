@@ -13,7 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Phase-6 extension-session tests over driver fakes: the extension-session
@@ -23,7 +22,6 @@ import org.robolectric.annotation.Config
  * substitute default, and stale-generation drops.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Camera2ExtensionSessionTest {
 
     private val night = CameraExtensionCharacteristics.EXTENSION_NIGHT

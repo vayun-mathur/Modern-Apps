@@ -7,7 +7,6 @@ import kotlin.test.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression contract for "video zoom silently snaps back to 1x at the
@@ -19,7 +18,6 @@ import org.robolectric.annotation.Config
  * config carried no zoom at all and the engine set only the FPS range.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RecordingZoomPolicyTest {
 
     private fun snapshot(

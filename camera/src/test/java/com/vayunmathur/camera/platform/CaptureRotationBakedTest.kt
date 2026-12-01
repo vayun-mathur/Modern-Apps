@@ -6,7 +6,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * The baked-pixel convention (AVIF, night/pano RGB outputs): the
@@ -16,7 +15,6 @@ import org.robolectric.annotation.Config
  */
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CaptureRotationBakedTest {
 
     /** 2x1 bitmap: left pixel red, right pixel blue. */

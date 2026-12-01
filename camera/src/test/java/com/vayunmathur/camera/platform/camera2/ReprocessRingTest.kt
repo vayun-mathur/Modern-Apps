@@ -9,10 +9,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ReprocessRingTest {
 
     private fun meta(ts: Long, exposureNs: Long? = 10L, format: RingFormat = RingFormat.YUV_420_888) =

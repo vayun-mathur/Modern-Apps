@@ -7,13 +7,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** WifiConnector outcomes under Robolectric's WiFi shadows. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class WifiConnectorExtraTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

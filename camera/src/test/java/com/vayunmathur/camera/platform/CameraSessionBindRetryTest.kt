@@ -9,11 +9,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Bounded session-bind retry: fake setups that fail, then succeed (or don't). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CameraSessionBindRetryTest {
 
     @Test fun failingThenSucceedingSetupIsRetriedUntilSuccess() = runBlocking<Unit> {
