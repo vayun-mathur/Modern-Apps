@@ -29,11 +29,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** W5: vCard export covers every field writer, folding, escaping and type tokens. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class VcfExportW5Test {
 
     private fun export(contacts: List<Contact>, groups: Map<Long, String> = emptyMap()): String =

@@ -12,12 +12,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 
 /** W5: SIM data source failure branches against providers that throw. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SimThrowingW5Test {
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
