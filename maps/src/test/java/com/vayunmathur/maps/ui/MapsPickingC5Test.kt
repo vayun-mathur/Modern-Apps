@@ -34,7 +34,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
@@ -42,7 +41,6 @@ import org.robolectric.annotation.GraphicsMode
  * vehicle-trip opening, and the admin-label upgrade match.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MapsPickingC5Test {
 

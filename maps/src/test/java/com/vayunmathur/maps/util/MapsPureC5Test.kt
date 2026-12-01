@@ -13,14 +13,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 pure-logic branches: regional distance formatting, category term
  * expansion, and the search hit table's growth/rehash invariants.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsPureC5Test {
 
     @Test

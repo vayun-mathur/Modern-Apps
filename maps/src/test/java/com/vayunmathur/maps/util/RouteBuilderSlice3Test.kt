@@ -20,7 +20,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 (root package files M-Z): [OfflineRouterRouteBuilder] turns
@@ -34,7 +33,6 @@ import org.robolectric.annotation.Config
  * asserted end to end.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RouteBuilderSlice3Test {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()

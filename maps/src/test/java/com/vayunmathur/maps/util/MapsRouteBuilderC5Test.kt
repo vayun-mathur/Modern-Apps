@@ -11,14 +11,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 route-builder transit branches: ride instructions with stop codes,
  * walk-leg placeholders that coalesce, and transit details assembly.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsRouteBuilderC5Test {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

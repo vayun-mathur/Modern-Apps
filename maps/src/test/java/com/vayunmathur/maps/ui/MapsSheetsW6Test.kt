@@ -14,14 +14,12 @@ import kotlin.time.Duration.Companion.minutes
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: route sheet mode tabs and travel-mode selection with real routes
  * for every mode, plus the street-view pegman surface.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsSheetsW6Test {
 
     @get:Rule val rule = createComposeRule()

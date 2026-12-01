@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -18,7 +17,6 @@ import kotlin.test.assertEquals
  * order-dependent and this makes the order irrelevant.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34])
 class OverlayDefaultsSlice3Test {
 
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()

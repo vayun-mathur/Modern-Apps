@@ -26,11 +26,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** Slice 3/3 extra: SelectedFeatureViewModel enrichment, poi-info gate, routes flow. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SelectedFeatureSlice3ExtraTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

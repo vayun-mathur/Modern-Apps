@@ -13,11 +13,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Slice 3/3 extra: OfflineRouter entry points without a routing graph. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class OfflineRouterSlice3ExtraTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()

@@ -15,7 +15,6 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 (root package files M-Z): the [Navigation] hierarchy from
@@ -35,7 +34,6 @@ import org.robolectric.annotation.Config
  * permission gate. No network is touched.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MainActivityNavigationSlice3Test {
 
     @get:Rule

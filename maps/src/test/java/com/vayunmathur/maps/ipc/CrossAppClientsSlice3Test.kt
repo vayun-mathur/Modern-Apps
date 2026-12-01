@@ -15,7 +15,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +34,6 @@ import kotlin.test.assertTrue
  * activity at all.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CrossAppClientsSlice3Test {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()

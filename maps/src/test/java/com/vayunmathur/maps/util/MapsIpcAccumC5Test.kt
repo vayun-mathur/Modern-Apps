@@ -17,7 +17,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 cross-app IPC failure paths and the multi-leg route accumulator:
@@ -26,7 +25,6 @@ import org.robolectric.annotation.Config
  * while offsetting elevation.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsIpcAccumC5Test {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

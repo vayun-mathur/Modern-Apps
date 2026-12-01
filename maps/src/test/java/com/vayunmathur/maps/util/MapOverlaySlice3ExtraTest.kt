@@ -16,11 +16,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Slice 3/3 extra: [MapOverlay] manifest/file logic and [MapOverlayWorker] entry points. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapOverlaySlice3ExtraTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()

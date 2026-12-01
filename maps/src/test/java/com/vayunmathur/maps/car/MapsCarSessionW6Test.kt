@@ -14,7 +14,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: [MapsSession.onCreateScreen] itself. The car library's configure()
@@ -23,7 +22,6 @@ import org.robolectric.annotation.Config
  * same state a real host puts it in before asking for its first screen.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsCarSessionW6Test {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

@@ -15,7 +15,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 car-search branches: a populated result list (titles, category
@@ -24,7 +23,6 @@ import org.robolectric.annotation.Config
  * instead of routing.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsCarC5Test {
 
     private val app get() = ApplicationProvider.getApplicationContext<Application>()

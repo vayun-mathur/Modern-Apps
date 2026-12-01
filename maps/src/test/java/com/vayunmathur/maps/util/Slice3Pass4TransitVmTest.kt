@@ -15,11 +15,9 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** Slice 3/3 pass 4: TransitStopsViewModel trip-sheet branches. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Slice3Pass4TransitVmTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

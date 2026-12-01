@@ -27,11 +27,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** Slice 3/3 extra: currentPoiInfo is place details only (no reviews) + routes flow emission. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SelectedRoutesReviewsSlice3ExtraTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

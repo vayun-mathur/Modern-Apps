@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLocationManager
 
 /**
@@ -29,7 +28,6 @@ import org.robolectric.shadows.ShadowLocationManager
  * reports the route failure instead of starting guidance.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsCarNavC5Test {
 
     private val app get() = ApplicationProvider.getApplicationContext<Application>()

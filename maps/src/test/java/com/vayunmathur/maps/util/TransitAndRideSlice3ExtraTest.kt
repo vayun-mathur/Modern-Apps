@@ -31,12 +31,10 @@ import android.os.Looper
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowApplicationPackageManager
 
 /** Slice 3/3 extra: TransitStopsViewModel board/trip states and RideEstimateClient. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TransitAndRideSlice3ExtraTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

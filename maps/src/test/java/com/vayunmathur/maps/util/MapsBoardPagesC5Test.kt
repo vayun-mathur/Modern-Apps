@@ -12,14 +12,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 departure-board paging: the walk advances only on a full page
  * whose last event precedes the window end, and stops otherwise.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsBoardPagesC5Test {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()

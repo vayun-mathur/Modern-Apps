@@ -11,7 +11,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 traffic tile server: the loopback HTTP surface answers 204 when the
@@ -20,7 +19,6 @@ import org.robolectric.annotation.Config
  * back out of the object.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsTrafficServerC5Test {
 
     private fun port(): Int {

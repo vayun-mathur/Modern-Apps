@@ -9,7 +9,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 (root package files M-Z): [MapOverlayWorker]'s scheduling
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * the network for the manifest and is out of reach on the JVM.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class OverlayScheduleSlice3Test {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()

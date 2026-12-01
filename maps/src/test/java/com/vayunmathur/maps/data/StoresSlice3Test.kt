@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +24,6 @@ import kotlin.test.assertTrue
  * the asynchronously-mirrored snapshot.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class StoresSlice3Test {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()

@@ -18,11 +18,9 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Slice 3/3 extra: RegionalUnits locale logic + MapsUiContract defaults. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RegionalAndContractSlice3ExtraTest {
 
     @Test fun imperialForUsAndUkMetricElsewhere() {

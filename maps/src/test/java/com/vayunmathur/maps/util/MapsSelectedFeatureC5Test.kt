@@ -24,14 +24,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * C5 selected-feature view-model: route planning fan-out, admin-label
  * resolution over rendered candidates, and focus/consume plumbing.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsSelectedFeatureC5Test {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

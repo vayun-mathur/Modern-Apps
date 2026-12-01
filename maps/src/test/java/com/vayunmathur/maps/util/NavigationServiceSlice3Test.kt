@@ -10,7 +10,6 @@ import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 (root package files M-Z): [NavigationService]'s binding and
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * notification/TTS) needs the emulator.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class NavigationServiceSlice3Test {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()

@@ -24,11 +24,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** Slice 3/3 extra: SelectedFeatureViewModel Google POI enrichment (opt-in on). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SelectedPoiInfoSlice3ExtraTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

@@ -27,14 +27,12 @@ import kotlin.test.assertNull
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 rail-line refresh decisions and the Street View viewer's
  * loading/unavailable states.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsRailStreetC5Test {
 
     @get:Rule val rule = createComposeRule()

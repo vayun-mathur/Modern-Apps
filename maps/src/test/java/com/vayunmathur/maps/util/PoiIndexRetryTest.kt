@@ -17,7 +17,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression test for the permanently-empty place index: [PoiIndex.initialize]
@@ -28,7 +27,6 @@ import org.robolectric.annotation.Config
  * the last attempt.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PoiIndexRetryTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Context>()

@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 overlay rebase: a manifest whose empty segment list pins a new base
@@ -31,7 +30,6 @@ import org.robolectric.annotation.Config
  * id disagrees is refused without touching the old base.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapsOverlayRebaseC5Test {
 
     companion object {

@@ -34,7 +34,6 @@ import kotlinx.coroutines.test.resetMain
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 (root package files M-Z): [MainActivity]'s intent routing, [Route]
@@ -50,7 +49,6 @@ import org.robolectric.annotation.Config
  * because they live in this same file.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MainActivitySlice3Test {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
