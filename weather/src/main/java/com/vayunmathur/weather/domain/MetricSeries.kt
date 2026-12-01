@@ -153,6 +153,9 @@ private fun formatVisibility(v: Double, windUnit: WindUnit): String =
 /** Meters in a kilometre. */
 private const val METERS_PER_KM = 1000.0
 
+/** Seconds in an hour (the hourly series step). */
+private const val SECONDS_PER_HOUR = 3600L
+
 private fun formatPrecipitation(v: Double, windUnit: WindUnit): String =
     if (windUnit == WindUnit.Mph) {
         String.format(java.util.Locale.US, "%.2f in", mmToInches(v))
@@ -218,14 +221,29 @@ private fun collectDayPoints(
 ): List<MetricPoint> {
     val zone = forecast.locationZone()
     val out = ArrayList<MetricPoint>()
+    var prevEpoch: Long? = null
     for (i in times.indices) {
-        val value = raw.getOrNull(i) ?: continue
         val iso = times[i]
         if (iso.substringBefore('T') != targetDate) continue
         // Zone-aware when the IANA zone resolves (the offset in force at
         // that local time); the fetch-time offset is the fallback.
-        val epoch = (zone?.let { parseLocalIsoToEpochSec(iso, it) }
+        var epoch = (zone?.let { parseLocalIsoToEpochSec(iso, it) }
             ?: parseLocalIsoToEpochSec(iso, forecast.utcOffsetSeconds)) ?: continue
+        // On a fall-back day the repeated wall hour (e.g. 01:00 in
+        // America/New_York) appears twice in the naive-local list, and
+        // the zone resolves both spellings to the earlier instant. The
+        // rows are chronological, so push a repeated instant forward
+        // an hour at a time until it is after its predecessor — the
+        // second 01:00 lands on its true (post-transition) epoch
+        // instead of stacking on the first, leaving no gap at 06:00Z.
+        // Track the epoch even for null-valued rows so a missing value
+        // in the first occurrence cannot re-anchor the second.
+        val prev = prevEpoch
+        if (prev != null) {
+            while (epoch <= prev) epoch += SECONDS_PER_HOUR
+        }
+        prevEpoch = epoch
+        val value = raw.getOrNull(i) ?: continue
         out.add(MetricPoint(epoch, value))
     }
     return out
