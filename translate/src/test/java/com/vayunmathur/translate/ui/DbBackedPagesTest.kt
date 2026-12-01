@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.translate.Navigation
 import com.vayunmathur.translate.data.PlainSqlCipherDriverShadow
@@ -193,6 +194,113 @@ class DbBackedPagesTest {
         // the star/copy wiring for a landed translation is covered on the
         // stateless screen (TranslateScreensTest) and needs a real model here.
         rule.onNodeWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.").assertIsDisplayed()
+    }
+
+    /** Pumps the paused main looper until a reuse request has been consumed once. */
+    private fun pumpUntilConsumed(consumed: () -> Int) {
+        var steps = 0
+        while (consumed() != 1 && steps++ < 6000) {
+            idle()
+            rule.waitForIdle()
+            if (consumed() == 1) break
+            try { Thread.sleep(25) } catch (_: InterruptedException) { }
+        }
+        assertEquals(1, consumed())
+    }
+
+    @Test
+    fun `text page swap with no translation yet keeps the input and swaps only languages`() {
+        val viewModel = vm()
+        viewModel.setSource("en")
+        viewModel.setTarget("es")
+        idle()
+        rule.setContent {
+            TextTranslatePage(
+                viewModel = viewModel,
+                initialText = "hello world",
+                reuseRequest = null,
+                onReuseConsumed = {},
+                onOpenCamera = {},
+                onOpenImage = {},
+                onOpenHistory = {},
+                onOpenLanguagePicker = {},
+            )
+        }
+        // No model in this sandbox, so no translation ever lands and the
+        // output is blank. Swapping must not move that blank into the input
+        // (discarding the typed text); only the pair reverses.
+        rule.onNodeWithContentDescription("Swap languages").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("hello world").assertIsDisplayed()
+        assertEquals("es", viewModel.sourceLang.value)
+        assertEquals("en", viewModel.targetLang.value)
+    }
+
+    @Test
+    fun `text page swap after editing past a reused translation does not move stale output into the input`() {
+        val (record) = seed(Triple("reuse hello", "reuse hola", "en" to "es"))
+        val viewModel = vm()
+        idle()
+        var consumed = 0
+        rule.setContent {
+            TextTranslatePage(
+                viewModel = viewModel,
+                initialText = "",
+                reuseRequest = record,
+                onReuseConsumed = { consumed++ },
+                onOpenCamera = {},
+                onOpenImage = {},
+                onOpenHistory = {},
+                onOpenLanguagePicker = {},
+            )
+        }
+        pumpUntilConsumed { consumed }
+        // The reused translation is the current output for "reuse hello" —
+        // until the user edits the input. From here the output on show is
+        // stale (no model here re-translates the edit), so swap may only
+        // reverse the pair, never promote the stale output into the input.
+        rule.onNodeWithText("reuse hello").performTextReplacement("edited input")
+        rule.onNodeWithContentDescription("Swap languages").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("edited input").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("reuse hola").fetchSemanticsNodes().isEmpty())
+        assertEquals("es", viewModel.sourceLang.value)
+        assertEquals("en", viewModel.targetLang.value)
+    }
+
+    @Test
+    fun `text page swap with a current translation still exchanges the texts`() {
+        val (record) = seed(Triple("reuse hello", "reuse hola", "en" to "es"))
+        val viewModel = vm()
+        idle()
+        var consumed = 0
+        rule.setContent {
+            TextTranslatePage(
+                viewModel = viewModel,
+                initialText = "",
+                reuseRequest = record,
+                onReuseConsumed = { consumed++ },
+                onOpenCamera = {},
+                onOpenImage = {},
+                onOpenHistory = {},
+                onOpenLanguagePicker = {},
+            )
+        }
+        pumpUntilConsumed { consumed }
+        rule.onNodeWithContentDescription("Swap languages").performClick()
+        rule.waitForIdle()
+        // Input becomes the translation. (The output card itself is behind
+        // the failed-load state in this no-model sandbox, so the old input
+        // sitting in the output is proven by swapping back: only a current
+        // output swaps back into the input.)
+        rule.onNodeWithText("reuse hola").assertIsDisplayed()
+        assertEquals("es", viewModel.sourceLang.value)
+        assertEquals("en", viewModel.targetLang.value)
+        rule.onNodeWithContentDescription("Swap languages").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("reuse hello").assertIsDisplayed()
+        assertEquals("en", viewModel.sourceLang.value)
+        assertEquals("es", viewModel.targetLang.value)
     }
 
     @Test

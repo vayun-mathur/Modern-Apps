@@ -78,6 +78,18 @@ fun TextTranslatePage(
     var outputText by remember { mutableStateOf("") }
     var isTranslating by remember { mutableStateOf(false) }
 
+    // What the displayed output is a translation *of*: the input text and
+    // language pair that produced it. The output is not cleared the moment
+    // the input or pair changes (the previous result stays visible while the
+    // new one is debounced/translated), so without this provenance the swap
+    // action cannot tell a current result from a stale one — and swapping
+    // with a stale (or still blank) output moves the wrong text into the
+    // input field, discarding what the user has actually typed. Null when
+    // there is no completed translation on show.
+    var outputInput by remember { mutableStateOf<String?>(null) }
+    var outputSource by remember { mutableStateOf<String?>(null) }
+    var outputTarget by remember { mutableStateOf<String?>(null) }
+
     // A history row tapped for reuse: load its text + pair once, then clear the request.
     LaunchedEffect(reuseRequest) {
         val record = reuseRequest ?: return@LaunchedEffect
@@ -85,6 +97,9 @@ fun TextTranslatePage(
         viewModel.setTarget(record.targetLang)
         inputText = record.sourceText
         outputText = record.translatedText
+        outputInput = record.sourceText
+        outputSource = record.sourceLang
+        outputTarget = record.targetLang
         onReuseConsumed()
     }
 
@@ -127,21 +142,38 @@ fun TextTranslatePage(
 
     // Live, debounced translation as input / language selection changes.
     LaunchedEffect(inputText, sourceLang, targetLang, translationAvailable) {
-        if (inputText.isBlank()) {
+        // Capture the request up front: these are the values the displayed
+        // result and the history row must be attributed to.
+        val requestedInput = inputText
+        val requestedSource = sourceLang
+        val requestedTarget = targetLang
+        if (requestedInput.isBlank()) {
             outputText = ""
+            outputInput = null
+            outputSource = null
+            outputTarget = null
             isTranslating = false
             return@LaunchedEffect
         }
         if (!translationAvailable) return@LaunchedEffect
         delay(TRANSLATE_DEBOUNCE_MS)
         isTranslating = true
-        val translated = viewModel.translate(inputText).orEmpty()
+        val translated = viewModel.translate(requestedInput).orEmpty()
         outputText = translated
         isTranslating = false
-        // Save every completed translation; the repository dedupes re-translations.
-        // The effect's own captured pair, not a fresh read: the language can change
-        // between the translate call and this write.
-        if (translated.isNotBlank()) viewModel.recordHistory(inputText, translated, sourceLang, targetLang)
+        if (translated.isNotBlank()) {
+            outputInput = requestedInput
+            outputSource = requestedSource
+            outputTarget = requestedTarget
+            // Save every completed translation; the repository dedupes re-translations.
+            // The effect's own captured pair, not a fresh read: the language can change
+            // between the translate call and this write.
+            viewModel.recordHistory(requestedInput, translated, requestedSource, requestedTarget)
+        } else {
+            outputInput = null
+            outputSource = null
+            outputTarget = null
+        }
     }
 
     // Whether the current input + pair is already a favorite (for the star toggle).
@@ -177,13 +209,36 @@ fun TextTranslatePage(
         actions = object : TextTranslateActions {
             override fun setSource(code: String) = viewModel.setSource(code)
             override fun setTarget(code: String) = viewModel.setTarget(code)
-            // Swap the text along with the languages, so the translation becomes the
-            // thing being translated. The debounced effect below then re-translates it.
+            // Swap the languages, and the text along with them only when the
+            // displayed output really is the completed translation of the
+            // current input under the current pair — then the translation
+            // becomes the thing being translated and the old input is its
+            // (already correct) translation back. While a new input or pair
+            // is still debounced/translating, the output is stale or blank:
+            // moving it into the input would replace the user's text with
+            // the previous translation (or with nothing), so in that case
+            // only the languages swap, the current input stays, the stale
+            // output is dropped, and the debounced effect re-translates.
             override fun swap() {
                 if (sourceLang == Languages.AUTO.code) return
-                val previousInput = inputText
-                inputText = outputText
-                outputText = previousInput
+                val outputIsCurrent = outputText.isNotBlank() &&
+                    outputInput == inputText &&
+                    outputSource == sourceLang &&
+                    outputTarget == targetLang
+                if (outputIsCurrent) {
+                    val previousInput = inputText
+                    val previousOutput = outputText
+                    inputText = previousOutput
+                    outputText = previousInput
+                    outputInput = previousOutput
+                    outputSource = targetLang
+                    outputTarget = sourceLang
+                } else {
+                    outputText = ""
+                    outputInput = null
+                    outputSource = null
+                    outputTarget = null
+                }
                 viewModel.swap()
             }
             override fun setInput(text: String) {
