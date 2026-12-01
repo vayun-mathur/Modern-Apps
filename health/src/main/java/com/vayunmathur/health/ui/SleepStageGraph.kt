@@ -69,11 +69,11 @@ fun SleepStageGraph(record: Record) {
         stages.filter { predicate(it.stage) }.sumOf { it.endTimeMillis - it.startTimeMillis }
     val sleepData = record.sleepData
     val awakeMillis = sleepData?.awakeDurationMillis?.takeIf { it > 0 }
-        ?: stageMillis { it == SleepSessionRecord.STAGE_TYPE_AWAKE || it == SleepSessionRecord.STAGE_TYPE_OUT_OF_BED }
+        ?: stageMillis { it == SleepSessionRecord.STAGE_TYPE_AWAKE || it == SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED || it == SleepSessionRecord.STAGE_TYPE_OUT_OF_BED }
     val remMillis = sleepData?.remDurationMillis?.takeIf { it > 0 }
         ?: stageMillis { it == SleepSessionRecord.STAGE_TYPE_REM }
     val coreMillis = sleepData?.lightDurationMillis?.takeIf { it > 0 }
-        ?: stageMillis { it != SleepSessionRecord.STAGE_TYPE_AWAKE && it != SleepSessionRecord.STAGE_TYPE_OUT_OF_BED && it != SleepSessionRecord.STAGE_TYPE_REM && it != SleepSessionRecord.STAGE_TYPE_DEEP }
+        ?: stageMillis { it != SleepSessionRecord.STAGE_TYPE_AWAKE && it != SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED && it != SleepSessionRecord.STAGE_TYPE_OUT_OF_BED && it != SleepSessionRecord.STAGE_TYPE_REM && it != SleepSessionRecord.STAGE_TYPE_DEEP }
     val deepMillis = sleepData?.deepDurationMillis?.takeIf { it > 0 }
         ?: stageMillis { it == SleepSessionRecord.STAGE_TYPE_DEEP }
     val graphDescription = stringResource(
@@ -145,7 +145,7 @@ fun SleepStageGraph(record: Record) {
                         ((stage.endTimeMillis - startTime).toFloat() / duration) * canvasWidth
 
                     val (yPos, color) = when (stage.stage) {
-                        SleepSessionRecord.STAGE_TYPE_AWAKE, SleepSessionRecord.STAGE_TYPE_OUT_OF_BED -> 0f to awakeColor
+                        SleepSessionRecord.STAGE_TYPE_AWAKE, SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED, SleepSessionRecord.STAGE_TYPE_OUT_OF_BED -> 0f to awakeColor
                         SleepSessionRecord.STAGE_TYPE_REM -> levelHeight to remColor
                         SleepSessionRecord.STAGE_TYPE_LIGHT -> levelHeight * 2 to coreColor
                         SleepSessionRecord.STAGE_TYPE_DEEP -> levelHeight * 3 to deepColor

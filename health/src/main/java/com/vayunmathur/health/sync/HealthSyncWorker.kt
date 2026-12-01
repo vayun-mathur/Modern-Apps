@@ -407,10 +407,17 @@ private fun SleepSessionRecord.toSleepRecord(): List<Record> {
             Duration.between(this.startTime, this.endTime).toMillis().toDouble() /
                 MILLIS_PER_SECOND / SECONDS_PER_MINUTE / MINUTES_PER_HOUR,
             sleepData = com.vayunmathur.health.data.SleepData(
+                // Health Connect has eight stage kinds and every one must land in a
+                // bucket, or that time vanishes from the stage breakdown: awake-in-bed
+                // is awake time, and the generic SLEEPING stage (trackers that report
+                // no substages) is core sleep, the same mapping SleepStageGraph's
+                // fallback uses.
                 awakeDurationMillis = (durations[SleepSessionRecord.STAGE_TYPE_AWAKE] ?: 0) +
+                    (durations[SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED] ?: 0) +
                     (durations[SleepSessionRecord.STAGE_TYPE_OUT_OF_BED] ?: 0),
                 remDurationMillis = durations[SleepSessionRecord.STAGE_TYPE_REM] ?: 0,
-                lightDurationMillis = durations[SleepSessionRecord.STAGE_TYPE_LIGHT] ?: 0,
+                lightDurationMillis = (durations[SleepSessionRecord.STAGE_TYPE_LIGHT] ?: 0) +
+                    (durations[SleepSessionRecord.STAGE_TYPE_SLEEPING] ?: 0),
                 deepDurationMillis = durations[SleepSessionRecord.STAGE_TYPE_DEEP] ?: 0,
                 unknownDurationMillis = durations[SleepSessionRecord.STAGE_TYPE_UNKNOWN] ?: 0,
                 stagesJson = Json.encodeToString(stages)
