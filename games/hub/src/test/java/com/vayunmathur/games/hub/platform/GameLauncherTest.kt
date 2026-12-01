@@ -19,11 +19,9 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /** Play on a missing game must lead somewhere: the game, its store listing, or a message. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class GameLauncherTest {
 
     @get:Rule

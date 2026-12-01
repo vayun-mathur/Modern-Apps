@@ -57,7 +57,6 @@ import org.robolectric.annotation.Config
 
 /** Regression tests for the games UX audit fixes (#ux-audit). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HubUxAuditTest {
 
     @get:Rule

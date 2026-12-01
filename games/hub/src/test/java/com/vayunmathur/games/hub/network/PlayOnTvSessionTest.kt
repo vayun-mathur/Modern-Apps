@@ -6,10 +6,8 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk=[34])
 class PlayOnTvSessionTest {
     @Test fun sessionLifecycleAndDelegationDoNotCrash() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
