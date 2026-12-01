@@ -23,6 +23,7 @@ _Install: ./install appstore (dev by default)._
 - `util/` is NOT a closed package root — don't add more files there
 - Signature verification is the product — never shortcut it for UX; trust-profile changes need adversarial review
 - Anonymous Play auth sessions are fragile by nature; isolate Play failures from other sources
+- Upgrades from app versions before v2.6.0 start fresh: the `AppDatabase` floor is DB v3 (the first AppStore database shipped, in app v2.6.4, so no released pre-v2.6.0 database exists), pre-floor DB v1–v2 opens destructively (no data carried over), and DB v3 onward migrates normally
 
 ## Key files
 ### Root — entry (no Route.kt)

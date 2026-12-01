@@ -242,24 +242,15 @@ abstract class FFDatabase : RoomDatabase() {
     abstract fun temporaryLinkDao(): TemporaryLinkDao
     abstract fun noShowAlertDao(): NoShowAlertDao
 
-    /** Schema migrations from version 1 to the current database version. */
+    /**
+     * Schema migrations from the supported floor (version 5, the database
+     * shipped in app v2.6.0) to the current database version.
+     */
     companion object : com.vayunmathur.library.util.DatabaseMigrations {
+        /** Database versions before the supported floor (DB v5): opening one starts fresh. */
+        override val destructiveMigrationFrom: Set<Int> = (1..4).toSet()
+
         override val migrations: List<androidx.room3.migration.Migration> = listOf(
-            androidx.room3.migration.Migration(1, 2) {
-                it.execSQL("CREATE INDEX IF NOT EXISTS index_LocationValue_timestamp ON LocationValue (timestamp)")
-            },
-            androidx.room3.migration.Migration(2, 3) {
-                it.execSQL(
-                    "CREATE INDEX IF NOT EXISTS `index_LocationValue_userid_timestamp` " +
-                        "ON `LocationValue` (`userid`, `timestamp`)"
-                )
-            },
-            androidx.room3.migration.Migration(3, 4) {
-                it.execSQL("ALTER TABLE `User` ADD COLUMN `lastWaypointId` INTEGER")
-            },
-            androidx.room3.migration.Migration(4, 5) {
-                it.execSQL("ALTER TABLE `User` ADD COLUMN `platform` TEXT")
-            },
             androidx.room3.migration.Migration(5, 6) {
                 it.execSQL("ALTER TABLE `User` ADD COLUMN `sharingAutoToggleAt` INTEGER")
             },

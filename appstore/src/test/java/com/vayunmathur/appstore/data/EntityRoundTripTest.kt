@@ -133,12 +133,13 @@ class EntityRoundTripTest {
     // --- migrations list ---
 
     @Test
-    fun `migrations cover every version up to the current one`() {
+    fun `migrations cover every version from the floor to the current one`() {
         val versions = AppDatabase.migrations.map { it.startVersion to it.endVersion }
 
-        assertEquals(8, versions.size)
-        assertTrue(versions.contains(1 to 2))
+        assertEquals(6, versions.size)
+        assertTrue(versions.contains(3 to 4))
         assertTrue(versions.contains(8 to 9))
+        assertEquals(setOf(1, 2), AppDatabase.destructiveMigrationFrom)
         assertFalse(DB_NAME.isBlank())
     }
 }

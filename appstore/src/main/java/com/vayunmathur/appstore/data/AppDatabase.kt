@@ -407,19 +407,15 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun pinnedStampDao(): PinnedStampDao
     abstract fun accrescentTrustDao(): AccrescentTrustDao
 
-    /** Defines database migrations for AppDatabase. */
+    /**
+     * Defines database migrations for AppDatabase from the supported floor
+     * (version 3, the database first shipped in app v2.6.4) onward.
+     */
     companion object : com.vayunmathur.library.util.DatabaseMigrations {
+        /** Database versions before the supported floor (DB v3): opening one starts fresh. */
+        override val destructiveMigrationFrom: Set<Int> = (1..2).toSet()
+
         override val migrations = listOf(
-            object : Migration(1, 2) {
-                override suspend fun migrate(connection: SQLiteConnection) {
-                    connection.execSQL("DROP TABLE IF EXISTS FavoriteEntity")
-                }
-            },
-            object : Migration(2, 3) {
-                override suspend fun migrate(connection: SQLiteConnection) {
-                    connection.execSQL("ALTER TABLE CachedAppEntity ADD COLUMN targetSdk INTEGER")
-                }
-            },
             object : Migration(3, 4) {
                 override suspend fun migrate(connection: SQLiteConnection) {
                     connection.execSQL("ALTER TABLE CachedAppEntity ADD COLUMN expectedSigners TEXT")

@@ -10,21 +10,21 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 /**
- * The full upgrade path from a v1 database: every migration runs in
- * order over a database shaped like the first release, the columns
- * and tables each version promised appear, and the rows the 3→4 and
- * 8→9 steps deliberately drop (unverifiable / split-less cache rows)
- * do not survive.
+ * The supported upgrade path from the floor database (v3, the database
+ * first shipped in app v2.6.4): every kept migration runs in order over a
+ * database shaped like that release, the columns and tables each version
+ * promised appear, and the rows the 3->4 and 8->9 steps deliberately drop
+ * (unverifiable / split-less cache rows) do not survive. Versions before
+ * the floor are declared destructive instead of migrated.
  */
 class AppDatabaseMigrationTest {
 
-    private fun openV1(): SQLiteConnection {
+    private fun openV3(): SQLiteConnection {
         val conn = BundledSQLiteDriver().open(":memory:")
         conn.execSQL(
-            "CREATE TABLE CachedAppEntity (packageName TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL)",
+            "CREATE TABLE CachedAppEntity (packageName TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, targetSdk INTEGER)",
         )
         conn.execSQL("CREATE TABLE RepoEntity (url TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL)")
-        conn.execSQL("CREATE TABLE FavoriteEntity (id INTEGER NOT NULL PRIMARY KEY)")
         conn.execSQL(
             "INSERT INTO CachedAppEntity (packageName, name) VALUES ('com.example.old', 'Old')",
         )
@@ -53,23 +53,23 @@ class AppDatabaseMigrationTest {
         }
 
     @Test
-    fun `migration chain is complete and ordered`() {
+    fun `migration chain starts at the floor and pre-floor versions are destructive`() {
         assertEquals(
-            listOf(1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9),
+            listOf(3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9),
             AppDatabase.migrations.map { it.startVersion to it.endVersion },
         )
+        assertEquals(setOf(1, 2), AppDatabase.destructiveMigrationFrom)
     }
 
     @Test
-    fun `a v1 database upgrades to the v9 shape`() {
-        val conn = openV1()
+    fun `a floor v3 database upgrades to the v9 shape`() {
+        val conn = openV3()
         runBlocking {
             for (migration in AppDatabase.migrations.sortedBy { it.startVersion }) {
                 migration.migrate(conn)
             }
         }
 
-        assertFalse(tableExists(conn, "FavoriteEntity"))
         assertTrue(tableExists(conn, "PinnedStampEntity"))
         assertTrue(tableExists(conn, "AccrescentTrustEntity"))
 
@@ -86,7 +86,7 @@ class AppDatabaseMigrationTest {
             ),
             "columns were $cached",
         )
-        // The pre-verification rows and repo rows are dropped, not carried over.
+        // The pre-verification rows and repo rows are dropped by 3->4, not carried over.
         assertEquals(0, rowCount(conn, "CachedAppEntity"))
         assertEquals(0, rowCount(conn, "RepoEntity"))
         conn.close()
@@ -94,14 +94,12 @@ class AppDatabaseMigrationTest {
 
     @Test
     fun `rows cached after the trust upgrade survive to v9 except the split reset`() {
-        val conn = openV1()
+        val conn = openV3()
         runBlocking {
-            AppDatabase.migrations.filter { it.startVersion < 4 }
-                .sortedBy { it.startVersion }
-                .forEach { it.migrate(conn) }
+            AppDatabase.migrations.single { it.startVersion == 3 }.migrate(conn)
         }
         // A row cached under v4 rules (post trust-upgrade) survives the
-        // column-only 4→5…7→8 steps, then the 8→9 split reset drops it.
+        // column-only 4->5...7->8 steps, then the 8->9 split reset drops it.
         conn.execSQL(
             "INSERT INTO CachedAppEntity (packageName, name) VALUES ('com.example.new', 'New')",
         )
