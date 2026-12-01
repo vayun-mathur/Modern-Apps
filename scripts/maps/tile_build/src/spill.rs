@@ -444,6 +444,9 @@ pub fn encode_props(props: &[(String, Value)], out: &mut Vec<u8>) -> Result<()> 
 
 include!("spill_part1.rs");
 include!("spill_part2.rs");
+include!("spill_part5.rs");
+include!("spill_part6.rs");
+include!("spill_part7.rs");
 #[cfg(test)]
 mod tests {
     include!("spill_part3.rs");
