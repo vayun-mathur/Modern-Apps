@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Watch</string>
+    <string name="link_state">Link: %1$s</string>
+    <string name="peer_label">Peer: %1$s</string>
+    <string name="grant_permission">Grant Bluetooth permission</string>
+    <string name="registered_apps">Registered apps</string>
+    <string name="no_apps">No app has registered yet</string>
+    <string name="cached_items">Cached data items: %1$d</string>
+    <string name="traffic">Messages out %1$d, in %2$d; data out %3$d, in %4$d; streams out %5$d, in %6$d</string>
+</resources>
