@@ -140,7 +140,7 @@ internal fun KeyboardService.onSpace(ic: InputConnection) {
     val now = SystemClock.uptimeMillis()
     val doubleSpace = kbState.settings.doubleSpacePeriod && text.length >= 2 &&
         text[text.length - 1] == ' ' && text[text.length - 2].isLetterOrDigit() &&
-        now - lastSpaceTime < 1000
+        lastSpaceTime != 0L && now - lastSpaceTime < 1000
     if (doubleSpace) {
         deleteBackward(ic)
         commit(ic, ". ")
@@ -189,7 +189,10 @@ internal fun KeyboardService.commitSuggestion(ic: InputConnection, word: String)
     composing.setLength(0)
     // Deliberately not arming the double-space timer: this trailing space is the
     // keyboard's, not a space press, so counting it made a single following press
-    // come out as ". " — a period the user never typed.
+    // come out as ". " — a period the user never typed. The pick also disarms a
+    // timer an earlier genuine press left running: a word now sits between the
+    // two presses, so they are no longer the consecutive pair the period is for.
+    lastSpaceTime = 0L
     kbState.suggestions = emptyList()
     updateAutoCapShift()
 }

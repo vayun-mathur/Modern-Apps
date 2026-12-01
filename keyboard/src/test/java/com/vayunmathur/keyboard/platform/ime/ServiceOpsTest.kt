@@ -277,6 +277,27 @@ class ServiceOpsTest {
         assertEquals("hello  ", service.before.peek()?.toString())
     }
 
+    /**
+     * Regression (deeper variant): a genuine space press, then a suggestion pick, then
+     * one more space press. The pick commits a word plus its own trailing space between
+     * the two presses, so the presses are not consecutive — yet the first press's timer
+     * was still armed, and the single press after the picked word came out as ". ".
+     */
+    @Test
+    fun `a space press before picking a suggestion does not make the next press a period`() {
+        val ic = FakeInputConnection()
+        service.before.fill("hi")
+        service.onSpace(ic)
+        assertEquals("hi ", service.before.peek()?.toString())
+        service.composing.append("t")
+        service.commitSuggestion(ic, "the")
+        assertEquals("hi the ", service.before.peek()?.toString())
+        service.onSpace(ic)
+        assertEquals(0, ic.deletedCodePoints, "one space press after a pick must not delete the trailing space")
+        assertEquals(" ", ic.committed.last())
+        assertEquals("hi the  ", service.before.peek()?.toString())
+    }
+
     /** The feature itself still works: two real presses in quick succession make ". ". */
     @Test
     fun `two space presses still make a period`() {
