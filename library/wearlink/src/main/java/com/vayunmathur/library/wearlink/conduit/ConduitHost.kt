@@ -263,7 +263,10 @@ class ConduitHost(
         return true
     }
 
-    private fun handleRegister(replyTo: Messenger?, data: Bundle) {
+    private fun handleRegister(
+        replyTo: Messenger?,
+        data: Bundle,
+    ) {
         if (replyTo == null) return
         val appId = data.getString(ConduitProtocol.KEY_APP_ID) ?: return
         val caller = data.getString(ConduitProtocol.KEY_CALLER_PACKAGE) ?: return
@@ -283,7 +286,10 @@ class ConduitHost(
         publishSnapshot()
     }
 
-    private fun handleSendMessage(replyTo: Messenger?, data: Bundle) {
+    private fun handleSendMessage(
+        replyTo: Messenger?,
+        data: Bundle,
+    ) {
         val appId = registeredApp(replyTo, data) ?: return
         router.onLocalMessage(
             appId,
@@ -293,7 +299,10 @@ class ConduitHost(
         )
     }
 
-    private fun handlePutData(replyTo: Messenger?, data: Bundle) {
+    private fun handlePutData(
+        replyTo: Messenger?,
+        data: Bundle,
+    ) {
         val appId = registeredApp(replyTo, data) ?: return
         router.onLocalData(
             appId,
@@ -303,7 +312,10 @@ class ConduitHost(
         publishSnapshot()
     }
 
-    private fun handleStreamOpen(replyTo: Messenger?, data: Bundle) {
+    private fun handleStreamOpen(
+        replyTo: Messenger?,
+        data: Bundle,
+    ) {
         val appId = registeredApp(replyTo, data) ?: return
         router.onLocalStreamOpen(
             appId,
@@ -316,7 +328,10 @@ class ConduitHost(
         )
     }
 
-    private fun handleStreamChunk(replyTo: Messenger?, data: Bundle) {
+    private fun handleStreamChunk(
+        replyTo: Messenger?,
+        data: Bundle,
+    ) {
         if (registeredApp(replyTo, data) == null) return
         router.onLocalStreamChunk(
             data.getLong(ConduitProtocol.KEY_STREAM_ID),
@@ -324,7 +339,10 @@ class ConduitHost(
         )
     }
 
-    private fun handleStreamClose(replyTo: Messenger?, data: Bundle) {
+    private fun handleStreamClose(
+        replyTo: Messenger?,
+        data: Bundle,
+    ) {
         if (registeredApp(replyTo, data) == null) return
         router.onLocalStreamClose(data.getLong(ConduitProtocol.KEY_STREAM_ID))
     }
