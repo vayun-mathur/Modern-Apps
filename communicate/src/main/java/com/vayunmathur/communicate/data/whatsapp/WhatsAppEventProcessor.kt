@@ -223,12 +223,7 @@ class WhatsAppEventProcessor(private val db: WhatsAppDatabase) {
     }
 
     /** Canonical chat JID: strip the "wa:" source prefix and any :device suffix (user:5@srv -> user@srv). */
-    private fun chatJid(raw: String): String {
-        val s = raw.removePrefix("wa:")
-        val at = s.indexOf('@')
-        if (at <= 0) return s
-        return s.substring(0, at).substringBefore(':') + s.substring(at)
-    }
+    private fun chatJid(raw: String): String = canonicalWhatsAppChatJid(raw)
 
     /**
      * Extract the group's participant display names from a [WhatsAppEvent.ConversationUpdate]'s
@@ -271,4 +266,19 @@ class WhatsAppEventProcessor(private val db: WhatsAppDatabase) {
         val current = WhatsAppServiceData.parse(msg.serviceData) ?: WhatsAppServiceData()
         messages.updateServiceData(messageId, transform(current).serialize())
     }
+}
+
+/**
+ * Canonical chat JID for a raw WhatsApp conversation id: strip the "wa:"
+ * source prefix the client puts on event conversation ids and any :device
+ * suffix in the user part (`wa:user:5@srv` -> `user@srv`). This is the form
+ * cached messages/conversations are stored under, so every other surface
+ * (thread list, conversation screen, notification shortcut/tap target) must
+ * use it too — a raw `wa:`-prefixed id matches no stored conversation.
+ */
+internal fun canonicalWhatsAppChatJid(raw: String): String {
+    val s = raw.removePrefix("wa:")
+    val at = s.indexOf('@')
+    if (at <= 0) return s
+    return s.substring(0, at).substringBefore(':') + s.substring(at)
 }

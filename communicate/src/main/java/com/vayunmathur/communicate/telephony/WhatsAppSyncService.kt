@@ -20,6 +20,7 @@ import com.vayunmathur.communicate.data.whatsapp.WhatsAppDatabase
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppEvent
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppEventProcessor
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppLineSession
+import com.vayunmathur.communicate.data.whatsapp.canonicalWhatsAppChatJid
 import com.vayunmathur.communicate.notifications.ConversationSpace
 import com.vayunmathur.communicate.notifications.ConversationTarget
 import com.vayunmathur.library.util.ensureNotificationChannel
@@ -144,15 +145,7 @@ class WhatsAppSyncService : Service() {
     }
 
     private fun showIncomingNotification(event: WhatsAppEvent.IncomingMessage) {
-        val isGroup = event.conversationId.endsWith("@g.us")
-        val target = ConversationTarget(
-            line = CommunicateLine.WhatsApp,
-            address = event.peerPhone ?: event.conversationId,
-            remoteId = event.conversationId,
-            isGroup = isGroup,
-            title = if (isGroup) event.peerName else null,
-            personName = event.senderName ?: event.peerName ?: event.peerPhone ?: "WhatsApp",
-        )
+        val target = whatsAppNotificationTarget(event)
         ConversationSpace.notifyIncoming(
             context = this,
             target = target,
@@ -201,4 +194,36 @@ class WhatsAppSyncService : Service() {
             )
         }
     }
+}
+
+/**
+ * Build the notification target for an inbound WhatsApp message.
+ *
+ * Event conversation ids carry the client's `wa:` source prefix (and may
+ * carry a :device suffix), but cached conversations — and therefore thread
+ * `remoteId`s, shortcut ids and the conversation screen's Room lookups —
+ * are keyed by the canonical JID ([canonicalWhatsAppChatJid]). Using the
+ * raw event id here posted the notification under a different shortcut id
+ * than opening the thread cancels, and its tap intent opened an empty
+ * conversation that matched no stored messages.
+ */
+internal fun whatsAppNotificationTarget(event: WhatsAppEvent.IncomingMessage): ConversationTarget {
+    val jid = canonicalWhatsAppChatJid(event.conversationId)
+    val isGroup = jid.endsWith("@g.us")
+    val localPart = jid.substringBefore("@").substringBefore(":").substringBefore(".")
+    val address = event.peerPhone ?: if (isGroup) {
+        jid
+    } else if (localPart.isNotEmpty() && localPart.all { it.isDigit() }) {
+        "+$localPart"
+    } else {
+        localPart.ifEmpty { jid }
+    }
+    return ConversationTarget(
+        line = CommunicateLine.WhatsApp,
+        address = address,
+        remoteId = jid,
+        isGroup = isGroup,
+        title = if (isGroup) event.peerName else null,
+        personName = event.senderName ?: event.peerName ?: event.peerPhone ?: "WhatsApp",
+    )
 }
