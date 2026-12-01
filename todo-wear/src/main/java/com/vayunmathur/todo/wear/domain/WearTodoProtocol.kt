@@ -202,9 +202,12 @@ data class WearTodoOp(
  *
  * A page reflects SET_DONE/EDIT/QUICK_ADD by carrying the target task (for
  * QUICK_ADD, the task the phone created carries the op's [WearTodoOp.syncId]);
- * it reflects DELETE by no longer carrying the task. SNOOZE ops carry no
- * page-visible target value, so a page can never prove them reflected and
- * they stay queued.
+ * carrying the task is positive proof, so it holds even on a truncated page.
+ * It reflects DELETE only by no longer carrying the task on a non-truncated
+ * page: a truncated page may have byte-cap-dropped the still-live task, so
+ * its absence proves nothing and the delete stays queued. SNOOZE ops carry
+ * no page-visible target value, so a page can never prove them reflected
+ * and they stay queued.
  */
 fun pendingOpsNotReflectedBy(
     pendingOps: List<WearTodoOp>,
@@ -216,7 +219,7 @@ fun pendingOpsNotReflectedBy(
         when (op.kind) {
             WearTodoOpKind.SET_DONE, WearTodoOpKind.EDIT,
             WearTodoOpKind.QUICK_ADD -> op.syncId !in ids
-            WearTodoOpKind.DELETE -> op.syncId in ids
+            WearTodoOpKind.DELETE -> op.syncId in ids || page.truncated
             WearTodoOpKind.SNOOZE_HOUR, WearTodoOpKind.SNOOZE_TOMORROW -> true
         }
     }

@@ -152,6 +152,57 @@ class WearTodoProtocolTest {
     }
 
     @Test
+    fun goldenTruncatedPageJson() {
+        val page = WearTodoPage(
+            pageKey = "today",
+            title = "Today",
+            generatedAtMillis = 1_000L,
+            totalCount = 1,
+            tasks = listOf(task("a", "Buy milk")),
+            truncated = true,
+        )
+        assertEquals(
+            """{"pageKey":"today","title":"Today","generatedAtMillis":1000,""" +
+                """"totalCount":1,"tasks":[{"syncId":"a","title":"Buy milk"}],"truncated":true}""",
+            WearTodoProtocol.json.encodeToString(page),
+        )
+    }
+
+    @Test
+    fun goldenWatchStateJson() {
+        val state = com.vayunmathur.todo.wear.domain.WearTodoWatchState(
+            appliedCatalogAtMillis = 1_000L,
+            cachedPages = 2,
+            pendingOps = 3,
+        )
+        assertEquals(
+            """{"appliedCatalogAtMillis":1000,"cachedPages":2,"pendingOps":3}""",
+            WearTodoProtocol.json.encodeToString(state),
+        )
+    }
+
+    @Test
+    fun truncatedPageDoesNotProveDeleteReflected() {
+        val setDone = WearTodoOp(WearTodoOpKind.SET_DONE, syncId = "a", done = true)
+        val delete = WearTodoOp(WearTodoOpKind.DELETE, syncId = "c")
+        val quickAdd = WearTodoOp(
+            WearTodoOpKind.QUICK_ADD, opId = "o2", syncId = "n1",
+            text = "Buy milk tomorrow", pageKey = "today",
+        )
+        val page = WearTodoPage(
+            pageKey = "today", generatedAtMillis = 2_000L,
+            tasks = listOf(task("a")),
+            truncated = true,
+        )
+        // Presence is positive proof (setDone drops), but absence on a
+        // truncated page proves nothing: delete and quick-add stay queued.
+        assertEquals(
+            listOf(delete, quickAdd),
+            pendingOpsNotReflectedBy(listOf(setDone, delete, quickAdd), page),
+        )
+    }
+
+    @Test
     fun overlayAppliesDoneEditAndDeleteButNotSnoozeOrQuickAdd() {
         val tasks = listOf(task("a"), task("b"), task("c"))
         val overlaid = overlayPendingTasks(

@@ -7,8 +7,10 @@ import com.vayunmathur.todo.domain.WearTodoPage
 import com.vayunmathur.todo.domain.WearTodoProtocol
 import com.vayunmathur.todo.domain.WearTodoTask
 import com.vayunmathur.todo.domain.WearTodoViewEntry
+import com.vayunmathur.todo.domain.WearTodoWatchState
 import com.vayunmathur.todo.domain.buildWearPage
 import com.vayunmathur.todo.domain.overlayPendingTasks
+import com.vayunmathur.todo.domain.pendingOpsNotReflectedBy
 import kotlinx.serialization.encodeToString
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -101,6 +103,99 @@ class WearTodoProtocolTest {
         )
         val bytes = WearTodoProtocol.json.encodeToString(page).encodeToByteArray().size
         assertTrue(bytes <= WearTodoProtocol.MAX_JSON_BYTES, "page $bytes bytes over cap")
+    }
+
+    @Test
+    fun goldenTruncatedPageJson() {
+        val page = WearTodoPage(
+            pageKey = "today",
+            title = "Today",
+            generatedAtMillis = 1_000L,
+            totalCount = 1,
+            tasks = listOf(task("a", "Buy milk")),
+            truncated = true,
+        )
+        assertEquals(
+            """{"pageKey":"today","title":"Today","generatedAtMillis":1000,""" +
+                """"totalCount":1,"tasks":[{"syncId":"a","title":"Buy milk"}],"truncated":true}""",
+            WearTodoProtocol.json.encodeToString(page),
+        )
+    }
+
+    @Test
+    fun goldenWatchStateJson() {
+        val state = WearTodoWatchState(
+            appliedCatalogAtMillis = 1_000L,
+            cachedPages = 2,
+            pendingOps = 3,
+        )
+        assertEquals(
+            """{"appliedCatalogAtMillis":1000,"cachedPages":2,"pendingOps":3}""",
+            WearTodoProtocol.json.encodeToString(state),
+        )
+    }
+
+    @Test
+    fun quickAddDroppedOncePageCarriesTheCreatedTask() {
+        val quickAdd = WearTodoOp(
+            WearTodoOpKind.QUICK_ADD, opId = "o2", syncId = "n1",
+            text = "Buy milk tomorrow", pageKey = "today",
+        )
+        val reflectedPage = WearTodoPage(
+            pageKey = "today", generatedAtMillis = 2_000L,
+            tasks = listOf(task("n1", "Buy milk tomorrow")),
+        )
+        assertEquals(emptyList(), pendingOpsNotReflectedBy(listOf(quickAdd), reflectedPage))
+    }
+
+    @Test
+    fun quickAddKeptWhilePageDoesNotCarryTheCreatedTask() {
+        val quickAdd = WearTodoOp(
+            WearTodoOpKind.QUICK_ADD, opId = "o2", syncId = "n1",
+            text = "Buy milk tomorrow", pageKey = "today",
+        )
+        val otherPage = WearTodoPage(
+            pageKey = "today", generatedAtMillis = 2_000L,
+            tasks = listOf(task("a")),
+        )
+        assertEquals(listOf(quickAdd), pendingOpsNotReflectedBy(listOf(quickAdd), otherPage))
+    }
+
+    @Test
+    fun reflectedPageKeepsExistingDoneEditDeleteAndSnoozeSemantics() {
+        val setDone = WearTodoOp(WearTodoOpKind.SET_DONE, syncId = "a", done = true)
+        val edit = WearTodoOp(WearTodoOpKind.EDIT, syncId = "b", title = "Edited")
+        val delete = WearTodoOp(WearTodoOpKind.DELETE, syncId = "c")
+        val snooze = WearTodoOp(WearTodoOpKind.SNOOZE_HOUR, syncId = "a")
+        val page = WearTodoPage(
+            pageKey = "today", generatedAtMillis = 2_000L,
+            tasks = listOf(task("a"), task("b")),
+        )
+        assertEquals(
+            listOf(snooze),
+            pendingOpsNotReflectedBy(listOf(setDone, edit, delete, snooze), page),
+        )
+    }
+
+    @Test
+    fun truncatedPageDoesNotProveDeleteReflected() {
+        val setDone = WearTodoOp(WearTodoOpKind.SET_DONE, syncId = "a", done = true)
+        val delete = WearTodoOp(WearTodoOpKind.DELETE, syncId = "c")
+        val quickAdd = WearTodoOp(
+            WearTodoOpKind.QUICK_ADD, opId = "o2", syncId = "n1",
+            text = "Buy milk tomorrow", pageKey = "today",
+        )
+        val page = WearTodoPage(
+            pageKey = "today", generatedAtMillis = 2_000L,
+            tasks = listOf(task("a")),
+            truncated = true,
+        )
+        // Presence is positive proof (setDone drops), but absence on a
+        // truncated page proves nothing: delete and quick-add stay queued.
+        assertEquals(
+            listOf(delete, quickAdd),
+            pendingOpsNotReflectedBy(listOf(setDone, delete, quickAdd), page),
+        )
     }
 
     @Test
