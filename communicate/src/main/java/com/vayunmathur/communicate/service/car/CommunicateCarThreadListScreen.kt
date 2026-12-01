@@ -23,7 +23,7 @@ import com.vayunmathur.communicate.data.SmsThread
  *
  * Component choice (car design guide):
  * - API 8+: [SectionedItemTemplate] with one [RowSection] per line (SIM,
- *   Google Voice, WhatsApp, Signal) — section headers label each group, so
+ *   Google Voice, WhatsApp, Signal, RCS) — section headers label each group, so
  *   the driver sees where each thread lives without opening it.
  * - Older hosts: the flat [ListTemplate] fallback.
  *
@@ -67,16 +67,13 @@ class CommunicateCarThreadListScreen(
             )
             .setLoading(loading)
         if (!loading) {
-            for ((line, label) in LINE_ORDER) {
-                val rows = threads.filter { it.line == line }.map { threadRow(it) }
-                if (rows.isNotEmpty()) {
-                    builder.addSection(
-                        RowSection.Builder()
-                            .setTitle(label)
-                            .setItems(rows)
-                            .build(),
-                    )
-                }
+            for ((label, sectionThreads) in sectionsFor(threads)) {
+                builder.addSection(
+                    RowSection.Builder()
+                        .setTitle(label)
+                        .setItems(sectionThreads.map { threadRow(it) })
+                        .build(),
+                )
             }
         }
         return builder.build()
@@ -151,7 +148,7 @@ class CommunicateCarThreadListScreen(
         return bitmap
     }
 
-    private companion object {
+    internal companion object {
         const val CAR_API_SECTIONED_LIST = 8
         const val AVATAR_SIZE_PX = 128
         const val INT_POSITIVE_MASK = 0x7fffffff
@@ -163,11 +160,25 @@ class CommunicateCarThreadListScreen(
             0xFFAB47BC.toInt(),
             0xFF66BB6A.toInt(),
             0xFFFFA726.toInt())
-        val LINE_ORDER: List<Pair<CommunicateLine, String>> = listOf(
+        internal val LINE_ORDER: List<Pair<CommunicateLine, String>> = listOf(
             CommunicateLine.Sim to "SIM",
             CommunicateLine.GoogleVoice to "Google Voice",
             CommunicateLine.WhatsApp to "WhatsApp",
             CommunicateLine.Signal to "Signal",
+            CommunicateLine.Rcs to "RCS",
         )
+
+        /**
+         * Non-empty per-line sections in [LINE_ORDER] order. Every line the
+         * merged loader can return must appear in [LINE_ORDER], otherwise
+         * its threads are silently dropped from the sectioned car list
+         * (the legacy flat list shows every thread regardless of line).
+         */
+        internal fun sectionsFor(
+            threads: List<SmsThread>,
+        ): List<Pair<String, List<SmsThread>>> = LINE_ORDER.mapNotNull { (line, label) ->
+            val section = threads.filter { it.line == line }
+            if (section.isEmpty()) null else label to section
+        }
     }
 }
