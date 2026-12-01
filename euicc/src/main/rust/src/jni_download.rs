@@ -7,7 +7,8 @@
 
 use jni::objects::{JClass, JString, JValue};
 use jni::sys::{jboolean, jint, jstring};
-use jni::{jni_sig, jni_str, Env, EnvUnowned};
+use jni::{jni_sig, jni_str, Env};
+use jni_bridge::jni_fn;
 
 use std::sync::{Mutex, MutexGuard};
 
@@ -133,126 +134,87 @@ where
     true
 }
 
-/// `nativeDownloadProfile(activationCode)` — runs the full SGP.22 download for
-/// an activation code and returns a JSON `{success, message, iccid}` string.
-/// Must be called while the ISD-R channel is open (inside `withIsdrChannel`).
-///
-/// Kept for the `EuiccManagerService` platform path; the UI flow uses the
-/// split-phase entries. No nickname is applied here — Settings shows the
-/// carrier metadata, and the user can rename from the LUI.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeDownloadProfile<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    activation_code: JString<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        // Resolve the HTTP bridge (library:network) once; harmless if already done.
-        jni_http::init(env);
+// `nativeDownloadProfile(activationCode)` — runs the full SGP.22 download for
+// an activation code and returns a JSON `{success, message, iccid}` string.
+// Must be called while the ISD-R channel is open (inside `withIsdrChannel`).
+//
+// Kept for the `EuiccManagerService` platform path; the UI flow uses the
+// split-phase entries. No nickname is applied here — Settings shows the
+// carrier metadata, and the user can rename from the LUI.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeDownloadProfile -> jstring; (_class: JClass<'l>, activation_code: JString<'l>) |env| {
+    // Resolve the HTTP bridge (library:network) once; harmless if already done.
+    jni_http::init(env);
 
-        let code = read_string(env, &activation_code);
-        let mut download_fn = |e: &mut Env, c: &str| crate::download::download_profile(e, c);
-        let json = run_download(env, code, &mut download_fn);
-        Ok(new_jstring(env, &json.to_string()))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    let code = read_string(env, &activation_code);
+    let mut download_fn = |e: &mut Env, c: &str| crate::download::download_profile(e, c);
+    let json = run_download(env, code, &mut download_fn);
+    Ok(new_jstring(env, &json.to_string()))
+} }
 
-/// `nativeAuthenticate(activationCode, confirmationCode, tacHex, imei)` —
-/// runs InitiateAuthentication → AuthenticateServer → AuthenticateClient and
-/// returns a JSON session `{error, transactionId, carrier, profileName, iccid,
-/// ccRequired}` without touching the eUICC's profile store. The opaque
-/// `transactionId` handle feeds `nativeFinishDownload` / `nativeCancelDownload`.
-///
-/// `tacHex` is 8 hex digits (defaults to lpac's `35 29 06 11` when blank);
-/// `imei` is optional digits (dropped when blank/invalid).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeAuthenticate<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    activation_code: JString<'l>,
-    confirmation_code: JString<'l>,
-    tac_hex: JString<'l>,
-    imei: JString<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        jni_http::init(env);
+// `nativeAuthenticate(activationCode, confirmationCode, tacHex, imei)` —
+// runs InitiateAuthentication → AuthenticateServer → AuthenticateClient and
+// returns a JSON session `{error, transactionId, carrier, profileName, iccid,
+// ccRequired}` without touching the eUICC's profile store. The opaque
+// `transactionId` handle feeds `nativeFinishDownload` / `nativeCancelDownload`.
+//
+// `tacHex` is 8 hex digits (defaults to lpac's `35 29 06 11` when blank);
+// `imei` is optional digits (dropped when blank/invalid).
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeAuthenticate -> jstring; (_class: JClass<'l>, activation_code: JString<'l>, confirmation_code: JString<'l>, tac_hex: JString<'l>, imei: JString<'l>) |env| {
+    jni_http::init(env);
 
-        let Some(code) = read_string(env, &activation_code) else {
-            return Ok(auth_error(env, "Invalid activation code"));
-        };
-        let options = download_options(env, &confirmation_code, &tac_hex, &imei);
-        let mut authenticate_fn = |e: &mut Env, c: &str, o: &download::DownloadOptions| {
-            crate::download::authenticate(e, c, o)
-        };
-        let json = run_authenticate(env, &code, &options, &mut authenticate_fn);
-        Ok(new_jstring(env, &json.to_string()))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    let Some(code) = read_string(env, &activation_code) else {
+        return Ok(auth_error(env, "Invalid activation code"));
+    };
+    let options = download_options(env, &confirmation_code, &tac_hex, &imei);
+    let mut authenticate_fn = |e: &mut Env, c: &str, o: &download::DownloadOptions| {
+        crate::download::authenticate(e, c, o)
+    };
+    let json = run_authenticate(env, &code, &options, &mut authenticate_fn);
+    Ok(new_jstring(env, &json.to_string()))
+} }
 
-/// `nativeFinishDownload(transactionId, confirmationCode)` — runs
-/// PrepareDownload (with `hashCc`) → GetBoundProfilePackage → BPP install with
-/// progress callbacks, returning `{success, message, iccid}`. Consumes the session.
-/// `nickname` (from the carrier preview) is applied via SetNickname while the
-/// channel is still open, so the profile shows a name immediately.
-/// `nativeFinishDownload(transactionId, confirmationCode, nickname, callback)`
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeFinishDownload<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    transaction_id: JString<'l>,
-    confirmation_code: JString<'l>,
-    nickname: JString<'l>,
-    callback: jni::objects::JObject<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        jni_http::init(env);
+// `nativeFinishDownload(transactionId, confirmationCode)` — runs
+// PrepareDownload (with `hashCc`) → GetBoundProfilePackage → BPP install with
+// progress callbacks, returning `{success, message, iccid}`. Consumes the session.
+// `nickname` (from the carrier preview) is applied via SetNickname while the
+// channel is still open, so the profile shows a name immediately.
+// `nativeFinishDownload(transactionId, confirmationCode, nickname, callback)`
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeFinishDownload -> jstring; (_class: JClass<'l>, transaction_id: JString<'l>, confirmation_code: JString<'l>, nickname: JString<'l>, callback: jni::objects::JObject<'l>) |env| {
+    jni_http::init(env);
 
-        let Some(handle) = read_string(env, &transaction_id) else {
-            return Ok(finish_json(env, false, "Invalid download session"));
-        };
-        let code = non_empty(read_string(env, &confirmation_code));
-        let nickname = non_blank(read_string(env, &nickname));
-        let mut progress = JniProgress { callback: env.new_global_ref(&callback).ok() };
-        let mut finish_fn = |e: &mut Env, s: &download::DownloadSession, c: Option<&str>| {
-            crate::download::finish_download(e, s, c, &mut progress)
-        };
-        let mut apply_nickname = |e: &mut Env, req: &[u8]| {
-            let _ = crate::jni::store_data(e, req);
-        };
-        let json = run_finish(
-            env,
-            &handle,
-            code.as_deref(),
-            nickname.as_deref(),
-            &mut finish_fn,
-            &mut apply_nickname,
-        );
-        Ok(new_jstring(env, &json.to_string()))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    let Some(handle) = read_string(env, &transaction_id) else {
+        return Ok(finish_json(env, false, "Invalid download session"));
+    };
+    let code = non_empty(read_string(env, &confirmation_code));
+    let nickname = non_blank(read_string(env, &nickname));
+    let mut progress = JniProgress { callback: env.new_global_ref(&callback).ok() };
+    let mut finish_fn = |e: &mut Env, s: &download::DownloadSession, c: Option<&str>| {
+        crate::download::finish_download(e, s, c, &mut progress)
+    };
+    let mut apply_nickname = |e: &mut Env, req: &[u8]| {
+        let _ = crate::jni::store_data(e, req);
+    };
+    let json = run_finish(
+        env,
+        &handle,
+        code.as_deref(),
+        nickname.as_deref(),
+        &mut finish_fn,
+        &mut apply_nickname,
+    );
+    Ok(new_jstring(env, &json.to_string()))
+} }
 
-/// `nativeCancelDownload(transactionId, reason)` — ES10 CancelSession + ES9+
-/// cancelSession for an authenticated-but-unfinished session. Best-effort;
-/// always consumes the session and returns true.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeCancelDownload<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    transaction_id: JString<'l>,
-    reason: jint,
-) -> jboolean {
-    env.with_env(|env| -> jni::errors::Result<jboolean> {
-        let handle = read_string(env, &transaction_id);
-        let mut cancel_fn = |e: &mut Env, s: &download::DownloadSession, r: es10b::CancelReason| {
-            crate::download::cancel_session(e, s, r)
-        };
-        Ok(run_cancel(env, handle, reason, &mut cancel_fn))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+// `nativeCancelDownload(transactionId, reason)` — ES10 CancelSession + ES9+
+// cancelSession for an authenticated-but-unfinished session. Best-effort;
+// always consumes the session and returns true.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeCancelDownload -> jboolean; (_class: JClass<'l>, transaction_id: JString<'l>, reason: jint) |env| {
+    let handle = read_string(env, &transaction_id);
+    let mut cancel_fn = |e: &mut Env, s: &download::DownloadSession, r: es10b::CancelReason| {
+        crate::download::cancel_session(e, s, r)
+    };
+    Ok(run_cancel(env, handle, reason, &mut cancel_fn))
+} }
 
 // ---------------------------------------------------------------------------
 // Split-phase download helpers

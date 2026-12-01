@@ -14,6 +14,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 log.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

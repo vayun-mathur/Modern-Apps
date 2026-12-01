@@ -9,7 +9,8 @@
 
 use jni::objects::{JByteArray, JClass, JString, JValue};
 use jni::sys::{jint, jstring};
-use jni::{jni_sig, jni_str, Env, EnvUnowned};
+use jni::{jni_sig, jni_str, Env};
+use jni_bridge::jni_fn;
 
 use crate::{es10, VERSION};
 
@@ -229,178 +230,104 @@ fn euicc_info_json(info: &es10::EuiccInfo1) -> String {
     .to_string()
 }
 
-/// `nativeGetProfiles()` — installed profiles as a JSON array, or null on error.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeGetProfiles<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        let result = store_data(env, &es10::build_get_profiles())
-            .and_then(|resp| es10::parse_profiles(&resp));
-        Ok(match result {
-            Ok(profiles) => new_jstring(env, &profiles_json(&profiles)),
-            Err(_) => std::ptr::null_mut(),
-        })
+// `nativeGetProfiles()` — installed profiles as a JSON array, or null on error.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeGetProfiles -> jstring; (_class: JClass<'l>) |env| {
+    let result = store_data(env, &es10::build_get_profiles())
+        .and_then(|resp| es10::parse_profiles(&resp));
+    Ok(match result {
+        Ok(profiles) => new_jstring(env, &profiles_json(&profiles)),
+        Err(_) => std::ptr::null_mut(),
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
-/// `nativeEnableProfile(iccid)` — 0 on success, eUICC error code, or -1.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeEnableProfile<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    iccid: JString<'l>,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
-        let Some(hex) = read_string(env, &iccid) else {
-            return Ok(-1);
-        };
-        Ok(run_result(
-            env,
-            &es10::build_enable(&es10::hex_decode(&hex), true),
-            es10::RESULT_TAG_ENABLE,
-        ))
+// `nativeEnableProfile(iccid)` — 0 on success, eUICC error code, or -1.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeEnableProfile -> jint; (_class: JClass<'l>, iccid: JString<'l>) |env| {
+    let Some(hex) = read_string(env, &iccid) else {
+        return Ok(-1);
+    };
+    Ok(run_result(
+        env,
+        &es10::build_enable(&es10::hex_decode(&hex), true),
+        es10::RESULT_TAG_ENABLE,
+    ))
+} }
+
+// `nativeDisableProfile(iccid)` — 0 on success, eUICC error code, or -1.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeDisableProfile -> jint; (_class: JClass<'l>, iccid: JString<'l>) |env| {
+    let Some(hex) = read_string(env, &iccid) else {
+        return Ok(-1);
+    };
+    Ok(run_result(
+        env,
+        &es10::build_disable(&es10::hex_decode(&hex), true),
+        es10::RESULT_TAG_DISABLE,
+    ))
+} }
+
+// `nativeDeleteProfile(iccid)` — 0 on success, eUICC error code, or -1.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeDeleteProfile -> jint; (_class: JClass<'l>, iccid: JString<'l>) |env| {
+    let Some(hex) = read_string(env, &iccid) else {
+        return Ok(-1);
+    };
+    Ok(run_result(env, &es10::build_delete(&es10::hex_decode(&hex)), es10::RESULT_TAG_DELETE))
+} }
+
+// `nativeSetNickname(iccid, nickname)` — 0 on success, eUICC error code, or -1.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeSetNickname -> jint; (_class: JClass<'l>, iccid: JString<'l>, nickname: JString<'l>) |env| {
+    let (Some(hex), Some(name)) = (read_string(env, &iccid), read_string(env, &nickname))
+    else {
+        return Ok(-1);
+    };
+    Ok(run_result(
+        env,
+        &es10::build_set_nickname(&es10::hex_decode(&hex), &name),
+        es10::RESULT_TAG_SET_NICKNAME,
+    ))
+} }
+
+// `nativeListNotifications()` — pending notifications as a JSON array, or null.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeListNotifications -> jstring; (_class: JClass<'l>) |env| {
+    let result = store_data(env, &es10::build_list_notifications())
+        .and_then(|resp| es10::parse_notifications(&resp));
+    Ok(match result {
+        Ok(notes) => new_jstring(env, &notifications_json(&notes)),
+        Err(_) => std::ptr::null_mut(),
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
-/// `nativeDisableProfile(iccid)` — 0 on success, eUICC error code, or -1.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeDisableProfile<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    iccid: JString<'l>,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
-        let Some(hex) = read_string(env, &iccid) else {
-            return Ok(-1);
-        };
-        Ok(run_result(
-            env,
-            &es10::build_disable(&es10::hex_decode(&hex), true),
-            es10::RESULT_TAG_DISABLE,
-        ))
+// `nativeRemoveNotification(seq)` — 0 on success, eUICC error code, or -1.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeRemoveNotification -> jint; (_class: JClass<'l>, seq: jint) |env| {
+    let Some(seq) = seq_arg(seq) else {
+        return Ok(-1);
+    };
+    Ok(remove_code(store_data(env, &es10::build_remove_notification(seq))))
+} }
+
+// `nativeVersion()` — native core version string.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeVersion -> jstring; (_class: JClass<'l>) |env| {
+ Ok(new_jstring(env, VERSION))
+} }
+
+// `nativeGetEid()` — 32-hex-digit EID, or null on error (with a Kotlin
+// exception left pending is avoided; null signals failure).
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeGetEid -> jstring; (_class: JClass<'l>) |env| {
+    let result =
+        store_data(env, &es10::build_get_eid()).and_then(|resp| es10::parse_eid(&resp));
+    Ok(match result {
+        Ok(eid) => new_jstring(env, &eid),
+        Err(_) => std::ptr::null_mut(),
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
-/// `nativeDeleteProfile(iccid)` — 0 on success, eUICC error code, or -1.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeDeleteProfile<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    iccid: JString<'l>,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
-        let Some(hex) = read_string(env, &iccid) else {
-            return Ok(-1);
-        };
-        Ok(run_result(env, &es10::build_delete(&es10::hex_decode(&hex)), es10::RESULT_TAG_DELETE))
+// `nativeGetEuiccInfo()` — EUICCInfo1 subset as a JSON string, or null on error.
+jni_fn! { Java_com_vayunmathur_euicc_EuiccNative_nativeGetEuiccInfo -> jstring; (_class: JClass<'l>) |env| {
+    let result = store_data(env, &es10::build_get_euicc_info1())
+        .and_then(|resp| es10::parse_euicc_info1(&resp));
+    Ok(match result {
+        Ok(info) => new_jstring(env, &euicc_info_json(&info)),
+        Err(_) => std::ptr::null_mut(),
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
-
-/// `nativeSetNickname(iccid, nickname)` — 0 on success, eUICC error code, or -1.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeSetNickname<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    iccid: JString<'l>,
-    nickname: JString<'l>,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
-        let (Some(hex), Some(name)) = (read_string(env, &iccid), read_string(env, &nickname))
-        else {
-            return Ok(-1);
-        };
-        Ok(run_result(
-            env,
-            &es10::build_set_nickname(&es10::hex_decode(&hex), &name),
-            es10::RESULT_TAG_SET_NICKNAME,
-        ))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
-
-/// `nativeListNotifications()` — pending notifications as a JSON array, or null.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeListNotifications<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        let result = store_data(env, &es10::build_list_notifications())
-            .and_then(|resp| es10::parse_notifications(&resp));
-        Ok(match result {
-            Ok(notes) => new_jstring(env, &notifications_json(&notes)),
-            Err(_) => std::ptr::null_mut(),
-        })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
-
-/// `nativeRemoveNotification(seq)` — 0 on success, eUICC error code, or -1.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeRemoveNotification<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    seq: jint,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
-        let Some(seq) = seq_arg(seq) else {
-            return Ok(-1);
-        };
-        Ok(remove_code(store_data(env, &es10::build_remove_notification(seq))))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
-
-/// `nativeVersion()` — native core version string.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeVersion<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> { Ok(new_jstring(env, VERSION)) })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-}
-
-/// `nativeGetEid()` — 32-hex-digit EID, or null on error (with a Kotlin
-/// exception left pending is avoided; null signals failure).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeGetEid<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        let result =
-            store_data(env, &es10::build_get_eid()).and_then(|resp| es10::parse_eid(&resp));
-        Ok(match result {
-            Ok(eid) => new_jstring(env, &eid),
-            Err(_) => std::ptr::null_mut(),
-        })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
-
-/// `nativeGetEuiccInfo()` — EUICCInfo1 subset as a JSON string, or null on error.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeGetEuiccInfo<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        let result = store_data(env, &es10::build_get_euicc_info1())
-            .and_then(|resp| es10::parse_euicc_info1(&resp));
-        Ok(match result {
-            Ok(info) => new_jstring(env, &euicc_info_json(&info)),
-            Err(_) => std::ptr::null_mut(),
-        })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
 #[cfg(test)]
 #[path = "jni_tests.rs"]

@@ -1921,6 +1921,7 @@ name = "euicc"
 version = "0.1.0"
 dependencies = [
  "jni",
+ "jni_bridge",
  "jni_http",
  "log",
  "serde_json",
