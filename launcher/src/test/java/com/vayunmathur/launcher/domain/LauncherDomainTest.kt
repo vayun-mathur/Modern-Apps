@@ -687,6 +687,24 @@ class GridReorderTest {
     fun `a region off the grid cannot be made room for`() {
         assertNull(GridReorder.pushAlong(spec, emptyMap(), CellRect(3, 0, 2, 1), PushDirection.Right))
     }
+
+    @Test
+    fun `a wide region shoves both occupants along in their original order`() {
+        // A 2-wide item dropped over two 1-wide icons in the same row, pushing right.
+        // Both occupants initially clear to the region's right edge (x=2), so the
+        // left-hand one must then shove the right-hand one one cell further, keeping
+        // their order; the grid has room (x=3 is free), so the push must not give up.
+        val others = mapOf(1L to CellRect(0, 0), 2L to CellRect(1, 0))
+        val moves = GridReorder.pushAlong(spec, others, CellRect(0, 0, 2, 1), PushDirection.Right)
+        assertEquals(mapOf(1L to CellRect(2, 0), 2L to CellRect(3, 0)), moves)
+    }
+
+    @Test
+    fun `a tall region shoves both occupants down in their original order`() {
+        val others = mapOf(1L to CellRect(0, 0), 2L to CellRect(0, 1))
+        val moves = GridReorder.pushAlong(spec, others, CellRect(0, 0, 1, 2), PushDirection.Down)
+        assertEquals(mapOf(1L to CellRect(0, 2), 2L to CellRect(0, 3)), moves)
+    }
 }
 
 class ReorderDwellTest {

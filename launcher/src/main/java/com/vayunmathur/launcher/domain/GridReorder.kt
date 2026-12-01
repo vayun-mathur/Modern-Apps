@@ -44,10 +44,14 @@ object GridReorder {
      * Where each item has to go for [wanted] to be free, pushing along [direction], or null when
      * some item in the chain would end up off the grid.
      *
-     * Breadth-first over the chain rather than recursive descent, so the cascade is bounded by the
-     * number of items on the page: each one may move at most once, and a second push of the same
-     * item aborts the whole plan. Without that, two items shoved into each other's paths would
-     * loop.
+     * Breadth-first over the chain rather than recursive descent. An item may be pushed
+     * again when another occupant lands on the cell it was first pushed to — a region
+     * wider than one cell sends every occupant to the same leading edge, so the ones
+     * behind have to shove the ones in front one cell further to keep their order and
+     * end in distinct cells. A re-push only ever moves an item strictly further along
+     * [direction] and stays on the grid, so the cascade is bounded by the grid's extent
+     * in that direction and cannot loop; a re-push that makes no progress aborts the
+     * whole plan.
      */
     fun pushAlong(
         spec: GridSpec,
@@ -65,12 +69,17 @@ object GridReorder {
 
         while (pending.isNotEmpty()) {
             val (owner, region) = pending.removeFirst()
+            // Superseded entry: the owner has since been pushed further, so this older
+            // region is no longer where it sits. Acting on it would push the items now
+            // there back into the owner's path and ping-pong the pair along the grid.
+            if (owner != null && layout[owner] != region) continue
             val blocking = layout
                 .filter { it.key != owner && it.value.overlaps(region) }
                 .map { it.key to it.value }
             for ((id, rect) in blocking) {
-                if (id in moved) return null
-                val to = shiftedClear(rect, region, direction)
+                val current = layout[id] ?: rect
+                val to = shiftedClear(current, region, direction)
+                if (id in moved && !isFurther(current, to, direction)) return null
                 if (!fits(spec, to)) return null
                 layout[id] = to
                 moved[id] = to
@@ -79,6 +88,15 @@ object GridReorder {
         }
         return moved
     }
+
+    /** Whether [to] lies strictly beyond [from] along [direction]. */
+    private fun isFurther(from: CellRect, to: CellRect, direction: PushDirection): Boolean =
+        when (direction) {
+            PushDirection.Right -> to.cellX > from.cellX
+            PushDirection.Left -> to.cellX < from.cellX
+            PushDirection.Down -> to.cellY > from.cellY
+            PushDirection.Up -> to.cellY < from.cellY
+        }
 
     /** [rect] moved the fewest whole cells along [direction] that takes it clear of [region]. */
     private fun shiftedClear(rect: CellRect, region: CellRect, direction: PushDirection): CellRect =
