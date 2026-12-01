@@ -13,6 +13,7 @@ import com.vayunmathur.library.image.fetchers.ContentResolverFetcher
 import com.vayunmathur.library.image.fetchers.FetchResult
 import com.vayunmathur.library.image.fetchers.Fetcher
 import com.vayunmathur.library.image.fetchers.FileFetcher
+import com.vayunmathur.library.image.util.sha256
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -21,8 +22,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import java.io.File
-
-private const val DATA_KEY_SAMPLE_BYTES = 16
 
 /**
  * Replacement for `coil.ImageLoader`. Uses:
@@ -76,7 +75,12 @@ class ImageLoader private constructor(
     private fun dataKey(request: ImageRequest): String = when (val d = request.data) {
         null -> "null"
         is String -> d
-        is ByteArray -> "bytes_${d.size}_${d.take(DATA_KEY_SAMPLE_BYTES).hashCode()}"
+        // Hash the whole payload: sampling only a prefix collides for real
+        // images, whose headers are byte-identical (PNG signature + IHDR,
+        // JPEG SOI/quant tables, "<svg xmlns=\"http" …) and whose encoded
+        // lengths routinely match, so a second image was served the first
+        // image's memory/disk entry under the shared key.
+        is ByteArray -> "bytes_${d.size}_${d.sha256()}"
         is Bitmap -> "bitmap_${d.width}x${d.height}_${d.hashCode()}"
         else -> d.toString()
     }
