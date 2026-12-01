@@ -4,6 +4,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.fail
 import com.vayunmathur.code.platform.applyEditorInput
 import com.vayunmathur.code.platform.deleteLine
 import com.vayunmathur.code.platform.duplicateLine
@@ -30,95 +31,40 @@ class EditorInputTest {
         autoCloseBrackets: Boolean = true,
     ) = applyEditorInput(old, new, indentUnit, autoIndent, autoCloseBrackets)
 
-    @Test
-    fun newlineCarriesLeadingWhitespace() {
-        val old = TextFieldValue("    foo", TextRange(7))
-        val new = TextFieldValue("    foo\n", TextRange(8))
-        val result = apply(old, new)
-        assertEquals("    foo\n    ", result.text)
-        assertEquals(12, result.selection.start)
+    /** Runs every row, then fails once with all failing row labels. */
+    private fun runRows(rows: List<Pair<String, () -> Unit>>) {
+        val failures = mutableListOf<String>()
+        for ((label, check) in rows) {
+            try { check() } catch (e: AssertionError) { failures += "$label: ${e.message}" }
+        }
+        if (failures.isNotEmpty()) fail(failures.joinToString("\n"))
     }
 
     @Test
-    fun newlineBetweenBracketsOpensIndentedBlock() {
-        val old = TextFieldValue("{}", TextRange(1))
-        val new = TextFieldValue("{\n}", TextRange(2))
-        val result = apply(old, new)
-        assertEquals("{\n  \n}", result.text)
-        assertEquals(4, result.selection.start)
-    }
-
-    @Test
-    fun newlineBetweenBracketsCarriesExistingIndent() {
-        val old = TextFieldValue("    {}", TextRange(5))
-        val new = TextFieldValue("    {\n}", TextRange(6))
-        val result = apply(old, new)
-        assertEquals("    {\n      \n    }", result.text)
-        assertEquals(12, result.selection.start)
-    }
-
-    @Test
-    fun autoCloseInsertsMatchingBracket() {
-        val old = TextFieldValue("", TextRange(0))
-        val new = TextFieldValue("(", TextRange(1))
-        val result = apply(old, new)
-        assertEquals("()", result.text)
-        assertEquals(1, result.selection.start)
-    }
-
-    @Test
-    fun autoCloseInsertsMatchingQuote() {
-        val old = TextFieldValue("", TextRange(0))
-        val new = TextFieldValue("\"", TextRange(1))
-        val result = apply(old, new)
-        assertEquals("\"\"", result.text)
-        assertEquals(1, result.selection.start)
-    }
-
-    @Test
-    fun typingCloserOverExistingCloserTypesOver() {
-        val old = TextFieldValue("()", TextRange(1))
-        val new = TextFieldValue("())", TextRange(2))
-        val result = apply(old, new)
-        assertEquals("()", result.text)
-        assertEquals(2, result.selection.start)
-    }
-
-    @Test
-    fun autoCloseDisabledLeavesInsertionUntouched() {
-        val old = TextFieldValue("", TextRange(0))
-        val new = TextFieldValue("(", TextRange(1))
-        val result = apply(old, new, autoCloseBrackets = false)
-        assertEquals("(", result.text)
-        assertEquals(1, result.selection.start)
-    }
-
-    @Test
-    fun autoIndentDisabledLeavesNewlineUntouched() {
-        val old = TextFieldValue("    foo", TextRange(7))
-        val new = TextFieldValue("    foo\n", TextRange(8))
-        val result = apply(old, new, autoIndent = false)
-        assertEquals("    foo\n", result.text)
-        assertEquals(8, result.selection.start)
-    }
-
-    @Test
-    fun multiCharacterChangeIsReturnedUnchanged() {
-        val old = TextFieldValue("", TextRange(0))
-        val new = TextFieldValue("abc", TextRange(3))
-        val result = apply(old, new)
-        assertEquals("abc", result.text)
-        assertEquals(3, result.selection.start)
-    }
-
-    @Test
-    fun plainCharacterIsReturnedUnchanged() {
-        val old = TextFieldValue("a", TextRange(1))
-        val new = TextFieldValue("ab", TextRange(2))
-        val result = apply(old, new)
-        assertEquals("ab", result.text)
-        assertEquals(2, result.selection.start)
-    }
+    fun applyEditorInputCases() = runRows(listOf(
+        "newline carries leading whitespace" to { val r = apply(TextFieldValue("    foo", TextRange(7)), TextFieldValue("    foo\n", TextRange(8)))
+            assertEquals("    foo\n    ", r.text); assertEquals(12, r.selection.start) },
+        "newline between brackets opens indented block" to { val r = apply(TextFieldValue("{}", TextRange(1)), TextFieldValue("{\n}", TextRange(2)))
+            assertEquals("{\n  \n}", r.text); assertEquals(4, r.selection.start) },
+        "newline between brackets carries existing indent" to { val r = apply(TextFieldValue("    {}", TextRange(5)), TextFieldValue("    {\n}", TextRange(6)))
+            assertEquals("    {\n      \n    }", r.text); assertEquals(12, r.selection.start) },
+        "auto-close inserts matching bracket" to { val r = apply(TextFieldValue("", TextRange(0)), TextFieldValue("(", TextRange(1)))
+            assertEquals("()", r.text); assertEquals(1, r.selection.start) },
+        "auto-close inserts matching quote" to { val r = apply(TextFieldValue("", TextRange(0)), TextFieldValue("\"", TextRange(1)))
+            assertEquals("\"\"", r.text); assertEquals(1, r.selection.start) },
+        "typing closer over existing closer types over" to { val r = apply(TextFieldValue("()", TextRange(1)), TextFieldValue("())", TextRange(2)))
+            assertEquals("()", r.text); assertEquals(2, r.selection.start) },
+        "auto-close disabled leaves insertion untouched" to { val r = apply(TextFieldValue("", TextRange(0)), TextFieldValue("(", TextRange(1)), autoCloseBrackets = false)
+            assertEquals("(", r.text); assertEquals(1, r.selection.start) },
+        "auto-indent disabled leaves newline untouched" to { val r = apply(TextFieldValue("    foo", TextRange(7)), TextFieldValue("    foo\n", TextRange(8)), autoIndent = false)
+            assertEquals("    foo\n", r.text); assertEquals(8, r.selection.start) },
+        "multi-character change is returned unchanged" to { val r = apply(TextFieldValue("", TextRange(0)), TextFieldValue("abc", TextRange(3)))
+            assertEquals("abc", r.text); assertEquals(3, r.selection.start) },
+        "plain character is returned unchanged" to { val r = apply(TextFieldValue("a", TextRange(1)), TextFieldValue("ab", TextRange(2)))
+            assertEquals("ab", r.text); assertEquals(2, r.selection.start) },
+        "newline with no indent splits line at caret" to { val r = apply(TextFieldValue("foobar", TextRange(3)), TextFieldValue("foo\nbar", TextRange(4)))
+            assertEquals("foo\nbar", r.text); assertEquals(4, r.selection.start) },
+    ))
 
     @Test
     fun editThatIsNotAPlainInsertionAtTheCaretIsReturnedUnchanged() {
@@ -131,65 +77,49 @@ class EditorInputTest {
     }
 
     @Test
-    fun lineStartOffsetFindsLineStarts() {
-        val text = "a\nbb\nccc"
-        assertEquals(0, lineStartOffset(text, 1))
-        assertEquals(2, lineStartOffset(text, 2))
-        assertEquals(5, lineStartOffset(text, 3))
-    }
+    fun lineStartOffsetCases() = runRows(listOf(
+        "line 1 starts at 0" to { assertEquals(0, lineStartOffset("a\nbb\nccc", 1)) },
+        "line 2 starts after first newline" to { assertEquals(2, lineStartOffset("a\nbb\nccc", 2)) },
+        "line 3 starts after second newline" to { assertEquals(5, lineStartOffset("a\nbb\nccc", 3)) },
+        "line past the end clamps to length" to { val text = "a\nbb\nccc"
+            assertEquals(text.length, lineStartOffset(text, 99)) },
+        "line 0 clamps to 0" to { assertEquals(0, lineStartOffset("a\nbb\nccc", 0)) },
+        "negative line clamps to 0" to { assertEquals(0, lineStartOffset("a\nbb\nccc", -5)) },
+    ))
 
     @Test
-    fun lineStartOffsetClampsOutOfRange() {
-        val text = "a\nbb\nccc"
-        assertEquals(text.length, lineStartOffset(text, 99))
-        assertEquals(0, lineStartOffset(text, 0))
-        assertEquals(0, lineStartOffset(text, -5))
-    }
-
-    @Test
-    fun findLineMatchesLiteralIsCaseInsensitiveByDefault() {
-        val text = "Foo\nbar\nfoobar"
-        val matches = findLineMatches(text, "foo", caseSensitive = false, useRegex = false)
-        assertEquals(listOf(1, 3), matches.map { it.line })
-        assertEquals(listOf("Foo", "foobar"), matches.map { it.preview })
-    }
-
-    @Test
-    fun findLineMatchesLiteralRespectsCaseSensitivity() {
-        val text = "Foo\nfoo"
-        val matches = findLineMatches(text, "foo", caseSensitive = true, useRegex = false)
-        assertEquals(listOf(2), matches.map { it.line })
-    }
-
-    @Test
-    fun findLineMatchesRegex() {
-        val text = "foo\nbar\nfoobar"
-        val matches = findLineMatches(text, "^foo", caseSensitive = true, useRegex = true)
-        assertEquals(listOf(1, 3), matches.map { it.line })
-    }
-
-    @Test
-    fun findLineMatchesRespectsLimit() {
-        val text = "foo\nfoo\nfoo"
-        val matches = findLineMatches(text, "foo", caseSensitive = false, useRegex = false, limit = 1)
-        assertEquals(1, matches.size)
-    }
-
-    @Test
-    fun findLineMatchesInvalidRegexYieldsNothing() {
-        val text = "foo(bar"
-        val matches = findLineMatches(text, "(", caseSensitive = false, useRegex = true)
-        assertEquals(emptyList(), matches.map { it.line })
-    }
+    fun findLineMatchesCases() = runRows(listOf(
+        "literal is case-insensitive by default" to { val m = findLineMatches("Foo\nbar\nfoobar", "foo", caseSensitive = false, useRegex = false)
+            assertEquals(listOf(1, 3), m.map { it.line }); assertEquals(listOf("Foo", "foobar"), m.map { it.preview }) },
+        "literal respects case sensitivity" to { val m = findLineMatches("Foo\nfoo", "foo", caseSensitive = true, useRegex = false)
+            assertEquals(listOf(2), m.map { it.line }) },
+        "regex match" to { val m = findLineMatches("foo\nbar\nfoobar", "^foo", caseSensitive = true, useRegex = true)
+            assertEquals(listOf(1, 3), m.map { it.line }) },
+        "respects limit" to { val m = findLineMatches("foo\nfoo\nfoo", "foo", caseSensitive = false, useRegex = false, limit = 1)
+            assertEquals(1, m.size) },
+        "invalid regex yields nothing" to { val m = findLineMatches("foo(bar", "(", caseSensitive = false, useRegex = true)
+            assertEquals(emptyList(), m.map { it.line }) },
+    ))
 
     // ---- Line operations ----
 
     @Test
-    fun duplicateLineCopiesCurrentLineBelow() {
-        val result = duplicateLine(TextFieldValue("foo\nbar", TextRange(1)))
-        assertEquals("foo\nfoo\nbar", result.text)
-        assertEquals(5, result.selection.start)
-    }
+    fun lineOperationCases() = runRows(listOf(
+        "duplicate line copies current line below" to { val r = duplicateLine(TextFieldValue("foo\nbar", TextRange(1)))
+            assertEquals("foo\nfoo\nbar", r.text); assertEquals(5, r.selection.start) },
+        "delete line removes current line and newline" to { val r = deleteLine(TextFieldValue("foo\nbar\nbaz", TextRange(5)))
+            assertEquals("foo\nbaz", r.text); assertEquals(4, r.selection.start) },
+        "delete line on last line drops preceding newline" to { val r = deleteLine(TextFieldValue("foo\nbar", TextRange(6)))
+            assertEquals("foo", r.text); assertEquals(3, r.selection.start) },
+        "move line up swaps with line above" to { val r = moveLineUp(TextFieldValue("foo\nbar\nbaz", TextRange(5)))
+            assertEquals("bar\nfoo\nbaz", r.text); assertEquals(1, r.selection.start) },
+        "move line up on first line is no-op" to { val r = moveLineUp(TextFieldValue("foo\nbar", TextRange(1)))
+            assertEquals("foo\nbar", r.text); assertEquals(1, r.selection.start) },
+        "move line down swaps with line below" to { val r = moveLineDown(TextFieldValue("foo\nbar\nbaz", TextRange(1)))
+            assertEquals("bar\nfoo\nbaz", r.text); assertEquals(5, r.selection.start) },
+        "move line down on last line is no-op" to { val r = moveLineDown(TextFieldValue("foo\nbar", TextRange(5)))
+            assertEquals("foo\nbar", r.text); assertEquals(5, r.selection.start) },
+    ))
 
     @Test
     fun lineOpsIgnoreLineAtExclusiveSelectionEnd() {
@@ -210,105 +140,30 @@ class EditorInputTest {
         assertEquals("foo\nbar\nbar", duplicateLine(caret).text)
     }
 
-    @Test
-    fun deleteLineRemovesCurrentLineAndNewline() {
-        val result = deleteLine(TextFieldValue("foo\nbar\nbaz", TextRange(5)))
-        assertEquals("foo\nbaz", result.text)
-        assertEquals(4, result.selection.start)
-    }
-
-    @Test
-    fun deleteLineOnLastLineDropsPrecedingNewline() {
-        val result = deleteLine(TextFieldValue("foo\nbar", TextRange(6)))
-        assertEquals("foo", result.text)
-        assertEquals(3, result.selection.start)
-    }
-
-    @Test
-    fun moveLineUpSwapsWithLineAbove() {
-        val result = moveLineUp(TextFieldValue("foo\nbar\nbaz", TextRange(5)))
-        assertEquals("bar\nfoo\nbaz", result.text)
-        assertEquals(1, result.selection.start)
-    }
-
-    @Test
-    fun moveLineUpOnFirstLineIsNoOp() {
-        val value = TextFieldValue("foo\nbar", TextRange(1))
-        val result = moveLineUp(value)
-        assertEquals("foo\nbar", result.text)
-        assertEquals(1, result.selection.start)
-    }
-
-    @Test
-    fun moveLineDownSwapsWithLineBelow() {
-        val result = moveLineDown(TextFieldValue("foo\nbar\nbaz", TextRange(1)))
-        assertEquals("bar\nfoo\nbaz", result.text)
-        assertEquals(5, result.selection.start)
-    }
-
-    @Test
-    fun moveLineDownOnLastLineIsNoOp() {
-        val value = TextFieldValue("foo\nbar", TextRange(5))
-        val result = moveLineDown(value)
-        assertEquals("foo\nbar", result.text)
-        assertEquals(5, result.selection.start)
-    }
-
     // ---- Comment toggle ----
 
     @Test
-    fun toggleCommentAddsPrefixWithSpace() {
-        val result = toggleLineComment(TextFieldValue("foo", TextRange(0)), "//")
-        assertEquals("// foo", result.text)
-    }
-
-    @Test
-    fun toggleCommentRemovesPrefixAndSpace() {
-        val result = toggleLineComment(TextFieldValue("// foo", TextRange(0)), "//")
-        assertEquals("foo", result.text)
-    }
-
-    @Test
-    fun toggleCommentPreservesIndent() {
-        val result = toggleLineComment(TextFieldValue("    foo", TextRange(4)), "//")
-        assertEquals("    // foo", result.text)
-    }
-
-    @Test
-    fun toggleCommentAcrossMultipleLines() {
-        val value = TextFieldValue("foo\nbar", TextRange(0, 7))
-        val result = toggleLineComment(value, "#")
-        assertEquals("# foo\n# bar", result.text)
-    }
-
-    @Test
-    fun toggleCommentUncommentsWhenAllCommented() {
-        val value = TextFieldValue("# foo\n# bar", TextRange(0, 11))
-        val result = toggleLineComment(value, "#")
-        assertEquals("foo\nbar", result.text)
-    }
-
-    @Test
-    fun toggleCommentLeavesBlankLinesAlone() {
-        val value = TextFieldValue("foo\n\nbar", TextRange(0, 8))
-        val result = toggleLineComment(value, "//")
-        assertEquals("// foo\n\n// bar", result.text)
-    }
+    fun toggleCommentCases() = runRows(listOf(
+        "adds prefix with space" to { assertEquals("// foo", toggleLineComment(TextFieldValue("foo", TextRange(0)), "//").text) },
+        "removes prefix and space" to { assertEquals("foo", toggleLineComment(TextFieldValue("// foo", TextRange(0)), "//").text) },
+        "preserves indent" to { assertEquals("    // foo", toggleLineComment(TextFieldValue("    foo", TextRange(4)), "//").text) },
+        "across multiple lines" to { assertEquals("# foo\n# bar", toggleLineComment(TextFieldValue("foo\nbar", TextRange(0, 7)), "#").text) },
+        "uncomments when all commented" to { assertEquals("foo\nbar", toggleLineComment(TextFieldValue("# foo\n# bar", TextRange(0, 11)), "#").text) },
+        "leaves blank lines alone" to { assertEquals("// foo\n\n// bar", toggleLineComment(TextFieldValue("foo\n\nbar", TextRange(0, 8)), "//").text) },
+    ))
 
     // ---- Paste re-indentation ----
 
     @Test
-    fun pasteReindentsBlockOntoCaretIndent() {
+    fun pasteCases() = runRows(listOf(
         // Caret sits after 4 spaces of indentation; the pasted block is de-dented then re-based.
-        val result = reindentPaste("    ", 4, "if (x) {\n    y()\n}")
-        assertEquals("    if (x) {\n        y()\n    }", result.text)
-    }
-
-    @Test
-    fun pasteStripsCommonLeadingIndent() {
-        val result = reindentPaste("", 0, "    a\n      b")
-        assertEquals("a\n  b", result.text)
-    }
+        "reindents block onto caret indent" to { assertEquals("    if (x) {\n        y()\n    }", reindentPaste("    ", 4, "if (x) {\n    y()\n}").text) },
+        "strips common leading indent" to { assertEquals("a\n  b", reindentPaste("", 0, "    a\n      b").text) },
+        // Blank middle line keeps its own whitespace (only non-blank lines
+        // re-base); later lines pick up the caret indent.
+        "keeps blank lines blank" to { assertEquals("  a\n  \n    b", reindentPaste("  ", 2, "a\n\n  b").text) },
+        "blank lines become empty" to { assertEquals("a\n\nb", reindentPaste("", 0, "a\n\nb").text) },
+    ))
 
     @Test
     fun pasteThroughApplyEditorInputReindents() {
@@ -317,14 +172,6 @@ class EditorInputTest {
         val result = applyEditorInput(old, new, "  ", autoIndent = true, autoCloseBrackets = true)
         // Base indent "    " is re-applied to the second line (its own indent is common-stripped to 0).
         assertEquals("    a\n        b", result.text)
-    }
-
-    @Test
-    fun pasteKeepsBlankLinesBlank() {
-        val result = reindentPaste("  ", 2, "a\n\n  b")
-        // Blank middle line keeps its own whitespace (only non-blank lines
-        // re-base); later lines pick up the caret indent.
-        assertEquals("  a\n  \n    b", result.text)
     }
 
     @Test
@@ -338,41 +185,14 @@ class EditorInputTest {
         assertEquals(4, result.selection.start)
     }
 
-    @Test
-    fun newlineWithNoIndentSplitsLineAtCaret() {
-        val old = TextFieldValue("foobar", TextRange(3))
-        val new = TextFieldValue("foo\nbar", TextRange(4))
-        val result = apply(old, new)
-        assertEquals("foo\nbar", result.text)
-        assertEquals(4, result.selection.start)
-    }
-
-    @Test
-    fun pasteBlankLinesBecomeEmpty() {
-        val result = reindentPaste("", 0, "a\n\nb")
-        assertEquals("a\n\nb", result.text)
-    }
-
     // ---- Save transforms ----
 
     @Test
-    fun trimTrailingWhitespaceRemovesLineEndSpaces() {
-        assertEquals("a\nb", trimTrailingWhitespace("a  \nb\t"))
-    }
-
-    @Test
-    fun trimTrailingWhitespaceKeepsInteriorAndNewlines() {
-        assertEquals("a b\n\n", trimTrailingWhitespace("a b \n \n"))
-    }
-
-    @Test
-    fun ensureFinalNewlineAddsWhenMissing() {
-        assertEquals("a\n", ensureFinalNewline("a"))
-    }
-
-    @Test
-    fun ensureFinalNewlineNoOpWhenPresentOrEmpty() {
-        assertEquals("a\n", ensureFinalNewline("a\n"))
-        assertEquals("", ensureFinalNewline(""))
-    }
+    fun saveTransformCases() = runRows(listOf(
+        "trim removes line-end spaces" to { assertEquals("a\nb", trimTrailingWhitespace("a  \nb\t")) },
+        "trim keeps interior and newlines" to { assertEquals("a b\n\n", trimTrailingWhitespace("a b \n \n")) },
+        "ensure final newline adds when missing" to { assertEquals("a\n", ensureFinalNewline("a")) },
+        "ensure final newline no-op when present" to { assertEquals("a\n", ensureFinalNewline("a\n")) },
+        "ensure final newline no-op when empty" to { assertEquals("", ensureFinalNewline("")) },
+    ))
 }
