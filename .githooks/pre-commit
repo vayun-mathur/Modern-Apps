@@ -20,6 +20,8 @@ tasks=""
 for m in $mods; do
   [ -f "$m/build.gradle.kts" ] || continue
   g="$(echo "$m" | tr / :)"
+  # settings.gradle.kts Gradle keys: wear apps nest as :clock:wear, not :clock-wear
+  case "$m" in *-wear) g="${g%-wear}:wear" ;; esac
   # Apps have a release variant; pure library modules do not.
   if grep -q 'common-conventions-app\|android.application\|application' "$m/build.gradle.kts" 2>/dev/null; then
     tasks="$tasks :${g}:lintVitalRelease"
