@@ -81,6 +81,16 @@ fun wearDistanceM(fromLatE7: Int, fromLonE7: Int, to: WearSavedPlace): Double {
 fun wearApplyRouteState(current: WearRouteState?, incoming: WearRouteState): WearRouteState? =
     if (incoming.active) incoming else null
 
+/**
+ * Snapshot lines the renderer may draw as basemap. A [WearLineKind.ROUTE]
+ * line baked into a snapshot is never drawn: the live [WearRouteState] is
+ * the sole route source, so the explicit clear (`active=false`, which
+ * leaves the persisted snapshot untouched) and any reroute (a new overlay
+ * over an older snapshot) can never leave a stale route on the map.
+ */
+fun wearBasemapLines(snapshot: WearMapSnapshot): List<WearMapLine> =
+    snapshot.lines.filter { it.kind != WearLineKind.ROUTE }
+
 /** Stale when the snapshot is older than the protocol window; no snapshot is always stale. */
 fun wearIsStale(snapshot: WearMapSnapshot?, nowMillis: Long): Boolean =
     snapshot == null || nowMillis - snapshot.generatedAtMillis > WearMapsProtocol.STALE_AFTER_MS

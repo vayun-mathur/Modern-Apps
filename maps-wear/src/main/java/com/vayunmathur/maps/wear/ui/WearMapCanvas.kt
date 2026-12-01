@@ -14,6 +14,7 @@ import com.vayunmathur.maps.wear.domain.WearMapProjection
 import com.vayunmathur.maps.wear.domain.WearMapSnapshot
 import com.vayunmathur.maps.wear.domain.WearPosition
 import com.vayunmathur.maps.wear.domain.WearRouteState
+import com.vayunmathur.maps.wear.domain.wearBasemapLines
 import com.vayunmathur.maps.wear.domain.wearDequantize
 import com.vayunmathur.maps.wear.domain.wearOffsetInSnapshot
 import com.vayunmathur.maps.wear.domain.wearRoutePointInSnapshot
@@ -64,13 +65,17 @@ fun WearMapCanvas(
             return path
         }
         val snapshotPts = { dx: Int, dy: Int -> wearDequantize(dx) to wearDequantize(dy) }
+        // Basemap only: a ROUTE line baked into the snapshot is not drawn —
+        // the live route overlay below is the sole route source, so a
+        // cleared or superseded route cannot linger on the map.
+        val basemapLines = wearBasemapLines(snapshot)
         // Fills first, then strokes in kind-priority order.
-        for (line in snapshot.lines.filter { it.closed }) {
+        for (line in basemapLines.filter { it.closed }) {
             val color = if (line.kind == WearLineKind.WATER) WaterColor else BuildingColor
             drawPath(pathOf(line.pts, snapshotPts), color)
         }
         for (kind in listOf(WearLineKind.WATER, WearLineKind.ROAD, WearLineKind.PATH)) {
-            for (line in snapshot.lines.filter { !it.closed && it.kind == kind }) {
+            for (line in basemapLines.filter { !it.closed && it.kind == kind }) {
                 drawPath(
                     pathOf(line.pts, snapshotPts),
                     color = when (kind) {
@@ -89,10 +94,7 @@ fun WearMapCanvas(
                 )
             }
         }
-        // Snapshot-embedded route lines, then the live route overlay (fresher).
-        for (line in snapshot.lines.filter { !it.closed && it.kind == WearLineKind.ROUTE }) {
-            drawPath(pathOf(line.pts, snapshotPts), RouteColor, style = Stroke(width = 5f))
-        }
+        // Live route overlay (sole route source; see wearBasemapLines).
         if (route?.active == true && route.routePts.size >= 4) {
             val routePath = pathOf(route.routePts) { dx, dy ->
                 wearRoutePointInSnapshot(snapshot, route, dx, dy)

@@ -118,6 +118,24 @@ class WearMapsProtocolTest {
     }
 
     @Test
+    fun snapshotRouteLinesAreNeverBasemap() {
+        // Berlin centre; the baked-in ROUTE segment runs (0 m, 0 m) ->
+        // (100 m east, 0 m) in quantized units (50 units * 2 m).
+        val road = WearMapLine(WearLineKind.ROAD, listOf(0, 0, 10, 0))
+        val building = WearMapLine(WearLineKind.BUILDING, listOf(0, 0, 5, 0, 5, 5), closed = true)
+        val bakedRoute = WearMapLine(WearLineKind.ROUTE, listOf(0, 0, 50, 0))
+        val closedRoute = WearMapLine(WearLineKind.ROUTE, listOf(0, 0, 50, 0), closed = true)
+        val snapshot = WearMapSnapshot(
+            centerLatE7 = 525_200_000,
+            centerLonE7 = 134_050_000,
+            lines = listOf(road, bakedRoute, building, closedRoute),
+        )
+        // Cleared route (route == null after active=false) and reroute alike:
+        // only the live WearRouteState may draw a route, never the snapshot.
+        assertEquals(listOf(road, building), wearBasemapLines(snapshot))
+    }
+
+    @Test
     fun savedDistanceUsesUserPosition() {
         val home = WearSavedPlace("Home", latE7 = 0, lonE7 = (0.01 * 1e7).toInt()) // ~1.1 km east
         val distance = wearDistanceM(0, 0, home)
