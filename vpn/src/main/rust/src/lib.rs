@@ -42,6 +42,14 @@ fn decode_key(s: &str) -> Option<[u8; 32]> {
     let mut arr = [0u8; 32]; arr.copy_from_slice(&bytes); Some(arr)
 }
 fn b64e(k: &[u8]) -> String { use base64::Engine; base64::engine::general_purpose::STANDARD.encode(k) }
+/// Parses the optional preshared key: empty means absent (`Ok(None)`), a
+/// 32-byte key means present (`Ok(Some(..))`), and anything else is an error.
+/// Collapsing the error case into `None` would silently build a tunnel
+/// without the configured preshared key instead of failing tunnel creation.
+fn parse_psk(s: &str) -> Result<Option<[u8; 32]>, ()> {
+    if s.trim().is_empty() { return Ok(None); }
+    decode_key(s).map(Some).ok_or(())
+}
 /// Infallible OS RNG adapter for `CryptoRng`-bounded APIs (`random_from_rng`).
 /// Seeds a `StdRng` from `SysRng`; OS RNG failure is unrecoverable on Android,
 /// so this expect-matches the pre-existing `from_entropy().unwrap()` behavior.
@@ -93,7 +101,7 @@ pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_newTunnel<'l>(
         let psk_s = js_to_rs(env, &psk_j);
         let Some(priv_b) = decode_key(&priv_s) else { return Ok(-1); };
         let Some(peer_b) = decode_key(&peer_s) else { return Ok(-2); };
-        let psk = if psk_s.trim().is_empty() { None } else { decode_key(&psk_s) };
+        let psk = match parse_psk(&psk_s) { Ok(p) => p, Err(()) => return Ok(-3) };
         let ka = if keepalive <= 0 { None } else { Some(keepalive as u16) };
         let sec = x25519_dalek::StaticSecret::from(priv_b);
         let pubk = x25519_dalek::PublicKey::from(peer_b);
@@ -271,6 +279,18 @@ mod tests {
         assert_eq!(t0.checked_duration_since(t1), None);
         assert_eq!(t0.duration_since(t1), std::time::Duration::ZERO);
         assert!(t0.elapsed() >= std::time::Duration::ZERO);
+    }
+
+    #[test]
+    fn parse_psk_distinguishes_absent_valid_and_invalid() {
+        assert_eq!(crate::parse_psk(""), Ok(None));
+        assert_eq!(crate::parse_psk("  "), Ok(None));
+        let key = [3u8; 32];
+        assert_eq!(crate::parse_psk(&crate::b64e(&key)), Ok(Some(key)));
+        // Non-empty but not a 32-byte key: an error, never silently absent.
+        assert_eq!(crate::parse_psk("not-a-key!!!"), Err(()));
+        assert_eq!(crate::parse_psk("cHNr"), Err(())); // valid base64, 3 bytes
+        assert_eq!(crate::parse_psk(&crate::b64e(&[0u8; 16])), Err(()));
     }
 
     #[test]

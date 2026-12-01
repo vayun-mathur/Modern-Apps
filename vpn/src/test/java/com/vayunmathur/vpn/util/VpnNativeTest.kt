@@ -46,4 +46,26 @@ class VpnNativeTest {
         assertTrue(handle <= 0, "bad keys should fail, got handle=$handle")
         if (handle > 0) VpnNative.freeTunnel(handle)
     }
+
+    @Test fun invalidPresharedKeyIsRejectedNotSilentlyDropped() {
+        assertTrue(nativeAvailable(), "host vpn_wireguard lib unavailable: cargoBuildHost must produce libvpn_wireguard for JVM tests")
+        val priv = VpnNative.generatePrivateKey()
+        val pub = VpnNative.derivePublicKey(priv)
+        // A non-empty PresharedKey that does not decode to 32 bytes must fail
+        // tunnel creation, exactly like a bad private/peer key. Silently
+        // treating it as "no preshared key" would build a tunnel whose
+        // handshake uses a zero PSK instead of the configured one.
+        for (badPsk in listOf("not-a-key!!!", "cHNr")) {
+            val handle = VpnNative.newTunnel(priv, pub, badPsk, 25)
+            assertTrue(handle <= 0, "invalid preshared key '$badPsk' should fail, got handle=$handle")
+            if (handle > 0) VpnNative.freeTunnel(handle)
+        }
+        // A valid 32-byte preshared key (and the empty/absent case) still work.
+        val validPsk = "cHNrMTIzNDU2Nzg5MGFiY2RlZmdoaWprbG1ub3BxcnM="
+        for (psk in listOf(validPsk, "")) {
+            val handle = VpnNative.newTunnel(priv, pub, psk, 25)
+            assertTrue(handle > 0, "psk='$psk' should succeed, got handle=$handle")
+            if (handle > 0) VpnNative.freeTunnel(handle)
+        }
+    }
 }

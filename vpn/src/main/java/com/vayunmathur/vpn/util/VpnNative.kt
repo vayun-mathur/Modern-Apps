@@ -33,7 +33,8 @@ object VpnNative {
     /**
      * Creates a new tunnel and returns a handle (positive) or negative error code.
      * - privateKey, peerPublicKey: base64 standard
-     * - presharedKey: base64 or empty
+     * - presharedKey: base64 or empty; a non-empty value that does not decode
+     *   to 32 bytes is an error, never silently treated as absent
      * - persistentKeepalive: seconds (0 or <=0 means disabled)
      */
     @JvmStatic external fun newTunnel(
