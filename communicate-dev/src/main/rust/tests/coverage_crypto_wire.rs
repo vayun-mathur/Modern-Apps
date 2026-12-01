@@ -107,9 +107,8 @@ fn aes_cbc_rejects_bad_padding_and_shape() {
         assert!(crypto::aes_cbc_decrypt(&key, &iv, &bad).is_err(), "flip {flip:#x}");
     }
     // Wrong key cannot produce the original plaintext (padding or content).
-    match crypto::aes_cbc_decrypt(&[0u8; 32], &iv, &ct) {
-        Ok(v) => assert_ne!(v, b"hello world hello!"),
-        Err(_) => {}
+    if let Ok(v) = crypto::aes_cbc_decrypt(&[0u8; 32], &iv, &ct) {
+        assert_ne!(v, b"hello world hello!");
     }
 }
 
@@ -176,7 +175,7 @@ fn protobuf_varint_boundaries_and_unknown_fields() {
         let mut r = PbReader::new(&w.buf);
         match r.next_field().unwrap() {
             Some((7, PbValue::Varint(got))) => assert_eq!(got, v as u64),
-            other => panic!("unexpected field for {v}: {:?}", matches!(other, Some(_))),
+            other => panic!("unexpected field for {v}: {:?}", other.is_some()),
         }
         assert!(r.next_field().unwrap().is_none());
     }
