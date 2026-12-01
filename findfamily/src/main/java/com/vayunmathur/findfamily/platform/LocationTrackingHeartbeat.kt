@@ -178,10 +178,17 @@ private suspend fun LocationTrackingService.applyArrivalAutoToggles(
     // Arrival auto-toggle check (GitHub #406): flip sharing for any user whose trigger
     // points at a saved place that "Me" is currently inside. Uses the same atomic,
     // waypoint-id-guarded update as the timer path so a stale snapshot cannot mis-flip.
+    // "Inside" is the geofence *enter* rule ([NoShowPolicy.isEnterInside], the same
+    // rule the receiver-side waypoint path and the no-show policy use): the whole
+    // error circle must fit inside the radius. A centre-only `distance < range`
+    // check flipped sharing on fixes that could not actually prove arrival — a
+    // 100 m-accurate fix at a 100 m place's centre is consistent with being
+    // 100 m outside it, yet it turned sharing on/off as if "Me" had arrived.
     try {
         val myCoord = Coord(location.latitude, location.longitude)
+        val accuracy = location.accuracy.toDouble()
         val insideWaypointIds = repository.waypointStore.getAll()
-            .filter { havershine(it.coord, myCoord) < it.range }
+            .filter { NoShowPolicy.isEnterInside(havershine(it.coord, myCoord), accuracy, it.range) }
             .map { it.id }
         if (insideWaypointIds.isNotEmpty()) {
             val flippedArrival = repository.applyDueArrivalToggles(insideWaypointIds)

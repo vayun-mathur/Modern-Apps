@@ -109,6 +109,38 @@ class LocationTrackingHeartbeatTest {
     }
 
     @Test
+    fun syncHeartbeatArrivalToggleIgnoresFixThatCannotProveArrival() = runBlocking {
+        // Regression: the arrival auto-toggle used a centre-only
+        // `distance < range` check. A fix at the exact centre of a 100 m place
+        // with 100 m accuracy satisfies that (0 < 100) but cannot prove arrival
+        // — its error circle reaches 100 m outside the place — so the
+        // geofence enter rule (`distance + accuracy < range`) must not flip
+        // sharing or consume the trigger.
+        val peer = repo.upsertUser(user("Peer"))
+        val home = repo.waypointStore.upsert(Waypoint(name = "Home", range = 100.0, coord = Coord(51.5, -0.12)))
+        repo.setSharingAutoToggleWaypointId(peer, home)
+        service.lastKnownLocation = location(acc = 100f)
+        service.syncHeartbeat()
+        val after = repo.getUser(peer)
+        assertEquals(true, after?.sendingEnabled)
+        assertEquals(home, after?.sharingAutoToggleWaypointId)
+    }
+
+    @Test
+    fun syncHeartbeatArrivalToggleFiresWhenWholeErrorCircleInside() = runBlocking {
+        // Control: the same centre fix with tight accuracy is wholly inside
+        // (0 + 10 < 100), so the toggle flips exactly once and clears itself.
+        val peer = repo.upsertUser(user("Peer"))
+        val home = repo.waypointStore.upsert(Waypoint(name = "Home", range = 100.0, coord = Coord(51.5, -0.12)))
+        repo.setSharingAutoToggleWaypointId(peer, home)
+        service.lastKnownLocation = location(acc = 10f)
+        service.syncHeartbeat()
+        val after = repo.getUser(peer)
+        assertEquals(false, after?.sendingEnabled)
+        assertEquals(null, after?.sharingAutoToggleWaypointId)
+    }
+
+    @Test
     fun syncHeartbeatPublishesFixSpeed() = runBlocking {
         service.lastKnownLocation = location().apply { speed = 13.5f }
         service.syncHeartbeat()
