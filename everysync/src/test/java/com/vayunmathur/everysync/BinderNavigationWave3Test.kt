@@ -14,9 +14,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Data
 import androidx.work.ListenableWorker
-import com.vayunmathur.everysync.auth.AccountConfig
-import com.vayunmathur.everysync.auth.AccountStore
-import com.vayunmathur.everysync.auth.TokenStore
+import com.vayunmathur.everysync.data.AccountConfig
+import com.vayunmathur.everysync.data.AccountStore
+import com.vayunmathur.everysync.data.TokenStore
 import com.vayunmathur.everysync.platform.EverySyncViewModel
 import com.vayunmathur.everysync.provider.DataType
 import com.vayunmathur.everysync.sync.SnapshotKeyStore

@@ -19,7 +19,7 @@ enum class DataType {
 enum class AuthType {
     /**
      * No remote auth: all authority is client-side (owner-signed roster/epochs/
-     * transfers). The vault key lives in [com.vayunmathur.everysync.auth.TokenStore]
+     * transfers). The vault key lives in [com.vayunmathur.everysync.data.TokenStore]
      * per (account, type).
      */
     RELAY,

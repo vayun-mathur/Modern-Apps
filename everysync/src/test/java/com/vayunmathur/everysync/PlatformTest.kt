@@ -7,10 +7,10 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Data
 import androidx.work.ListenableWorker
-import com.vayunmathur.everysync.auth.AccountConfig
-import com.vayunmathur.everysync.auth.AccountStore
-import com.vayunmathur.everysync.auth.Authenticator
+import com.vayunmathur.everysync.data.AccountConfig
+import com.vayunmathur.everysync.data.AccountStore
 import com.vayunmathur.everysync.data.VaultMeta
+import com.vayunmathur.everysync.platform.Authenticator
 import com.vayunmathur.everysync.platform.BootReceiver
 import com.vayunmathur.everysync.platform.EverySyncViewModel
 import com.vayunmathur.everysync.provider.AuthType
@@ -132,7 +132,7 @@ class PlatformTest {
         assertNull(auth.addAccount(null, "t", null, null, null)); assertNull(auth.editProperties(null, "t"))
         assertNull(auth.confirmCredentials(null, acct, null)); assertNull(auth.getAuthToken(null, acct, "t", null))
         assertNull(auth.getAuthTokenLabel("t")); assertNull(auth.updateCredentials(null, acct, null, null)); assertNull(auth.hasFeatures(null, acct, null))
-        val svc = com.vayunmathur.everysync.auth.AuthenticatorService()
+        val svc = com.vayunmathur.everysync.platform.AuthenticatorService()
         // SyncWorker construction + KEY
         assertEquals("account", com.vayunmathur.everysync.sync.SyncWorker.KEY_ACCOUNT)
         val data = Data.Builder().putString("account", "ghost").build()

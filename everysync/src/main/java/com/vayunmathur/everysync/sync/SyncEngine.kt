@@ -2,7 +2,7 @@ package com.vayunmathur.everysync.sync
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.everysync.auth.AccountStore
+import com.vayunmathur.everysync.data.AccountStore
 import com.vayunmathur.everysync.provider.ProviderRegistry
 import com.vayunmathur.everysync.provider.SyncDirection
 import java.util.concurrent.ConcurrentHashMap
@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 /**
  * Runs a sync pass for an account: resolve its provider, pull remote changes into
  * the on-device sinks and (two-way) push local DIRTY/DELETED rows back, then
- * record the outcome on the [com.vayunmathur.everysync.auth.AccountConfig].
+ * record the outcome on the [com.vayunmathur.everysync.data.AccountConfig].
  */
 object SyncEngine {
     private const val TAG = "SyncEngine"
