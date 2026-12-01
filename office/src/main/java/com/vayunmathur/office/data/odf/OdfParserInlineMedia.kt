@@ -113,10 +113,7 @@ internal fun OdfParser.applyInlineNote(
     spans: MutableList<OdfSpan>,
     footnotes: MutableList<com.vayunmathur.library.ui.odf.OdfFootnote>?,
 ) {
-    if (acc.textBuffer.isNotEmpty()) {
-        spans.add(makeSpan(acc.textBuffer.toString(), acc.currentStyleName, styles, acc.currentHref))
-        acc.textBuffer.clear()
-    }
+    flushInlineBuf(acc, spans, styles)
     val fn = parseFootnote(parser, styles)
     if (fn != null) {
         footnotes?.add(fn)
@@ -131,10 +128,7 @@ internal fun OdfParser.applyInlineAnnotation(
     styles: Map<String, StyleInfo>,
     spans: MutableList<OdfSpan>,
 ) {
-    if (acc.textBuffer.isNotEmpty()) {
-        spans.add(makeSpan(acc.textBuffer.toString(), acc.currentStyleName, styles, acc.currentHref))
-        acc.textBuffer.clear()
-    }
+    flushInlineBuf(acc, spans, styles)
     val annotation = parseAnnotation(parser, styles)
     if (annotation != null) {
         spans.add(OdfSpan(text = " 📝 ", annotation = annotation))

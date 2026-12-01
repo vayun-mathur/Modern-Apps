@@ -21,8 +21,45 @@ internal fun OdfParser.makeSpan(
     styleName: String?,
     styles: Map<String,
     StyleInfo>,
-    href: String? = null): OdfSpan {
-    val resolved = resolveStyle(styleName, styles)
+    href: String? = null): OdfSpan = spanFromStyle(text, resolveStyle(styleName, styles), href)
+
+/** Layers [inner] over [outer]: inner wins for valued properties, flags accumulate. */
+private fun layerStyle(outer: StyleInfo, inner: StyleInfo): StyleInfo = outer.copy(
+    bold = outer.bold || inner.bold,
+    italic = outer.italic || inner.italic,
+    fontSize = inner.fontSize ?: outer.fontSize,
+    fontFamily = inner.fontFamily ?: outer.fontFamily,
+    underline = outer.underline || inner.underline,
+    strikethrough = outer.strikethrough || inner.strikethrough,
+    color = inner.color ?: outer.color,
+    backgroundColor = inner.backgroundColor ?: outer.backgroundColor,
+    superscript = if (inner.superscript || inner.subscript) inner.superscript else outer.superscript,
+    subscript = if (inner.superscript || inner.subscript) inner.subscript else outer.subscript,
+    underlineStyle = inner.underlineStyle ?: outer.underlineStyle,
+    underlineColor = inner.underlineColor ?: outer.underlineColor,
+    letterSpacing = inner.letterSpacing ?: outer.letterSpacing,
+    textTransform = inner.textTransform ?: outer.textTransform,
+    language = inner.language ?: outer.language,
+    country = inner.country ?: outer.country
+)
+
+/**
+ * Span for text under the whole nested-span stack in [acc]: enclosing <text:span>
+ * layers contribute their formatting, the innermost layer winning valued properties.
+ */
+internal fun OdfParser.makeEffectiveSpan(
+    text: String,
+    acc: InlineAcc,
+    styles: Map<String, StyleInfo>): OdfSpan {
+    var effective = StyleInfo()
+    for (name in acc.styleStack + acc.currentStyleName) {
+        effective = layerStyle(effective, resolveStyle(name, styles))
+    }
+    return spanFromStyle(text, effective, acc.currentHref)
+}
+
+/** Builds a span from an already-resolved style. */
+private fun OdfParser.spanFromStyle(text: String, resolved: StyleInfo, href: String?): OdfSpan {
     return OdfSpan(
         text = text,
         bold = resolved.bold,
@@ -50,6 +87,9 @@ internal class InlineAcc(
     val textBuffer: StringBuilder = StringBuilder(),
     var currentStyleName: String? = null,
     var currentHref: String? = null,
+    // Enclosing <text:span>/<text:a> contexts, restored when the inner element ends.
+    val styleStack: ArrayDeque<String?> = ArrayDeque(),
+    val hrefStack: ArrayDeque<String?> = ArrayDeque(),
     var pendingFrameW: Float = 0f,
     var pendingFrameH: Float = 0f,
     var pendingFrameClip: String? = null,
@@ -96,13 +136,13 @@ internal fun OdfParser.parseInlineContent(
     return spans
 }
 
-private fun OdfParser.flushInlineBuf(
+internal fun OdfParser.flushInlineBuf(
     acc: InlineAcc,
     spans: MutableList<OdfSpan>,
     styles: Map<String, StyleInfo>,
 ) {
     if (acc.textBuffer.isNotEmpty()) {
-        spans.add(makeSpan(acc.textBuffer.toString(), acc.currentStyleName, styles, acc.currentHref))
+        spans.add(makeEffectiveSpan(acc.textBuffer.toString(), acc, styles))
         acc.textBuffer.clear()
     }
 }
@@ -127,10 +167,12 @@ private fun OdfParser.applyInlineStyleTag(
     when (parser.name) {
         "span" -> {
             flushInlineBuf(acc, spans, ctx.styles)
+            acc.styleStack.addLast(acc.currentStyleName)
             acc.currentStyleName = getAttr(parser, "style-name")
         }
         "a" -> {
             flushInlineBuf(acc, spans, ctx.styles)
+            acc.hrefStack.addLast(acc.currentHref)
             acc.currentHref = getAttr(parser, "href")
         }
         "tab" -> acc.textBuffer.append("\t")
@@ -193,7 +235,7 @@ private fun OdfParser.applyInlineField(
     flushInlineBuf(acc, spans, styles)
     val kind = parser.name
     val fb = readInlineFieldBody(parser)
-    spans.add(makeSpan(fb, acc.currentStyleName, styles, acc.currentHref).copy(field = kind))
+    spans.add(makeEffectiveSpan(fb, acc, styles).copy(field = kind))
 }
 
 private fun OdfParser.readInlineFieldBody(parser: XmlPullParser): String {
@@ -217,11 +259,11 @@ private fun OdfParser.applyInlineEndTag(
     when (parser.name) {
         "span" -> {
             flushInlineBuf(acc, spans, ctx.styles)
-            acc.currentStyleName = null
+            acc.currentStyleName = if (acc.styleStack.isNotEmpty()) acc.styleStack.removeLast() else null
         }
         "a" -> {
             flushInlineBuf(acc, spans, ctx.styles)
-            acc.currentHref = null
+            acc.currentHref = if (acc.hrefStack.isNotEmpty()) acc.hrefStack.removeLast() else null
         }
     }
 }
@@ -274,10 +316,7 @@ private fun OdfParser.applyReferenceRef(
     styles: Map<String, StyleInfo>,
     spans: MutableList<OdfSpan>,
 ) {
-    if (acc.textBuffer.isNotEmpty()) {
-        spans.add(makeSpan(acc.textBuffer.toString(), acc.currentStyleName, styles, acc.currentHref))
-        acc.textBuffer.clear()
-    }
+    flushInlineBuf(acc, spans, styles)
     val kind = parser.name
     val refName = getAttr(parser, "ref-name")
     val refFormat = getAttr(parser, "reference-format")
@@ -287,7 +326,7 @@ private fun OdfParser.applyReferenceRef(
         if (ev == XmlPullParser.END_DOCUMENT) break
         ev = parser.next()
     }
-    spans.add(makeSpan(fb.toString(), acc.currentStyleName, styles, acc.currentHref)
+    spans.add(makeEffectiveSpan(fb.toString(), acc, styles)
         .copy(refKind = kind, refName = refName, refFormat = refFormat, color = LINK_COLOR))
 }
 
@@ -304,10 +343,7 @@ private fun OdfParser.applyTitleDesc(
     // consume the whole subtree so its text never leaks into the paragraph. (alt-text fix)
     val isSvg = parser.namespace?.contains("svg") == true
     val isField = !isSvg && parser.name in FIELD_TAGS
-    if (acc.textBuffer.isNotEmpty() && (isSvg || isField)) {
-        spans.add(makeSpan(acc.textBuffer.toString(), acc.currentStyleName, styles, acc.currentHref))
-        acc.textBuffer.clear()
-    }
+    if (isSvg || isField) flushInlineBuf(acc, spans, styles)
     val kind = parser.name
     val raw = readInlineFieldBody(parser)
     applyTitleDescResult(kind, raw, raw.trim(), isSvg, isField, acc, styles, spans, imagesOut)
@@ -326,14 +362,7 @@ private fun OdfParser.applyTitleDescResult(
 ) {
     when {
         isSvg -> attachSvgAltText(kind, trimmed, imagesOut)
-        isField -> spans.add(
-            makeSpan(
-                raw,
-                acc.currentStyleName,
-                styles,
-                acc.currentHref
-            ).copy(field = kind)
-        )
+        isField -> spans.add(makeEffectiveSpan(raw, acc, styles).copy(field = kind))
     }
 }
 
