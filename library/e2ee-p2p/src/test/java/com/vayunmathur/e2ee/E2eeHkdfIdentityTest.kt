@@ -137,4 +137,69 @@ class E2eeHkdfIdentityTest {
         assertTrue(store.map.containsKey("pqcDsaPub"))
         assertTrue(identity.publicBundle.isNotEmpty())
     }
+
+    private fun assertIdentityUsable(identity: PqcIdentity) {
+        val payload = "pair-check payload".encodeToByteArray()
+        val ciphertext = Pqc.encryptTo(identity.publicBundle, payload)
+        assertContentEquals(payload, identity.decrypt(ciphertext))
+        val signed = "pair-check signed".encodeToByteArray()
+        assertTrue(Pqc.verify(identity.publicBundle, signed, identity.sign(signed)))
+    }
+
+    @Test
+    fun identityIncompleteStoreHealsToUsableIdentity() = runBlocking {
+        val nativeAvailable = runCatching { Pqc.generateKem() }.isSuccess
+        assertTrue(nativeAvailable, "host e2ee_pqc lib unavailable: cargoBuildHost must produce it for JVM tests")
+        val store = MemStore()
+        // Regression: previously the stale 3-byte halves won the onlyIfAbsent stores, so
+        // the re-read identity was complete on paper but its KEM half could not even be
+        // encapsulated to, and that state then persisted for every later load.
+        store.map["pqcKemPub"] = byteArrayOf(1, 2, 3)
+        store.map["pqcKemPriv"] = byteArrayOf(4, 5, 6)
+        val identity = PqcIdentity.loadOrCreate(store)
+        assertIdentityUsable(identity)
+        // The healed identity is the one persisted: a reload yields it byte for byte.
+        val reloaded = PqcIdentity.loadOrCreate(store)
+        assertContentEquals(identity.publicBundle, reloaded.publicBundle)
+        assertIdentityUsable(reloaded)
+    }
+
+    @Test
+    fun identityLoneValidKemPubIsNotPairedWithFreshPrivate() = runBlocking {
+        val nativeAvailable = runCatching { Pqc.generateKem() }.isSuccess
+        assertTrue(nativeAvailable, "host e2ee_pqc lib unavailable: cargoBuildHost must produce it for JVM tests")
+        val store = MemStore()
+        // Regression: a crash after the first store kept this valid KEM public half; the
+        // old code paired it with a different generation's private half, so ciphertexts
+        // to the advertised bundle failed AES-GCM on decrypt.
+        val (kemPub, _) = Pqc.generateKem()
+        store.map["pqcKemPub"] = kemPub
+        val identity = PqcIdentity.loadOrCreate(store)
+        assertIdentityUsable(identity)
+        val reloaded = PqcIdentity.loadOrCreate(store)
+        assertContentEquals(identity.publicBundle, reloaded.publicBundle)
+    }
+
+    @Test
+    fun identityMismatchedCompletePairsAreReplaced() = runBlocking {
+        val nativeAvailable = runCatching { Pqc.generateKem() }.isSuccess
+        assertTrue(nativeAvailable, "host e2ee_pqc lib unavailable: cargoBuildHost must produce it for JVM tests")
+        val store = MemStore()
+        // Regression: two interleaved first-time stores (or a torn write) can leave a
+        // complete set whose public and private halves come from different generations.
+        // Presence of all four entries must not be taken as a usable identity.
+        val (kemPubA, _) = Pqc.generateKem()
+        val (_, kemPrivB) = Pqc.generateKem()
+        val (dsaPubA, _) = Pqc.generateDsa()
+        val (_, dsaPrivB) = Pqc.generateDsa()
+        store.map["pqcKemPub"] = kemPubA
+        store.map["pqcKemPriv"] = kemPrivB
+        store.map["pqcDsaPub"] = dsaPubA
+        store.map["pqcDsaPriv"] = dsaPrivB
+        val identity = PqcIdentity.loadOrCreate(store)
+        assertIdentityUsable(identity)
+        val reloaded = PqcIdentity.loadOrCreate(store)
+        assertContentEquals(identity.publicBundle, reloaded.publicBundle)
+        assertIdentityUsable(reloaded)
+    }
 }

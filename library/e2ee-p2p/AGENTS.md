@@ -11,9 +11,9 @@
 
 ## Overview
 **Purpose:** End-to-end encryption + peer-to-peer primitives — PQC identity keys, AES content keys, safety numbers, invite fingerprints. Powers everysync vaults, voxels multiplayer, backup crypto. Relay/server sees ciphertext only.
-**How to use:** Identities via `PqcIdentity` (Rust `PqcNative`); content via `E2ee` + `E2eeKeyStore`; verify contacts with `SecurityCode`/`InviteFingerprint`.
+**How to use:** Identities via `PqcIdentity` (Rust `PqcNative`); content via `E2ee` + `E2eeKeyStore`; verify contacts with `SecurityCode`/`InviteFingerprint`. `PqcIdentity.loadOrCreate` uses a persisted key set only when it is complete and each private half verifies against its public half; an incomplete or mismatched set is regenerated wholesale.
 **Entry points:** `E2ee.kt` → `PqcIdentity.kt` → `PqcNative.kt` (Rust bridge).
-**Gotchas:** Crypto changes need adversarial review; identity/key loss is unrecoverable by design — recovery flows (BIP-39 in backup) live in consumers, not here.
+**Gotchas:** Crypto changes need adversarial review; identity/key loss is unrecoverable by design — recovery flows (BIP-39 in backup) live in consumers, not here. Builds arm64 + armeabi-v7a by default; `-PemulatorAbi=x86_64` additionally builds x86_64 for emulator runs of consumers.
 
 ## Key files
 - com/vayunmathur/e2ee/E2ee.kt
