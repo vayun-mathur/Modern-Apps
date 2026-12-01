@@ -65,7 +65,7 @@ fun NowPlayingQueue(
 }
 
 /** The songs the queue panel shows, and the title above them. */
-private data class QueueOrigin(
+internal data class QueueOrigin(
     val songs: List<Music>,
     val title: String,
 )
@@ -74,8 +74,14 @@ private data class QueueOrigin(
  * Upcoming songs after [currentSongId] from the player's origin, or everything
  * when the current song is unknown (stale state): an empty panel would read as
  * "no queue" when the queue is merely unresolved.
+ *
+ * A current song that *is* in the origin but is its last song is not the
+ * unknown case: nothing follows it, so the panel is empty. Falling back to
+ * the whole origin there showed already-played songs as "up next" at the end
+ * of every queue and let a tap on one restart playback from a slice that had
+ * silently become the full list again.
  */
-private fun queueOriginSongs(
+internal fun queueOriginSongs(
     allMusic: List<Music>,
     playlistMemberIds: List<Long>,
     sourceId: String?,
@@ -89,11 +95,10 @@ private fun queueOriginSongs(
         is PlaybackSource.Artist -> allMusic.filter { it.artistId == source.artistId }
         else -> allMusic.sortedBy { it.title }
     }
-    val upcoming = currentSongId?.let { id ->
-        origin.dropWhile { it.id != id }.drop(1)
-    }.orEmpty()
+    val currentIndex = currentSongId?.let { id -> origin.indexOfFirst { it.id == id } } ?: -1
+    val upcoming = if (currentIndex >= 0) origin.drop(currentIndex + 1) else origin
     return QueueOrigin(
-        songs = upcoming.ifEmpty { origin },
+        songs = upcoming,
         title = "",
     )
 }
