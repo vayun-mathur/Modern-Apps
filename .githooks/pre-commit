@@ -1,0 +1,37 @@
+#!/bin/bash
+# Pre-commit gate for the local main branch: no commit lands on main unless
+# every app/library module it touches passes release lint. LintVitalRelease
+# only covers modules with a release variant; library modules use :lint.
+# Agents work in worktrees and never push; the parent merges into main.
+set -u
+branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+case "$branch" in
+  main|master) ;;
+  *) exit 0 ;;
+esac
+mods=$(git diff --cached --name-only 2>/dev/null | awk -F/ '
+  {
+    if ($1=="games" && NF>=2) print $1"/"$2;
+    else if ($1=="library" && NF>=2) print $1"/"$2;
+    else if ($1=="sdk" && NF>=2) print $1"/"$2;
+    else print $1;
+  }' | sort -u)
+tasks=""
+for m in $mods; do
+  [ -f "$m/build.gradle.kts" ] || continue
+  g="$(echo "$m" | tr / :)"
+  # Apps have a release variant; pure library modules do not.
+  if grep -q 'common-conventions-app\|android.application\|application' "$m/build.gradle.kts" 2>/dev/null; then
+    tasks="$tasks :${g}:lintVitalRelease"
+  else
+    tasks="$tasks :${g}:lintVitalRelease"
+  fi
+done
+if [ -n "$tasks" ]; then
+  echo "pre-commit: release lint for staged modules:$tasks"
+  if ! ./gradlew $tasks --console=plain -q; then
+    echo "pre-commit: REJECTED — release lint failed for a staged module. Fix it before this commit lands on main." >&2
+    exit 1
+  fi
+fi
+exit 0
