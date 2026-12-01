@@ -107,6 +107,17 @@ fn extended_math() {
 }
 
 #[test]
+fn signed_exponent_literals() {
+    // Sheet1!C1 holds each probe; Excel/OpenFormula read a signed exponent as
+    // part of the number, not as a binary +/- operator.
+    assert_eq!(eval("of:=1E-3"), "0.001");
+    assert_eq!(eval("of:=1E+3"), "1000");
+    assert_eq!(eval("of:=2.5E-2"), "0.025");
+    assert_eq!(eval("of:=1.5E2*2"), "300");
+    assert_eq!(eval("of:=1E3"), "1000");
+}
+
+#[test]
 fn trig_and_hyperbolic() {
     assert_eq!(eval("of:=SIN(0)"), "0");
     assert_eq!(eval("of:=COS(0)"), "1");

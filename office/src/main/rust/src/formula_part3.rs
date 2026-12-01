@@ -264,10 +264,20 @@ impl Parser {
         let start = self.pos;
         while self.pos < self.s.len() {
             let c = self.s[self.pos];
-            if c.is_ascii_digit() || c == '.' || c == 'E' || c == 'e' {
+            if c.is_ascii_digit() || c == '.' {
                 self.pos += 1;
             } else {
                 break;
+            }
+        }
+        // A signed exponent belongs to the number ("1E-3", "2.5E+2"): consume E/e
+        // plus its optional sign only when digits follow, lest '-' turn binary.
+        if self.pos < self.s.len() && matches!(self.s[self.pos], 'E' | 'e') {
+            let mut exp = self.pos + 1;
+            if exp < self.s.len() && matches!(self.s[exp], '+' | '-') { exp += 1; }
+            if exp < self.s.len() && self.s[exp].is_ascii_digit() {
+                self.pos = exp;
+                while self.pos < self.s.len() && self.s[self.pos].is_ascii_digit() { self.pos += 1; }
             }
         }
         let mut value = self.substr(start, self.pos).parse::<f64>().unwrap_or(0.0);

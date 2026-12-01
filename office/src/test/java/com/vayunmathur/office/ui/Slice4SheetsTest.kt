@@ -263,6 +263,19 @@ class Slice4SheetsTest {
         }
     }
 
+    @Test fun signedExponentLiteralEvaluates() {
+        // Grid: A1 holds =1E-3 (as its ODF form). A signed exponent is part of
+        // the number, so the display value is 0.001, not -3 (0 - 3).
+        val h = OfficeNative.createWorkbook(
+            listOf(wbSheet(listOf(OdfCell("", formula = "of:=1E-3")))), 0L)
+        try {
+            assertEquals("0.001", OfficeNative.nativeDisplayValue(h, 0, 0, 0))
+            assertTrue(OfficeNative.nativeIsNumeric(h, 0, 0, 0))
+        } finally {
+            OfficeNative.nativeFree(h)
+        }
+    }
+
     @Test fun outOfRangeIsEmpty() {
         val h = OfficeNative.createWorkbook(listOf(wbSheet(listOf(OdfCell("a")))), 0L)
         try {
