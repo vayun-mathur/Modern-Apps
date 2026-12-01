@@ -101,6 +101,21 @@ class ScaffoldSearchDetectorTest : LintDetectorTest() {
     }
 
     @Test
+    fun searchingTextFieldByLiteralIsFlagged() {
+        lint().files(UI_STUBS, COMPOSABLE_STUB, LAYOUT_STUB, kotlin(
+            """
+            package com.vayunmathur.example.ui
+            import androidx.compose.runtime.Composable
+            import com.vayunmathur.library.ui.OutlinedTextField
+            import com.vayunmathur.library.ui.Text
+            @Composable fun Screen(q: String) {
+                OutlinedTextField(value = q, onValueChange = {}, label = { Text("Searching stars") })
+            }
+            """.trimIndent(),
+        )).run().expectErrorCount(1)
+    }
+
+    @Test
     fun searchTextFieldByResourceIsFlagged() {
         lint().files(UI_STUBS, COMPOSABLE_STUB, LAYOUT_STUB, kotlin(
             """
@@ -129,6 +144,40 @@ class ScaffoldSearchDetectorTest : LintDetectorTest() {
             import com.vayunmathur.library.ui.Text
             @Composable fun Screen(q: String) {
                 OutlinedTextField(value = q, onValueChange = {}, label = { Text("Email address") })
+            }
+            """.trimIndent(),
+        )).run().expectClean()
+    }
+
+    @Test
+    fun researchFormFieldIsClean() {
+        lint().files(UI_STUBS, COMPOSABLE_STUB, LAYOUT_STUB, kotlin(
+            """
+            package com.vayunmathur.example.ui
+            import androidx.compose.runtime.Composable
+            import com.vayunmathur.library.ui.OutlinedTextField
+            import com.vayunmathur.library.ui.Text
+            @Composable fun Screen(q: String) {
+                OutlinedTextField(value = q, onValueChange = {}, label = { Text("Research topic") })
+            }
+            """.trimIndent(),
+        )).run().expectClean()
+    }
+
+    @Test
+    fun researchResourceFormFieldIsClean() {
+        lint().files(UI_STUBS, COMPOSABLE_STUB, LAYOUT_STUB, kotlin(
+            """
+            package com.vayunmathur.example.ui
+            import androidx.compose.runtime.Composable
+            import com.vayunmathur.library.ui.OutlinedTextField
+            import com.vayunmathur.library.ui.Text
+            @Composable fun Screen(q: String) {
+                OutlinedTextField(
+                    value = q,
+                    onValueChange = {},
+                    label = { Text(com.vayunmathur.example.R.string.research_topic) },
+                )
             }
             """.trimIndent(),
         )).run().expectClean()

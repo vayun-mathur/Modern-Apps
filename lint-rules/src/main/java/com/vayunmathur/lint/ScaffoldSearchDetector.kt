@@ -91,7 +91,7 @@ class ScaffoldSearchDetector : Detector(), SourceCodeScanner {
         val source = node.asSourceString()
         if (source.contains(ICON_SEARCH)) return true
         if (SEARCH_RESOURCE.containsMatchIn(source)) return true
-        return STRING_LITERAL.findAll(source).any { it.groupValues[1].lowercase().contains(SEARCH_WORD) }
+        return STRING_LITERAL.findAll(source).any { SEARCH_WORD.containsMatchIn(it.groupValues[1]) }
     }
 
     companion object {
@@ -99,7 +99,6 @@ class ScaffoldSearchDetector : Detector(), SourceCodeScanner {
         private const val LIBRARY_PREFIX = "com.vayunmathur.library"
         private const val MATERIAL3_PREFIX = "androidx.compose.material3"
         private const val ICON_SEARCH = "IconSearch"
-        private const val SEARCH_WORD = "search"
 
         const val EXCEPTION_MARKER = "// SCAFFOLD SEARCH EXCEPTION:"
 
@@ -116,7 +115,13 @@ class ScaffoldSearchDetector : Detector(), SourceCodeScanner {
 
         private val SEARCH_CALLS = DIRECT_SEARCH_CALLS + TEXT_FIELD_CALLS
 
-        private val SEARCH_RESOURCE = Regex("""\.\s*string\s*\.\s*\w*[Ss]earch\w*""")
+        // A `search` token at a word/segment start, never embedded in
+        // another word: "Research topic" / `R.string.research_topic` are
+        // ordinary form fields, while "Search stars" / `R.string.search_stars`
+        // (and "Searching…") identify search.
+        private val SEARCH_WORD = Regex("""\bsearch""", RegexOption.IGNORE_CASE)
+        private val SEARCH_RESOURCE =
+            Regex("""\.\s*string\s*\.\s*(?:[A-Za-z0-9]+_)*search""", RegexOption.IGNORE_CASE)
         private val STRING_LITERAL = Regex("\"([^\"]*)\"")
 
         private fun isLibraryPackage(packageName: String): Boolean =
