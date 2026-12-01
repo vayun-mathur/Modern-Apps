@@ -46,6 +46,8 @@ data class WearLauncherSections(
  * enumeration and icon loading stay in `platform/`.
  *
  * - Duplicate packages keep the first label-sorted component.
+ * - Duplicate favorite packages keep the lowest rank: the snapshot is
+ *   decoded/persisted JSON, so its package uniqueness is not assumed here.
  * - The launcher itself ([ownPackageName]) is excluded: it is the surface.
  * - A favorite matches by package, preferring its exact component.
  * - Recents exclude favorites (a pinned app needs no second row) and cap
@@ -66,12 +68,14 @@ fun buildWearLauncherSections(
     // The drawer shows one row per package; favorites may name any component.
     val apps = sorted.distinctBy { it.packageName }
     if (apps.isEmpty()) {
-        return WearLauncherSections(missingFavorites = snapshot.favorites)
+        return WearLauncherSections(
+            missingFavorites = snapshot.favorites.distinctBy { it.packageName },
+        )
     }
     val byPackage = apps.associateBy { it.packageName }
     val favorites = mutableListOf<WatchApp>()
     val missing = mutableListOf<WearFavorite>()
-    snapshot.favorites.sortedBy { it.rank }.forEach { favorite ->
+    snapshot.favorites.sortedBy { it.rank }.distinctBy { it.packageName }.forEach { favorite ->
         val exact = sorted.firstOrNull {
             it.packageName == favorite.packageName && it.className == favorite.className
         }

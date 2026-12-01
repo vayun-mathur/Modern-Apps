@@ -72,6 +72,63 @@ class WearLauncherModelTest {
     }
 
     @Test
+    fun duplicateFavoritePackagesCollapseToLowestRank() {
+        val two = listOf(
+            WatchApp("com.example.multi", "com.example.multi.Second", "Multi"),
+            WatchApp("com.example.multi", "com.example.multi.First", "Multi"),
+        )
+        val sections = buildWearLauncherSections(
+            two,
+            WearFavoritesSnapshot(
+                1L,
+                listOf(
+                    WearFavorite("com.example.multi", "com.example.multi.Second", "Multi", 1),
+                    WearFavorite("com.example.multi", "com.example.multi.First", "Multi", 0),
+                ),
+            ),
+            emptyList(),
+            ownPackageName = "com.vayunmathur.launcher",
+        )
+        // One row per package (the UI keys favorite rows by package), lowest rank wins.
+        assertEquals(listOf("com.example.multi.First"), sections.favorites.map { it.className })
+        assertTrue(sections.missingFavorites.isEmpty())
+    }
+
+    @Test
+    fun duplicateMissingFavoritePackagesCollapseToLowestRank() {
+        val sections = buildWearLauncherSections(
+            installed,
+            WearFavoritesSnapshot(
+                1L,
+                listOf(
+                    WearFavorite("com.example.absent", "com.example.absent.Other", "Absent other", 1),
+                    WearFavorite("com.example.absent", "", "Absent", 0),
+                ),
+            ),
+            emptyList(),
+            ownPackageName = "com.vayunmathur.launcher",
+        )
+        assertEquals(listOf("Absent"), sections.missingFavorites.map { it.label })
+    }
+
+    @Test
+    fun duplicateMissingFavoritesCollapseWhenNothingInstalled() {
+        val sections = buildWearLauncherSections(
+            emptyList(),
+            WearFavoritesSnapshot(
+                1L,
+                listOf(
+                    WearFavorite("com.example.absent", "", "Absent", 0),
+                    WearFavorite("com.example.absent", "", "Absent duplicate", 1),
+                ),
+            ),
+            emptyList(),
+            ownPackageName = "com.vayunmathur.launcher",
+        )
+        assertEquals(listOf("com.example.absent"), sections.missingFavorites.map { it.packageName })
+    }
+
+    @Test
     fun capabilityAbsentYieldsEmptySectionsExceptMissing() {
         val sections = buildWearLauncherSections(
             installed = emptyList(),
