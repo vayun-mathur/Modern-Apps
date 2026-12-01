@@ -22,8 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -35,7 +33,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.library.ui.animatedColor
 import com.vayunmathur.library.ui.animatedDp
 import androidx.compose.ui.Alignment
@@ -68,9 +65,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: Long? = null) {
-    var showAddDialog by remember { mutableStateOf(false) }
-    var newGroupName by remember { mutableStateOf("") }
-    var groupToDelete by remember { mutableStateOf<com.vayunmathur.contacts.data.ContactGroup?>(null) }
     val expandedGroups = remember {
         val list = mutableStateListOf<Long>()
         expandGroupId?.let { list.add(it) }
@@ -80,7 +74,7 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
     LazyListScaffold(
         isRefreshing = state.isLoading,
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
+            FloatingActionButton(onClick = { actions.openAddGroup() }) {
                 IconAdd()
             }
         },
@@ -162,7 +156,7 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
                                     }
                                 },
                                 trailingContent = {
-                                    IconButton(onClick = { groupToDelete = group }) {
+                                    IconButton(onClick = { actions.openDeleteGroup(group.id) }) {
                                         IconDelete()
                                     }
                                 },
@@ -197,56 +191,5 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
                     }
                 }
             }
-    }
-
-    if (showAddDialog) {
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            title = { Text(stringResource(R.string.add_group)) },
-            text = {
-                TextField(
-                    value = newGroupName,
-                    onValueChange = { newGroupName = it },
-                    placeholder = { Text(stringResource(R.string.enter_group_name)) }
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (newGroupName.isNotBlank()) {
-                        actions.addGroup(newGroupName)
-                        newGroupName = ""
-                        showAddDialog = false
-                    }
-                }) {
-                    Text(stringResource(UiR.string.add))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            }
-        )
-    }
-
-    if (groupToDelete != null) {
-        AlertDialog(
-            onDismissRequest = { groupToDelete = null },
-            title = { Text(stringResource(R.string.delete_group_title)) },
-            text = { Text(stringResource(R.string.delete_group_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    groupToDelete?.let { actions.deleteGroup(it.id) }
-                    groupToDelete = null
-                }) {
-                    Text(stringResource(UiR.string.delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { groupToDelete = null }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            }
-        )
     }
 }

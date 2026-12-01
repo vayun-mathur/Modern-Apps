@@ -1,4 +1,5 @@
 package com.vayunmathur.contacts.ui
+// DIALOG LOCAL EXCEPTION: MoveDialogHost is a two-step account-picker plus transfer-result flow over ViewModel account/contact flows, with a transferred-then-pop-detail side effect; it needs a result-registry contract before it can be a dialog route
 
 import android.media.RingtoneManager
 import androidx.activity.compose.rememberLauncherForActivityResult

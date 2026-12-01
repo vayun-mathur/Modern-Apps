@@ -66,6 +66,15 @@ interface ContactsActions {
     fun pickRingtone(contact: Contact) {}
     fun addToGroup(contactIds: List<Long>) {}
 
+    /** Opens the add-group dialog destination (the groups FAB). */
+    fun openAddGroup() {}
+
+    /** Opens the delete-group confirmation dialog destination for [groupId]. */
+    fun openDeleteGroup(groupId: Long) {}
+
+    /** Opens the delete-selected-contacts confirmation dialog destination for [contactIds]. */
+    fun openDeleteSelectedContacts(contactIds: List<Long>) {}
+
     /** Opens the move-to-account flow for [contactIds] (details + multi-select entry points). */
     fun moveContacts(contactIds: List<Long>) {}
 

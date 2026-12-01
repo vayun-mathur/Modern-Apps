@@ -249,8 +249,10 @@ class InteractionsPass2Test {
     @Test
     fun groupsScreenAddGroupDialogFlow() {
         val added = mutableListOf<String>()
+        var addRequested = 0
         val actions = object : com.vayunmathur.contacts.platform.ContactsActions {
             override fun addGroup(name: String) { added += name }
+            override fun openAddGroup() { addRequested++ }
         }
         rule.setContent {
             DynamicTheme {
@@ -260,11 +262,26 @@ class InteractionsPass2Test {
                 )
             }
         }
-        // FAB is the last clickable on the empty groups screen
+        // FAB is the last clickable on the empty groups screen: it now
+        // requests the add-group dialog route instead of opening a local dialog.
         val clickables = rule.onAllNodes(androidx.compose.ui.test.hasClickAction())
         clickables[clickables.fetchSemanticsNodes().lastIndex].performClick()
         rule.waitForIdle()
-        // dialog opens: type a name and confirm with its Add button
+        assertEquals(1, addRequested)
+
+    }
+
+    @Test
+    fun addGroupDialogContentConfirmsName() {
+        val added = mutableListOf<String>()
+        rule.setContent {
+            DynamicTheme {
+                com.vayunmathur.contacts.ui.dialogs.AddGroupDialog(
+                    onDismiss = {},
+                    onConfirm = { added += it },
+                )
+            }
+        }
         rule.onNodeWithText(str(R.string.add_group), substring = true).assertExists()
         rule.onNode(hasSetTextAction()).performTextReplacement("Family")
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.add)).performClick()

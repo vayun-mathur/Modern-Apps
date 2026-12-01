@@ -6,8 +6,14 @@ import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.Route
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.ui.dialogs.AddAccountDialog
+import com.vayunmathur.contacts.ui.dialogs.AddGroupDialog
 import com.vayunmathur.contacts.ui.dialogs.AddToGroupDialog
+import com.vayunmathur.contacts.ui.dialogs.DeleteGroupDialog
+import com.vayunmathur.contacts.ui.dialogs.DeleteSelectedContactsDialog
+import com.vayunmathur.contacts.ui.dialogs.DeleteAccountDialog
 import com.vayunmathur.contacts.ui.dialogs.EventDatePickerDialog
+import com.vayunmathur.contacts.ui.dialogs.RenameAccountDialog
+import com.vayunmathur.contacts.platform.ContactAccount
 import com.vayunmathur.library.ui.IconGroup
 import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.IconSettings
@@ -98,6 +104,51 @@ internal fun NavGraphEntries(
 
         entry<Route.AddToGroupDialog>(metadata = DialogPage()) { key ->
             AddToGroupDialog(viewModel, key.contactIds) { backStack.pop() }
+        }
+
+        entry<Route.AddGroupDialog>(metadata = DialogPage()) {
+            AddGroupDialog(
+                onDismiss = { backStack.pop() },
+                onConfirm = { name ->
+                    viewModel.addGroup(name)
+                    backStack.pop()
+                },
+            )
+        }
+
+        entry<Route.DeleteGroupDialog>(metadata = DialogPage()) { key ->
+            DeleteGroupDialog(
+                onDismiss = { backStack.pop() },
+                onConfirm = { viewModel.deleteGroup(key.groupId) },
+            )
+        }
+
+        entry<Route.RenameAccountDialog>(metadata = DialogPage()) { key ->
+            RenameAccountDialog(
+                viewModel = viewModel,
+                target = ContactAccount(key.accountName, key.accountType),
+                onDismiss = { backStack.pop() },
+            )
+        }
+
+        entry<Route.DeleteAccountDialog>(metadata = DialogPage()) { key ->
+            DeleteAccountDialog(
+                viewModel = viewModel,
+                target = ContactAccount(key.accountName, key.accountType),
+                onDismiss = { backStack.pop() },
+            )
+        }
+
+        entry<Route.DeleteSelectedContactsDialog>(metadata = DialogPage()) { key ->
+            DeleteSelectedContactsDialog(
+                count = key.contactIds.size,
+                onDismiss = { backStack.pop() },
+                onConfirm = {
+                    key.contactIds.forEach { id ->
+                        viewModel.getContact(id)?.let { viewModel.deleteContact(it) }
+                    }
+                },
+            )
         }
 
         entry<Route.CropPhoto>(metadata = ListDetailPage()) { key ->

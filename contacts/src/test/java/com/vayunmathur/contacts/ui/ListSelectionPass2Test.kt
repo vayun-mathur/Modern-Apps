@@ -39,7 +39,9 @@ class ListSelectionPass2Test {
         val shared = mutableListOf<Pair<List<Contact>, String>>()
         val moved = mutableListOf<List<Long>>()
         val grouped = mutableListOf<List<Long>>()
+        val deleteRequests = mutableListOf<List<Long>>()
         val opened = mutableListOf<Contact>()
+        override fun openDeleteSelectedContacts(contactIds: List<Long>) { deleteRequests += contactIds }
         override fun deleteContact(contact: Contact) { deleted += contact }
         override fun shareContacts(contacts: List<Contact>, filename: String) { shared += contacts to filename }
         override fun moveContacts(contactIds: List<Long>) { moved += contactIds }
@@ -132,22 +134,31 @@ class ListSelectionPass2Test {
         longPress("Zoe")
         rule.onNodeWithText(ctx.resources.getQuantityString(R.plurals.selected_count, 1, 1), substring = true).assertExists()
 
-        // delete is the rightmost top action: click top nodes from the right until
-        // the confirmation dialog appears
+        // delete is the rightmost top action: clicking it requests the
+        // delete-selected dialog route carrying the selected ids
         val clickables = rule.onAllNodes(hasClickAction())
         val top = topClickables()
-        var dialogShown = false
         for (index in top.reversed()) {
             clickables[index].performClick()
             rule.waitForIdle()
-            if (rule.onAllNodesWithText(str(R.string.delete_selected_contacts_title), substring = true)
-                    .fetchSemanticsNodes().isNotEmpty()
-            ) {
-                dialogShown = true
-                break
+            if (actions.deleteRequests.isNotEmpty()) break
+        }
+        assertEquals(listOf(listOf(3L)), actions.deleteRequests)
+
+    }
+
+    @Test
+    fun deleteSelectedContactsDialogContentConfirms() {
+        rule.setContent {
+            DynamicTheme {
+                com.vayunmathur.contacts.ui.dialogs.DeleteSelectedContactsDialog(
+                    count = 1,
+                    onConfirm = { actions.deleted += contacts.first { it.id == 3L } },
+                    onDismiss = {},
+                )
             }
         }
-        assertTrue(dialogShown, "delete confirmation should appear")
+        rule.onNodeWithText(str(R.string.delete_selected_contacts_title), substring = true).assertExists()
         rule.onNodeWithText(ctx.getString(com.vayunmathur.library.ui.R.string.delete)).performClick()
         assertEquals(listOf(3L), actions.deleted.map { it.id })
     }

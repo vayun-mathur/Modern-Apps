@@ -1,4 +1,5 @@
 package com.vayunmathur.contacts.ui
+// DIALOG LOCAL EXCEPTION: MoveDialogHost is a two-step account-picker plus transfer-result flow over ViewModel account/contact flows, with a transferred-then-pop-detail side effect; it needs a result-registry contract before it can be a dialog route
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +82,10 @@ fun ContactList(
 
             override fun addToGroup(contactIds: List<Long>) {
                 backStack.add(Route.AddToGroupDialog(contactIds))
+            }
+
+            override fun openDeleteSelectedContacts(contactIds: List<Long>) {
+                backStack.add(Route.DeleteSelectedContactsDialog(contactIds))
             }
 
             override fun moveContacts(contactIds: List<Long>) {

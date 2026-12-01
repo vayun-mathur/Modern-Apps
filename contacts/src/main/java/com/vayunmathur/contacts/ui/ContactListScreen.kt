@@ -28,7 +28,6 @@ import com.vayunmathur.contacts.domain.ContactSorting.ContactSortMode
 import com.vayunmathur.contacts.domain.ContactSorting.sectionKey
 import com.vayunmathur.contacts.domain.ContactSorting.sortedByMode
 import com.vayunmathur.contacts.platform.ContactsActions
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -93,35 +92,10 @@ fun ContactListScreen(
         if (id in selectedIds) selectedIds.remove(id) else selectedIds.add(id)
     }
 
-    var showDeleteConfirmation by remember { mutableStateOf(false) }
-
     var isFocusableBySystem by remember { mutableStateOf(false) }
 
     // Hoisted so the section rail below tracks and drives the same list.
     val listState = rememberLazyListState()
-
-    if (showDeleteConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirmation = false },
-            title = { Text(stringResource(R.string.delete_selected_contacts_title)) },
-            text = { Text(pluralStringResource(R.plurals.delete_selected_contacts_confirm, selectedIds.size, selectedIds.size)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    val toDelete = contacts.filter { it.id in selectedIds }
-                    toDelete.forEach { actions.deleteContact(it) }
-                    selectedIds.clear()
-                    showDeleteConfirmation = false
-                }) {
-                    Text(stringResource(UiR.string.delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            }
-        )
-    }
 
     androidx.activity.compose.BackHandler(enabled = state.searchQuery.isNotEmpty() && !isSelectionMode) {
         actions.setSearchQuery("")
@@ -200,7 +174,12 @@ fun ContactListScreen(
                         }) {
                             IconShare()
                         }
-                        IconButton(onClick = { showDeleteConfirmation = true }) {
+                        IconButton(onClick = {
+                            // The dialog route carries the ids; the selection
+                            // that asked for it is consumed by the request.
+                            actions.openDeleteSelectedContacts(selectedIds.toList())
+                            selectedIds.clear()
+                        }) {
                             IconDelete()
                         }
                     }

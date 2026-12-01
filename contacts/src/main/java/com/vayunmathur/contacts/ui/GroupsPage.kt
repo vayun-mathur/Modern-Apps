@@ -79,6 +79,14 @@ fun GroupsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>, expa
             override fun openContact(contact: com.vayunmathur.contacts.data.Contact) {
                 backStack.add(Route.ContactDetail(contact.id))
             }
+
+            override fun openAddGroup() {
+                backStack.add(Route.AddGroupDialog)
+            }
+
+            override fun openDeleteGroup(groupId: Long) {
+                backStack.add(Route.DeleteGroupDialog(groupId))
+            }
         },
         expandGroupId = expandGroupId,
     )

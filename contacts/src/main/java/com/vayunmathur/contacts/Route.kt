@@ -5,6 +5,17 @@ import com.vayunmathur.library.util.NavKey
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
+// SCREENSHOT COVERAGE EXCEPTION: Settings: settings page reads ViewModel account/provider flows; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: EditContact: editor reads ViewModel + contacts-provider state; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: InsertOrEditContact: editor reads ViewModel + contacts-provider state; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: ImportVcf: import reads SAF file URIs and provider writes; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: CropPhoto: crop needs a decoded bitmap from a content URI, which Layoutlib cannot load
+// SCREENSHOT COVERAGE EXCEPTION: AddToGroupDialog: dialog reads ViewModel group/contact flows; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: EventDatePickerDialog: date picker dispatches through the nav result registry and a live back stack; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: EventDeleteConfirmDialog: dialog deletes through the ViewModel contacts provider; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: AddAccountDialog: dialog creates accounts through the ViewModel account framework; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: RenameAccountDialog: dialog renames through the ViewModel account framework; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: DeleteAccountDialog: dialog deletes through the ViewModel account framework; no stateless slice
 /** Navigation destinations for the contacts host: sibling tab routes, the rest push onto the back stack. */
 sealed interface Route: NavKey {
     @Serializable
@@ -51,6 +62,26 @@ sealed interface Route: NavKey {
     @Serializable
     /** Dialog destination for creating a new contacts account. */
     object AddAccountDialog : Route
+
+    @Serializable
+    /** Dialog destination for creating a new group (FAB on [GroupsList]). */
+    object AddGroupDialog : Route
+
+    @Serializable
+    /** Confirmation dialog destination for deleting the group with [groupId]. */
+    data class DeleteGroupDialog(val groupId: Long) : Route
+
+    @Serializable
+    /** Confirmation dialog destination for deleting the selected contacts with [contactIds]. */
+    data class DeleteSelectedContactsDialog(val contactIds: List<Long>) : Route
+
+    @Serializable
+    /** Rename dialog destination for the local account identified by [accountName] and [accountType]. */
+    data class RenameAccountDialog(val accountName: String, val accountType: String) : Route
+
+    @Serializable
+    /** Delete confirmation dialog destination for the local account identified by [accountName] and [accountType]. */
+    data class DeleteAccountDialog(val accountName: String, val accountType: String) : Route
 
     @Serializable
     /** Photo-crop destination for the image at [uri]. */

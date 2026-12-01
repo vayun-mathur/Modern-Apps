@@ -142,23 +142,28 @@ private fun groupRow(group: ContactGroup) = GroupWithContacts(
  * decoded in a coroutine, and a preview never runs one — so every row shows its initial.
  *
  * Coverage: `ContactsList`, `GroupsList` and `ContactDetail` on phone, plus the list
- * (main) and detail (landscape-header wide layout) on large-tablet.
- * Exceptions (no stateless slice; ViewModel + contacts-provider / decoded-bitmap state):
- * `Settings`, `EditContact`/`InsertOrEditContact` and `ImportVcf` are not
- * preview-rendered, and `CropPhoto` needs a decoded bitmap from a content URI which
- * Layoutlib cannot load. Dialog routes are dialogs, not full screens.
+ * (main) and detail (landscape-header wide layout) on large-tablet. The dialog
+ * routes `AddGroupDialog`, `DeleteGroupDialog` and `DeleteSelectedContactsDialog`
+ * are captured from their stateless dialog contents like any other route.
+ * Exceptions (declared per route in `Route.kt` for the `RouteScreenshotCoverage`
+ * lint; no stateless slice — ViewModel + contacts-provider / decoded-bitmap state):
+ * `Settings`, `EditContact`/`InsertOrEditContact`, `ImportVcf`, and the
+ * ViewModel-coupled dialog routes (`AddToGroupDialog`, `EventDatePickerDialog`,
+ * `EventDeleteConfirmDialog`, `AddAccountDialog`, `RenameAccountDialog`,
+ * `DeleteAccountDialog`); `CropPhoto` needs a decoded bitmap from a content URI
+ * which Layoutlib cannot load.
  */
 class MetadataPreviews {
 
     @PreviewTest
-    @Preview(name = "1-list", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-contacts-list", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1List() {
         ChromePreview(selectedTab = 0)
     }
 
     @PreviewTest
-    @Preview(name = "2-details", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-contact-detail", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Details() {
         DynamicTheme(darkTheme = true) {
@@ -173,21 +178,21 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-groups", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-groups-list", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3Groups() {
         ChromePreview(selectedTab = 1)
     }
 
     @PreviewTest
-    @Preview(name = "4-list-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "4-contacts-list-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview4ListExpanded() {
         ChromePreview(selectedTab = 0)
     }
 
     @PreviewTest
-    @Preview(name = "5-details-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "5-contact-detail-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview5DetailsExpanded() {
         DynamicTheme(darkTheme = true) {
@@ -198,6 +203,33 @@ class MetadataPreviews {
                 ),
                 actions = ContactsActions.Noop,
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-add-group-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6AddGroupDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.contacts.ui.dialogs.AddGroupDialog(onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-delete-group-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7DeleteGroupDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.contacts.ui.dialogs.DeleteGroupDialog(onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-delete-selected-contacts-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8DeleteSelectedContactsDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.contacts.ui.dialogs.DeleteSelectedContactsDialog(count = 3, onConfirm = {}, onDismiss = {})
         }
     }
 }
