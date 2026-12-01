@@ -34,14 +34,9 @@ mod tests {
         let ha = normalize_pi(lst - ra);
         let sin_alt = dec.sin() * lat.sin() + dec.cos() * lat.cos() * ha.cos();
         let alt = sin_alt.clamp(-1.0, 1.0).asin();
-        let cos_alt = alt.cos();
-        let az = if cos_alt.abs() < 1e-10 {
-            0.0
-        } else {
-            let cos_az = (dec.sin() - sin_alt * lat.sin()) / (cos_alt * lat.cos());
-            let sin_az = -dec.cos() * ha.sin() / cos_alt;
-            normalize_2pi(sin_az.atan2(cos_az))
-        };
+        let az = normalize_2pi(
+            (-dec.cos() * ha.sin()).atan2(dec.sin() * lat.cos() - dec.cos() * ha.cos() * lat.sin()),
+        );
         (az, alt)
     }
 
@@ -59,6 +54,18 @@ mod tests {
             assert!((out[2 * i] - az).abs() < 1e-12, "az mismatch at {i}");
             assert!((out[2 * i + 1] - alt).abs() < 1e-12, "alt mismatch at {i}");
         }
+    }
+
+    #[test]
+    fn batch_altaz_at_north_pole_uses_continuous_azimuth() {
+        // LST 100deg, RA 45deg, Dec 20deg at the pole: alt = Dec and
+        // az = HA + 180deg = 235deg (the pre-fix division by cos(lat)
+        // returned 220.334deg here).
+        let lat = PI / 2.0;
+        let lst = 100.0_f64.to_radians();
+        let out = batch_radec_to_altaz(&[45.0_f64.to_radians(), 20.0_f64.to_radians()], lst, lat);
+        assert!((out[1].to_degrees() - 20.0).abs() < 1e-9, "pole alt {}", out[1].to_degrees());
+        assert!((out[0].to_degrees() - 235.0).abs() < 1e-9, "pole az {}", out[0].to_degrees());
     }
 
     #[test]

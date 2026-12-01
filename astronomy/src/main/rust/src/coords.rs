@@ -28,7 +28,7 @@ fn normalize_2pi(x: f64) -> f64 {
 /// Batch RaDec -> AltAz. `radec` is interleaved `[ra0, dec0, ra1, dec1, ...]`
 /// in radians; returns interleaved `[az0, alt0, az1, alt1, ...]` in radians.
 /// Mirrors `CoordinateTransforms.batchRaDecToAltAz` exactly, including hoisting
-/// sin/cos of the latitude out of the loop and the `abs(cosAlt) < 1e-10` guard.
+/// sin/cos of the latitude out of the loop.
 pub fn batch_radec_to_altaz(radec: &[f64], lst_rad: f64, lat_rad: f64) -> Vec<f64> {
     let sin_lat = lat_rad.sin();
     let cos_lat = lat_rad.cos();
@@ -42,14 +42,13 @@ pub fn batch_radec_to_altaz(radec: &[f64], lst_rad: f64, lat_rad: f64) -> Vec<f6
         let cos_dec = dec.cos();
         let sin_alt = sin_dec * sin_lat + cos_dec * cos_lat * ha.cos();
         let alt = sin_alt.clamp(-1.0, 1.0).asin();
-        let cos_alt = alt.cos();
-        let az = if cos_alt.abs() < 1e-10 {
-            0.0
-        } else {
-            let cos_az = (sin_dec - sin_alt * sin_lat) / (cos_alt * cos_lat);
-            let sin_az = -cos_dec * ha.sin() / cos_alt;
-            normalize_2pi(sin_az.atan2(cos_az))
-        };
+        // (sinAz, cosAz) scaled by the non-negative cosAlt, mirroring the
+        // Kotlin scalar form: no division by cosLat, so the geographic
+        // poles keep the continuous azimuth limit instead of amplifying
+        // the cancelled numerator's rounding error.
+        let az = normalize_2pi(
+            (-cos_dec * ha.sin()).atan2(sin_dec * cos_lat - cos_dec * ha.cos() * sin_lat),
+        );
         out.push(az);
         out.push(alt);
     }

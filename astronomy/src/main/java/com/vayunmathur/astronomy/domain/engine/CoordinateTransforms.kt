@@ -1,7 +1,6 @@
 package com.vayunmathur.astronomy.domain.engine
 
 import com.vayunmathur.astronomy.domain.AstronomyNative
-import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.asin
 import kotlin.math.atan2
@@ -30,14 +29,23 @@ object CoordinateTransforms {
 
     fun raDecToAltAz(raDec: RaDec, lstRad: Double, latRad: Double): AltAz {
         val ha = (lstRad - raDec.raRad).normalizePi()
-        val sinAlt = sin(raDec.decRad) * sin(latRad) + cos(raDec.decRad) * cos(latRad) * cos(ha)
+        val sinDec = sin(raDec.decRad)
+        val cosDec = cos(raDec.decRad)
+        val sinAlt = sinDec * sin(latRad) + cosDec * cos(latRad) * cos(ha)
         val alt = asin(sinAlt.coerceIn(-1.0, 1.0))
-        val cosAlt = cos(alt)
-        val az = if (abs(cosAlt) < 1e-10) 0.0 else {
-            val cosAz = (sin(raDec.decRad) - sinAlt * sin(latRad)) / (cosAlt * cos(latRad))
-            val sinAz = -cos(raDec.decRad) * sin(ha) / cosAlt
-            atan2(sinAz, cosAz).normalize2Pi()
-        }
+        // Azimuth via atan2 of (sinAz, cosAz) scaled by the non-negative
+        // cosAlt: sinAz*cosAlt = -cosDec*sinHA and
+        // cosAz*cosAlt = sinDec*cosLat - cosDec*cosHA*sinLat. The old form
+        // divided by cosAlt*cosLat, so at the geographic poles (cosLat ~
+        // 6e-17) the cancelled numerator's rounding error was amplified into
+        // azimuths off by ~15 degrees and the transform stopped inverting.
+        // This form tends to the continuous pole limit (HA + 180deg at the
+        // north pole); at the zenith both arguments vanish and atan2 gives
+        // 0, as before.
+        val az = atan2(
+            -cosDec * sin(ha),
+            sinDec * cos(latRad) - cosDec * cos(ha) * sin(latRad),
+        ).normalize2Pi()
         return AltAz(az, alt)
     }
 
@@ -46,13 +54,15 @@ object CoordinateTransforms {
             cos(altAz.altRad) * cos(latRad) * cos(altAz.azRad)
         val dec = asin(sinDec.coerceIn(-1.0, 1.0))
         // Inverts raDecToAltAz exactly: from sinH = -sinAz*cosAlt/cosDec and
-        // cosH = (sinAlt-sinDec*sinLat)/(cosDec*cosLat), multiply both by the
-        // positive factor cosDec*cosLat so no division can blow up. The old
-        // second argument mixed the azimuth convention and returned hour
-        // angles off by up to hundreds of degrees.
+        // cosH = (sinAlt*cosLat - cosAlt*cosAz*sinLat)/cosDec, multiply both
+        // by the positive factor cosDec so no division can blow up. Scaling
+        // by cosLat as well (the previous form) collapses both arguments to
+        // ~0 at the geographic poles, where atan2 then returns a rounding-
+        // noise hour angle; this form keeps the pole limit (HA = Az - 180deg
+        // at the north pole).
         val ha = atan2(
-            -sin(altAz.azRad) * cos(altAz.altRad) * cos(latRad),
-            sin(altAz.altRad) - sinDec * sin(latRad),
+            -sin(altAz.azRad) * cos(altAz.altRad),
+            sin(altAz.altRad) * cos(latRad) - cos(altAz.altRad) * cos(altAz.azRad) * sin(latRad),
         )
         val ra = (lstRad - ha).normalize2Pi()
         return RaDec(ra, dec)
