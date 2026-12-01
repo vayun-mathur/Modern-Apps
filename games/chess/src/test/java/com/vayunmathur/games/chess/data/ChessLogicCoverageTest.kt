@@ -257,6 +257,22 @@ class ChessLogicCoverageTest {
         assertEquals("e4", plain.toString())
     }
 
+    @Test fun `castling notation marks check and checkmate`() {
+        // Castling kingside lands the rook on the black king's file: check, not mate.
+        val check = Board.fromFen("5k2/8/8/8/8/8/8/4K2R w K - 0 1")
+        val checkMove = check.movePiece(sq('e', 1), sq('g', 1))
+        assertTrue(checkMove.lastMove?.isCheck == true)
+        assertEquals("O-O+", checkMove.lastMove.toString())
+        // Same castle with the king's escapes covered by queen, bishop and knight: mate.
+        val mate = Board.fromFen("5k2/8/7N/8/8/4Q3/1B6/4K2R w K - 0 1")
+        val mateMove = mate.movePiece(sq('e', 1), sq('g', 1))
+        assertTrue(mateMove.isCheckmate(PieceColor.BLACK))
+        assertEquals("O-O#", mateMove.lastMove.toString())
+        // Queenside castling that gives check takes the suffix too.
+        val queenCheck = Board.fromFen("3k4/8/8/8/8/8/8/R3K3 w Q - 0 1")
+        assertEquals("O-O-O+", queenCheck.movePiece(sq('e', 1), sq('c', 1)).lastMove.toString())
+    }
+
     @Test fun `notation marks check and checkmate`() {
         val check = board(
             sq('e', 1) to piece(PieceType.KING, PieceColor.WHITE),

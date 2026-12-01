@@ -65,7 +65,15 @@ data class Move(
     val ambiguity: String = ""
 ) {
     override fun toString(): String {
-        if (isCastling) return if (end.col > start.col) "O-O" else "O-O-O"
+        if (isCastling) {
+            return buildString {
+                append(if (end.col > start.col) "O-O" else "O-O-O")
+                when {
+                    isCheckmate -> append("#")
+                    isCheck -> append("+")
+                }
+            }
+        }
 
         return buildString {
             if (piece.type != PieceType.PAWN) {
