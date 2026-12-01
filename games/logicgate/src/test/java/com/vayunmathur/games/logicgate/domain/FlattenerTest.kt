@@ -15,6 +15,7 @@ import com.vayunmathur.games.logicgate.domain.sim.Simulator
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -192,6 +193,52 @@ class FlattenerTest {
         val io = LevelIo(emptyList(), listOf(Pin("o")))
         val (c, g) = Circuit.forLevel(io).addGate(ring.id, Point(0f, 0f))
         assertEquals(setOf(g), Simulator(c, io, catalog::get).settle())
+    }
+
+    /** `custom:c0` is a NOT; every later component passes its predecessor straight through. */
+    private fun wrapperChain(count: Int): List<CustomChip> {
+        val chips = mutableListOf(
+            Build(Board.Empty).run {
+                val i = input()
+                val o = output()
+                val n = gate(Chips.NOT)
+                wire(i, 0, n, 0); wire(n, 0, o, 0)
+                chip("custom:c0")
+            },
+        )
+        for (k in 1 until count) {
+            val prev = chips.last()
+            chips += Build(Board.Empty, ChipCatalog(chips.toList())).run {
+                val i = input()
+                val o = output()
+                val g = gate(prev.id)
+                wire(i, 0, g, 0); wire(g, 0, o, 0)
+                chip("custom:c$k")
+            }
+        }
+        return chips
+    }
+
+    @Test
+    fun componentsResolveTheSameWhateverOrderTheCatalogSeesThem() {
+        // c10 nests 11 deep and c31 exactly to the inlining cap, so both must resolve;
+        // c32 nests one deeper than the cap, so it must not, in either listing order.
+        val chips = wrapperChain(33)
+        for (ordered in listOf(chips, chips.reversed())) {
+            val catalog = ChipCatalog(ordered)
+            assertNotNull(catalog["custom:c10"])
+            assertNotNull(catalog["custom:c31"])
+            assertNull(catalog["custom:c32"])
+        }
+    }
+
+    @Test
+    fun aComponentAtTheNestingCapStillEvaluates() {
+        val chips = wrapperChain(ChipCatalog.MAX_DEPTH)
+        val catalog = ChipCatalog(chips)
+        val (board, _) = around(chips.last().id, 1, catalog)
+        assertEquals(1, settle(board, catalog, 0))
+        assertEquals(0, settle(board, catalog, 1))
     }
 
     @Test
