@@ -180,6 +180,9 @@ fn atlas_tiles_fit_the_atlas_and_follow_the_parent() {
 }
 
 #[test]
+// `GRASS_SIDE_TILE >= 256` relates two consts: an invariant
+// guard that fires if the sentinel is ever renumbered.
+#[allow(clippy::assertions_on_constants)]
 fn tile_uv_maps_corners_and_stays_in_unit_space() {
     assert_eq!(tile_uv(0), (0.0, 0.0, 0.0625, 0.0625));
     assert_eq!(tile_uv(17), (0.0625, 0.0625, 0.125, 0.125));
@@ -240,7 +243,7 @@ fn menus_pickaxes_and_solidity_are_pinned() {
             );
         }
     }
-    assert!(Block::Stone.is_solid() && Block::Glass.is_solid() == false);
+    assert!(Block::Stone.is_solid() && !Block::Glass.is_solid());
     assert!(!Block::Water.is_solid() && !Block::WheatCrop.is_solid());
 }
 

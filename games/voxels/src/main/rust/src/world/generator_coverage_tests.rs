@@ -190,15 +190,11 @@ fn desert_chunks_dress_themselves() {
         for wz in (-600..600).step_by(8) {
             let h = gen.height_at(wx as f64, wz as f64);
             match gen.biome_at(wx as f64, wz as f64, h) {
-                Biome::Desert | Biome::Badlands => {
-                    if desert.is_none() {
-                        desert = Some((wx, wz));
-                    }
+                Biome::Desert | Biome::Badlands if desert.is_none() => {
+                    desert = Some((wx, wz));
                 }
-                Biome::SnowyTaiga | Biome::SnowyPlains | Biome::IceSpikes => {
-                    if cold.is_none() {
-                        cold = Some((wx, wz));
-                    }
+                Biome::SnowyTaiga | Biome::SnowyPlains | Biome::IceSpikes if cold.is_none() => {
+                    cold = Some((wx, wz));
                 }
                 _ => {}
             }

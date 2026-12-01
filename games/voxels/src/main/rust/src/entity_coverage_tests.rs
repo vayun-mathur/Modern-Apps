@@ -8,7 +8,7 @@ fn kind_tables_are_coherent() {
     assert_eq!(MobKind::ALL.len(), 13);
     for kind in MobKind::ALL {
         assert_eq!(MobKind::from_cell(kind.cell()), kind);
-        assert_eq!(kind.cell() < 13, true);
+        assert!(kind.cell() < 13);
         // Loot ids are real items/blocks or empty for villagers.
         for &id in kind.loot() {
             assert!(id != 0);

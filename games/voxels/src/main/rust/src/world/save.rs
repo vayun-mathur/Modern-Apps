@@ -71,7 +71,7 @@ pub fn decode_chunk(bytes: &[u8], chunk: &mut Chunk) -> std::io::Result<()> {
     // corrupt payload leaves the live chunk untouched instead of half-applied.
     let mut sections: [Option<super::chunk::BlockSection>; SECTIONS_PER_CHUNK] =
         std::array::from_fn(|_| None);
-    for sec_idx in 0..sec_count.min(SECTIONS_PER_CHUNK) {
+    for slot in sections.iter_mut().take(sec_count.min(SECTIONS_PER_CHUNK)) {
         if off >= bytes.len() {
             break;
         }
@@ -105,7 +105,7 @@ pub fn decode_chunk(bytes: &[u8], chunk: &mut Chunk) -> std::io::Result<()> {
         }
         let non_air = blocks.iter().filter(|&&b| b != 0).count();
         if non_air > 0 {
-            sections[sec_idx] = Some(super::chunk::BlockSection { blocks, meta, non_air });
+            *slot = Some(super::chunk::BlockSection { blocks, meta, non_air });
         }
     }
     chunk.sections = sections;

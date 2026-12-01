@@ -58,7 +58,7 @@ fn chunk_map_world_edges_and_tint() {
     assert_eq!(map.get_block_world(-3, 100, -3), 9);
     assert_eq!(map.get(ChunkPos::from_world(-3, -3)).map(|c| c.pos), Some(ChunkPos(-1, -1)));
     assert!(map.get_mut(ChunkPos(99, 99)).is_none());
-    assert!(!map.is_empty() && map.len() >= 1);
+    assert!(!map.is_empty());
     assert_eq!(map.dim(), 0);
     assert_eq!(ChunkMap::new_dim(4, temp("nether"), 1).dim(), 1);
     // Grass tint is a colour: finite, in range, deterministic.

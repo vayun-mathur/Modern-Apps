@@ -179,22 +179,22 @@ pub(super) unsafe fn create_post_pipelines(
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::VERTEX)
                 .module(post_vert_mod)
-                .name(&entry),
+                .name(entry),
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::FRAGMENT)
                 .module(frag)
-                .name(&entry),
+                .name(entry),
         ];
         let pi = vk::GraphicsPipelineCreateInfo::default()
             .stages(&stages)
             .vertex_input_state(&empty_vi)
-            .input_assembly_state(&ia)
-            .viewport_state(&vp_state)
-            .rasterization_state(&raster)
-            .multisample_state(&ms)
+            .input_assembly_state(ia)
+            .viewport_state(vp_state)
+            .rasterization_state(raster)
+            .multisample_state(ms)
             .depth_stencil_state(&post_ds)
             .color_blend_state(&post_cb)
-            .dynamic_state(&dyn_state)
+            .dynamic_state(dyn_state)
             .layout(post_layout)
             .render_pass(rp)
             .subpass(0);

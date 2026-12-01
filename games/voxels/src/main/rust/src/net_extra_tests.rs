@@ -50,7 +50,7 @@ fn host_applies_chunk_container_and_place_intents() {
         let data = s
             .chunks
             .get(ChunkPos(0, 0))
-            .map(|c| crate::world::save::encode_chunk(c))
+            .map(crate::world::save::encode_chunk)
             .unwrap_or_default();
         push(NetMsg::ChunkData { dim: s.dim, cx: 0, cz: 0, data });
         push(NetMsg::ChunkData { dim: s.dim, cx: 1, cz: 1, data: vec![0xFF, 0x00, 0x13] });
@@ -109,7 +109,7 @@ fn host_applies_chunk_container_and_place_intents() {
         let data = c
             .chunks
             .get(ChunkPos(0, 0))
-            .map(|ch| crate::world::save::encode_chunk(ch))
+            .map(crate::world::save::encode_chunk)
             .unwrap_or_default();
         push(NetMsg::ChunkData { dim: c.dim, cx: 0, cz: 0, data });
         push(NetMsg::ChunkData { dim: 9, cx: 0, cz: 0, data: vec![] }); // wrong dim: ignored
