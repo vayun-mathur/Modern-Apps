@@ -97,7 +97,7 @@ class EditEventComposeTest {
         // state is read inside composition via a holder
         val holder = object { var value = listOf(10, 30) }
         rule.setContent {
-            EditEventReminders(reminders = holder.value, onReminders = { holder.value = it })
+            EditEventReminders(reminders = holder.value, onReminders = { holder.value = it }, backStack = backStack(), customReminderKey = "test.customReminder")
         }
         rule.onNodeWithText(reminderLabel(context, 10)).assertIsDisplayed()
         rule.onNodeWithText(reminderLabel(context, 30)).assertIsDisplayed()
@@ -111,7 +111,7 @@ class EditEventComposeTest {
     fun `add reminder menu adds a preset`() {
         val holder = object { var value = listOf<Int>() }
         rule.setContent {
-            EditEventReminders(reminders = holder.value, onReminders = { holder.value = it })
+            EditEventReminders(reminders = holder.value, onReminders = { holder.value = it }, backStack = backStack(), customReminderKey = "test.customReminder")
         }
         rule.onNodeWithText("Add reminder").performClick()
         rule.waitForIdle()
@@ -120,18 +120,33 @@ class EditEventComposeTest {
     }
 
     @Test
-    fun `custom reminder dialog confirms a duration`() {
+    fun `custom reminder pushes its dialog route`() {
+        val stack = backStack()
         val holder = object { var value = listOf<Int>() }
         rule.setContent {
-            EditEventReminders(reminders = holder.value, onReminders = { holder.value = it })
+            EditEventReminders(reminders = holder.value, onReminders = { holder.value = it }, backStack = stack, customReminderKey = "test.customReminder")
         }
         rule.onNodeWithText("Add reminder").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Custom", substring = true).performClick()
         rule.waitForIdle()
+        val top = stack.backStack.lastOrNull()
+        assertTrue(top is Route.EditEvent.CustomReminderDialog)
+        assertEquals("test.customReminder", (top as Route.EditEvent.CustomReminderDialog).key)
+    }
+
+    @Test
+    fun `custom reminder dialog content confirms a duration`() {
+        var confirmed: Int? = null
+        rule.setContent {
+            com.vayunmathur.calendar.ui.dialogs.CustomReminderDialogContent(
+                onDismiss = {},
+                onConfirm = { confirmed = it },
+            )
+        }
         // Default custom value is 0h 15m; Add confirms it.
         rule.onAllNodesWithText("Add")[0].performClick()
-        assertEquals(listOf(15), holder.value)
+        assertEquals(15, confirmed)
     }
 
     // --- EditEventDateTimeSection --------------------------------------------
@@ -460,6 +475,17 @@ class EditEventComposeTest {
         assertEquals(false, ev.allDay)
         assertEquals("UTC", ev.timezone)
         assertEquals(listOf(10), ev.reminders)
+    }
+
+    @Test
+    fun `snapshot colour survives toEvent into content values for a detached copy`() {
+        // The editor snapshot carries the series' own colour (123 here); a
+        // "this occurrence only" save inserts a new row from these values, so
+        // the colour must reach the provider row, not just the Event object.
+        val ev: Event = snapshot().toEvent(42)
+        assertEquals(123, ev.color)
+        val values = ev.toContentValues(1)
+        assertEquals(123, values.getAsInteger(android.provider.CalendarContract.Events.EVENT_COLOR))
     }
 
     @Test

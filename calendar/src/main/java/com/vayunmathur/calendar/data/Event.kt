@@ -90,6 +90,14 @@ data class Event(
             put(CalendarContract.Events.TITLE, title)
             put(CalendarContract.Events.DESCRIPTION, description)
             put(CalendarContract.Events.EVENT_LOCATION, location)
+            // A per-event colour outranks the calendar colour at render time
+            // (SummaryEventItem/AgendaView prefer it, Instances expose it as
+            // DISPLAY_COLOR). It must be written back on insert: operations
+            // that create a new row from this event (a detached occurrence, a
+            // split series) otherwise lose it and the copy renders under the
+            // calendar colour instead. Colourless events leave the column
+            // unset so they keep following their calendar's colour.
+            color?.let { put(CalendarContract.Events.EVENT_COLOR, it) }
             put(CalendarContract.Events.CALENDAR_ID, calendarId)
             put(CalendarContract.Events.DTSTART, dtstart)
             if (isRecurring) {

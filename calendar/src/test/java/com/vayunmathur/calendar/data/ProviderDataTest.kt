@@ -74,6 +74,23 @@ class ProviderDataTest {
     }
 
     @Test
+    fun `event with its own colour writes event colour so new rows keep it`() {
+        // PERSONAL's calendar colour is 0xFF4285F4; this event carries its own
+        // colour (e.g. set by the app that created it in the shared provider).
+        // A detached/split copy is inserted through toContentValues, so the
+        // colour must be in the values or the copy renders in calendar blue.
+        val own = 0xFF123456.toInt()
+        val values = D.event(color = own).toContentValues(D.PERSONAL.id)
+        assertEquals(own, values.getAsInteger(CalendarContract.Events.EVENT_COLOR))
+    }
+
+    @Test
+    fun `colourless event leaves event colour unset so it follows its calendar`() {
+        val values = D.event(color = null).toContentValues(D.WORK.id)
+        assertFalse(values.containsKey(CalendarContract.Events.EVENT_COLOR))
+    }
+
+    @Test
     fun `recurring event writes duration and rrule instead of dtend`() {
         val ev = D.event(
             rrule = RRule.EveryXDays(2, RRule.EndCondition.Count(5)),
