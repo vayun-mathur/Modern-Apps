@@ -74,6 +74,26 @@ class NativeBridgesTest {
     }
 
     @Test
+    fun `beacons straddling the antimeridian still produce a fix`() {
+        // Two beacons just west and two just east of 180 degrees, each ~10 m
+        // from the seam. Their raw longitude difference is 359.9998 degrees,
+        // so without wrapping the solver saw two clusters a world apart and
+        // returned null; the same geometry away from the seam fixes fine.
+        val pos = NetworkLocationNative.estimatePosition(
+            doubleArrayOf(
+                -17.0, 179.9999, 20.0,
+                -17.0, 179.9998, 20.0,
+                -17.0, -179.9999, 20.0,
+                -17.0, -179.9998, 20.0,
+            ),
+        )
+        assertNotNull(pos, "beacons across the antimeridian must not lose the fix")
+        assertEquals(-17.0, pos[0], 1e-3)
+        assertTrue(pos[1] > 179.99 || pos[1] < -179.99, "lon ${pos[1]} must sit on the antimeridian")
+        assertTrue(pos[2] > 0.0, "accuracy must be positive, was ${pos[2]}")
+    }
+
+    @Test
     fun `no usable beacons yields null`() {
         assertNull(NetworkLocationNative.estimatePosition(doubleArrayOf()))
         assertNull(NetworkLocationNative.estimatePosition(doubleArrayOf(37.0)))

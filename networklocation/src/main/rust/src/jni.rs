@@ -24,6 +24,17 @@ const M_PER_DEG_LAT: f64 = 111_320.0;
 /// reporting an implausibly tiny radius cannot dominate the fit.
 const MIN_ACCURACY_M: f64 = 1.0;
 
+/// Wrap a longitude difference (or a longitude itself, shifted the same way)
+/// into `[-180, 180)`. Beacon longitudes live on a circle: two access points
+/// either side of the antimeridian (`179.9999` and `-179.9999`) are metres
+/// apart, but their raw difference is `359.9998` degrees — without this the
+/// tangent-plane projection below places them on opposite sides of the
+/// planet and the robust solver (correctly, on that geometry) finds no
+/// consistent position and returns no fix at all.
+fn wrap_degrees(deg: f64) -> f64 {
+    (deg + 180.0).rem_euclid(360.0) - 180.0
+}
+
 /// Estimate the device position from interleaved beacon fixes.
 ///
 /// `beacons` is `[lat0, lon0, acc0, lat1, lon1, acc1, ...]` (degrees, degrees,
@@ -61,7 +72,7 @@ fn estimate_lat_lon(beacons: &[f64]) -> Option<[f64; 3]> {
         }
         let sigma = acc.max(MIN_ACCURACY_M);
         let six_sigma_squared = sigma * sigma;
-        let east = (lon - lon0) * east_scale;
+        let east = wrap_degrees(lon - lon0) * east_scale;
         let north = (lat - lat0) * M_PER_DEG_LAT;
 
         measurements.push(Measurement {
@@ -80,7 +91,9 @@ fn estimate_lat_lon(beacons: &[f64]) -> Option<[f64; 3]> {
     let position = estimated.position;
 
     let lat = lat0 + position.y.value / M_PER_DEG_LAT;
-    let lon = lon0 + position.x.value / east_scale;
+    // Back on the circle: an estimate just past the antimeridian from the
+    // reference beacon must come back as e.g. -179.9999, not 180.0001.
+    let lon = wrap_degrees(lon0 + position.x.value / east_scale);
     let accuracy = (position.x.six_sigma_squared + position.y.six_sigma_squared).sqrt();
 
     Some([lat, lon, accuracy])
@@ -136,6 +149,33 @@ mod tests {
         let [lat, lon, _] = estimate_lat_lon(&beacons).expect("estimate");
         assert!((lat - 51.5074).abs() < 0.001, "lat {lat}");
         assert!((lon - -0.1278).abs() < 0.001, "lon {lon}");
+    }
+
+    #[test]
+    fn beacons_straddling_the_antimeridian_estimate_across_it() {
+        // Two beacons just west and two just east of the antimeridian, each
+        // ~10 m from the seam: metres apart on the ground, 359.9998 degrees
+        // apart in raw longitude. Without wrapping the longitude difference
+        // this returned None (the solver saw two clusters a world apart);
+        // the identical geometry shifted to lon 170 estimated fine.
+        let beacons = [
+            -17.0, 179.9999, 20.0,
+            -17.0, 179.9998, 20.0,
+            -17.0, -179.9999, 20.0,
+            -17.0, -179.9998, 20.0,
+        ];
+        let [lat, lon, acc] = estimate_lat_lon(&beacons).expect("estimate across the antimeridian");
+        assert!((lat - -17.0).abs() < 0.001, "lat {lat}");
+        assert!(lon.abs() > 179.99, "lon {lon} must sit on the antimeridian");
+        assert!(acc.is_finite() && acc > 0.0, "acc {acc}");
+    }
+
+    #[test]
+    fn wrap_degrees_folds_the_circle() {
+        assert_eq!(wrap_degrees(0.0), 0.0);
+        assert!((wrap_degrees(179.9999 - -179.9999) - -0.0002).abs() < 1e-9);
+        assert_eq!(wrap_degrees(-180.0), -180.0);
+        assert!((wrap_degrees(180.0001) - -179.9999).abs() < 1e-9);
     }
 
     #[test]
