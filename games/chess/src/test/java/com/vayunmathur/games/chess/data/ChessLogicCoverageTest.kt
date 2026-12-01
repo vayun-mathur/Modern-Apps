@@ -94,6 +94,45 @@ class ChessLogicCoverageTest {
         assertFalse(rookMoved.isValidMove(sq('e', 1), sq('g', 1)))
     }
 
+    @Test fun `kings two files apart on one rank are not in check and can move`() {
+        val kingside = board(
+            sq('e', 1) to piece(PieceType.KING, PieceColor.WHITE),
+            sq('g', 1) to piece(PieceType.KING, PieceColor.BLACK),
+        )
+        assertFalse(kingside.isKingInCheck(PieceColor.WHITE))
+        assertFalse(kingside.isKingInCheck(PieceColor.BLACK))
+        assertTrue(kingside.hasLegalMoves(PieceColor.WHITE))
+        assertTrue(kingside.hasLegalMoves(PieceColor.BLACK))
+        assertFalse(kingside.isKingInCheck(PieceColor.WHITE))
+    }
+
+    @Test fun `black kings two files apart on rank 8 are not in check`() {
+        val b = board(
+            sq('c', 8) to piece(PieceType.KING, PieceColor.WHITE),
+            sq('e', 8) to piece(PieceType.KING, PieceColor.BLACK),
+        )
+        assertFalse(b.isKingInCheck(PieceColor.BLACK))
+        assertFalse(b.isKingInCheck(PieceColor.WHITE))
+        assertTrue(b.hasLegalMoves(PieceColor.BLACK))
+    }
+
+    @Test fun `fen board with kings on e1 and g1 answers check and move queries`() {
+        val b = Board.fromFen("8/8/8/8/8/8/8/4K1k1 w Kk - 0 1")
+        assertFalse(b.isKingInCheck(PieceColor.WHITE))
+        assertFalse(b.isKingInCheck(PieceColor.BLACK))
+        assertTrue(b.hasLegalMoves(PieceColor.WHITE))
+    }
+
+    @Test fun `king cannot castle from off its home square`() {
+        val b = board(
+            sq('d', 1) to piece(PieceType.KING, PieceColor.WHITE),
+            sq('h', 1) to piece(PieceType.ROOK, PieceColor.WHITE),
+            sq('e', 8) to piece(PieceType.KING, PieceColor.BLACK),
+        )
+        assertFalse(b.isValidMove(sq('d', 1), sq('f', 1)), "castling starts only on e1/e8")
+        assertTrue(b.isValidMove(sq('d', 1), sq('e', 1)), "ordinary king step still legal")
+    }
+
     @Test fun `en passant capture for white removes the double-stepped pawn`() {
         var b = Board.initialState
         b = b.movePiece(sq('e', 2), sq('e', 4))

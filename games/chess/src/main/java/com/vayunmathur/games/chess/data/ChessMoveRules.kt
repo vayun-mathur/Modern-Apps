@@ -132,17 +132,29 @@ private fun Board.isValidKingMove(start: Position, end: Position, piece: Piece):
     val rowDiff = abs(start.row - end.row)
     val colDiff = abs(start.col - end.col)
 
-    if (!piece.hasMoved && rowDiff == 0 && colDiff == CASTLE_FILE_DISTANCE) {
+    // Castling is only ever offered from the king's home square. That restriction also keeps
+    // the attack test inside `isKingInCheck` sound: with the king off its home square, a
+    // two-file king jump toward the enemy king was previously read through `canCastle`,
+    // whose own `isKingInCheck` call re-entered the same test for the other king — with
+    // both kings unmoved on one rank, two files apart, the two calls recursed without
+    // bound. `canCastle` is still only reached for the side actually moving its king home.
+    if (!piece.hasMoved && start == homeSquare(piece.color) &&
+        rowDiff == 0 && colDiff == CASTLE_FILE_DISTANCE
+    ) {
         if (canCastle(start, end, piece)) return true
     }
     return rowDiff <= 1 && colDiff <= 1
 }
+
+private fun homeSquare(color: PieceColor): Position =
+    Position(if (color == PieceColor.WHITE) WHITE_HOME_ROW else BLACK_HOME_ROW, KING_HOME_FILE)
 
 private fun Board.canCastle(start: Position, end: Position, piece: Piece): Boolean {
     if (isKingInCheck(piece.color)) return false
     val rookCol = if (end.col > start.col) ROOK_KINGSIDE_FILE else ROOK_QUEENSIDE_FILE
     val rook = pieces[start.row][rookCol]
     if (rook == null || rook.hasMoved || rook.type != PieceType.ROOK) return false
+    if (rook.color != piece.color) return false
     return castlePathClear(start, rookCol, piece.color)
 }
 
