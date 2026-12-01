@@ -253,6 +253,16 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } else {
                 rules.upsert(AppTimer(packageName, minutes))
+                // A changed limit is a new budget for today: the spent mark was
+                // earned against the old limit, so clearing it before reconciling
+                // lets registration re-evaluate from current usage - an app raised
+                // above its use re-arms for what is left, while one still at or
+                // over the new limit is enforced again immediately. Keeping the
+                // stale mark would leave a raised timer paused until midnight
+                // with no observer armed, unlike delete-then-re-add, which clears.
+                withContext(Dispatchers.IO) {
+                    SpentState(getApplication()).clear(packageName)
+                }
             }
             reconcile()
             refresh()
