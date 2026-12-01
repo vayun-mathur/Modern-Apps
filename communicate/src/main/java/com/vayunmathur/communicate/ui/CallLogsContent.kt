@@ -47,9 +47,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Call-log list, stateless: rows plus the delete-confirm dialog. Split out so
- * screenshot previews can render entries without the call-log provider, the
- * polling tick, or the permission gates above.
+ * Call-log list, stateless: rows only. Split out so screenshot previews can
+ * render entries without the call-log provider, the polling tick, or the
+ * permission gates above. Deleting is navigation: [onDelete] asks the host
+ * to push the `DeleteCallLogDialog` route for the entry — the confirmation
+ * (and the delete itself) lives in that dialog destination, never in
+ * `pendingDelete` state here.
  */
 @Composable
 fun CallLogsContent(
@@ -58,7 +61,6 @@ fun CallLogsContent(
     onCall: (CommunicateCallLogEntry) -> Unit,
     onDelete: (CommunicateCallLogEntry) -> Unit,
 ) {
-    var pendingDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<CommunicateCallLogEntry?>(null) }
     LazyColumn(
         modifier = modifier
             .fillMaxSize(),
@@ -68,24 +70,9 @@ fun CallLogsContent(
             CallLogRow(
                 entry = entry,
                 onClick = { onCall(entry) },
-                onDelete = { pendingDelete = entry },
+                onDelete = { onDelete(entry) },
             )
         }
-    }
-    val toDelete = pendingDelete
-    if (toDelete != null) {
-        com.vayunmathur.library.ui.ConfirmDialog(
-            title = stringResource(R.string.delete_call_log_title),
-            message = stringResource(R.string.delete_call_log_message),
-            confirmLabel = stringResource(com.vayunmathur.library.ui.R.string.delete),
-            dismissLabel = stringResource(com.vayunmathur.library.ui.R.string.cancel),
-            destructive = true,
-            onConfirm = {
-                pendingDelete = null
-                onDelete(toDelete)
-            },
-            onDismiss = { pendingDelete = null },
-        )
     }
 }
 

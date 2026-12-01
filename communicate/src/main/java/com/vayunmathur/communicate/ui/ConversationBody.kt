@@ -26,8 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Conversation pane content: poll composer, Signal safety-number and RCS
+ * Conversation pane content: Signal safety-number and RCS
  * encryption banners, and the message list behind its permission gates.
+ * (The poll composer is the `PollComposerDialog` route, pushed over this.)
  * Extracted from [ConversationScreen] to keep that file under the length
  * limit. Behavior identical — only moved.
  */
@@ -40,19 +41,10 @@ fun ConversationBody(
     refresh: Int,
     onRefresh: () -> Unit,
     thread: SmsThread,
-    showPollComposer: Boolean,
-    onDismissPollComposer: () -> Unit,
-    onCreatePoll: (String, List<String>) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val safetyNumberFailedMessage = stringResource(R.string.signal_safety_number_accept_failed)
-    if (showPollComposer) {
-        PollComposerDialog(
-            onDismiss = onDismissPollComposer,
-            onCreate = onCreatePoll,
-        )
-    }
     // A changed Signal identity key blocks sending until the user verifies it, so the warning has to
     // be in front of them here rather than only in a notification.
     var safetyNumber by remember(remoteId, address) { mutableStateOf<Pair<String, String>?>(null) }

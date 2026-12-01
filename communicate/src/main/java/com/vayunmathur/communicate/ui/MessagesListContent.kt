@@ -23,15 +23,9 @@ import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.CommunicateRepository
 import com.vayunmathur.communicate.data.SmsThread
-import com.vayunmathur.communicate.data.createEncryptedRcsGroup
-import com.vayunmathur.communicate.data.createSignalGroup
-import com.vayunmathur.communicate.data.createWhatsAppGroup
 import com.vayunmathur.communicate.data.deleteConversation
-import com.vayunmathur.communicate.data.rcs.RcsSessionManager
-import com.vayunmathur.communicate.data.rcs.hostGroupFocus
 import com.vayunmathur.communicate.data.getOrCreateSmsGroupThreadId
 import com.vayunmathur.communicate.data.getOrCreateSmsThreadId
-import com.vayunmathur.communicate.data.isWhatsAppConnected
 import com.vayunmathur.communicate.data.loadSmsThreadsMerged
 import com.vayunmathur.communicate.data.stableThreadId
 import com.vayunmathur.library.ui.EmptyState
@@ -48,9 +42,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The thread list, stateless: rows plus the delete-confirm dialog. Split out so
- * screenshot previews can render threads without the SMS provider, the polling
- * loop, or the permission gates above.
+ * The thread list, stateless: rows only. Split out so screenshot previews
+ * can render threads without the SMS provider, the polling loop, or the
+ * permission gates above. Deleting is navigation: [onDeleteThread] asks the
+ * host to push the `DeleteConversationDialog` route for the thread — the
+ * confirmation (and the delete itself) lives in that dialog destination,
+ * never in `pendingDelete` state here.
  */
 @Composable
 fun MessagesListContent(
@@ -59,7 +56,6 @@ fun MessagesListContent(
     onOpenThread: (SmsThread) -> Unit,
     onDeleteThread: (SmsThread) -> Unit,
 ) {
-    var pendingDelete by remember { mutableStateOf<SmsThread?>(null) }
     LazyColumn(
         modifier = modifier
             .fillMaxSize(),
@@ -69,24 +65,9 @@ fun MessagesListContent(
             MessageThreadRow(
                 thread = thread,
                 onClick = { onOpenThread(thread) },
-                onDelete = { pendingDelete = thread },
+                onDelete = { onDeleteThread(thread) },
             )
             HorizontalDivider(Modifier.padding(horizontal = 16.dp))
         }
-    }
-    val toDelete = pendingDelete
-    if (toDelete != null) {
-        com.vayunmathur.library.ui.ConfirmDialog(
-            title = stringResource(R.string.delete_conversation_title),
-            message = stringResource(R.string.delete_conversation_message),
-            confirmLabel = stringResource(com.vayunmathur.library.ui.R.string.delete),
-            dismissLabel = stringResource(com.vayunmathur.library.ui.R.string.cancel),
-            destructive = true,
-            onConfirm = {
-                pendingDelete = null
-                onDeleteThread(toDelete)
-            },
-            onDismiss = { pendingDelete = null },
-        )
     }
 }

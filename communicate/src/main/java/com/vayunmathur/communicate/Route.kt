@@ -4,6 +4,21 @@ import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
+// SCREENSHOT COVERAGE EXCEPTION: Accounts: reads Keystore-sealed DataStore line sessions; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: GoogleVoiceSignIn: WebView sign-in page; Layoutlib cannot render the live voice.google.com WebView
+// SCREENSHOT COVERAGE EXCEPTION: WhatsAppRegistration.Number: registration wizard reads Keystore-sealed session and provider state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: WhatsAppRegistration.Code: registration wizard reads Keystore-sealed session and provider state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: WhatsAppRegistration.Pin: registration wizard reads Keystore-sealed session and provider state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: WhatsAppRegistration.Done: registration wizard reads Keystore-sealed session and provider state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: WhatsAppBackupImport: backup import reads the SAF picker and encrypted backup state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: SignalRegistration.Number: registration wizard reads Keystore-sealed session and provider state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: SignalRegistration.Captcha: registration wizard reads Keystore-sealed session and provider state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: SignalRegistration.Code: registration wizard reads Keystore-sealed session and provider state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: SignalRegistration.Done: registration wizard reads Keystore-sealed session and provider state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: RcsStatus: RCS provisioning screen reads live SIP/provisioning state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: RcsVerify: safety-number screen loads peer keys from RCS session state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: RcsGroupMembers: group member list loads from RCS session state; no stateless slice
+// SCREENSHOT COVERAGE EXCEPTION: Call: live WebRTC/telecom call surface (mic/camera); the car in-call template is the renderable in-call capture
 /** Navigation routes for the communicate app (type-safe back stack keys). */
 sealed interface Route : NavKey {
     /** The conversation list tab (home). Sibling of [Dialer] and [CallLogs]. */
@@ -80,6 +95,51 @@ sealed interface Route : NavKey {
      * the registry inside the call screen.
      */
     @Serializable data object Call : Route
+
+    /**
+     * New-message / new-group picker dialog (FAB on [Messages]). A dialog
+     * destination (`DialogPage()`), not picker state inside the list screen:
+     * the line/recipient selection happens inside the dialog and the chosen
+     * thread is opened by popping this and pushing [Conversation].
+     */
+    @Serializable data object NewMessageDialog : Route
+
+    /**
+     * Delete-conversation confirmation dialog for one thread. The thread
+     * identity travels in the arguments (never as `pendingDelete` state in
+     * the list/conversation screen that asked), so Back, process death and
+     * screenshots all see which conversation is being deleted.
+     */
+    @Serializable
+    data class DeleteConversationDialog(
+        val threadId: Long,
+        val address: String,
+        val line: CommunicateLine = CommunicateLine.Sim,
+        val remoteId: String? = null,
+        val subscriptionId: Int? = null,
+        val isGroup: Boolean = false,
+        val participants: List<String> = emptyList(),
+        val groupTitle: String? = null,
+    ) : Route
+
+    /** Delete-call-log confirmation dialog for the entry with [entryId] on [line]. */
+    @Serializable
+    data class DeleteCallLogDialog(
+        val entryId: Long,
+        val line: CommunicateLine = CommunicateLine.Sim,
+    ) : Route
+
+    /**
+     * Poll composer dialog over the conversation identified by the
+     * arguments. Creating the poll sends on that conversation and pops.
+     */
+    @Serializable
+    data class PollComposerDialog(
+        val threadId: Long,
+        val address: String,
+        val line: CommunicateLine = CommunicateLine.Sim,
+        val remoteId: String? = null,
+    ) : Route
 
     /** One open conversation: its thread, peer address and line. */
     @Serializable

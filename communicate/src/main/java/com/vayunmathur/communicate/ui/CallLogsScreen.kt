@@ -47,12 +47,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun CallLogsScreen() {
+fun CallLogsScreen(
+    onDeleteCallLogRequest: (CommunicateCallLogEntry) -> Unit = {},
+) {
     val context = LocalContext.current
-    val deleteFailedMessage = stringResource(R.string.delete_failed)
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var tick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    var pendingDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<CommunicateCallLogEntry?>(null) }
+    // Deleting happens in the DeleteCallLogDialog route; it reports back
+    // here so the list reloads.
+    com.vayunmathur.library.util.ResultEffect<Long>(RESULT_CALL_LOG_DELETED) { tick++ }
     var isRefreshing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     AppScaffold(
         title = stringResource(R.string.call_logs_title),
@@ -84,14 +86,7 @@ fun CallLogsScreen() {
                             entries = rows,
                             modifier = Modifier.padding(padding),
                             onCall = { CommunicateRepository.placeCall(context, it.phoneNumber) },
-                            onDelete = { toDelete ->
-                                scope.launch {
-                                    val ok = withContext(Dispatchers.IO) { CommunicateRepository.deleteCallLog(
-                                        context,
-                                        toDelete) }
-                                    if (ok) tick++ else AppMessages.show(deleteFailedMessage)
-                                }
-                            },
+                            onDelete = onDeleteCallLogRequest,
                         )
                     }
                 }

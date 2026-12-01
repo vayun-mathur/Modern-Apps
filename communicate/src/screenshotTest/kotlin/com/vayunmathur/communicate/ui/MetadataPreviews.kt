@@ -39,13 +39,18 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  *
  * Coverage: the four tabs and `Conversation` (primary detail, via its stateless
  * message-list + composer slices) on phone, plus Messages (main) on large-tablet;
- * the car templates are in CarMetadataPreviews.
- * Exceptions: `Accounts` and the WhatsApp/Signal/RCS/Google-Voice registration
+ * the car templates are in CarMetadataPreviews. The dialog routes
+ * (`NewMessageDialog`, `DeleteConversationDialog`, `DeleteCallLogDialog`,
+ * `PollComposerDialog`) are captured like any other route.
+ * Exceptions (declared per route in `Route.kt` for the
+ * `RouteScreenshotCoverage` lint): `Accounts` and the WhatsApp/Signal/RCS/Google-Voice registration
  * wizards read Keystore-sealed DataStore line sessions and provider state — there is
  * no stateless slice and Layoutlib has no AndroidKeyStore session to show.
  * `Call` is a live WebRTC/telecom call (mic/camera/video surface, global call
  * registry): like `camera`'s viewfinder it cannot be rendered in Layoutlib; the car
  * in-call template in CarMetadataPreviews is the renderable in-call surface.
+ * `4-voicemail` captures the (currently unrouted) VoicemailScreen slice; it
+ * names no Route and is listed as a non-route capture by the coverage lint.
  */
 class MetadataPreviews {
 
@@ -212,6 +217,50 @@ class MetadataPreviews {
     @Composable
     fun Preview8MessagesExpanded() {
         ChromePreview(selectedTab = 0)
+    }
+
+    @PreviewTest
+    @Preview(name = "9-delete-conversation-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9DeleteConversationDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteConversationDialogContent(onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-delete-call-log-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10DeleteCallLogDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteCallLogDialogContent(onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-poll-composer-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11PollComposerDialog() {
+        DynamicTheme(darkTheme = true) {
+            PollComposerDialog(onDismiss = {}, onCreate = { _, _ -> })
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-new-message-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12NewMessageDialog() {
+        DynamicTheme(darkTheme = true) {
+            NewMessagePicker(
+                choices = listOf(
+                    com.vayunmathur.communicate.data.LineChoice.Sim(-1, "SIM"),
+                    com.vayunmathur.communicate.data.LineChoice.WhatsApp,
+                ),
+                onDismiss = {},
+                onCompose = { _, _ -> },
+                onCreateGroup = { _, _, _, _ -> },
+            )
+        }
     }
 
     @Composable

@@ -30,7 +30,6 @@ import com.vayunmathur.communicate.data.canShareContact
 import com.vayunmathur.communicate.data.findContactName
 import com.vayunmathur.communicate.data.isUnknownContact
 import com.vayunmathur.communicate.data.sendMessage
-import com.vayunmathur.communicate.data.sendPoll
 import com.vayunmathur.communicate.data.shareContact
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.util.AppMessages
@@ -53,13 +52,14 @@ fun ConversationScreen(
     initialAttachmentUris: List<String> = emptyList(),
     onBack: () -> Unit,
     onOpenRcsVerify: (String) -> Unit = {}, onOpenRcsGroupMembers: (String) -> Unit = {},
+    onOpenPollComposer: () -> Unit = {},
+    onDeleteConversationRequest: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val simLineLabel = stringResource(R.string.account_sim)
     val contactShareFailedMessage = stringResource(R.string.contact_share_failed)
     val conversationTitleLabel = stringResource(R.string.conversation_title)
     val gvSendFailedMessage = stringResource(R.string.gv_send_failed)
-    val pollSendFailedMessage = stringResource(R.string.poll_send_failed)
     val scope = rememberCoroutineScope()
     // Contextual notification ask (todo/files pattern: system request only at first
     // use, never on first frame): after the first successful send the user has shown
@@ -132,8 +132,8 @@ fun ConversationScreen(
                 ?: LineChoice.Sim(subscriptionId ?: -1, simLineLabel)
         }
     }
-    // Poll composer and contact picker, offered only on lines that support them.
-    var showPollComposer by remember { mutableStateOf(false) }
+    // Contact picker, offered only on lines that support it. (The poll
+    // composer is a dialog route, opened via onOpenPollComposer.)
     val contactPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickContact(),
     ) { uri ->
@@ -251,6 +251,7 @@ fun ConversationScreen(
                 onBack = onBack,
                 onOpenRcsVerify = onOpenRcsVerify,
                 onOpenRcsGroupMembers = onOpenRcsGroupMembers,
+                onDeleteConversationRequest = onDeleteConversationRequest,
             )
         },
         bottomBar = {
@@ -268,7 +269,7 @@ fun ConversationScreen(
                 onAttachMedia = { attachmentPicker.launch(arrayOf("image/*", "video/*")) },
                 onAttachFile = { attachmentPicker.launch(arrayOf("*/*")) },
                 onCreatePoll = if (CommunicateRepository.canSendPoll(line)) {
-                    { showPollComposer = true }
+                    onOpenPollComposer
                 } else {
                     null
                 },
@@ -323,20 +324,6 @@ fun ConversationScreen(
             refresh = refresh,
             onRefresh = { refresh++ },
             thread = thread,
-            showPollComposer = showPollComposer,
-            onDismissPollComposer = { showPollComposer = false },
-            onCreatePoll = { question, options ->
-                scope.launch {
-                    val ok = CommunicateRepository.sendPoll(
-                        context = context,
-                        line = line,
-                        conversationId = remoteId ?: address,
-                        question = question,
-                        options = options,
-                    )
-                    if (ok) refresh++ else AppMessages.show(pollSendFailedMessage)
-                }
-            },
         )
     }
 }

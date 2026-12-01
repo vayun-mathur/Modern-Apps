@@ -18,7 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.SmsMessage
-import com.vayunmathur.communicate.data.signal.SignalSafetyNumber
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconSms
 import com.vayunmathur.library.ui.MaterialTheme
@@ -79,7 +78,7 @@ internal fun SafetyNumberBanner(
             Text(stringResource(R.string.signal_safety_number_verify_prompt))
             Spacer(Modifier.height(8.dp))
             Text(
-                SignalSafetyNumber.format(safetyNumber),
+                formatSignalSafetyNumber(safetyNumber),
                 style = MaterialTheme.typography.bodyLarge,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
             )
