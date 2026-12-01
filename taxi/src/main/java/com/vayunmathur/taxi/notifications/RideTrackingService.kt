@@ -77,10 +77,16 @@ class RideTrackingService : Service() {
                 is RideStatusResult.Active -> result.ride
                 RideStatusResult.None -> {
                     // The active-ride endpoint may not surface a just-booked ride; read it
-                    // directly by id before giving up.
-                    val byId = provider.rideById(rideId) as? RideStatusResult.Active
-                    if (byId == null) ended = true
-                    byId?.ride
+                    // directly by id before giving up. A transient by-id failure must not
+                    // end background tracking (mirroring the active-ride Failed branch
+                    // above and RideTrackingScreen's fallback): only a ride that is
+                    // genuinely gone (None) or Unsupported ends the loop.
+                    val fallback = byIdFallback(provider.rideById(rideId))
+                    if (fallback.ended) ended = true
+                    if (fallback.failureMessage != null) {
+                        Log.status(TAG, "rideById failed: ${fallback.failureMessage}")
+                    }
+                    fallback.ride
                 }
                 is RideStatusResult.Failed -> {
                     Log.status(TAG, "activeRide failed: ${result.message}")
@@ -184,4 +190,25 @@ class RideTrackingService : Service() {
             context.stopService(Intent(context, RideTrackingService::class.java))
         }
     }
+}
+
+/** Outcome of the by-id fallback after the active-ride endpoint reports no ride. */
+internal data class ByIdFallback(
+    val ride: ActiveRide?,
+    val ended: Boolean,
+    val failureMessage: String? = null,
+)
+
+/**
+ * Maps a by-id read onto the service's stop/continue decision. [RideStatusResult.Failed]
+ * is transient (rate limit, 5xx, transport blip — the ride may still be live), so it
+ * keeps polling with the last notification in place; only
+ * [RideStatusResult.None] (ride genuinely gone) and [RideStatusResult.Unsupported]
+ * end tracking.
+ */
+internal fun byIdFallback(result: RideStatusResult): ByIdFallback = when (result) {
+    is RideStatusResult.Active -> ByIdFallback(ride = result.ride, ended = false)
+    is RideStatusResult.Failed -> ByIdFallback(ride = null, ended = false, failureMessage = result.message)
+    RideStatusResult.None -> ByIdFallback(ride = null, ended = true)
+    RideStatusResult.Unsupported -> ByIdFallback(ride = null, ended = true)
 }
