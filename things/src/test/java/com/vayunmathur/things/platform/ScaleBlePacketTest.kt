@@ -360,6 +360,33 @@ class ScaleBlePacketTest {
     }
 
     @Test
+    fun `rejected delete keeps the pending reset for the next connection`() {
+        val mgr = manager(va = true)
+        fun result(sub: Int, index: Int, ok: Boolean): ByteArray {
+            val b = ByteArray(6)
+            b[0] = PACKET_USER_SYNC.toByte()
+            b[2] = sub.toByte(); b[3] = index.toByte(); b[4] = (if (ok) 1 else 0).toByte()
+            return b
+        }
+        DeviceController.onScaleResetDone()
+        DeviceController.requestScaleReset()
+        assertTrue(DeviceController.scaleResetPending())
+        // The scale refused to wipe its slots: the reset has not happened, so the
+        // pending flag must survive for the next connection to retry it. Clearing
+        // it here would strand the still-occupied slots with no way to retry.
+        mgr.dispatch(result(VA_SUB_DELETE, 0, ok = false))
+        flush()
+        assertTrue(
+            DeviceController.scaleResetPending(),
+            "a rejected delete must keep the pending reset",
+        )
+        // A later accepted delete completes the reset.
+        mgr.dispatch(result(VA_SUB_DELETE, 0, ok = true))
+        flush()
+        assertFalse(DeviceController.scaleResetPending())
+    }
+
+    @Test
     fun `user frames visitor identify and stored requests enqueue safely`() {
         val mgr = manager(va = true)
         DeviceController.scaleProfile.value = ScaleProfile(Sex.Female, 45, 182.0, athlete = true)

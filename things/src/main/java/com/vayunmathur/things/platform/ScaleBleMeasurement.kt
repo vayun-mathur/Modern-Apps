@@ -118,8 +118,15 @@ internal fun ScaleBleManager.handleUserSyncResult(v: ByteArray) {
             requestStoredRecords()
         }
         VA_SUB_DELETE -> {
-            DeviceController.onScaleResetDone()
-            if (ok) syncUser() else Log.status(ScaleBleManager.TAG, "scale reset rejected")
+            // Only an accepted wipe completes the reset: on rejection the pending flag
+            // (and the retry it drives on the next connection) must survive, or the
+            // still-occupied slots are stranded with no way to clear them.
+            if (ok) {
+                DeviceController.onScaleResetDone()
+                syncUser()
+            } else {
+                Log.status(ScaleBleManager.TAG, "scale reset rejected")
+            }
         }
     }
 }
