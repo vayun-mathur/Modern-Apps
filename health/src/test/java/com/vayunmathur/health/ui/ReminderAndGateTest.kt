@@ -11,7 +11,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Compose tests for the dose reminder overlay, the Health Connect install
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * exactly what the user sees and which callback each button reaches.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ReminderAndGateTest {
 
     @get:Rule

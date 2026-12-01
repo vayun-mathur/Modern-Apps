@@ -32,7 +32,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Compose tests for the Medical History screen ([MedicalPage]) with a real
@@ -43,7 +42,6 @@ import org.robolectric.annotation.Config
  * and that the add FAB opens the form route on the back stack.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MedicalPageTest {
 
     @get:Rule

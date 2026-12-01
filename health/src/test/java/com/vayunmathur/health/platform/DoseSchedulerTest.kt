@@ -12,7 +12,6 @@ import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * Tests for the dose alarm scheduler: arming, snoozing and cancelling.
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * through Robolectric's shadow alarm manager rather than trusting the call.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class DoseSchedulerTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()

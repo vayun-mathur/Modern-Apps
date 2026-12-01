@@ -14,7 +14,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * DAO tests for the fitness-record and food tables: [HealthDao] against an
@@ -25,7 +24,6 @@ import org.robolectric.annotation.Config
  * groupings, and the recipe/ingredient CRUD behind the food logger.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthDaoTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

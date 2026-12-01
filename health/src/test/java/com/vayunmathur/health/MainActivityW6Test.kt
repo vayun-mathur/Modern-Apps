@@ -8,12 +8,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /** W6: the real MainActivity composition and the sync worker's degrade path. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MainActivityW6Test {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

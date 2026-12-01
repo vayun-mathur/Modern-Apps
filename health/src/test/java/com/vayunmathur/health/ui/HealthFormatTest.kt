@@ -7,7 +7,6 @@ import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Tests for the medical date and duration formatters.
@@ -16,7 +15,6 @@ import org.robolectric.annotation.Config
  * real defect rather than a cosmetic one.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthFormatTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

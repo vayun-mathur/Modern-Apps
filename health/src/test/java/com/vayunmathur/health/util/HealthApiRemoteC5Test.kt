@@ -38,7 +38,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * [HealthAPI] with a real (fake) Health Connect client attached: writes
@@ -47,7 +46,6 @@ import org.robolectric.annotation.Config
  * covered by HealthApiLocalTest.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthApiRemoteC5Test {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

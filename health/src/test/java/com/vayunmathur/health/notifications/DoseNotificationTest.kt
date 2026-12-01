@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * Tests for the dose notification plumbing: channel ids, channel creation,
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * ids and the post/cancel round trip.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class DoseNotificationTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()

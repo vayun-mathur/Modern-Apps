@@ -29,7 +29,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * Tests for the medical save/delete operations ([MedicalClinicalOps.kt],
@@ -49,7 +48,6 @@ import org.robolectric.annotation.Config
  * bookkeeping.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MedicalOpsTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

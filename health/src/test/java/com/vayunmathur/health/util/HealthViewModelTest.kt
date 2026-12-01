@@ -32,7 +32,6 @@ import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * Tests for [HealthViewModel]'s Room-backed paths: flow passthroughs, the
@@ -44,7 +43,6 @@ import org.robolectric.annotation.Config
  * coroutines run on Robolectric's Main, pumped by [settle] (virtual time).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthViewModelTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

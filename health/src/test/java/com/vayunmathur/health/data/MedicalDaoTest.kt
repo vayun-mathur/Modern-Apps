@@ -14,7 +14,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * DAO tests for the medical tables and the dose schedules: [MedicalDao] and
@@ -25,7 +24,6 @@ import org.robolectric.annotation.Config
  * the reminder scheduler uses on boot.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MedicalDaoTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

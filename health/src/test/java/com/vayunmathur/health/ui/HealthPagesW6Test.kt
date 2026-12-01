@@ -28,7 +28,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: recipe management tabs/FAB/dialog flow, the medication form's
@@ -36,7 +35,6 @@ import org.robolectric.annotation.Config
  * so populated (not just empty) branches render.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthPagesW6Test {
 
     @get:Rule val rule = createComposeRule()

@@ -27,7 +27,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Compose tests for the five medical add/edit forms with a real ViewModel.
@@ -37,7 +36,6 @@ import org.robolectric.annotation.Config
  * renders, Save persists, and the back stack pops.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MedicalAddFormsTest {
 
     @get:Rule

@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Compose tests for the Nutrition screen.
@@ -23,7 +22,6 @@ import org.robolectric.annotation.Config
  * the macro rings and the FAB menu callbacks.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class NutritionScreenTest {
 
     @get:Rule

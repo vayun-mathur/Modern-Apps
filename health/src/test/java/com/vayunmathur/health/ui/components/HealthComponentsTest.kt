@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Compose tests for the shared health rows, chips and mini charts.
@@ -20,7 +19,6 @@ import org.robolectric.annotation.Config
  * guards every screen that embeds them.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthComponentsTest {
 
     @get:Rule

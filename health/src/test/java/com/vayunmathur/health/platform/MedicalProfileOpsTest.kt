@@ -24,7 +24,6 @@ import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * Tests for the standing-profile operations ([MedicalProfileOps.kt]):
@@ -35,7 +34,6 @@ import org.robolectric.annotation.Config
  * rows) plus the update-reuses-FHIR-id contract.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MedicalProfileOpsTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

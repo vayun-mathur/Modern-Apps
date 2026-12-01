@@ -38,7 +38,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 Compose branches: every catalog picker's typed-name choice, the
@@ -46,7 +45,6 @@ import org.robolectric.annotation.Config
  * and the food-database card's failure state.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthComposeC5Test {
 
     @get:Rule val rule = createComposeRule()

@@ -11,14 +11,12 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Tests for the nutrition atoms: the macro ring, the nutrient progress row,
  * and the shared daily-value catalog behind both nutrition screens.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class NutritionComponentsTest {
 
     @get:Rule

@@ -32,7 +32,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Tests for the pure chart/nutrition math in [HealthChartData]: tab ranges,
@@ -44,7 +43,6 @@ import org.robolectric.annotation.Config
  * these run as plain unit tests with no ViewModel or Health Connect.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthChartDataTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

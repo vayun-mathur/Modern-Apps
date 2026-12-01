@@ -11,7 +11,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Runs every Room migration against a real SQLite file.
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * data on upgrade - never executes in tests.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MigrationsTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

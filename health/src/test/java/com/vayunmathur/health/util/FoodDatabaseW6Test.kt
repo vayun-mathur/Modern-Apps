@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: plants a real unpacked food database (the on-device form [FoodDatabase.prepare]
@@ -18,7 +17,6 @@ import org.robolectric.annotation.Config
  * hand-encoded nutrient blobs for slots the planted rows do not carry.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class FoodDatabaseW6Test {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

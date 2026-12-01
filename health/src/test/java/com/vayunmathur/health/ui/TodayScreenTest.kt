@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Compose tests for the Today dashboard screen and its hero.
@@ -26,7 +25,6 @@ import org.robolectric.annotation.Config
  * placeholders.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TodayScreenTest {
 
     @get:Rule

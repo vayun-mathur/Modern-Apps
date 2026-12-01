@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Tests for the Room-side half of the Health Connect mirror ([MedicalMirror.kt]):
@@ -32,7 +31,6 @@ import org.robolectric.annotation.Config
  * here: the assertions pin the queue and tombstone bookkeeping around them.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MedicalMirrorTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

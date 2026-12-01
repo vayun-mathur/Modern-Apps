@@ -24,14 +24,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: Today and the per-metric detail pages with a week of seeded records,
  * so populated chart/list branches (not just empty states) render.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthTodayW6Test {
 
     @get:Rule val rule = createComposeRule()

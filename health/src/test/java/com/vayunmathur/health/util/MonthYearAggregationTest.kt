@@ -13,7 +13,6 @@ import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression tests for the month/year chart tabs treating weekly/monthly
@@ -28,7 +27,6 @@ import org.robolectric.annotation.Config
  * them and comparing them to the daily goal stays correct.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MonthYearAggregationTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()

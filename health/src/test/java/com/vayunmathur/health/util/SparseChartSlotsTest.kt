@@ -9,7 +9,6 @@ import kotlin.test.assertNull
 import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression tests: sparse chart buckets collapsed left on the day, month and
@@ -20,7 +19,6 @@ import org.robolectric.annotation.Config
  * tab fixed with filled slots (#727). Each value must keep its own slot.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SparseChartSlotsTest {
 
     @Test

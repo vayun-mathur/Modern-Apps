@@ -7,7 +7,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Tests for the bundled CVX vaccine catalogue.
@@ -16,7 +15,6 @@ import org.robolectric.annotation.Config
  * ones; these pin that ordering against the real shipped asset.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class VaccineCatalogTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

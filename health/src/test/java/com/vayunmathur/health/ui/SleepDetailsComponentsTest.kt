@@ -16,7 +16,6 @@ import kotlinx.serialization.json.Json
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Compose tests for the sleep detail atoms: the summary header and the
@@ -26,7 +25,6 @@ import org.robolectric.annotation.Config
  * pieces carry the number formatting and stage rendering worth pinning here.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SleepDetailsComponentsTest {
 
     @get:Rule

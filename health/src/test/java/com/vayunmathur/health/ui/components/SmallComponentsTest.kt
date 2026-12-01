@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Compose tests for the remaining small shared components: the picker field,
@@ -24,7 +23,6 @@ import org.robolectric.annotation.Config
  * history answer dialog.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SmallComponentsTest {
 
     @get:Rule

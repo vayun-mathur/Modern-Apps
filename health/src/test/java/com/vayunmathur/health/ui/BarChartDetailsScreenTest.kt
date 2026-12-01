@@ -13,7 +13,6 @@ import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Compose tests for the per-metric chart screen.
@@ -23,7 +22,6 @@ import org.robolectric.annotation.Config
  * prev/next navigation, and the empty-state copy.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class BarChartDetailsScreenTest {
 
     @get:Rule

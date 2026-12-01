@@ -25,14 +25,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: the Add/Edit medical forms driven by hand — typing into fields,
  * picking chips, and pressing Save — then asserting the row landed in Room.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthFormsW6Test {
 
     @get:Rule val rule = createComposeRule()

@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /**
@@ -32,7 +31,6 @@ import org.robolectric.shadows.ShadowLooper
  * ingredient rows instead of appending to them.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HealthRecipeC5Test {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
