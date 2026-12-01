@@ -107,8 +107,8 @@ class TravelViewModel(
     /** The trip being booked (id + latest polled state). */
     internal var currentTrip: TripDto? = null
 
-    /** Active trip-polling job (cancelled on re-poll / stop). */
-    internal var pollJob: kotlinx.coroutines.Job? = null
+    /** Active trip-polling jobs by trip id (each cancelled on its own re-poll / stop). */
+    internal val pollJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
 
     /** Active cancellation-status poll (cancelled on reset / re-quote). */
     internal var cancelPollJob: kotlinx.coroutines.Job? = null

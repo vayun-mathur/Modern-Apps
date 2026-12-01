@@ -383,7 +383,7 @@ internal suspend fun TravelViewModel.persistPendingTrip(checkout: CheckoutDto) {
  * confirmation screen can offer "Complete payment" again.
  */
 fun TravelViewModel.confirmPaidTrip(tripId: String) {
-    pollJob?.cancel()
+    pollJobs.remove(tripId)?.cancel()
     tripPollMutable.value = TripPollState.Polling
     viewModelScope.launch {
         runCatching { TravelApi.confirmPayment(tripId) }
@@ -405,13 +405,18 @@ private const val TRIP_POLL_INTERVAL_MS = 3_000L
  * Updates the local trip and surfaces the final state.
  */
 fun TravelViewModel.pollTrip(tripId: String) {
-    pollJob?.cancel()
+    // Polls are per-trip: re-polling one trip must not cancel another trip's
+    // poll (MainActivity.onResume starts one poll per pending trip).
+    pollJobs.remove(tripId)?.cancel()
     tripPollMutable.value = TripPollState.Polling
-    pollJob = viewModelScope.launch {
+    lateinit var job: kotlinx.coroutines.Job
+    job = viewModelScope.launch {
+        var lastPolled: TripDto? = null
         repeat(TRIP_POLL_ROUNDS) { round ->
             if (round > 0) delay(TRIP_POLL_INTERVAL_MS)
             val trip = runCatching { TravelApi.trip(tripId) }.getOrNull()
             if (trip != null) {
+                lastPolled = trip
                 currentTrip = trip
                 updateStoredTrip(trip)
                 if (!isTripPollingStatus(trip.status)) {
@@ -421,16 +426,20 @@ fun TravelViewModel.pollTrip(tripId: String) {
                 tripPollMutable.value = TripPollState.Polling
             }
         }
-        // Timed out still pending: surface the last known state.
-        val last = currentTrip
+        // Timed out still pending: surface this trip's last known state.
+        val last = lastPolled ?: currentTrip?.takeIf { it.tripId == tripId }
         tripPollMutable.value = if (last != null) TripPollState.Done(last)
         else TripPollState.Error("Still processing. Pull to refresh for the latest status.")
+    }
+    pollJobs[tripId] = job
+    job.invokeOnCompletion {
+        if (pollJobs[tripId] === job) pollJobs.remove(tripId)
     }
 }
 
 fun TravelViewModel.stopTripPoll() {
-    pollJob?.cancel()
-    pollJob = null
+    pollJobs.values.forEach { it.cancel() }
+    pollJobs.clear()
     if (tripPollMutable.value is TripPollState.Polling) {
         tripPollMutable.value = TripPollState.Idle
     }

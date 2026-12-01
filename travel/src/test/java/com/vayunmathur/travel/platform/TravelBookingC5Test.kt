@@ -273,6 +273,48 @@ class TravelBookingC5Test {
     }
 
     @Test
+    fun pollTrip_twoPendingTrips_bothArePolled() {
+        // MainActivity.onResume polls every pending trip back-to-back; each
+        // poll must run, not just the last one started.
+        repo.trips.value = listOf(
+            BookedTrip(
+                orderId = "trip_1", bookingReference = "", route = "SFO → JFK",
+                departDate = "2027-06-24", amount = "250.00", currency = "USD",
+                status = "processing", tripId = "trip_1",
+            ),
+            BookedTrip(
+                orderId = "trip_2", bookingReference = "", route = "JFK → SFO",
+                departDate = "2027-06-28", amount = "300.00", currency = "USD",
+                status = "processing", tripId = "trip_2",
+            ),
+        )
+        val requested = mutableListOf<String>()
+        var trip1Fetches = 0
+        handler = { url ->
+            val id = url.substringAfter("/trips/").substringBefore('?')
+            requested += id
+            // trip_1 stays processing for one poll round (so its poll job is
+            // still between rounds when trip_2's poll starts), then confirms.
+            val status = if (id == "trip_1" && ++trip1Fetches == 1) "processing" else "confirmed"
+            val ref = if (status == "confirmed") "REF-$id" else ""
+            TravelRaw(
+                200,
+                """{"tripId":"$id","status":"$status","bookingReference":"$ref","totalAmount":"250.00","currency":"USD"}""",
+            )
+        }
+        val v = vm()
+        v.pollTrip("trip_1")
+        v.pollTrip("trip_2")
+        idle()
+        // Let the 3s poll interval elapse so trip_1 gets its second round.
+        ShadowLooper.idleMainLooper(10, java.util.concurrent.TimeUnit.SECONDS)
+        idle()
+        assertEquals("REF-trip_1", repo.trips.value.first { it.orderId == "trip_1" }.bookingReference, "requested=$requested")
+        assertEquals("REF-trip_2", repo.trips.value.first { it.orderId == "trip_2" }.bookingReference, "requested=$requested")
+        v.stopTripPoll()
+    }
+
+    @Test
     fun confirmPaidTrip_failure_setsPollError() {
         val v = vm()
         v.confirmPaidTrip("trip_1"); idle()
