@@ -35,30 +35,45 @@ fun CheckoutPricingEffect(
     onFetchingPricesChange: (Boolean) -> Unit,
     onLastOrderUuidChange: (String?) -> Unit,
 ) {
+    // The cart lines are mapped in composition (not inside the effect) so a mutated
+    // snapshot cart recomposes this effect with a structurally new key. Modifiers
+    // already carry their group id, price and quantity from selection time, so they
+    // go over the wire exactly as the reference cart stores them.
+    val cartItems = items.map { item ->
+        CheckoutCartItem(
+            itemId = item.menuItem.id,
+            quantity = item.quantity,
+            specialInstructions = item.specialInstructions,
+            modifiers = item.selectedModifiers,
+        )
+    }
     // Every input baked into the request below must be a key: deliveryInstructions
     // is not a pricing input, but this effect is the only place the checkout (and
     // its draft order / PaymentIntent) is created, so without it as a key, typing
     // instructions after the first pricing pass silently never reaches the server.
+    // The cart lines and merchant are pricing inputs proper: without them, changing
+    // the cart while checkout is composed (or the saved cart landing after entry)
+    // never re-prices, and Place Order keeps presenting the stale PaymentIntent
+    // while the on-screen subtotal follows the new cart.
     LaunchedEffect(
+        cartItems, merchantId, canFetch,
         isPickup, tipCents, selectedAddress?.id, promoCode, customer?.uuid, selectedDealId,
         deliveryInstructions,
     ) {
-        if (!canFetch || orderSuccess) return@LaunchedEffect
+        if (!canFetch) {
+            // No priced checkout may outlive the cart/address that priced it:
+            // emptying the cart must drop the old total and its PaymentIntent
+            // instead of leaving them presentable.
+            onCheckoutResponseChange(null)
+            onFetchingPricesChange(false)
+            return@LaunchedEffect
+        }
+        if (orderSuccess) return@LaunchedEffect
         AppInit.awaitReady()
         onCheckoutResponseChange(null)
         onErrorChange(null)
         onFetchingPricesChange(true)
         delay(400)
-        // Modifiers already carry their group id, price and quantity from selection time,
-        // so they go over the wire exactly as the reference cart stores them.
-        val cartItems = items.map { item ->
-            CheckoutCartItem(
-                itemId = item.menuItem.id,
-                quantity = item.quantity,
-                specialInstructions = item.specialInstructions,
-                modifiers = item.selectedModifiers,
-            )
-        }
         val addr = if (!isPickup) selectedAddress?.let { a ->
             CheckoutAddress(
                 addressStreet = a.addressStreet,
