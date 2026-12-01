@@ -8,8 +8,12 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.vayunmathur.library.util.DatabaseHelper
+import java.security.GeneralSecurityException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
+
+/** User-facing message when authentication completes but the stored key can't be used. */
+private const val CIPHER_UNLOCK_FAILED_MESSAGE = "Device authentication didn't unlock the secure folder."
 
 /**
  * Database key helper whose AES key is bound to biometric/device-credential
@@ -72,14 +76,7 @@ fun unlockDatabaseWithBiometrics(
     fun prompt(title: String, subtitle: String, cipher: Cipher, onCipher: (Cipher) -> String) {
         val biometricPrompt = BiometricPrompt(activity, executor, object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                // Device-credential success can deliver no CryptoObject on some
-                // devices; fail gracefully instead of crashing on a force-unwrap.
-                val cipher = result.cryptoObject?.cipher
-                if (cipher == null) {
-                    onFailure("Device authentication didn't unlock the secure folder.")
-                    return
-                }
-                onSuccess(onCipher(cipher))
+                deliverAuthenticatedCipher(result.cryptoObject?.cipher, onCipher, onSuccess, onFailure)
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -112,18 +109,68 @@ fun unlockDatabaseWithBiometrics(
             onFailure(biometricUnavailableMessage(status))
             return
         }
+        val encryptionCipher = cipherForPrompt({ helper.getCipherForEncryption() }, onFailure) ?: return
         prompt(
             "Setup Secure Database",
             "Authenticate to create your secure encryption key",
-            helper.getCipherForEncryption()
+            encryptionCipher
         ) { helper.createAndStorePassphrase(it) }
     } else {
+        val decryptionCipher = cipherForPrompt({ helper.getCipherForDecryption() }, onFailure) ?: return
         prompt(
             "Unlock Database",
             "Authenticate to access your secure data",
-            helper.getCipherForDecryption()
+            decryptionCipher
         ) { helper.decryptPassphrase(it) }
     }
+}
+
+/**
+ * Runs [factory] to build the prompt's cipher, reporting failure through
+ * [onFailure] instead of throwing: a permanently invalidated key surfaces as a
+ * [GeneralSecurityException] from `Cipher.init` here, before any prompt is
+ * shown, and the caller asked for a callback — not a crash inside its gate.
+ */
+private fun cipherForPrompt(factory: () -> Cipher, onFailure: (String?) -> Unit): Cipher? = try {
+    factory()
+} catch (expected: GeneralSecurityException) {
+    onFailure(CIPHER_UNLOCK_FAILED_MESSAGE)
+    null
+} catch (expected: IllegalStateException) {
+    onFailure(CIPHER_UNLOCK_FAILED_MESSAGE)
+    null
+}
+
+/**
+ * Delivers the result of using the cipher a successful authentication unlocked.
+ *
+ * [onCipher] does the crypto after the prompt reports success; a missing cipher
+ * (device-credential success can deliver no CryptoObject on some devices), a key
+ * that no longer matches the stored ciphertext, or a lost stored passphrase all
+ * surface as exceptions there. Report them through [onFailure] — throwing out
+ * of the authentication callback crashed the host instead, and the caller saw
+ * neither callback.
+ */
+internal fun deliverAuthenticatedCipher(
+    cipher: Cipher?,
+    onCipher: (Cipher) -> String,
+    onSuccess: (String) -> Unit,
+    onFailure: (String?) -> Unit,
+) {
+    if (cipher == null) {
+        onFailure(CIPHER_UNLOCK_FAILED_MESSAGE)
+        return
+    }
+    val passphrase = try {
+        onCipher(cipher)
+    } catch (expected: GeneralSecurityException) {
+        onFailure(CIPHER_UNLOCK_FAILED_MESSAGE)
+        return
+    } catch (expected: IllegalStateException) {
+        onFailure(CIPHER_UNLOCK_FAILED_MESSAGE)
+        return
+    }
+    onSuccess(passphrase)
 }
 
 /** User-facing reason why the device can't authenticate for the secure folder. */

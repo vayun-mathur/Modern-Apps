@@ -20,6 +20,7 @@
 
 ## Verify (this module only)
 ```
-./gradlew :library:biometric:compileDevKotlin
+./gradlew :library:biometric:compileDebugKotlin
+./gradlew :library:biometric:testDebugUnitTest
 ./gradlew :library:biometric:lint
 ```
