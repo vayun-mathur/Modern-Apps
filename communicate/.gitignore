@@ -1,1 +1,5 @@
 *.md
+# The release variant source set (src/release/) holds the dev-line
+# stubs; the root `release/` ignore must not swallow it.
+!src/release/
+!src/release/**

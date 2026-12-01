@@ -44,6 +44,11 @@ android {
 
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+    // Dev-only line library (WhatsApp/Signal/RCS). Linked only into the
+    // dev variant, so release builds neither compile nor package it.
+    // `dev` is a repo-custom build type, so there is no static
+    // `devImplementation` accessor; use add() like the convention does.
+    add("devImplementation", project(":communicate-dev"))
 }
 
 // ----------------------------------------------------------------
