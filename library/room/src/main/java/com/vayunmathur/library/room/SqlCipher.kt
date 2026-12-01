@@ -27,6 +27,9 @@ fun loadSqlCipher() {
 
 private const val TAG = "SqlCipher"
 
+/** Quotes [value] as a SQL string literal: single quotes are doubled, per SQL rules. */
+internal fun sqlStringLiteral(value: String): String = "'" + value.replace("'", "''") + "'"
+
 /**
  * Reified convenience wrapper. Prefer obtaining databases through a
  * [RoomRepository] subclass rather than calling this directly — a follow-up
@@ -200,7 +203,10 @@ fun encryptExistingDatabase(context: Context, dbName: String, password: String) 
             null
         )
         db.rawExecSQL("PRAGMA cipher_compatibility = 4")
-        db.rawExecSQL("ATTACH DATABASE '${tempFile.absolutePath}' AS encrypted KEY '${password}'")
+        db.rawExecSQL(
+            "ATTACH DATABASE ${sqlStringLiteral(tempFile.absolutePath)} AS encrypted " +
+                "KEY ${sqlStringLiteral(password)}",
+        )
         db.rawExecSQL("SELECT sqlcipher_export('encrypted')")
         db.rawExecSQL("DETACH DATABASE encrypted")
         db.close()

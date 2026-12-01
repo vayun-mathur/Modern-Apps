@@ -47,7 +47,7 @@ object SqlCipherDbCodec : DbBackupCodec {
             null
         )
         db.rawExecSQL("PRAGMA cipher_compatibility = 4")
-        db.rawExecSQL("ATTACH DATABASE '$outputPath' AS plaintext KEY ''")
+        db.rawExecSQL("ATTACH DATABASE ${sqlStringLiteral(outputPath)} AS plaintext KEY ''")
         db.rawExecSQL("SELECT sqlcipher_export('plaintext')")
         db.rawExecSQL("DETACH DATABASE plaintext")
         db.close()
@@ -106,7 +106,9 @@ object SqlCipherDbCodec : DbBackupCodec {
         )
         try {
             db.rawExecSQL("PRAGMA cipher_compatibility = 4")
-            db.rawExecSQL("ATTACH DATABASE '${inputFile.canonicalPath}' AS plaintext KEY ''")
+            db.rawExecSQL(
+                "ATTACH DATABASE ${sqlStringLiteral(inputFile.canonicalPath)} AS plaintext KEY ''",
+            )
             try {
                 db.rawExecSQL("SELECT sqlcipher_export('main', 'plaintext')")
             } finally {
