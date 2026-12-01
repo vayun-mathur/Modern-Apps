@@ -36,6 +36,7 @@ _Install: ./install notes (dev by default)._
 - com/vayunmathur/notes/data/NoteConverters.kt — `tags` JSON-array column
 ### domain/ — pure rules (no Android)
 - com/vayunmathur/notes/domain/NoteTags.kt — tag normalisation, rename/merge, counts, suggestions
+- com/vayunmathur/notes/domain/NoteOrder.kt — strict reorder positions (respaces tied positions so a drag persists)
 ### platform/ — ViewModel, contract, stores, export
 - com/vayunmathur/notes/platform/NotesViewModel.kt
 - com/vayunmathur/notes/platform/NotesUiContract.kt
@@ -49,6 +50,8 @@ _Install: ./install notes (dev by default)._
 - com/vayunmathur/notes/ui/InkEditorPage.kt
 - com/vayunmathur/notes/ui/ExternalNoteScreen.kt
 - com/vayunmathur/notes/ui/components/NoteEditorComponents.kt
+- com/vayunmathur/notes/ui/dialogs/RenameTagDialog.kt
+- com/vayunmathur/notes/ui/dialogs/DeleteTagDialog.kt
 ### intents/ — assistant IPC demo (copy this pattern)
 - com/vayunmathur/notes/intents/GetIntent.kt
 - com/vayunmathur/notes/intents/InsertIntent.kt

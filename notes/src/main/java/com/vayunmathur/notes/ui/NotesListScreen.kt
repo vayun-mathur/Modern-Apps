@@ -1,5 +1,7 @@
 package com.vayunmathur.notes.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -54,6 +56,7 @@ import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.domain.tagCounts
 import com.vayunmathur.notes.domain.tagKey
+import com.vayunmathur.notes.domain.withStrictOrderPositions
 import com.vayunmathur.notes.ui.components.NoteTagsLine
 import com.vayunmathur.notes.ui.components.TagFilterRow
 import com.vayunmathur.notes.platform.NotesListActions
@@ -133,7 +136,10 @@ fun NotesListScreen(
                     item.withPosition(startPos + step * (index + 1))
                 }
                 mutableList.addAll(insertIdx, movedItems)
-                localData = mutableList
+                // Equal neighbour positions (every never-reordered note sits
+                // at 0.0) make the step above 0, so the moved rows would tie
+                // and the persisted order would not encode the drag at all.
+                localData = mutableList.withStrictOrderPositions()
             } else if (!isSelectionMode) {
                 val prevIdx = if (toIdx > fromIdx) toIdx else toIdx - 1
                 val nextIdx = if (toIdx > fromIdx) toIdx + 1 else toIdx
@@ -146,7 +152,10 @@ fun NotesListScreen(
                 }
                 val movedItem = mutableList.removeAt(fromIdx).withPosition(resultItemPosition)
                 mutableList.add(toIdx, movedItem)
-                localData = mutableList
+                // A midpoint between equal (or precision-exhausted) neighbour
+                // positions lands on a neighbour instead of between them;
+                // respace then, or the drag is lost on the next emission.
+                localData = mutableList.withStrictOrderPositions()
             }
             hasDragged = true
             hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
@@ -214,14 +223,8 @@ fun NotesListScreen(
                         totalCount = state.notes.size,
                         selected = activeTag,
                         onSelect = { actions.setSelectedTag(it) },
-                        onRename = { from, to ->
-                            if (activeTag != null && tagKey(activeTag) == tagKey(from)) actions.setSelectedTag(to)
-                            actions.renameTag(from, to)
-                        },
-                        onDelete = { tag ->
-                            if (activeTag != null && tagKey(activeTag) == tagKey(tag)) actions.setSelectedTag(null)
-                            actions.deleteTag(tag)
-                        },
+                        onRenameClick = { actions.openRenameTag(it) },
+                        onDeleteClick = { actions.openDeleteTag(it) },
                     )
                 }
             }
@@ -300,8 +303,11 @@ fun NotesListScreen(
                                     // positions within the visible (filtered) subset and upsertAll persists
                                     // them, which would corrupt the global order of the hidden notes.
                                     if (searchQuery.isBlank() && activeTag == null && localData.size > 1 && selectedIds.size < localData.size && (!isSelectionMode || isContiguous)) {
-                                        IconButton(
-                                            modifier = Modifier.reorderDragHandle(
+                                        // Drag handle demoted from IconButton: the grip is
+                                        // not a button — reorderDragHandle owns the gesture
+                                        // (NoDeadClick lint).
+                                        Box(
+                                            modifier = Modifier.size(48.dp).reorderDragHandle(
                                                 reorderState = reorderState,
                                                 key = note.id,
                                                 onDragStarted = {
@@ -311,7 +317,7 @@ fun NotesListScreen(
                                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                                 },
                                             ),
-                                            onClick = {},
+                                            contentAlignment = Alignment.Center,
                                         ) {
                                             IconDragHandle()
                                         }
