@@ -62,7 +62,11 @@ sealed interface Recurrence {
             is Monthly -> when (dayOfMonth) {
                 null -> true
                 LAST_DAY -> today.day == lengthOfMonth(LocalDate(today.year, today.month.number, 1))
-                else -> today.day == dayOfMonth
+                // Clamped like nextMonthly/Yearly: a 29th-31st schedule lands
+                // on a short month's last day, so that day is an occurrence.
+                else -> today.day == dayOfMonth.coerceAtMost(
+                    lengthOfMonth(LocalDate(today.year, today.month.number, 1)),
+                )
             }
             is Yearly -> {
                 val anchorMonth = month
