@@ -23,11 +23,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** LinkDefaults intents/prefs, tracking status mapping, image fetcher null branches, VM profile gates. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ShopPlatformCoverageTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 

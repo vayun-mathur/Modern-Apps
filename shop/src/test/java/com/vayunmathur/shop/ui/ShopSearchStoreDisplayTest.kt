@@ -12,7 +12,6 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Search-card store attribution: the card opens the product's first variant, so the
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * to the catalog host rather than the merchant selling the tapped variant.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ShopSearchStoreDisplayTest {
 
     @get:Rule

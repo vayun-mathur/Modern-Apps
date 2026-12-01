@@ -17,7 +17,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -33,7 +32,6 @@ import kotlin.test.assertTrue
  * seam exposes no checkout/profile call at all.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ShopAssistantIntentsTest {
 
     private class FakeBackend(

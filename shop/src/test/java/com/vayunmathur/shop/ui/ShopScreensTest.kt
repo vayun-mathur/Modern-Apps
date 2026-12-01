@@ -32,11 +32,9 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** Search, product detail, orders, profile and tabs with fixture data. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ShopScreensTest {
 
     @get:Rule

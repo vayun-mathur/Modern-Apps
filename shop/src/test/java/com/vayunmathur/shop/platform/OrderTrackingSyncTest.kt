@@ -24,11 +24,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Order tracking refresh/schedule and merchant-link prompt prefs. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class OrderTrackingSyncTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

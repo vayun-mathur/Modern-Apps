@@ -27,11 +27,9 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** ShopViewModel over a fake backend: search, cart, links and checkout handoff. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ShopViewModelTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

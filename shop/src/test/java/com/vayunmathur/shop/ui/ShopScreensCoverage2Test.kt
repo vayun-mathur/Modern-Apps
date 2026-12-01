@@ -35,11 +35,9 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** Navigation gate, live ProductScreen refresh, Orders variants, openContinueUrl, profile editing. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ShopScreensCoverage2Test {
     @get:Rule val composeRule = createComposeRule()
     private val context: Context = ApplicationProvider.getApplicationContext()

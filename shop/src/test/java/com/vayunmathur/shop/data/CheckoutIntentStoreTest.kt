@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,7 +12,6 @@ import kotlin.test.assertNull
 
 /** Persist-then-death for the shop in-flight checkout intent. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CheckoutIntentStoreTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

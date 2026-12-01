@@ -27,11 +27,9 @@ import kotlinx.coroutines.CompletableDeferred
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** checkoutStore success/failure, refreshTracking, openLink search/merchant variants. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ShopViewModelCoverage2Test {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
