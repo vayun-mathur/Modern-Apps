@@ -11,7 +11,6 @@ import com.vayunmathur.taxi.data.RideStopInfo
 import com.vayunmathur.taxi.data.VehicleInfo
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.Shadows
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +18,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RideLiveUpdateDeepTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 

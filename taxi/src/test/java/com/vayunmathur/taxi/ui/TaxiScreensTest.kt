@@ -26,11 +26,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Models' derived values plus the quote-results and route-inputs UI. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TaxiScreensTest {
 
     @get:Rule

@@ -38,7 +38,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -51,7 +50,6 @@ import kotlin.test.assertTrue
  * the app Navigation — over the TaxiHttp fake transport.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TaxiPass3ScreensTest {
 
     @get:Rule

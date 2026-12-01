@@ -17,7 +17,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicInteger
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -28,7 +27,6 @@ import kotlin.test.assertTrue
  * current-ride tab rendering a live ride, over the fake transport.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TaxiPass3TrackingScreenTest {
 
     @get:Rule

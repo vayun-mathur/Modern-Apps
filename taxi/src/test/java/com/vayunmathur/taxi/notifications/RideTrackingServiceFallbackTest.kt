@@ -14,7 +14,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -33,7 +32,6 @@ import kotlin.test.assertTrue
  * the service, which is the only tracker once the app is backgrounded, was not.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RideTrackingServiceFallbackTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

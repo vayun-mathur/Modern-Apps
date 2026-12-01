@@ -16,11 +16,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Card validation (Luhn/expiry/CVC), expiry parsing and the add-card dialog. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TaxiCardValidationTest {
 
     @get:Rule
