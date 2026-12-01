@@ -92,7 +92,7 @@ pub fn init(env: &mut Env) -> bool {
         env.get_java_vm(),
         env.find_class(jni_str!("com/vayunmathur/library/network/NativeHttpBridge")),
     ) else {
-        let _ = env.exception_clear();
+        env.exception_clear();
         return false;
     };
     let Ok(class) = env.new_global_ref(class) else {
@@ -107,7 +107,7 @@ pub fn init(env: &mut Env) -> bool {
             jni_sig!("(Ljava/lang/String;[Ljava/lang/String;)[B"),
         )
         .is_ok();
-    let _ = env.exception_clear();
+    env.exception_clear();
     CACHED.set(Cached { vm, class, batch_ok }).is_ok() || CACHED.get().is_some()
 }
 
@@ -154,7 +154,7 @@ pub fn request_with_env(
         )
         .map_err(|e| {
             // Leaving a pending exception poisons the next JNI call on this thread.
-            let _ = env.exception_clear();
+            env.exception_clear();
             Error::Bridge(format!("request call failed: {e}"))
         })?;
 
@@ -227,7 +227,7 @@ pub fn request_batch(url: &str, ranges: &[String]) -> Result<Vec<ResponseFrame>>
                 &[JValue::Object(&jurl), JValue::Object(&jranges)],
             )
             .map_err(|e| {
-                let _ = env.exception_clear();
+                env.exception_clear();
                 Error::Bridge(format!("batch request call failed: {e}"))
             })?;
 
