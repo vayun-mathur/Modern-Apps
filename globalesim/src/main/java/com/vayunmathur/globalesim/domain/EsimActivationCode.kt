@@ -9,14 +9,29 @@ package com.vayunmathur.globalesim.domain
  * (`LPA:1$<smdp><matchingId>`), which the LPA rejects straight to manual
  * entry. When the tail starts with our known SM-DP+ address, split there
  * and re-insert the separator instead of passing the fused string through.
+ *
+ * Returns null when no complete code can be built: a profile exists before
+ * its activation fields do (both decode to "" when the server omits them),
+ * and fabricating `LPA:1$$…` around the blanks hands the installer a string
+ * it rejects the same way. Callers gate the install action on a non-null
+ * result instead of stranding the user on that manual-entry page.
  */
-fun buildActivationCode(rawCode: String, smdpAddress: String): String {
+fun buildActivationCode(rawCode: String, smdpAddress: String): String? {
     val body = rawCode.trim().let {
         if (it.startsWith("LPA:", ignoreCase = true)) it.substring(4) else it
     }
-    if ('$' !in body) return "LPA:1\$$smdpAddress\$$body"
+    if (body.isBlank()) return null
+    if ('$' !in body) {
+        if (smdpAddress.isBlank()) return null
+        return "LPA:1\$$smdpAddress\$$body"
+    }
     val parts = body.split('$')
-    if (parts.size >= 3) return "LPA:$body"
+    if (parts.size >= 3) {
+        // Segments are version, SM-DP+ host, matching ID: both payload
+        // segments must be present for the LPA to accept the code.
+        if (parts[1].isBlank() || parts[2].isBlank()) return null
+        return "LPA:$body"
+    }
     // Fused `<smdp><matchingId>` tail: split at the known SM-DP+ address.
     val tail = parts.last()
     if (smdpAddress.isNotEmpty() &&
@@ -25,5 +40,5 @@ fun buildActivationCode(rawCode: String, smdpAddress: String): String {
     ) {
         return "LPA:1\$$smdpAddress\$${tail.substring(smdpAddress.length)}"
     }
-    return "LPA:$body"
+    return null
 }

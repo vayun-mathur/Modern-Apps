@@ -127,26 +127,32 @@ fun HomeScreen(
                     )
                 }
                 if (profile != null) {
+                    // The vendor stores SM-DP+ and matching ID separately; the
+                    // LPA needs the full LPA:1$<smdp>$<code> string, and a bare
+                    // or blank-segment one fails validation into a blank
+                    // manual-entry page. The server sometimes fuses smdp+code
+                    // with the `$` missing, so normalize first; a profile whose
+                    // activation fields have not arrived yet builds no code,
+                    // and Install stays disabled rather than handing the
+                    // installer a fabricated string.
+                    val activationCode = buildActivationCode(profile.activationCode, profile.smdpAddress)
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         OutlinedButton(
                             onClick = {
-                                // The vendor stores SM-DP+ and matching ID separately;
-                                // the LPA needs the full LPA:1$<smdp>$<code> string.
-                                // A bare matching ID fails validation and lands on a
-                                // blank manual-entry page. The server sometimes fuses
-                                // smdp+code with the `$` missing, so normalize first.
-                                val full = buildActivationCode(profile.activationCode, profile.smdpAddress)
-                                val url = "https://esimsetup.android.com/esim_qrcode_provisioning?carddata=$full"
-                                val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-                                try {
-                                    context.startActivity(intent)
-                                } catch (_: ActivityNotFoundException) {
-                                    messenger.show(context.getString(R.string.no_esim_installer))
+                                activationCode?.let { full ->
+                                    val url = "https://esimsetup.android.com/esim_qrcode_provisioning?carddata=$full"
+                                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: ActivityNotFoundException) {
+                                        messenger.show(context.getString(R.string.no_esim_installer))
+                                    }
                                 }
                             },
+                            enabled = activationCode != null,
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(stringResource(R.string.install_esim))

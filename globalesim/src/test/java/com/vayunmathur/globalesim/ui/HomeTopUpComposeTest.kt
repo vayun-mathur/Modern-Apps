@@ -1,6 +1,7 @@
 package com.vayunmathur.globalesim.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performSemanticsAction
@@ -110,6 +111,21 @@ class HomeTopUpComposeTest {
     @Test fun statusTerminated() = assertStatusLabel("terminated", "Balance · Terminated")
     @Test fun statusUnknownIsChecking() = assertStatusLabel("unknown", "Balance · Checking…")
     @Test fun statusCustomIsCapitalized() = assertStatusLabel("weird", "Balance · Weird")
+
+    @Test fun profileWithoutActivationCodeHasInstallDisabled() {
+        // The server profile exists before its activation fields do
+        // (ProfileDto defaults both to ""), so Install must stay disabled
+        // until a complete LPA code can be built — tapping it used to hand
+        // the installer a fabricated "LPA:1$$…" string and strand the user
+        // on a manual-entry page.
+        home(
+            EsimUiState(
+                statusLoaded = true,
+                simId = "sim-xyz",
+                profile = ProfileDto(iccid = "8901", status = "pending", walletUsdCents = 200L)))
+        composeRule.onNodeWithText("Balance · Activating").assertIsDisplayed()
+        composeRule.onNodeWithText("Install eSIM").assertIsNotEnabled()
+    }
 
     @Test fun profileInstallAndCopyActions() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()

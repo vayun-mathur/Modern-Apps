@@ -2,6 +2,7 @@ package com.vayunmathur.globalesim.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class EsimActivationCodeTest {
     @Test
@@ -18,6 +19,27 @@ class EsimActivationCodeTest {
             "LPA:1\$smdp.example\$TN123",
             buildActivationCode("LPA:1\$smdp.example\$TN123", "smdp.example"),
         )
+    }
+
+    @Test
+    fun blankOrIncompletePartsYieldNoCode() {
+        // Regression: ProfileDto defaults activation_code/smdp_address to ""
+        // when the server omits them (a just-created profile has neither
+        // yet), and the builder used to fabricate a string anyway — e.g.
+        // "LPA:1$smdp.example$" with an empty matching ID, or "LPA:1$$TN123"
+        // with an empty SM-DP+ — which the Install button then handed to the
+        // system installer, landing the user on a dead-end manual-entry page.
+        // No complete code can be built from blank parts, so there is none.
+        assertNull(buildActivationCode("", "smdp.example"))
+        assertNull(buildActivationCode("   ", "smdp.example"))
+        assertNull(buildActivationCode("", ""))
+        assertNull(buildActivationCode("TN123", ""))
+        // Well-formed shape, but a payload segment is empty.
+        assertNull(buildActivationCode("LPA:1\$smdp.example\$", "smdp.example"))
+        assertNull(buildActivationCode("LPA:1\$\$TN123", "smdp.example"))
+        // Two segments whose host is not our SM-DP+: nothing to split, and a
+        // bare "LPA:1$<tail>" passthrough would be missing a segment.
+        assertNull(buildActivationCode("LPA:1\$other.exampleTN123", "smdp.example"))
     }
 
     @Test
