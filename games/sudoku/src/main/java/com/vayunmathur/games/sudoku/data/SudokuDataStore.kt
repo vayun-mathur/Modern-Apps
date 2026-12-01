@@ -131,6 +131,19 @@ object SudokuProgressCodec {
         if (game.isComplete || game.isGameOver ||
             game.livesRemaining !in 0..ANSWER_MODE_LIVES
         ) return null
+        // In answer mode a wrong digit is rejected and never placed, so every
+        // entry a legitimate writer saves — on the board or in an undo snapshot —
+        // agrees with the solution. An entry that disagrees could only arrive
+        // corrupt or backup-restored, and restoring it would show a wrong digit
+        // no life was ever spent on, which a hint would then spend itself
+        // correcting. Classic entries may be wrong and restore exactly as before.
+        if (answerMode) {
+            fun wrongEntry(board: List<Int>): Boolean =
+                board.indices.any {
+                    givens[it] == 0 && board[it] != 0 && board[it] != solution[it]
+                }
+            if (wrongEntry(entries) || history.any { wrongEntry(it.entries) }) return null
+        }
         // Saves written before the flag existed carry no trace of an erased mistake;
         // the best they can offer is a wrong entry still on the board.
         val madeMistake = root["madeMistake"]?.jsonPrimitive?.content?.toBooleanStrict()

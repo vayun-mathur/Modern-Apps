@@ -183,6 +183,92 @@ class SudokuProgressCodecTest {
     }
 
     @Test
+    fun anAnswerModeSaveWithAWrongEntryIsDropped() {
+        // A legal 6x6 solution (2x3 boxes), givens every seventh cell. In answer
+        // mode a wrong digit is rejected and never placed, so every entry on a
+        // legitimately written board agrees with the solution: an entry that
+        // disagrees could only arrive corrupt or backup-restored, and restoring
+        // it would show a wrong digit no life was ever spent on.
+        val solution = listOf(
+            1, 2, 3, 4, 5, 6,
+            4, 5, 6, 1, 2, 3,
+            2, 3, 1, 5, 6, 4,
+            5, 6, 4, 2, 3, 1,
+            3, 1, 2, 6, 4, 5,
+            6, 4, 5, 3, 1, 2,
+        )
+        val givens = List(solution.size) { if (it % 7 == 0) solution[it] else 0 }
+        val blank = givens.indices.first { givens[it] == 0 }
+        val wrong = (1..BoardSize.SIX.side).first { it != solution[blank] }
+        val corrupted = SavedSudokuGame(
+            game = SudokuGameState(
+                size = BoardSize.SIX,
+                difficulty = Difficulty.EASY,
+                givens = givens,
+                solution = solution,
+                entries = List(solution.size) { if (it == blank) wrong else 0 },
+                notes = List(solution.size) { 0 },
+                answerMode = true,
+            ),
+            history = emptyList(),
+            elapsedSeconds = 9,
+            madeMistake = false,
+        )
+        assertTrue(corrupted.game.isWrong(blank), "the restored cell really is a wrong entry")
+        assertNull(
+            SudokuProgressCodec.decode(
+                SudokuProgressCodec.encode(corrupted),
+                GameConfig(BoardSize.SIX, Difficulty.EASY, answerMode = true),
+            ),
+            "an answer-mode save with a wrong entry must start fresh, not restore " +
+                "a board answer mode can never produce",
+        )
+    }
+
+    @Test
+    fun anAnswerModeSaveWhoseHistoryHoldsAWrongEntryIsDropped() {
+        // Same invariant, one undo deeper: the board itself is clean, but an undo
+        // snapshot still holds a wrong entry, so the first undo after restore
+        // would put a digit on the board that answer mode never placed.
+        val solution = listOf(
+            1, 2, 3, 4, 5, 6,
+            4, 5, 6, 1, 2, 3,
+            2, 3, 1, 5, 6, 4,
+            5, 6, 4, 2, 3, 1,
+            3, 1, 2, 6, 4, 5,
+            6, 4, 5, 3, 1, 2,
+        )
+        val givens = List(solution.size) { if (it % 7 == 0) solution[it] else 0 }
+        val blank = givens.indices.first { givens[it] == 0 }
+        val wrong = (1..BoardSize.SIX.side).first { it != solution[blank] }
+        val corrupted = SavedSudokuGame(
+            game = SudokuGameState(
+                size = BoardSize.SIX,
+                difficulty = Difficulty.EASY,
+                givens = givens,
+                solution = solution,
+                entries = List(solution.size) { 0 },
+                notes = List(solution.size) { 0 },
+                answerMode = true,
+            ),
+            history = listOf(
+                SudokuSnapshot(
+                    List(solution.size) { if (it == blank) wrong else 0 },
+                    List(solution.size) { 0 },
+                ),
+            ),
+            elapsedSeconds = 9,
+        )
+        assertNull(
+            SudokuProgressCodec.decode(
+                SudokuProgressCodec.encode(corrupted),
+                GameConfig(BoardSize.SIX, Difficulty.EASY, answerMode = true),
+            ),
+            "an answer-mode save whose undo history holds a wrong entry must start fresh",
+        )
+    }
+
+    @Test
     fun midGameRoundTripsThroughDataStore() = runBlocking {
         val store = SudokuDataStore(context)
         store.clearInProgress(config.variant)
