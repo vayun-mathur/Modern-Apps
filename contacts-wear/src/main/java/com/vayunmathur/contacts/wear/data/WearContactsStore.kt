@@ -28,20 +28,29 @@ class WearSnapshotReassembler {
 
     /** Offer the manifest; returns the completed snapshot, or null while incomplete. */
     fun onManifest(newManifest: WearContactsManifest): WearSnapshot? {
-        if (manifest != null && manifest?.generation != newManifest.generation) chunks.clear()
         manifest = newManifest
+        // Chunks may arrive before their manifest (any-order delivery): keep the
+        // ones for this generation, drop every other generation's leftovers.
+        chunks.values.removeAll { it.generation != newManifest.generation }
         return completeOrNull()
     }
 
     /** Offer one chunk; stale generations are ignored. */
     fun onChunk(chunk: WearContactsChunk): WearSnapshot? {
-        val current = manifest ?: run {
+        val current = manifest
+        if (current != null && chunk.generation < current.generation) return null
+        if (current != null && chunk.generation == current.generation) {
             chunks[chunk.index] = chunk
-            return null
+            return completeOrNull()
         }
-        if (chunk.generation != current.generation) return null
+        // No manifest yet, or a newer generation whose manifest has not arrived:
+        // cache the chunk instead of dropping it. A chunk older than the newest
+        // cached generation is stale; a newer one supersedes cached leftovers.
+        val cachedGeneration = chunks.values.maxOfOrNull { it.generation }
+        if (cachedGeneration != null && chunk.generation < cachedGeneration) return null
+        if (cachedGeneration != null && chunk.generation > cachedGeneration) chunks.clear()
         chunks[chunk.index] = chunk
-        return completeOrNull()
+        return null
     }
 
     private fun completeOrNull(): WearSnapshot? {
