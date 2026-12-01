@@ -223,8 +223,7 @@ mod tests {
 
     #[test]
     fn height_and_weight_scales_hit_endpoints_and_clamp() {
-        let mut t = YuuTraits::default();
-        t.body_height = 0.0;
+        let mut t = YuuTraits { body_height: 0.0, ..Default::default() };
         assert!((t.height_scale() - 0.9).abs() < 1e-6);
         t.body_height = 1.0;
         assert!((t.height_scale() - 1.1).abs() < 1e-6);

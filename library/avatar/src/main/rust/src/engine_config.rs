@@ -174,7 +174,7 @@ mod tests_extra {
         cleanup(id);
         // set_paused on an unknown surface is a no-op and creates nothing.
         set_paused(id, true);
-        assert!(engine().lock().expect("engine").surfaces.get(&id).is_none());
+        assert!(!engine().lock().expect("engine").surfaces.contains_key(&id));
         // set_auto_rotate records prefs without creating a phantom surface.
         set_auto_rotate(id, false);
         {

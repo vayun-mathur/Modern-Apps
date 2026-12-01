@@ -334,11 +334,14 @@ mod tests {
         // Identity stays identity under flatten (GL transpose=false path).
         let id = glam::Mat4::IDENTITY.to_cols_array_2d();
         let flat = flatten(&id);
-        for i in 0..16 {
-            assert_eq!(flat[i], if i % 5 == 0 { 1.0 } else { 0.0 }, "index {i}");
+        for (i, v) in flat.iter().enumerate() {
+            assert_eq!(*v, if i % 5 == 0 { 1.0 } else { 0.0 }, "index {i}");
         }
     }
 
+    // `SUN_DIR[1] < 0.0` asserts on a const lighting direction: an
+    // invariant guard if the constant is ever retuned.
+    #[allow(clippy::assertions_on_constants)]
     #[test]
     fn normalize_and_fixed_lighting_constants() {
         assert_eq!(normalize([0.0, 0.0, 0.0]), [0.0, 0.0, 0.0], "zero vector guarded, not NaN");

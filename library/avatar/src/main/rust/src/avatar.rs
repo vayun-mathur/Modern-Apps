@@ -377,6 +377,10 @@ mod tests_extra {
         YuuPose { id: "idle".into(), name: "Idle".into(), joints: HashMap::new() }
     }
 
+    // `MAX_BONES >= JOINT_COUNT` relates two consts: it is an
+    // invariant guard that fires if either is retuned, so the
+    // constant assertion is intentional.
+    #[allow(clippy::assertions_on_constants)]
     #[test]
     fn name_roundtrip_and_discriminants_match_ubo_order() {
         for (i, joint) in ALL_JOINTS.iter().copied().enumerate() {
