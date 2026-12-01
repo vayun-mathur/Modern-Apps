@@ -41,7 +41,7 @@ fun WearNoteScreen(
  */
 @Composable
 internal fun WearNoteContent(
-    note: com.vayunmathur.notes.wear.domain.WearNote?,
+    note: com.vayunmathur.library.wearlink.notes.WearNote?,
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
     onBack: () -> Unit,

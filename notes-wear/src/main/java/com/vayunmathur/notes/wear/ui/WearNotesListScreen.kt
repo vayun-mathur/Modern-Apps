@@ -45,7 +45,7 @@ fun WearNotesListScreen(
  */
 @Composable
 internal fun WearNotesListContent(
-    notes: List<com.vayunmathur.notes.wear.domain.WearNote>,
+    notes: List<com.vayunmathur.library.wearlink.notes.WearNote>,
     pendingCount: Int,
     onOpenNote: (String) -> Unit,
     onCreateNote: () -> Unit,

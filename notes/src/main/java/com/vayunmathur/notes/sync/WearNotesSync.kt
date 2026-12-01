@@ -11,14 +11,14 @@ import com.vayunmathur.notes.data.NoteBody
 import com.vayunmathur.notes.data.NotesRepository
 import com.vayunmathur.notes.data.body
 import com.vayunmathur.notes.data.withBody
-import com.vayunmathur.notes.domain.WearNote
-import com.vayunmathur.notes.domain.WearNoteOp
-import com.vayunmathur.notes.domain.WearNotesProtocol
-import com.vayunmathur.notes.domain.WearNotesSnapshot
-import com.vayunmathur.notes.domain.WearOpKind
-import com.vayunmathur.notes.domain.WearWatchState
-import com.vayunmathur.notes.domain.buildWearSnapshot
-import com.vayunmathur.notes.domain.wearNoteWins
+import com.vayunmathur.library.wearlink.notes.WearNote
+import com.vayunmathur.library.wearlink.notes.WearNoteOp
+import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
+import com.vayunmathur.library.wearlink.notes.WearNotesSnapshot
+import com.vayunmathur.library.wearlink.notes.WearOpKind
+import com.vayunmathur.library.wearlink.notes.WearWatchState
+import com.vayunmathur.library.wearlink.notes.buildWearSnapshot
+import com.vayunmathur.library.wearlink.notes.wearNoteWins
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,7 +55,7 @@ data class WearNotesSyncState(
  * belt-and-braces check) — a text replacement would destroy those blocks.
  * An UPSERT is likewise refused when the watch could only have seen a
  * truncated copy of the note: the snapshot caps title/body (see
- * [com.vayunmathur.notes.domain.buildWearSnapshot]), so an edit built
+ * [com.vayunmathur.library.wearlink.notes.buildWearSnapshot]), so an edit built
  * from it carries none of the text past the cap, and applying it would
  * silently delete that unseen tail. DELETE tombstones any note, matching
  * [NotesRepository.delete] semantics so the deletion also propagates over
