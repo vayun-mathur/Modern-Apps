@@ -122,39 +122,9 @@ fun RecurrenceDialog(
                 // Clamp before buildRRuleString(): 0/negative/unparseable fall back to 1 so the
                 // provider never sees INTERVAL=0 (rejected/misbehaving).
                 val interval = (intervalStr.toIntOrNull() ?: 1).coerceAtLeast(1)
-                val rrule: RRule = when (freq) {
-                    // A parsed DAILY rule may carry a BYDAY filter (weekdays only);
-                    // the dialog cannot edit it, so pass it through rather than
-                    // silently expanding the series onto every day on confirm.
-                    "days" -> RRule.EveryXDays(interval, endCondition,
-                        byDay = initial?.byDay?.takeIf { it.isNotEmpty() })
-                    "weeks" -> RRule.EveryXWeeks(
-                        interval,
-                        daysOfWeek.ifEmpty { listOf(startDate.dayOfWeek) },
-                        endCondition
-                    )
-                    "months" -> when (monthlyOption) {
-                        1 -> RRule.EveryXMonths(interval, 1, endCondition)
-                        2 -> RRule.EveryXMonths(interval, 2, endCondition)
-                        else -> RRule.EveryXMonths(interval, 0, endCondition, byMonthDay = listOf(startDate.day))
-                    }
-                    else -> when (yearlyOption) {
-                        1 -> RRule.EveryXYears(
-                            interval, endCondition,
-                            byWeekNo = listOf(isoWeekNumber(startDate)),
-                            byDay = listOf(startDate.dayOfWeek)
-                        )
-                        2 -> RRule.EveryXYears(
-                            interval, endCondition,
-                            byYearDay = listOf(dayOfYear(startDate))
-                        )
-                        else -> RRule.EveryXYears(
-                            interval, endCondition,
-                            byMonth = listOf(startDate.month.number),
-                            byMonthDay = listOf(startDate.day)
-                        )
-                    }
-                }
+                val rrule = buildRecurrenceRule(
+                    freq, interval, endCondition, daysOfWeek, monthlyOption, yearlyOption, startDate, initial,
+                )
 
                 scope.launch { registry.dispatchResult(resultKey, rrule) }
                 backStack.pop()
@@ -333,3 +303,4 @@ fun RecurrenceDialog(
         }
     )
 }
+

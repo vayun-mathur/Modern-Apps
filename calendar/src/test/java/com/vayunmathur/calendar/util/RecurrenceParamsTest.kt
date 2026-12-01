@@ -71,6 +71,18 @@ class RecurrenceParamsTest {
     }
 
     @Test
+    fun `monthly and yearly keep their ordinal BYDAY tokens`() {
+        val monthly = RecurrenceParams.fromRRule(
+            RRule.parse("FREQ=MONTHLY;INTERVAL=1;BYDAY=2TU,4TU", kotlinx.datetime.TimeZone.UTC),
+        )
+        assertEquals(listOf("2TU", "4TU"), monthly?.byDayRaw)
+        val yearly = RecurrenceParams.fromRRule(
+            RRule.parse("FREQ=YEARLY;INTERVAL=1;BYDAY=20MO", kotlinx.datetime.TimeZone.UTC),
+        )
+        assertEquals(listOf("20MO"), yearly?.byDayRaw)
+    }
+
+    @Test
     fun `advanced BY lists and WKST survive`() {
         val rule = RRule.EveryXDays(
             days = 1,

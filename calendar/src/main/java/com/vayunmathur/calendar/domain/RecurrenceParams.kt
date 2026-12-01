@@ -27,7 +27,12 @@ data class RecurrenceParams(
     val wkst: DayOfWeek? = null,
     /** Plain BYDAY filter carried by a DAILY rule (e.g. weekdays only); the dialog has no
      * editor for it, so it is passed through untouched on confirm instead of being dropped. */
-    val byDay: List<DayOfWeek> = emptyList()
+    val byDay: List<DayOfWeek> = emptyList(),
+    /** Ordinal BYDAY tokens carried by a MONTHLY/YEARLY rule (e.g. ["2TU", "4TU"] or
+     * ["1MO", "-1FR"]); the dialog has no editor for a multi-token list, so it is passed
+     * through untouched when the user confirms without changing the monthly/yearly
+     * preset instead of being rebuilt as a single start-date-derived token. */
+    val byDayRaw: List<String> = emptyList()
 ) {
     /** Conversion from a parsed recurrence rule into dialog recurrence settings. */
     companion object {
@@ -47,8 +52,8 @@ data class RecurrenceParams(
             return when (rr) {
                 is RRule.EveryXDays -> base.copy(freq = "days", interval = rr.days)
                 is RRule.EveryXWeeks -> base.copy(freq = "weeks", interval = rr.weeks, daysOfWeek = rr.daysOfWeek)
-                is RRule.EveryXMonths -> base.copy(freq = "months", interval = rr.months, monthlyType = rr.typeE)
-                is RRule.EveryXYears -> base.copy(freq = "years", interval = rr.years)
+                is RRule.EveryXMonths -> base.copy(freq = "months", interval = rr.months, monthlyType = rr.typeE, byDayRaw = rr.byDayRaw.orEmpty())
+                is RRule.EveryXYears -> base.copy(freq = "years", interval = rr.years, byDayRaw = rr.byDayRaw.orEmpty())
             }
         }
     }
