@@ -145,6 +145,15 @@ class ShopViewModel(
                     nativeCheckout.reconcile(platformId, shop)
                     val restored = nativeCheckout.snapshot
                         .firstOrNull { it.platformId == platformId && it.shopDomain == shop }
+                    if (sessionCartChanged(restored, platformId, shop)) {
+                        discardStaleSession(context, platformId, shop)
+                        onError(
+                            "The cart changed while this checkout was being prepared. " +
+                                "Review your cart and try again.",
+                        )
+                        orders = OrderStore.getAll(context)
+                        return@launch
+                    }
                     val restoredUrl = restored?.checkout?.continueUrl?.let(MerchantUrls::httpsUrl)
                         ?: restored?.handoffUrl
                     if (restoredUrl != null && openEmbeddedCheckout(platformId, shop, restoredUrl, dark)) {
@@ -159,6 +168,15 @@ class ShopViewModel(
                 nativeCheckout.forget(platformId, shop)
                 submitFromProfile(platformId, shop, lines, sink)
                 val state = nativeCheckout.snapshot.firstOrNull { it.platformId == platformId && it.shopDomain == shop }
+                if (sessionCartChanged(state, platformId, shop)) {
+                    discardStaleSession(context, platformId, shop)
+                    onError(
+                        "The cart changed while this checkout was being prepared. " +
+                            "Review your cart and try again.",
+                    )
+                    orders = OrderStore.getAll(context)
+                    return@launch
+                }
                 val url = (state?.checkout?.continueUrl?.let(MerchantUrls::httpsUrl)) ?: state?.handoffUrl
                 if (url != null && openEmbeddedCheckout(platformId, shop, url, dark)) {
                     onReady()
@@ -183,6 +201,35 @@ class ShopViewModel(
         val inputs = checkoutInputs(state) ?: return
         nativeCheckout.edit(platformId, shop, inputs)
         nativeCheckout.submit(platformId, shop, lines, sink)
+    }
+
+    /**
+     * True when a created/restored session no longer represents the cart. The
+     * cart stays editable while a create/reconcile is in flight, and the
+     * coordinator only learns the session's lines once the write returns, so
+     * a mid-flight change is invisible to it. Such a session must not open
+     * for payment; the caller discards it (pending OrderStore record aside)
+     * so the next tap re-creates a session from the current cart.
+     */
+    private fun sessionCartChanged(state: NativeCheckoutState?, platformId: String, shop: String): Boolean {
+        if (state?.checkout == null || state.submittedLines.isEmpty()) return false
+        val current = cart.filter { it.platformId == platformId && it.shopDomain == shop }
+        return state.submittedLines.variantQuantities() != current.variantQuantities()
+    }
+
+    /** Variant/quantity projection: the only cart facts a merchant session represents. */
+    private fun List<CartLine>.variantQuantities(): Map<String, Int> =
+        groupBy { it.variantId }.mapValues { (_, group) -> group.sumOf { it.quantity } }
+
+    /**
+     * Drops a stale session and its in-flight record. The pending record in
+     * OrderStore is untouched (cart lines are preserved through handoffs);
+     * without this, the next tap would restore the same stale session and
+     * block again instead of creating a fresh one.
+     */
+    private suspend fun discardStaleSession(context: Context, platformId: String, shop: String) {
+        CheckoutIntentStore.clear(context, platformId, shop)
+        nativeCheckout.forget(platformId, shop)
     }
 
     fun updateQuery(value: String) { query = value }

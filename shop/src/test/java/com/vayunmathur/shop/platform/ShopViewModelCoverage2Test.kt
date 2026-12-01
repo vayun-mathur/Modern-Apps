@@ -20,8 +20,10 @@ import com.vayunmathur.shop.network.ShopBackend
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
@@ -103,6 +105,47 @@ class ShopViewModelCoverage2Test {
         await { vm.orders.any { it.checkoutId == "chk1" } }
         // second call while? startingCheckout cleared after
         assertNull(vm.startingCheckout)
+    }
+
+    @Test fun checkoutStore_cartChangedDuringCreateDoesNotOpenStaleSession() {
+        // Isolate from any in-flight record a sibling test persisted.
+        context.getSharedPreferences("shop_checkout_intent", Context.MODE_PRIVATE).edit().clear().commit()
+        val createStarted = CompletableDeferred<Unit>()
+        val createGate = CompletableDeferred<Unit>()
+        com.vayunmathur.shop.network.ShopHttpBackend.request = { _, _, _ ->
+            createStarted.complete(Unit)
+            createGate.await()
+            com.vayunmathur.shop.network.BackendRawResponse(200, """
+            {"checkoutId":"chk-stale","status":"incomplete","currency":"USD",
+             "totals":{"subtotal":{"amount":15000,"currency":"USD"},"total":{"amount":15000,"currency":"USD"}},
+             "totalEntries":[],"continueUrl":"https://cool.example/checkout/stale","expiresAt":null,"messages":[],
+             "version":"2026-08-25","review":{"shipping":[],"links":[],"browserOnlyReason":null,"availableShippingLineIds":[]},
+             "submittedLines":[{"variantId":"v1","quantity":1},{"variantId":"v2","quantity":1}],"trackingToken":"tokstale"}
+            """.trimIndent(), emptyMap(), null)
+        }
+        vm.addToCart(product(), "v1", 1, context)
+        vm.addToCart(
+            UcpProduct(id="p2", title="Trail Socks", platformId="shopify", shopDomain="cool.example",
+                checkoutEligible=true, storeName="Cool Store", priceRange=Money(3000,"USD"),
+                variants=listOf(ProductVariant("v2","D",Money(3000,"USD"),true,storeName="Cool Store",shopDomain="cool.example"))),
+            "v2", 1, context,
+        )
+        assertEquals(listOf("v1", "v2"), vm.cart.map { it.variantId })
+        var ready = false; var error: String? = null
+        vm.checkoutStore("shopify","cool.example",context,dark=false,onReady={ ready=true },onError={ error=it })
+        await { createStarted.isCompleted }
+        // The Remove button stays enabled while the create is in flight: the
+        // $30.00 socks leave the cart after the session's lines were captured.
+        vm.removeLine(vm.cart.first { it.variantId == "v2" }, context)
+        assertEquals(listOf("v1"), vm.cart.map { it.variantId })
+        createGate.complete(Unit)
+        await { (ready || error != null) && vm.startingCheckout == null }
+        // The created session covers v1+v2 ($150.00); it no longer represents
+        // the cart (v1 only, $120.00), so it must not open for payment.
+        assertFalse(ready, "stale session opened for payment; error=$error")
+        assertNull(vm.embeddedCheckout)
+        assertTrue(error!!.contains("cart changed", ignoreCase = true), "error=$error")
+        assertEquals(listOf("v1"), vm.cart.map { it.variantId })
     }
 
     @Test fun checkoutStore_backendFailureSurfacesUncertainMessage() {
