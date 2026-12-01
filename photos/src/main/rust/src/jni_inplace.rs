@@ -12,9 +12,9 @@ use jni_bridge::jni_fn;
 
 /// Read a Java `int[]` into a `Vec<i32>`; `None` on error.
 fn read_ints(env: &Env, arr: &JIntArray) -> Option<Vec<i32>> {
-    let len = env.get_array_length(arr).ok()? as usize;
+    let len = arr.len(env).ok()?;
     let mut buf = vec![0i32; len];
-    if env.get_int_array_region(arr, 0, &mut buf).is_err() {
+    if arr.get_region(env, 0, &mut buf).is_err() {
         return None;
     }
     Some(buf)
@@ -24,7 +24,7 @@ fn read_ints(env: &Env, arr: &JIntArray) -> Option<Vec<i32>> {
 /// array allocated), mirroring the reusable-buffer pattern used by
 /// library/ml's bridge. Returns false on error.
 fn write_into(env: &Env, pixels: &JIntArray, result: &[i32]) -> bool {
-    env.set_int_array_region(pixels, 0, result).is_ok()
+    pixels.set_region(env, 0, result).is_ok()
 }
 
 jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_stylizeInPlace -> jni::sys::jboolean; (_class: JClass<'l>, pixels: JIntArray<'l>, w: jint, h: jint, mode: jint) |env| {

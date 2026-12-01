@@ -38,9 +38,9 @@ mod jni_bindings {
 
     /// Read a Java `int[]` into a `Vec<i32>`; `None` on error.
     fn read_ints(env: &Env, arr: &JIntArray) -> Option<Vec<i32>> {
-        let len = env.get_array_length(arr).ok()? as usize;
+        let len = arr.len(env).ok()?;
         let mut buf = vec![0i32; len];
-        if env.get_int_array_region(arr, 0, &mut buf).is_err() {
+        if arr.get_region(env, 0, &mut buf).is_err() {
             return None;
         }
         Some(buf)
@@ -48,9 +48,9 @@ mod jni_bindings {
 
     /// Read a Java `float[]` into a `Vec<f32>`; `None` on error.
     fn read_floats(env: &Env, arr: &JFloatArray) -> Option<Vec<f32>> {
-        let len = env.get_array_length(arr).ok()? as usize;
+        let len = arr.len(env).ok()?;
         let mut buf = vec![0f32; len];
-        if env.get_float_array_region(arr, 0, &mut buf).is_err() {
+        if arr.get_region(env, 0, &mut buf).is_err() {
             return None;
         }
         Some(buf)
@@ -62,7 +62,7 @@ mod jni_bindings {
             Ok(a) => a,
             Err(_) => return std::ptr::null_mut(),
         };
-        if env.set_int_array_region(&out, 0, result).is_err() {
+        if out.set_region(env, 0, result).is_err() {
             return std::ptr::null_mut();
         }
         out.into_raw()
