@@ -444,7 +444,7 @@ mod tests {
             }],
         };
         // Payload offset: header (20) + tag (1) + ctm (24) + w/h (8).
-        fn payload_at<'a>(buf: &'a [u8]) -> (u8, &'a [u8]) {
+        fn payload_at(buf: &[u8]) -> (u8, &[u8]) {
             let format_at = HEADER_LEN + 1 + 24 + 8;
             (buf[format_at], &buf[format_at + 1 + 4 + 1 + 1 + 4..])
         }
