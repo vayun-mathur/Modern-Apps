@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,7 +12,6 @@ import kotlin.test.assertNull
 
 /** Persist-then-death for an in-flight checkout: a fresh read restores the draft a dead process wrote. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CheckoutDraftStoreTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
