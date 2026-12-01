@@ -693,9 +693,11 @@ fi
 echo "Running: $SCRIPT_DIR/gradlew $tasks_str$gradle_args_str"
 echo ""
 
-# Execute with all tasks expanded via index loop (preserving word splitting safety)
+# Execute with all tasks expanded via index loop (preserving word splitting safety).
+# --continue: one failing module must not starve the rest of the build, and the
+# installer below already session-installs whichever APKs exist on failure.
 set +u
-"$SCRIPT_DIR/gradlew" "${TASKS[@]}" "${GRADLE_ARGS[@]}"
+"$SCRIPT_DIR/gradlew" --continue "${TASKS[@]}" "${GRADLE_ARGS[@]}"
 BUILD_EXIT=$?
 echo ""
 
