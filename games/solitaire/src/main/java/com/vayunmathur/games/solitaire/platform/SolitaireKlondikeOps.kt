@@ -136,6 +136,7 @@ internal fun SolitaireViewModel.klondikeMoveTableauToTableauImpl(fromColumn: Int
     val fromPile = state.tableauPiles[fromColumn]
     if (cardIndex < 0 || cardIndex >= fromPile.faceUp.size) return
     val movingCards = fromPile.faceUp.subList(cardIndex, fromPile.faceUp.size)
+    if (!isKlondikeSequence(movingCards)) return
     val topCard = movingCards.first()
     val toPile = state.tableauPiles[toColumn]
     if (!canPlaceOnKlondikeTableau(topCard, toPile)) return
@@ -188,6 +189,17 @@ private fun remainingAfterRecycle(redealsRemaining: Int): Int =
 
 internal fun SolitaireViewModel.canPlaceOnKlondikeTableau(card: Card, pile: TableauPile): Boolean =
     canPlaceCardOnKlondikeTableau(card, pile)
+
+/**
+ * A movable Klondike run: descending by one rank with alternating colours
+ * (the same shape FreeCell and Spider demand of their moving runs). Tableau
+ * piles built by legal play always satisfy this, but the move itself must
+ * enforce it — a pile read back from a saved state is not sequence-checked
+ * anywhere else, so this guard is the only thing standing between a stated
+ * non-sequence (e.g. 9♠ on 8♠) and an illegal multi-card move.
+ */
+internal fun SolitaireViewModel.isKlondikeSequence(cards: List<Card>): Boolean =
+    cards.zipWithNext().all { (a, b) -> a.alternatesColorWith(b) && a.isOneHigherThan(b) }
 
 /** Klondike tableau rule: a King on an empty column, else alternate colour one rank lower. Pure. */
 fun canPlaceCardOnKlondikeTableau(card: Card, pile: TableauPile): Boolean = when {
@@ -320,6 +332,9 @@ private fun SolitaireViewModel.isViableKlondikeTarget(
 ): Boolean {
     val toPile = state.tableauPiles[toCol]
     if (!canPlaceOnKlondikeTableau(cards.first(), toPile)) return false
+    // Only ever name a target the move itself would accept (a non-sequence
+    // run is not movable, whatever its first card fits).
+    if (!isKlondikeSequence(cards)) return false
     // Skip shuffling a lone King between empty columns — it accomplishes nothing.
     return !isLoneKingShuffle(state, origin, toPile)
 }
