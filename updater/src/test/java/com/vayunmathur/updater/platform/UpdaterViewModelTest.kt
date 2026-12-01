@@ -106,6 +106,25 @@ class UpdaterViewModelTest {
     }
 
     @Test
+    fun `init does not restore a persisted update when the running build cannot be read`() = runBlocking {
+        // The persisted entry names 2026090700, but with the running build unreadable
+        // there is no way to know it is still newer: the device may already have
+        // rebooted into exactly that build. Before the fix the restore passed
+        // `current == null` straight through, so the screen offered 2026090700 as an
+        // update even while running it. The entry itself must survive (a later init
+        // that can read the build may still judge it newer), just not be offered.
+        TestSysProps.set("ro.build.version.incremental", "")
+        store.setLong(UpdaterPreferences.LAST_CHECKED, 777L)
+        store.setString(UpdaterPreferences.AVAILABLE_BUILD, "2026090700")
+        store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 2000L)
+        val vm = UpdaterViewModel(app)
+        awaitState(vm) { it.lastCheckedMillis == 777L }
+        assertNull(vm.state.available)
+        assertEquals("2026090700", store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD))
+        assertEquals(2000L, store.getLongAwait(UpdaterPreferences.AVAILABLE_BUILD_DATE))
+    }
+
+    @Test
     fun `check now surfaces an available update and stamps the check time`() {
         fakeBody("2026090700 2000 shiba stable")
         val vm = UpdaterViewModel(app)

@@ -33,9 +33,14 @@ class UpdaterViewModel(application: Application) : AndroidViewModel(application)
             }
             // Restore the update an earlier check found, but only while it is still newer
             // than what is running: after the reboot into it, the same persisted entry is
-            // stale and must not be offered again.
+            // stale and must not be offered again. An unreadable running build proves
+            // nothing either way, so nothing is offered then — the same fail-closed
+            // direction UpdateChecker and SystemBuild.current take — and the persisted
+            // entry is left in place for a later init that can read the build and judge
+            // it. Offering it sight-unseen would offer the very build the device may
+            // already have rebooted into.
             val available = persisted?.takeIf {
-                current == null || UpdateComparison.isNewer(current, it)
+                current != null && UpdateComparison.isNewer(current, it)
             }
             if (persisted != null && available == null && current != null) {
                 store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
