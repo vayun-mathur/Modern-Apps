@@ -61,6 +61,26 @@ class ChessProgressCodecTest {
     }
 
     @Test
+    fun replayRejectsWrongSideAndBogusPromotion() {
+        // Black cannot move first: e7e5 is pseudo-legal for the pawn, and the
+        // claimed FEN is exactly the position it reaches, but no legal game
+        // from the initial position starts with Black. The replay must drop it
+        // instead of restoring it with Black to move again.
+        val blackFirst =
+            """{"v":1,"fen":"rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq e6 0 1",""" +
+            """"flipped":false,"mode":"two","moves":["e7e5"]}"""
+        assertNull(ChessProgressCodec.decode(blackFirst))
+
+        // A promotion suffix is only legal on a pawn step to the last rank:
+        // e2e4q would turn the pawn into a queen on e4, which movePiece applies
+        // because the replay only checks Board.isValidMove (promotion-blind).
+        val bogusPromotion =
+            """{"v":1,"fen":"rnbqkbnr/pppppppp/8/8/4Q3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",""" +
+            """"flipped":false,"mode":"two","moves":["e2e4q"]}"""
+        assertNull(ChessProgressCodec.decode(bogusPromotion))
+    }
+
+    @Test
     fun midPuzzleRoundTripsThroughFenAndSolution() {
         // Fool's-mate position as a puzzle: setup f2f3, then the solver line.
         val solution = listOf(

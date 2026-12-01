@@ -9,6 +9,7 @@ import com.vayunmathur.games.chess.data.PieceType
 import com.vayunmathur.games.chess.data.Position
 import com.vayunmathur.games.chess.data.opposite
 import com.vayunmathur.games.chess.data.isFivefoldRepetition
+import com.vayunmathur.games.chess.data.isPromotionSquare
 import com.vayunmathur.games.chess.data.isSeventyFiveMoveDraw
 import com.vayunmathur.games.chess.data.parseUciMove
 import com.vayunmathur.games.chess.data.toFen
@@ -105,10 +106,21 @@ object ChessProgressCodec {
         val fen = root.getValue("fen").jsonPrimitive.content
         var board = Board.initialState
         val ucis = root.getValue("moves").jsonArray.map { it.jsonPrimitive.content }
+        // Board.isValidMove has no notion of whose turn it is or of promotion
+        // choice, so the replay must enforce both itself: moves alternate from
+        // White, and a promotion suffix is present exactly on a pawn's step to
+        // the last rank. Without this a crafted or corrupted save could restore
+        // a position no legal game reaches (Black moving first, a pawn becoming
+        // a queen on e4) as long as its FEN matched the position it produced.
+        var sideToMove = PieceColor.WHITE
         for (uci in ucis) {
             val (from, to, promotion) = parseUciMove(uci) ?: return null
+            val moving = board.pieces[from.row][from.col] ?: return null
+            if (moving.color != sideToMove) return null
+            if ((promotion != null) != board.isPromotionSquare(moving, to)) return null
             if (!board.isValidMove(from, to)) return null
             board = board.movePiece(from, to, promotion)
+            sideToMove = sideToMove.opposite
         }
         if (board.toFen() != fen || board.promotionPosition != null) return null
         val mode: GameMode = when (root.getValue("mode").jsonPrimitive.content) {
@@ -122,7 +134,7 @@ object ChessProgressCodec {
         SavedChessGame(
             board = board,
             gameMode = mode,
-            turn = if (ucis.size % 2 == 0) PieceColor.WHITE else PieceColor.BLACK,
+            turn = sideToMove,
             isBoardFlipped = root.getValue("flipped").jsonPrimitive.content.toBooleanStrict(),
         )
     }.getOrNull()
