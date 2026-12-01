@@ -52,12 +52,17 @@ fn read_f32_exact_values_other_var() {
     let u = r.get_child_by_name("wind_u_component_10m").unwrap();
     assert_eq!(u.read_f32(&[0..2, 0..2]).unwrap(), vec![3.0, 0.0, 6.0, 0.0]);
 }
+// `read_f32` takes `&[Range<u64>]`; a one-range slice is the API, not a
+// `Vec` init, so `single_range_in_vec_init` is a false positive here.
+#[allow(clippy::single_range_in_vec_init)]
 #[test]
 fn read_f32_on_scalar_is_err() {
     let r = reader(sample());
     let s = r.get_child_by_name("scale").unwrap();
     assert!(s.read_f32(&[0..1]).is_err());
 }
+// See `read_f32_on_scalar_is_err`: one-range slices are the `read_f32` API.
+#[allow(clippy::single_range_in_vec_init)]
 #[test]
 fn read_f32_out_of_bounds_is_err() {
     let r = reader(sample());
@@ -139,6 +144,9 @@ fn nan_values_round_trip() {
     assert!(out[1].is_nan());
     assert_eq!(out[2..], [3.0, 4.0]);
 }
+// Inverted ranges are the fixture under test: `read_f32` must reject them
+// with `Err`, not iterate or panic, so `reversed_empty_ranges` is intended.
+#[allow(clippy::reversed_empty_ranges)]
 #[test]
 fn read_f32_inverted_range_is_err_not_panic() {
     let r = reader(sample());
