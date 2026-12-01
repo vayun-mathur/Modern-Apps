@@ -1,27 +1,25 @@
 package com.vayunmathur.calculator.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import com.vayunmathur.calculator.domain.AngleMode
+import com.vayunmathur.calculator.domain.FeatureKind
+import com.vayunmathur.calculator.domain.GraphPoint
+import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.platform.CalculatorActions
 import com.vayunmathur.calculator.platform.CalculatorUiState
 import com.vayunmathur.calculator.platform.GraphActions
 import com.vayunmathur.calculator.platform.GraphFunction
 import com.vayunmathur.calculator.platform.GraphMarker
-import com.vayunmathur.calculator.domain.FeatureKind
-import com.vayunmathur.calculator.domain.GraphPoint
 import com.vayunmathur.calculator.platform.GraphUiState
 import com.vayunmathur.calculator.platform.HistoryEntry
 import com.vayunmathur.calculator.platform.UnitConverterActions
 import com.vayunmathur.calculator.platform.UnitConverterUiState
-import com.vayunmathur.calculator.domain.UnitRegistry
-import androidx.compose.ui.graphics.Color
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,7 +29,6 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class CalculatorScreensComposeTest {
-
     @get:Rule val rule = createComposeRule()
 
     // ---- Keypad rows (pure) ----
@@ -49,11 +46,20 @@ class CalculatorScreensComposeTest {
         val appended = mutableListOf<String>()
         var evaluated = false
         var cleared = false
-        val actions = object : CalculatorActions {
-            override fun append(text: String) { appended += text }
-            override fun evaluate() { evaluated = true }
-            override fun clear() { cleared = true }
-        }
+        val actions =
+            object : CalculatorActions {
+                override fun append(text: String) {
+                    appended += text
+                }
+
+                override fun evaluate() {
+                    evaluated = true
+                }
+
+                override fun clear() {
+                    cleared = true
+                }
+            }
         val rows = buildCalculatorRows(AngleMode.RADIANS)
         rows[4][0].onPress(actions) // 7
         rows[7][4].onPress(actions) // =
@@ -62,9 +68,13 @@ class CalculatorScreensComposeTest {
         assertTrue(evaluated)
         assertTrue(cleared)
         // Second-function presses.
-        assertEquals("asin(", run {
-            rows[1][0].secondPress!!.invoke(actions); appended.last()
-        })
+        assertEquals(
+            "asin(",
+            run {
+                rows[1][0].secondPress!!.invoke(actions)
+                appended.last()
+            },
+        )
     }
 
     // ---- Calculator screen ----
@@ -73,9 +83,18 @@ class CalculatorScreensComposeTest {
         val appended = mutableListOf<String>()
         var evaluated = 0
         var usedHistory: HistoryEntry? = null
-        override fun append(text: String) { appended += text }
-        override fun evaluate() { evaluated++ }
-        override fun useHistory(entry: HistoryEntry) { usedHistory = entry }
+
+        override fun append(text: String) {
+            appended += text
+        }
+
+        override fun evaluate() {
+            evaluated++
+        }
+
+        override fun useHistory(entry: HistoryEntry) {
+            usedHistory = entry
+        }
     }
 
     @Test fun calculatorScreenShowsInputPreviewAndKeys() {
@@ -110,12 +129,13 @@ class CalculatorScreensComposeTest {
         val actions = RecordingActions()
         rule.setContent {
             CalculatorScreen(
-                state = CalculatorUiState(
-                    input = "10",
-                    preview = "10",
-                    memory = 5.0,
-                    history = listOf(HistoryEntry("2+3", "5")),
-                ),
+                state =
+                    CalculatorUiState(
+                        input = "10",
+                        preview = "10",
+                        memory = 5.0,
+                        history = listOf(HistoryEntry("2+3", "5")),
+                    ),
                 actions = actions,
             )
         }
@@ -158,15 +178,23 @@ class CalculatorScreensComposeTest {
         // 2024-01-15T00:00:00Z
         val utcMidnight = 1705276800000L
         val local = localMidnightSeconds(utcMidnight)
-        val zoned = java.time.Instant.ofEpochSecond(local).atZone(java.time.ZoneId.systemDefault())
+        val zoned =
+            java.time.Instant
+                .ofEpochSecond(local)
+                .atZone(java.time.ZoneId.systemDefault())
         assertEquals(15, zoned.dayOfMonth)
         assertEquals(0, zoned.hour)
         val combined = combineDateTimeSeconds(utcMidnight, 13, 30)
-        val combinedZoned = java.time.Instant.ofEpochSecond(combined).atZone(java.time.ZoneId.systemDefault())
+        val combinedZoned =
+            java.time.Instant
+                .ofEpochSecond(combined)
+                .atZone(java.time.ZoneId.systemDefault())
         assertEquals(13, combinedZoned.hour)
         assertEquals(30, combinedZoned.minute)
-        val today = java.time.Instant.ofEpochSecond(todayAtTimeSeconds(9, 15))
-            .atZone(java.time.ZoneId.systemDefault())
+        val today =
+            java.time.Instant
+                .ofEpochSecond(todayAtTimeSeconds(9, 15))
+                .atZone(java.time.ZoneId.systemDefault())
         assertEquals(java.time.LocalDate.now(), today.toLocalDate())
         assertEquals(9, today.hour)
     }
@@ -175,14 +203,18 @@ class CalculatorScreensComposeTest {
 
     @Test fun graphScreenShowsFunctionEditorAndAngleChip() {
         var added = 0
-        val actions = object : GraphActions {
-            override fun addFunction() { added++ }
-        }
+        val actions =
+            object : GraphActions {
+                override fun addFunction() {
+                    added++
+                }
+            }
         rule.setContent {
             GraphScreen(
-                state = GraphUiState(
-                    functions = listOf(GraphFunction(id = 0, text = "x", color = Color.Blue)),
-                ),
+                state =
+                    GraphUiState(
+                        functions = listOf(GraphFunction(id = 0, text = "x", color = Color.Blue)),
+                    ),
                 actions = actions,
             )
         }
@@ -195,14 +227,21 @@ class CalculatorScreensComposeTest {
 
     @Test fun graphScreenEditsFunctionText() {
         var edited: Pair<Long, String>? = null
-        val actions = object : GraphActions {
-            override fun updateFunction(id: Long, text: String) { edited = id to text }
-        }
+        val actions =
+            object : GraphActions {
+                override fun updateFunction(
+                    id: Long,
+                    text: String,
+                ) {
+                    edited = id to text
+                }
+            }
         rule.setContent {
             GraphScreen(
-                state = GraphUiState(
-                    functions = listOf(GraphFunction(id = 3, text = "x", color = Color.Red)),
-                ),
+                state =
+                    GraphUiState(
+                        functions = listOf(GraphFunction(id = 3, text = "x", color = Color.Red)),
+                    ),
                 actions = actions,
             )
         }
@@ -213,14 +252,16 @@ class CalculatorScreensComposeTest {
     @Test fun graphScreenWithMarkerAndPolarFunction() {
         rule.setContent {
             GraphScreen(
-                state = GraphUiState(
-                    functions = listOf(
-                        GraphFunction(id = 0, text = "x^2", color = Color.Blue),
-                        GraphFunction(id = 1, text = "sin", color = Color.Red, polar = true, enabled = false),
+                state =
+                    GraphUiState(
+                        functions =
+                            listOf(
+                                GraphFunction(id = 0, text = "x^2", color = Color.Blue),
+                                GraphFunction(id = 1, text = "sin", color = Color.Red, polar = true, enabled = false),
+                            ),
+                        markers = listOf(GraphMarker(GraphPoint(0.0, 0.0), FeatureKind.ROOT, listOf(0))),
+                        angleMode = AngleMode.DEGREES,
                     ),
-                    markers = listOf(GraphMarker(GraphPoint(0.0, 0.0), FeatureKind.ROOT, listOf(0))),
-                    angleMode = AngleMode.DEGREES,
-                ),
                 actions = GraphActions.Noop,
             )
         }
@@ -232,15 +273,22 @@ class CalculatorScreensComposeTest {
     @Test fun graphFunctionRowInteractions() {
         var polarToggled = -1L
         var removed = -1L
-        val actions = object : GraphActions {
-            override fun togglePolar(id: Long) { polarToggled = id }
-            override fun removeFunction(id: Long) { removed = id }
-        }
+        val actions =
+            object : GraphActions {
+                override fun togglePolar(id: Long) {
+                    polarToggled = id
+                }
+
+                override fun removeFunction(id: Long) {
+                    removed = id
+                }
+            }
         rule.setContent {
             GraphScreen(
-                state = GraphUiState(
-                    functions = listOf(GraphFunction(id = 5, text = "x", color = Color.Blue)),
-                ),
+                state =
+                    GraphUiState(
+                        functions = listOf(GraphFunction(id = 5, text = "x", color = Color.Blue)),
+                    ),
                 actions = actions,
             )
         }
@@ -254,14 +302,15 @@ class CalculatorScreensComposeTest {
     @Test fun converterScreenShowsResultAndCategories() {
         rule.setContent {
             UnitConverterScreen(
-                state = UnitConverterUiState(
-                    categories = UnitRegistry.categories,
-                    selectedCategoryIndex = 0,
-                    fromToken = UnitRegistry.categories[0].units[0].token,
-                    toToken = UnitRegistry.categories[0].units[1].token,
-                    inputText = "1",
-                    outputText = "100",
-                ),
+                state =
+                    UnitConverterUiState(
+                        categories = UnitRegistry.categories,
+                        selectedCategoryIndex = 0,
+                        fromToken = UnitRegistry.categories[0].units[0].token,
+                        toToken = UnitRegistry.categories[0].units[1].token,
+                        inputText = "1",
+                        outputText = "100",
+                    ),
                 actions = UnitConverterActions.Noop,
             )
         }
@@ -272,19 +321,23 @@ class CalculatorScreensComposeTest {
 
     @Test fun converterScreenEditsInput() {
         var input: String? = null
-        val actions = object : UnitConverterActions {
-            override fun setConverterInput(text: String) { input = text }
-        }
+        val actions =
+            object : UnitConverterActions {
+                override fun setConverterInput(text: String) {
+                    input = text
+                }
+            }
         rule.setContent {
             UnitConverterScreen(
-                state = UnitConverterUiState(
-                    categories = UnitRegistry.categories,
-                    selectedCategoryIndex = 0,
-                    fromToken = UnitRegistry.categories[0].units[0].token,
-                    toToken = UnitRegistry.categories[0].units[1].token,
-                    inputText = "1",
-                    outputText = "",
-                ),
+                state =
+                    UnitConverterUiState(
+                        categories = UnitRegistry.categories,
+                        selectedCategoryIndex = 0,
+                        fromToken = UnitRegistry.categories[0].units[0].token,
+                        toToken = UnitRegistry.categories[0].units[1].token,
+                        inputText = "1",
+                        outputText = "",
+                    ),
                 actions = actions,
             )
         }
@@ -293,15 +346,18 @@ class CalculatorScreensComposeTest {
     }
 
     @Test fun converterCurrencyLoadingAndErrorStates() {
-        val currency = com.vayunmathur.calculator.domain.UnitCategory("Currency", emptyList(), inEquations = false)
+        val currency =
+            com.vayunmathur.calculator.domain
+                .UnitCategory("Currency", emptyList(), inEquations = false)
         rule.setContent {
             UnitConverterScreen(
-                state = UnitConverterUiState(
-                    categories = listOf(currency),
-                    selectedCategoryIndex = 0,
-                    isCurrencyCategory = true,
-                    currencyLoading = true,
-                ),
+                state =
+                    UnitConverterUiState(
+                        categories = listOf(currency),
+                        selectedCategoryIndex = 0,
+                        isCurrencyCategory = true,
+                        currencyLoading = true,
+                    ),
                 actions = UnitConverterActions.Noop,
             )
         }
@@ -310,19 +366,23 @@ class CalculatorScreensComposeTest {
 
     @Test fun converterUnitDropdownSelectsUnit() {
         var fromToken: String? = null
-        val actions = object : UnitConverterActions {
-            override fun setFrom(token: String) { fromToken = token }
-        }
+        val actions =
+            object : UnitConverterActions {
+                override fun setFrom(token: String) {
+                    fromToken = token
+                }
+            }
         rule.setContent {
             UnitConverterScreen(
-                state = UnitConverterUiState(
-                    categories = UnitRegistry.categories,
-                    selectedCategoryIndex = 0,
-                    fromToken = "m",
-                    toToken = "cm",
-                    inputText = "1",
-                    outputText = "100",
-                ),
+                state =
+                    UnitConverterUiState(
+                        categories = UnitRegistry.categories,
+                        selectedCategoryIndex = 0,
+                        fromToken = "m",
+                        toToken = "cm",
+                        inputText = "1",
+                        outputText = "100",
+                    ),
                 actions = actions,
             )
         }
@@ -335,19 +395,23 @@ class CalculatorScreensComposeTest {
 
     @Test fun converterCategoryDropdownSelects() {
         var selected = -1
-        val actions = object : UnitConverterActions {
-            override fun selectCategory(index: Int) { selected = index }
-        }
+        val actions =
+            object : UnitConverterActions {
+                override fun selectCategory(index: Int) {
+                    selected = index
+                }
+            }
         rule.setContent {
             UnitConverterScreen(
-                state = UnitConverterUiState(
-                    categories = UnitRegistry.categories,
-                    selectedCategoryIndex = 0,
-                    fromToken = UnitRegistry.categories[0].units[0].token,
-                    toToken = UnitRegistry.categories[0].units[1].token,
-                    inputText = "1",
-                    outputText = "1",
-                ),
+                state =
+                    UnitConverterUiState(
+                        categories = UnitRegistry.categories,
+                        selectedCategoryIndex = 0,
+                        fromToken = UnitRegistry.categories[0].units[0].token,
+                        toToken = UnitRegistry.categories[0].units[1].token,
+                        inputText = "1",
+                        outputText = "1",
+                    ),
                 actions = actions,
             )
         }

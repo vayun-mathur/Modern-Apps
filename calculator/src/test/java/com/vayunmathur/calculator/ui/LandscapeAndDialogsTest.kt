@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class LandscapeAndDialogsTest {
-
     @get:Rule val rule = createComposeRule()
 
     @Test fun landscapeDisplayShowsEquationAndPreview() {
@@ -35,9 +34,12 @@ class LandscapeAndDialogsTest {
 
     @Test fun landscapeKeypadDispatchesKeys() {
         val appended = mutableListOf<String>()
-        val actions = object : CalculatorActions {
-            override fun append(text: String) { appended += text }
-        }
+        val actions =
+            object : CalculatorActions {
+                override fun append(text: String) {
+                    appended += text
+                }
+            }
         rule.setContent {
             LandscapeKeypad(
                 rows = buildCalculatorRows(AngleMode.RADIANS),
@@ -75,9 +77,10 @@ class LandscapeAndDialogsTest {
     @Test fun unitPickerAbsoluteTimeTabOpensDatePicker() {
         rule.setContent {
             UnitPickerSheet(
-                state = CalculatorUiState(
-                    unitCategories = com.vayunmathur.calculator.domain.UnitRegistry.categories,
-                ),
+                state =
+                    CalculatorUiState(
+                        unitCategories = com.vayunmathur.calculator.domain.UnitRegistry.categories,
+                    ),
                 actions = CalculatorActions.Noop,
                 onDismiss = {},
             )
@@ -93,7 +96,6 @@ class LandscapeAndDialogsTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1000dp-h400dp-land")
 class LandscapeScreenTest {
-
     @get:Rule val rule = createComposeRule()
 
     @Test fun calculatorScreenUsesLandscapeLayoutOnShortWindow() {

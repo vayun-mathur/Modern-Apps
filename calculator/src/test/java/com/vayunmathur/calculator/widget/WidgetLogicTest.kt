@@ -1,8 +1,8 @@
 package com.vayunmathur.calculator.widget
 
 import android.content.Context
-import com.vayunmathur.calculator.ui.CalculatorWidgetSettingsActivity
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.calculator.ui.CalculatorWidgetSettingsActivity
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -13,7 +13,6 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class WidgetLogicTest {
-
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test fun evaluateForWidgetBasics() {

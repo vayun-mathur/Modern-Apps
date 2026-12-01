@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import com.vayunmathur.calculator.platform.CalculatorViewModel
 import com.vayunmathur.calculator.ui.CalculatorPage
 import com.vayunmathur.calculator.ui.GraphPage
@@ -24,10 +25,12 @@ import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.rememberNavBackStack
-import androidx.compose.ui.Modifier
 
 @Composable
-fun Navigation(viewModel: CalculatorViewModel, unitsRequest: Int = 0) {
+fun Navigation(
+    viewModel: CalculatorViewModel,
+    unitsRequest: Int = 0,
+) {
     /** The three tab destinations, registered once and shared by both layout branches below. */
     fun EntryProviderScope<Route>.calculatorEntries() {
         entry<Route.Calculator>(metadata = SiblingPage()) { CalculatorPage(viewModel) }
@@ -40,11 +43,12 @@ fun Navigation(viewModel: CalculatorViewModel, unitsRequest: Int = 0) {
         if (unitsRequest > 0 && backStack.last() != Route.Units) backStack.reset(Route.Units)
     }
     val current = backStack.last()
-    val tabs = listOf(
-        BottomBarItem("Calculator", Route.Calculator) { IconCalculate() },
-        BottomBarItem("Graph", Route.Graph) { IconFunctions() },
-        BottomBarItem("Units", Route.Units) { IconRuler() },
-    )
+    val tabs =
+        listOf(
+            BottomBarItem("Calculator", Route.Calculator) { IconCalculate() },
+            BottomBarItem("Graph", Route.Graph) { IconFunctions() },
+            BottomBarItem("Units", Route.Units) { IconRuler() },
+        )
     // Wide or short windows get the rail on the left instead of the bottom bar,
     // matching TabbedPagerScaffold's expanded branch (appstore). This frees the
     // full height for the keypad/display instead of spending ~64dp on a bottom

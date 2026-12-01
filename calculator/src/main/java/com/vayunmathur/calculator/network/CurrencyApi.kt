@@ -11,7 +11,6 @@ import kotlinx.serialization.Serializable
  * converter needs — see [UnitRegistry.currencyCategory].
  */
 object CurrencyApi {
-
     private const val URL = "https://api.maproj.org/api/currency/rates"
 
     /** The server's hourly copy of the same JSON on R2 (read first). */

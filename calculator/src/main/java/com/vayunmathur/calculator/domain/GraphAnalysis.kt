@@ -7,7 +7,10 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /** A point in graph (not screen) coordinates. */
-data class GraphPoint(val x: Double, val y: Double)
+data class GraphPoint(
+    val x: Double,
+    val y: Double,
+)
 
 /** The kinds of notable point the grapher can find. */
 enum class FeatureKind {
@@ -50,7 +53,6 @@ class SampledCurve(
  * Cartesian; polar features keep their (sub-pixel) polyline estimate.
  */
 object GraphAnalysis {
-
     /** Turns of θ a polar curve is swept for when it never starts retracing itself. */
     private const val POLAR_TURNS = 12
 
@@ -80,8 +82,16 @@ object GraphAnalysis {
 
     private const val REFINE_ITERS = 80
 
-    private fun evalOrNaN(e: Expression, v: Double, angle: AngleMode): Double =
-        try { e.eval(v, angle) } catch (ignored: ExpressionError) { Double.NaN }
+    private fun evalOrNaN(
+        e: Expression,
+        v: Double,
+        angle: AngleMode,
+    ): Double =
+        try {
+            e.eval(v, angle)
+        } catch (ignored: ExpressionError) {
+            Double.NaN
+        }
 
     // ---- Sampling ----
 
@@ -136,10 +146,19 @@ object GraphAnalysis {
     }
 
     /** One halved-until-short polar step: the probe that survived refinement, and its step. */
-    private class PolarProbe(val theta: Double, val r: Double, val point: GraphPoint?)
+    private class PolarProbe(
+        val theta: Double,
+        val r: Double,
+        val point: GraphPoint?,
+    )
 
     /** The outcome of refining one polar step: where it landed and the step it kept. */
-    private class PolarAdvance(val theta: Double, val r: Double, val point: GraphPoint?, val step: Double)
+    private class PolarAdvance(
+        val theta: Double,
+        val r: Double,
+        val point: GraphPoint?,
+        val step: Double,
+    )
 
     /**
      * Polar sampling, driven by the viewport rather than by a fixed count: each step reaches
@@ -161,16 +180,23 @@ object GraphAnalysis {
         private val pxPerUnit = if (xMax > xMin) columns.coerceAtLeast(2) / (xMax - xMin) else 1.0
 
         // Nothing further from the origin than the farthest corner can be on screen.
-        private val visibleRadius = maxOf(
-            hypot(xMin, yMin), hypot(xMin, yMax), hypot(xMax, yMin), hypot(xMax, yMax),
-        )
+        private val visibleRadius =
+            maxOf(
+                hypot(xMin, yMin),
+                hypot(xMin, yMax),
+                hypot(xMax, yMin),
+                hypot(xMax, yMax),
+            )
         private val visibleRadiusPx = (visibleRadius * pxPerUnit).coerceAtLeast(1.0)
         private val thetaMax = 2 * PI * polarTurns(expr)
 
         // Detail has to stop somewhere, or a tight spiral would sample without end.
         private val budgetStep = thetaMax / POLAR_SAMPLE_BUDGET
 
-        fun scan(current: MutableList<GraphPoint>, breakRun: () -> Unit) {
+        fun scan(
+            current: MutableList<GraphPoint>,
+            breakRun: () -> Unit,
+        ) {
             var theta = 0.0
             var r = evalOrNaN(expr, 0.0, AngleMode.RADIANS)
             var here = if (r.isFinite()) GraphPoint(r, 0.0) else null
@@ -195,7 +221,12 @@ object GraphAnalysis {
         }
 
         /** Probe first, then halve until the segment is short enough on screen. */
-        private fun refineStep(theta: Double, step: Double, here: GraphPoint?, r: Double): PolarAdvance {
+        private fun refineStep(
+            theta: Double,
+            step: Double,
+            here: GraphPoint?,
+            r: Double,
+        ): PolarAdvance {
             var refined = step
             var probe = probe(theta, refined)
             while (segmentTooLong(here, probe.point, probe.r, r, refined)) {
@@ -221,17 +252,20 @@ object GraphAnalysis {
         }
 
         /** How far apart two samples may land: a pixel on screen, looser further out. */
-        private fun tolerancePx(radiusPx: Double) =
-            POLAR_CHORD_PX + (radiusPx - visibleRadiusPx).coerceAtLeast(0.0) / 2
+        private fun tolerancePx(radiusPx: Double) = POLAR_CHORD_PX + (radiusPx - visibleRadiusPx).coerceAtLeast(0.0) / 2
 
-        private fun probe(theta: Double, step: Double): PolarProbe {
+        private fun probe(
+            theta: Double,
+            step: Double,
+        ): PolarProbe {
             val nextTheta = (theta + step).coerceAtMost(thetaMax)
             val nextR = evalOrNaN(expr, nextTheta, AngleMode.RADIANS)
-            val next = if (nextR.isFinite()) {
-                GraphPoint(nextR * cos(nextTheta), nextR * sin(nextTheta))
-            } else {
-                null
-            }
+            val next =
+                if (nextR.isFinite()) {
+                    GraphPoint(nextR * cos(nextTheta), nextR * sin(nextTheta))
+                } else {
+                    null
+                }
             return PolarProbe(nextTheta, nextR, next)
         }
     }
@@ -243,7 +277,11 @@ object GraphAnalysis {
      * dwarf anything that could be on screen, so the zero crossing at the base of every rose
      * petal is never mistaken for one.
      */
-    private fun crossesPole(prev: Double, current: Double, visibleRadius: Double): Boolean {
+    private fun crossesPole(
+        prev: Double,
+        current: Double,
+        visibleRadius: Double,
+    ): Boolean {
         if (!prev.isFinite() || !current.isFinite()) return false
         if ((prev < 0.0) == (current < 0.0)) return false
         return minOf(abs(prev), abs(current)) > POLE_FACTOR * visibleRadius
@@ -352,13 +390,21 @@ object GraphAnalysis {
         out: MutableList<GraphFeature>,
     ) {
         if (straddles(a.y, b.y)) {
-            val x = if (curve.polar) interpolateZero(a.y, b.y, a.x, b.x)
-            else refineZero({ evalOrNaN(curve.expr, it, angle) }, a.x, b.x)
+            val x =
+                if (curve.polar) {
+                    interpolateZero(a.y, b.y, a.x, b.x)
+                } else {
+                    refineZero({ evalOrNaN(curve.expr, it, angle) }, a.x, b.x)
+                }
             out.add(GraphFeature(GraphPoint(x, 0.0), FeatureKind.ROOT, listOf(curve.id)))
         }
         if (!straddles(a.x, b.x)) return
-        val y = if (curve.polar) interpolateZero(a.x, b.x, a.y, b.y)
-        else evalOrNaN(curve.expr, 0.0, angle)
+        val y =
+            if (curve.polar) {
+                interpolateZero(a.x, b.x, a.y, b.y)
+            } else {
+                evalOrNaN(curve.expr, 0.0, angle)
+            }
         if (y.isFinite()) {
             out.add(GraphFeature(GraphPoint(0.0, y), FeatureKind.Y_INTERCEPT, listOf(curve.id)))
         }
@@ -395,13 +441,14 @@ object GraphAnalysis {
         val isMin = p.y < run[i - 1].y && p.y < run[i + 1].y
         if (!isMax && !isMin) return null
         val kind = if (isMax) FeatureKind.MAXIMUM else FeatureKind.MINIMUM
-        val point = if (curve.polar) {
-            p
-        } else {
-            val x = refineExtremum({ evalOrNaN(curve.expr, it, angle) }, run[i - 1].x, run[i + 1].x, isMax)
-            val y = evalOrNaN(curve.expr, x, angle)
-            if (y.isFinite()) GraphPoint(x, y) else p
-        }
+        val point =
+            if (curve.polar) {
+                p
+            } else {
+                val x = refineExtremum({ evalOrNaN(curve.expr, it, angle) }, run[i - 1].x, run[i + 1].x, isMax)
+                val y = evalOrNaN(curve.expr, x, angle)
+                if (y.isFinite()) GraphPoint(x, y) else p
+            }
         return GraphFeature(point, kind, listOf(curve.id))
     }
 
@@ -552,20 +599,32 @@ object GraphAnalysis {
      * viewport centred on the origin makes samples land exactly on the nice crossing points,
      * so the product is `0`, not negative, and the crossing was skipped every time.
      */
-    private fun straddles(a: Double, b: Double): Boolean {
+    private fun straddles(
+        a: Double,
+        b: Double,
+    ): Boolean {
         if (!a.isFinite() || !b.isFinite()) return false
         return (a <= 0.0 && b >= 0.0) || (a >= 0.0 && b <= 0.0)
     }
 
     /** Linear interpolation of the parameter where `va → vb` crosses zero. */
-    private fun interpolateZero(va: Double, vb: Double, pa: Double, pb: Double): Double {
+    private fun interpolateZero(
+        va: Double,
+        vb: Double,
+        pa: Double,
+        pb: Double,
+    ): Double {
         val d = vb - va
         if (d == 0.0) return pa
         return pa + (pb - pa) * (-va / d)
     }
 
     /** Bisection for `f(x) = 0` on a bracketing interval, tolerant of exact zeros. */
-    private fun refineZero(f: (Double) -> Double, lo0: Double, hi0: Double): Double {
+    private fun refineZero(
+        f: (Double) -> Double,
+        lo0: Double,
+        hi0: Double,
+    ): Double {
         var lo = lo0
         var hi = hi0
         var flo = f(lo)
@@ -577,13 +636,23 @@ object GraphAnalysis {
             val mid = (lo + hi) / 2
             val fmid = f(mid)
             if (fmid == 0.0 || !fmid.isFinite()) return mid
-            if (straddles(flo, fmid)) hi = mid else { lo = mid; flo = fmid }
+            if (straddles(flo, fmid)) {
+                hi = mid
+            } else {
+                lo = mid
+                flo = fmid
+            }
         }
         return (lo + hi) / 2
     }
 
     /** Ternary search for the extremum of a unimodal bracket. */
-    private fun refineExtremum(f: (Double) -> Double, lo0: Double, hi0: Double, wantMax: Boolean): Double {
+    private fun refineExtremum(
+        f: (Double) -> Double,
+        lo0: Double,
+        hi0: Double,
+        wantMax: Boolean,
+    ): Double {
         var lo = lo0
         var hi = hi0
         repeat(REFINE_ITERS) {
@@ -600,10 +669,17 @@ object GraphAnalysis {
 
     // ---- Geometry ----
 
-    private fun distance(a: GraphPoint, b: GraphPoint) = hypot(a.x - b.x, a.y - b.y)
+    private fun distance(
+        a: GraphPoint,
+        b: GraphPoint,
+    ) = hypot(a.x - b.x, a.y - b.y)
 
     /** Shortest distance from [p] to the segment `a→b`. */
-    private fun segmentDistance(p: GraphPoint, a: GraphPoint, b: GraphPoint): Double {
+    private fun segmentDistance(
+        p: GraphPoint,
+        a: GraphPoint,
+        b: GraphPoint,
+    ): Double {
         val dx = b.x - a.x
         val dy = b.y - a.y
         val lenSq = dx * dx + dy * dy
@@ -613,7 +689,12 @@ object GraphAnalysis {
     }
 
     /** Where segments `p1→p2` and `q1→q2` cross, or null if they don't. */
-    private fun segmentIntersection(p1: GraphPoint, p2: GraphPoint, q1: GraphPoint, q2: GraphPoint): GraphPoint? {
+    private fun segmentIntersection(
+        p1: GraphPoint,
+        p2: GraphPoint,
+        q1: GraphPoint,
+        q2: GraphPoint,
+    ): GraphPoint? {
         val rx = p2.x - p1.x
         val ry = p2.y - p1.y
         val sx = q2.x - q1.x

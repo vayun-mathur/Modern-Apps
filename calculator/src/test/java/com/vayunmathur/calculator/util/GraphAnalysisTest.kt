@@ -7,7 +7,6 @@ import com.vayunmathur.calculator.domain.GraphAnalysis
 import com.vayunmathur.calculator.domain.GraphPoint
 import com.vayunmathur.calculator.domain.SampledCurve
 import com.vayunmathur.calculator.platform.GraphViewport
-
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
@@ -16,7 +15,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class GraphAnalysisTest {
-
     private fun cartesian(
         src: String,
         id: Long = 1L,
@@ -25,11 +23,24 @@ class GraphAnalysisTest {
         yMin: Double = -10.0,
         yMax: Double = 10.0,
         columns: Int = 400,
-    ): SampledCurve = GraphAnalysis.sample(
-        id, Expression.parse(src), false, AngleMode.RADIANS, xMin, xMax, yMin, yMax, columns,
-    )
+    ): SampledCurve =
+        GraphAnalysis.sample(
+            id,
+            Expression.parse(src),
+            false,
+            AngleMode.RADIANS,
+            xMin,
+            xMax,
+            yMin,
+            yMax,
+            columns,
+        )
 
-    private fun assertClose(expected: Double, actual: Double, tolerance: Double = 1e-6) {
+    private fun assertClose(
+        expected: Double,
+        actual: Double,
+        tolerance: Double = 1e-6,
+    ) {
         assertTrue(abs(expected - actual) <= tolerance, "expected $expected but was $actual")
     }
 
@@ -68,9 +79,18 @@ class GraphAnalysisTest {
     @Test
     fun polarCircleSamplesUnitRadius() {
         val expr = Expression.parse("1")
-        val curve = GraphAnalysis.sample(
-            7L, expr, true, AngleMode.RADIANS, -2.0, 2.0, -2.0, 2.0, 600,
-        )
+        val curve =
+            GraphAnalysis.sample(
+                7L,
+                expr,
+                true,
+                AngleMode.RADIANS,
+                -2.0,
+                2.0,
+                -2.0,
+                2.0,
+                600,
+            )
         assertTrue(curve.runs.isNotEmpty())
         assertTrue(curve.runs.sumOf { it.size } > 10)
         for (run in curve.runs) {

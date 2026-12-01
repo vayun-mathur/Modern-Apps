@@ -4,20 +4,18 @@ import com.vayunmathur.calculator.domain.Dimension
 import com.vayunmathur.calculator.domain.Expression
 import com.vayunmathur.calculator.domain.ExpressionError
 import com.vayunmathur.calculator.domain.Quantity
-
+import com.vayunmathur.calculator.ui.todayAtTimeSeconds
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import java.time.Instant
-import java.time.ZoneId
-import com.vayunmathur.calculator.ui.todayAtTimeSeconds
 
 /** Covers the date/datetime support added to the expression engine: the `#<epoch>` literal and
  * the instant arithmetic rules (instant−instant=duration, instant±duration=instant). */
 class DateExpressionTest {
-
     private fun q(src: String): Quantity = Expression.parse(src).evalQuantity()
 
     @Test

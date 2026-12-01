@@ -11,16 +11,21 @@ enum class BaseDim { LENGTH, MASS, TIME, CURRENT, TEMPERATURE, AMOUNT, LUMINOUS,
  * A product of base dimensions with integer exponents (so speed is `LENGTH·TIME⁻¹`). Zero
  * exponents are dropped, so structural [equals] doubles as dimensional compatibility.
  */
-class Dimension private constructor(val exponents: Map<BaseDim, Int>) {
-
+class Dimension private constructor(
+    val exponents: Map<BaseDim, Int>,
+) {
     val isDimensionless: Boolean get() = exponents.isEmpty()
 
     operator fun times(other: Dimension) = of(merge(exponents, other.exponents, 1))
+
     operator fun div(other: Dimension) = of(merge(exponents, other.exponents, -1))
+
     fun pow(n: Int) = of(exponents.mapValues { it.value * n })
 
     override fun equals(other: Any?) = other is Dimension && other.exponents == exponents
+
     override fun hashCode() = exponents.hashCode()
+
     override fun toString() =
         if (isDimensionless) "1" else exponents.entries.joinToString("·") { "${it.key}^${it.value}" }
 
@@ -29,9 +34,14 @@ class Dimension private constructor(val exponents: Map<BaseDim, Int>) {
         val NONE = Dimension(emptyMap())
 
         fun of(map: Map<BaseDim, Int>) = Dimension(map.filterValues { it != 0 })
+
         private fun base(d: BaseDim) = of(mapOf(d to 1))
 
-        private fun merge(a: Map<BaseDim, Int>, b: Map<BaseDim, Int>, sign: Int): Map<BaseDim, Int> {
+        private fun merge(
+            a: Map<BaseDim, Int>,
+            b: Map<BaseDim, Int>,
+            sign: Int,
+        ): Map<BaseDim, Int> {
             val out = a.toMutableMap()
             for ((k, v) in b) out[k] = (out[k] ?: 0) + sign * v
             return out
@@ -105,9 +115,13 @@ class Quantity(
     operator fun unaryMinus() = Quantity(-value, dimension, tempOffsetK)
 
     operator fun plus(other: Quantity) = addOrSub(other, 1.0)
+
     operator fun minus(other: Quantity) = addOrSub(other, -1.0)
 
-    private fun addOrSub(other: Quantity, sign: Double): Quantity {
+    private fun addOrSub(
+        other: Quantity,
+        sign: Double,
+    ): Quantity {
         if (dimension != other.dimension) {
             throw ExpressionError("Cannot add or subtract incompatible units")
         }
@@ -129,7 +143,10 @@ class Quantity(
         return Quantity(value + sign * other.value, dimension, null)
     }
 
-    private fun addOrSubInstant(other: Quantity, sign: Double): Quantity {
+    private fun addOrSubInstant(
+        other: Quantity,
+        sign: Double,
+    ): Quantity {
         if (instant && other.instant) {
             if (sign > 0) throw ExpressionError("Cannot add two dates together")
             return Quantity(value - other.value, Dimension.TIME) // date − date = duration

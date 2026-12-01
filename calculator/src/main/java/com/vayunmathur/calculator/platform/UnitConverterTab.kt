@@ -1,18 +1,15 @@
 package com.vayunmathur.calculator.platform
 
-import com.vayunmathur.calculator.network.CurrencyRatesDto
-
-import com.vayunmathur.calculator.network.CurrencyApi
-
-import com.vayunmathur.calculator.domain.UnitCategory
-import com.vayunmathur.calculator.domain.UnitRegistry
-import com.vayunmathur.calculator.domain.formatResult
-
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.vayunmathur.calculator.domain.UnitCategory
+import com.vayunmathur.calculator.domain.UnitRegistry
+import com.vayunmathur.calculator.domain.formatResult
+import com.vayunmathur.calculator.network.CurrencyApi
+import com.vayunmathur.calculator.network.CurrencyRatesDto
 import com.vayunmathur.calculator.widget.UnitsGlanceWidget
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.widgets.updateWidget
@@ -50,7 +47,10 @@ class UnitConverterTab(
     var converterFromToken by mutableStateOf(UnitRegistry.categories[0].units[0].token)
         private set
     var converterToToken by mutableStateOf(
-        UnitRegistry.categories[0].units.getOrElse(1) { UnitRegistry.categories[0].units[0] }.token,
+        UnitRegistry.categories[0]
+            .units
+            .getOrElse(1) { UnitRegistry.categories[0].units[0] }
+            .token,
     )
         private set
     var converterValueText by mutableStateOf("1")
@@ -147,7 +147,10 @@ class UnitConverterTab(
         refreshUnitsWidget()
     }
 
-    private fun persist(key: String, value: String) {
+    private fun persist(
+        key: String,
+        value: String,
+    ) {
         scope?.launch { dataStore.setString(key, value) }
     }
 
@@ -166,7 +169,10 @@ class UnitConverterTab(
         rememberUnits()
     }
 
-    fun setConverterInput(text: String) { converterValueText = text }
+    fun setConverterInput(text: String) {
+        converterValueText = text
+    }
+
     fun swapUnits() {
         val categories = converterCategories
         val swappedInput = convert(categories[converterCategoryIndex.coerceIn(categories.indices)])
@@ -198,8 +204,7 @@ class UnitConverterTab(
                             applyRememberedUnits(category)
                         }
                     }
-                }
-                .onFailure { currencyError = "Couldn't load exchange rates" }
+                }.onFailure { currencyError = "Couldn't load exchange rates" }
             currencyLoading = false
         }
     }
@@ -236,9 +241,14 @@ class UnitConverterTab(
 internal fun converterActionAdapter(tab: UnitConverterTab): UnitConverterActions =
     object : UnitConverterActions {
         override fun selectCategory(index: Int) = tab.selectCategory(index)
+
         override fun setFrom(token: String) = tab.setFrom(token)
+
         override fun setTo(token: String) = tab.setTo(token)
+
         override fun setConverterInput(text: String) = tab.setConverterInput(text)
+
         override fun swapUnits() = tab.swapUnits()
+
         override fun retryCurrency() = tab.retryCurrency()
     }

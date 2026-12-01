@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CalculatorGraphTest {
-
     @Test
     fun graphTab_addFunction_showsFunctionRow() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -58,13 +57,15 @@ class CalculatorGraphTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        val commands = info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
-            SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
+        val commands =
+            info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
+                SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
         for (command in commands) {
             try {
                 uiAutomation.executeShellCommand(command).close()
@@ -82,9 +83,10 @@ class CalculatorGraphTest {
         private const val ADD_FUNCTION = "Add function"
         private const val FUNCTION_PLACEHOLDER = "f(x)"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

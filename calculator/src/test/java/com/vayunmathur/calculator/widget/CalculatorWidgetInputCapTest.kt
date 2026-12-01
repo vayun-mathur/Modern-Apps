@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
  * updates stalled (#641).
  */
 class CalculatorWidgetInputCapTest {
-
     @Test
     fun normalTypingIsUntouched() {
         assertEquals("12+8", appendWidgetInput("12+", "8"))

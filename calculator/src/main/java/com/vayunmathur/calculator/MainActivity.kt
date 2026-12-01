@@ -48,6 +48,5 @@ class MainActivity : MaActivity() {
         if (intent.opensUnits()) unitsRequest++
     }
 
-    private fun Intent?.opensUnits(): Boolean =
-        this?.getBooleanExtra(UnitsGlanceWidget.EXTRA_OPEN_UNITS, false) == true
+    private fun Intent?.opensUnits(): Boolean = this?.getBooleanExtra(UnitsGlanceWidget.EXTRA_OPEN_UNITS, false) == true
 }

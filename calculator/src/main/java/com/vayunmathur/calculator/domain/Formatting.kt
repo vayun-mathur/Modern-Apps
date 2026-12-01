@@ -49,10 +49,16 @@ fun formatResultToken(value: Double): String =
     if (value.isFinite()) formatResult(value).replace('e', 'E') else formatResult(value)
 
 /** The magnitude of [q] expressed in [unit] (handling affine temperature and deltas). */
-fun displayValueIn(q: Quantity, unit: UnitDef): Double =
+fun displayValueIn(
+    q: Quantity,
+    unit: UnitDef,
+): Double =
     if (q.dimension == Dimension.TEMPERATURE) {
-        if (q.tempOffsetK != null) unit.fromBase(q.baseValue) // absolute
-        else q.value / unit.factorToBase // delta: degree-size only, no offset
+        if (q.tempOffsetK != null) {
+            unit.fromBase(q.baseValue) // absolute
+        } else {
+            q.value / unit.factorToBase // delta: degree-size only, no offset
+        }
     } else {
         unit.fromBase(q.value)
     }
@@ -63,7 +69,11 @@ fun displayValueIn(q: Quantity, unit: UnitDef): Double =
  * ASCII parse token and a plain space are used so the string re-parses (for result round-trips);
  * otherwise the pretty [UnitDef.symbol] and a thin space are used for display.
  */
-fun formatQuantity(q: Quantity, unit: UnitDef?, useToken: Boolean = false): String {
+fun formatQuantity(
+    q: Quantity,
+    unit: UnitDef?,
+    useToken: Boolean = false,
+): String {
     if (q.instant) return formatInstant(q.value, useToken)
     if (q.isDimensionless || unit == null) {
         return if (useToken) formatResultToken(q.value) else formatResult(q.value)
@@ -79,7 +89,10 @@ fun formatQuantity(q: Quantity, unit: UnitDef?, useToken: Boolean = false): Stri
  * otherwise a localized string — a date alone at midnight, or a date-and-time otherwise. The
  * midnight check is what makes `date + duration` show a time only once one is actually present.
  */
-fun formatInstant(epochSeconds: Double, useToken: Boolean = false): String {
+fun formatInstant(
+    epochSeconds: Double,
+    useToken: Boolean = false,
+): String {
     if (useToken) return "#" + epochSecondsToken(epochSeconds)
     // A user-typed `#<digits>` token can name an epoch far outside the
     // range java.time.Instant supports (or overflow to Infinity, whose
@@ -87,15 +100,17 @@ fun formatInstant(epochSeconds: Double, useToken: Boolean = false): String {
     // DateTimeException. This renders during composition / preview, where
     // only ExpressionError is caught, so fall back to the token form
     // instead of crashing.
-    val zoned = runCatching {
-        Instant.ofEpochSecond(epochSeconds.toLong()).atZone(ZoneId.systemDefault())
-    }.getOrElse { return "#" + epochSeconds.toLong() }
+    val zoned =
+        runCatching {
+            Instant.ofEpochSecond(epochSeconds.toLong()).atZone(ZoneId.systemDefault())
+        }.getOrElse { return "#" + epochSeconds.toLong() }
     val atMidnight = zoned.hour == 0 && zoned.minute == 0 && zoned.second == 0
-    val formatter = if (atMidnight) {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-    } else {
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-    }
+    val formatter =
+        if (atMidnight) {
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+        } else {
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+        }
     return zoned.format(formatter)
 }
 

@@ -3,7 +3,6 @@ package com.vayunmathur.calculator.util
 import com.vayunmathur.calculator.domain.Dimension
 import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.network.CurrencyRatesDto
-
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,8 +11,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CurrencyParsingTest {
-
-    private fun assertClose(expected: Double, actual: Double, tolerance: Double = 1e-6) {
+    private fun assertClose(
+        expected: Double,
+        actual: Double,
+        tolerance: Double = 1e-6,
+    ) {
         assertTrue(kotlin.math.abs(expected - actual) <= tolerance, "expected $expected but was $actual")
     }
 
@@ -35,9 +37,16 @@ class CurrencyParsingTest {
 
     @Test
     fun invalidRatesAreDropped() {
-        val category = UnitRegistry.currencyCategory(
-            mapOf("USD" to 1.0, "ZERO" to 0.0, "NEG" to -2.0, "NAN" to Double.NaN, "INF" to Double.POSITIVE_INFINITY),
-        )
+        val category =
+            UnitRegistry.currencyCategory(
+                mapOf(
+                    "USD" to 1.0,
+                    "ZERO" to 0.0,
+                    "NEG" to -2.0,
+                    "NAN" to Double.NaN,
+                    "INF" to Double.POSITIVE_INFINITY,
+                ),
+            )
         assertNotNull(category)
         assertEquals(listOf("USD"), category.units.map { it.token })
     }

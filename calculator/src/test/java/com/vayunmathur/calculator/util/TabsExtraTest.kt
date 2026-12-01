@@ -9,14 +9,12 @@ import com.vayunmathur.calculator.platform.GraphViewport
 import com.vayunmathur.calculator.platform.HistoryEntry
 import com.vayunmathur.calculator.platform.calculatorActionAdapter
 import com.vayunmathur.calculator.platform.graphActionAdapter
-
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class TabsExtraTest {
-
     // ---- CalculatorTab: units, memory, instants ----
 
     @Test fun unitBearingPreviewOffersOutputUnits() {

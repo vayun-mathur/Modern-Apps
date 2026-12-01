@@ -66,10 +66,16 @@ private val PAIR_FUNCTIONS = setOf("root", "mod", "atan2", "ncr", "npr", "gcd", 
 enum class AngleMode { RADIANS, DEGREES }
 
 /** Thrown when an expression cannot be tokenised or parsed. */
-class ExpressionError(message: String) : Exception(message)
+class ExpressionError(
+    message: String,
+) : Exception(message)
 
 /** Values supplied at evaluation time: the free variable, angle mode, and last answer. */
-class EvalContext(val variable: Double, val angle: AngleMode, val ans: Double)
+class EvalContext(
+    val variable: Double,
+    val angle: AngleMode,
+    val ans: Double,
+)
 
 /**
  * A parsed, reusable mathematical expression. Parsing happens once (via [parse]); the
@@ -83,20 +89,27 @@ class EvalContext(val variable: Double, val angle: AngleMode, val ans: Double)
  * library, and multi-argument functions: `log(b,x)`, `root(n,x)`, `nCr(n,r)`,
  * `nPr(n,r)`, `mod(a,b)`, `gcd(a,b)`, `lcm(a,b)`, `atan2(y,x)`, `max(…)`, `min(…)`.
  */
-class Expression private constructor(private val root: Node) {
-
+class Expression private constructor(
+    private val root: Node,
+) {
     /**
      * Evaluate for a given free-variable value, [angle] mode and [ans], returning the numeric
      * magnitude only ([Quantity.baseValue], so an absolute temperature is its kelvin).
      * Preserves the graphing path and every dimensionless caller: for a
      * dimensionless expression this is exactly the number, so nothing downstream changes.
      */
-    fun eval(variable: Double = 0.0, angle: AngleMode = AngleMode.RADIANS, ans: Double = 0.0): Double =
-        evalQuantity(variable, angle, ans).baseValue
+    fun eval(
+        variable: Double = 0.0,
+        angle: AngleMode = AngleMode.RADIANS,
+        ans: Double = 0.0,
+    ): Double = evalQuantity(variable, angle, ans).baseValue
 
     /** Evaluate to a full [Quantity], carrying units through the calculation. */
-    fun evalQuantity(variable: Double = 0.0, angle: AngleMode = AngleMode.RADIANS, ans: Double = 0.0): Quantity =
-        root.eval(EvalContext(variable, angle, ans))
+    fun evalQuantity(
+        variable: Double = 0.0,
+        angle: AngleMode = AngleMode.RADIANS,
+        ans: Double = 0.0,
+    ): Quantity = root.eval(EvalContext(variable, angle, ans))
 
     /** Parses expression text into an [Expression]. */
     companion object {
@@ -109,7 +122,9 @@ class Expression private constructor(private val root: Node) {
         fun eval(ctx: EvalContext): Quantity
     }
 
-    private class Num(val value: Double) : Node {
+    private class Num(
+        val value: Double,
+    ) : Node {
         override fun eval(ctx: EvalContext) = Quantity.scalar(value)
     }
 
@@ -121,24 +136,36 @@ class Expression private constructor(private val root: Node) {
         override fun eval(ctx: EvalContext) = Quantity.scalar(ctx.ans)
     }
 
-    private class UnitNode(val unit: UnitDef) : Node {
+    private class UnitNode(
+        val unit: UnitDef,
+    ) : Node {
         override fun eval(ctx: EvalContext) = Quantity(unit.factorToBase, unit.dimension, unit.offsetK)
     }
 
     /** An absolute point in time, written `#<epochSeconds>` (inserted by the date/time pickers). */
-    private class InstantLit(val epochSeconds: Double) : Node {
+    private class InstantLit(
+        val epochSeconds: Double,
+    ) : Node {
         override fun eval(ctx: EvalContext) = Quantity(epochSeconds, Dimension.TIME, instant = true)
     }
 
-    private class Neg(val operand: Node) : Node {
+    private class Neg(
+        val operand: Node,
+    ) : Node {
         override fun eval(ctx: EvalContext) = -operand.eval(ctx)
     }
 
-    private class Fact(val operand: Node) : Node {
+    private class Fact(
+        val operand: Node,
+    ) : Node {
         override fun eval(ctx: EvalContext) = Quantity.scalar(factorial(operand.eval(ctx).requireScalar("Factorial")))
     }
 
-    private class Binary(val op: Char, val left: Node, val right: Node) : Node {
+    private class Binary(
+        val op: Char,
+        val left: Node,
+        val right: Node,
+    ) : Node {
         override fun eval(ctx: EvalContext): Quantity {
             val a = left.eval(ctx)
             val b = right.eval(ctx)
@@ -154,7 +181,10 @@ class Expression private constructor(private val root: Node) {
         }
     }
 
-    private class Call(val name: String, val args: List<Node>) : Node {
+    private class Call(
+        val name: String,
+        val args: List<Node>,
+    ) : Node {
         override fun eval(ctx: EvalContext): Quantity {
             // `abs` is the one function that keeps its argument's dimension; everything else is
             // defined on plain numbers, so its arguments must be dimensionless.
@@ -167,64 +197,81 @@ class Expression private constructor(private val root: Node) {
         }
 
         /** Dispatch a dimensionless call to its function group. */
-        private fun evaluateScalar(a: List<Double>, angle: AngleMode): Double = when {
-            name in TRIG_FUNCTIONS -> evalTrig(singleArg(a), angle)
-            name in HYPERBOLIC_FUNCTIONS -> evalHyperbolic(singleArg(a))
-            name in SINGLE_ARG_FUNCTIONS -> evalSingle(singleArg(a))
-            name in PAIR_FUNCTIONS -> evalPair(a, angle)
-            name == "log" -> if (a.size == 2) ln(a[1]) / ln(a[0]) else log10(singleArg(a))
-            name == "max" -> a.maxOrNull() ?: throw ExpressionError("max expects at least 1 argument")
-            name == "min" -> a.minOrNull() ?: throw ExpressionError("min expects at least 1 argument")
-            else -> throw ExpressionError("Unknown function '$name'")
-        }
+        private fun evaluateScalar(
+            a: List<Double>,
+            angle: AngleMode,
+        ): Double =
+            when {
+                name in TRIG_FUNCTIONS -> evalTrig(singleArg(a), angle)
+                name in HYPERBOLIC_FUNCTIONS -> evalHyperbolic(singleArg(a))
+                name in SINGLE_ARG_FUNCTIONS -> evalSingle(singleArg(a))
+                name in PAIR_FUNCTIONS -> evalPair(a, angle)
+                name == "log" -> if (a.size == 2) ln(a[1]) / ln(a[0]) else log10(singleArg(a))
+                name == "max" -> a.maxOrNull() ?: throw ExpressionError("max expects at least 1 argument")
+                name == "min" -> a.minOrNull() ?: throw ExpressionError("min expects at least 1 argument")
+                else -> throw ExpressionError("Unknown function '$name'")
+            }
 
         private fun singleArg(a: List<Double>): Double {
             if (a.size != 1) throw ExpressionError("$name expects 1 argument")
             return a[0]
         }
 
-        private fun toRad(v: Double, angle: AngleMode) =
-            if (angle == AngleMode.DEGREES) v * PI / DEGREES_IN_HALF_CIRCLE else v
+        private fun toRad(
+            v: Double,
+            angle: AngleMode,
+        ) = if (angle == AngleMode.DEGREES) v * PI / DEGREES_IN_HALF_CIRCLE else v
 
-        private fun fromRad(v: Double, angle: AngleMode) =
-            if (angle == AngleMode.DEGREES) v * DEGREES_IN_HALF_CIRCLE / PI else v
+        private fun fromRad(
+            v: Double,
+            angle: AngleMode,
+        ) = if (angle == AngleMode.DEGREES) v * DEGREES_IN_HALF_CIRCLE / PI else v
 
-        private fun evalTrig(x: Double, angle: AngleMode): Double = when (name) {
-            "sin" -> sin(toRad(x, angle))
-            "cos" -> cos(toRad(x, angle))
-            "tan" -> tan(toRad(x, angle))
-            "asin" -> fromRad(asin(x), angle)
-            "acos" -> fromRad(acos(x), angle)
-            "atan" -> fromRad(atan(x), angle)
-            "sec" -> 1.0 / cos(toRad(x, angle))
-            "csc" -> 1.0 / sin(toRad(x, angle))
-            else -> 1.0 / tan(toRad(x, angle)) // "cot"
-        }
+        private fun evalTrig(
+            x: Double,
+            angle: AngleMode,
+        ): Double =
+            when (name) {
+                "sin" -> sin(toRad(x, angle))
+                "cos" -> cos(toRad(x, angle))
+                "tan" -> tan(toRad(x, angle))
+                "asin" -> fromRad(asin(x), angle)
+                "acos" -> fromRad(acos(x), angle)
+                "atan" -> fromRad(atan(x), angle)
+                "sec" -> 1.0 / cos(toRad(x, angle))
+                "csc" -> 1.0 / sin(toRad(x, angle))
+                else -> 1.0 / tan(toRad(x, angle)) // "cot"
+            }
 
-        private fun evalHyperbolic(x: Double): Double = when (name) {
-            "sinh" -> sinh(x)
-            "cosh" -> cosh(x)
-            "tanh" -> tanh(x)
-            "asinh" -> asinh(x)
-            "acosh" -> acosh(x)
-            else -> atanh(x) // "atanh"
-        }
+        private fun evalHyperbolic(x: Double): Double =
+            when (name) {
+                "sinh" -> sinh(x)
+                "cosh" -> cosh(x)
+                "tanh" -> tanh(x)
+                "asinh" -> asinh(x)
+                "acosh" -> acosh(x)
+                else -> atanh(x) // "atanh"
+            }
 
-        private fun evalSingle(x: Double): Double = when (name) {
-            "sqrt", "√" -> sqrt(x)
-            "cbrt" -> cbrt(x)
-            "exp" -> exp(x)
-            "ln" -> ln(x)
-            "log2" -> log2(x)
-            "floor" -> floor(x)
-            "ceil" -> ceil(x)
-            "round" -> round(x)
-            "sign" -> sign(x)
-            "gamma" -> gamma(x)
-            else -> factorial(x) // "fact"
-        }
+        private fun evalSingle(x: Double): Double =
+            when (name) {
+                "sqrt", "√" -> sqrt(x)
+                "cbrt" -> cbrt(x)
+                "exp" -> exp(x)
+                "ln" -> ln(x)
+                "log2" -> log2(x)
+                "floor" -> floor(x)
+                "ceil" -> ceil(x)
+                "round" -> round(x)
+                "sign" -> sign(x)
+                "gamma" -> gamma(x)
+                else -> factorial(x) // "fact"
+            }
 
-        private fun evalPair(a: List<Double>, angle: AngleMode): Double {
+        private fun evalPair(
+            a: List<Double>,
+            angle: AngleMode,
+        ): Double {
             require2(a)
             return when (name) {
                 "root" -> realRoot(a[0], a[1])
@@ -251,7 +298,9 @@ class Expression private constructor(private val root: Node) {
      * postfix → primary ('!')*                (factorial)
      * primary → number | const | var | ans | func '(' args ')' | '(' expr ')' | '|' expr '|'
      */
-    private class Parser(input: String) {
+    private class Parser(
+        input: String,
+    ) {
         private val src = input
         private var pos = 0
 
@@ -306,12 +355,16 @@ class Expression private constructor(private val root: Node) {
             // Treating it as the start of another factor made every |x| expression
             // recurse into an unterminated bar and throw.
             if (c == '|' && barDepth > 0) return null
-            val op = when (c) {
-                '*', '/', '%' -> { pos++; c }
-                // Implicit multiplication: value directly followed by a group/name.
-                '(', '|' -> '*'
-                else -> if (isImplicitFactorStart(c)) '*' else return null
-            }
+            val op =
+                when (c) {
+                    '*', '/', '%' -> {
+                        pos++
+                        c
+                    }
+                    // Implicit multiplication: value directly followed by a group/name.
+                    '(', '|' -> '*'
+                    else -> if (isImplicitFactorStart(c)) '*' else return null
+                }
             return if (op == '/' || op == '%') Binary(op, left, parseDivisor()) else Binary(op, left, parseFactor())
         }
 
@@ -347,8 +400,14 @@ class Expression private constructor(private val root: Node) {
 
         private fun parseFactor(): Node {
             val c = peek()
-            if (c == '+') { pos++; return parseFactor() }
-            if (c == '-') { pos++; return Neg(parseFactor()) }
+            if (c == '+') {
+                pos++
+                return parseFactor()
+            }
+            if (c == '-') {
+                pos++
+                return Neg(parseFactor())
+            }
             return parsePower()
         }
 
@@ -363,7 +422,10 @@ class Expression private constructor(private val root: Node) {
 
         private fun parsePostfix(): Node {
             var node = parsePrimary()
-            while (peek() == '!') { pos++; node = Fact(node) }
+            while (peek() == '!') {
+                pos++
+                node = Fact(node)
+            }
             return node
         }
 
@@ -448,9 +510,18 @@ class Expression private constructor(private val root: Node) {
 
         private fun parseIdentifier(): Node {
             skipSpaces()
-            if (src[pos] == '√') { pos++; return Call("sqrt", listOf(parseFactor())) }
-            if (src[pos] == 'π') { pos++; return Num(PI) }
-            if (src[pos] == 'θ') { pos++; return Var }
+            if (src[pos] == '√') {
+                pos++
+                return Call("sqrt", listOf(parseFactor()))
+            }
+            if (src[pos] == 'π') {
+                pos++
+                return Num(PI)
+            }
+            if (src[pos] == 'θ') {
+                pos++
+                return Var
+            }
             val start = pos
             while (pos < src.length && (src[pos].isLetterOrDigit() || src[pos] == '_')) pos++
             val raw = src.substring(start, pos)
@@ -467,7 +538,10 @@ class Expression private constructor(private val root: Node) {
         }
 
         /** A trailing name is a function call, or a unit from the registry (case-sensitive). */
-        private fun parseFunctionOrUnit(raw: String, name: String): Node {
+        private fun parseFunctionOrUnit(
+            raw: String,
+            name: String,
+        ): Node {
             if (peek() != '(') {
                 // Not a function call: try the unit registry (case-sensitively, so `mm`
                 // and `Mm` differ) before giving up.
@@ -486,7 +560,10 @@ class Expression private constructor(private val root: Node) {
             val args = mutableListOf<Node>()
             if (peek() == ')') return args
             args.add(parseExpr())
-            while (peek() == ',') { pos++; args.add(parseExpr()) }
+            while (peek() == ',') {
+                pos++
+                args.add(parseExpr())
+            }
             return args
         }
     }
@@ -511,11 +588,18 @@ private fun gamma(x: Double): Double {
 }
 
 /** Lanczos series coefficients for g = 7 (nine-term expansion). */
-private val LANCZOS_COEFFICIENTS = doubleArrayOf(
-    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
-    771.32342877765313, -176.61502916214059, 12.507343278686905,
-    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
-)
+private val LANCZOS_COEFFICIENTS =
+    doubleArrayOf(
+        0.99999999999980993,
+        676.5203681218851,
+        -1259.1392167224028,
+        771.32342877765313,
+        -176.61502916214059,
+        12.507343278686905,
+        -0.13857109526572012,
+        9.9843695780195716e-6,
+        1.5056327351493116e-7,
+    )
 
 /** Smallest factor in the exact iterative factorial product. */
 private const val FACTORIAL_FIRST_FACTOR = 2.0
@@ -543,23 +627,39 @@ private fun exactFactorial(n: Int): Double {
  * odd-integer root of a negative number is real (root(3, -8) = -2, exactly what
  * `cbrt` already returns); even and non-integer roots of negatives stay NaN.
  */
-private fun realRoot(n: Double, x: Double): Double =
-    if (x < 0 && n == floor(n) && n % 2 != 0.0) -((-x).pow(1.0 / n)) else x.pow(1.0 / n)
+private fun realRoot(
+    n: Double,
+    x: Double,
+): Double = if (x < 0 && n == floor(n) && n % 2 != 0.0) -((-x).pow(1.0 / n)) else x.pow(1.0 / n)
 
-private fun combinations(n: Double, r: Double): Double =
-    factorial(n) / (factorial(r) * factorial(n - r))
+private fun combinations(
+    n: Double,
+    r: Double,
+): Double = factorial(n) / (factorial(r) * factorial(n - r))
 
-private fun permutations(n: Double, r: Double): Double =
-    factorial(n) / factorial(n - r)
+private fun permutations(
+    n: Double,
+    r: Double,
+): Double = factorial(n) / factorial(n - r)
 
-private fun gcd(a: Double, b: Double): Double {
+private fun gcd(
+    a: Double,
+    b: Double,
+): Double {
     var x = abs(round(a)).toLong()
     var y = abs(round(b)).toLong()
-    while (y != 0L) { val t = y; y = x % y; x = t }
+    while (y != 0L) {
+        val t = y
+        y = x % y
+        x = t
+    }
     return x.toDouble()
 }
 
-private fun lcm(a: Double, b: Double): Double {
+private fun lcm(
+    a: Double,
+    b: Double,
+): Double {
     val g = gcd(a, b)
     return if (g == 0.0) 0.0 else abs(round(a) * round(b)) / g
 }

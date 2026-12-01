@@ -16,9 +16,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.calculator.domain.renderInputForDisplay
 import com.vayunmathur.calculator.platform.CalculatorActions
 import com.vayunmathur.calculator.platform.CalculatorUiState
-import com.vayunmathur.calculator.domain.renderInputForDisplay
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ButtonDefaults
 import com.vayunmathur.library.ui.MaterialTheme
@@ -31,10 +31,16 @@ import com.vayunmathur.library.ui.rememberHaptics
  * stack, unit chips, large type — assumes portrait height and would eat the keypad's rows here.
  */
 @Composable
-internal fun LandscapeDisplay(state: CalculatorUiState, modifier: Modifier = Modifier) {
-    val equation = renderInputForDisplay(state.input)
-        .ifEmpty { "0" }
-        .replace("*", "×").replace("/", "÷").replace("-", "−")
+internal fun LandscapeDisplay(
+    state: CalculatorUiState,
+    modifier: Modifier = Modifier,
+) {
+    val equation =
+        renderInputForDisplay(state.input)
+            .ifEmpty { "0" }
+            .replace("*", "×")
+            .replace("/", "÷")
+            .replace("-", "−")
     Column(modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalAlignment = Alignment.End) {
         Text(
             equation,
@@ -115,16 +121,18 @@ private fun RowScope.LandscapeKeyButton(
     val secondActive = key.emphasis == KeyEmphasis.Toggle && second
     // A light key tick on every press, matching KeyButton.
     val haptics = rememberHaptics()
-    val colors = when (key.emphasis) {
-        KeyEmphasis.Digit -> ButtonDefaults.filledTonalButtonColors()
-        KeyEmphasis.Operator -> ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-        KeyEmphasis.Primary -> ButtonDefaults.buttonColors()
-        KeyEmphasis.Function -> ButtonDefaults.textButtonColors()
-        KeyEmphasis.Toggle -> if (secondActive) ButtonDefaults.buttonColors() else ButtonDefaults.textButtonColors()
-    }
+    val colors =
+        when (key.emphasis) {
+            KeyEmphasis.Digit -> ButtonDefaults.filledTonalButtonColors()
+            KeyEmphasis.Operator ->
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            KeyEmphasis.Primary -> ButtonDefaults.buttonColors()
+            KeyEmphasis.Function -> ButtonDefaults.textButtonColors()
+            KeyEmphasis.Toggle -> if (secondActive) ButtonDefaults.buttonColors() else ButtonDefaults.textButtonColors()
+        }
     Button(
         onClick = {
             haptics.keyPress()

@@ -18,7 +18,7 @@ _Install: ./install calculator (dev by default)._
 - Unit converter across many categories incl. live currency rates (`CurrencyApi` over `:library:network`)
 - Home-screen widgets for both calculator and unit converter (`:library:widgets` Glance)
 **Architecture / data-flow:** Single-screen `MainActivity` hosting `ui/` pages (`CalculatorPage`, `GraphPage`, `UnitConverterPage`) over a `util/` ViewModel + pure expression/graph/units helpers; widget receivers in `widget/` share the same logic. Internet is used only for currency rates.
-**Entry points + reading order:** `MainActivity.kt` → `ui/CalculatorPage.kt` → `util/CalculatorViewModel.kt` + `util/CalculatorUiContract.kt` → `util/Expression.kt` / `util/GraphAnalysis.kt` / `util/Units.kt` → `widget/CalculatorGlanceWidget.kt`.
+**Entry points + reading order:** `MainActivity.kt` → `ui/CalculatorPage.kt` → `util/CalculatorViewModel.kt` + `util/CalculatorUiContract.kt` → `util/Expression.kt` / `util/GraphAnalysis.kt` / `domain/UnitRegistry.kt` → `widget/CalculatorGlanceWidget.kt`.
 **Gotchas:**
 - `util/` is NOT a closed package root — don't add more files there
 - Currency rates are the only network call — everything else must stay offline-safe
@@ -37,7 +37,8 @@ _Install: ./install calculator (dev by default)._
 - com/vayunmathur/calculator/util/CalculatorUiContract.kt
 - com/vayunmathur/calculator/util/Expression.kt — expression parsing/eval
 - com/vayunmathur/calculator/util/GraphAnalysis.kt — root/intercept/min-max/intersection
-- com/vayunmathur/calculator/util/Units.kt
+- com/vayunmathur/calculator/domain/UnitRegistry.kt
+- com/vayunmathur/calculator/domain/BasicUnitCategories.kt
 - com/vayunmathur/calculator/util/CurrencyApi.kt — only network call
 - com/vayunmathur/calculator/util/Formatting.kt
 ### widget/ — Glance widgets sharing the same logic

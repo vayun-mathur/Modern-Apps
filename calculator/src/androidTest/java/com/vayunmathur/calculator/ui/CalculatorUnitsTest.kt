@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CalculatorUnitsTest {
-
     @Test
     fun unitsTab_selectCategory_showsResult() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -49,9 +48,10 @@ class CalculatorUnitsTest {
         )
         // The converter remembers the last-used category across launches,
         // so find whichever is showing and switch to the other one.
-        val current = CATEGORIES.firstNotNullOfOrNull { name ->
-            device.wait(Until.findObject(By.text(name)), SHORT_TIMEOUT_MS)?.let { name to it }
-        }
+        val current =
+            CATEGORIES.firstNotNullOfOrNull { name ->
+                device.wait(Until.findObject(By.text(name)), SHORT_TIMEOUT_MS)?.let { name to it }
+            }
         assertNotNull("category selector never appeared", current)
         current!!.second.click()
         val target = if (current.first == "Mass") "Length" else "Mass"
@@ -74,13 +74,15 @@ class CalculatorUnitsTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        val commands = info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
-            SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
+        val commands =
+            info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
+                SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
         for (command in commands) {
             try {
                 uiAutomation.executeShellCommand(command).close()
@@ -96,18 +98,35 @@ class CalculatorUnitsTest {
         private const val SHORT_TIMEOUT_MS = 5_000L
         private const val EQUALS_KEY = "="
         private const val UNITS_TAB = "Units"
+
         // Candidate categories observed on device; the converter opens on
         // whichever was last used, so the test switches away from it.
-        private val CATEGORIES = arrayOf(
-            "Length", "Mass", "Temperature", "Time", "Speed", "Area", "Volume",
-            "Data", "Energy", "Power", "Pressure", "Force", "Frequency", "Charge",
-            "Current", "Voltage", "Resistance",
-        )
+        private val CATEGORIES =
+            arrayOf(
+                "Length",
+                "Mass",
+                "Temperature",
+                "Time",
+                "Speed",
+                "Area",
+                "Volume",
+                "Data",
+                "Energy",
+                "Power",
+                "Pressure",
+                "Force",
+                "Frequency",
+                "Charge",
+                "Current",
+                "Voltage",
+                "Resistance",
+            )
         private const val RESULT_LABEL = "Result"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

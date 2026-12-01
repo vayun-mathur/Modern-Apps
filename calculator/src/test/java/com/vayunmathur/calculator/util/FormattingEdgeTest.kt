@@ -9,13 +9,11 @@ import com.vayunmathur.calculator.domain.formatQuantity
 import com.vayunmathur.calculator.domain.formatResult
 import com.vayunmathur.calculator.domain.formatResultToken
 import com.vayunmathur.calculator.domain.renderInputForDisplay
-
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class FormattingEdgeTest {
-
     private fun unit(token: String): UnitDef = UnitRegistry.parseTokens[token] ?: error("no unit '$token'")
 
     @Test

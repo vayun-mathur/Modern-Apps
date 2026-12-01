@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calculator.platform.CalculatorActions
 import com.vayunmathur.calculator.platform.CalculatorUiState
-import com.vayunmathur.calculator.platform.CalculatorViewModel
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -85,7 +84,13 @@ fun CalculatorScreen(
                 Row(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
                     DisplayColumn(state, actions, Modifier.weight(1f).fillMaxSize())
                     VerticalDivider()
-                    KeypadColumn(rows, actions, second, { second = !second }, Modifier.weight(1f).widthIn(max = 560.dp).fillMaxSize())
+                    KeypadColumn(
+                        rows,
+                        actions,
+                        second,
+                        { second = !second },
+                        Modifier.weight(1f).widthIn(max = 560.dp).fillMaxSize(),
+                    )
                 }
             }
             else -> {

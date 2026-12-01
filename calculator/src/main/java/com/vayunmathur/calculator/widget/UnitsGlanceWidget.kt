@@ -3,7 +3,6 @@ package com.vayunmathur.calculator.widget
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -15,8 +14,10 @@ import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.components.Scaffold
@@ -25,6 +26,7 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -40,24 +42,28 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.vayunmathur.calculator.MainActivity
 import com.vayunmathur.calculator.R
-import com.vayunmathur.calculator.platform.KEY_UNITS_CATEGORY
 import com.vayunmathur.calculator.domain.UnitDef
 import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.domain.formatResult
+import com.vayunmathur.calculator.platform.KEY_UNITS_CATEGORY
 import com.vayunmathur.calculator.platform.unitsFromKey
 import com.vayunmathur.calculator.platform.unitsToKey
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.widgets.MaWidget
-import androidx.glance.action.ActionParameters
-import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.state.updateAppWidgetState
 import com.vayunmathur.library.widgets.MaWidgetReceiver
 
 /** What the widget draws: the category it is on and the conversion for that category's unit pair. */
-data class UnitsWidgetState(val categoryName: String, val conversion: String)
+data class UnitsWidgetState(
+    val categoryName: String,
+    val conversion: String,
+)
 
 /** What the widget draws: the converter state plus whether the category list is showing. */
-data class UnitsWidgetData(val state: UnitsWidgetState, val expanded: Boolean)
+data class UnitsWidgetData(
+    val state: UnitsWidgetState,
+    val expanded: Boolean,
+)
 
 /**
  * Home-screen converter for the units tab. Shows the unit pair the user last picked in the app
@@ -69,29 +75,32 @@ data class UnitsWidgetData(val state: UnitsWidgetState, val expanded: Boolean)
  * picking one from either side keeps both in step.
  */
 class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
-
     // Broad catches are deliberate: a widget update runs unattended in a cold process where the
     // store or Glance state may be unreadable, and every failure mode below degrades to fallback
     // UI (logged) rather than taking down the widget host.
     @Suppress("TooGenericExceptionCaught")
-    override suspend fun loadData(context: Context, id: GlanceId): UnitsWidgetData {
-        val state = try {
-            loadState(context)
-        } catch (t: Throwable) {
-            Log.error(TAG, "Failed to read converter selection", t)
-            defaultState()
-        }
-        val expanded = try {
-            getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[EXPANDED] == true
-        } catch (t: Throwable) {
-            Log.error(TAG, "Failed to read widget state", t)
-            false
-        }
+    override suspend fun loadData(
+        context: Context,
+        id: GlanceId,
+    ): UnitsWidgetData {
+        val state =
+            try {
+                loadState(context)
+            } catch (t: Throwable) {
+                Log.error(TAG, "Failed to read converter selection", t)
+                defaultState()
+            }
+        val expanded =
+            try {
+                getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[EXPANDED] == true
+            } catch (t: Throwable) {
+                Log.error(TAG, "Failed to read widget state", t)
+                false
+            }
         return UnitsWidgetData(state, expanded)
     }
 
-    override fun previewData(context: Context): UnitsWidgetData =
-        UnitsWidgetData(SAMPLE, expanded = false)
+    override fun previewData(context: Context): UnitsWidgetData = UnitsWidgetData(SAMPLE, expanded = false)
 
     @Composable
     override fun Content(data: UnitsWidgetData) {
@@ -100,7 +109,10 @@ class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
 
     @SuppressLint("RestrictedApi")
     @Composable
-    private fun UnitsWidgetContent(state: UnitsWidgetState, expanded: Boolean) {
+    private fun UnitsWidgetContent(
+        state: UnitsWidgetState,
+        expanded: Boolean,
+    ) {
         val context = LocalContext.current
         Scaffold(
             titleBar = {
@@ -127,31 +139,37 @@ class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
 
     /** The collapsed dropdown: the current category plus the caret that opens the list. */
     @Composable
-    private fun CategoryLabel(categoryName: String, expanded: Boolean) {
+    private fun CategoryLabel(
+        categoryName: String,
+        expanded: Boolean,
+    ) {
         val context = LocalContext.current
         Row(
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .background(GlanceTheme.colors.secondaryContainer)
-                .cornerRadius(16.dp)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clickable(actionRunCallback<ToggleUnitsCategoryListAction>()),
+            modifier =
+                GlanceModifier
+                    .fillMaxWidth()
+                    .background(GlanceTheme.colors.secondaryContainer)
+                    .cornerRadius(16.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .clickable(actionRunCallback<ToggleUnitsCategoryListAction>()),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = categoryName,
-                style = TextStyle(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = GlanceTheme.colors.onSecondaryContainer,
-                ),
+                style =
+                    TextStyle(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = GlanceTheme.colors.onSecondaryContainer,
+                    ),
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight(),
             )
             Image(
-                provider = ImageProvider(
-                    if (expanded) R.drawable.arrow_drop_up_24px else R.drawable.arrow_drop_down_24px,
-                ),
+                provider =
+                    ImageProvider(
+                        if (expanded) R.drawable.arrow_drop_up_24px else R.drawable.arrow_drop_down_24px,
+                    ),
                 contentDescription = context.getString(R.string.units_widget_choose_category),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
                 modifier = GlanceModifier.size(20.dp),
@@ -160,11 +178,15 @@ class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
     }
 
     @Composable
-    private fun Conversion(conversion: String, modifier: GlanceModifier) {
+    private fun Conversion(
+        conversion: String,
+        modifier: GlanceModifier,
+    ) {
         Box(
-            modifier = modifier
-                .padding(top = 8.dp)
-                .clickable(actionStartActivity(openUnitsIntent(LocalContext.current))),
+            modifier =
+                modifier
+                    .padding(top = 8.dp)
+                    .clickable(actionStartActivity(openUnitsIntent(LocalContext.current))),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -181,7 +203,10 @@ class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
      * in a widget that cannot fetch them.
      */
     @Composable
-    private fun CategoryList(selectedName: String, modifier: GlanceModifier) {
+    private fun CategoryList(
+        selectedName: String,
+        modifier: GlanceModifier,
+    ) {
         LazyColumn(modifier = modifier.padding(top = 4.dp)) {
             items(UnitRegistry.categories) { category ->
                 CategoryRow(category.name, selected = category.name == selectedName)
@@ -195,25 +220,30 @@ class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
      * collapsed label above stays visible while the list is open either way.
      */
     @Composable
-    private fun CategoryRow(name: String, selected: Boolean) {
+    private fun CategoryRow(
+        name: String,
+        selected: Boolean,
+    ) {
         Row(
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp)
-                .clickable(
-                    actionRunCallback<SelectUnitsCategoryAction>(
-                        actionParametersOf(SelectUnitsCategoryAction.CATEGORY_NAME to name),
+            modifier =
+                GlanceModifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 8.dp)
+                    .clickable(
+                        actionRunCallback<SelectUnitsCategoryAction>(
+                            actionParametersOf(SelectUnitsCategoryAction.CATEGORY_NAME to name),
+                        ),
                     ),
-                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = name,
-                style = TextStyle(
-                    fontSize = 14.sp,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    color = if (selected) GlanceTheme.colors.primary else GlanceTheme.colors.onSurface,
-                ),
+                style =
+                    TextStyle(
+                        fontSize = 14.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selected) GlanceTheme.colors.primary else GlanceTheme.colors.onSurface,
+                    ),
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight(),
             )
@@ -253,8 +283,9 @@ class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
         private suspend fun loadState(context: Context): UnitsWidgetState {
             val store = DataStoreUtils.getInstance(context)
             val name = store.getStringAwait(KEY_UNITS_CATEGORY)
-            val category = UnitRegistry.categories.firstOrNull { it.name == name }
-                ?: UnitRegistry.categories[0]
+            val category =
+                UnitRegistry.categories.firstOrNull { it.name == name }
+                    ?: UnitRegistry.categories[0]
             val units = category.units
             val fromToken = store.getStringAwait(unitsFromKey(category.name))
             val toToken = store.getStringAwait(unitsToKey(category.name))
@@ -274,7 +305,10 @@ class UnitsGlanceWidget : MaWidget<UnitsWidgetData>() {
         }
 
         /** The converter's value box is not persisted, so the widget states the unit rate. */
-        private fun conversionText(from: UnitDef, to: UnitDef): String {
+        private fun conversionText(
+            from: UnitDef,
+            to: UnitDef,
+        ): String {
             val value = 1.0
             val converted = formatResult(to.fromBase(from.toBase(value)))
             return "${formatResult(value)}\u202F${from.symbol} = $converted\u202F${to.symbol}"
@@ -308,7 +342,8 @@ class SelectUnitsCategoryAction : ActionCallback {
     ) {
         val name = parameters[CATEGORY_NAME] ?: return
         // The preference the app restores on launch, so the converter reopens on this category too.
-        DataStoreUtils.getInstance(context)
+        DataStoreUtils
+            .getInstance(context)
             .setString(KEY_UNITS_CATEGORY, name)
         updateAppWidgetState(context, glanceId) { prefs ->
             prefs[UnitsGlanceWidget.EXPANDED] = false
@@ -327,9 +362,10 @@ class SelectUnitsCategoryAction : ActionCallback {
  * sides push an update when they do — the converter through `CalculatorViewModel`, the widget
  * through its own action callbacks.
  */
-class UnitsGlanceWidgetReceiver : MaWidgetReceiver<UnitsGlanceWidget>(
-    widgetClass = UnitsGlanceWidget::class,
-    receiverClass = UnitsGlanceWidgetReceiver::class,
-    hourly = false,
-    widgetFactory = ::UnitsGlanceWidget,
-)
+class UnitsGlanceWidgetReceiver :
+    MaWidgetReceiver<UnitsGlanceWidget>(
+        widgetClass = UnitsGlanceWidget::class,
+        receiverClass = UnitsGlanceWidgetReceiver::class,
+        hourly = false,
+        widgetFactory = ::UnitsGlanceWidget,
+    )

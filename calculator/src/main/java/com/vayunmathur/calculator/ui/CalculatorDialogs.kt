@@ -30,10 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.calculator.R
+import com.vayunmathur.calculator.domain.UnitCategory
 import com.vayunmathur.calculator.platform.CalculatorActions
 import com.vayunmathur.calculator.platform.CalculatorUiState
-import com.vayunmathur.calculator.domain.UnitCategory
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AssistChip
 import com.vayunmathur.library.ui.ModalBottomSheet
@@ -45,10 +44,14 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DatePickerModal(onDismiss: () -> Unit, onConfirm: (Long) -> Unit) {
+internal fun DatePickerModal(
+    onDismiss: () -> Unit,
+    onConfirm: (Long) -> Unit,
+) {
     val dateState = rememberDatePickerState()
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -65,7 +68,10 @@ internal fun DatePickerModal(onDismiss: () -> Unit, onConfirm: (Long) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TimePickerModal(onDismiss: () -> Unit, onConfirm: (Int, Int) -> Unit) {
+internal fun TimePickerModal(
+    onDismiss: () -> Unit,
+    onConfirm: (Int, Int) -> Unit,
+) {
     val timeState = rememberTimePickerState()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -83,22 +89,41 @@ internal fun TimePickerModal(onDismiss: () -> Unit, onConfirm: (Int, Int) -> Uni
 /** The system date picker returns UTC midnight of the chosen day; reinterpret that calendar day
  * at local midnight so the stored instant reads back as that date. */
 internal fun localMidnightSeconds(utcDateMillis: Long): Long =
-    Instant.ofEpochMilli(utcDateMillis).atZone(ZoneOffset.UTC).toLocalDate()
-        .atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+    Instant
+        .ofEpochMilli(utcDateMillis)
+        .atZone(ZoneOffset.UTC)
+        .toLocalDate()
+        .atStartOfDay(ZoneId.systemDefault())
+        .toEpochSecond()
 
 /** Combine a picked calendar day (UTC midnight millis) with a local time-of-day into an instant. */
-internal fun combineDateTimeSeconds(utcDateMillis: Long, hour: Int, minute: Int): Long =
-    Instant.ofEpochMilli(utcDateMillis).atZone(ZoneOffset.UTC).toLocalDate()
-        .atTime(hour, minute).atZone(ZoneId.systemDefault()).toEpochSecond()
+internal fun combineDateTimeSeconds(
+    utcDateMillis: Long,
+    hour: Int,
+    minute: Int,
+): Long =
+    Instant
+        .ofEpochMilli(utcDateMillis)
+        .atZone(ZoneOffset.UTC)
+        .toLocalDate()
+        .atTime(hour, minute)
+        .atZone(ZoneId.systemDefault())
+        .toEpochSecond()
 
 /**
  * A time-of-day picked with no date: today at that local time. Kept absolute (an instant)
  * rather than a duration so 2 AM never casts to 2 hours — `5 AM + 2 AM` errors, matching the
  * engine's rule that two instants only subtract.
  */
-internal fun todayAtTimeSeconds(hour: Int, minute: Int): Long =
-    LocalDate.now(ZoneId.systemDefault()).atTime(hour, minute)
-        .atZone(ZoneId.systemDefault()).toEpochSecond()
+internal fun todayAtTimeSeconds(
+    hour: Int,
+    minute: Int,
+): Long =
+    LocalDate
+        .now(ZoneId.systemDefault())
+        .atTime(hour, minute)
+        .atZone(ZoneId.systemDefault())
+        .toEpochSecond()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -112,15 +137,16 @@ internal fun UnitPickerSheet(
     // (empty units mark it as such below), so it lives here rather than in UnitRegistry — the
     // parser, output selector and widget never see it.
     val absoluteTimeName = stringResource(R.string.absolute_time)
-    val categories = remember(state.unitCategories, absoluteTimeName) {
-        val list = state.unitCategories.filter { it.inEquations }.toMutableList()
-        val timeIndex = list.indexOfFirst { it.name == "Time" }
-        list.add(
-            if (timeIndex >= 0) timeIndex + 1 else list.size,
-            UnitCategory(absoluteTimeName, emptyList(), inEquations = false),
-        )
-        list
-    }
+    val categories =
+        remember(state.unitCategories, absoluteTimeName) {
+            val list = state.unitCategories.filter { it.inEquations }.toMutableList()
+            val timeIndex = list.indexOfFirst { it.name == "Time" }
+            list.add(
+                if (timeIndex >= 0) timeIndex + 1 else list.size,
+                UnitCategory(absoluteTimeName, emptyList(), inEquations = false),
+            )
+            list
+        }
     var categoryIndex by remember { mutableIntStateOf(0) }
     // Which absolute-time picker (if any) is open. DtDate/DtTime are the two steps of the
     // combined date-and-time flow.
@@ -163,11 +189,16 @@ internal fun UnitPickerSheet(
                                     .fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
                                     .padding(16.dp),
-                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                                horizontalArrangement =
+                                    androidx.compose.foundation.layout.Arrangement
+                                        .spacedBy(8.dp),
                             ) {
                                 category.units.forEach { unit ->
                                     AssistChip(
-                                        onClick = { actions.append(unit.token); onDismiss() },
+                                        onClick = {
+                                            actions.append(unit.token)
+                                            onDismiss()
+                                        },
                                         label = { Text(unit.symbol) },
                                     )
                                 }
@@ -180,24 +211,28 @@ internal fun UnitPickerSheet(
     }
 
     when (absPicker) {
-        AbsoluteTimePicker.Date -> DatePickerModal(onDismiss = { absPicker = AbsoluteTimePicker.None }) { millis ->
-            actions.insertInstant(localMidnightSeconds(millis))
-            onDismiss()
-        }
-        AbsoluteTimePicker.DtDate -> DatePickerModal(onDismiss = { absPicker = AbsoluteTimePicker.None }) { millis ->
-            dtDateMillis = millis
-            absPicker = AbsoluteTimePicker.DtTime
-        }
+        AbsoluteTimePicker.Date ->
+            DatePickerModal(onDismiss = { absPicker = AbsoluteTimePicker.None }) { millis ->
+                actions.insertInstant(localMidnightSeconds(millis))
+                onDismiss()
+            }
+        AbsoluteTimePicker.DtDate ->
+            DatePickerModal(onDismiss = { absPicker = AbsoluteTimePicker.None }) { millis ->
+                dtDateMillis = millis
+                absPicker = AbsoluteTimePicker.DtTime
+            }
         // Time-of-day with no date: today at that time, kept absolute so 2 AM never casts
         // to 2 hours — `5 AM + 2 AM` errors like any other instant + instant.
-        AbsoluteTimePicker.Time -> TimePickerModal(onDismiss = { absPicker = AbsoluteTimePicker.None }) { hour, minute ->
-            actions.insertInstant(todayAtTimeSeconds(hour, minute))
-            onDismiss()
-        }
-        AbsoluteTimePicker.DtTime -> TimePickerModal(onDismiss = { absPicker = AbsoluteTimePicker.None }) { hour, minute ->
-            dtDateMillis?.let { actions.insertInstant(combineDateTimeSeconds(it, hour, minute)) }
-            onDismiss()
-        }
+        AbsoluteTimePicker.Time ->
+            TimePickerModal(onDismiss = { absPicker = AbsoluteTimePicker.None }) { hour, minute ->
+                actions.insertInstant(todayAtTimeSeconds(hour, minute))
+                onDismiss()
+            }
+        AbsoluteTimePicker.DtTime ->
+            TimePickerModal(onDismiss = { absPicker = AbsoluteTimePicker.None }) { hour, minute ->
+                dtDateMillis?.let { actions.insertInstant(combineDateTimeSeconds(it, hour, minute)) }
+                onDismiss()
+            }
         AbsoluteTimePicker.None -> {}
     }
 }
@@ -211,13 +246,21 @@ internal enum class AbsoluteTimePicker { None, Date, Time, DtDate, DtTime }
  * `#<epoch>` instants into the keypad input.
  */
 @Composable
-private fun AbsoluteTimePickers(onPick: (AbsoluteTimePicker) -> Unit, modifier: Modifier = Modifier) {
+private fun AbsoluteTimePickers(
+    onPick: (AbsoluteTimePicker) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     FlowRow(
         modifier,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        horizontalArrangement =
+            androidx.compose.foundation.layout.Arrangement
+                .spacedBy(8.dp),
     ) {
         AssistChip(onClick = { onPick(AbsoluteTimePicker.Date) }, label = { Text(stringResource(R.string.key_date)) })
         AssistChip(onClick = { onPick(AbsoluteTimePicker.Time) }, label = { Text(stringResource(R.string.key_time)) })
-        AssistChip(onClick = { onPick(AbsoluteTimePicker.DtDate) }, label = { Text(stringResource(R.string.key_datetime)) })
+        AssistChip(
+            onClick = { onPick(AbsoluteTimePicker.DtDate) },
+            label = { Text(stringResource(R.string.key_datetime)) },
+        )
     }
 }

@@ -13,20 +13,20 @@ import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.calculator.Route
 import com.vayunmathur.calculator.domain.AngleMode
+import com.vayunmathur.calculator.domain.FeatureKind
+import com.vayunmathur.calculator.domain.GraphPoint
+import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.platform.CalculatorActions
 import com.vayunmathur.calculator.platform.CalculatorUiState
-import com.vayunmathur.calculator.platform.GraphTabColors
-import com.vayunmathur.calculator.domain.FeatureKind
 import com.vayunmathur.calculator.platform.GraphActions
 import com.vayunmathur.calculator.platform.GraphFunction
 import com.vayunmathur.calculator.platform.GraphMarker
-import com.vayunmathur.calculator.domain.GraphPoint
+import com.vayunmathur.calculator.platform.GraphTabColors
 import com.vayunmathur.calculator.platform.GraphUiState
 import com.vayunmathur.calculator.platform.GraphViewport
 import com.vayunmathur.calculator.platform.HistoryEntry
 import com.vayunmathur.calculator.platform.UnitConverterActions
 import com.vayunmathur.calculator.platform.UnitConverterUiState
-import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.IconCalculate
 import com.vayunmathur.library.ui.IconFunctions
@@ -89,7 +89,6 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  * render with the fallback scheme rather than a user's actual accent colour.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-keypad", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
@@ -133,12 +132,13 @@ class MetadataPreviews {
 @Composable
 private fun KeypadContent() {
     CalculatorScreen(
-        state = CalculatorUiState(
-            input = "sin(45) + 2^10",
-            preview = "1024.707",
-            memory = 12.5,
-            angleMode = AngleMode.DEGREES,
-        ),
+        state =
+            CalculatorUiState(
+                input = "sin(45) + 2^10",
+                preview = "1024.707",
+                memory = 12.5,
+                angleMode = AngleMode.DEGREES,
+            ),
         actions = CalculatorActions.Noop,
     )
 }
@@ -146,17 +146,19 @@ private fun KeypadContent() {
 @Composable
 private fun HistoryContent() {
     CalculatorScreen(
-        state = CalculatorUiState(
-            input = "12!",
-            preview = "479001600",
-            angleMode = AngleMode.RADIANS,
-            history = listOf(
-                HistoryEntry("sin(45) + 2^10", "1024.707"),
-                HistoryEntry("nCr(52,5)", "2598960"),
-                HistoryEntry("|-17.5| * pi", "54.978"),
-                HistoryEntry("log(2,4096)", "12"),
+        state =
+            CalculatorUiState(
+                input = "12!",
+                preview = "479001600",
+                angleMode = AngleMode.RADIANS,
+                history =
+                    listOf(
+                        HistoryEntry("sin(45) + 2^10", "1024.707"),
+                        HistoryEntry("nCr(52,5)", "2598960"),
+                        HistoryEntry("|-17.5| * pi", "54.978"),
+                        HistoryEntry("log(2,4096)", "12"),
+                    ),
             ),
-        ),
         actions = CalculatorActions.Noop,
     )
 }
@@ -165,19 +167,22 @@ private fun HistoryContent() {
 private fun GraphContent() {
     val colors = GraphTabColors
     GraphScreen(
-        state = GraphUiState(
-            functions = listOf(
-                GraphFunction(id = 0, text = "sin(x)", color = colors[0]),
-                GraphFunction(id = 1, text = "x^2/8 - 2", color = colors[1]),
-                GraphFunction(id = 2, text = "cos(x)/2", color = colors[2], enabled = false),
+        state =
+            GraphUiState(
+                functions =
+                    listOf(
+                        GraphFunction(id = 0, text = "sin(x)", color = colors[0]),
+                        GraphFunction(id = 1, text = "x^2/8 - 2", color = colors[1]),
+                        GraphFunction(id = 2, text = "cos(x)/2", color = colors[2], enabled = false),
+                    ),
+                markers =
+                    listOf(
+                        GraphMarker(GraphPoint(0.0, 0.0), FeatureKind.INTERSECTION, listOf(0L, 1L)),
+                        GraphMarker(GraphPoint(-1.571, -1.0), FeatureKind.MINIMUM, listOf(0L)),
+                    ),
+                angleMode = AngleMode.RADIANS,
+                viewport = GraphViewport(centerX = 0.0, centerY = 0.0, scale = 42.0),
             ),
-            markers = listOf(
-                GraphMarker(GraphPoint(0.0, 0.0), FeatureKind.INTERSECTION, listOf(0L, 1L)),
-                GraphMarker(GraphPoint(-1.571, -1.0), FeatureKind.MINIMUM, listOf(0L)),
-            ),
-            angleMode = AngleMode.RADIANS,
-            viewport = GraphViewport(centerX = 0.0, centerY = 0.0, scale = 42.0),
-        ),
         actions = GraphActions.Noop,
     )
 }
@@ -185,14 +190,15 @@ private fun GraphContent() {
 @Composable
 private fun UnitsContent() {
     UnitConverterScreen(
-        state = UnitConverterUiState(
-            categories = UnitRegistry.categories,
-            selectedCategoryIndex = 3, // Temperature
-            fromToken = "degC",
-            toToken = "degF",
-            inputText = "100",
-            outputText = "212",
-        ),
+        state =
+            UnitConverterUiState(
+                categories = UnitRegistry.categories,
+                selectedCategoryIndex = 3, // Temperature
+                fromToken = "degC",
+                toToken = "degF",
+                inputText = "100",
+                outputText = "212",
+            ),
         actions = UnitConverterActions.Noop,
     )
 }
@@ -207,15 +213,19 @@ private fun UnitsContent() {
  * selected tab always matches the shown screen.
  */
 @Composable
-private fun ChromePreview(route: Route, showHistory: Boolean = false) {
+private fun ChromePreview(
+    route: Route,
+    showHistory: Boolean = false,
+) {
     DynamicTheme(darkTheme = true) {
         // NavDisplay requires a NavigationEventDispatcherOwner, which an Activity
         // normally provides — Layoutlib has no Activity, so previews supply a
         // root dispatcher explicitly (null parent).
         CompositionLocalProvider(
-            LocalNavigationEventDispatcherOwner provides rememberNavigationEventDispatcherOwner(
-                parent = null,
-            ),
+            LocalNavigationEventDispatcherOwner provides
+                rememberNavigationEventDispatcherOwner(
+                    parent = null,
+                ),
         ) {
             ChromePreviewContent(route, showHistory)
         }
@@ -223,14 +233,18 @@ private fun ChromePreview(route: Route, showHistory: Boolean = false) {
 }
 
 @Composable
-private fun ChromePreviewContent(route: Route, showHistory: Boolean = false) {
+private fun ChromePreviewContent(
+    route: Route,
+    showHistory: Boolean = false,
+) {
     val backStack = rememberNavBackStack(route)
     val current = backStack.last()
-    val tabs = listOf(
-        BottomBarItem("Calculator", Route.Calculator) { IconCalculate() },
-        BottomBarItem("Graph", Route.Graph) { IconFunctions() },
-        BottomBarItem("Units", Route.Units) { IconRuler() },
-    )
+    val tabs =
+        listOf(
+            BottomBarItem("Calculator", Route.Calculator) { IconCalculate() },
+            BottomBarItem("Graph", Route.Graph) { IconFunctions() },
+            BottomBarItem("Units", Route.Units) { IconRuler() },
+        )
     val entries: @Composable () -> Unit = {
         when (current) {
             Route.Calculator -> if (showHistory) HistoryContent() else KeypadContent()

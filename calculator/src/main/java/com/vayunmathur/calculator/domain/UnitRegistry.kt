@@ -10,15 +10,11 @@ import kotlin.math.PI
  * units (metre, kilogram, second, kelvin, …), so addition just checks the [Dimension]s match
  * and multiplication just multiplies. Temperatures are the one affine exception and are
  * documented on [Quantity].
- */
-
-/**
- * The single source of unit truth
+ *
  * The single source of unit truth: the converter's [categories], the parser's [parseTokens],
  * and the output-selector's [unitsFor].
  */
 object UnitRegistry {
-
     // Names the engine reserves for variables/constants/ans; a unit token must never shadow one.
     private val RESERVED = setOf("e", "t", "x", "theta", "pi", "tau", "phi", "ans")
 
@@ -154,17 +150,18 @@ object UnitRegistry {
     val categories: List<UnitCategory> = buildCategories()
 
     /** Case-sensitive lookup for the parser, keyed by every token and alias. */
-    val parseTokens: Map<String, UnitDef> = buildMap {
-        for (category in categories) {
-            if (!category.inEquations) continue
-            for (unit in category.units) {
-                for (key in listOf(unit.token) + unit.aliases) {
-                    if (key.lowercase() in RESERVED) continue
-                    putIfAbsent(key, unit)
+    val parseTokens: Map<String, UnitDef> =
+        buildMap {
+            for (category in categories) {
+                if (!category.inEquations) continue
+                for (unit in category.units) {
+                    for (key in listOf(unit.token) + unit.aliases) {
+                        if (key.lowercase() in RESERVED) continue
+                        putIfAbsent(key, unit)
+                    }
                 }
             }
         }
-    }
 
     /** Units sharing [dimension], to populate the output-unit selector. */
     fun unitsFor(dimension: Dimension): List<UnitDef> =
@@ -183,63 +180,171 @@ object UnitRegistry {
 
     /** Display names for every ISO 4217 code the rate source returns; unknown codes fall back
      * to the code itself. */
-    private val CURRENCY_NAMES: Map<String, String> = mapOf(
-        "AED" to "UAE Dirham", "AFN" to "Afghan Afghani", "ALL" to "Albanian Lek",
-        "AMD" to "Armenian Dram", "ANG" to "Netherlands Antillean Guilder", "AOA" to "Angolan Kwanza",
-        "ARS" to "Argentine Peso", "AUD" to "Australian Dollar", "AWG" to "Aruban Florin",
-        "AZN" to "Azerbaijani Manat", "BAM" to "Bosnia-Herzegovina Convertible Mark",
-        "BBD" to "Barbadian Dollar", "BDT" to "Bangladeshi Taka", "BGN" to "Bulgarian Lev",
-        "BHD" to "Bahraini Dinar", "BIF" to "Burundian Franc", "BMD" to "Bermudan Dollar",
-        "BND" to "Brunei Dollar", "BOB" to "Bolivian Boliviano", "BRL" to "Brazilian Real",
-        "BSD" to "Bahamian Dollar", "BTN" to "Bhutanese Ngultrum", "BWP" to "Botswanan Pula",
-        "BYN" to "Belarusian Ruble", "BZD" to "Belize Dollar", "CAD" to "Canadian Dollar",
-        "CDF" to "Congolese Franc", "CHF" to "Swiss Franc", "CLP" to "Chilean Peso",
-        "CNY" to "Chinese Yuan", "COP" to "Colombian Peso", "CRC" to "Costa Rican Colon",
-        "CUP" to "Cuban Peso", "CVE" to "Cape Verdean Escudo", "CZK" to "Czech Koruna",
-        "DJF" to "Djiboutian Franc", "DKK" to "Danish Krone", "DOP" to "Dominican Peso",
-        "DZD" to "Algerian Dinar", "EGP" to "Egyptian Pound", "ERN" to "Eritrean Nakfa",
-        "ETB" to "Ethiopian Birr", "EUR" to "Euro", "FJD" to "Fijian Dollar",
-        "FKP" to "Falkland Islands Pound", "FOK" to "Faroese Krona", "GBP" to "British Pound",
-        "GEL" to "Georgian Lari", "GGP" to "Guernsey Pound", "GHS" to "Ghanaian Cedi",
-        "GIP" to "Gibraltar Pound", "GMD" to "Gambian Dalasi", "GNF" to "Guinean Franc",
-        "GTQ" to "Guatemalan Quetzal", "GYD" to "Guyanaese Dollar", "HKD" to "Hong Kong Dollar",
-        "HNL" to "Honduran Lempira", "HRK" to "Croatian Kuna", "HTG" to "Haitian Gourde",
-        "HUF" to "Hungarian Forint", "IDR" to "Indonesian Rupiah", "ILS" to "Israeli Shekel",
-        "IMP" to "Manx Pound", "INR" to "Indian Rupee", "IQD" to "Iraqi Dinar",
-        "IRR" to "Iranian Rial", "ISK" to "Icelandic Krona", "JEP" to "Jersey Pound",
-        "JMD" to "Jamaican Dollar", "JOD" to "Jordanian Dinar", "JPY" to "Japanese Yen",
-        "KES" to "Kenyan Shilling", "KGS" to "Kyrgystani Som", "KHR" to "Cambodian Riel",
-        "KID" to "Kiribati Dollar", "KMF" to "Comorian Franc", "KRW" to "South Korean Won",
-        "KWD" to "Kuwaiti Dinar", "KYD" to "Cayman Islands Dollar", "KZT" to "Kazakhstani Tenge",
-        "LAK" to "Laotian Kip", "LBP" to "Lebanese Pound", "LKR" to "Sri Lankan Rupee",
-        "LRD" to "Liberian Dollar", "LSL" to "Lesotho Loti", "LYD" to "Libyan Dinar",
-        "MAD" to "Moroccan Dirham", "MDL" to "Moldovan Leu", "MGA" to "Malagasy Ariary",
-        "MKD" to "Macedonian Denar", "MMK" to "Myanmar Kyat", "MNT" to "Mongolian Tugrik",
-        "MOP" to "Macanese Pataca", "MRU" to "Mauritanian Ouguiya", "MUR" to "Mauritian Rupee",
-        "MVR" to "Maldivian Rufiyaa", "MWK" to "Malawian Kwacha", "MXN" to "Mexican Peso",
-        "MYR" to "Malaysian Ringgit", "MZN" to "Mozambican Metical", "NAD" to "Namibian Dollar",
-        "NGN" to "Nigerian Naira", "NIO" to "Nicaraguan Cordoba", "NOK" to "Norwegian Krone",
-        "NPR" to "Nepalese Rupee", "NZD" to "New Zealand Dollar", "OMR" to "Omani Rial",
-        "PAB" to "Panamanian Balboa", "PEN" to "Peruvian Sol", "PGK" to "Papua New Guinean Kina",
-        "PHP" to "Philippine Peso", "PKR" to "Pakistani Rupee", "PLN" to "Polish Zloty",
-        "PYG" to "Paraguayan Guarani", "QAR" to "Qatari Riyal", "RON" to "Romanian Leu",
-        "RSD" to "Serbian Dinar", "RUB" to "Russian Ruble", "RWF" to "Rwandan Franc",
-        "SAR" to "Saudi Riyal", "SBD" to "Solomon Islands Dollar", "SCR" to "Seychellois Rupee",
-        "SDG" to "Sudanese Pound", "SEK" to "Swedish Krona", "SGD" to "Singapore Dollar",
-        "SHP" to "St. Helena Pound", "SLE" to "Sierra Leonean Leone", "SOS" to "Somali Shilling",
-        "SRD" to "Surinamese Dollar", "SSP" to "South Sudanese Pound",
-        "STN" to "Sao Tome & Principe Dobra", "SYP" to "Syrian Pound", "SZL" to "Swazi Lilangeni",
-        "THB" to "Thai Baht", "TJS" to "Tajikistani Somoni", "TMT" to "Turkmenistani Manat",
-        "TND" to "Tunisian Dinar", "TOP" to "Tongan Pa'anga", "TRY" to "Turkish Lira",
-        "TTD" to "Trinidad & Tobago Dollar", "TVD" to "Tuvaluan Dollar", "TWD" to "Taiwan Dollar",
-        "TZS" to "Tanzanian Shilling", "UAH" to "Ukrainian Hryvnia", "UGX" to "Ugandan Shilling",
-        "USD" to "US Dollar", "UYU" to "Uruguayan Peso", "UZS" to "Uzbekistani Som",
-        "VES" to "Venezuelan Bolivar", "VND" to "Vietnamese Dong", "VUV" to "Vanuatu Vatu",
-        "WST" to "Samoan Tala", "XAF" to "Central African CFA Franc", "XCD" to "East Caribbean Dollar",
-        "XCG" to "Caribbean Guilder", "XDR" to "Special Drawing Rights",
-        "XOF" to "West African CFA Franc", "XPF" to "CFP Franc", "YER" to "Yemeni Rial",
-        "ZAR" to "South African Rand", "ZMW" to "Zambian Kwacha", "ZWL" to "Zimbabwean Dollar",
-    )
+    private val CURRENCY_NAMES: Map<String, String> =
+        mapOf(
+            "AED" to "UAE Dirham",
+            "AFN" to "Afghan Afghani",
+            "ALL" to "Albanian Lek",
+            "AMD" to "Armenian Dram",
+            "ANG" to "Netherlands Antillean Guilder",
+            "AOA" to "Angolan Kwanza",
+            "ARS" to "Argentine Peso",
+            "AUD" to "Australian Dollar",
+            "AWG" to "Aruban Florin",
+            "AZN" to "Azerbaijani Manat",
+            "BAM" to "Bosnia-Herzegovina Convertible Mark",
+            "BBD" to "Barbadian Dollar",
+            "BDT" to "Bangladeshi Taka",
+            "BGN" to "Bulgarian Lev",
+            "BHD" to "Bahraini Dinar",
+            "BIF" to "Burundian Franc",
+            "BMD" to "Bermudan Dollar",
+            "BND" to "Brunei Dollar",
+            "BOB" to "Bolivian Boliviano",
+            "BRL" to "Brazilian Real",
+            "BSD" to "Bahamian Dollar",
+            "BTN" to "Bhutanese Ngultrum",
+            "BWP" to "Botswanan Pula",
+            "BYN" to "Belarusian Ruble",
+            "BZD" to "Belize Dollar",
+            "CAD" to "Canadian Dollar",
+            "CDF" to "Congolese Franc",
+            "CHF" to "Swiss Franc",
+            "CLP" to "Chilean Peso",
+            "CNY" to "Chinese Yuan",
+            "COP" to "Colombian Peso",
+            "CRC" to "Costa Rican Colon",
+            "CUP" to "Cuban Peso",
+            "CVE" to "Cape Verdean Escudo",
+            "CZK" to "Czech Koruna",
+            "DJF" to "Djiboutian Franc",
+            "DKK" to "Danish Krone",
+            "DOP" to "Dominican Peso",
+            "DZD" to "Algerian Dinar",
+            "EGP" to "Egyptian Pound",
+            "ERN" to "Eritrean Nakfa",
+            "ETB" to "Ethiopian Birr",
+            "EUR" to "Euro",
+            "FJD" to "Fijian Dollar",
+            "FKP" to "Falkland Islands Pound",
+            "FOK" to "Faroese Krona",
+            "GBP" to "British Pound",
+            "GEL" to "Georgian Lari",
+            "GGP" to "Guernsey Pound",
+            "GHS" to "Ghanaian Cedi",
+            "GIP" to "Gibraltar Pound",
+            "GMD" to "Gambian Dalasi",
+            "GNF" to "Guinean Franc",
+            "GTQ" to "Guatemalan Quetzal",
+            "GYD" to "Guyanaese Dollar",
+            "HKD" to "Hong Kong Dollar",
+            "HNL" to "Honduran Lempira",
+            "HRK" to "Croatian Kuna",
+            "HTG" to "Haitian Gourde",
+            "HUF" to "Hungarian Forint",
+            "IDR" to "Indonesian Rupiah",
+            "ILS" to "Israeli Shekel",
+            "IMP" to "Manx Pound",
+            "INR" to "Indian Rupee",
+            "IQD" to "Iraqi Dinar",
+            "IRR" to "Iranian Rial",
+            "ISK" to "Icelandic Krona",
+            "JEP" to "Jersey Pound",
+            "JMD" to "Jamaican Dollar",
+            "JOD" to "Jordanian Dinar",
+            "JPY" to "Japanese Yen",
+            "KES" to "Kenyan Shilling",
+            "KGS" to "Kyrgystani Som",
+            "KHR" to "Cambodian Riel",
+            "KID" to "Kiribati Dollar",
+            "KMF" to "Comorian Franc",
+            "KRW" to "South Korean Won",
+            "KWD" to "Kuwaiti Dinar",
+            "KYD" to "Cayman Islands Dollar",
+            "KZT" to "Kazakhstani Tenge",
+            "LAK" to "Laotian Kip",
+            "LBP" to "Lebanese Pound",
+            "LKR" to "Sri Lankan Rupee",
+            "LRD" to "Liberian Dollar",
+            "LSL" to "Lesotho Loti",
+            "LYD" to "Libyan Dinar",
+            "MAD" to "Moroccan Dirham",
+            "MDL" to "Moldovan Leu",
+            "MGA" to "Malagasy Ariary",
+            "MKD" to "Macedonian Denar",
+            "MMK" to "Myanmar Kyat",
+            "MNT" to "Mongolian Tugrik",
+            "MOP" to "Macanese Pataca",
+            "MRU" to "Mauritanian Ouguiya",
+            "MUR" to "Mauritian Rupee",
+            "MVR" to "Maldivian Rufiyaa",
+            "MWK" to "Malawian Kwacha",
+            "MXN" to "Mexican Peso",
+            "MYR" to "Malaysian Ringgit",
+            "MZN" to "Mozambican Metical",
+            "NAD" to "Namibian Dollar",
+            "NGN" to "Nigerian Naira",
+            "NIO" to "Nicaraguan Cordoba",
+            "NOK" to "Norwegian Krone",
+            "NPR" to "Nepalese Rupee",
+            "NZD" to "New Zealand Dollar",
+            "OMR" to "Omani Rial",
+            "PAB" to "Panamanian Balboa",
+            "PEN" to "Peruvian Sol",
+            "PGK" to "Papua New Guinean Kina",
+            "PHP" to "Philippine Peso",
+            "PKR" to "Pakistani Rupee",
+            "PLN" to "Polish Zloty",
+            "PYG" to "Paraguayan Guarani",
+            "QAR" to "Qatari Riyal",
+            "RON" to "Romanian Leu",
+            "RSD" to "Serbian Dinar",
+            "RUB" to "Russian Ruble",
+            "RWF" to "Rwandan Franc",
+            "SAR" to "Saudi Riyal",
+            "SBD" to "Solomon Islands Dollar",
+            "SCR" to "Seychellois Rupee",
+            "SDG" to "Sudanese Pound",
+            "SEK" to "Swedish Krona",
+            "SGD" to "Singapore Dollar",
+            "SHP" to "St. Helena Pound",
+            "SLE" to "Sierra Leonean Leone",
+            "SOS" to "Somali Shilling",
+            "SRD" to "Surinamese Dollar",
+            "SSP" to "South Sudanese Pound",
+            "STN" to "Sao Tome & Principe Dobra",
+            "SYP" to "Syrian Pound",
+            "SZL" to "Swazi Lilangeni",
+            "THB" to "Thai Baht",
+            "TJS" to "Tajikistani Somoni",
+            "TMT" to "Turkmenistani Manat",
+            "TND" to "Tunisian Dinar",
+            "TOP" to "Tongan Pa'anga",
+            "TRY" to "Turkish Lira",
+            "TTD" to "Trinidad & Tobago Dollar",
+            "TVD" to "Tuvaluan Dollar",
+            "TWD" to "Taiwan Dollar",
+            "TZS" to "Tanzanian Shilling",
+            "UAH" to "Ukrainian Hryvnia",
+            "UGX" to "Ugandan Shilling",
+            "USD" to "US Dollar",
+            "UYU" to "Uruguayan Peso",
+            "UZS" to "Uzbekistani Som",
+            "VES" to "Venezuelan Bolivar",
+            "VND" to "Vietnamese Dong",
+            "VUV" to "Vanuatu Vatu",
+            "WST" to "Samoan Tala",
+            "XAF" to "Central African CFA Franc",
+            "XCD" to "East Caribbean Dollar",
+            "XCG" to "Caribbean Guilder",
+            "XDR" to "Special Drawing Rights",
+            "XOF" to "West African CFA Franc",
+            "XPF" to "CFP Franc",
+            "YER" to "Yemeni Rial",
+            "ZAR" to "South African Rand",
+            "ZMW" to "Zambian Kwacha",
+            "ZWL" to "Zimbabwean Dollar",
+        )
 
     /**
      * Build the converter's live "Currency" category from [rates] (units of the currency per
@@ -254,20 +359,21 @@ object UnitRegistry {
         if (usable.isEmpty()) return null
         val priority = CURRENCY_PRIORITY.filter { it in usable }
         val rest = usable.keys.filter { it !in priority }.sorted()
-        val units = (priority + rest).map { code ->
-            UnitDef(
-                token = code,
-                symbol = code,
-                name = CURRENCY_NAMES[code] ?: code,
-                dimension = Dimension.CURRENCY,
-                factorToBase = 1.0 / usable.getValue(code),
-            )
-        }
+        val units =
+            (priority + rest).map { code ->
+                UnitDef(
+                    token = code,
+                    symbol = code,
+                    name = CURRENCY_NAMES[code] ?: code,
+                    dimension = Dimension.CURRENCY,
+                    factorToBase = 1.0 / usable.getValue(code),
+                )
+            }
         return UnitCategory("Currency", units, inEquations = false)
     }
 
-    private fun buildCategories(): List<UnitCategory> {
-        return listOf(
+    private fun buildCategories(): List<UnitCategory> =
+        listOf(
             BasicUnitCategories.lengthCategory(),
             BasicUnitCategories.massCategory(),
             BasicUnitCategories.timeCategory(),
@@ -289,10 +395,6 @@ object UnitRegistry {
             amountCategory(),
             angleCategory(),
         )
-    }
-
-
-
 
     private fun temperatureCategory(): UnitCategory {
         val d = Dimension
@@ -564,8 +666,8 @@ object UnitRegistry {
         )
     }
 
-    private fun angleCategory(): UnitCategory {
-        return UnitCategory(
+    private fun angleCategory(): UnitCategory =
+        UnitCategory(
             "Angle",
             listOf(
                 UnitDef("rad", "rad", "Radian", Dimension.NONE, 1.0),
@@ -577,5 +679,4 @@ object UnitRegistry {
             ),
             inEquations = false,
         )
-    }
 }

@@ -1,7 +1,5 @@
 package com.vayunmathur.calculator.ui
 
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.calculator.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -37,24 +34,23 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vayunmathur.calculator.domain.AngleMode
-import com.vayunmathur.calculator.platform.CalculatorViewModel
+import com.vayunmathur.calculator.R
 import com.vayunmathur.calculator.domain.Expression
 import com.vayunmathur.calculator.domain.FeatureKind
 import com.vayunmathur.calculator.domain.GraphAnalysis
+import com.vayunmathur.calculator.domain.GraphPoint
+import com.vayunmathur.calculator.domain.formatResult
+import com.vayunmathur.calculator.platform.CalculatorViewModel
 import com.vayunmathur.calculator.platform.GraphActions
 import com.vayunmathur.calculator.platform.GraphFunction
 import com.vayunmathur.calculator.platform.GraphUiState
-import com.vayunmathur.calculator.domain.GraphPoint
-import com.vayunmathur.calculator.domain.formatResult
-import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.AssistChip
-import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
@@ -64,9 +60,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ToggleButton
-import com.vayunmathur.library.ui.VerticalDivider
-import com.vayunmathur.library.ui.isCompactHeight
-import com.vayunmathur.library.ui.isExpandedWidth
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -79,12 +72,15 @@ fun GraphPage(viewModel: CalculatorViewModel) {
     GraphScreen(state = viewModel.graphUiState, actions = viewModel)
 }
 
-
 /** How close a touch has to land, in dp, for a notable point to be revealed. */
 private val TouchSlop = 28.dp
 
 @Composable
-internal fun GraphCanvas(state: GraphUiState, actions: GraphActions, modifier: Modifier) {
+internal fun GraphCanvas(
+    state: GraphUiState,
+    actions: GraphActions,
+    modifier: Modifier,
+) {
     val axisColor = MaterialTheme.colorScheme.onSurface
     val gridColor = MaterialTheme.colorScheme.outlineVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -99,18 +95,21 @@ internal fun GraphCanvas(state: GraphUiState, actions: GraphActions, modifier: M
 
     // Colour lookup for markers, and the localised kind names, resolved outside the draw scope.
     val colorOf = state.functions.associate { it.id to it.color }
-    val kindLabels = mapOf(
-        FeatureKind.ROOT to stringResource(R.string.feature_root),
-        FeatureKind.Y_INTERCEPT to stringResource(R.string.feature_y_intercept),
-        FeatureKind.MINIMUM to stringResource(R.string.feature_minimum),
-        FeatureKind.MAXIMUM to stringResource(R.string.feature_maximum),
-        FeatureKind.INTERSECTION to stringResource(R.string.feature_intersection),
-    )
+    val kindLabels =
+        mapOf(
+            FeatureKind.ROOT to stringResource(R.string.feature_root),
+            FeatureKind.Y_INTERCEPT to stringResource(R.string.feature_y_intercept),
+            FeatureKind.MINIMUM to stringResource(R.string.feature_minimum),
+            FeatureKind.MAXIMUM to stringResource(R.string.feature_maximum),
+            FeatureKind.INTERSECTION to stringResource(R.string.feature_intersection),
+        )
 
     // Compile each function once per edit, not once per frame; null means it doesn't parse yet.
-    val compiled = state.functions.map { fn ->
-        fn to if (fn.enabled && fn.text.isNotBlank()) runCatching { Expression.parse(fn.text) }.getOrNull() else null
-    }
+    val compiled =
+        state.functions.map { fn ->
+            fn to
+                if (fn.enabled && fn.text.isNotBlank()) runCatching { Expression.parse(fn.text) }.getOrNull() else null
+        }
 
     Canvas(
         modifier
@@ -124,8 +123,7 @@ internal fun GraphCanvas(state: GraphUiState, actions: GraphActions, modifier: M
                     val point = GraphPoint(vp.graphX(offset.x, w), vp.graphY(offset.y, h))
                     actions.tapGraph(point, TouchSlop.toPx() / vp.scale)
                 }
-            }
-            .pointerInput(Unit) {
+            }.pointerInput(Unit) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
                     val vp = currentState.viewport
                     actions.setViewport(
@@ -146,7 +144,9 @@ internal fun GraphCanvas(state: GraphUiState, actions: GraphActions, modifier: M
         val h = size.height
         val vp = state.viewport
         val scale = vp.scale
+
         fun px(gx: Double) = vp.screenX(gx, w)
+
         fun py(gy: Double) = vp.screenY(gy, h)
 
         val (minX, maxX, minY, maxY) = vp.bounds(w, h)
@@ -182,9 +182,18 @@ internal fun GraphCanvas(state: GraphUiState, actions: GraphActions, modifier: M
         // Drawn from the same sampler the analysis uses, so markers land on the drawn line.
         for ((fn, expr) in compiled) {
             if (expr == null) continue
-            val curve = GraphAnalysis.sample(
-                fn.id, expr, fn.polar, state.angleMode, minX, maxX, minY, maxY, w.toInt(),
-            )
+            val curve =
+                GraphAnalysis.sample(
+                    fn.id,
+                    expr,
+                    fn.polar,
+                    state.angleMode,
+                    minX,
+                    maxX,
+                    minY,
+                    maxY,
+                    w.toInt(),
+                )
             val path = Path()
             for (run in curve.runs) {
                 run.forEachIndexed { i, p ->
@@ -225,7 +234,10 @@ internal fun GraphCanvas(state: GraphUiState, actions: GraphActions, modifier: M
 private val EditorListMaxHeight = 240.dp
 
 @Composable
-internal fun FunctionEditors(state: GraphUiState, actions: GraphActions) {
+internal fun FunctionEditors(
+    state: GraphUiState,
+    actions: GraphActions,
+) {
     var expanded by rememberSaveable { mutableStateOf(true) }
     Column(Modifier.fillMaxWidth()) {
         // Slim control strip: add a curve, or fold the list away and hand the whole screen
@@ -235,7 +247,10 @@ internal fun FunctionEditors(state: GraphUiState, actions: GraphActions) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AssistChip(
-                onClick = { actions.addFunction(); expanded = true },
+                onClick = {
+                    actions.addFunction()
+                    expanded = true
+                },
                 label = { Text(stringResource(R.string.add_function)) },
                 leadingIcon = { IconAdd() },
             )
@@ -258,7 +273,10 @@ internal fun FunctionEditors(state: GraphUiState, actions: GraphActions) {
 
 /** One curve on a single line: swatch, coordinate-system toggle, expression, delete. */
 @Composable
-private fun FunctionRow(actions: GraphActions, fn: GraphFunction) {
+private fun FunctionRow(
+    actions: GraphActions,
+    fn: GraphFunction,
+) {
     val error = fn.text.isNotBlank() && runCatching { Expression.parse(fn.text) }.isFailure
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // The swatch doubles as the show/hide control — filled when the curve is drawn,
@@ -276,8 +294,11 @@ private fun FunctionRow(actions: GraphActions, fn: GraphFunction) {
         ) {
             Box(
                 Modifier.size(20.dp).clip(CircleShape).then(
-                    if (fn.enabled) Modifier.background(fn.color)
-                    else Modifier.border(2.dp, fn.color, CircleShape),
+                    if (fn.enabled) {
+                        Modifier.background(fn.color)
+                    } else {
+                        Modifier.border(2.dp, fn.color, CircleShape)
+                    },
                 ),
             )
         }
@@ -303,11 +324,12 @@ private fun niceStep(target: Double): Double {
     if (target <= 0 || target.isNaN() || target.isInfinite()) return 1.0
     val magnitude = 10.0.pow(floor(log10(target)))
     val normalized = target / magnitude
-    val nice = when {
-        normalized < 1.5 -> 1.0
-        normalized < 3.5 -> 2.0
-        normalized < 7.5 -> 5.0
-        else -> 10.0
-    }
+    val nice =
+        when {
+            normalized < 1.5 -> 1.0
+            normalized < 3.5 -> 2.0
+            normalized < 7.5 -> 5.0
+            else -> 10.0
+        }
     return nice * magnitude
 }

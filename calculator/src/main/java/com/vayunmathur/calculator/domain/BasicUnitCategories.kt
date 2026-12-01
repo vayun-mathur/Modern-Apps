@@ -5,7 +5,6 @@ package com.vayunmathur.calculator.domain
  * stays a single readable source without one oversized category builder.
  */
 internal object BasicUnitCategories {
-
     // Length (metres).
     private const val METRES_PER_KM = 1000.0
     private const val METRES_PER_CM = 0.01
@@ -51,13 +50,15 @@ internal object BasicUnitCategories {
     private const val SECONDS_PER_WEEK = 604800.0
     private const val SECONDS_PER_YEAR = 31557600.0
 
-    fun lengthCategory(): UnitCategory = UnitCategory(
-        "Length",
-        metricLengthUnits() + imperialLengthUnits() + parsecLengthUnits() +
-            largeLightLengthUnits() + smallLightLengthUnits() + astronomicalLengthUnits(),
-    )
+    fun lengthCategory(): UnitCategory =
+        UnitCategory(
+            "Length",
+            metricLengthUnits() + imperialLengthUnits() + parsecLengthUnits() +
+                largeLightLengthUnits() + smallLightLengthUnits() + astronomicalLengthUnits(),
+        )
 
-    private fun metricLengthUnits(): List<UnitDef> = listOf(
+    private fun metricLengthUnits(): List<UnitDef> =
+        listOf(
             UnitDef("km", "km", "Kilometre", Dimension.LENGTH, METRES_PER_KM),
             UnitDef("m", "m", "Metre", Dimension.LENGTH, 1.0),
             UnitDef("cm", "cm", "Centimetre", Dimension.LENGTH, METRES_PER_CM),
@@ -66,7 +67,8 @@ internal object BasicUnitCategories {
             UnitDef("nm", "nm", "Nanometre", Dimension.LENGTH, METRES_PER_NM),
         )
 
-    private fun imperialLengthUnits(): List<UnitDef> = listOf(
+    private fun imperialLengthUnits(): List<UnitDef> =
+        listOf(
             UnitDef("mi", "mi", "Mile", Dimension.LENGTH, METRES_PER_MILE),
             UnitDef("yd", "yd", "Yard", Dimension.LENGTH, METRES_PER_YARD),
             UnitDef("ft", "ft", "Foot", Dimension.LENGTH, METRES_PER_FOOT),
@@ -74,7 +76,8 @@ internal object BasicUnitCategories {
             UnitDef("nmi", "nmi", "Nautical mile", Dimension.LENGTH, METRES_PER_NAUTICAL_MILE),
         )
 
-    private fun parsecLengthUnits(): List<UnitDef> = listOf(
+    private fun parsecLengthUnits(): List<UnitDef> =
+        listOf(
             UnitDef(
                 "Gpc",
                 "Gpc",
@@ -82,7 +85,7 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_GIGAPARSEC,
                 aliases = listOf("gpc", "gigaparsec", "gigaparsecs"),
-                ),
+            ),
             UnitDef(
                 "Mpc",
                 "Mpc",
@@ -90,7 +93,7 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_MEGAPARSEC,
                 aliases = listOf("mpc", "megaparsec", "megaparsecs"),
-                ),
+            ),
             UnitDef(
                 "kpc",
                 "kpc",
@@ -98,7 +101,7 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_KILOPARSEC,
                 aliases = listOf("kiloparsec", "kiloparsecs"),
-                ),
+            ),
             UnitDef(
                 "pc",
                 "pc",
@@ -106,10 +109,11 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_PARSEC,
                 aliases = listOf("parsec", "parsecs"),
-                ),
+            ),
         )
 
-    private fun largeLightLengthUnits(): List<UnitDef> = listOf(
+    private fun largeLightLengthUnits(): List<UnitDef> =
+        listOf(
             UnitDef(
                 "ly",
                 "ly",
@@ -117,7 +121,7 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_LIGHT_YEAR,
                 aliases = listOf("lightyear", "lightyears"),
-                ),
+            ),
             UnitDef(
                 "lw",
                 "lw",
@@ -125,7 +129,7 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_LIGHT_WEEK,
                 aliases = listOf("lwk", "lightweek", "lightweeks"),
-                ),
+            ),
             UnitDef(
                 "ld",
                 "ld",
@@ -133,7 +137,7 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_LIGHT_DAY,
                 aliases = listOf("lday", "lightday", "lightdays"),
-                ),
+            ),
             UnitDef(
                 "lh",
                 "lh",
@@ -141,7 +145,7 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_LIGHT_HOUR,
                 aliases = listOf("lighthour", "lighthours"),
-                ),
+            ),
             UnitDef(
                 "lmin",
                 "lmin",
@@ -149,10 +153,11 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_LIGHT_MINUTE,
                 aliases = listOf("lightminute", "lightminutes"),
-                ),
+            ),
         )
 
-    private fun smallLightLengthUnits(): List<UnitDef> = listOf(
+    private fun smallLightLengthUnits(): List<UnitDef> =
+        listOf(
             UnitDef(
                 "ls",
                 "ls",
@@ -160,43 +165,47 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_LIGHT_SECOND,
                 aliases = listOf("lightsecond", "lightseconds"),
-                ),
+            ),
             UnitDef(
                 "lms",
                 "lms",
                 "Light-millisecond",
                 Dimension.LENGTH,
                 METRES_PER_LIGHT_MILLISECOND,
-                aliases = listOf(
-                "lightmillisecond",
-                "lightmilliseconds",
-                ),
-                ),
+                aliases =
+                    listOf(
+                        "lightmillisecond",
+                        "lightmilliseconds",
+                    ),
+            ),
             UnitDef(
                 "lus",
                 "lµs",
                 "Light-microsecond",
                 Dimension.LENGTH,
                 METRES_PER_LIGHT_MICROSECOND,
-                aliases = listOf(
-                "lightmicrosecond",
-                "lightmicroseconds",
-                ),
-                ),
+                aliases =
+                    listOf(
+                        "lightmicrosecond",
+                        "lightmicroseconds",
+                    ),
+            ),
             UnitDef(
                 "lns",
                 "lns",
                 "Light-nanosecond",
                 Dimension.LENGTH,
                 METRES_PER_LIGHT_NANOSECOND,
-                aliases = listOf(
-                "lightnanosecond",
-                "lightnanoseconds",
-                ),
-                ),
+                aliases =
+                    listOf(
+                        "lightnanosecond",
+                        "lightnanoseconds",
+                    ),
+            ),
         )
 
-    private fun astronomicalLengthUnits(): List<UnitDef> = listOf(
+    private fun astronomicalLengthUnits(): List<UnitDef> =
+        listOf(
             UnitDef(
                 "AU",
                 "AU",
@@ -204,7 +213,7 @@ internal object BasicUnitCategories {
                 Dimension.LENGTH,
                 METRES_PER_AU,
                 aliases = listOf("au", "astronomicalunit", "astronomicalunits"),
-                ),
+            ),
         )
 
     fun massCategory(): UnitCategory {

@@ -1,9 +1,9 @@
 package com.vayunmathur.calculator
 
+import android.appwidget.AppWidgetManager
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.calculator.ui.CalculatorWidgetSettingsActivity
-import android.appwidget.AppWidgetManager
 import kotlinx.serialization.json.Json
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -15,7 +15,6 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class NavigationAndActivityTest {
-
     @Before fun setUp() {
         runCatching {
             androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(
@@ -38,20 +37,33 @@ class NavigationAndActivityTest {
 
     @Test fun mainActivityCreates() {
         val controller = Robolectric.buildActivity(MainActivity::class.java)
-        controller.create().start().resume().visible()
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        controller
+            .create()
+            .start()
+            .resume()
+            .visible()
+        org.robolectric.Shadows
+            .shadowOf(android.os.Looper.getMainLooper())
+            .idle()
         assertTrue(!controller.get().isFinishing)
         controller.pause().stop().destroy()
     }
 
     @Test fun mainActivityWithUnitsIntentCreates() {
-        val intent = Intent(
-            ApplicationProvider.getApplicationContext(),
-            MainActivity::class.java,
-        ).putExtra(com.vayunmathur.calculator.widget.UnitsGlanceWidget.EXTRA_OPEN_UNITS, true)
+        val intent =
+            Intent(
+                ApplicationProvider.getApplicationContext(),
+                MainActivity::class.java,
+            ).putExtra(com.vayunmathur.calculator.widget.UnitsGlanceWidget.EXTRA_OPEN_UNITS, true)
         val controller = Robolectric.buildActivity(MainActivity::class.java, intent)
-        controller.create().start().resume().visible()
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        controller
+            .create()
+            .start()
+            .resume()
+            .visible()
+        org.robolectric.Shadows
+            .shadowOf(android.os.Looper.getMainLooper())
+            .idle()
         assertTrue(!controller.get().isFinishing)
         // A second units deep-link arrives while running.
         controller.newIntent(intent)
@@ -59,10 +71,11 @@ class NavigationAndActivityTest {
     }
 
     @Test fun widgetSettingsActivityWithIdShowsScreen() {
-        val intent = Intent(
-            ApplicationProvider.getApplicationContext(),
-            CalculatorWidgetSettingsActivity::class.java,
-        ).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 7)
+        val intent =
+            Intent(
+                ApplicationProvider.getApplicationContext(),
+                CalculatorWidgetSettingsActivity::class.java,
+            ).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 7)
         val controller = Robolectric.buildActivity(CalculatorWidgetSettingsActivity::class.java, intent)
         controller.create().start().resume()
         assertTrue(!controller.get().isFinishing)

@@ -3,8 +3,8 @@ package com.vayunmathur.calculator.ui
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.calculator.Navigation
 import com.vayunmathur.calculator.platform.CalculatorViewModel
@@ -15,7 +15,6 @@ import kotlin.test.Test
 
 @RunWith(RobolectricTestRunner::class)
 class NavigationComposeTest {
-
     @get:Rule val rule = createComposeRule()
 
     @Test fun navigationRendersCalculatorTab() {

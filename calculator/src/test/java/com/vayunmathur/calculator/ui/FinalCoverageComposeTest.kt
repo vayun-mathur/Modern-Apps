@@ -1,14 +1,14 @@
 package com.vayunmathur.calculator.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
-import com.vayunmathur.calculator.platform.CalculatorUiState
+import androidx.compose.ui.test.performClick
 import com.vayunmathur.calculator.domain.UnitRegistry
+import com.vayunmathur.calculator.platform.CalculatorUiState
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,26 +20,31 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FinalCoverageComposeTest {
-
     @get:Rule val rule = createComposeRule()
 
     @Test fun graphScreenCaptureForcesCanvasDraw() {
         rule.setContent {
             GraphScreen(
-                state = com.vayunmathur.calculator.platform.GraphUiState(
-                    functions = listOf(
-                        com.vayunmathur.calculator.platform.GraphFunction(
-                            id = 0, text = "x^2", color = androidx.compose.ui.graphics.Color.Blue,
-                        ),
+                state =
+                    com.vayunmathur.calculator.platform.GraphUiState(
+                        functions =
+                            listOf(
+                                com.vayunmathur.calculator.platform.GraphFunction(
+                                    id = 0,
+                                    text = "x^2",
+                                    color = androidx.compose.ui.graphics.Color.Blue,
+                                ),
+                            ),
+                        markers =
+                            listOf(
+                                com.vayunmathur.calculator.platform.GraphMarker(
+                                    com.vayunmathur.calculator.domain
+                                        .GraphPoint(0.0, 0.0),
+                                    com.vayunmathur.calculator.domain.FeatureKind.ROOT,
+                                    listOf(0),
+                                ),
+                            ),
                     ),
-                    markers = listOf(
-                        com.vayunmathur.calculator.platform.GraphMarker(
-                            com.vayunmathur.calculator.domain.GraphPoint(0.0, 0.0),
-                            com.vayunmathur.calculator.domain.FeatureKind.ROOT,
-                            listOf(0),
-                        ),
-                    ),
-                ),
                 actions = com.vayunmathur.calculator.platform.GraphActions.Noop,
             )
         }
@@ -60,13 +65,11 @@ class FinalCoverageComposeTest {
         rule.onNodeWithText("Select time").assertIsDisplayed()
         rule.onNodeWithText("Cancel").performClick()
     }
-
 }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1200dp-h800dp")
 class ExpandedCalculatorScreenTest {
-
     @get:Rule val rule = createComposeRule()
 
     @Test fun expandedWindowUsesSideBySideLayout() {

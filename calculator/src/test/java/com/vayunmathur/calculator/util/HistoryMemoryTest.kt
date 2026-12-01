@@ -2,13 +2,11 @@ package com.vayunmathur.calculator.util
 
 import com.vayunmathur.calculator.platform.CalculatorTab
 import com.vayunmathur.calculator.platform.HistoryEntry
-
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class HistoryMemoryTest {
-
     @Test
     fun evaluatePushesNewestFirst() {
         val tab = CalculatorTab()

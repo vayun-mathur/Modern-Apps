@@ -1,5 +1,10 @@
 package com.vayunmathur.calculator.platform
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.vayunmathur.calculator.domain.AngleMode
 import com.vayunmathur.calculator.domain.Expression
 import com.vayunmathur.calculator.domain.ExpressionError
@@ -10,12 +15,6 @@ import com.vayunmathur.calculator.domain.formatInstant
 import com.vayunmathur.calculator.domain.formatQuantity
 import com.vayunmathur.calculator.domain.formatResult
 import com.vayunmathur.calculator.domain.formatResultToken
-
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 
 /**
  * The keypad tab: input, live preview, history, memory and output-unit selection.
@@ -60,16 +59,17 @@ class CalculatorTab {
      * underlying `mutableStateOf` reads are tracked normally.
      */
     val uiState: CalculatorUiState
-        get() = CalculatorUiState(
-            input = input,
-            preview = preview,
-            memory = memory,
-            angleMode = angleMode,
-            history = history,
-            unitOptions = unitOptions,
-            selectedUnit = selectedUnit,
-            unitCategories = UnitRegistry.categories,
-        )
+        get() =
+            CalculatorUiState(
+                input = input,
+                preview = preview,
+                memory = memory,
+                angleMode = angleMode,
+                history = history,
+                unitOptions = unitOptions,
+                selectedUnit = selectedUnit,
+                unitCategories = UnitRegistry.categories,
+            )
 
     fun updateInput(value: String) {
         input = value
@@ -89,21 +89,23 @@ class CalculatorTab {
     /** Evaluate the current input, push it to history, store `ans`, show the result. */
     fun evaluate() {
         if (input.isBlank()) return
-        val quantity = try {
-            Expression.parse(input).evalQuantity(angle = angleMode, ans = lastAnswer)
-        } catch (ignored: ExpressionError) {
-            return // leave input untouched; the preview already flagged the problem
-        }
+        val quantity =
+            try {
+                Expression.parse(input).evalQuantity(angle = angleMode, ans = lastAnswer)
+            } catch (ignored: ExpressionError) {
+                return // leave input untouched; the preview already flagged the problem
+            }
         // Non-finite results (NaN, 1/0 = ∞) have no re-parsable token form:
         // recording one would replace the input with "∞"/"Undefined" and
         // strand it there. Like NaN, they stay a live preview only.
         if (!quantity.baseValue.isFinite()) return
         val isInstant = quantity.instant
-        val unit = if (quantity.isDimensionless || isInstant) {
-            null
-        } else {
-            selectedUnit ?: UnitRegistry.defaultUnitFor(quantity.dimension)
-        }
+        val unit =
+            if (quantity.isDimensionless || isInstant) {
+                null
+            } else {
+                selectedUnit ?: UnitRegistry.defaultUnitFor(quantity.dimension)
+            }
         val display = formatQuantity(quantity, unit)
         // The token form re-parses, so the result can seed the next calculation.
         val token = formatQuantity(quantity, unit, useToken = true)
@@ -124,28 +126,48 @@ class CalculatorTab {
     }
 
     // Memory register operations. M+/M- fold the current preview (or input) into memory.
-    fun memoryClear() { memory = 0.0 }
+    fun memoryClear() {
+        memory = 0.0
+    }
+
     fun memoryRecall() = append(formatResultToken(memory))
-    fun memoryAdd() { currentValue()?.let { memory += it } }
-    fun memorySubtract() { currentValue()?.let { memory -= it } }
+
+    fun memoryAdd() {
+        currentValue()?.let { memory += it }
+    }
+
+    fun memorySubtract() {
+        currentValue()?.let { memory -= it }
+    }
 
     /** Re-derive [preview], [unitOptions] and [selectedUnit] from the current [input]. */
     fun refresh() = recomputePreview()
 
-    private fun currentValue(): Double? = try {
-        Expression.parse(input.ifBlank { "0" }).eval(angle = angleMode, ans = lastAnswer)
-            .takeIf { !it.isNaN() }
-    } catch (ignored: ExpressionError) { null }
-
-    /** Re-derive [preview], [unitOptions] and [selectedUnit] from the current [input]. */
-    private fun recomputePreview() {
-        val quantity = try {
-            if (input.isBlank()) null
-            else Expression.parse(input).evalQuantity(angle = angleMode, ans = lastAnswer)
-                .takeIf { !it.value.isNaN() }
+    private fun currentValue(): Double? =
+        try {
+            Expression
+                .parse(input.ifBlank { "0" })
+                .eval(angle = angleMode, ans = lastAnswer)
+                .takeIf { !it.isNaN() }
         } catch (ignored: ExpressionError) {
             null
         }
+
+    /** Re-derive [preview], [unitOptions] and [selectedUnit] from the current [input]. */
+    private fun recomputePreview() {
+        val quantity =
+            try {
+                if (input.isBlank()) {
+                    null
+                } else {
+                    Expression
+                        .parse(input)
+                        .evalQuantity(angle = angleMode, ans = lastAnswer)
+                        .takeIf { !it.value.isNaN() }
+                }
+            } catch (ignored: ExpressionError) {
+                null
+            }
         previewQuantity = quantity
         if (quantity == null || quantity.isDimensionless) {
             unitOptions = emptyList()
@@ -166,16 +188,27 @@ class CalculatorTab {
 }
 
 /** Adapts [CalculatorTab] to the [CalculatorActions] interface for ViewModel delegation. */
-internal fun calculatorActionAdapter(tab: CalculatorTab): CalculatorActions = object : CalculatorActions {
-    override fun append(text: String) = tab.append(text)
-    override fun insertInstant(epochSeconds: Long) = tab.insertInstant(epochSeconds)
-    override fun clear() = tab.clear()
-    override fun backspace() = tab.backspace()
-    override fun evaluate() = tab.evaluate()
-    override fun memoryClear() = tab.memoryClear()
-    override fun memoryRecall() = tab.memoryRecall()
-    override fun memoryAdd() = tab.memoryAdd()
-    override fun memorySubtract() = tab.memorySubtract()
-    override fun useHistory(entry: HistoryEntry) = tab.useHistory(entry)
-    override fun selectOutputUnit(token: String) = tab.selectOutputUnit(token)
-}
+internal fun calculatorActionAdapter(tab: CalculatorTab): CalculatorActions =
+    object : CalculatorActions {
+        override fun append(text: String) = tab.append(text)
+
+        override fun insertInstant(epochSeconds: Long) = tab.insertInstant(epochSeconds)
+
+        override fun clear() = tab.clear()
+
+        override fun backspace() = tab.backspace()
+
+        override fun evaluate() = tab.evaluate()
+
+        override fun memoryClear() = tab.memoryClear()
+
+        override fun memoryRecall() = tab.memoryRecall()
+
+        override fun memoryAdd() = tab.memoryAdd()
+
+        override fun memorySubtract() = tab.memorySubtract()
+
+        override fun useHistory(entry: HistoryEntry) = tab.useHistory(entry)
+
+        override fun selectOutputUnit(token: String) = tab.selectOutputUnit(token)
+    }

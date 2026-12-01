@@ -1,5 +1,7 @@
 package com.vayunmathur.calculator.util
 
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.calculator.domain.AngleMode
 import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.platform.CalculatorViewModel
@@ -8,9 +10,6 @@ import com.vayunmathur.calculator.platform.UnitConverterTab
 import com.vayunmathur.calculator.platform.converterActionAdapter
 import com.vayunmathur.calculator.platform.unitsFromKey
 import com.vayunmathur.calculator.platform.unitsToKey
-
-import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,13 +20,13 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class ViewModelAndConverterTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
     @Before fun setUp() {
         // selectCategory/swap refresh the units widget via WorkManager.
         runCatching {
-            androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(app)
+            androidx.work.testing.WorkManagerTestInitHelper
+                .initializeTestWorkManager(app)
         }
     }
 
@@ -109,14 +108,17 @@ class ViewModelAndConverterTest {
         // rather than crashing.
         // Hermetic offline: inject a failing fetcher (the real one reaches
         // api.maproj.org on internet-connected boxes and succeeds).
-        val vm = CalculatorViewModel(
-            app,
-            converter = UnitConverterTab(app) { throw java.io.IOException("offline (test)") },
-        )
+        val vm =
+            CalculatorViewModel(
+                app,
+                converter = UnitConverterTab(app) { throw java.io.IOException("offline (test)") },
+            )
         val deadline = System.currentTimeMillis() + 10_000
         var state = vm.unitConverterUiState
         while (System.currentTimeMillis() < deadline) {
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            org.robolectric.Shadows
+                .shadowOf(android.os.Looper.getMainLooper())
+                .idle()
             state = vm.unitConverterUiState
             val currencyIndex = state.categories.lastIndex
             vm.selectCategory(currencyIndex)

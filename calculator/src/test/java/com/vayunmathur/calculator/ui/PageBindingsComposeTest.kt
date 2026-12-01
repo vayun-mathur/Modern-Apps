@@ -6,10 +6,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.calculator.domain.UnitCategory
 import com.vayunmathur.calculator.platform.CalculatorViewModel
 import com.vayunmathur.calculator.platform.UnitConverterActions
 import com.vayunmathur.calculator.platform.UnitConverterUiState
-import com.vayunmathur.calculator.domain.UnitCategory
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 class PageBindingsComposeTest {
-
     @get:Rule val rule = createComposeRule()
 
     private fun vm() = CalculatorViewModel(ApplicationProvider.getApplicationContext<Application>())
@@ -39,18 +38,22 @@ class PageBindingsComposeTest {
 
     @Test fun currencyErrorStateOffersRetry() {
         var retries = 0
-        val actions = object : UnitConverterActions {
-            override fun retryCurrency() { retries++ }
-        }
+        val actions =
+            object : UnitConverterActions {
+                override fun retryCurrency() {
+                    retries++
+                }
+            }
         rule.setContent {
             UnitConverterScreen(
-                state = UnitConverterUiState(
-                    categories = listOf(UnitCategory("Currency", emptyList(), inEquations = false)),
-                    selectedCategoryIndex = 0,
-                    isCurrencyCategory = true,
-                    currencyLoading = false,
-                    currencyError = "Couldn't load exchange rates",
-                ),
+                state =
+                    UnitConverterUiState(
+                        categories = listOf(UnitCategory("Currency", emptyList(), inEquations = false)),
+                        selectedCategoryIndex = 0,
+                        isCurrencyCategory = true,
+                        currencyLoading = false,
+                        currencyError = "Couldn't load exchange rates",
+                    ),
                 actions = actions,
             )
         }

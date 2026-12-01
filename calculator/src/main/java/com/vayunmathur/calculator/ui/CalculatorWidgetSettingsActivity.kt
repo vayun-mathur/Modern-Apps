@@ -38,7 +38,6 @@ import kotlinx.coroutines.launch
  * be styled differently, and each takes effect as it is changed rather than on a Done button.
  */
 class CalculatorWidgetSettingsActivity : ComponentActivity() {
-
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -117,7 +116,7 @@ class CalculatorWidgetSettingsActivity : ComponentActivity() {
     private suspend fun readTransparent(): Boolean {
         val glanceId = glanceId() ?: return false
         return getAppWidgetState(this, PreferencesGlanceStateDefinition, glanceId)[
-            CalculatorTransparentKey
+            CalculatorTransparentKey,
         ] == true
     }
 
@@ -130,7 +129,8 @@ class CalculatorWidgetSettingsActivity : ComponentActivity() {
     }
 
     /** Null while the launcher has an id Glance has not bound a widget to yet. */
-    private suspend fun glanceId(): GlanceId? = runCatching {
-        GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
-    }.getOrNull()
+    private suspend fun glanceId(): GlanceId? =
+        runCatching {
+            GlanceAppWidgetManager(this).getGlanceIdBy(appWidgetId)
+        }.getOrNull()
 }

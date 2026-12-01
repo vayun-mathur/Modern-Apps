@@ -7,7 +7,6 @@ import com.vayunmathur.calculator.domain.ExpressionError
 import com.vayunmathur.calculator.domain.GraphPoint
 import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.platform.GraphTab
-
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,11 +14,16 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ExpressionExtraTest {
+    private fun eval(
+        src: String,
+        angle: AngleMode = AngleMode.RADIANS,
+    ): Double = Expression.parse(src).eval(angle = angle)
 
-    private fun eval(src: String, angle: AngleMode = AngleMode.RADIANS): Double =
-        Expression.parse(src).eval(angle = angle)
-
-    private fun assertClose(expected: Double, actual: Double, tolerance: Double = 1e-9) {
+    private fun assertClose(
+        expected: Double,
+        actual: Double,
+        tolerance: Double = 1e-9,
+    ) {
         assertTrue(kotlin.math.abs(expected - actual) <= tolerance, "expected $expected but was $actual")
     }
 

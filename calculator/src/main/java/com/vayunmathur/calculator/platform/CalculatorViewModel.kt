@@ -1,9 +1,5 @@
 package com.vayunmathur.calculator.platform
 
-import com.vayunmathur.calculator.domain.AngleMode
-import com.vayunmathur.calculator.domain.FeatureKind
-import com.vayunmathur.calculator.domain.GraphPoint
-
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.calculator.domain.AngleMode
+import com.vayunmathur.calculator.domain.FeatureKind
+import com.vayunmathur.calculator.domain.GraphPoint
 
 /** One plotted curve on the graph screen — Cartesian `y = f(x)` or polar `r = f(θ)`. */
 data class GraphFunction(
@@ -49,7 +48,6 @@ class CalculatorViewModel(
     CalculatorActions by calculatorActionAdapter(calculator),
     GraphActions by graphActionAdapter(graph),
     UnitConverterActions by converterActionAdapter(converter) {
-
     /**
      * Java-visible single-arg constructor for AndroidViewModelFactory: it looks up
      * `CalculatorViewModel(Application)` via reflection, which Kotlin's default-argument

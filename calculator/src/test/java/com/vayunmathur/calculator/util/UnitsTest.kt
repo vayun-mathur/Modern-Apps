@@ -9,21 +9,25 @@ import com.vayunmathur.calculator.domain.UnitDef
 import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.domain.displayValueIn
 import com.vayunmathur.calculator.domain.formatQuantity
-
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class UnitsTest {
+    private fun q(
+        src: String,
+        x: Double = 0.0,
+        angle: AngleMode = AngleMode.RADIANS,
+    ): Quantity = Expression.parse(src).evalQuantity(x, angle)
 
-    private fun q(src: String, x: Double = 0.0, angle: AngleMode = AngleMode.RADIANS): Quantity =
-        Expression.parse(src).evalQuantity(x, angle)
+    private fun unit(token: String): UnitDef = UnitRegistry.parseTokens[token] ?: error("no unit '$token'")
 
-    private fun unit(token: String): UnitDef =
-        UnitRegistry.parseTokens[token] ?: error("no unit '$token'")
-
-    private fun assertClose(expected: Double, actual: Double, tolerance: Double = 1e-6) {
+    private fun assertClose(
+        expected: Double,
+        actual: Double,
+        tolerance: Double = 1e-6,
+    ) {
         assertTrue(
             kotlin.math.abs(expected - actual) <= tolerance,
             "expected $expected but was $actual",
@@ -56,7 +60,7 @@ class UnitsTest {
     fun addingLengthsInDifferentUnitsSharesADimension() {
         val r = q("5m + 2ft")
         assertEquals(Dimension.LENGTH, r.dimension)
-        assertClose(5.6096, r.value)                      // base metres
+        assertClose(5.6096, r.value) // base metres
         assertClose(560.96, unit("cm").fromBase(r.value)) // shown in cm
     }
 
@@ -111,7 +115,7 @@ class UnitsTest {
         assertClose(10.0, q("36kmh").value)
 
         assertEquals(Dimension.INFORMATION, q("1B").dimension)
-        assertClose(8.0, q("1B").value)                       // one byte = 8 bits
+        assertClose(8.0, q("1B").value) // one byte = 8 bits
         assertClose(1024.0, unit("B").fromBase(q("1KiB").value))
 
         assertEquals(Dimension.ENERGY, q("1kWh").dimension)

@@ -10,18 +10,21 @@ import com.vayunmathur.calculator.domain.UnitDef
  *
  * Screens take a state value plus an actions interface rather than the ViewModel itself,
  * so they can be rendered by a `@Preview` — which is what the store listing images are
- * generated from. It lives in `util` rather than `ui` so the dependency runs one way:
- * `ui` depends on `util`, and the ViewModel implements these interfaces.
- */
-
-/**
+ * generated from. It lives in `platform` alongside the ViewModel rather than `ui` so the
+ * dependency runs one way: `ui` depends on `platform`, and the ViewModel implements
+ * these interfaces.
+ *
  * One evaluated expression, kept for the history sheet. [result] is the pretty
  * display form (thin space, unit symbols like `°C`/`µm`, localised dates);
  * [resultToken] is the same value in the parser's ASCII token form, which is
  * what tapping the entry seeds the input with — the display form does not
  * re-parse. Defaults to [result] so plain numeric entries need no second form.
  */
-data class HistoryEntry(val expression: String, val result: String, val resultToken: String = result)
+data class HistoryEntry(
+    val expression: String,
+    val result: String,
+    val resultToken: String = result,
+)
 
 /** How far the graph can be zoomed out and in, in pixels per unit. */
 private const val MIN_GRAPH_SCALE = 2.0
@@ -46,20 +49,36 @@ data class GraphViewport(
     val centerY: Double = 0.0,
     val scale: Double = 60.0,
 ) {
-    fun graphX(screenX: Float, widthPx: Float): Double = centerX + (screenX - widthPx / 2) / scale
+    fun graphX(
+        screenX: Float,
+        widthPx: Float,
+    ): Double = centerX + (screenX - widthPx / 2) / scale
 
-    fun graphY(screenY: Float, heightPx: Float): Double = centerY + (heightPx / 2 - screenY) / scale
+    fun graphY(
+        screenY: Float,
+        heightPx: Float,
+    ): Double = centerY + (heightPx / 2 - screenY) / scale
 
-    fun screenX(graphX: Double, widthPx: Float): Float = ((graphX - centerX) * scale + widthPx / 2).toFloat()
+    fun screenX(
+        graphX: Double,
+        widthPx: Float,
+    ): Float = ((graphX - centerX) * scale + widthPx / 2).toFloat()
 
-    fun screenY(graphY: Double, heightPx: Float): Float = (heightPx / 2 - (graphY - centerY) * scale).toFloat()
+    fun screenY(
+        graphY: Double,
+        heightPx: Float,
+    ): Float = (heightPx / 2 - (graphY - centerY) * scale).toFloat()
 
-    fun bounds(widthPx: Float, heightPx: Float): GraphBounds = GraphBounds(
-        xMin = graphX(0f, widthPx),
-        xMax = graphX(widthPx, widthPx),
-        yMin = graphY(heightPx, heightPx),
-        yMax = graphY(0f, heightPx),
-    )
+    fun bounds(
+        widthPx: Float,
+        heightPx: Float,
+    ): GraphBounds =
+        GraphBounds(
+            xMin = graphX(0f, widthPx),
+            xMax = graphX(widthPx, widthPx),
+            yMin = graphY(heightPx, heightPx),
+            yMax = graphY(0f, heightPx),
+        )
 
     /**
      * The viewport after a transform gesture: zoom about the centroid, so the graph point
@@ -115,16 +134,26 @@ data class GraphUiState(
  */
 interface CalculatorActions {
     fun append(text: String) {}
+
     /** Insert an absolute date/datetime (epoch seconds) chosen from a picker. */
     fun insertInstant(epochSeconds: Long) {}
+
     fun clear() {}
+
     fun backspace() {}
+
     fun evaluate() {}
+
     fun toggleAngleMode() {}
+
     fun memoryClear() {}
+
     fun memoryRecall() {}
+
     fun memoryAdd() {}
+
     fun memorySubtract() {}
+
     fun useHistory(entry: HistoryEntry) {}
 
     /** Show the result in the compatible unit identified by [token]. */
@@ -139,20 +168,34 @@ interface CalculatorActions {
 /** Graph callbacks. Same no-op-default arrangement as [CalculatorActions]. */
 interface GraphActions {
     fun toggleAngleMode() {}
+
     fun addFunction() {}
-    fun updateFunction(id: Long, text: String) {}
+
+    fun updateFunction(
+        id: Long,
+        text: String,
+    ) {}
+
     fun toggleFunction(id: Long) {}
+
     fun togglePolar(id: Long) {}
+
     fun removeFunction(id: Long) {}
 
     /** Report the canvas size so tap handling can convert pixels to graph units. */
-    fun setViewSize(widthPx: Float, heightPx: Float) {}
+    fun setViewSize(
+        widthPx: Float,
+        heightPx: Float,
+    ) {}
 
     /** Pan/zoom result from a transform gesture. */
     fun setViewport(viewport: GraphViewport) {}
 
     /** Reveal or dismiss the notable point nearest [at], within [radius] graph units. */
-    fun tapGraph(at: GraphPoint, radius: Double) {}
+    fun tapGraph(
+        at: GraphPoint,
+        radius: Double,
+    ) {}
 
     /** No-op GraphActions for previews and tests. */
     companion object {
@@ -179,10 +222,15 @@ data class UnitConverterUiState(
 /** Unit-converter callbacks. Same no-op-default arrangement as [CalculatorActions]. */
 interface UnitConverterActions {
     fun selectCategory(index: Int) {}
+
     fun setFrom(token: String) {}
+
     fun setTo(token: String) {}
+
     fun setConverterInput(text: String) {}
+
     fun swapUnits() {}
+
     /** Re-fetch live currency exchange rates after a failure. */
     fun retryCurrency() {}
 

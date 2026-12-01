@@ -58,23 +58,30 @@ internal class Key(
 )
 
 @Composable
-internal fun RowScope.KeyButton(key: Key, actions: CalculatorActions, second: Boolean, onToggleSecond: () -> Unit) {
+internal fun RowScope.KeyButton(
+    key: Key,
+    actions: CalculatorActions,
+    second: Boolean,
+    onToggleSecond: () -> Unit,
+) {
     val showSecond = second && key.second != null
     val label = if (showSecond) key.second else key.label
     val secondActive = key.emphasis == KeyEmphasis.Toggle && second
     // A light key tick on every press. Scoped to KeyButton so only the keypad keys tick —
     // the toolbar, dialogs and unit chips stay silent.
     val haptics = rememberHaptics()
-    val colors = when (key.emphasis) {
-        KeyEmphasis.Digit -> ButtonDefaults.filledTonalButtonColors()
-        KeyEmphasis.Operator -> ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-        KeyEmphasis.Primary -> ButtonDefaults.buttonColors()
-        KeyEmphasis.Function -> ButtonDefaults.textButtonColors()
-        KeyEmphasis.Toggle -> if (secondActive) ButtonDefaults.buttonColors() else ButtonDefaults.textButtonColors()
-    }
+    val colors =
+        when (key.emphasis) {
+            KeyEmphasis.Digit -> ButtonDefaults.filledTonalButtonColors()
+            KeyEmphasis.Operator ->
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            KeyEmphasis.Primary -> ButtonDefaults.buttonColors()
+            KeyEmphasis.Function -> ButtonDefaults.textButtonColors()
+            KeyEmphasis.Toggle -> if (secondActive) ButtonDefaults.buttonColors() else ButtonDefaults.textButtonColors()
+        }
     Button(
         onClick = {
             haptics.keyPress()
@@ -160,7 +167,11 @@ internal fun buildCalculatorRows(angleMode: AngleMode): List<List<Key>> {
  * layouts share one implementation. Past calculations stack above the current input,
  * newest directly above it, each ringed by dividers. */
 @Composable
-internal fun DisplayColumn(state: CalculatorUiState, actions: CalculatorActions, modifier: Modifier = Modifier) {
+internal fun DisplayColumn(
+    state: CalculatorUiState,
+    actions: CalculatorActions,
+    modifier: Modifier = Modifier,
+) {
     val verticalScroll = rememberScrollState()
     // New evaluations prepend to history; keep the current equation pinned in view.
     LaunchedEffect(state.history.size) { verticalScroll.scrollTo(verticalScroll.maxValue) }
@@ -182,8 +193,12 @@ internal fun DisplayColumn(state: CalculatorUiState, actions: CalculatorActions,
             }
         }
         Text(
-            com.vayunmathur.calculator.domain.renderInputForDisplay(state.input).ifEmpty { "0" }
-                .replace("*", "×").replace("/", "÷").replace("-", "−"),
+            com.vayunmathur.calculator.domain
+                .renderInputForDisplay(state.input)
+                .ifEmpty { "0" }
+                .replace("*", "×")
+                .replace("/", "÷")
+                .replace("-", "−"),
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             textAlign = TextAlign.End,
             fontSize = 38.sp,
@@ -215,12 +230,17 @@ internal fun DisplayColumn(state: CalculatorUiState, actions: CalculatorActions,
 
 /** One past calculation in the inline history stack: tapping reuses its result. */
 @Composable
-private fun HistoryRow(entry: HistoryEntry, actions: CalculatorActions, modifier: Modifier = Modifier) {
-    val historyDescription = stringResource(
-        R.string.history_entry_content_description,
-        entry.expression,
-        entry.result,
-    )
+private fun HistoryRow(
+    entry: HistoryEntry,
+    actions: CalculatorActions,
+    modifier: Modifier = Modifier,
+) {
+    val historyDescription =
+        stringResource(
+            R.string.history_entry_content_description,
+            entry.expression,
+            entry.result,
+        )
     Column(
         modifier
             .fillMaxWidth()
@@ -251,7 +271,10 @@ private fun HistoryRow(entry: HistoryEntry, actions: CalculatorActions, modifier
  * layouts share one implementation. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun UnitOptionsRow(state: CalculatorUiState, actions: CalculatorActions) {
+private fun UnitOptionsRow(
+    state: CalculatorUiState,
+    actions: CalculatorActions,
+) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text(
             stringResource(R.string.convert_to),
