@@ -111,10 +111,15 @@ data class SensorSnapshot(
         else -> this
     }
 
-    /** Folds a LOCATION fix; payload-less events keep last-known. */
+    /** Folds a LOCATION fix; events without a full lat/long pair keep last-known. */
     private fun SensorSnapshot.withLocation(event: SensorEvent): SensorSnapshot {
         if (!event.hasLocation()) return this
         val fix = event.location
+        // Both coordinates are optional on the wire: a reading that states
+        // only one (or neither) has no fix to fold, exactly like an empty
+        // SPEED/NIGHT/COMPASS reading above. Defaulting the absent half to
+        // 0 would fabricate a position and clobber the last real fix.
+        if (!fix.hasLatitudeE7() || !fix.hasLongitudeE7()) return this
         return copy(
             location = LocationFix(
                 latitudeE7 = fix.latitudeE7,
