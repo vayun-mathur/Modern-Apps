@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 # Shared CV primitives. Default features only: no JPEG codec, since frames arrive
 # as raw camera luminance planes.
 vision_core = { path = "../../../../library/vision/src/main/rust" }

@@ -3605,6 +3605,7 @@ name = "measure_cv"
 version = "0.1.0"
 dependencies = [
  "jni",
+ "jni_bridge",
  "vision_core",
 ]
 
