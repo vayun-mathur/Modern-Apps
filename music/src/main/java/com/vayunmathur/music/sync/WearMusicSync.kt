@@ -138,7 +138,7 @@ object WearMusicSync {
                 )
                 WearPageSnapshot(request.page, gen, playlists = slice, nextCursor = next, totalCount = repo.getAllPlaylists().size)
             }
-            WearPageKey.ALBUM_DETAIL -> tracksPage(allTracks.filter { it.albumId == request.page.entityId })
+            WearPageKey.ALBUM_DETAIL -> tracksPage(wearAlbumTracks(allTracks, request.page.entityId))
             WearPageKey.ARTIST_DETAIL -> tracksPage(allTracks.filter { it.artistId == request.page.entityId })
             WearPageKey.PLAYLIST_DETAIL -> {
                 val ids = repo.getFromRight(request.page.entityId, com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST)
@@ -177,7 +177,7 @@ object WearMusicSync {
             WearOpKind.TOGGLE_SHUFFLE -> playback.toggleShuffle()
             WearOpKind.CYCLE_REPEAT -> playback.toggleRepeat()
             WearOpKind.PLAY_ALBUM -> {
-                val tracks = allTracks.filter { it.albumId == op.entityId }
+                val tracks = wearAlbumTracks(allTracks, op.entityId)
                 if (tracks.isNotEmpty()) playback.playSong(tracks, 0)
             }
             WearOpKind.PLAY_ARTIST -> {
@@ -196,6 +196,21 @@ object WearMusicSync {
             WearOpKind.CREATE_PLAYLIST -> if (op.text.isNotBlank()) repo.upsertPlaylist(com.vayunmathur.music.data.Playlist(name = op.text))
         }
     }
+
+    /**
+     * One album's tracks in disc/track order for the watch page and playback.
+     *
+     * The library list is title-sorted, so filtering it directly listed and
+     * played an album alphabetically. Every other album consumer — the phone
+     * album screen, the assistant intent, the car tree and the up-next queue —
+     * sorts by disc/track (title as tie-break), so the watch does the same.
+     */
+    internal fun wearAlbumTracks(
+        allTracks: List<com.vayunmathur.music.data.Music>,
+        albumId: Long,
+    ): List<com.vayunmathur.music.data.Music> =
+        allTracks.filter { it.albumId == albumId }
+            .sortedWith(compareBy({ it.discNumber }, { it.trackNumber }, { it.title.lowercase() }))
 
     private fun com.vayunmathur.music.data.Music.toWear(): WearTrack =
         WearTrack(id = id, title = title, artist = artist, album = album, durationMs = duration)
