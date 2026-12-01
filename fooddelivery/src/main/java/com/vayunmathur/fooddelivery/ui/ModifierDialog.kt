@@ -69,8 +69,17 @@ fun ModifierDialog(
     val extrasTotal = allModifiers.sumOf { it.priceDollars }
     val totalPrice = item.priceDollars + extrasTotal
 
+    // A required group needs at least one pick even when the server sends
+    // minSelections = 0 for it (the model default) — same rule the assistant-side
+    // cart validation applies. An optional group may be left empty, but a partial
+    // pick still has to reach its minimum.
     val requiredMet = item.modifierGroups.all { group ->
-        !group.required || (selections[group.id]?.size ?: 0) >= group.minSelections
+        val count = selections[group.id]?.size ?: 0
+        if (group.required) {
+            count >= maxOf(group.minSelections, 1)
+        } else {
+            count == 0 || count >= group.minSelections
+        }
     }
 
     AlertDialog(
