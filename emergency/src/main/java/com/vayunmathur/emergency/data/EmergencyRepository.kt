@@ -133,14 +133,19 @@ class EmergencyRepository private constructor(
      * dropped dead URIs from) that list, so comparing against it could never
      * observe a prune and the stored list was never cleaned. An inconclusive
      * read (see [ContactReader.readAllForPrune]) leaves storage untouched.
+     *
+     * A conclusive read is published as-is, pruned or not: it is the
+     * authoritative resolution of [storedUris], whereas [info]'s list came
+     * from an earlier, separate [readStored] pass - keeping that list when
+     * nothing was pruned would discard contacts this read just validated
+     * (e.g. one whose first-pass query flickered and dropped it).
      */
     private fun resolveAndPrune(info: EmergencyInfo, storedUris: List<Uri>): EmergencyInfo {
         val resolved = contacts.readAllForPrune(storedUris) ?: return info
         if (resolved.map { it.phoneUri } != storedUris) {
             persistUris(resolved.map { it.phoneUri })
-            return info.copy(contacts = resolved)
         }
-        return info
+        return info.copy(contacts = resolved)
     }
 
     private fun persistUris(uris: List<Uri>) {

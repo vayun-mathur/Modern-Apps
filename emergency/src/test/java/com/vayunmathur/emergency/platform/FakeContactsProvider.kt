@@ -34,12 +34,15 @@ class FakeContactsProvider : ContentProvider() {
         var photoBytes: ByteArray? = makePhotoBytes()
         /** URIs whose query throws SecurityException (permission revoked mid-read). */
         val failUris = mutableSetOf<String>()
+        /** URIs whose next query throws SecurityException, then reads normally. */
+        val failOnceUris = mutableSetOf<String>()
         /** URIs whose query returns a null cursor. */
         val nullUris = mutableSetOf<String>()
 
         fun reset() {
             phones.clear()
             failUris.clear()
+            failOnceUris.clear()
             nullUris.clear()
             ownerName = "Jamie Owner"
             rawIdForContact = 7L
@@ -80,6 +83,10 @@ class FakeContactsProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?,
     ): Cursor? {
+        if (uri.toString() in failOnceUris) {
+            failOnceUris -= uri.toString()
+            throw SecurityException("transient provider failure for $uri")
+        }
         if (uri.toString() in failUris) {
             throw SecurityException("READ_CONTACTS revoked for $uri")
         }

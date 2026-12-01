@@ -129,6 +129,25 @@ class RepositoryTest {
     }
 
     @Test
+    fun `repository keeps contact when first read fails but validation read succeeds`() = runBlocking {
+        val repo = EmergencyRepository.get(ctx)
+        repo.info.value.contacts.toList().forEach { repo.removeContact(it.phoneUri) }
+        assertTrue(repo.addContact(phoneUri))
+        assertTrue(storedContacts().contains(phoneUri.toString()))
+
+        // One transient failure on the load's display read, then reads work:
+        // the validation read in the same load resolves the contact, so the
+        // published list must carry it - a flicker on the first of the two
+        // reads must not blank a contact the second read just validated.
+        FakeContactsProvider.failOnceUris += phoneUri.toString()
+        repo.load()
+        assertEquals(listOf(phoneUri), repo.info.value.contacts.map { it.phoneUri })
+        assertEquals("Alex Rivera", repo.info.value.contacts.first().displayName)
+        assertTrue(storedContacts().contains(phoneUri.toString()))
+        Unit
+    }
+
+    @Test
     fun `repository keeps stored contacts when a load cannot resolve them`() = runBlocking {
         val repo = EmergencyRepository.get(ctx)
         repo.info.value.contacts.toList().forEach { repo.removeContact(it.phoneUri) }
