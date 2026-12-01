@@ -140,11 +140,29 @@ class EmailHtmlEditorController(
         }
     }
 
+    /**
+     * Restore inline images persisted with a draft. The draft body is raw
+     * HTML, so no [CidImageSpan] exists in the editable yet; the restored
+     * list is what [toInlineAttachments] sends, and [inlineCleanupOrphans]
+     * keeps entries still referenced as `cid:` in [html].
+     */
+    fun restoreInlineImages(images: List<InlineAttachment>) {
+        inlineImages.clear()
+        images.mapTo(inlineImages) {
+            InlineImage(cid = it.cid, localUri = it.uri, mimeType = it.mimeType, fileName = it.fileName)
+        }
+    }
+
     fun inlineCleanupOrphans() {
         val edit = editText ?: return
         val editable = edit.text ?: return
-        val presentCids = editable.getSpans(0, editable.length, CidImageSpan::class.java)
+        val spanCids = editable.getSpans(0, editable.length, CidImageSpan::class.java)
             .map { it.cid }.toSet()
+        // Draft-restored images have no span until the editor re-parses the
+        // HTML, but their cid is still referenced by the stored HTML; pruning
+        // on spans alone would drop them again on the first edit.
+        val htmlCids = CID_REFERENCE.findAll(html).map { it.groupValues[1] }.toSet()
+        val presentCids = spanCids + htmlCids
         if (presentCids.size != inlineImages.size) {
             inlineImages.removeAll { it.cid !in presentCids }
         }
@@ -163,6 +181,7 @@ class EmailHtmlEditorController(
 
     /** Provides sampled-bitmap decoding helpers for inline composer images. */
     companion object {
+        private val CID_REFERENCE = Regex("""cid:([^"'\s>]+)""")
         private fun decodeSampledBitmap(context: Context, uri: Uri, reqWidth: Int): Bitmap? {
             return try {
                 val optsBounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

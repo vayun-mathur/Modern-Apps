@@ -1,10 +1,12 @@
 package com.vayunmathur.email.draft
 
 import android.app.Application
+import android.net.Uri
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.email.data.EmailDatabase
 import com.vayunmathur.email.platform.EmailDraftActions
+import com.vayunmathur.email.ui.composer.InlineAttachment
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,5 +110,56 @@ class EmailDraftActionsTest {
     @Test
     fun `loading a missing draft returns null`() = runBlocking {
         assertNull(actions.load(999L))
+    }
+
+    @Test
+    fun `save persists inline images so a reopened draft can send them`() = runBlocking {
+        val inline = InlineAttachment(
+            cid = "img1@inline.local",
+            uri = Uri.parse("content://com.vayunmathur.email.fileprovider/inline/logo.png"),
+            mimeType = "image/png",
+            fileName = "logo.png",
+        )
+        val saved = CompletableDeferred<Long>()
+        actions.save(
+            id = null, accountEmail = "me@x.com", to = "a@b.com",
+            cc = "", bcc = "", subject = "Hi",
+            body = "<div><img src=\"cid:img1@inline.local\"></div>",
+            inlineImages = listOf(inline),
+            onSaved = { saved.complete(it) },
+        )
+        val loaded = actions.load(withTimeout(30_000) { saved.await() })
+        // Regression: save used to write the DraftEntry default "[]", so the
+        // reopened draft's body still referenced cid:img1 but
+        // toInlineAttachments() was empty and no MIME part was sent.
+        assertEquals(listOf(inline), loaded?.let { EmailDraftActions.decodeInlineImages(it) })
+    }
+
+    @Test
+    fun `resaving without an inline image clears the stored list`() = runBlocking {
+        val inline = InlineAttachment(
+            cid = "img1@inline.local",
+            uri = Uri.parse("content://media/logo.png"),
+            mimeType = "image/png",
+            fileName = "logo.png",
+        )
+        val first = CompletableDeferred<Long>()
+        actions.save(
+            id = null, accountEmail = "me@x.com", to = "a@b.com",
+            cc = "", bcc = "", subject = "Hi", body = "<div>x</div>",
+            inlineImages = listOf(inline),
+            onSaved = { first.complete(it) },
+        )
+        val id = withTimeout(30_000) { first.await() }
+        val second = CompletableDeferred<Long>()
+        actions.save(
+            id = id, accountEmail = "me@x.com", to = "a@b.com",
+            cc = "", bcc = "", subject = "Hi", body = "<div>x</div>",
+            inlineImages = emptyList(),
+            onSaved = { second.complete(it) },
+        )
+        withTimeout(30_000) { second.await() }
+        val loaded = actions.load(id)
+        assertEquals(emptyList(), loaded?.let { EmailDraftActions.decodeInlineImages(it) })
     }
 }

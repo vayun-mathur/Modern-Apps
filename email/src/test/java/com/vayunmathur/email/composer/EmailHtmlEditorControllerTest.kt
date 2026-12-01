@@ -95,6 +95,23 @@ class EmailHtmlEditorControllerTest {
     }
 
     @Test
+    fun `restored draft images survive orphan cleanup while referenced in html`() {
+        val c = EmailHtmlEditorController("<div><img src=\"cid:a@inline.local\"></div>")
+        c.editText = EditText(context).apply { setText("plain text, spans not yet restored") }
+        c.restoreInlineImages(
+            listOf(
+                InlineAttachment("a@inline.local", Uri.parse("content://media/a.jpg"), "image/jpeg", "a.jpg"),
+                InlineAttachment("ghost@inline.local", Uri.parse("content://media/g.jpg"), "image/jpeg", "g.jpg"),
+            ),
+        )
+        c.inlineCleanupOrphans()
+        // The cid referenced by the draft HTML is kept for sending; the
+        // unreferenced one is still pruned as an orphan.
+        assertEquals(listOf("a@inline.local"), c.inlineImages.map { it.cid })
+        assertEquals(listOf("a@inline.local"), c.toInlineAttachments().map { it.cid })
+    }
+
+    @Test
     fun `tag handler is exposed for draft re-parsing`() {
         val c = controller()
         assertEquals(c.tagHandler, c.tagHandler)

@@ -117,6 +117,9 @@ fun ComposerScreen(
                 to = d.to; cc = d.cc; bcc = d.bcc
                 if (d.cc.isNotBlank() || d.bcc.isNotBlank()) showCcBcc = true
                 subject = d.subject; bodyController.setHtml(d.body)
+                bodyController.restoreInlineImages(
+                    com.vayunmathur.email.platform.EmailDraftActions.decodeInlineImages(d),
+                )
                 accounts.firstOrNull { it.email == d.accountEmail }?.let { fromAccount = it }
             }
             draftLoaded = true
@@ -142,13 +145,19 @@ fun ComposerScreen(
     LaunchedEffect(fromAccount, draftLoaded) {
         val acc = fromAccount
         if (!draftLoaded || acc == null) return@LaunchedEffect
-        snapshotFlow { listOf(to, cc, bcc, subject, bodyController.html) }
+        snapshotFlow {
+            listOf(to, cc, bcc, subject, bodyController.html) +
+                bodyController.inlineImages.map { "${it.cid}:${it.localUri}" }
+        }
             .debounce(800)
             .collect {
                 val hasContent = to.isNotBlank() || cc.isNotBlank() || bcc.isNotBlank() ||
                     subject.isNotBlank() || bodyController.html.isNotBlank()
                 if (hasContent) {
-                    viewModel.draftsActions.save(currentDraftId, acc.email, to, cc, bcc, subject, bodyController.html) { id ->
+                    viewModel.draftsActions.save(
+                        currentDraftId, acc.email, to, cc, bcc, subject, bodyController.html,
+                        inlineImages = bodyController.toInlineAttachments(),
+                    ) { id ->
                         currentDraftId = id
                     }
                 }
