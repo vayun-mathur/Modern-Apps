@@ -38,6 +38,9 @@ class ShopViewModelTest {
 
     private class FakeBackend : ShopBackend {
         var searchResult: Result<List<UcpProduct>> = Result.success(emptyList())
+        var searchResultForShop: ((String?) -> Result<List<UcpProduct>>)? = null
+        var searchGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+        var completedSearches = 0
         var productResult: Result<UcpProduct> = Result.failure(IllegalStateException("none"))
         var merchant: MerchantListing? = null
         val searches = mutableListOf<Triple<String, String?, Int>>()
@@ -45,7 +48,9 @@ class ShopViewModelTest {
 
         override suspend fun search(query: String, shop: String?, limit: Int, country: String): Result<List<UcpProduct>> {
             searches += Triple(query, shop, limit)
-            return searchResult
+            searchGate?.await()
+            completedSearches++
+            return searchResultForShop?.invoke(shop) ?: searchResult
         }
 
         override suspend fun getProduct(
@@ -141,6 +146,53 @@ class ShopViewModelTest {
         assertTrue(vm.searchError!!.contains("reach the store"))
         vm.dismissSearchError()
         assertNull(vm.searchError)
+    }
+
+    @Test
+    fun search_inFlightScopedResultIsDroppedAfterClearScope() {
+        backend.merchant = MerchantListing("m1", "Kitchen Co", "kitchen.example", "https://kitchen.example")
+        vm.openLink("https://kitchen.example/collections/all")
+        await { vm.scopeDomain == "kitchen.example" }
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        backend.searchGate = gate
+        backend.searchResultForShop = { shop ->
+            Result.success(listOf(product(title = if (shop == null) "Global Shoes" else "Kitchen Shoes")))
+        }
+        vm.updateQuery("shoes")
+        vm.search()
+        await { backend.searches.size == 1 }
+        assertEquals("kitchen.example", backend.searches[0].second)
+        // Dismissing the store mid-search invalidates it; the unscoped search replaces it.
+        vm.clearScope()
+        await { backend.searches.size == 2 }
+        assertEquals(null, backend.searches[1].second)
+        gate.complete(Unit)
+        await { backend.completedSearches == 2 && !vm.searching }
+        assertNull(vm.scopeDomain)
+        assertEquals(listOf("Global Shoes"), vm.results.map { it.title })
+        assertEquals("shoes", vm.searchedQuery)
+    }
+
+    @Test
+    fun search_inFlightResultIsDroppedWhenSwitchingStores() {
+        backend.merchant = MerchantListing("m1", "Kitchen Co", "kitchen.example", "https://kitchen.example")
+        vm.openLink("https://kitchen.example/collections/all")
+        await { vm.scopeDomain == "kitchen.example" }
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        backend.searchGate = gate
+        backend.searchResult = Result.success(listOf(product(title = "Kitchen Shoes")))
+        vm.updateQuery("shoes")
+        vm.search()
+        await { backend.searches.size == 1 }
+        // Opening another store's link invalidates the in-flight Kitchen search.
+        backend.merchant = MerchantListing("m2", "Trail Co", "trail.example", "https://trail.example")
+        vm.openLink("https://trail.example/collections/all")
+        await { vm.scopeDomain == "trail.example" }
+        gate.complete(Unit)
+        await { backend.completedSearches == 1 }
+        assertTrue(vm.results.isEmpty())
+        assertNull(vm.searchedQuery)
+        assertEquals("", vm.query)
     }
 
     @Test

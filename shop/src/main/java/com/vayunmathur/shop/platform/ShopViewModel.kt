@@ -188,6 +188,7 @@ class ShopViewModel(
     fun updateQuery(value: String) { query = value }
 
     fun clearScope() {
+        invalidateSearch()
         scopeDomain = null
         scopeName = null
         results = emptyList()
@@ -232,6 +233,7 @@ class ShopViewModel(
     }
 
     private fun scopedSearch(domain: String, name: String, scopedQuery: String, navigate: (Route) -> Unit) {
+        invalidateSearch()
         scopeDomain = domain
         scopeName = name
         query = scopedQuery
@@ -284,10 +286,24 @@ class ShopViewModel(
         }
     }
 
+    /**
+     * Monotonic search generation. Scope changes (dismissing the store chip, opening
+     * another store's link) invalidate any in-flight search: its late completion must
+     * never repopulate results for a store/query the user has already left, and must
+     * not clear the [searching] flag a newer search now owns.
+     */
+    private var searchGeneration = 0
+
+    private fun invalidateSearch() {
+        searchGeneration++
+        searching = false
+    }
+
     fun search() {
         val q = query.trim()
         if (q.isEmpty() || searching) return
         val shop = scopeDomain
+        val generation = ++searchGeneration
         searching = true
         searchError = null
         searchedQuery = q
@@ -295,12 +311,13 @@ class ShopViewModel(
         viewModelScope.launch {
             try {
                 AppInit.awaitReady()
+                if (generation != searchGeneration) return@launch
                 backend.search(q, shop, limit = SEARCH_LIMIT).fold(
-                    onSuccess = { results = it },
-                    onFailure = { searchError = it.toBackendMessage() },
+                    onSuccess = { if (generation == searchGeneration) results = it },
+                    onFailure = { if (generation == searchGeneration) searchError = it.toBackendMessage() },
                 )
             } finally {
-                searching = false
+                if (generation == searchGeneration) searching = false
             }
         }
     }
