@@ -4,7 +4,9 @@ import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.music.wear.domain.WearMusicOp
 import com.vayunmathur.music.wear.domain.WearMusicProtocol
+import com.vayunmathur.music.wear.domain.WearOpKind
 import com.vayunmathur.music.wear.domain.WearPageId
+import com.vayunmathur.music.wear.domain.WearPageKey
 import com.vayunmathur.music.wear.domain.WearPageSnapshot
 import com.vayunmathur.music.wear.domain.WearPlaybackState
 import com.vayunmathur.music.wear.domain.WearWatchState
@@ -74,6 +76,7 @@ class WearMusicStore private constructor(private val context: Context) {
         }
         _pages.value = current
         persist(pagesFile, WearMusicProtocol.json.encodeToString(current.values.toList()))
+        dropPending(pendingOpsAfterPage(_pendingOps.value, snapshot))
         publishWatchState()
     }
 
@@ -81,6 +84,15 @@ class WearMusicStore private constructor(private val context: Context) {
     fun setPlayback(state: WearPlaybackState) {
         _playback.value = state
         persist(playbackFile, WearMusicProtocol.json.encodeToString(state))
+        dropPending(pendingOpsAfterPlayback(_pendingOps.value))
+        publishWatchState()
+    }
+
+    /** Replace the pending queue with [kept] when it changed, persisting the smaller queue. */
+    private fun dropPending(kept: List<WearMusicOp>) {
+        if (kept == _pendingOps.value) return
+        _pendingOps.value = kept
+        persist(opsFile, WearMusicProtocol.json.encodeToString(kept))
     }
 
     /** Queue an op for the phone; persisted so an offline tap is not lost, resent on reconnect. */
@@ -120,3 +132,39 @@ class WearMusicStore private constructor(private val context: Context) {
         WearMusicProtocol.json.decodeFromString<List<WearMusicOp>>(opsFile.readText())
     }.getOrDefault(emptyList())
 }
+
+/** Op kinds the phone reports back only through page snapshots, never through playback state. */
+private val wearLibraryOpKinds = setOf(WearOpKind.ADD_TO_PLAYLIST, WearOpKind.CREATE_PLAYLIST)
+
+/**
+ * Pending ops left after a phone playback state arrives. Every non-library op is
+ * executed by the phone player and reported back only as a new
+ * [WearPlaybackState], so a state that arrives after the op was queued is its
+ * reflection: keeping the op would resend it on the next reconnect (a second
+ * TOGGLE_PLAY_PAUSE un-pauses, a second SKIP_NEXT skips another track, a stale
+ * SEEK drags playback back). Library ops survive: playback says nothing about
+ * them, and dropping them here could lose an op the phone has not applied yet.
+ */
+internal fun pendingOpsAfterPlayback(pending: List<WearMusicOp>): List<WearMusicOp> =
+    pending.filter { it.kind in wearLibraryOpKinds }
+
+/**
+ * Pending ops left after a page snapshot arrives: a library op is reflected
+ * only by the snapshot that proves it (the playlist detail now containing the
+ * track, or the playlist list now containing the created name); every other op
+ * is untouched.
+ */
+internal fun pendingOpsAfterPage(pending: List<WearMusicOp>, snapshot: WearPageSnapshot): List<WearMusicOp> =
+    pending.filterNot { op ->
+        when (op.kind) {
+            WearOpKind.ADD_TO_PLAYLIST ->
+                snapshot.page.key == WearPageKey.PLAYLIST_DETAIL &&
+                    snapshot.page.entityId == op.entityId &&
+                    snapshot.tracks.map { it.id }.containsAll(op.trackIds)
+            WearOpKind.CREATE_PLAYLIST ->
+                snapshot.page.key == WearPageKey.PLAYLISTS &&
+                    op.text.isNotBlank() &&
+                    snapshot.playlists.any { it.name == op.text }
+            else -> false
+        }
+    }
