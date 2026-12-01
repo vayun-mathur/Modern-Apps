@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * The platform-only value types have private constructors (mirroring AOSP):
@@ -13,7 +12,6 @@ import org.robolectric.annotation.Config
  * stub exception if ever invoked on the stub class itself.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LocationStubReflectionTest {
 
     private fun <T> instantiate(type: Class<T>): T {

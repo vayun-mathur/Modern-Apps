@@ -13,7 +13,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Pins the compile-only stub contract: stub bodies throw, no-op bodies do
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * runtime the framework's own implementations replace them.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LocationStubsTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
