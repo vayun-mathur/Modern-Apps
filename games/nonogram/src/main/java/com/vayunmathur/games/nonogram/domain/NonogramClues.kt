@@ -7,11 +7,13 @@ import com.vayunmathur.games.nonogram.data.NonogramGameState
  * Which numbers of one line's clue are already accounted for by the fills at that end
  * of the line.
  *
- * [prefixMatched] and [suffixMatched] are counted independently from their own end,
- * so on a completely matched line they can overlap over the same middle clue(s);
- * [greyed] is the union and is what the UI renders. A clue is only ever greyed as
- * part of a matched prefix or suffix — a run in the middle of the line never greys
- * a clue on its own.
+ * [prefixMatched] counts the leading clues matched by the runs from the start of
+ * the line, and [suffixMatched] counts the trailing clues matched by the runs
+ * the prefix did not already consume — one run can never account for two clues,
+ * so a single placed run greys at most one clue. On a completely matched line
+ * the prefix alone accounts for every clue. [greyed] is the union and is what
+ * the UI renders. A clue is only ever greyed as part of a matched prefix or
+ * suffix — a run in the middle of the line never greys a clue on its own.
  */
 data class ClueGreying(
     val prefixMatched: Int,
@@ -54,8 +56,9 @@ object NonogramClues {
             val count = if (matched) 1 else 0
             return ClueGreying(count, count, listOf(matched))
         }
-        val prefix = countPrefix(clues, filled)
-        val suffix = countSuffix(clues, filled)
+        val runs = runLengths(filled)
+        val prefix = countPrefix(clues, runs)
+        val suffix = countSuffix(clues, runs, prefixMatched = prefix)
         return ClueGreying(
             prefixMatched = prefix,
             suffixMatched = suffix,
@@ -63,34 +66,44 @@ object NonogramClues {
         )
     }
 
-    /** How many leading clues the runs from the start of the line match exactly. */
-    private fun countPrefix(clues: List<Int>, filled: List<Boolean>): Int {
-        var clueIndex = 0
-        var pos = 0
-        while (clueIndex < clues.size) {
-            while (pos < filled.size && !filled[pos]) pos++
-            if (pos >= filled.size) break
-            val start = pos
-            while (pos < filled.size && filled[pos]) pos++
-            if (pos - start != clues[clueIndex]) break
-            clueIndex++
+    /** Lengths of the maximal runs of filled cells in [filled], in line order. */
+    private fun runLengths(filled: List<Boolean>): List<Int> {
+        val runs = mutableListOf<Int>()
+        var run = 0
+        for (cell in filled) {
+            if (cell) {
+                run++
+            } else if (run > 0) {
+                runs.add(run)
+                run = 0
+            }
         }
-        return clueIndex
+        if (run > 0) runs.add(run)
+        return runs
     }
 
-    /** How many trailing clues the runs from the end of the line match exactly. */
-    private fun countSuffix(clues: List<Int>, filled: List<Boolean>): Int {
-        var clueIndex = clues.lastIndex
-        var pos = filled.lastIndex
+    /** How many leading clues the runs from the start of the line match exactly. */
+    private fun countPrefix(clues: List<Int>, runs: List<Int>): Int {
         var matched = 0
-        while (clueIndex >= 0) {
-            while (pos >= 0 && !filled[pos]) pos--
-            if (pos < 0) break
-            val end = pos
-            while (pos >= 0 && filled[pos]) pos--
-            if (end - pos != clues[clueIndex]) break
+        while (matched < clues.size && matched < runs.size && runs[matched] == clues[matched]) {
             matched++
-            clueIndex--
+        }
+        return matched
+    }
+
+    /**
+     * How many trailing clues the runs from the end of the line match exactly.
+     *
+     * Only runs the prefix did not consume are available: without that cap the
+     * same run would be counted from both ends, so one placed run could grey
+     * two clues (e.g. `[1, 1]` over a single fill greying both numbers).
+     */
+    private fun countSuffix(clues: List<Int>, runs: List<Int>, prefixMatched: Int): Int {
+        var matched = 0
+        while (matched < clues.size && matched < runs.size - prefixMatched &&
+            runs[runs.lastIndex - matched] == clues[clues.lastIndex - matched]
+        ) {
+            matched++
         }
         return matched
     }

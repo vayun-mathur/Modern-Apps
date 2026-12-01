@@ -139,6 +139,36 @@ class NonogramCluesTest {
         assertTrue(g.prefixMatched + g.suffixMatched >= 2)
     }
 
+    @Test fun aSingleRunCannotAccountForTwoClues() {
+        // One fill is one run: it can satisfy the first "1" or the second, but
+        // counting it from both ends greys both clues while a run is still missing.
+        val g = grey(listOf(1, 1), "#....")
+        assertEquals(1, g.prefixMatched); assertEquals(0, g.suffixMatched)
+        assertEquals(listOf(true, false), g.greyed)
+    }
+
+    @Test fun twoRunsCannotAccountForThreeClues() {
+        val g = grey(listOf(1, 1, 1), "#.#..")
+        assertEquals(listOf(true, true, false), g.greyed)
+    }
+
+    @Test fun aSingleRunOfTwoCannotGreyBothTwos() {
+        assertEquals(listOf(true, false), grey(listOf(2, 2), "..##.").greyed)
+    }
+
+    @Test fun rowGreyingDoesNotReuseTheSameRunForBothClues() {
+        // Top row of this board is "#.#" (clues [1, 1]); only its first cell is filled.
+        val board = puzzle(
+            """
+            #.#
+            ###
+            #.#
+            """
+        )
+        val s = NonogramGameState(board, setOf(0), emptySet(), emptySet(), STARTING_HEARTS, GameMode.CASUAL, 1)
+        assertEquals(listOf(true, false), NonogramClues.rowGreying(s, 0).greyed)
+    }
+
     @Test fun middleRunAloneNeverGreysAMiddleClue() {
         // A lone central run of 1 matches the middle clue's length but is
         // reachable from neither end, so nothing greys.
