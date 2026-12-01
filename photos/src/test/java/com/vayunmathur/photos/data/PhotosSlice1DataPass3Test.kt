@@ -9,11 +9,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Slice 1/3 pass 3: per-pixel editor ops over small Robolectric bitmaps. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1DataPass3Test {
 
     private fun bitmap(w: Int, h: Int, pixel: Int): Bitmap {

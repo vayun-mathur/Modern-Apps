@@ -25,7 +25,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -38,7 +37,6 @@ import kotlin.test.assertTrue
  * insert, and its vault row is deleted.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SecureFolderRestoreRealTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

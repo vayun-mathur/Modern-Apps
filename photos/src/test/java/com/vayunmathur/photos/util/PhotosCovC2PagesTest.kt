@@ -52,11 +52,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Cov-c2: page binders (AlbumDetail/People/Trash) and WallpaperPreview. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosCovC2PagesTest {
 
     @get:Rule val composeRule = createComposeRule()

@@ -14,14 +14,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * #912 data layer: MIGRATION_19_20 against a populated v19 Photo table, and the
  * column-targeted favourite write the toggle and the sync both rely on.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosFavoritesDataTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

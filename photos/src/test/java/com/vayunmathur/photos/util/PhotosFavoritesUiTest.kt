@@ -38,14 +38,12 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * #912 Compose tests: the viewer's heart, the grid's multi-select heart and
  * the Favorites tile and page.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosFavoritesUiTest {
 
     @get:Rule

@@ -3,7 +3,6 @@ package com.vayunmathur.photos.data
 import android.graphics.Bitmap
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +15,6 @@ import kotlin.test.assertTrue
  * bookkeeping, and boundary behaviour of the stack operations.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EditDocumentAlgebraTest {
 

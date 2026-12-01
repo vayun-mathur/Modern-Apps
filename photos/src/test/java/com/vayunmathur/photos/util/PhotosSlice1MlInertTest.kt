@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 1/3 second pass: [FaceRecognizer]/[ClipEmbedder] inert behaviour when
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * JNI surface). Pins the documented "unavailable, never crash" contract.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1MlInertTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

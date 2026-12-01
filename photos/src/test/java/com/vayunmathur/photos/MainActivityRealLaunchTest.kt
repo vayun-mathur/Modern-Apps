@@ -14,7 +14,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,7 +26,6 @@ import kotlin.test.assertTrue
  * pushPhoto/relock helpers the navigation graph is built from.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MainActivityRealLaunchTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

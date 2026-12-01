@@ -24,11 +24,9 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Slice 1/3 second pass: SecureFolderManager entry points beyond the chunk codec. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1VaultManager2Test {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

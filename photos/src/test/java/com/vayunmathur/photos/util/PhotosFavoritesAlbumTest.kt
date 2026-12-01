@@ -20,11 +20,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** #912: what the Favorites album holds, read through [GalleryViewModel.favorites]. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosFavoritesAlbumTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

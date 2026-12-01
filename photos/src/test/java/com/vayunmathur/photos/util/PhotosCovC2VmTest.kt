@@ -24,11 +24,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Cov-c2: GalleryViewModel search, trash/delete, people and album-cover flows. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosCovC2VmTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

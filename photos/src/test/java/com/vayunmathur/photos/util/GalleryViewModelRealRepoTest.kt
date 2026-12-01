@@ -25,7 +25,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,7 +38,6 @@ import kotlin.test.assertTrue
  * naming all run production code against genuine rows.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class GalleryViewModelRealRepoTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

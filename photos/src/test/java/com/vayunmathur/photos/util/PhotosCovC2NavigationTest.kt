@@ -31,11 +31,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Cov-c2: top-level Navigation and the real PhotosRepository over a file DB. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosCovC2NavigationTest {
 
     @get:Rule val composeRule = createComposeRule()

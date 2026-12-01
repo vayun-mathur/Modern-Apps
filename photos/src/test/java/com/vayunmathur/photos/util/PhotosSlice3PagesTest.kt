@@ -62,7 +62,6 @@ import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 page-binder tests: the `*Page` composables that wire a ViewModel to
@@ -77,7 +76,6 @@ import org.robolectric.annotation.Config
  * work, not JVM.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice3PagesTest {
 
     @get:Rule

@@ -4,7 +4,6 @@ import com.vayunmathur.photos.platform.FaceRecognizer
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
@@ -25,7 +24,6 @@ import kotlin.test.assertTrue
  * SQL, and results are asserted in the database.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosRepositoriesRealDbTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()

@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import com.vayunmathur.photos.platform.LayerCompositor
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +23,6 @@ import kotlin.test.assertTrue
  * Blur/Unsharp/Stylize/FilterBlur cases execute the PhotosNative JNI bridge.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AdjustmentPixelsEqualityTest {
 

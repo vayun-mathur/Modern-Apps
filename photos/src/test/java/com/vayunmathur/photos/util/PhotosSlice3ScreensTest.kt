@@ -47,7 +47,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 Compose tests for the gallery-family screens: [GalleryScreen],
@@ -58,7 +57,6 @@ import org.robolectric.annotation.Config
  * thumbnail seam paints a plain box.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice3ScreensTest {
 
     @get:Rule

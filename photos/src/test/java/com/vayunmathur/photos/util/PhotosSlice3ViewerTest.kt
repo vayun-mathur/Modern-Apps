@@ -39,7 +39,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 Compose tests for the viewer pieces: [PhotoMetadataCard],
@@ -50,7 +49,6 @@ import org.robolectric.annotation.Config
  * asserted is branching, labels, callbacks and face-overlay geometry.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice3ViewerTest {
 
     @get:Rule

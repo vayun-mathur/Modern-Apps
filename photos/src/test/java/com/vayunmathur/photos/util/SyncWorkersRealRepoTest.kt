@@ -23,7 +23,6 @@ import com.vayunmathur.photos.data.VideoData
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -40,7 +39,6 @@ import kotlin.test.assertTrue
  * untouched for a device that has the models.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SyncWorkersRealRepoTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

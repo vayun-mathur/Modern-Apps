@@ -38,11 +38,9 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** Slice 1/3 second pass: populated SecureFolderPage + thumbnail/EXIF success paths. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1VaultPage2Test {
 
     @get:Rule

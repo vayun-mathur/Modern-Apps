@@ -17,7 +17,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Vault crypto tests for slice 1/3 (`data/workers`): [SecureFolderManager]'s
@@ -29,7 +28,6 @@ import org.robolectric.annotation.Config
  * test encrypts itself.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1VaultTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

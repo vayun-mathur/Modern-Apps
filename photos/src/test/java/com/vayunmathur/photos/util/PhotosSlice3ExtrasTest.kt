@@ -34,7 +34,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 extra coverage: the ViewModels and screens the first pass left at
@@ -48,7 +47,6 @@ import org.robolectric.annotation.Config
  * take fakes or stateless params.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice3ExtrasTest {
 
     @get:Rule

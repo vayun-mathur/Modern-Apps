@@ -33,14 +33,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 1/3 second pass: the [PhotoDatabase] migration chain plus worker
  * scheduling/inert-run behaviour for Sync/OCR/Face/Clip workers.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1WorkersTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

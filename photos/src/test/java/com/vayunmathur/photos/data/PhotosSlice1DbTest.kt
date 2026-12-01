@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * DAO tests for slice 1/3 (`data/workers`): [PhotoDao], [PhotoScanDao] and [FaceDao]
@@ -26,7 +25,6 @@ import org.robolectric.annotation.Config
  * sibling columns), and the face assignment and name-preservation semantics.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1DbTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

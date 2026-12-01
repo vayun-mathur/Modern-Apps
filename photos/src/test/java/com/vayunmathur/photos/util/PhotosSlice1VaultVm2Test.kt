@@ -24,11 +24,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Slice 1/3 second pass: SecureFolderViewModel paths the first pass missed. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1VaultVm2Test {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

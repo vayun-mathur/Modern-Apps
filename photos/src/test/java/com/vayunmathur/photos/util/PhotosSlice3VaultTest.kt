@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 tests for [SecureFolderViewModel]: selection, lock/unlock state,
@@ -28,7 +27,6 @@ import org.robolectric.annotation.Config
  * biometrics, MediaStore, or encrypted files.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice3VaultTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

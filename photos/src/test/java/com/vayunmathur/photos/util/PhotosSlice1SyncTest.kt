@@ -29,7 +29,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 
 /**
@@ -39,7 +38,6 @@ import org.robolectric.shadows.ShadowContentResolver
  * of suspend functions.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1SyncTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

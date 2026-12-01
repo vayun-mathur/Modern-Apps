@@ -27,7 +27,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3 tests for the wallpaper stack: [WallpaperUtil]'s pure crop/scale
@@ -35,7 +34,6 @@ import org.robolectric.annotation.Config
  * gallery month-grouping helper.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice3WallpaperTest {
 
     @get:Rule

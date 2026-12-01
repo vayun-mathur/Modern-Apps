@@ -23,7 +23,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 
 /**
@@ -33,7 +32,6 @@ import org.robolectric.shadows.ShadowContentResolver
  * runs exactly once.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosFavoritesSyncTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

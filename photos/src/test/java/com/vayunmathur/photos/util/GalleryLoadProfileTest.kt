@@ -48,7 +48,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 
 /**
@@ -63,7 +62,6 @@ import org.robolectric.shadows.ShadowContentResolver
  * counts flow, and one conversion per month-run of consecutive photos.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class GalleryLoadProfileTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

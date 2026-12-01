@@ -10,7 +10,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -21,7 +20,6 @@ import kotlin.test.assertNotNull
  * fails closed, and teardown releases everything without a player.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LiveWallpaperServiceRealTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

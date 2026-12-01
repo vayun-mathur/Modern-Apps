@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * GalleryViewModel tests for slice 3/3 (ViewModels and remaining screens).
@@ -41,7 +40,6 @@ import org.robolectric.annotation.Config
  * (no SQLCipher, no WorkManager, no network).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice3GalleryTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

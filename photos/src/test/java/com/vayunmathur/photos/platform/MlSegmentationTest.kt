@@ -9,7 +9,6 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
@@ -19,7 +18,6 @@ import org.robolectric.annotation.GraphicsMode
  * whole, ~12.6 MB x2 at editor sizes).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MlSegmentationTest {
 

@@ -9,7 +9,6 @@ import java.io.FileOutputStream
 import javax.crypto.SecretKey
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -22,7 +21,6 @@ import kotlin.test.assertTrue
  * is wiped on demand.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SecureFolderCryptoRealTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

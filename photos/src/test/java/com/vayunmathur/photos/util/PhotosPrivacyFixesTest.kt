@@ -23,7 +23,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +34,6 @@ import kotlin.test.assertTrue
  * hidden/deleted by the user, and shared stills lose their GPS EXIF.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosPrivacyFixesTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

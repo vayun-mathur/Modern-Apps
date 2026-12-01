@@ -27,7 +27,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice-2 tests for the layer-stack model ([EditDocument] mutations, layer
@@ -37,7 +36,6 @@ import org.robolectric.annotation.Config
  * Bitmap-backed layers use tiny Robolectric bitmaps; everything else is pure.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotoSlice2LayersTest {
 
     private fun pixelLayer(name: String = "Layer"): PixelLayer {

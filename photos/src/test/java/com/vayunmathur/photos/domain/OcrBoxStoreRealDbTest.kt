@@ -11,7 +11,6 @@ import com.vayunmathur.photos.data.toJson
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +23,6 @@ import kotlin.test.assertNull
  * fall through to the on-demand engine (absent on this host, so null).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class OcrBoxStoreRealDbTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

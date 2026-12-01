@@ -41,7 +41,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 3/3: [EditPhotoEditorState] transitions (previously 0%) plus the
@@ -50,7 +49,6 @@ import org.robolectric.annotation.Config
  * [PhotoEditViewModel]; only pure state maths runs — no decode/save paths.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice3EditPanelsTest {
 
     @get:Rule

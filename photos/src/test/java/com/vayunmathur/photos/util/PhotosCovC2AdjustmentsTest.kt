@@ -29,13 +29,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Cov-c2: pixel maths for curves/levels/HSL/selective/B&W/mixer/balance. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosCovC2AdjustmentsTest {
 
     private fun bitmap(): Bitmap {

@@ -24,7 +24,6 @@ import com.vayunmathur.photos.data.awaitPhotosCondition
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -39,7 +38,6 @@ import kotlin.test.assertTrue
  * adjustment-layer ensure/update semantics.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EditControllersDeepTest {
 

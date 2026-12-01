@@ -19,7 +19,6 @@ import com.vayunmathur.photos.ui.imageFitTransform
 import kotlin.test.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -35,7 +34,6 @@ import kotlin.test.assertTrue
  * `android.util.Log`, which needs the framework shadows.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice3JvmTest {
 
     // ---- UndoRedoManager ----

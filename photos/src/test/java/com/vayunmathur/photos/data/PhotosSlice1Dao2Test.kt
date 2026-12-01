@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 1/3 second pass: [FaceDao] clustering persistence semantics against an
@@ -18,7 +17,6 @@ import org.robolectric.annotation.Config
  * so the DAO contract it delegates to is pinned here).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotosSlice1Dao2Test {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

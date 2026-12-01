@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.flowOf
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +34,6 @@ import kotlin.test.assertTrue
  * crop application, overlay commits and the save entry point.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EditorStateFunctionsTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

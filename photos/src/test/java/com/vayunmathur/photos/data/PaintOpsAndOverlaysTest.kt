@@ -10,7 +10,6 @@ import com.vayunmathur.photos.platform.drawTextElement
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +20,6 @@ import kotlin.test.assertTrue
  * transformation, and the canvas overlay renderers, all on real bitmaps.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PaintOpsAndOverlaysTest {
 

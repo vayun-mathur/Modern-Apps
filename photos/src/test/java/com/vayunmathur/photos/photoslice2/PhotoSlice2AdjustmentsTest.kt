@@ -16,7 +16,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice-2 tests for [ImageAdjustments]: color-matrix composition per slider
@@ -31,7 +30,6 @@ import org.robolectric.annotation.Config
  * test; the Canvas path is covered on the emulator.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PhotoSlice2AdjustmentsTest {
 
     private fun solidBitmap(color: Int, w: Int = 8, h: Int = 8): Bitmap {
