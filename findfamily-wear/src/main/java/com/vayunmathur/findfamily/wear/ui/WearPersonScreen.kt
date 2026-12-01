@@ -19,10 +19,11 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.findfamily.wear.R
 import com.vayunmathur.findfamily.wear.data.WearFindFamilyStore
-import com.vayunmathur.findfamily.wear.domain.WearMotion
+import com.vayunmathur.library.wearlink.findfamily.WearMotion
+import com.vayunmathur.library.wearlink.findfamily.WearPerson
+import com.vayunmathur.library.wearlink.findfamily.wearRegionFor
 import com.vayunmathur.findfamily.wear.domain.wearAgeLabel
 import com.vayunmathur.findfamily.wear.domain.wearDistanceSummary
-import com.vayunmathur.findfamily.wear.domain.wearRegionFor
 import com.vayunmathur.findfamily.wear.domain.wearStaleLabel
 
 /**
@@ -46,8 +47,8 @@ fun WearPersonScreen(
 /** Stateless person detail behind [WearPersonScreen]: person/self/instant are parameters for previews. */
 @Composable
 internal fun WearPersonContent(
-    person: com.vayunmathur.findfamily.wear.domain.WearPerson?,
-    self: com.vayunmathur.findfamily.wear.domain.WearPerson?,
+    person: WearPerson?,
+    self: WearPerson?,
     nowMillis: Long,
     onBack: () -> Unit,
 ) {

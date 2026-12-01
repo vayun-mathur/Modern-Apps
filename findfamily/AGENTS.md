@@ -6,7 +6,7 @@ _Install: ./install findfamily (dev by default)._
 - Gradle: :findfamily / dir: findfamily/
 - Package roots present: ui, data, domain, platform, intents, service
 - Entry files: MainActivity.kt (no Route.kt — `Route` + `Navigation` are inline)
-- Deps: :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs
+- Deps: :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs, :library:wearlink
 - Metadata: metadata_data/findfamily.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -48,6 +48,8 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - com/vayunmathur/findfamily/domain/NoShowPolicy.kt
 - com/vayunmathur/findfamily/domain/MovementDetector.kt — sender moving/still state machine (acceleration + fix speed + displacement)
 - com/vayunmathur/findfamily/domain/ForcedFixPolicy.kt — when a "still" sender forces a one-off fix
+### sync/ — wear companion
+- com/vayunmathur/findfamily/sync/WearFindFamilySync.kt — phone side of the wear companion; the wire protocol is `com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol` in `:library:wearlink` (shared with `:findfamily-wear`; each side's `WearFindFamilyProtocolTest` pins the same golden JSON)
 ### intents/ — assistant IPC
 - com/vayunmathur/findfamily/intents/GetIntent.kt
 - com/vayunmathur/findfamily/intents/CreateLinkIntent.kt

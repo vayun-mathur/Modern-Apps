@@ -6,10 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import com.vayunmathur.findfamily.wear.domain.WearPerson
-import com.vayunmathur.findfamily.wear.domain.WearRegion
+import com.vayunmathur.library.wearlink.findfamily.WearPerson
+import com.vayunmathur.library.wearlink.findfamily.WearRegion
+import com.vayunmathur.library.wearlink.findfamily.wearIsStale
+import com.vayunmathur.library.wearlink.findfamily.wearRelativeOffsetMeters
 import com.vayunmathur.findfamily.wear.domain.WearRelativeProjection
-import com.vayunmathur.findfamily.wear.domain.wearRelativeOffsetMeters
 
 private val CentreColor = Color(0xFF4DA3FF)
 private val PersonColor = Color(0xFF7EE081)
@@ -60,7 +61,7 @@ fun WearRelativeCanvas(
                 north *= scale
             }
             val (x, y) = projection.project(east, north)
-            val stale = com.vayunmathur.findfamily.wear.domain.wearIsStale(person, nowMillis)
+            val stale = wearIsStale(person, nowMillis)
             val isCentre = person.isSelf
             val highlighted = person.id == highlightId
             val radius = when {

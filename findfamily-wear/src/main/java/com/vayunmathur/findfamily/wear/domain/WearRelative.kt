@@ -1,5 +1,10 @@
 package com.vayunmathur.findfamily.wear.domain
 
+import com.vayunmathur.library.wearlink.findfamily.WearPerson
+import com.vayunmathur.library.wearlink.findfamily.wearBearingDegrees
+import com.vayunmathur.library.wearlink.findfamily.wearCompass
+import com.vayunmathur.library.wearlink.findfamily.wearDistanceMeters
+import com.vayunmathur.library.wearlink.findfamily.wearIsStale
 import kotlin.math.sqrt
 
 /** Human distance summary: metres under 1 km, one-decimal km beyond. */
@@ -32,10 +37,13 @@ fun wearStaleLabel(person: WearPerson, nowMillis: Long): String =
 
 /** Distance + compass summary from self to [person]; "" when either end lacks a fix. */
 fun wearDistanceSummary(self: WearPerson?, person: WearPerson): String {
-    if (self == null || self.latE7 == null || self.lonE7 == null) return ""
-    if (person.latE7 == null || person.lonE7 == null || person.isSelf) return ""
-    val dist = wearDistanceMeters(self.latE7, self.lonE7, person.latE7, person.lonE7)
-    val bearing = wearBearingDegrees(self.latE7, self.lonE7, person.latE7, person.lonE7)
+    val selfLat = self?.latE7 ?: return ""
+    val selfLon = self.lonE7 ?: return ""
+    val personLat = person.latE7 ?: return ""
+    val personLon = person.lonE7 ?: return ""
+    if (person.isSelf) return ""
+    val dist = wearDistanceMeters(selfLat, selfLon, personLat, personLon)
+    val bearing = wearBearingDegrees(selfLat, selfLon, personLat, personLon)
     return "${wearFormatDistance(dist)} ${wearCompass(bearing)}"
 }
 

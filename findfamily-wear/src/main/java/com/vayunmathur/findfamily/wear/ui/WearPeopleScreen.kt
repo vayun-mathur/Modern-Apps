@@ -23,11 +23,12 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.findfamily.wear.R
 import com.vayunmathur.findfamily.wear.data.WearFindFamilyStore
-import com.vayunmathur.findfamily.wear.domain.WearAlertKind
-import com.vayunmathur.findfamily.wear.domain.WearMotion
+import com.vayunmathur.library.wearlink.findfamily.WearAlertKind
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
+import com.vayunmathur.library.wearlink.findfamily.WearMotion
+import com.vayunmathur.library.wearlink.findfamily.wearSnapshotIsStale
 import com.vayunmathur.findfamily.wear.domain.wearAgeLabel
 import com.vayunmathur.findfamily.wear.domain.wearDistanceSummary
-import com.vayunmathur.findfamily.wear.domain.wearSnapshotIsStale
 import com.vayunmathur.findfamily.wear.domain.wearStaleLabel
 import com.vayunmathur.findfamily.wear.sync.WearLinkBridge
 import kotlinx.coroutines.launch
@@ -53,7 +54,7 @@ fun WearPeopleScreen(
 /** Stateless people home behind [WearPeopleScreen]: snapshot/connection/instant are parameters for previews. */
 @Composable
 internal fun WearPeopleContent(
-    snapshot: com.vayunmathur.findfamily.wear.domain.WearFindFamilySnapshot,
+    snapshot: WearFindFamilySnapshot,
     connected: Boolean,
     nowMillis: Long,
     onOpenPerson: (Long) -> Unit,

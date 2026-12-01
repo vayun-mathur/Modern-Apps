@@ -16,9 +16,12 @@ certificate on both sides, so changing either breaks phone<->watch sync.
 Bootstrap is a one-time ADB sideload of this APK onto the watch.
 
 ## Protocol
-`domain/WearFindFamilyProtocol.kt` is a copy of the phone's file (Gradle
-cannot depend on another app module). Change both copies together; each
-side's `WearFindFamilyProtocolTest` pins the same golden JSON.
+The wire protocol lives in `:library:wearlink` at
+`com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol` (shared by
+`:findfamily` and `:findfamily-wear`; neither app module depends on the other).
+Each side's `WearFindFamilyProtocolTest` pins the same golden JSON against
+that shared code. Wear-only presentation helpers stay in
+`domain/WearRelative.kt`.
 
 - Snapshot: WearLink data item (`/findfamily/snapshot`, phone -> watch) —
   ALL people in the circle as location summaries (place label, E7 coord,

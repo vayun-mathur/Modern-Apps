@@ -14,8 +14,8 @@
 # (com.vayunmathur.library.wearlink.notes), maps
 # (com.vayunmathur.library.wearlink.maps), appstore
 # (com.vayunmathur.library.wearlink.appstore), contacts
-# (com.vayunmathur.library.wearlink.contacts).
+# (com.vayunmathur.library.wearlink.contacts), findfamily
+# (com.vayunmathur.library.wearlink.findfamily).
 camera	camera/src/main/java/com/vayunmathur/camera/domain/WearCameraProtocol.kt	camera-wear/src/main/java/com/vayunmathur/camera/wear/domain/WearCameraProtocol.kt
 communicate	communicate/src/main/java/com/vayunmathur/communicate/domain/WearCommunicateProtocol.kt	communicate-wear/src/main/java/com/vayunmathur/communicate/wear/domain/WearCommunicateProtocol.kt
-findfamily	findfamily/src/main/java/com/vayunmathur/findfamily/domain/WearFindFamilyProtocol.kt	findfamily-wear/src/main/java/com/vayunmathur/findfamily/wear/domain/WearFindFamilyProtocol.kt
 todo	todo/src/main/java/com/vayunmathur/todo/domain/WearTodoProtocol.kt	todo-wear/src/main/java/com/vayunmathur/todo/wear/domain/WearTodoProtocol.kt

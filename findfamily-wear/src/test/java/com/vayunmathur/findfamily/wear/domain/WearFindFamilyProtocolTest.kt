@@ -1,5 +1,23 @@
 package com.vayunmathur.findfamily.wear.domain
 
+import com.vayunmathur.library.wearlink.findfamily.WearAlert
+import com.vayunmathur.library.wearlink.findfamily.WearAlertKind
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyOp
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
+import com.vayunmathur.library.wearlink.findfamily.WearMotion
+import com.vayunmathur.library.wearlink.findfamily.WearOpKind
+import com.vayunmathur.library.wearlink.findfamily.WearPerson
+import com.vayunmathur.library.wearlink.findfamily.WearRegion
+import com.vayunmathur.library.wearlink.findfamily.buildWearSnapshot
+import com.vayunmathur.library.wearlink.findfamily.wearBearingDegrees
+import com.vayunmathur.library.wearlink.findfamily.wearCompass
+import com.vayunmathur.library.wearlink.findfamily.wearDistanceMeters
+import com.vayunmathur.library.wearlink.findfamily.wearIsStale
+import com.vayunmathur.library.wearlink.findfamily.wearMotionFor
+import com.vayunmathur.library.wearlink.findfamily.wearRegionFor
+import com.vayunmathur.library.wearlink.findfamily.wearRelativeOffsetMeters
+import com.vayunmathur.library.wearlink.findfamily.wearSnapshotIsStale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -156,7 +174,6 @@ class WearFindFamilyProtocolTest {
         assertFalse(wearIsStale(fresh, now))
         assertTrue(wearIsStale(fresh, now + 1L))
         assertTrue(wearIsStale(person(2L, 0L), now))
-        assertEquals("Stale · 31m ago", wearStaleLabel(fresh, now + 60_000L))
         assertTrue(wearSnapshotIsStale(WearFindFamilySnapshot(generatedAtMillis = 0L), now))
         assertFalse(wearSnapshotIsStale(WearFindFamilySnapshot(generatedAtMillis = now), now))
     }
@@ -173,12 +190,6 @@ class WearFindFamilyProtocolTest {
         assertEquals("NE", wearCompass(45))
         val (east, northM) = wearRelativeOffsetMeters(0, 0, 0, 100_000)
         assertTrue(east in 1_100.0..1_125.0 && northM == 0.0, "offset $east/$northM")
-        val projection = WearRelativeProjection(200f, 200f, 100)
-        assertEquals(100f to 100f, projection.project(0.0, 0.0))
-        assertEquals(200f to 100f, projection.project(100.0, 0.0))
-        assertEquals(100f to 0f, projection.project(0.0, 100.0))
-        assertTrue(projection.inside(60.0, 60.0))
-        assertFalse(projection.inside(90.0, 90.0))
     }
 
     @Test
@@ -198,6 +209,23 @@ class WearFindFamilyProtocolTest {
         assertTrue(region.hasCenter)
         assertEquals(100_000, region.radiusM)
         assertEquals(WearRegion(), wearRegionFor(listOf(person(3L, 1L).copy(latE7 = null, lonE7 = null))))
+    }
+
+    @Test
+    fun staleLabelWording() {
+        val fresh = person(1L, 1_000_000L)
+        val now = 1_000_000L + WearFindFamilyProtocol.STALE_AFTER_MS
+        assertEquals("Stale · 31m ago", wearStaleLabel(fresh, now + 60_000L))
+    }
+
+    @Test
+    fun relativeProjection() {
+        val projection = WearRelativeProjection(200f, 200f, 100)
+        assertEquals(100f to 100f, projection.project(0.0, 0.0))
+        assertEquals(200f to 100f, projection.project(100.0, 0.0))
+        assertEquals(100f to 0f, projection.project(0.0, 100.0))
+        assertTrue(projection.inside(60.0, 60.0))
+        assertFalse(projection.inside(90.0, 90.0))
     }
 
     @Test

@@ -10,10 +10,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.findfamily.wear.domain.WearFindFamilySnapshot
-import com.vayunmathur.findfamily.wear.domain.WearMotion
-import com.vayunmathur.findfamily.wear.domain.WearPerson
-import com.vayunmathur.findfamily.wear.domain.WearRegion
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
+import com.vayunmathur.library.wearlink.findfamily.WearMotion
+import com.vayunmathur.library.wearlink.findfamily.WearPerson
+import com.vayunmathur.library.wearlink.findfamily.WearRegion
 
 /** Round watch, 454x454px class (227dp at 320dpi). */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"

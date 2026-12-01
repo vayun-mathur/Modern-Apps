@@ -1,4 +1,4 @@
-package com.vayunmathur.findfamily.domain
+package com.vayunmathur.library.wearlink.findfamily
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -11,12 +11,9 @@ import kotlin.math.sqrt
 /**
  * Phone <-> watch protocol for the Wear OS FindFamily companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module
- * (`:findfamily-wear`, applicationId `com.vayunmathur.findfamily`) carries
- * a copy of this file under `com.vayunmathur.findfamily.wear.domain`.
- * Change both copies together; each side's unit tests pin the same golden
- * JSON so a one-sided edit fails loudly.
+ * Shared by the phone (`:findfamily`) and the watch (`:findfamily-wear`)
+ * through `:library:wearlink`; neither app module depends on the other.
+ * Each side's tests pin the same golden JSON against this code.
  *
  * Transport (WearLink, :library:wearlink — RFCOMM, no Play services):
  * - Presence is a completed handshake for [CAPABILITY] (the appId).

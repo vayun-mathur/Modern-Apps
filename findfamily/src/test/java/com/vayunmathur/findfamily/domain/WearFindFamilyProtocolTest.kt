@@ -1,5 +1,23 @@
 package com.vayunmathur.findfamily.domain
 
+import com.vayunmathur.library.wearlink.findfamily.WearAlert
+import com.vayunmathur.library.wearlink.findfamily.WearAlertKind
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyOp
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
+import com.vayunmathur.library.wearlink.findfamily.WearMotion
+import com.vayunmathur.library.wearlink.findfamily.WearOpKind
+import com.vayunmathur.library.wearlink.findfamily.WearPerson
+import com.vayunmathur.library.wearlink.findfamily.WearRegion
+import com.vayunmathur.library.wearlink.findfamily.buildWearSnapshot
+import com.vayunmathur.library.wearlink.findfamily.wearBearingDegrees
+import com.vayunmathur.library.wearlink.findfamily.wearCompass
+import com.vayunmathur.library.wearlink.findfamily.wearDistanceMeters
+import com.vayunmathur.library.wearlink.findfamily.wearIsStale
+import com.vayunmathur.library.wearlink.findfamily.wearMotionFor
+import com.vayunmathur.library.wearlink.findfamily.wearRegionFor
+import com.vayunmathur.library.wearlink.findfamily.wearRelativeOffsetMeters
+import com.vayunmathur.library.wearlink.findfamily.wearSnapshotIsStale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,13 +59,35 @@ class WearFindFamilyProtocolTest {
 
     @Test
     fun goldenStopSharingOpJson() {
+        val op = WearFindFamilyOp(WearOpKind.STOP_SHARING_NOW, 123L)
         assertEquals(
             """{"kind":"STOP_SHARING_NOW","requestedAtMillis":123}""",
-            WearFindFamilyProtocol.json.encodeToString(WearFindFamilyOp(WearOpKind.STOP_SHARING_NOW, 123L)),
+            WearFindFamilyProtocol.json.encodeToString(op),
         )
+        val refresh = WearFindFamilyOp(WearOpKind.REQUEST_REFRESH, 456L)
         assertEquals(
             """{"kind":"REQUEST_REFRESH","requestedAtMillis":456}""",
-            WearFindFamilyProtocol.json.encodeToString(WearFindFamilyOp(WearOpKind.REQUEST_REFRESH, 456L)),
+            WearFindFamilyProtocol.json.encodeToString(refresh),
+        )
+    }
+
+    @Test
+    fun snapshotRoundTrips() {
+        val snapshot = WearFindFamilySnapshot(
+            generatedAtMillis = 9L,
+            people = listOf(person(1L, 10L), person(2L, 20L)),
+            alerts = listOf(WearAlert(WearAlertKind.NOSHOW, 2L, "School", 30L, fired = true)),
+            sharingEnabled = false,
+            region = WearRegion(377_749_000, -1_224_194_000, 500, true),
+            truncated = true,
+            droppedCount = 3,
+            totalPeople = 5,
+        )
+        assertEquals(
+            snapshot,
+            WearFindFamilyProtocol.json.decodeFromString<WearFindFamilySnapshot>(
+                WearFindFamilyProtocol.json.encodeToString(snapshot),
+            ),
         )
     }
 
@@ -58,7 +98,10 @@ class WearFindFamilyProtocolTest {
         assertEquals(200, snapshot.people.size)
         assertEquals(200, snapshot.totalPeople)
         assertFalse(snapshot.truncated)
+        assertEquals(0, snapshot.droppedCount)
+        // Most recently updated first.
         assertEquals(200L, snapshot.people.first().id)
+        assertEquals(1L, snapshot.people.last().id)
     }
 
     @Test
@@ -69,6 +112,9 @@ class WearFindFamilyProtocolTest {
         val snapshot = buildWearSnapshot(candidates, generatedAtMillis = 0L)
         assertTrue(snapshot.truncated)
         assertTrue(snapshot.droppedCount > 0)
+        assertEquals(2_000, snapshot.totalPeople)
+        assertEquals(snapshot.totalPeople - snapshot.droppedCount, snapshot.people.size)
+        // Most recent survives; oldest are the ones dropped.
         assertEquals(2_000L, snapshot.people.first().id)
         val bytes = WearFindFamilyProtocol.json.encodeToString(snapshot).encodeToByteArray().size
         assertTrue(bytes <= WearFindFamilyProtocol.MAX_JSON_BYTES, "snapshot $bytes over cap")
@@ -111,16 +157,58 @@ class WearFindFamilyProtocolTest {
     }
 
     @Test
-    fun stalenessAndRelativeMath() {
+    fun summarisingCapsFieldsBeforeDropping() {
+        val snapshot = buildWearSnapshot(
+            listOf(person(1L, 1L, name = "N".repeat(100), place = "P".repeat(120))),
+            generatedAtMillis = 0L,
+        )
+        assertEquals(WearFindFamilyProtocol.MAX_NAME_CHARS, snapshot.people.single().name.length)
+        assertEquals(WearFindFamilyProtocol.MAX_PLACE_CHARS, snapshot.people.single().placeLabel.length)
+        assertFalse(snapshot.truncated)
+    }
+
+    @Test
+    fun stalenessLabelling() {
         val fresh = person(1L, 1_000_000L)
         val now = 1_000_000L + WearFindFamilyProtocol.STALE_AFTER_MS
         assertFalse(wearIsStale(fresh, now))
         assertTrue(wearIsStale(fresh, now + 1L))
-        assertEquals(90, wearBearingDegrees(0, 0, 0, 100_000))
-        assertEquals("E", wearCompass(90))
+        assertTrue(wearIsStale(person(2L, 0L), now))
+        assertTrue(wearSnapshotIsStale(WearFindFamilySnapshot(generatedAtMillis = 0L), now))
+        assertFalse(wearSnapshotIsStale(WearFindFamilySnapshot(generatedAtMillis = now), now))
+    }
+
+    @Test
+    fun relativeViewMath() {
+        // 0.01 degrees north of equator is about 1.11 km.
         val north = wearDistanceMeters(0, 0, 100_000, 0)
-        assertTrue(north in 1_100.0..1_125.0, "north $north")
+        assertTrue(north in 1_100.0..1_125.0, "north distance $north")
+        assertEquals(90, wearBearingDegrees(0, 0, 0, 100_000))
+        assertEquals(0, wearBearingDegrees(0, 0, 100_000, 0))
+        assertEquals("E", wearCompass(90))
+        assertEquals("N", wearCompass(0))
+        assertEquals("NE", wearCompass(45))
+        val (east, northM) = wearRelativeOffsetMeters(0, 0, 0, 100_000)
+        assertTrue(east in 1_100.0..1_125.0 && northM == 0.0, "offset $east/$northM")
+    }
+
+    @Test
+    fun motionFromSpeed() {
         assertEquals(WearMotion.MOVING, wearMotionFor(2.0f, true))
+        assertEquals(WearMotion.STATIONARY, wearMotionFor(0.0f, true))
+        assertEquals(WearMotion.UNKNOWN, wearMotionFor(null, true))
         assertEquals(WearMotion.UNKNOWN, wearMotionFor(5.0f, false))
     }
+
+    @Test
+    fun regionCentresOnSelfAndCoversEveryone() {
+        val self = person(1L, 100L).copy(isSelf = true)
+        val far = person(2L, 90L).copy(latE7 = 387_749_000) // ~111 km north
+        val region = wearRegionFor(listOf(far, self))
+        assertEquals(self.latE7, region.centerLatE7)
+        assertTrue(region.hasCenter)
+        assertEquals(100_000, region.radiusM)
+        assertEquals(WearRegion(), wearRegionFor(listOf(person(3L, 1L).copy(latE7 = null, lonE7 = null))))
+    }
+
 }

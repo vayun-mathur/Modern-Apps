@@ -2,11 +2,11 @@ package com.vayunmathur.findfamily.wear.sync
 
 import android.content.Context
 import com.vayunmathur.findfamily.wear.data.WearFindFamilyStore
-import com.vayunmathur.findfamily.wear.domain.WearFindFamilyOp
-import com.vayunmathur.findfamily.wear.domain.WearFindFamilyProtocol
-import com.vayunmathur.findfamily.wear.domain.WearFindFamilySnapshot
-import com.vayunmathur.findfamily.wear.domain.WearOpKind
-import com.vayunmathur.findfamily.wear.domain.WearWatchState
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyOp
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
+import com.vayunmathur.library.wearlink.findfamily.WearOpKind
+import com.vayunmathur.library.wearlink.findfamily.WearWatchState
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode

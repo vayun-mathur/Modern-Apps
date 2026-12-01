@@ -1,8 +1,8 @@
 package com.vayunmathur.findfamily.wear.data
 
 import android.content.Context
-import com.vayunmathur.findfamily.wear.domain.WearFindFamilyProtocol
-import com.vayunmathur.findfamily.wear.domain.WearFindFamilySnapshot
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
 import com.vayunmathur.library.log.Log
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -20,8 +20,9 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.findfamily.wear.R
 import com.vayunmathur.findfamily.wear.data.WearFindFamilyStore
+import com.vayunmathur.library.wearlink.findfamily.wearSnapshotIsStale
 import com.vayunmathur.findfamily.wear.domain.wearFormatDistance
-import com.vayunmathur.findfamily.wear.domain.wearSnapshotIsStale
+import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot
 
 /**
  * All-people relative map: every located person plotted around the
@@ -43,7 +44,7 @@ fun WearAllMapScreen(
 /** Stateless all-map behind [WearAllMapScreen]: snapshot/connection/instant are parameters for previews. */
 @Composable
 internal fun WearAllMapContent(
-    snapshot: com.vayunmathur.findfamily.wear.domain.WearFindFamilySnapshot,
+    snapshot: WearFindFamilySnapshot,
     connected: Boolean,
     nowMillis: Long,
     onOpenPerson: (Long) -> Unit,
