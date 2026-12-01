@@ -15,7 +15,9 @@ import com.vayunmathur.weather.domain.WearWeatherSnapshot
 import com.vayunmathur.weather.domain.WearWatchState
 import com.vayunmathur.weather.domain.buildWearWeatherSnapshot
 import com.vayunmathur.weather.domain.roundCoord
+import com.vayunmathur.weather.domain.todayIndex
 import com.vayunmathur.weather.domain.wearCompanionPresent
+import com.vayunmathur.weather.network.Daily
 import com.vayunmathur.weather.network.ForecastResponse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +59,24 @@ class WearWeatherSync private constructor(context:Context){
  private fun mapLocation(loc:com.vayunmathur.weather.data.SavedLocation, f:ForecastResponse):WearWeatherLocation{
   val cur=f.current; val hourlyDto=f.hourly; val dailyDto=f.daily; val startIdx=if(cur!=null&&hourlyDto!=null) hourlyDto.time.indexOfFirst{it>=cur.time}.let{if(it<0)0 else it} else 0
   val hourly=hourlyDto?.time?.drop(startIdx)?.mapIndexedNotNull{ i, t-> val idx=startIdx+i; WearWeatherHour(t, hourlyDto.temperature.getOrElse(idx){0.0}, hourlyDto.weatherCode.getOrElse(idx){-1}, hourlyDto.precipitationProbability.getOrElse(idx){0}, hourlyDto.isDay.getOrElse(idx){1}==1) }?:emptyList()
-  val daily=dailyDto?.time?.mapIndexed{ i,d-> WearWeatherDay(d, dailyDto.weatherCode.getOrElse(i){-1}, dailyDto.temperatureMax.getOrElse(i){0.0}, dailyDto.temperatureMin.getOrElse(i){0.0}, dailyDto.precipitationProbabilityMax.getOrElse(i){0}) }?:emptyList()
+  val daily=wearDailyForecast(dailyDto, cur?.time)
   return WearWeatherLocation(loc.id, loc.name, loc.country, loc.isCurrent, f.timezone?:"UTC", cur?.let{WearWeatherCurrent(it.time,it.temperature,it.apparentTemperature,it.relativeHumidity,it.weatherCode,it.isDay==1,it.windSpeed,it.windDirection,it.pressureMsl)}, hourly, daily)
+ }
+}
+
+/**
+ * The watch's daily forecast starting today. The bundle's daily array
+ * carries 7 past days before today (15 entries: today-7 .. today+7), so
+ * slicing must start at [todayIndex] — taking from index 0 would publish
+ * the past week as the forecast once the snapshot caps the list at
+ * `MAX_DAILY` entries. Mirrors how the hourly series above starts at the
+ * current hour, not the first (past) hour.
+ */
+internal fun wearDailyForecast(daily: Daily?, currentTime: String?): List<WearWeatherDay> {
+ val dto = daily ?: return emptyList()
+ val start = todayIndex(dto, currentTime)
+ return dto.time.drop(start).mapIndexed { j, d ->
+  val i = start + j
+  WearWeatherDay(d, dto.weatherCode.getOrElse(i){-1}, dto.temperatureMax.getOrElse(i){0.0}, dto.temperatureMin.getOrElse(i){0.0}, dto.precipitationProbabilityMax.getOrElse(i){0})
  }
 }
