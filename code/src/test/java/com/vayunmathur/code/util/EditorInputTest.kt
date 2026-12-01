@@ -192,6 +192,25 @@ class EditorInputTest {
     }
 
     @Test
+    fun lineOpsIgnoreLineAtExclusiveSelectionEnd() {
+        // Selection [0, 4) covers "foo\n" only: no character of "bar" is selected, so
+        // whole-line operations must act on "foo" alone, not drag "bar" along.
+        val selected = TextFieldValue("foo\nbar", TextRange(0, 4))
+        assertEquals("foo\nfoo\nbar", duplicateLine(selected).text)
+        assertEquals("bar", deleteLine(selected).text)
+        assertEquals("// foo\nbar", toggleLineComment(selected, "//").text)
+        val moved = moveLineDown(TextFieldValue("foo\nbar\nbaz", TextRange(0, 4)))
+        assertEquals("bar\nfoo\nbaz", moved.text)
+    }
+
+    @Test
+    fun lineOpsCollapsedCaretAtLineStartStillActsOnThatLine() {
+        // A collapsed caret at the start of "bar" does belong to "bar".
+        val caret = TextFieldValue("foo\nbar", TextRange(4))
+        assertEquals("foo\nbar\nbar", duplicateLine(caret).text)
+    }
+
+    @Test
     fun deleteLineRemovesCurrentLineAndNewline() {
         val result = deleteLine(TextFieldValue("foo\nbar\nbaz", TextRange(5)))
         assertEquals("foo\nbaz", result.text)

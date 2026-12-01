@@ -136,11 +136,16 @@ private fun handleBracket(
 /**
  * The `[start, end)` character range of the block of whole lines the selection touches: from
  * the start of the line containing the selection start to the end (before the newline) of the
- * line containing the selection end.
+ * last line the selection covers. A selection ending exactly at a line start covers no
+ * character of that line, so the block ends on the previous line.
  */
 private fun lineBlock(text: String, selMin: Int, selMax: Int): Pair<Int, Int> {
     val start = text.lastIndexOf('\n', selMin - 1) + 1
-    var end = text.indexOf('\n', selMax)
+    // A non-collapsed selection is half-open: when it ends exactly at the start of a line,
+    // no character of that line is selected, so the block ends on the previous line. (A
+    // collapsed caret at a line start does belong to that line and keeps it.)
+    val endPos = if (selMax > selMin && selMax > 0 && text[selMax - 1] == '\n') selMax - 1 else selMax
+    var end = text.indexOf('\n', endPos)
     if (end < 0) end = text.length
     return start to end
 }
