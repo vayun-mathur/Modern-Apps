@@ -115,6 +115,31 @@ fn standings_clamp_lap_and_progress() {
 }
 
 #[test]
+fn standings_rank_by_total_progress_beyond_race_laps() {
+    // Display laps clamp to RACE_LAPS, but ranking must not: a kart a full
+    // lap past the finish still leads a finisher halfway into that lap.
+    // Total progress (see progress_key, which the tick orders by) is
+    // 4 + 10/LEN for "a" against 3.5 for "b", so "a" is the leader even
+    // though both display lap RACE_LAPS and "b" has the larger lap fraction.
+    let mut race = Race::new(&["a".to_string(), "b".to_string()]);
+    race.seats[0].kart.lap = RACE_LAPS + 1;
+    race.seats[0].kart.track_s = 10.0;
+    race.seats[1].kart.lap = RACE_LAPS;
+    race.seats[1].kart.track_s = track::TRACK_LENGTH * 0.5;
+    let st = race.standings();
+    assert_eq!(st[0].0, "a", "total progress must rank first: {st:?}");
+    assert_eq!(st[1].0, "b");
+    // Display values stay clamped for the HUD.
+    assert_eq!(st[0].1, RACE_LAPS);
+    assert_eq!(st[1].1, RACE_LAPS);
+    assert!((st[0].2 - 10.0 / track::TRACK_LENGTH).abs() < 1e-6);
+    assert!((st[1].2 - 0.5).abs() < 1e-6);
+    // The winner follows the same ranking once finished.
+    race.finished = true;
+    assert_eq!(race.winner().as_deref(), Some("a"));
+}
+
+#[test]
 fn standings_ties_keep_seat_order() {
     let mut race = Race::new(&["a".to_string(), "b".to_string()]);
     for s in race.seats.iter_mut() {

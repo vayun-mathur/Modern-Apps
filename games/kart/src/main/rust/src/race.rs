@@ -238,22 +238,25 @@ impl Race {
     }
 
     /// Standings: (seat id, lap, 0..1 lap progress), leaders first.
+    ///
+    /// Ranking is by total progress ([`progress_key`]: laps completed plus
+    /// the lap fraction, unclamped), the same key the tick orders by. The
+    /// returned lap and fraction are clamped to `RACE_LAPS` / 1.0 for the
+    /// HUD only: clamping before the sort would discard laps past the
+    /// finish, so a kart a full lap beyond `RACE_LAPS` would rank behind a
+    /// finisher halfway into that lap despite being ahead on track.
     pub fn standings(&self) -> Vec<(String, u32, f32)> {
-        let mut v: Vec<(String, u32, f32)> = self
+        let mut v: Vec<(String, u32, f32, f32)> = self
             .seats
             .iter()
             .map(|s| {
                 let lap = s.kart.lap.min(RACE_LAPS);
                 let frac = (s.kart.track_s / track::TRACK_LENGTH).clamp(0.0, 1.0);
-                (s.id.clone(), lap, frac)
+                (s.id.clone(), lap, frac, progress_key(&s.kart))
             })
             .collect();
-        v.sort_by(|a, b| {
-            (b.1, b.2)
-                .partial_cmp(&(a.1, a.2))
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-        v
+        v.sort_by(|a, b| b.3.partial_cmp(&a.3).unwrap_or(std::cmp::Ordering::Equal));
+        v.into_iter().map(|(id, lap, frac, _key)| (id, lap, frac)).collect()
     }
 
     /// Winner once finished: the first across the line.
