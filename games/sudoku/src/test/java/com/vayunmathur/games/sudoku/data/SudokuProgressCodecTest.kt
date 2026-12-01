@@ -20,8 +20,17 @@ class SudokuProgressCodecTest {
 
     private fun midGame(): SavedSudokuGame {
         val size = BoardSize.SIX
-        val givens = List(size.cellCount) { if (it % 3 == 0) (it % size.side) + 1 else 0 }
-        val solution = List(size.cellCount) { (it % size.side) + 1 }
+        // A legal 6x6 grid (2x3 boxes): decode rightfully refuses saves whose
+        // solution is not one, so the fixture cannot fake it with repeated rows.
+        val solution = listOf(
+            1, 2, 3, 4, 5, 6,
+            4, 5, 6, 1, 2, 3,
+            2, 3, 1, 5, 6, 4,
+            5, 6, 4, 2, 3, 1,
+            3, 1, 2, 6, 4, 5,
+            6, 4, 5, 3, 1, 2,
+        )
+        val givens = List(size.cellCount) { if (it % 3 == 0) solution[it] else 0 }
         val game = SudokuGameState(
             size = size,
             difficulty = Difficulty.EASY,
@@ -265,6 +274,34 @@ class SudokuProgressCodecTest {
                 GameConfig(BoardSize.SIX, Difficulty.EASY, answerMode = true),
             ),
             "an answer-mode save whose undo history holds a wrong entry must start fresh",
+        )
+    }
+
+    @Test
+    fun aSaveWhoseSolutionIsNotALegalGridIsDropped() {
+        // Every stored digit is in range and no given contradicts the
+        // "solution", so the current checks pass — but a grid of all 1s is
+        // not a Sudoku solution: no row, column or box holds 1..6 once
+        // each. Restoring it hands the player a board whose hints all
+        // write 1 and which "completes" by filling 1 everywhere, banking
+        // a win (and its streak/best-time) for a puzzle that never existed.
+        val size = BoardSize.SIX
+        val corrupted = SavedSudokuGame(
+            game = SudokuGameState(
+                size = size,
+                difficulty = Difficulty.EASY,
+                givens = List(size.cellCount) { 0 },
+                solution = List(size.cellCount) { 1 },
+                entries = List(size.cellCount) { 0 },
+                notes = List(size.cellCount) { 0 },
+            ),
+            history = emptyList(),
+            elapsedSeconds = 9,
+        )
+        assertFalse(corrupted.game.isComplete, "blank entries keep the board restorable-looking")
+        assertNull(
+            SudokuProgressCodec.decode(SudokuProgressCodec.encode(corrupted), config),
+            "a save whose solution is not a legal completed grid must start fresh",
         )
     }
 

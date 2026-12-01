@@ -41,8 +41,9 @@ data class SavedSudokuGame(
  * Compact JSON for [SavedSudokuGame], following the pipes/unblockjam codec approach:
  * flat int arrays for every board list, a version tag, and strict validation on decode.
  * A save that does not fit [GameConfig] (size, difficulty or answer mode changed, a list
- * of the wrong length, a digit out of range, a given contradicting the solution, a board
- * already complete) decodes to null and the game starts fresh.
+ * of the wrong length, a digit out of range, a solution that is not a legal completed
+ * grid, a given contradicting the solution, a board already complete) decodes to null
+ * and the game starts fresh.
  */
 object SudokuProgressCodec {
     private const val VERSION = 1
@@ -86,6 +87,13 @@ object SudokuProgressCodec {
         val entries = ints(root, "entries", cells) ?: return null
         val notes = ints(root, "notes", cells) ?: return null
         if (givens.any { it !in 0..size.side } || solution.any { it !in 1..size.side }) return null
+        // The solution must be a legal completed grid: every row, column and
+        // box holding each digit once. Range alone does not promise that —
+        // a grid of all 1s passes it — and everything downstream trusts the
+        // solution blindly: hints write it, mistakes are judged against it,
+        // and matching it everywhere is what banks a win, so restoring an
+        // illegal one deals a board that "solves" by repeating one digit.
+        if (!isLegalSolution(size, solution)) return null
         // A given is a clue copied out of the solution, and the game assumes the two
         // agree: givens cannot be edited and valueAt prefers them, so a given that
         // contradicts the solution makes the board impossible to complete and turns
@@ -150,6 +158,27 @@ object SudokuProgressCodec {
             ?: entries.indices.any { entries[it] != 0 && entries[it] != solution[it] }
         SavedSudokuGame(game, history, elapsed, madeMistake)
     }.getOrNull()
+
+    /**
+     * Whether [solution] is a completed grid in which every row, column and box
+     * holds each digit of `1..side` exactly once. Digits are already known to be
+     * in range, so a unit is a permutation exactly when its set has [BoardSize.side]
+     * members. Together with the givens-agree check above, this also proves the
+     * givens themselves legal: a given is either blank or copied from here.
+     */
+    private fun isLegalSolution(size: BoardSize, solution: List<Int>): Boolean {
+        val side = size.side
+        fun unitIsPermutation(indices: List<Int>): Boolean =
+            indices.mapTo(mutableSetOf()) { solution[it] }.size == side
+        for (unit in 0 until side) {
+            if (!unitIsPermutation((0 until side).map { unit * side + it })) return false
+            if (!unitIsPermutation((0 until side).map { it * side + unit })) return false
+            if (!unitIsPermutation((0 until size.cellCount).filter { size.boxOf(it) == unit })) {
+                return false
+            }
+        }
+        return true
+    }
 
     private fun ints(values: List<Int>): JsonArray = buildJsonArray { for (v in values) add(v) }
 
