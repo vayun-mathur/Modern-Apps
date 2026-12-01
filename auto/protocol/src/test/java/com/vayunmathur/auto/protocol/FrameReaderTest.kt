@@ -115,6 +115,43 @@ class FrameReaderTest {
     }
 
     @Test
+    fun `an orphan last fragment is dropped not emitted as a whole message`() {
+        // A LAST fragment with no preceding FIRST has no message to complete:
+        // emitting it would hand a truncated, peer-forged payload to the
+        // channel owner as if it were a complete message.
+        fun frame(flags: Int, body: ByteArray): ByteArray {
+            val out = java.nio.ByteBuffer.allocate(4 + body.size)
+            out.put(3.toByte()).put(flags.toByte()).putShort(body.size.toShort())
+            out.put(body)
+            return out.array()
+        }
+        val reader = FrameReader()
+        assertTrue(reader.offer(frame(FrameFlags.LAST, payload(9))).isEmpty())
+        assertTrue(reader.offer(frame(0, payload(4))).isEmpty(), "orphan middle is dropped too")
+        assertFalse(reader.hasPartialMessages)
+        // The reader is not poisoned: a following well-formed message arrives.
+        val body = payload(16)
+        assertContentEquals(body, reader.offer(writer.frame(3, body).single()).single().payload)
+    }
+
+    @Test
+    fun `a new first fragment discards a stale partial instead of splicing`() {
+        // Peer abandons a fragmented message after its FIRST, then starts a
+        // new one on the same channel: the result must be the new message
+        // alone, not stale-prefix + new message.
+        val reader = FrameReader()
+        val abandoned = writer.frame(3, payload(40_000))
+        assertTrue(reader.offer(abandoned.first()).isEmpty())
+        assertTrue(reader.hasPartialMessages)
+
+        val fresh = payload(50_000)
+        val collected = writer.frame(3, fresh).flatMap { reader.offer(it) }
+
+        assertContentEquals(fresh, collected.single().payload)
+        assertFalse(reader.hasPartialMessages)
+    }
+
+    @Test
     fun `one byte at a time still reassembles`() {
         val body = payload(200)
         val wire = writer.frame(1, body).single()

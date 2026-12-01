@@ -125,8 +125,17 @@ class FrameReader(
         // range is honoured as the initial capacity and anything else falls
         // back to this fragment's size (the stream still grows to fit).
         val hint = header.totalLength?.takeIf { it in 0..MAX_INITIAL_CAPACITY }
-        val buffer = partial.getOrPut(header.channelId) {
-            ByteArrayOutputStream(hint ?: plaintext.size)
+        val buffer = if (header.isFirst) {
+            // A FIRST fragment starts a new message: any stale partial on this
+            // channel belongs to a message the peer abandoned, so discard it
+            // rather than splicing the new message onto its prefix.
+            ByteArrayOutputStream(hint ?: plaintext.size).also {
+                partial[header.channelId] = it
+            }
+        } else {
+            // A middle/LAST fragment with no FIRST-started assembly is an
+            // orphan: drop it instead of emitting its tail as a whole message.
+            partial[header.channelId] ?: return FrameStep.Consumed
         }
         buffer.write(plaintext)
 
