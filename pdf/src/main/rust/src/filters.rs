@@ -2,6 +2,7 @@
 //! Implements chain decoding with case-insensitive filter normalization.
 //! Used to close P0 blank-page blockers: ASCIIHex/85, LZW, Flate, RunLength, CCITT, JBIG2.
 
+use crate::objects::{deref, num};
 use lopdf::{Dictionary, Document, Object};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,20 +44,6 @@ impl Default for CcittParams {
             damaged_rows_before_error: 0,
             encoded_byte_align: false,
         }
-    }
-}
-
-fn num(obj: &Object) -> Option<f64> {
-    match obj {
-        Object::Integer(i) => Some(*i as f64),
-        Object::Real(r) => Some(*r as f64),
-        _ => None,
-    }
-}
-fn deref<'a>(doc: &'a Document, obj: &'a Object) -> Option<&'a Object> {
-    match doc.dereference(obj) {
-        Ok((_, o)) => Some(o),
-        Err(_) => None,
     }
 }
 

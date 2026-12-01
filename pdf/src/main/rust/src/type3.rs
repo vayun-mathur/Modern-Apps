@@ -2,24 +2,12 @@
 //! Minimal parser for FontMatrix, CharProcs, Encoding.
 //! Full CharProcs interpretation deferred to shading-style rasterization.
 
+use crate::objects::{deref, num};
 use lopdf::{Dictionary, Document, Object, ObjectId};
 use std::collections::HashMap;
 
 type Mat = [f64; 6];
 
-fn num(obj: &Object) -> Option<f64> {
-    match obj {
-        Object::Integer(i) => Some(*i as f64),
-        Object::Real(r) => Some(*r as f64),
-        _ => None,
-    }
-}
-fn deref<'a>(doc: &'a Document, obj: &'a Object) -> Option<&'a Object> {
-    match doc.dereference(obj) {
-        Ok((_, o)) => Some(o),
-        Err(_) => None,
-    }
-}
 fn read_matrix_from_array(arr: &[Object], doc: &Document) -> Option<Mat> {
     let nums: Vec<f64> =
         arr.iter().filter_map(|o| deref(doc, o).and_then(num).or_else(|| num(o))).collect();
