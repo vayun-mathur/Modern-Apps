@@ -166,6 +166,15 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
     /** Authenticates [activationCode] and lands on its preview/code state. */
     private fun beginDownload(activationCode: String, imei: String?, confirmationCode: String?) {
         activeActivationCode = activationCode.trim()
+        // A fresh authenticate starts a new server session: inputs submitted
+        // to a previous session — above all its confirmation code — must not
+        // carry over. Terminal states retain them (leaving Complete/Failed by
+        // Back, rather than Done/Cancel, never calls cancel/clear), and
+        // confirmDownload would otherwise pass the stale code as an explicit
+        // code, ahead of the one this session was authenticated with.
+        pendingTransaction = null
+        pendingConfirmationCode = null
+        pendingCarrier = null
         download = DownloadState.Preparing
         viewModelScope.launch {
             val session = withContext(Dispatchers.IO) {

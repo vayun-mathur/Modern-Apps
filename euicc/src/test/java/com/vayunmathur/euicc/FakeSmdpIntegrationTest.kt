@@ -273,6 +273,64 @@ class FakeSmdpIntegrationTest {
         assertTrue(smdp.count("initiateAuthentication") >= 2, "counts=${smdp.counts}")
     }
 
+    @Test fun `viewmodel new download does not reuse previous confirmation code`() {
+        // Regression: a confirmation code submitted for one profile stayed
+        // in the ViewModel after that download completed, and the next
+        // profile's confirm passed it to nativeFinishDownload as an explicit
+        // code — where it wins over the code that profile's own session was
+        // authenticated with. Leaving a terminal screen by Back (rather than
+        // its Done/Cancel actions) never clears the stale code.
+        smdp.ccRequired = true
+        val vm = vm()
+        awaitVm(vm)
+        vm.startDownload(smdp.activationCode())
+        awaitDownload(vm, { it is DownloadState.AwaitingConfirmationCode || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.AwaitingConfirmationCode, "download=${vm.download}")
+        vm.submitConfirmationCode("1111")
+        awaitDownload(vm, { it is DownloadState.Complete || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.Complete, "download=${vm.download}")
+        // Open a second profile, authenticated with its own code "2222".
+        val second = "LPA:1\$http://127.0.0.1:${smdp.port}\$OTHER-2"
+        vm.enterDownload(second, confirmationCode = "2222")
+        awaitDownload(vm, { it is DownloadState.Confirm || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.Confirm, "download=${vm.download}")
+        val callsBefore = FakeEuiccTelephonyShadow.transmitCalls.size
+        vm.confirmDownload()
+        awaitDownload(vm, { it is DownloadState.Complete || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.Complete, "download=${vm.download}")
+        // Reassemble the STORE DATA commands sent while confirming, and read
+        // the PrepareDownload (BF21) one: its hashCc must be the second
+        // profile's "2222", never the first profile's submitted "1111".
+        val commands = mutableListOf<String>()
+        val current = StringBuilder()
+        for (call in FakeEuiccTelephonyShadow.transmitCalls.drop(callsBefore)) {
+            if (call.cla != 0x80 || call.instruction != 0xE2) continue
+            current.append(call.data)
+            if (call.p1 == 0x91) {
+                commands += current.toString()
+                current.clear()
+            }
+        }
+        val prepare = commands.firstOrNull { it.startsWith("BF21") }
+        assertNotNull(prepare, "commands=$commands")
+        assertTrue(
+            prepare.contains(hashCcHex("2222")),
+            "second profile was not prepared with its own code: $prepare",
+        )
+        assertFalse(
+            prepare.contains(hashCcHex("1111")),
+            "second profile was prepared with the first profile's code: $prepare",
+        )
+    }
+
+    /** SGP.22 `hashCc` for [code] under the fake SM-DP+'s transaction id. */
+    private fun hashCcHex(code: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val inner = digest.digest(code.toByteArray())
+        digest.update(inner)
+        return digest.digest("txbin123".toByteArray()).joinToString("") { "%02X".format(it.toInt() and 0xFF) }
+    }
+
     @Test fun `manager service maps profiles and runs operations`() {
         val controller = Robolectric.buildService(EuiccManagerService::class.java)
         val service = controller.create().get()
