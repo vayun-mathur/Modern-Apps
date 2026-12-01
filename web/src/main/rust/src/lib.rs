@@ -56,10 +56,7 @@ fn out(env: &mut Env, s: String) -> jstring {
 }
 
 pub(crate) fn json_string_array(raw: &str) -> Vec<String> {
-    match serde_json::from_str::<Vec<String>>(raw) {
-        Ok(v) => v,
-        Err(_) => Vec::new(),
-    }
+    serde_json::from_str::<Vec<String>>(raw).unwrap_or_default()
 }
 
 /// uBlock Origin's `resources.json` and Brave's `adblock-resources` both deserialize
@@ -176,10 +173,7 @@ pub(crate) fn create_cache_handle(bytes: Vec<u8>, resources_json: Option<String>
 }
 
 pub(crate) fn serialize_handle(handle: jlong) -> Option<Vec<u8>> {
-    let engine = match unsafe { engine(handle) } {
-        Some(e) => e,
-        None => return None,
-    };
+    let engine = unsafe { engine(handle) }?;
     Some(serialize_engine(engine))
 }
 
@@ -189,10 +183,7 @@ pub(crate) fn check_handle(
     source_url: Option<String>,
     request_type: Option<String>,
 ) -> Option<String> {
-    let engine = match unsafe { engine(handle) } {
-        Some(e) => e,
-        None => return None,
-    };
+    let engine = unsafe { engine(handle) }?;
     let (url, source_url, request_type) = match (url, source_url, request_type) {
         (Some(u), Some(s), Some(t)) => (u, s, t),
         _ => return None,
@@ -201,14 +192,8 @@ pub(crate) fn check_handle(
 }
 
 pub(crate) fn cosmetic_handle(handle: jlong, url: Option<String>) -> Option<String> {
-    let engine = match unsafe { engine(handle) } {
-        Some(e) => e,
-        None => return None,
-    };
-    let url = match url {
-        Some(u) => u,
-        None => return None,
-    };
+    let engine = unsafe { engine(handle) }?;
+    let url = url?;
     cosmetic_resources_json(engine, &url)
 }
 
@@ -218,10 +203,7 @@ pub(crate) fn hidden_handle(
     ids: Option<String>,
     exceptions: Option<String>,
 ) -> Option<String> {
-    let engine = match unsafe { engine(handle) } {
-        Some(e) => e,
-        None => return None,
-    };
+    let engine = unsafe { engine(handle) }?;
     let (classes, ids, exceptions) = match (classes, ids, exceptions) {
         (Some(c), Some(i), Some(e)) => (c, i, e),
         _ => return None,
