@@ -1,5 +1,6 @@
 package com.vayunmathur.weather.ui
 
+// SCAFFOLD SEARCH EXCEPTION: dialog-local location search inside a DialogPage route's Surface; no scaffold host
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent

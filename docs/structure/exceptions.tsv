@@ -25,12 +25,27 @@ SCAFFOLD_SEARCH	communicate/src/main/java/com/vayunmathur/communicate/ui/NewMess
 SCAFFOLD_SEARCH	health/src/main/java/com/vayunmathur/health/ui/IngredientSearchDialog.kt	dialog-local ingredient search inside an AlertDialog; no scaffold host	1
 SCAFFOLD_SEARCH	launcher/src/main/java/com/vayunmathur/launcher/ui/DrawerContent.kt	app-drawer overlay over the home screen (not a scaffold screen); apps must stay draggable into the home gesture root	1
 SCAFFOLD_SEARCH	launcher/src/main/java/com/vayunmathur/launcher/ui/WidgetPickerContent.kt	bottom-sheet-local widget picker content hosted by a ModalBottomSheet, not a scaffold screen	1
+SCAFFOLD_SEARCH	launcher/src/test/java/com/vayunmathur/launcher/ui/LauncherDrawerUiTest.kt	(malformed: no colon prefix)	1
 SCAFFOLD_SEARCH	library/ui/src/main/java/com/vayunmathur/library/ui/AppScaffold.kt	<reason>` marker.	1
 SCAFFOLD_SEARCH	library/ui/src/main/java/com/vayunmathur/library/ui/CommonSearchBar.kt	<reason>` marker (sheet/drawer-local pickers).	1
 SCAFFOLD_SEARCH	photos/src/main/java/com/vayunmathur/photos/ui/GalleryScreen.kt	expandable SearchBar supplied as the AppScaffold topBar; its expanded overlay is the search-results photo grid	1
+SCAFFOLD_SEARCH	weather/src/main/java/com/vayunmathur/weather/ui/SearchLocationPage.kt	dialog-local location search inside a DialogPage route's Surface; no scaffold host	1
 SCAFFOLD_SEARCH	web/src/main/java/com/vayunmathur/web/ui/BrowserChrome.kt	browser omnibox is navigation chrome, not screen search; the read-only address pill sits in the bespoke movable top/bottom browser toolbar, which has no AppScaffold search slot, and tapping it opens the omnibox editor overlay — the pill itself never edits or filters	1
 SCAFFOLD_SEARCH	web/src/main/java/com/vayunmathur/web/ui/BrowserOmniboxEditor.kt	browser omnibox is navigation chrome, not screen search; the editable address field is anchored to its suggestions overlay and needs TextFieldValue selection control, Uri IME navigation submit and bottom docking, which the String-typed top-title ScaffoldSearch field cannot host	1
 SCAFFOLD_SEARCH	youpipe/src/main/java/com/vayunmathur/youpipe/ui/SearchScreen.kt	expandable Material3 SearchBar whose expanded overlay is the search-results/suggestions surface (see the raw-scaffold exception below)	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Calendar.GotoDialog: go-to-date dialog dispatches through the nav result registry and a live back stack; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	EditEvent.CalendarPickerDialog: calendar picker reads ViewModel calendars and dispatches through the result registry; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	EditEvent.DatePickerDialog: date picker dispatches through the nav result registry and a live back stack; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	EditEvent.RecurrenceDialog: recurrence editor dispatches through the nav result registry and a live back stack; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	EditEvent.TimePickerDialog: time picker dispatches through the nav result registry and a live back stack; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	EditEvent.TimezonePickerDialog: timezone picker dispatches through the nav result registry and a live back stack; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.AddCalendar: add-calendar dialog writes through the ViewModel to the system CalendarProvider; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.ChangeColor: colour dialog reads and writes ViewModel calendar state; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.DefaultReminders: reminders dialog writes through the ViewModel to the system CalendarProvider; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.DeleteCalendar: delete dialog writes through the ViewModel to the system CalendarProvider; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.HolidayCalendars: holiday picker reads generated data through LocalContext and ViewModel state; no stateless slice	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.ImportIcs: import reads SAF file URIs and provider writes; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.RenameCalendar: rename dialog writes through the ViewModel to the system CalendarProvider; no stateless slice	1
 SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.kt	Accounts: reads Keystore-sealed DataStore line sessions; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.kt	Call: live WebRTC/telecom call surface (mic/camera); the car in-call template is the renderable in-call capture	1
 SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.kt	GoogleVoiceSignIn: WebView sign-in page; Layoutlib cannot render the live voice.google.com WebView	1
@@ -46,4 +61,17 @@ SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.
 SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.kt	WhatsAppRegistration.Done: registration wizard reads Keystore-sealed session and provider state; no stateless slice	1
 SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.kt	WhatsAppRegistration.Number: registration wizard reads Keystore-sealed session and provider state; no stateless slice	1
 SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.kt	WhatsAppRegistration.Pin: registration wizard reads Keystore-sealed session and provider state; no stateless slice	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	AddAccountDialog: dialog creates accounts through the ViewModel account framework; no stateless slice	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	AddToGroupDialog: dialog reads ViewModel group/contact flows; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	CropPhoto: crop needs a decoded bitmap from a content URI, which Layoutlib cannot load	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	DeleteAccountDialog: dialog deletes through the ViewModel account framework; no stateless slice	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	EditContact: editor reads ViewModel + contacts-provider state; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	EventDatePickerDialog: date picker dispatches through the nav result registry and a live back stack; no stateless slice	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	EventDeleteConfirmDialog: dialog deletes through the ViewModel contacts provider; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	ImportVcf: import reads SAF file URIs and provider writes; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	InsertOrEditContact: editor reads ViewModel + contacts-provider state; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	RenameAccountDialog: dialog renames through the ViewModel account framework; no stateless slice	1
+SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	Settings: settings page reads ViewModel account/provider flows; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	notes/src/main/java/com/vayunmathur/notes/Route.kt	ExternalNote: external note opens a shared/dropped file URI through the ViewModel; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	notes/src/main/java/com/vayunmathur/notes/Route.kt	InkEditor: ink editor draws on Room-backed block state with a stylus canvas; no stateless slice for Layoutlib	1
 TOAST	share/src/main/java/com/vayunmathur/share/platform/receive/ShareSaveActivity.kt	no UI to host a snackbar.	1
