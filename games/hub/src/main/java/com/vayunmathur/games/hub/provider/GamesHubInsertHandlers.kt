@@ -6,6 +6,7 @@ import com.vayunmathur.games.hub.data.GamesHubRepository
 import com.vayunmathur.games.hub.data.entities.AchievementDefEntity
 import com.vayunmathur.games.hub.data.entities.AchievementProgressEntity
 import com.vayunmathur.games.hub.data.entities.ActivityEventEntity
+import com.vayunmathur.games.hub.data.entities.PlaySessionEntity
 
 internal suspend fun GamesHubProvider.insertGame(
     uri: Uri,
@@ -130,13 +131,9 @@ internal suspend fun GamesHubProvider.insertSession(
     database: com.vayunmathur.games.hub.data.GamesHubDatabase,
 ): Uri? {
     val session = valuesToSession(v, uri)
-    ensureGameExists(session.gameId, repo)
     // Same dedup as the per-item insert: a retried session start must not
     // count one play twice in totalSessions (or rewind lastPlayedAt).
-    if (repo.sessions.getSessionById(session.sessionId) == null) {
-        database.gameDao().markPlayed(session.gameId, session.startTime)
-    }
-    repo.sessions.upsertSession(session)
+    insertSessionInternal(session, repo, database)
     return uri
 }
 
@@ -147,12 +144,41 @@ internal suspend fun GamesHubProvider.insertSessionItem(
     database: com.vayunmathur.games.hub.data.GamesHubDatabase,
 ): Uri? {
     val session = valuesToSession(v, uri)
+    insertSessionInternal(session, repo, database)
+    return uri
+}
+
+private suspend fun insertSessionInternal(
+    session: PlaySessionEntity,
+    repo: GamesHubRepository,
+    database: com.vayunmathur.games.hub.data.GamesHubDatabase,
+) {
     ensureGameExists(session.gameId, repo)
+    // A session reported already-completed in one insert (endTime present)
+    // never passes through updateSession — which early-returns on an ended
+    // session — so its playtime must land on the per-game aggregate here,
+    // under the same new-session guard as markPlayed, or hub_games
+    // totalPlaytimeMs (GameDetail/GameCard playtime, MOST_PLAYED sort)
+    // undercounts every such session while the session row itself exists.
+    val completedDuration = session.completedDurationMs()
+    val toStore = if (completedDuration != null && session.durationMs == null) {
+        // Store the derived duration so SUM(durationMs) over sessions agrees
+        // with the per-game aggregate.
+        session.copy(durationMs = completedDuration)
+    } else {
+        session
+    }
     if (repo.sessions.getSessionById(session.sessionId) == null) {
         database.gameDao().markPlayed(session.gameId, session.startTime)
+        completedDuration?.let { database.gameDao().addPlaytime(session.gameId, it) }
     }
-    repo.sessions.upsertSession(session)
-    return uri
+    repo.sessions.upsertSession(toStore)
+}
+
+/** Playtime of an already-ended session, or null while it is still running. */
+private fun PlaySessionEntity.completedDurationMs(): Long? {
+    val end = endTime ?: return null
+    return (durationMs ?: (end - startTime)).coerceAtLeast(0L)
 }
 
 internal suspend fun GamesHubProvider.insertStreak(
