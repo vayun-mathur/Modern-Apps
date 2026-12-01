@@ -476,6 +476,26 @@ class FilesViewModelTest {
     }
 
     @Test
+    fun `permanent delete of a folder preserves its symlink target outside it`() {
+        val outside = File(base, "outside").apply { mkdirs() }
+        File(outside, "keep.txt").writeText("keep")
+        val folder = File(dirA, "linked").apply { mkdirs() }
+        File(folder, "own.txt").writeText("own")
+        val linked = runCatching {
+            java.nio.file.Files.createSymbolicLink(File(folder, "innerlink").toPath(), outside.toPath())
+        }.isSuccess
+        if (!linked) return
+        vm.navigateTo(dirA)
+        await { vm.entries.value.first.any { it.name == "linked" } }
+        vm.addToSelection(itemOf("linked"))
+        vm.deleteSelection()
+        await { vm.pendingPermanentDelete.value?.isNotEmpty() == true }
+        vm.confirmPermanentDelete()
+        await { !folder.exists() }
+        assertEquals("keep", File(outside, "keep.txt").readText())
+    }
+
+    @Test
     fun `trash screen selection and consent result`() {
         vm.openTrash()
         assertEquals("", vm.zipInternalPath.value)

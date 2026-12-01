@@ -48,7 +48,7 @@ abstract class FilesTrashModel(application: Application) :
         val pending = pendingPermanentDeleteState.value ?: return
         pendingPermanentDeleteState.value = null
         viewModelScope.launch(Dispatchers.IO) {
-            pending.mapNotNull { it.realFile }.forEach { it.deleteRecursively() }
+            pending.mapNotNull { it.realFile }.forEach { it.deleteTreeWithoutFollowingLinks() }
             selectedPathsState.value = emptySet()
             loadDirectory()
         }

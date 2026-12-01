@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
 import java.io.File
+import java.nio.file.Files
 
 /**
  * System-trash (MediaStore) helpers behind [FilesViewModel]'s trash-first delete.
@@ -14,12 +15,37 @@ import java.io.File
  * Only MediaStore-indexed files resolve to trashable Uris; directories and unindexed files
  * cannot be trashed and fall back to a permanent-delete confirmation.
  *
- * Implementation lives in `FilesTrashModel.kt`; this file keeps only the stateless queries
- * so the behaviour layer stays under the function cap.
+ * Implementation lives in `FilesTrashModel.kt`; this file keeps only the stateless
+ * helpers so the behaviour layer stays under the function cap.
  */
 
 private const val TRASH_QUERY_LIMIT = 2000
 private const val MILLIS_PER_SECOND = 1000L
+
+/**
+ * Recursively deletes this file or directory tree without following symlinks.
+ *
+ * [File.deleteRecursively] walks with `isDirectory`, which follows a symlink to
+ * a directory, so permanently deleting a folder that merely contains such a
+ * link — or the link itself, which the browser also shows as a folder — would
+ * delete the link target's contents outside the deleted tree. A symlink is
+ * therefore deleted as a link only, at every level of the tree; everything the
+ * link points at is left exactly as it was. Returns true only when every entry
+ * in the tree was deleted.
+ */
+internal fun File.deleteTreeWithoutFollowingLinks(): Boolean {
+    if (Files.isSymbolicLink(toPath()) || !isDirectory) return delete()
+    var allDeleted = true
+    val children = listFiles()
+    if (children == null) {
+        allDeleted = false
+    } else {
+        for (child in children) {
+            if (!child.deleteTreeWithoutFollowingLinks()) allDeleted = false
+        }
+    }
+    return delete() && allDeleted
+}
 
 /** MediaStore Uris for the subset of [files] that the platform can trash. */
 internal fun resolveTrashableUris(context: Context, files: List<File>): Map<File, Uri> {
