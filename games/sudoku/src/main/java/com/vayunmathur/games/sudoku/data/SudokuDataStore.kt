@@ -41,8 +41,8 @@ data class SavedSudokuGame(
  * Compact JSON for [SavedSudokuGame], following the pipes/unblockjam codec approach:
  * flat int arrays for every board list, a version tag, and strict validation on decode.
  * A save that does not fit [GameConfig] (size, difficulty or answer mode changed, a list
- * of the wrong length, a digit out of range, a given contradicting the solution) decodes
- * to null and the game starts fresh.
+ * of the wrong length, a digit out of range, a given contradicting the solution, a board
+ * already complete) decodes to null and the game starts fresh.
  */
 object SudokuProgressCodec {
     private const val VERSION = 1
@@ -122,7 +122,15 @@ object SudokuProgressCodec {
             answerMode = answerMode,
             livesRemaining = root.getValue("lives").jsonPrimitive.int,
         )
-        if (game.isWon || game.isGameOver || game.livesRemaining !in 0..ANSWER_MODE_LIVES) return null
+        // A finished board is not an in-progress game. Completion sets isWon the
+        // moment the last digit lands and the writer clears the slot instead of
+        // saving (see SudokuViewModel.writeInProgress), so no legitimate save is
+        // complete — and the format stores no won flag, so a complete save would
+        // restore as a solved grid that is not won: restore never re-runs the win
+        // check, the clock keeps ticking on it, and the next save writes it back.
+        if (game.isComplete || game.isGameOver ||
+            game.livesRemaining !in 0..ANSWER_MODE_LIVES
+        ) return null
         // Saves written before the flag existed carry no trace of an erased mistake;
         // the best they can offer is a wrong entry still on the board.
         val madeMistake = root["madeMistake"]?.jsonPrimitive?.content?.toBooleanStrict()

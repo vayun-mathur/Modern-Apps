@@ -115,6 +115,74 @@ class SudokuProgressCodecTest {
     }
 
     @Test
+    fun aCompletedBoardIsDropped() {
+        // A legal 6x6 solution (2x3 boxes); givens on the diagonal, every other
+        // cell entered correctly, so the board is already solved.
+        val solution = listOf(
+            1, 2, 3, 4, 5, 6,
+            4, 5, 6, 1, 2, 3,
+            2, 3, 1, 5, 6, 4,
+            5, 6, 4, 2, 3, 1,
+            3, 1, 2, 6, 4, 5,
+            6, 4, 5, 3, 1, 2,
+        )
+        val givens = List(solution.size) { if (it % 7 == 0) solution[it] else 0 }
+        val completed = SavedSudokuGame(
+            game = SudokuGameState(
+                size = BoardSize.SIX,
+                difficulty = Difficulty.EASY,
+                givens = givens,
+                solution = solution,
+                entries = List(solution.size) { if (givens[it] == 0) solution[it] else 0 },
+                notes = List(solution.size) { 0 },
+            ),
+            history = emptyList(),
+            elapsedSeconds = 42,
+        )
+        assertTrue(completed.game.isComplete, "the fixture board really is solved")
+        assertFalse(completed.game.isWon, "and the codec stores no won flag to restore")
+        assertNull(
+            SudokuProgressCodec.decode(SudokuProgressCodec.encode(completed), config),
+            "a completed board is a finished game, not an in-progress save: restoring " +
+                "it shows a solved grid the win check never sees",
+        )
+    }
+
+    @Test
+    fun aCompletedAnswerModeBoardIsDropped() {
+        val solved = listOf(
+            1, 2, 3, 4, 5, 6,
+            4, 5, 6, 1, 2, 3,
+            2, 3, 1, 5, 6, 4,
+            5, 6, 4, 2, 3, 1,
+            3, 1, 2, 6, 4, 5,
+            6, 4, 5, 3, 1, 2,
+        )
+        val givens = List(solved.size) { if (it % 7 == 0) solved[it] else 0 }
+        val completed = SavedSudokuGame(
+            game = SudokuGameState(
+                size = BoardSize.SIX,
+                difficulty = Difficulty.EASY,
+                givens = givens,
+                solution = solved,
+                entries = List(solved.size) { if (givens[it] == 0) solved[it] else 0 },
+                notes = List(solved.size) { 0 },
+                answerMode = true,
+            ),
+            history = emptyList(),
+            elapsedSeconds = 9,
+        )
+        assertTrue(completed.game.isComplete)
+        assertFalse(completed.game.isGameOver, "a solved board is never out-of-lives")
+        assertNull(
+            SudokuProgressCodec.decode(
+                SudokuProgressCodec.encode(completed),
+                GameConfig(BoardSize.SIX, Difficulty.EASY, answerMode = true),
+            ),
+        )
+    }
+
+    @Test
     fun midGameRoundTripsThroughDataStore() = runBlocking {
         val store = SudokuDataStore(context)
         store.clearInProgress(config.variant)
