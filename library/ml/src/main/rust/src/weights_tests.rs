@@ -132,7 +132,7 @@ fn quantised_file() -> Vec<u8> {
     out[12..16].copy_from_slice(&4u32.to_le_bytes());
     out[48..52].copy_from_slice(&((HEADER_BYTES + 4 * 32) as u32).to_le_bytes());
     out[52..56].copy_from_slice(&50u32.to_le_bytes());
-    let mut entry =
+    let entry =
         |rank: u32, dims: [u32; 4], dtype: u32, offset: u32, len: u32, out: &mut Vec<u8>| {
             out.extend_from_slice(&rank.to_le_bytes());
             for d in dims {

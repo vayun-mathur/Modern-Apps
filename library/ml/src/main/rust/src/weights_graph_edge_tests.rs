@@ -6,7 +6,7 @@ use super::{
     TAG_LAYER_NORM,
 };
 use crate::nets::tests::Shapes;
-use crate::nets::{Act, Builder, Id, Node, Quant, Recorded, Shape};
+use crate::nets::{Act, Builder, Shape};
 
 fn section(
     nodes: &[(u8, Vec<u32>)],

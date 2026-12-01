@@ -194,7 +194,7 @@ pub fn as_exported(dims: &[u32]) -> Vec<u32> {
     }
 }
 
-/// Which compute pipeline an [`Op::Dispatch`] wants.
+// Which compute pipeline an `Op::Dispatch` wants.
 include!("mod_kind.rs");
 #[cfg(test)]
 #[path = "builder_validation_tests.rs"]

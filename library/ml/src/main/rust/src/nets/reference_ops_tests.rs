@@ -54,7 +54,7 @@ fn mul_scalar_multiplies_by_the_weight_scalar() {
 fn softcap_is_cap_times_tanh_of_x_over_cap() {
     let out = one(Shape::new(1, 1, 3), &[0.0, 2.0, -20.0], &[], |b, x| b.softcap(x, 2.0));
     // tanh(0)=0; tanh(1)=0.76159416; tanh(-10) saturates to -1.
-    close(&out, &[0.0, 2.0 * 0.761_594_16, -2.0]);
+    close(&out, &[0.0, 2.0 * 0.761_594_2, -2.0]);
 }
 
 #[test]
