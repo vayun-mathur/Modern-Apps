@@ -289,6 +289,80 @@ class ArrowsViewModelTest {
     }
 
     @Test
+    fun actionsOnTheStaleBoardWhileTheNewModeLoadsAreIgnored() {
+        val vm = loadedViewModel()
+        try {
+            if (vm.uiState.value.mode != GameMode.CASUAL) {
+                vm.setGameMode(GameMode.CASUAL)
+                await("casual loads") {
+                    vm.uiState.value.game?.mode == GameMode.CASUAL && !vm.uiState.value.generating
+                }
+            }
+            // Some casual progress first, so a stray restart or tap has something to
+            // lose on this board and something to transfer to the incoming one.
+            vm.restartLevel()
+            await("casual board fresh") {
+                vm.uiState.value.game!!.removed.isEmpty() && vm.uiState.value.game!!.hearts == 3
+            }
+            val cleared = ArrowsRules.clearableNow(vm.uiState.value.game!!).first()
+            vm.tapArrow(cleared.id)
+            val progressed = vm.uiState.value.game!!
+            assertEquals(setOf(cleared.id), progressed.removed)
+            val blocked = assertNotNull(
+                progressed.remaining.firstOrNull { ArrowsRules.isBlocked(progressed, it) },
+            )
+
+            vm.setGameMode(GameMode.DAILY)
+            // load() flips the mode as soon as the new session starts but keeps the
+            // previous board on screen while the daily board generates. Spin until
+            // that stale window is visible, then act on the stale board.
+            var staleShown = false
+            val deadline = System.nanoTime() + 5_000_000_000L
+            while (System.nanoTime() < deadline) {
+                val s = vm.uiState.value
+                if (s.mode == GameMode.DAILY && s.generating && s.game?.mode == GameMode.CASUAL) {
+                    staleShown = true
+                    break
+                }
+                if (s.mode == GameMode.DAILY && s.game?.mode == GameMode.DAILY && !s.generating) break
+                Thread.sleep(1)
+            }
+            assertTrue(staleShown, "the stale casual board was never shown during the daily load")
+            vm.restartLevel()
+            vm.tapArrow(blocked.id)
+
+            // Neither action touched the stale board...
+            assertEquals(setOf(cleared.id), vm.uiState.value.game!!.removed)
+            assertEquals(3, vm.uiState.value.game!!.hearts)
+            // ...and neither leaked into the daily board that replaces it: the restart
+            // must not wipe its saved progress and the blocked tap must not spend its heart.
+            await("daily loads") {
+                vm.uiState.value.game?.mode == GameMode.DAILY && !vm.uiState.value.generating
+            }
+            val daily = vm.uiState.value.game!!
+            assertEquals(3, daily.hearts, "a tap on the stale casual board must not spend a daily heart")
+            assertTrue(daily.removed.isEmpty(), "a tap on the stale casual board must not clear daily arrows")
+
+            // Back on the casual board, the progress made before the switch is still there:
+            // the restart issued against the stale board did not reset this board either.
+            vm.setGameMode(GameMode.CASUAL)
+            await("casual reloads") {
+                vm.uiState.value.game?.mode == GameMode.CASUAL && !vm.uiState.value.generating
+            }
+            assertEquals(setOf(cleared.id), vm.uiState.value.game!!.removed)
+            assertEquals(3, vm.uiState.value.game!!.hearts)
+        } finally {
+            vm.setGameMode(GameMode.CASUAL)
+            await("back to casual") {
+                vm.uiState.value.game?.mode == GameMode.CASUAL && !vm.uiState.value.generating
+            }
+            vm.restartLevel()
+            await("restart persisted") { blocking { vm.dataStore.hearts.first() } == 3 }
+            blocking { vm.dataStore.resetBoard(daily = true) }
+        }
+    }
+
+    @Test
     fun dailyWinBankedBeforeItsStreakWasRecordedStillRecordsTheDailyOnRelaunch() {
         // The aftermath of a process death mid-clear: the lifetime banking edit committed
         // (so the board can never be counted again), but the coroutine died before the

@@ -288,6 +288,11 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
     override fun tapArrow(pieceId: Int) {
         val state = _uiState.value
         val game = state.game ?: return
+        // While the next board generates, [load] has already flipped the mode but keeps the
+        // previous board on screen. That board is display-only: judging its taps now would
+        // persist them under the incoming mode, so an arrow tapped on the old board could
+        // spend a heart (or clear arrows) on a board the player has never seen.
+        if (game.mode != state.mode) return
         if (game.isOver || state.moves.any { it.pieceId == pieceId }) return
         val piece = game.remaining.firstOrNull { it.id == pieceId } ?: return
 
@@ -361,6 +366,7 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         val state = _uiState.value
         if (state.mode == GameMode.DAILY) return
         val game = state.game ?: return
+        if (game.mode != state.mode) return
         if (!game.isWon) return
         lastBlockedId = -1
         _uiState.value = state.copy(moves = emptyList(), showHeartHint = false)
@@ -369,6 +375,10 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
 
     override fun restartLevel() {
         val state = _uiState.value
+        // Same stale-board window as [tapArrow]: restarting the board still on screen while
+        // the incoming mode generates would wipe the incoming mode's saved progress instead.
+        val shown = state.game
+        if (shown != null && shown.mode != state.mode) return
         val daily = state.mode == GameMode.DAILY
         lastBlockedId = -1
         // Reset on screen now rather than waiting for the store to echo it, for the same reason
