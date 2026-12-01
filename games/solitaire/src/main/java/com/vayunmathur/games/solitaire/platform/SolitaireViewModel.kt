@@ -266,22 +266,51 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
     override fun undo() {
         clearMotion()
-        val history = uiStateInternal.value.history
+        val state = uiStateInternal.value
+        val history = state.history
         if (history.isEmpty()) return
         val prev = history.last()
         val newHistory = history.dropLast(1)
+        // The clock is session time, not board position: undoing a move takes
+        // back the move (and its move count) but must not turn back the timer,
+        // or a player could refund thinking time into a best time. Like
+        // usedUndo, the live elapsed seconds are carried over the snapshot.
         when (prev) {
             is KlondikeState -> uiStateInternal.update {
-                it.copy(klondike = prev.copy(usedUndo = true), history = newHistory)
+                it.copy(
+                    klondike = prev.copy(
+                        usedUndo = true,
+                        elapsedSeconds = state.klondike?.elapsedSeconds ?: prev.elapsedSeconds,
+                    ),
+                    history = newHistory,
+                )
             }
             is SpiderState -> uiStateInternal.update {
-                it.copy(spider = prev.copy(usedUndo = true), history = newHistory)
+                it.copy(
+                    spider = prev.copy(
+                        usedUndo = true,
+                        elapsedSeconds = state.spider?.elapsedSeconds ?: prev.elapsedSeconds,
+                    ),
+                    history = newHistory,
+                )
             }
             is FreeCellState -> uiStateInternal.update {
-                it.copy(freeCell = prev.copy(usedUndo = true), history = newHistory)
+                it.copy(
+                    freeCell = prev.copy(
+                        usedUndo = true,
+                        elapsedSeconds = state.freeCell?.elapsedSeconds ?: prev.elapsedSeconds,
+                    ),
+                    history = newHistory,
+                )
             }
             is PyramidState -> uiStateInternal.update {
-                it.copy(pyramid = prev.copy(usedUndo = true), history = newHistory)
+                it.copy(
+                    pyramid = prev.copy(
+                        usedUndo = true,
+                        elapsedSeconds = state.pyramid?.elapsedSeconds ?: prev.elapsedSeconds,
+                    ),
+                    history = newHistory,
+                )
             }
         }
     }
