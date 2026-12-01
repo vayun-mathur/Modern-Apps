@@ -42,8 +42,12 @@ class NoteTagsComposeTest {
     private class RecordingListActions : NotesListActions {
         val renamed = mutableListOf<Pair<String, String>>()
         val deleted = mutableListOf<String>()
+        val renameRequests = mutableListOf<String>()
+        val deleteRequests = mutableListOf<String>()
         override fun renameTag(from: String, to: String) { renamed += from to to }
         override fun deleteTag(tag: String) { deleted += tag }
+        override fun openRenameTag(tag: String) { renameRequests += tag }
+        override fun openDeleteTag(tag: String) { deleteRequests += tag }
     }
 
     private fun notes() = listOf(
@@ -188,27 +192,35 @@ class NoteTagsComposeTest {
         val actions = RecordingListActions()
         rule.setContent { NotesListScreen(NotesListUiState(notes()), actions) }
 
+        // The tag menu now requests the dialog routes; the list page pushes
+        // them and the dialogs (covered by the dialog tests below) do the work.
         rule.onNode(hasText("Home") and hasText("1")).performTouchInput { longClick() }
         rule.waitForIdle()
         rule.onNodeWithText("Rename").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Tag name").performTextReplacement("work")
-        rule.waitForIdle()
-        // Renaming onto an existing tag says it will merge.
-        rule.onNodeWithText("Merges into the existing tag \"Work\"").assertExists()
-        rule.onNode(hasText("Rename") and androidx.compose.ui.test.hasClickAction()).performClick()
-        rule.waitForIdle()
-        assertEquals(listOf("Home" to "work"), actions.renamed)
+        assertEquals(listOf("Home"), actions.renameRequests)
 
         rule.onNode(hasText("Ideas") and hasText("1")).performTouchInput { longClick() }
         rule.waitForIdle()
         rule.onNodeWithText("Delete").performClick()
         rule.waitForIdle()
+        assertEquals(listOf("Ideas"), actions.deleteRequests)
+    }
+
+    @Test fun deleteTagDialogConfirms() {
+        var confirmed = 0
+        rule.setContent {
+            com.vayunmathur.library.ui.DynamicTheme {
+                com.vayunmathur.notes.ui.dialogs.DeleteTagDialog(
+                    tag = "Ideas", count = 1,
+                    onConfirm = { confirmed++ }, onDismiss = {},
+                )
+            }
+        }
         rule.onNodeWithText("Delete tag \"Ideas\"?").assertExists()
         rule.onNodeWithText("Removes the tag from 1 note. The note itself is kept.").assertExists()
         rule.onNode(hasText("Delete") and androidx.compose.ui.test.hasClickAction()).performClick()
-        rule.waitForIdle()
-        assertEquals(listOf("Ideas"), actions.deleted)
+        assertEquals(1, confirmed)
     }
 
     @Test fun renameDialogWarnsAboutMergeAndConfirms() {

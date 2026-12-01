@@ -74,6 +74,8 @@ fun NotesListPage(backStack: NavBackStack<Route>, viewModel: NotesViewModel) {
             override fun upsertAll(notes: List<Note>) { viewModel.upsertAll(notes) }
             override fun renameTag(from: String, to: String) { viewModel.renameTag(from, to) }
             override fun deleteTag(tag: String) { viewModel.deleteTag(tag) }
+            override fun openRenameTag(tag: String) { backStack.add(Route.RenameTagDialog(tag)) }
+            override fun openDeleteTag(tag: String) { backStack.add(Route.DeleteTagDialog(tag)) }
             override fun setSearchQuery(query: String) { viewModel.setSearchQuery(query) }
             override fun setSelectedTag(tag: String?) { viewModel.setSelectedTag(tag) }
         }

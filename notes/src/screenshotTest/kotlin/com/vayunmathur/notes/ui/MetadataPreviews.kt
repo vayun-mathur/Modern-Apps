@@ -66,7 +66,7 @@ class MetadataPreviews {
     )
 
     @PreviewTest
-    @Preview(name = "1-notes", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-notes-list", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Notes() {
         DynamicTheme(darkTheme = true) {
@@ -78,7 +78,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-editor", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-note", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Editor() {
         DynamicTheme(darkTheme = true) {
@@ -112,7 +112,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-search", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-notes-list-search", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3Search() {
         DynamicTheme(darkTheme = true) {
@@ -129,7 +129,7 @@ class MetadataPreviews {
 
     /** The tag filter (#913): "Work" selected, so only work notes show and reordering is paused. */
     @PreviewTest
-    @Preview(name = "4-tags", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "4-notes-list-tags", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview4Tags() {
         DynamicTheme(darkTheme = true) {
@@ -140,6 +140,34 @@ class MetadataPreviews {
                     selectedTag = "Work",
                 ),
                 actions = NotesListActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-rename-tag-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5RenameTagDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.notes.ui.dialogs.RenameTagDialog(
+                tag = "Work",
+                existingTags = listOf("Personal", "Work", "Plans"),
+                onRename = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-delete-tag-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6DeleteTagDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.notes.ui.dialogs.DeleteTagDialog(
+                tag = "Work",
+                count = 2,
+                onConfirm = {},
+                onDismiss = {},
             )
         }
     }

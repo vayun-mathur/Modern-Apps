@@ -3,6 +3,8 @@ package com.vayunmathur.notes
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
+// SCREENSHOT COVERAGE EXCEPTION: ExternalNote: external note opens a shared/dropped file URI through the ViewModel; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: InkEditor: ink editor draws on Room-backed block state with a stylus canvas; no stateless slice for Layoutlib
 /** Navigation destinations for the notes app. */
 @Serializable
 sealed interface Route: NavKey {
@@ -22,4 +24,10 @@ sealed interface Route: NavKey {
      */
     @Serializable
     data class InkEditor(val noteId: Long, val blockId: String): Route
+    /** Rename dialog destination for the tag named [tag] (long-press on its filter chip). */
+    @Serializable
+    data class RenameTagDialog(val tag: String): Route
+    /** Delete confirmation dialog destination for the tag named [tag]. */
+    @Serializable
+    data class DeleteTagDialog(val tag: String): Route
 }

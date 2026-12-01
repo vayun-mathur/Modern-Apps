@@ -46,6 +46,12 @@ interface NotesListActions {
     /** Removes [tag] from every note. Never deletes a note. */
     fun deleteTag(tag: String) {}
 
+    /** Opens the rename dialog destination for [tag]. */
+    fun openRenameTag(tag: String) {}
+
+    /** Opens the delete confirmation dialog destination for [tag]. */
+    fun openDeleteTag(tag: String) {}
+
     /** The search field text changed; the ViewModel debounces and re-filters. */
     fun setSearchQuery(query: String) {}
 

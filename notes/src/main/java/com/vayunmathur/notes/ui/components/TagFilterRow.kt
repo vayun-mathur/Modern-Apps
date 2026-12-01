@@ -12,10 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconDelete
@@ -24,7 +22,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.domain.TagCount
 import com.vayunmathur.notes.domain.tagKey
-import com.vayunmathur.notes.ui.dialogs.RenameTagDialog
 import com.vayunmathur.library.ui.R as UiR
 
 /**
@@ -35,7 +32,7 @@ import com.vayunmathur.library.ui.R as UiR
  * or tapping All shows everything. [selected] is the active tag, null for All.
  * Long-pressing a tag chip opens a small menu: Rename (every note; merges into
  * an existing tag of that name) and Delete (strips the tag from every note,
- * never deletes a note), each confirmed in a dialog.
+ * never deletes a note), each opened as a dialog route from the list page.
  */
 @Composable
 fun TagFilterRow(
@@ -43,13 +40,11 @@ fun TagFilterRow(
     totalCount: Int,
     selected: String?,
     onSelect: (String?) -> Unit,
-    onRename: (from: String, to: String) -> Unit,
-    onDelete: (String) -> Unit,
+    onRenameClick: (String) -> Unit = {},
+    onDeleteClick: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
-    var renaming by rememberSaveable { mutableStateOf<String?>(null) }
-    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedKey = selected?.let(::tagKey)
 
     LazyRow(
@@ -80,36 +75,15 @@ fun TagFilterRow(
                     DropdownMenuItem(
                         text = { Text(stringResource(UiR.string.rename)) },
                         leadingIcon = { IconEdit() },
-                        onClick = { menuFor = null; renaming = tag.name },
+                        onClick = { menuFor = null; onRenameClick(tag.name) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(UiR.string.delete)) },
                         leadingIcon = { IconDelete() },
-                        onClick = { menuFor = null; deleting = tag.name },
+                        onClick = { menuFor = null; onDeleteClick(tag.name) },
                     )
                 }
             }
         }
-    }
-
-    renaming?.let { from ->
-        RenameTagDialog(
-            tag = from,
-            existingTags = tags.map { it.name },
-            onRename = { to -> onRename(from, to) },
-            onDismiss = { renaming = null },
-        )
-    }
-    deleting?.let { tag ->
-        val count = tags.firstOrNull { tagKey(it.name) == tagKey(tag) }?.count ?: 0
-        ConfirmDialog(
-            title = stringResource(R.string.delete_tag_title, tag),
-            message = pluralStringResource(R.plurals.delete_tag_message, count, count),
-            confirmLabel = stringResource(UiR.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = { onDelete(tag) },
-            onDismiss = { deleting = null },
-        )
     }
 }

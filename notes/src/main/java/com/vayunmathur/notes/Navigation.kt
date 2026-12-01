@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
@@ -14,7 +15,11 @@ import com.vayunmathur.notes.platform.NotesViewModel
 import com.vayunmathur.notes.ui.ExternalNoteScreen
 import com.vayunmathur.notes.ui.InkEditorPage
 import com.vayunmathur.notes.ui.NotePage
+import com.vayunmathur.notes.domain.tagCounts
+import com.vayunmathur.notes.domain.tagKey
 import com.vayunmathur.notes.ui.NotesListPage
+import com.vayunmathur.notes.ui.dialogs.DeleteTagDialog
+import com.vayunmathur.notes.ui.dialogs.RenameTagDialog
 
 @Composable
 fun Navigation(notesViewModel: NotesViewModel) {
@@ -38,6 +43,39 @@ fun Navigation(notesViewModel: NotesViewModel) {
         }
         entry<Route.InkEditor>(metadata = FullscreenPage()) {
             InkEditorPage(backStack, notesViewModel, it.noteId, it.blockId)
+        }
+        entry<Route.RenameTagDialog>(metadata = DialogPage()) { route ->
+            val notes by notesViewModel.notes.collectAsStateWithLifecycle()
+            RenameTagDialog(
+                tag = route.tag,
+                existingTags = tagCounts(notes.map { it.tags }).map { it.name },
+                onRename = { to ->
+                    // Keep the filter on the renamed tag, as the list screen did.
+                    val selected = notesViewModel.selectedTag.value
+                    if (selected != null && tagKey(selected) == tagKey(route.tag)) {
+                        notesViewModel.setSelectedTag(to)
+                    }
+                    notesViewModel.renameTag(route.tag, to)
+                },
+                onDismiss = { backStack.pop() },
+            )
+        }
+        entry<Route.DeleteTagDialog>(metadata = DialogPage()) { route ->
+            val notes by notesViewModel.notes.collectAsStateWithLifecycle()
+            val count = tagCounts(notes.map { it.tags })
+                .firstOrNull { tagKey(it.name) == tagKey(route.tag) }?.count ?: 0
+            DeleteTagDialog(
+                tag = route.tag,
+                count = count,
+                onConfirm = {
+                    val selected = notesViewModel.selectedTag.value
+                    if (selected != null && tagKey(selected) == tagKey(route.tag)) {
+                        notesViewModel.setSelectedTag(null)
+                    }
+                    notesViewModel.deleteTag(route.tag)
+                },
+                onDismiss = { backStack.pop() },
+            )
         }
     }
 }
