@@ -128,6 +128,22 @@ class MusicViewModelPlaylistTest {
     }
 
     @Test
+    fun addingTheSameTrackToAPlaylistTwiceKeepsOneMembership() {
+        val vm = viewModel()
+        vm.createPlaylist("Dupes") {}
+        await("playlist created") { repo.getAllPlaylists().any { it.name == "Dupes" } }
+        val playlist = runBlocking { repo.getAllPlaylists().first { it.name == "Dupes" } }
+        // The Add-to-playlist dialog offers every playlist, including one
+        // already containing the song; confirming it again must be a no-op.
+        vm.addMusicToPlaylist(playlist.id, musicId = 1L)
+        vm.addMusicToPlaylist(playlist.id, musicId = 1L)
+        await("track added once") {
+            repo.getFromRight(playlist.id, TYPE_MUSIC_PLAYLIST) == listOf(1L)
+        }
+        assertEquals(listOf(1L), runBlocking { repo.getFromRight(playlist.id, TYPE_MUSIC_PLAYLIST) })
+    }
+
+    @Test
     fun refreshLibraryPublishesTheFakeLibraryThroughTheViewModel() {
         val vm = viewModel()
         // The library StateFlows are WhileSubscribed: collect them or the

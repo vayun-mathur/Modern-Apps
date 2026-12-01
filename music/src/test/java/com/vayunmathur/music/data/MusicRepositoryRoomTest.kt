@@ -103,6 +103,45 @@ class MusicRepositoryRoomTest {
     }
 
     @Test
+    fun addingTheSameSongToAPlaylistTwiceStoresOneMembership() = runBlocking {
+        // Regression: ManyManyMatching has an auto-generated PK and no
+        // uniqueness on (leftID, rightID, type), so re-adding a song that is
+        // already in the playlist (phone dialog, repeated Wear op) inserted
+        // a second row and the Wear/assistant playlist queues, which map
+        // matching ids to songs in stored order, played the song twice.
+        repo.upsertMatching(ManyManyMatching(leftID = 1, rightID = 50, type = TYPE_MUSIC_PLAYLIST))
+        repo.upsertMatching(ManyManyMatching(leftID = 1, rightID = 50, type = TYPE_MUSIC_PLAYLIST))
+        repo.upsertMatchings(
+            listOf(
+                ManyManyMatching(leftID = 1, rightID = 50, type = TYPE_MUSIC_PLAYLIST),
+                ManyManyMatching(leftID = 2, rightID = 50, type = TYPE_MUSIC_PLAYLIST),
+                ManyManyMatching(leftID = 2, rightID = 50, type = TYPE_MUSIC_PLAYLIST),
+            ),
+        )
+        assertEquals(listOf(1L, 2L), repo.getFromRight(50, TYPE_MUSIC_PLAYLIST))
+        assertEquals(listOf(50L), repo.getFromLeft(1, TYPE_MUSIC_PLAYLIST))
+        val merged = repo.matchings.first { merged -> merged.any { it.type == TYPE_MUSIC_PLAYLIST } }
+        assertEquals(
+            listOf(1L to 50L, 2L to 50L),
+            merged.filter { it.type == TYPE_MUSIC_PLAYLIST }.map { it.leftID to it.rightID },
+        )
+    }
+
+    @Test
+    fun legacyDuplicateMatchingRowsReadBackAsOneMembership() = runBlocking {
+        // Rows duplicated before the idempotent upsert, written straight
+        // through the DAO the way the old code did, must not resurface.
+        db.matchingDao().upsert(ManyManyMatching(leftID = 1, rightID = 50, type = TYPE_MUSIC_PLAYLIST))
+        db.matchingDao().upsert(ManyManyMatching(leftID = 1, rightID = 50, type = TYPE_MUSIC_PLAYLIST))
+        assertEquals(listOf(1L), repo.getFromRight(50, TYPE_MUSIC_PLAYLIST))
+        val merged = repo.matchings.first { merged -> merged.any { it.type == TYPE_MUSIC_PLAYLIST } }
+        assertEquals(
+            listOf(1L to 50L),
+            merged.filter { it.type == TYPE_MUSIC_PLAYLIST }.map { it.leftID to it.rightID },
+        )
+    }
+
+    @Test
     fun matchingsFlowMergesDerivedPairsWithStoredPlaylistRowsOnly() = runBlocking {
         repo.refresh()
         // Stored playlist row (kept) + a stale persisted album/artist row

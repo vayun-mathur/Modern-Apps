@@ -210,7 +210,11 @@ class MusicRepository private constructor(context: Context) :
             _albumArtistMatchings.onStart { ensureLoaded() },
             matchingDao.flow().onStart { emit(emptyList()) },
         ) { derived, stored ->
+            // Playlist membership is a set: legacy duplicate rows (written
+            // before upsertMatching became idempotent) must not surface as
+            // duplicate members.
             derived + stored.filter { it.type == TYPE_MUSIC_PLAYLIST }
+                .distinctBy { Triple(it.leftID, it.rightID, it.type) }
         }
 
     // Music (tag cache only - the library itself is [music])
@@ -236,12 +240,48 @@ class MusicRepository private constructor(context: Context) :
     }
 
     // Matching
+    // Membership reads are deduplicated (first occurrence wins, so stored
+    // order is preserved): a matching is a set membership, and rows written
+    // before the idempotent upsert below may already be duplicated on disk.
     suspend fun getFromRight(rightId: Long, type: Int): List<Long> =
-        matchingDao.getFromRight(rightId, type)
+        matchingDao.getFromRight(rightId, type).distinct()
     suspend fun getFromLeft(leftId: Long, type: Int): List<Long> =
-        matchingDao.getFromLeft(leftId, type)
-    suspend fun upsertMatching(value: ManyManyMatching): Long = matchingDao.upsert(value)
-    suspend fun upsertMatchings(values: List<ManyManyMatching>) = matchingDao.upsert(values)
+        matchingDao.getFromLeft(leftId, type).distinct()
+
+    private val matchingLock = Mutex()
+
+    /**
+     * Adds one membership row, or nothing if it already exists.
+     *
+     * [ManyManyMatching]'s primary key is an auto-generated row id with no
+     * uniqueness on (leftID, rightID, type), so a plain upsert of a fresh
+     * `ManyManyMatching(song, playlist, …)` always inserted a second row:
+     * re-adding a song already in a playlist (phone dialog, or a repeated
+     * Wear `ADD_TO_PLAYLIST` op) duplicated it in every consumer that maps
+     * matching ids to songs in stored order — the Wear playlist page and
+     * the assistant/Wear playlist playback queues played the song twice,
+     * while phone screens masked it by filtering through a set. Guarded
+     * here, the one writer every caller goes through, under a lock so two
+     * concurrent adds of the same pair cannot both pass the check.
+     *
+     * Returns the new row id, or -1 when the membership already existed
+     * (its original row, and so its playlist position, is left untouched).
+     */
+    suspend fun upsertMatching(value: ManyManyMatching): Long = matchingLock.withLock {
+        if (matchingDao.getFromLeft(value.leftID, value.type).contains(value.rightID)) {
+            -1L
+        } else {
+            matchingDao.upsert(value)
+        }
+    }
+
+    suspend fun upsertMatchings(values: List<ManyManyMatching>) {
+        matchingLock.withLock {
+            val fresh = values.distinctBy { Triple(it.leftID, it.rightID, it.type) }
+                .filterNot { matchingDao.getFromLeft(it.leftID, it.type).contains(it.rightID) }
+            if (fresh.isNotEmpty()) matchingDao.upsert(fresh)
+        }
+    }
     suspend fun deleteMatch(left: Long, right: Long, type: Int) =
         matchingDao.deleteMatch(left, right, type)
     suspend fun deleteFromRight(rightId: Long, type: Int) =
