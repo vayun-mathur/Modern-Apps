@@ -50,9 +50,9 @@ use std::fs::File;
 #[cfg(unix)]
 use std::os::unix::io::FromRawFd;
 
-use jni::objects::{JByteArray, JClass, JDoubleArray, JObjectArray, JString};
+use jni::objects::JClass;
 use jni::sys::{jdoubleArray, jint, jlong};
-use jni::{jni_str, Env, EnvUnowned};
+use jni::EnvUnowned;
 
 const MAGIC: &[u8; 8] = b"WPSDB2\x00\x00";
 
@@ -71,9 +71,9 @@ const ALT_BITS: u32 = 16;
 const ALT_BIAS: i64 = 32768;
 
 /// Bias that maps `lat * 1e8` from [-90, 90] onto [0, 180e8], which fits 35 bits.
-const LAT_BIAS: i64 = 90_00_000_000;
+const LAT_BIAS: i64 = 9_000_000_000;
 /// Bias that maps `lon * 1e8` from [-180, 180] onto [0, 360e8], which fits 36 bits.
-const LON_BIAS: i64 = 180_00_000_000;
+const LON_BIAS: i64 = 18_000_000_000;
 const COORD_SCALE: f64 = 1e8;
 
 /// Stored accuracy sentinel for "the source did not report one".
@@ -142,6 +142,9 @@ pub struct Reader {
     src: Src,
     n: u64,
     l: u8,
+    // Read by the wpsdb tests (universe-size assertions); the
+    // production lookup path derives everything it needs from `l`.
+    #[allow(dead_code)]
     universe_bits: u8,
     high_len_bits: u64,
     /// mmap of the Elias–Fano upper bitvector.
@@ -206,7 +209,7 @@ impl Reader {
         }
         // `select0` scans at most one sample block, so an absurd stride would make lookups
         // unbounded; a zero stride would divide by zero.
-        if sample_log2 < 6 || sample_log2 > 20 {
+        if !(6..=20).contains(&sample_log2) {
             return None;
         }
 
@@ -292,7 +295,7 @@ impl Reader {
         let mut lo = 0usize;
         let mut hi = self.zero_samples.len() - 1;
         while lo < hi {
-            let mid = (lo + hi + 1) / 2;
+            let mid = (lo + hi).div_ceil(2);
             if self.zero_samples[mid] <= j {
                 lo = mid;
             } else {

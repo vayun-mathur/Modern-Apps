@@ -14,7 +14,7 @@ use crate::position::Position;
 
 use jni::objects::{JClass, JDoubleArray};
 use jni::sys::jdoubleArray;
-use jni::{Env, EnvUnowned};
+use jni::EnvUnowned;
 
 /// Metres per degree of latitude (WGS-84 mean). Longitude scales this by
 /// `cos(lat)`.

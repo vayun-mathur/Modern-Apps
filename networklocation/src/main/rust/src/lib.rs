@@ -32,6 +32,9 @@ pub struct EstimatedPosition {
     /// estimated position
     position: Position,
     /// inliers size
+    // Read by the estimator tests; the JNI surface returns only
+    // the position, so production code never reads this.
+    #[allow(dead_code)]
     inliers_size: usize,
 }
 

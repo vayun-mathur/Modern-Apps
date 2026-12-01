@@ -290,7 +290,7 @@ mod tests {
             .map(|_| {
                 let hi = (lcg(&mut state) & ((1u64 << 20) - 1)) as u128;
                 let key = (hi << 64) | lcg(&mut state) as u128;
-                (key, 37_77_000_000i64, -122_41_000_000i64, 250, None)
+                (key, 3_777_000_000_i64, -12_241_000_000_i64, 250, None)
             })
             .collect();
         recs.sort_by_key(|r| r.0);
@@ -318,7 +318,7 @@ mod tests {
             (3, 0, 0, ACC_UNKNOWN, None),
             (4, 1, -1, 1, Some(0)),
             (5, -LAT_BIAS + 1, LON_BIAS - 1, 12345, Some(-430)),
-            (6, 45_00_000_001, -93_26_543_210, 7, Some(8848)),
+            (6, 4_500_000_001, -9_326_543_210, 7, Some(8848)),
         ];
         write_fixture(&f.path(), 48, PAYLOAD_LATLON_E8_ACC16_ALT16, &recs, 6);
         let r = Reader::open_path(f.path()).unwrap();

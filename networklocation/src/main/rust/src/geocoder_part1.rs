@@ -295,7 +295,7 @@ type Handle = Mutex<Reader>;
 
 fn build_string_array(env: &mut Env, reader: &mut Reader, recs: &[i32]) -> jobjectArray {
     let arr: JObjectArray<JString> =
-        match env.new_object_type_array::<JString>((recs.len() * FIELDS) as usize, JString::null()) {
+        match env.new_object_type_array::<JString>(recs.len() * FIELDS, JString::null()) {
             Ok(a) => a,
             Err(_) => return std::ptr::null_mut(),
         };
