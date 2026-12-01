@@ -51,8 +51,7 @@ fn t_dir_dot(t1: &Vector3<f64>, t2: &Vector3<f64>) -> f64 {
 
 fn max_r_err(r: &Matrix3<f64>, want: &Matrix3<f64>) -> f64 {
     (0..3)
-        .map(|i| (0..3).map(move |j| (r[(i, j)] - want[(i, j)]).abs()))
-        .flatten()
+        .flat_map(|i| (0..3).map(move |j| (r[(i, j)] - want[(i, j)]).abs()))
         .fold(0.0f64, f64::max)
 }
 
