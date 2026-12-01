@@ -1,7 +1,6 @@
 /// Footpath transfers, services/exceptions and the spatial grid for
 /// [`IndexBuilder::finish_to`]: pure section builders extracted verbatim
 /// from that method (same statement order, same debug assertions).
-
 fn build_transfers(stop_lat: &[i32], stop_lon: &[i32]) -> (Vec<u8>, Vec<u8>, usize) {
     let stop_count = stop_lat.len();
         // --- Footpath transfers via a coarse spatial grid (cross-feed for free) ---
