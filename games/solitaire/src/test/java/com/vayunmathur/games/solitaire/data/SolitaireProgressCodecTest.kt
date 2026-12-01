@@ -76,6 +76,70 @@ class SolitaireProgressCodecTest {
     }
 
     @Test
+    fun savedKlondikeWithDuplicatedCardIsDropped() {
+        // Still 52 cards in total, but the stock's first card is duplicated
+        // onto the first tableau column and that column's own card is gone:
+        // no legal single-deck game can contain this position, and the
+        // missing card can make the restored game unwinnable.
+        val dealt = SolitaireDeals.klondike(12345L, GameConfig())
+        val duplicated = dealt.stock.first()
+        val corrupted = dealt.copy(
+            tableauPiles = dealt.tableauPiles.mapIndexed { i, pile ->
+                if (i == 0) pile.copy(faceUp = listOf(duplicated)) else pile
+            },
+        )
+        val state = SolitaireUiState(gameMode = GameMode.KLONDIKE, klondike = corrupted)
+        assertNull(
+            SolitaireProgressCodec.decode(SolitaireProgressCodec.encode(state), GameMode.KLONDIKE),
+        )
+    }
+
+    @Test
+    fun savedFreeCellWithDuplicatedCardIsDropped() {
+        val dealt = SolitaireDeals.freeCell(777L)
+        val duplicated = dealt.tableauPiles[1].first()
+        val corrupted = dealt.copy(
+            tableauPiles = dealt.tableauPiles.mapIndexed { i, pile ->
+                if (i == 0) listOf(duplicated) + pile.drop(1) else pile
+            },
+        )
+        val state = SolitaireUiState(gameMode = GameMode.FREECELL, freeCell = corrupted)
+        assertNull(
+            SolitaireProgressCodec.decode(SolitaireProgressCodec.encode(state), GameMode.FREECELL),
+        )
+    }
+
+    @Test
+    fun savedPyramidWithDuplicatedCardIsDropped() {
+        // Removed pairs legitimately shrink the remaining card count, but
+        // the cards that remain still come from one deck: no duplicates.
+        val dealt = SolitaireDeals.pyramid(4242L, GameConfig())
+        val duplicated = dealt.pyramid[0][0]!!
+        val corrupted = dealt.copy(stock = listOf(duplicated) + dealt.stock.drop(1))
+        val state = SolitaireUiState(gameMode = GameMode.PYRAMID, pyramid = corrupted)
+        assertNull(
+            SolitaireProgressCodec.decode(SolitaireProgressCodec.encode(state), GameMode.PYRAMID),
+        )
+    }
+
+    @Test
+    fun savedSpiderWithTooManyCopiesOfACardIsDropped() {
+        // A four-suit Spider deck holds exactly two copies of each card;
+        // a third copy of the second column's top card cannot be in play.
+        val dealt = SolitaireDeals.spider(99L, GameConfig(spiderSuits = 4))
+        val duplicated = dealt.tableauPiles[1].faceUp.first()
+        val corrupted = dealt.copy(
+            tableauPiles = dealt.tableauPiles.mapIndexed { i, pile ->
+                if (i == 0) pile.copy(faceUp = listOf(duplicated)) else pile
+            },
+        )
+        val state = SolitaireUiState(gameMode = GameMode.SPIDER, spider = corrupted)
+        assertNull(
+            SolitaireProgressCodec.decode(SolitaireProgressCodec.encode(state), GameMode.SPIDER),
+        )
+    }
+
+    @Test
     fun midGameRoundTripsThroughStore() {
         val store = InProgressGame(app)
         store.clear(GameMode.KLONDIKE)

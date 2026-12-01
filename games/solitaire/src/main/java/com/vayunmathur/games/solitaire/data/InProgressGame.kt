@@ -129,6 +129,49 @@ object SolitaireProgressCodec {
         s.tableauPiles.sumOf { it.size } + s.freeCells.count { it != null } +
             s.foundations.sumOf { it.size }
 
+    // A count alone is not a deck: a corrupted save can still total 52 (or
+    // 104) cards while duplicating one card and dropping another, which no
+    // legal game can contain and which may be unwinnable. The cards that
+    // remain must be the cards the mode's physical deck can actually deal.
+
+    private fun klondikeCards(s: KlondikeState): List<Card> =
+        s.stock + s.waste + s.foundations.flatten() +
+            s.tableauPiles.flatMap { it.faceDown + it.faceUp }
+
+    private fun freeCellCards(s: FreeCellState): List<Card> =
+        s.tableauPiles.flatten() + s.freeCells.filterNotNull() + s.foundations.flatten()
+
+    private fun spiderCards(s: SpiderState): List<Card> =
+        s.tableauPiles.flatMap { it.faceDown + it.faceUp } + s.stockGroups.flatten()
+
+    private fun pyramidCards(s: PyramidState): List<Card> =
+        s.pyramid.flatten().filterNotNull() + s.stock + s.waste
+
+    /** Every card distinct, as a single 52-card deck requires. */
+    private fun isSingleDeck(cards: List<Card>): Boolean = cards.size == cards.toSet().size
+
+    /**
+     * Spider deals a 104-card deck built from [SpiderState.suitCount] suits
+     * (8 copies of each rank of one suit, 4 each across two suits, or 2 full
+     * decks), so no card may appear more often than that, in a suit the deck
+     * does not use, or alongside a completed-suit count the deck cannot have.
+     * Completed runs are counted, not stored, so copies already cleared are
+     * simply absent from [spiderCards]; the per-card cap is what remains
+     * checkable, and totalSpider already accounts for their 13 cards each.
+     */
+    private fun isPhysicalSpiderDeck(s: SpiderState): Boolean {
+        val suits = when (s.suitCount) {
+            1 -> listOf(Suit.SPADES)
+            2 -> listOf(Suit.SPADES, Suit.HEARTS)
+            else -> Suit.entries
+        }
+        val copiesPerCard = SPIDER_CARDS / (suits.size * Rank.entries.size)
+        val cards = spiderCards(s)
+        return s.completedSuits in 0..TOTAL_SPIDER_SUITS &&
+            cards.all { it.suit in suits } &&
+            cards.groupingBy { it }.eachCount().values.all { it <= copiesPerCard }
+    }
+
     // -- per-mode states --
 
     private fun encodeAny(state: Any): JsonObject = when (state) {
@@ -173,7 +216,10 @@ object SolitaireProgressCodec {
             usedUndo = obj.getValue("usedUndo").jsonPrimitive.content.toBooleanStrict(),
             isWon = obj.getValue("won").jsonPrimitive.content.toBooleanStrict(),
         )
-        return state.takeIf { totalKlondike(it) == DECK_CARDS && it.moveCount >= 0 && it.elapsedSeconds >= 0 }
+        return state.takeIf {
+            totalKlondike(it) == DECK_CARDS && isSingleDeck(klondikeCards(it)) &&
+                it.moveCount >= 0 && it.elapsedSeconds >= 0
+        }
     }
 
     private fun encodeSpider(s: SpiderState): JsonObject = buildJsonObject {
@@ -204,7 +250,7 @@ object SolitaireProgressCodec {
         )
         return state.takeIf {
             it.suitCount in setOf(1, 2, 4) && totalSpider(it) == SPIDER_CARDS &&
-                it.moveCount >= 0 && it.elapsedSeconds >= 0
+                isPhysicalSpiderDeck(it) && it.moveCount >= 0 && it.elapsedSeconds >= 0
         }
     }
 
@@ -233,7 +279,10 @@ object SolitaireProgressCodec {
             usedUndo = obj.getValue("usedUndo").jsonPrimitive.content.toBooleanStrict(),
             isWon = obj.getValue("won").jsonPrimitive.content.toBooleanStrict(),
         )
-        return state.takeIf { totalFreeCell(it) == DECK_CARDS && it.moveCount >= 0 && it.elapsedSeconds >= 0 }
+        return state.takeIf {
+            totalFreeCell(it) == DECK_CARDS && isSingleDeck(freeCellCards(it)) &&
+                it.moveCount >= 0 && it.elapsedSeconds >= 0
+        }
     }
 
     private fun encodePyramid(s: PyramidState): JsonObject = buildJsonObject {
@@ -271,7 +320,10 @@ object SolitaireProgressCodec {
         )
         val total = state.pyramid.sumOf { row -> row.count { it != null } } +
             state.stock.size + state.waste.size
-        return state.takeIf { total in 1..DECK_CARDS && it.moveCount >= 0 && it.elapsedSeconds >= 0 }
+        return state.takeIf {
+            total in 1..DECK_CARDS && isSingleDeck(pyramidCards(it)) &&
+                it.moveCount >= 0 && it.elapsedSeconds >= 0
+        }
     }
 }
 
