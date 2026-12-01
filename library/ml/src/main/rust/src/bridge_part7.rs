@@ -21,19 +21,12 @@ fn encode_gemma4<'l>(
     Ok(table.encode_with_specials(text, &borrowed).into_iter().map(|id| id as i32).collect())
 }
 
-/// Text for a run of token ids, fusing byte pieces back into characters.
+jni_fn! { /// Text for a run of token ids, fusing byte pieces back into characters.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_decodeGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    tokens: JIntArray<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_decodeGemma4 -> jstring; (_class: JClass<'l>, handle: jlong, tokens: JIntArray<'l>) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
@@ -59,11 +52,9 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_decodeGem
                 std::ptr::null_mut()
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// Feed tokens into the cache without generating. Returns the new position, or -1.
+jni_fn! { /// Feed tokens into the cache without generating. Returns the new position, or -1.
 ///
 /// The prompt path: every token but the last only fills the KV cache, so its logits are computed
 /// and thrown away. Doing that here rather than one JNI call at a time keeps a 500-token prompt
@@ -72,14 +63,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_decodeGem
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_pushGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    tokens: JIntArray<'l>,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_pushGemma4 -> jint; (_class: JClass<'l>, handle: jlong, tokens: JIntArray<'l>) |env| {
         if handle == 0 {
             return Ok(-1);
         }
@@ -104,22 +88,14 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_pushGemma
                 -1
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// Feed one token and return the next, greedily. -1 on failure.
+jni_direct! { /// Feed one token and return the next, greedily. -1 on failure.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_stepGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    token: jint,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_stepGemma4 -> jint; (_class: JClass<'l>, handle: jlong, token: jint) {
     if handle == 0 {
         return -1;
     }
@@ -139,9 +115,9 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_stepGemma
             -1
         }
     }
-}
+} }
 
-/// Feed one token and return its 262,144 logits for Kotlin-side sampling. Null on failure.
+jni_fn! { /// Feed one token and return its 262,144 logits for Kotlin-side sampling. Null on failure.
 ///
 /// The same step [`Java_com_vayunmathur_library_ml_MlNative_stepGemma4`] runs - one token through
 /// all thirty-five layers plus the tied head on the host - but the logits cross the boundary
@@ -152,14 +128,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_stepGemma
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_logitsGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    token: jint,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_logitsGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, token: jint) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
@@ -187,28 +156,21 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_logitsGem
                 std::ptr::null_mut()
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// Positions currently in the KV cache.
+jni_direct! { /// Positions currently in the KV cache.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_positionGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_positionGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return -1;
     }
     // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
     let handle = unsafe { &*(handle as *const Gemma4Handle) };
     jint::try_from(handle.fed()).unwrap_or(-1)
-}
+} }
 
 /// A weight source for the scaling probe: every tensor at offset zero.
 ///
@@ -251,7 +213,7 @@ impl crate::weights::Blob for ProbeBlob {
     }
 }
 
-/// Compare a storage-buffer read against a texel-buffer read of the same bytes. Returns -1.
+jni_direct! { /// Compare a storage-buffer read against a texel-buffer read of the same bytes. Returns -1.
 ///
 /// The standing hypothesis for the remaining 3x, and the last one left: every buffer path on this
 /// device sits near 5 GB/s, LiteRT needs about 15 to reach its published 89 ms a token, and its
@@ -261,11 +223,7 @@ impl crate::weights::Blob for ProbeBlob {
 /// # Safety
 ///
 /// Called only by the JVM.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_imageProbeGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_imageProbeGemma4 -> jint; (_class: JClass<'l>) {
     let Ok(context) = context::shared() else {
         return -1;
     };
@@ -279,9 +237,9 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_imageProb
         Err(why) => log(&format!("gemma4 read path probe failed: {why}")),
     }
     -1
-}
+} }
 
-/// Log how a gemv's achieved bandwidth varies with the size of the dispatch. Returns -1 always.
+jni_direct! { /// Log how a gemv's achieved bandwidth varies with the size of the dispatch. Returns -1 always.
 ///
 /// # The question this answers
 ///
@@ -293,11 +251,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_imageProb
 /// # Safety
 ///
 /// Called only by the JVM.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_scalingGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_scalingGemma4 -> jint; (_class: JClass<'l>) {
     let Ok(context) = context::shared() else {
         return -1;
     };
@@ -312,7 +266,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_scalingGe
         }
     }
     -1
-}
+} }
 
 /// Time one int4 gemv, returning its weight bytes and the rate reached.
 fn probe_gemv(
@@ -357,7 +311,7 @@ fn probe_gemv(
     Ok((weight_bytes, weight_bytes as f64 / best))
 }
 
-/// Log what this GPU can do that the shaders are not yet using. Returns -1 always.
+jni_direct! { /// Log what this GPU can do that the shaders are not yet using. Returns -1 always.
 ///
 /// # Why bother
 ///
@@ -372,11 +326,7 @@ fn probe_gemv(
 /// # Safety
 ///
 /// Called only by the JVM.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_capabilitiesGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_capabilitiesGemma4 -> jint; (_class: JClass<'l>) {
     let Ok(context) = context::shared() else {
         return -1;
     };
@@ -426,9 +376,9 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_capabilit
             .contains(ash::vk::SubgroupFeatureFlags::ARITHMETIC)
     ));
     -1
-}
+} }
 
-/// Time one decode pass and one head-free pass, and log both. Returns -1 always.
+jni_direct! { /// Time one decode pass and one head-free pass, and log both. Returns -1 always.
 ///
 /// # What this settles
 ///
@@ -445,12 +395,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_capabilit
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_benchmarkGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_benchmarkGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return -1;
     }
@@ -492,4 +437,4 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_benchmark
     handle.position = 0;
     handle.pending.clear();
     -1
-}
+} }

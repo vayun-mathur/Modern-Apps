@@ -21,19 +21,12 @@ fn gemma4_audio_plan(offsets: &Offsets, mode: gemma4_audio::Mode) -> Result<Plan
     gemma4_audio::build(offsets, mode)
 }
 
-/// Bring up the audio tower from its `.maml`. Returns 0 on failure, having logged why.
+jni_direct! { /// Bring up the audio tower from its `.maml`. Returns 0 on failure, having logged why.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a descriptor the caller detached and nothing else holds.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createGemma4Audio<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fd: jint,
-    offset: jlong,
-    length: jlong,
-) -> jlong {
+Java_com_vayunmathur_library_ml_MlNative_createGemma4Audio -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
     if fd < 0 {
         log(&format!("the gemma4 audio tower is unavailable: descriptor {fd} is not open"));
         return 0;
@@ -48,7 +41,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createGemma4Audi
             0
         }
     }
-}
+} }
 
 fn build_gemma4_audio(file: File, offset: jlong, length: jlong) -> Result<Gemma4AudioHandle, String> {
     let (at, len) = match (u64::try_from(offset), u64::try_from(length)) {
@@ -74,7 +67,7 @@ fn build_gemma4_audio(file: File, offset: jlong, length: jlong) -> Result<Gemma4
     Ok(Gemma4AudioHandle { net, mel: crate::logmel::LogMel::new() })
 }
 
-/// Encode one clip into soft tokens: `[n, 1536]` flattened, or null.
+jni_fn! { /// Encode one clip into soft tokens: `[n, 1536]` flattened, or null.
 ///
 /// `samples` is **16 kHz mono** in roughly `-1.0..1.0`. The front end has no gain of its own, so
 /// the scale it arrives in is the scale the tower sees. The result goes straight to
@@ -91,14 +84,7 @@ fn build_gemma4_audio(file: File, offset: jlong, length: jlong) -> Result<Gemma4
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4Audio`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_encodeAudioGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    samples: JFloatArray<'l>,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_encodeAudioGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, samples: JFloatArray<'l>) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
@@ -115,9 +101,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_encodeAud
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn run_gemma4_audio(handle: &mut Gemma4AudioHandle, waveform: &[f32]) -> Result<Vec<f32>, String> {
     // The cap is the reference's, and it is what bounds the arena at 49.8 MiB. Truncating here
@@ -158,25 +142,15 @@ fn run_gemma4_audio(handle: &mut Gemma4AudioHandle, waveform: &[f32]) -> Result<
     Ok(transpose(&features, width, rows))
 }
 
-/// Release the audio tower.
+// SAFETY: the caller guarantees this runs once, after every other call on the handle.
+jni_destroy! { /// Release the audio tower.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, once, with a handle from `createGemma4Audio` that nothing else uses.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyGemma4Audio<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this runs once, after every other call on the handle.
-    drop(unsafe { Box::from_raw(handle as *mut Gemma4AudioHandle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyGemma4Audio; (_class: JClass<'l>, handle: jlong): Gemma4AudioHandle }
 
-/// Feed one token and return its `k` most likely next tokens as `[logit, id, logit, id, ...]`,
+jni_fn! { /// Feed one token and return its `k` most likely next tokens as `[logit, id, logit, id, ...]`,
 /// highest first, ties by lower id - the order a stable descending sort of the full logits gives,
 /// so sampling from these candidates draws exactly what sampling the full array would whenever
 /// `top_k <= k`. 2k floats cross the boundary instead of 262,144. Null on failure.
@@ -184,15 +158,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyGe
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_topKGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    token: jint,
-    k: jint,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_topKGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, token: jint, k: jint) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
@@ -220,9 +186,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_topKGemma
                 std::ptr::null_mut()
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 /// The `k` largest of `logits` as `[logit, id, ...]`, descending, ties by lower id. Ids are below
 /// 2^24, so they are exact as `f32`.

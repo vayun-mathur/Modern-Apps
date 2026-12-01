@@ -1,39 +1,24 @@
-/// Discard the front end's partial frame and the trunk's 230 ms of context.
+jni_direct! { /// Discard the front end's partial frame and the trunk's 230 ms of context.
 ///
 /// # Safety
 ///
 /// `handle` must be a live value from `createMusicGate`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_resetMusicGate<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+unsafe Java_com_vayunmathur_library_ml_MlNative_resetMusicGate; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return;
     }
     // SAFETY: the caller guarantees the handle came from `createMusicGate` and is live.
     unsafe { &mut *(handle as *mut crate::gate::MusicGate) }.reset();
-}
+} }
 
-/// Free the gate. Idempotent on the Kotlin side, which nulls its handle first.
+// SAFETY: the caller guarantees this handle came from `createMusicGate` and has not
+// been destroyed.
+jni_destroy! { /// Free the gate. Idempotent on the Kotlin side, which nulls its handle first.
 ///
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createMusicGate`, and must not be used again.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyMusicGate<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this handle came from `createMusicGate` and has not
-    // been destroyed.
-    drop(unsafe { Box::from_raw(handle as *mut crate::gate::MusicGate) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyMusicGate; (_class: JClass<'l>, handle: jlong): crate::gate::MusicGate }
 
 /// whisper-base, as `:speech` holds it. Handed to Kotlin as an opaque `jlong`.
 ///
@@ -127,7 +112,7 @@ impl whisper_post::Nets for WhisperNets<'_> {
     }
 }
 
-/// Bring up whisper-base from its one `.maml` and the ids read from `generation_config.json`.
+jni_fn! { /// Bring up whisper-base from its one `.maml` and the ids read from `generation_config.json`.
 ///
 /// Returns 0 on failure. The descriptor is an `AssetFileDescriptor`'s, so it carries an offset and a
 /// length: the file is a range of the APK rather than a file of its own.
@@ -135,19 +120,7 @@ impl whisper_post::Nets for WhisperNets<'_> {
 /// # Safety
 ///
 /// Called only by the JVM, with a valid `env`, arrays it owns, and a descriptor nothing else holds.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createWhisper<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fd: jint,
-    offset: jlong,
-    length: jlong,
-    special: JIntArray<'l>,
-    languages: JIntArray<'l>,
-    suppress: JIntArray<'l>,
-    suppress_at_begin: JIntArray<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
+Java_com_vayunmathur_library_ml_MlNative_createWhisper -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong, special: JIntArray<'l>, languages: JIntArray<'l>, suppress: JIntArray<'l>, suppress_at_begin: JIntArray<'l>) |env| {
         // The descriptor first, and adopted into an owning `File` before anything else may fail: the
         // caller detached it, so a path that returns without wrapping it leaks it for the life of the
         // process.
@@ -175,9 +148,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createWhisper<'l
                 0
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 /// The five scalars `createWhisper` takes in its `special` array, in order.
 ///
@@ -244,7 +215,7 @@ fn build_whisper<'l>(
     Ok(WhisperHandle { net, weights, decoding })
 }
 
-/// Transcribe one log-mel window into token ids, or null on failure.
+jni_fn! { /// Transcribe one log-mel window into token ids, or null on failure.
 ///
 /// `mel` is `[80 * 3000]` row-major, from `WhisperFeatures.logMel`. `language` is a `<|xx|>` token
 /// the caller resolved from a code, or **negative** to detect.
@@ -255,15 +226,7 @@ fn build_whisper<'l>(
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createWhisper` that has not been destroyed.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_transcribeWhisper<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    mel: JFloatArray<'l>,
-    language: jint,
-) -> jintArray {
-    env.with_env(|env| -> jni::errors::Result<jintArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_transcribeWhisper -> jintArray; (_class: JClass<'l>, handle: jlong, mel: JFloatArray<'l>, language: jint) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
@@ -283,9 +246,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_transcrib
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn run_whisper(
     handle: &mut WhisperHandle,
@@ -302,7 +263,9 @@ fn run_whisper(
         .collect()
 }
 
-/// Free whisper's net, its open weights file and both caches.
+// SAFETY: the caller guarantees this handle came from `createWhisper` and has not been
+// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
+jni_destroy! { /// Free whisper's net, its open weights file and both caches.
 ///
 /// Exactly once per non-zero handle from `createWhisper`. When it is the last user of the shared
 /// `VkDevice`, the device goes away with it.
@@ -310,19 +273,7 @@ fn run_whisper(
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createWhisper`, and must not be used again.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyWhisper<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this handle came from `createWhisper` and has not been
-    // destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-    drop(unsafe { Box::from_raw(handle as *mut WhisperHandle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyWhisper; (_class: JClass<'l>, handle: jlong): WhisperHandle }
 
 fn new_int_array(env: &mut Env, values: &[i32]) -> Result<jintArray, String> {
     let array: JIntArray = env

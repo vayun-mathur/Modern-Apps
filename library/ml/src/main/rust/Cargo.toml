@@ -35,6 +35,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni.workspace = true
+jni_bridge = { path = "../../../../../library/jni-bridge/src/main/rust" }
 
 # `default-features = false` drops the `linked` feature, so nothing links against
 # libvulkan at build time; `loaded` dlopens it, which is what an Android app must do

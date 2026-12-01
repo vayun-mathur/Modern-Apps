@@ -85,30 +85,13 @@ fn argmax(logits: &[f32]) -> u32 {
     best.1
 }
 
-/// Bring up Gemma 4 from its two `.maml`s and its tokenizer table. Returns 0 on failure.
+// `budget` is the bytes of KV cache this device will spend. See `gemma4::tier_for`.
+jni_fn! { /// Bring up Gemma 4 from its two `.maml`s and its tokenizer table. Returns 0 on failure.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a valid `env`, arrays it owns, and descriptors nothing else holds.
-#[no_mangle]
-#[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    text_fd: jint,
-    text_offset: jlong,
-    text_length: jlong,
-    embed_fd: jint,
-    embed_offset: jlong,
-    embed_length: jlong,
-    head_fd: jint,
-    head_offset: jlong,
-    head_length: jlong,
-    tokenizer: JByteArray<'l>,
-    // Bytes of KV cache this device will spend. See `gemma4::tier_for`.
-    budget: jlong,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
+#[allow(clippy::too_many_arguments)] Java_com_vayunmathur_library_ml_MlNative_createGemma4 -> jlong; (_class: JClass<'l>, text_fd: jint, text_offset: jlong, text_length: jlong, embed_fd: jint, embed_offset: jlong, embed_length: jlong, head_fd: jint, head_offset: jlong, head_length: jlong, tokenizer: JByteArray<'l>, budget: jlong) |env| {
         // Both descriptors are adopted before anything may fail. The caller detached them, so a path
         // that returns without wrapping one leaks it for the life of the process - and there are
         // three here (the head is optional), so the usual single-`fd` shape is not enough.
@@ -155,9 +138,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createGemma4<'l>
                 0
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 /// The last `createGemma4` failure, for Kotlin to tell a missing or truncated file apart from a
 /// device or Vulkan failure (#901's undifferentiated "failed to load").
@@ -177,17 +158,12 @@ fn set_gemma4_error(message: Option<String>) {
     }
 }
 
-/// The last `createGemma4` failure message, or null on success. Consumes the stored message.
+jni_fn! { /// The last `createGemma4` failure message, or null on success. Consumes the stored message.
 ///
 /// # Safety
 ///
 /// Called only by the JVM.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_lastGemma4Error<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_lastGemma4Error -> jstring; (_class: JClass<'l>) |env| {
         let message = gemma4_error_slot()
             .lock()
             .map(|mut slot| slot.take())
@@ -199,9 +175,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_lastGemma
             },
             None => std::ptr::null_mut(),
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 #[allow(clippy::too_many_arguments)]
 fn build_gemma4<'l>(
@@ -315,7 +289,7 @@ fn build_gemma4<'l>(
     })
 }
 
-/// Encode text to token ids, matching HuggingFace's `tokenizers` for this vocabulary.
+jni_fn! { /// Encode text to token ids, matching HuggingFace's `tokenizers` for this vocabulary.
 ///
 /// `specials` are matched literally and never merged into - the chat markers a template inserts.
 /// Passing them from Kotlin rather than hardcoding them here is deliberate: which markers a
@@ -325,15 +299,7 @@ fn build_gemma4<'l>(
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_encodeGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    text: JString<'l>,
-    specials: JObjectArray<'l>,
-) -> jintArray {
-    env.with_env(|env| -> jni::errors::Result<jintArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_encodeGemma4 -> jintArray; (_class: JClass<'l>, handle: jlong, text: JString<'l>, specials: JObjectArray<'l>) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
@@ -356,6 +322,4 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_encodeGem
                 std::ptr::null_mut()
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }

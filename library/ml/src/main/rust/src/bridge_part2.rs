@@ -1,4 +1,4 @@
-/// `SupertonicSynthesizer`'s constructor. Returns 0 on failure, having logged why.
+jni_fn! { /// `SupertonicSynthesizer`'s constructor. Returns 0 on failure, having logged why.
 ///
 /// Six assets, in two kinds. The four `.maml` plans arrive as **file descriptors** with a byte
 /// range each; the codepoint table and one voice's style file arrive as byte arrays, because they
@@ -31,17 +31,7 @@
 /// # Safety
 ///
 /// Called only by the JVM, with a valid `env`, arrays it owns, and descriptors nothing else holds.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createSupertonic<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fds: JIntArray<'l>,
-    offsets: JLongArray<'l>,
-    lengths: JLongArray<'l>,
-    indexer: JByteArray<'l>,
-    style: JByteArray<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
+Java_com_vayunmathur_library_ml_MlNative_createSupertonic -> jlong; (_class: JClass<'l>, fds: JIntArray<'l>, offsets: JLongArray<'l>, lengths: JLongArray<'l>, indexer: JByteArray<'l>, style: JByteArray<'l>) |env| {
         Ok(match build_supertonic(env, &fds, &offsets, &lengths, &indexer, &style) {
             Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
             Err(e) => {
@@ -49,9 +39,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createSupertonic
                 0
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 /// The four `.maml` graphs, in the order `createSupertonic`'s parallel arrays list them.
 const SUPERTONIC_GRAPHS: [u32; 4] =
@@ -180,20 +168,13 @@ fn build_supertonic<'l>(
     Ok(handle)
 }
 
-/// Point an existing handle at another voice. Returns false on failure, having logged why.
+jni_fn! { /// Point an existing handle at another voice. Returns false on failure, having logged why.
 ///
 /// # Safety
 ///
 /// `handle` must be `0` or a live value from
 /// [`Java_com_vayunmathur_library_ml_MlNative_createSupertonic`].
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_setSupertonicVoice<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    style: JByteArray<'l>,
-) -> bool {
-    env.with_env(|env| -> jni::errors::Result<bool> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_setSupertonicVoice -> bool; (_class: JClass<'l>, handle: jlong, style: JByteArray<'l>) |env| {
         if handle == 0 {
             return Ok(false);
         }
@@ -214,30 +195,18 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_setSupert
                 false
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
-/// Free the four networks and everything beside them.
+// SAFETY: the caller guarantees this came from `createSupertonic` and has not been destroyed.
+jni_destroy! { /// Free the four networks and everything beside them.
 ///
 /// # Safety
 ///
 /// `handle` must be `0` or a value from
 /// [`Java_com_vayunmathur_library_ml_MlNative_createSupertonic`], and must not be used again.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroySupertonic<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this came from `createSupertonic` and has not been destroyed.
-    drop(unsafe { Box::from_raw(handle as *mut SupertonicHandle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroySupertonic; (_class: JClass<'l>, handle: jlong): SupertonicHandle }
 
-/// Synthesise `text` in `language` and return the waveform, or null on failure.
+jni_fn! { /// Synthesise `text` in `language` and return the waveform, or null on failure.
 ///
 /// `text` must already be **NFKD**-decomposed. That is the Kotlin side's job, through
 /// `java.text.Normalizer`, because the model has no precomposed accents and doing the
@@ -255,15 +224,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroySu
 ///
 /// `handle` must be `0` or a live value from
 /// [`Java_com_vayunmathur_library_ml_MlNative_createSupertonic`].
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_synthesizeSupertonic<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    text: JString<'l>,
-    language: JString<'l>,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_synthesizeSupertonic -> jfloatArray; (_class: JClass<'l>, handle: jlong, text: JString<'l>, language: JString<'l>) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
@@ -298,9 +259,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_synthesiz
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 /// The whole pipeline for one utterance.
 fn speak_supertonic(
@@ -368,17 +327,12 @@ fn read_pixels<'l>(
         .map_err(|e| format!("cannot read the pixel array: {e}"))
 }
 
-/// The mask's width, so Kotlin does not have to know either network's input size.
+jni_direct! { /// The mask's width, so Kotlin does not have to know either network's input size.
 ///
 /// # Safety
 ///
 /// As [`Java_com_vayunmathur_library_ml_MlNative_segment`].
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_maskWidth<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_maskWidth -> jint; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return 0;
     }
@@ -388,19 +342,14 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_maskWidth
         .output_size()
         .map(|(width, _)| width as jint)
         .unwrap_or(0)
-}
+} }
 
-/// The mask's height.
+jni_direct! { /// The mask's height.
 ///
 /// # Safety
 ///
 /// As [`Java_com_vayunmathur_library_ml_MlNative_segment`].
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_maskHeight<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_maskHeight -> jint; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return 0;
     }
@@ -410,9 +359,11 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_maskHeigh
         .output_size()
         .map(|(_, height)| height as jint)
         .unwrap_or(0)
-}
+} }
 
-/// Free everything the handle owns, waiting for the GPU to go idle first.
+// SAFETY: the caller guarantees this handle came from a create function and has not
+// been destroyed. `Net`'s Drop waits for the device to go idle before freeing.
+jni_destroy! { /// Free everything the handle owns, waiting for the GPU to go idle first.
 ///
 /// Must be called exactly once per non-zero handle. When it is the last segmenter, the
 /// shared `VkDevice` goes away with it.
@@ -421,19 +372,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_maskHeigh
 ///
 /// As [`Java_com_vayunmathur_library_ml_MlNative_segment`], and the handle must not be
 /// used again afterwards.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroy<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this handle came from a create function and has not
-    // been destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-    drop(unsafe { Box::from_raw(handle as *mut Handle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroy; (_class: JClass<'l>, handle: jlong): Handle }
 
 /// `[rows, columns]` to `[columns, rows]`.
 ///

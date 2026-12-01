@@ -96,7 +96,7 @@ impl translate::Nets for NllbNets<'_> {
     }
 }
 
-/// Bring up NLLB from its one `.maml` and its tokenizer table. Returns 0 on failure.
+jni_fn! { /// Bring up NLLB from its one `.maml` and its tokenizer table. Returns 0 on failure.
 ///
 /// # Safety
 ///
@@ -104,16 +104,7 @@ impl translate::Nets for NllbNets<'_> {
 ///
 /// `createNllb` mirrors the old `createSmall100`, and `translateNllb` takes **both** a source and a
 /// target token — the protocol flip vs small100. Agreed with app-eng (team `nllb-translate`).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createNllb<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fd: jint,
-    offset: jlong,
-    length: jlong,
-    tokenizer: JByteArray<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
+Java_com_vayunmathur_library_ml_MlNative_createNllb -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong, tokenizer: JByteArray<'l>) |env| {
         // The descriptor first, and adopted into an owning `File` before anything else may fail: the
         // caller detached it, so a path that returns without wrapping it leaks it for the life of the
         // process. Every check below the adoption is therefore free to fail; nothing above it is.
@@ -131,9 +122,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createNllb<'l>(
                 0
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 /// The source length translation nets record their decode step at during load. Any length
 /// warms the kernels; this one also sizes the arena for typical sentences, so the first
@@ -178,7 +167,7 @@ fn build_nllb<'l>(
     Ok(NllbHandle { net, weights, tokenizer })
 }
 
-/// Translate [`text`] from the language `source_token` names into the language `target_token`
+jni_fn! { /// Translate [`text`] from the language `source_token` names into the language `target_token`
 /// names, or null on failure.
 ///
 /// `text` must already be NFKC — `java.text.Normalizer.normalize(text, Form.NFKC)`. The model's
@@ -193,16 +182,7 @@ fn build_nllb<'l>(
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createNllb` that has not been destroyed.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_translateNllb<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    text: JString<'l>,
-    source_token: jint,
-    target_token: jint,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_translateNllb -> jstring; (_class: JClass<'l>, handle: jlong, text: JString<'l>, source_token: jint, target_token: jint) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
@@ -226,9 +206,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_translate
                 std::ptr::null_mut()
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn run_nllb(
     handle: &mut NllbHandle,
@@ -247,7 +225,9 @@ fn run_nllb(
     translate::translate(&mut nets, &table, source, target, text)
 }
 
-/// Free NLLB's net, its open weights file and its tokenizer table.
+// SAFETY: the caller guarantees this handle came from `createNllb` and has not been
+// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
+jni_destroy! { /// Free NLLB's net, its open weights file and its tokenizer table.
 ///
 /// Exactly once per non-zero handle from `createNllb`. When it is the last user of the shared
 /// `VkDevice`, the device goes away with it.
@@ -255,19 +235,7 @@ fn run_nllb(
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createNllb`, and must not be used again.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyNllb<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this handle came from `createNllb` and has not been
-    // destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-    drop(unsafe { Box::from_raw(handle as *mut NllbHandle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyNllb; (_class: JClass<'l>, handle: jlong): NllbHandle }
 
 /// TinyCLIP, as `:photos` holds it. Handed to Kotlin as an opaque `jlong`.
 ///
@@ -307,7 +275,7 @@ fn tinyclip_column(out: &[f32], at: usize, len: usize) -> Result<Vec<f32>, Strin
         .collect()
 }
 
-/// Bring up TinyCLIP from its one `.maml`. Returns 0 on failure.
+jni_direct! { /// Bring up TinyCLIP from its one `.maml`. Returns 0 on failure.
 ///
 /// The descriptor is an `AssetFileDescriptor`'s, so it carries an offset and a length: the file is
 /// a *range of the APK* rather than a file of its own, which is also why the asset has to be stored
@@ -316,14 +284,7 @@ fn tinyclip_column(out: &[f32], at: usize, len: usize) -> Result<Vec<f32>, Strin
 /// # Safety
 ///
 /// Called only by the JVM, with a descriptor nothing else holds.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createTinyclip<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fd: jint,
-    offset: jlong,
-    length: jlong,
-) -> jlong {
+Java_com_vayunmathur_library_ml_MlNative_createTinyclip -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
     // The descriptor first, and adopted into an owning `File` before anything else may fail, as
     // the old `createSmall100` did: the caller detached it, so a path that returns without wrapping
     // it
@@ -342,7 +303,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createTinyclip<'
             0
         }
     }
-}
+} }
 
 fn build_tinyclip(file: File, offset: jlong, length: jlong) -> Result<TinyclipHandle, String> {
     let (at, len) = match (u64::try_from(offset), u64::try_from(length)) {
@@ -365,7 +326,7 @@ fn build_tinyclip(file: File, offset: jlong, length: jlong) -> Result<TinyclipHa
     Ok(TinyclipHandle { net, weights })
 }
 
-/// The 512-d image embedding for `pixels`, or null on failure.
+jni_fn! { /// The 512-d image embedding for `pixels`, or null on failure.
 ///
 /// `pixels` is `[3, 224, 224]` already normalised by CLIP's mean and standard deviation — the
 /// resize, the centre crop and the normalisation are `ClipEmbedder.preprocess`'s, because they are
@@ -377,14 +338,7 @@ fn build_tinyclip(file: File, offset: jlong, length: jlong) -> Result<TinyclipHa
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createTinyclip` that has not been destroyed.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_tinyclipImage<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    pixels: JFloatArray<'l>,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_tinyclipImage -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JFloatArray<'l>) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
@@ -403,9 +357,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_tinyclipI
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn run_tinyclip_image(handle: &mut TinyclipHandle, pixels: &[f32]) -> Result<Vec<f32>, String> {
     let side = tinyclip::IMAGE_SIZE as usize;

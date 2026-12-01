@@ -1,4 +1,4 @@
-/// The 512-d text embedding for `ids`, or null on failure.
+jni_fn! { /// The 512-d text embedding for `ids`, or null on failure.
 ///
 /// `ids` must be the query's tokens **up to and including `<|endoftext|>`**, with the tokenizer's
 /// padding trimmed off. CLIP pools at the end-of-text position, so the caller's trim decides which
@@ -10,14 +10,7 @@
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createTinyclip` that has not been destroyed.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_tinyclipText<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    ids: JIntArray<'l>,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_tinyclipText -> jfloatArray; (_class: JClass<'l>, handle: jlong, ids: JIntArray<'l>) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
@@ -35,9 +28,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_tinyclipT
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn run_tinyclip_text(handle: &mut TinyclipHandle, ids: &[i32]) -> Result<Vec<f32>, String> {
     let tokens: Vec<u32> = ids
@@ -54,7 +45,9 @@ fn run_tinyclip_text(handle: &mut TinyclipHandle, ids: &[i32]) -> Result<Vec<f32
     tinyclip_column(&out, tokens.len() - 1, tokens.len())
 }
 
-/// Free TinyCLIP's net and its open weights file.
+// SAFETY: the caller guarantees this handle came from `createTinyclip` and has not been
+// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
+jni_destroy! { /// Free TinyCLIP's net and its open weights file.
 ///
 /// Exactly once per non-zero handle from `createTinyclip`. When it is the last user of the shared
 /// `VkDevice`, the device goes away with it.
@@ -62,19 +55,7 @@ fn run_tinyclip_text(handle: &mut TinyclipHandle, ids: &[i32]) -> Result<Vec<f32
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createTinyclip`, and must not be used again.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyTinyclip<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this handle came from `createTinyclip` and has not been
-    // destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-    drop(unsafe { Box::from_raw(handle as *mut TinyclipHandle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyTinyclip; (_class: JClass<'l>, handle: jlong): TinyclipHandle }
 
 /// Maia3-5M, as `:games:chess` holds it. Handed to Kotlin as an opaque `jlong`.
 ///
@@ -94,7 +75,7 @@ struct MaiaHandle {
     weights: Streamed,
 }
 
-/// Bring up Maia3 from its one bundled `.maml`. Returns 0 on failure.
+jni_direct! { /// Bring up Maia3 from its one bundled `.maml`. Returns 0 on failure.
 ///
 /// The descriptor is an `AssetFileDescriptor`'s, so it carries an offset and a length: the
 /// file is a *range of the APK* rather than a file of its own, which is also why the asset
@@ -103,14 +84,7 @@ struct MaiaHandle {
 /// # Safety
 ///
 /// Called only by the JVM, with a descriptor nothing else holds.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createMaia<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fd: jint,
-    offset: jlong,
-    length: jlong,
-) -> jlong {
+Java_com_vayunmathur_library_ml_MlNative_createMaia -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
     if fd < 0 {
         log(&format!("maia is unavailable: descriptor {fd} is not open"));
         return 0;
@@ -125,7 +99,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createMaia<'l>(
             0
         }
     }
-}
+} }
 
 fn build_maia(file: File, offset: jlong, length: jlong) -> Result<MaiaHandle, String> {
     let (at, len) = match (u64::try_from(offset), u64::try_from(length)) {
@@ -141,7 +115,7 @@ fn build_maia(file: File, offset: jlong, length: jlong) -> Result<MaiaHandle, St
     Ok(MaiaHandle { net, weights })
 }
 
-/// The 4352 move logits for a board, or null on failure.
+jni_fn! { /// The 4352 move logits for a board, or null on failure.
 ///
 /// `planes` is the 12 board planes as `12 * 64` floats, plane-major, square `rank * 8 + file`
 /// — **already mirrored and colour-swapped if black is to move**, because the model only ever
@@ -155,16 +129,7 @@ fn build_maia(file: File, offset: jlong, length: jlong) -> Result<MaiaHandle, St
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createMaia` that has not been destroyed.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_maiaLogits<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    planes: JFloatArray<'l>,
-    self_elo: jint,
-    oppo_elo: jint,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_maiaLogits -> jfloatArray; (_class: JClass<'l>, handle: jlong, planes: JFloatArray<'l>, self_elo: jint, oppo_elo: jint) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
@@ -183,9 +148,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_maiaLogit
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn run_maia(
     handle: &mut MaiaHandle,
@@ -203,7 +166,9 @@ fn run_maia(
     crate::post::maia::logits(scores, promo)
 }
 
-/// Free Maia3's net and close its weights file.
+// SAFETY: the caller guarantees this handle came from `createMaia` and has not been
+// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
+jni_destroy! { /// Free Maia3's net and close its weights file.
 ///
 /// Exactly once per non-zero handle from `createMaia`. When it is the last user of the shared
 /// `VkDevice`, the device goes away with it.
@@ -211,19 +176,7 @@ fn run_maia(
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createMaia`, and must not be used again.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyMaia<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this handle came from `createMaia` and has not been
-    // destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-    drop(unsafe { Box::from_raw(handle as *mut MaiaHandle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyMaia; (_class: JClass<'l>, handle: jlong): MaiaHandle }
 
 /// The Now Playing audio fingerprinter and its log-mel front end, as `:nowplaying` holds it.
 ///
@@ -253,7 +206,7 @@ struct NnfpHandle {
     frontend: crate::microfrontend::Frontend,
 }
 
-/// Bring up the fingerprinter from its one bundled `.maml`. Returns 0 on failure.
+jni_direct! { /// Bring up the fingerprinter from its one bundled `.maml`. Returns 0 on failure.
 ///
 /// The descriptor is an `AssetFileDescriptor`'s, so it carries an offset and a length: the file
 /// is a *range of the APK* rather than a file of its own, which is also why the asset has to be
@@ -262,14 +215,7 @@ struct NnfpHandle {
 /// # Safety
 ///
 /// Called only by the JVM, with a descriptor nothing else holds.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createNnfp<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fd: jint,
-    offset: jlong,
-    length: jlong,
-) -> jlong {
+Java_com_vayunmathur_library_ml_MlNative_createNnfp -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
     if fd < 0 {
         log(&format!("nnfp is unavailable: descriptor {fd} is not open"));
         return 0;
@@ -284,7 +230,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createNnfp<'l>(
             0
         }
     }
-}
+} }
 
 fn build_nnfp(file: File, offset: jlong, length: jlong) -> Result<NnfpHandle, String> {
     let (at, len) = match (u64::try_from(offset), u64::try_from(length)) {
@@ -303,7 +249,7 @@ fn build_nnfp(file: File, offset: jlong, length: jlong) -> Result<NnfpHandle, St
     Ok(NnfpHandle { net, frontend })
 }
 
-/// The 64-value fingerprint for one window of audio, or null on failure.
+jni_fn! { /// The 64-value fingerprint for one window of audio, or null on failure.
 ///
 /// `pcm` is exactly [`nnfp::WINDOW_SAMPLES`] mono 16-bit samples at 16 kHz — 415 ms, the
 /// network's receptive field. i16 rather than f32 because that is what `AudioRecord` produces
@@ -317,14 +263,7 @@ fn build_nnfp(file: File, offset: jlong, length: jlong) -> Result<NnfpHandle, St
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createNnfp` that has not been destroyed.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_nnfpEmbed<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    pcm: JShortArray<'l>,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_nnfpEmbed -> jfloatArray; (_class: JClass<'l>, handle: jlong, pcm: JShortArray<'l>) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
@@ -343,9 +282,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_nnfpEmbed
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn run_nnfp(handle: &mut NnfpHandle, pcm: &[i16]) -> Result<Vec<f32>, String> {
     if pcm.len() != nnfp::WINDOW_SAMPLES {
@@ -365,7 +302,9 @@ fn run_nnfp(handle: &mut NnfpHandle, pcm: &[i16]) -> Result<Vec<f32>, String> {
     Ok(embedding.clone())
 }
 
-/// Free the fingerprinter's net.
+// SAFETY: the caller guarantees this handle came from `createNnfp` and has not been
+// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
+jni_destroy! { /// Free the fingerprinter's net.
 ///
 /// Exactly once per non-zero handle from `createNnfp`. When it is the last user of the shared
 /// `VkDevice`, the device goes away with it.
@@ -373,31 +312,15 @@ fn run_nnfp(handle: &mut NnfpHandle, pcm: &[i16]) -> Result<Vec<f32>, String> {
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createNnfp`, and must not be used again.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyNnfp<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this handle came from `createNnfp` and has not been
-    // destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-    drop(unsafe { Box::from_raw(handle as *mut NnfpHandle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyNnfp; (_class: JClass<'l>, handle: jlong): NnfpHandle }
 
-/// Now Playing's always-on music gate. Handed to Kotlin as an opaque `jlong`.
+jni_direct! { /// Now Playing's always-on music gate. Handed to Kotlin as an opaque `jlong`.
 ///
 /// Unlike every other handle in this file there is no device, no plan and no asset: the
 /// gate is 8,200 int8 parameters embedded in the binary and it runs on the CPU. See
 /// [`crate::gate`] for why. Construction cannot fail for want of hardware, only if the
 /// front end rejects its configuration, so a zero return here means a genuine bug.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createMusicGate<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jlong {
+Java_com_vayunmathur_library_ml_MlNative_createMusicGate -> jlong; (_class: JClass<'l>) {
     match crate::gate::MusicGate::new() {
         Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
         Err(e) => {
@@ -405,9 +328,9 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createMusicGate<
             0
         }
     }
-}
+} }
 
-/// Feed PCM and get one music probability per completed 10 ms hop, oldest first.
+jni_fn! { /// Feed PCM and get one music probability per completed 10 ms hop, oldest first.
 ///
 /// Returns an empty array rather than null when a call completes no hop or the gate is
 /// still warming up — both are ordinary, and null is reserved for a real failure. The gate
@@ -416,15 +339,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createMusicGate<
 /// # Safety
 ///
 /// `handle` must be a live value from `createMusicGate`, and Kotlin must serialise calls.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_musicGatePush<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    pcm: JShortArray<'l>,
-    count: jint,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_musicGatePush -> jfloatArray; (_class: JClass<'l>, handle: jlong, pcm: JShortArray<'l>, count: jint) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
@@ -447,6 +362,4 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_musicGate
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }

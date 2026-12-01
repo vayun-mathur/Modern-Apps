@@ -35,6 +35,7 @@ use jni::objects::{
 };
 use jni::sys::{jfloatArray, jint, jintArray, jlong, jstring};
 use jni::{Env, EnvUnowned};
+use jni_bridge::{jni_destroy, jni_direct, jni_fn};
 
 use crate::nets::{
     gemma4, gemma4_audio, gemma4_vision, madlad, madlad_part1, maia, mobilefacenet, modnet, nllb,
@@ -69,91 +70,51 @@ struct Handle {
     pixels: Vec<i32>,
 }
 
-/// `SelfieSegmenter`'s constructor. Returns 0 on failure, having logged why.
+jni_fn! { /// `SelfieSegmenter`'s constructor. Returns 0 on failure, having logged why.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a valid `env` and a `weights` array it owns.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createSelfie<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    weights: JByteArray<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        Ok(open(env, weights, graph::SELFIE, "selfie"))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+Java_com_vayunmathur_library_ml_MlNative_createSelfie -> jlong; (_class: JClass<'l>, weights: JByteArray<'l>) |env| {
+    Ok(open(env, weights, graph::SELFIE, "selfie"))
+} }
 
-/// `SubjectSegmenter`'s constructor. Returns 0 on failure, having logged why.
+jni_fn! { /// `SubjectSegmenter`'s constructor. Returns 0 on failure, having logged why.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a valid `env` and a `weights` array it owns.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createU2netp<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    weights: JByteArray<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        Ok(open(env, weights, graph::U2NETP, "u2netp"))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+Java_com_vayunmathur_library_ml_MlNative_createU2netp -> jlong; (_class: JClass<'l>, weights: JByteArray<'l>) |env| {
+    Ok(open(env, weights, graph::U2NETP, "u2netp"))
+} }
 
-/// `FaceDetector`'s constructor: SCRFD 500M at a fixed square. Returns 0 on failure.
+jni_fn! { /// `FaceDetector`'s constructor: SCRFD 500M at a fixed square. Returns 0 on failure.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a valid `env` and a `weights` array it owns.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createScrfd<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    weights: JByteArray<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        Ok(open(env, weights, graph::SCRFD, "scrfd"))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+Java_com_vayunmathur_library_ml_MlNative_createScrfd -> jlong; (_class: JClass<'l>, weights: JByteArray<'l>) |env| {
+    Ok(open(env, weights, graph::SCRFD, "scrfd"))
+} }
 
-/// `FaceEmbedder`'s constructor: MobileFaceNet at 112x112. Returns 0 on failure.
+jni_fn! { /// `FaceEmbedder`'s constructor: MobileFaceNet at 112x112. Returns 0 on failure.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a valid `env` and a `weights` array it owns.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createMobilefacenet<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    weights: JByteArray<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        Ok(open(env, weights, graph::MOBILEFACENET, "mobilefacenet"))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+Java_com_vayunmathur_library_ml_MlNative_createMobilefacenet -> jlong; (_class: JClass<'l>, weights: JByteArray<'l>) |env| {
+    Ok(open(env, weights, graph::MOBILEFACENET, "mobilefacenet"))
+} }
 
-/// `ModnetSegmenter`'s constructor: MODNet photographic-portrait matting at a
+jni_fn! { /// `ModnetSegmenter`'s constructor: MODNet photographic-portrait matting at a
 /// fixed 512x512. Returns 0 on failure.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a valid `env` and a `weights` array it owns.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createModnet<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    weights: JByteArray<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        Ok(open(env, weights, graph::MODNET, "modnet"))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+Java_com_vayunmathur_library_ml_MlNative_createModnet -> jlong; (_class: JClass<'l>, weights: JByteArray<'l>) |env| {
+    Ok(open(env, weights, graph::MODNET, "modnet"))
+} }
 
 fn open<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32, name: &str) -> jlong {
     match build(env, weights, graph_id) {
@@ -189,7 +150,7 @@ fn build<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32) -> Result<Handle
     Ok(Handle { net: Net::new(shared, plan, &parsed, normalise)?, pixels: Vec::new() })
 }
 
-/// Run the network over `pixels` and return the mask as a `float[]`.
+jni_fn! { /// Run the network over `pixels` and return the mask as a `float[]`.
 ///
 /// Returns null on failure or on a `0` handle, which the Kotlin wrapper turns into "no
 /// mask this frame" rather than an exception.
@@ -198,64 +159,53 @@ fn build<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32) -> Result<Handle
 ///
 /// `handle` must be `0` or a value returned by one of the create functions and not yet
 /// destroyed.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_segment<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    pixels: JIntArray<'l>,
-    width: jint,
-    height: jint,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
-        let null = std::ptr::null_mut();
-        if handle == 0 || width <= 0 || height <= 0 {
-            return Ok(null);
-        }
-        // SAFETY: the caller guarantees `handle` came from a create function and is live, and
-        // the Kotlin side serialises `segment` against `destroy` with a lock held across the
-        // whole call.
-        let state = unsafe { &mut *(handle as *mut Handle) };
+unsafe Java_com_vayunmathur_library_ml_MlNative_segment -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JIntArray<'l>, width: jint, height: jint) |env| {
+    let null = std::ptr::null_mut();
+    if handle == 0 || width <= 0 || height <= 0 {
+        return Ok(null);
+    }
+    // SAFETY: the caller guarantees `handle` came from a create function and is live, and
+    // the Kotlin side serialises `segment` against `destroy` with a lock held across the
+    // whole call.
+    let state = unsafe { &mut *(handle as *mut Handle) };
 
-        let count = match env.get_array_length(&pixels) {
-            Ok(n) if n >= 0 => n as usize,
-            Ok(n) => {
-                log(&format!("a pixel array of length {n}"));
-                return Ok(null);
-            }
-            Err(e) => {
-                log(&format!("cannot size the pixel array: {e}"));
-                return Ok(null);
-            }
-        };
-        if count != (width as usize) * (height as usize) {
-            log(&format!("{count} pixels for a {width}x{height} bitmap"));
+    let count = match env.get_array_length(&pixels) {
+        Ok(n) if n >= 0 => n as usize,
+        Ok(n) => {
+            log(&format!("a pixel array of length {n}"));
             return Ok(null);
         }
-        state.pixels.resize(count, 0);
-        if let Err(e) = env.get_int_array_region(&pixels, 0, &mut state.pixels) {
-            log(&format!("cannot read the pixel array: {e}"));
+        Err(e) => {
+            log(&format!("cannot size the pixel array: {e}"));
             return Ok(null);
         }
-        let mask = match state.net.infer(&state.pixels, width as u32, height as u32) {
-            Ok(m) => m,
-            Err(e) => {
-                log(&format!("inference failed: {e}"));
-                return Ok(null);
-            }
-        };
-        Ok(match new_float_array(env, &mask) {
-            Ok(array) => array,
-            Err(e) => {
-                log(&format!("cannot return the mask: {e}"));
-                null
-            }
-        })
+    };
+    if count != (width as usize) * (height as usize) {
+        log(&format!("{count} pixels for a {width}x{height} bitmap"));
+        return Ok(null);
+    }
+    state.pixels.resize(count, 0);
+    if let Err(e) = env.get_int_array_region(&pixels, 0, &mut state.pixels) {
+        log(&format!("cannot read the pixel array: {e}"));
+        return Ok(null);
+    }
+    let mask = match state.net.infer(&state.pixels, width as u32, height as u32) {
+        Ok(m) => m,
+        Err(e) => {
+            log(&format!("inference failed: {e}"));
+            return Ok(null);
+        }
+    };
+    Ok(match new_float_array(env, &mask) {
+        Ok(array) => array,
+        Err(e) => {
+            log(&format!("cannot return the mask: {e}"));
+            null
+        }
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
-/// Detect faces in `pixels` and return them flattened, fifteen floats each.
+jni_fn! { /// Detect faces in `pixels` and return them flattened, fifteen floats each.
 ///
 /// The layout per face is `left, top, right, bottom, leftEyeX, leftEyeY, rightEyeX,
 /// rightEyeY, score, noseX, noseY, mouthLeftX, mouthLeftY, mouthRightX, mouthRightY`.
@@ -274,44 +224,33 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_segment<'
 ///
 /// `handle` must be `0` or a value returned by
 /// [`Java_com_vayunmathur_library_ml_MlNative_createScrfd`] and not yet destroyed.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_detectFaces<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    pixels: JIntArray<'l>,
-    width: jint,
-    height: jint,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
-        let null = std::ptr::null_mut();
-        if handle == 0 || width <= 0 || height <= 0 {
-            return Ok(null);
-        }
-        // SAFETY: as `segment` — the caller guarantees the handle is live and serialises this
-        // against `destroy`.
-        let state = unsafe { &mut *(handle as *mut Handle) };
+unsafe Java_com_vayunmathur_library_ml_MlNative_detectFaces -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JIntArray<'l>, width: jint, height: jint) |env| {
+    let null = std::ptr::null_mut();
+    if handle == 0 || width <= 0 || height <= 0 {
+        return Ok(null);
+    }
+    // SAFETY: as `segment` — the caller guarantees the handle is live and serialises this
+    // against `destroy`.
+    let state = unsafe { &mut *(handle as *mut Handle) };
 
-        if let Err(e) = read_pixels(env, &pixels, width, height, &mut state.pixels) {
-            log(&e);
-            return Ok(null);
-        }
-        Ok(match detect(state, width as u32, height as u32) {
-            Ok(flat) => match new_float_array(env, &flat) {
-                Ok(array) => array,
-                Err(e) => {
-                    log(&format!("cannot return the detections: {e}"));
-                    null
-                }
-            },
+    if let Err(e) = read_pixels(env, &pixels, width, height, &mut state.pixels) {
+        log(&e);
+        return Ok(null);
+    }
+    Ok(match detect(state, width as u32, height as u32) {
+        Ok(flat) => match new_float_array(env, &flat) {
+            Ok(array) => array,
             Err(e) => {
-                log(&format!("face detection failed: {e}"));
+                log(&format!("cannot return the detections: {e}"));
                 null
             }
-        })
+        },
+        Err(e) => {
+            log(&format!("face detection failed: {e}"));
+            null
+        }
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
 /// Letterbox, run, decode, suppress, and flatten.
 fn detect(state: &mut Handle, width: u32, height: u32) -> Result<Vec<f32>, String> {
@@ -378,7 +317,7 @@ pub(crate) fn ocr_use_guard() -> std::sync::RwLockReadGuard<'static, ()> {
     OCR_LIFETIME.read().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// `TextRecognizer`'s constructor: detection at a fixed square, recognition at a fixed
+jni_fn! { /// `TextRecognizer`'s constructor: detection at a fixed square, recognition at a fixed
 /// width, and the character table. Returns 0 on failure, having logged why.
 ///
 /// Three assets rather than one because they are three files in the APK, and the dictionary
@@ -388,25 +327,15 @@ pub(crate) fn ocr_use_guard() -> std::sync::RwLockReadGuard<'static, ()> {
 /// # Safety
 ///
 /// Called only by the JVM, with a valid `env` and arrays it owns.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createPpocr<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    detection: JByteArray<'l>,
-    recognition: JByteArray<'l>,
-    keys: JString<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        Ok(match build_ocr(env, detection, recognition, keys) {
-            Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
-            Err(e) => {
-                log(&format!("ppocr is unavailable: {e}"));
-                0
-            }
-        })
+Java_com_vayunmathur_library_ml_MlNative_createPpocr -> jlong; (_class: JClass<'l>, detection: JByteArray<'l>, recognition: JByteArray<'l>, keys: JString<'l>) |env| {
+    Ok(match build_ocr(env, detection, recognition, keys) {
+        Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+        Err(e) => {
+            log(&format!("ppocr is unavailable: {e}"));
+            0
+        }
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
 fn build_ocr<'l>(
     env: &Env,

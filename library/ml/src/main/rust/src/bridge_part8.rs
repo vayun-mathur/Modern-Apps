@@ -1,4 +1,4 @@
-/// Load a baked prefix cache, so the fixed prompt is never prefilled on device. Returns the
+jni_fn! { /// Load a baked prefix cache, so the fixed prompt is never prefilled on device. Returns the
 /// positions loaded, or -1.
 ///
 /// # What this saves
@@ -15,15 +15,7 @@
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_loadPrefixGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    positions: jint,
-    cache: JByteArray<'l>,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_loadPrefixGemma4 -> jint; (_class: JClass<'l>, handle: jlong, positions: jint, cache: JByteArray<'l>) |env| {
         if handle == 0 {
             return Ok(-1);
         }
@@ -61,30 +53,23 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_loadPrefi
                 -1
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// Positions the cache currently holds, or -1.
+jni_direct! { /// Positions the cache currently holds, or -1.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_capacityGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_capacityGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return -1;
     }
     // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
     let handle = unsafe { &*(handle as *const Gemma4Handle) };
     jint::try_from(handle.context).unwrap_or(-1)
-}
+} }
 
-/// Grow the cache so `needed` positions fit. Returns the new capacity, or -1.
+jni_direct! { /// Grow the cache so `needed` positions fit. Returns the new capacity, or -1.
 ///
 /// **The cache is emptied**: a bigger arena is a different allocation and nothing is copied
 /// across, so the caller must feed its whole prompt again afterwards. Returning the capacity
@@ -94,13 +79,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_capacityG
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_growGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    needed: jint,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_growGemma4 -> jint; (_class: JClass<'l>, handle: jlong, needed: jint) {
     if handle == 0 {
         return -1;
     }
@@ -116,9 +95,9 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_growGemma
             -1
         }
     }
-}
+} }
 
-/// Rewind the cache to `position`, keeping everything before it. Returns the new position, or -1.
+jni_direct! { /// Rewind the cache to `position`, keeping everything before it. Returns the new position, or -1.
 ///
 /// # The point of this
 ///
@@ -140,13 +119,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_growGemma
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_seekGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    position: jint,
-) -> jint {
+unsafe Java_com_vayunmathur_library_ml_MlNative_seekGemma4 -> jint; (_class: JClass<'l>, handle: jlong, position: jint) {
     if handle == 0 {
         return -1;
     }
@@ -170,9 +143,9 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_seekGemma
             -1
         }
     }
-}
+} }
 
-/// Start a new conversation on the same handle.
+jni_direct! { /// Start a new conversation on the same handle.
 ///
 /// Only the position is reset. Attention reads `[window_start, prefix]`, so cache rows past the
 /// new prefix are never read again and overwriting them lazily costs nothing - clearing them
@@ -181,12 +154,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_seekGemma
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_resetGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+unsafe Java_com_vayunmathur_library_ml_MlNative_resetGemma4; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return;
     }
@@ -194,27 +162,17 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_resetGemm
     let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
     handle.position = 0;
     handle.pending.clear();
-}
+} }
 
-/// Release the handle. Idempotent from Kotlin's side, which zeroes its field first.
+// SAFETY: the caller guarantees this runs once, after every other call on the handle.
+jni_destroy! { /// Release the handle. Idempotent from Kotlin's side, which zeroes its field first.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, once, with a handle from `createGemma4` that nothing else is using.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyGemma4<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this runs once, after every other call on the handle.
-    drop(unsafe { Box::from_raw(handle as *mut Gemma4Handle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyGemma4; (_class: JClass<'l>, handle: jlong): Gemma4Handle }
 
-/// Feed soft tokens - an encoder's output - into the decoder's cache.
+jni_fn! { /// Feed soft tokens - an encoder's output - into the decoder's cache.
 ///
 /// `embeddings` is `n * 1536` floats, one row per soft token, and it advances the position by `n`.
 /// Returns the number fed, or -1. The logits are discarded: a soft token is never the last thing
@@ -227,14 +185,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyGe
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_pushSoftGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    embeddings: JFloatArray<'l>,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_pushSoftGemma4 -> jint; (_class: JClass<'l>, handle: jlong, embeddings: JFloatArray<'l>) |env| {
         if handle == 0 {
             return Ok(-1);
         }
@@ -254,9 +205,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_pushSoftG
                 -1
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 /// Gemma 4's vision tower, which is its own `.maml` and its own graph id.
 ///
@@ -272,19 +221,12 @@ fn gemma4_vision_plan(offsets: &Offsets, mode: gemma4_vision::Mode) -> Result<Pl
     gemma4_vision::build(offsets, mode)
 }
 
-/// Bring up the vision tower from its `.maml`. Returns 0 on failure, having logged why.
+jni_direct! { /// Bring up the vision tower from its `.maml`. Returns 0 on failure, having logged why.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, with a descriptor the caller detached and nothing else holds.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createGemma4Vision<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fd: jint,
-    offset: jlong,
-    length: jlong,
-) -> jlong {
+Java_com_vayunmathur_library_ml_MlNative_createGemma4Vision -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
     if fd < 0 {
         log(&format!("the gemma4 vision tower is unavailable: descriptor {fd} is not open"));
         return 0;
@@ -299,7 +241,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createGemma4Visi
             0
         }
     }
-}
+} }
 
 fn build_gemma4_vision(file: File, offset: jlong, length: jlong) -> Result<Gemma4VisionHandle, String> {
     let (at, len) = match (u64::try_from(offset), u64::try_from(length)) {
@@ -324,7 +266,7 @@ fn build_gemma4_vision(file: File, offset: jlong, length: jlong) -> Result<Gemma
     Ok(Gemma4VisionHandle { net, weights })
 }
 
-/// The pixel size an image of `width x height` must be resized to, as `[width, height]`.
+jni_fn! { /// The pixel size an image of `width x height` must be resized to, as `[width, height]`.
 ///
 /// Kotlin does the resize - it is bitmap work the platform does better, as it is for TinyCLIP -
 /// but it cannot choose the size, because the target is the reference preprocessor's
@@ -336,15 +278,7 @@ fn build_gemma4_vision(file: File, offset: jlong, length: jlong) -> Result<Gemma
 /// # Safety
 ///
 /// Called only by the JVM.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_gemma4VisionSize<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    width: jint,
-    height: jint,
-    soft_tokens: jint,
-) -> jintArray {
-    env.with_env(|env| -> jni::errors::Result<jintArray> {
+Java_com_vayunmathur_library_ml_MlNative_gemma4VisionSize -> jintArray; (_class: JClass<'l>, width: jint, height: jint, soft_tokens: jint) |env| {
         let null = std::ptr::null_mut();
         let sized = u32::try_from(width)
             .ok()
@@ -369,11 +303,9 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_gemma4VisionSize
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
-/// Encode one image into soft tokens: `[n, 1536]` flattened, or null.
+jni_fn! { /// Encode one image into soft tokens: `[n, 1536]` flattened, or null.
 ///
 /// `pixels` is ARGB_8888 at exactly the size [`Java_com_vayunmathur_library_ml_MlNative_gemma4VisionSize`]
 /// asked for. The result goes straight to `pushSoftGemma4`, unscaled - the reference scatters the
@@ -384,16 +316,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_gemma4VisionSize
 /// # Safety
 ///
 /// Called only by the JVM, with a live handle from `createGemma4Vision`.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_encodeImageGemma4<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    pixels: JIntArray<'l>,
-    width: jint,
-    height: jint,
-) -> jfloatArray {
-    env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_encodeImageGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JIntArray<'l>, width: jint, height: jint) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
@@ -410,9 +333,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_encodeIma
                 null
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn run_gemma4_vision(
     handle: &mut Gemma4VisionHandle,
@@ -444,20 +365,10 @@ fn run_gemma4_vision(
     Ok(transpose(&features, width, tokens))
 }
 
-/// Release the vision tower.
+// SAFETY: the caller guarantees this runs once, after every other call on the handle.
+jni_destroy! { /// Release the vision tower.
 ///
 /// # Safety
 ///
 /// Called only by the JVM, once, with a handle from `createGemma4Vision` that nothing else uses.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyGemma4Vision<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this runs once, after every other call on the handle.
-    drop(unsafe { Box::from_raw(handle as *mut Gemma4VisionHandle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyGemma4Vision; (_class: JClass<'l>, handle: jlong): Gemma4VisionHandle }

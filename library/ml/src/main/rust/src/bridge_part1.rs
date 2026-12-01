@@ -102,7 +102,7 @@ fn encode(lines: &[Line]) -> String {
     out
 }
 
-/// Free both networks and the dictionary.
+jni_direct! { /// Free both networks and the dictionary.
 ///
 /// Separate from [`Java_com_vayunmathur_library_ml_MlNative_destroy`] because the handle is
 /// a different type; passing one to the other is undefined.
@@ -111,12 +111,7 @@ fn encode(lines: &[Line]) -> String {
 ///
 /// `handle` must be `0` or a value returned by
 /// [`Java_com_vayunmathur_library_ml_MlNative_createPpocr`], and must not be used again.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyOcr<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyOcr; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return;
     }
@@ -129,7 +124,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyOc
     // SAFETY: the caller guarantees this came from `createPpocr` and has not been
     // destroyed; the guard guarantees no pass is using it concurrently.
     drop(unsafe { Box::from_raw(handle as *mut OcrHandle) });
-}
+} }
 
 /// A small deterministic-per-seed generator, seeded from the clock per utterance.
 ///

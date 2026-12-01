@@ -117,7 +117,7 @@ impl madlad_post::Nets for MadladNets<'_> {
     }
 }
 
-/// Bring up MADLAD from its one `.maml` and its Unigram tokenizer table. Returns 0 on failure.
+jni_fn! { /// Bring up MADLAD from its one `.maml` and its Unigram tokenizer table. Returns 0 on failure.
 ///
 /// # Safety
 ///
@@ -126,16 +126,7 @@ impl madlad_post::Nets for MadladNets<'_> {
 /// `createMadlad` mirrors `createNllb`, and `translateMadlad` takes a **target tag**
 /// (`<2en>`) rather than two flores ids — the protocol difference vs NLLB. Agreed with
 /// app-eng (team `nllb-translate`).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createMadlad<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fd: jint,
-    offset: jlong,
-    length: jlong,
-    tokenizer: JByteArray<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
+Java_com_vayunmathur_library_ml_MlNative_createMadlad -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong, tokenizer: JByteArray<'l>) |env| {
         // The descriptor first, and adopted into an owning `File` before anything else may fail: the
         // caller detached it, so a path that returns without wrapping it leaks it for the life of the
         // process. Every check below the adoption is therefore free to fail; nothing above it is.
@@ -153,9 +144,7 @@ pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_createMadlad<'l>
                 0
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn build_madlad<'l>(
     env: &Env,
@@ -195,7 +184,7 @@ fn build_madlad<'l>(
     Ok(MadladHandle { net, weights, tokenizer })
 }
 
-/// Translate [`text`] into the language `tag` names (e.g. `"<2en>"`), or null on failure.
+jni_fn! { /// Translate [`text`] into the language `tag` names (e.g. `"<2en>"`), or null on failure.
 ///
 /// `text` must already have double spaces collapsed (HF's T5 normaliser; the Unigram model
 /// itself is the identity). The tag is validated against the table — an unknown tag is refused
@@ -208,15 +197,7 @@ fn build_madlad<'l>(
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createMadlad` that has not been destroyed.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_translateMadlad<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    text: JString<'l>,
-    tag: JString<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
+unsafe Java_com_vayunmathur_library_ml_MlNative_translateMadlad -> jstring; (_class: JClass<'l>, handle: jlong, text: JString<'l>, tag: JString<'l>) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
@@ -240,9 +221,7 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_translate
                 std::ptr::null_mut()
             }
         })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 fn run_madlad(handle: &mut MadladHandle, text: &str, tag: &str) -> Result<String, String> {
     // Cloned so the table can borrow it while the nets borrow the handle mutably.
@@ -252,7 +231,9 @@ fn run_madlad(handle: &mut MadladHandle, text: &str, tag: &str) -> Result<String
     madlad_post::translate(&mut nets, &table, tag, text)
 }
 
-/// Free MADLAD's net, its open weights file and its tokenizer table.
+// SAFETY: the caller guarantees this handle came from `createMadlad` and has not been
+// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
+jni_destroy! { /// Free MADLAD's net, its open weights file and its tokenizer table.
 ///
 /// Exactly once per non-zero handle from `createMadlad`. When it is the last user of the shared
 /// `VkDevice`, the device goes away with it.
@@ -260,19 +241,7 @@ fn run_madlad(handle: &mut MadladHandle, text: &str, tag: &str) -> Result<String
 /// # Safety
 ///
 /// `handle` must be a non-zero value from `createMadlad`, and must not be used again.
-#[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_destroyMadlad<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees this handle came from `createMadlad` and has not been
-    // destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-    drop(unsafe { Box::from_raw(handle as *mut MadladHandle) });
-}
+unsafe Java_com_vayunmathur_library_ml_MlNative_destroyMadlad; (_class: JClass<'l>, handle: jlong): MadladHandle }
 
 /// Recogniser batch sizes, largest first. A request's strips go through the largest that fits,
 /// then smaller ones, then the single-line net, so a 10-line page is two submits rather than ten
