@@ -230,6 +230,14 @@ suspend fun <T : GlanceAppWidget, V> updateWidgetState(
             prefs[prefsKey] = json
         }
     }
+
+    // updateAppWidgetState only writes the Preferences store; it does not
+    // re-render. Refresh each placed widget so it recomposes from the new
+    // snapshot instead of showing the previous one until a later update.
+    val widget = widgetClass.java.getDeclaredConstructor().newInstance()
+    glanceIds.forEach { glanceId ->
+        widget.update(context, glanceId)
+    }
 }
 
 /**
