@@ -21,6 +21,11 @@ desugarJdkLibs = "2.1.5"
 # Alpha because no stable detekt supports Kotlin 2.4 yet; revisit on 2.0.0 stable.
 detekt = "2.0.0-alpha.6"
 
+# Kotlin formatting: ktlint (standard rule set) via the Gradle plugin.
+# The plugin reads the committed root .editorconfig (indent 4, max line 120,
+# LF, final newline) and exposes ktlintFormat/ktlintCheck per module.
+ktlint = "14.2.0"
+
 # Kotlin stdlib ecosystem (JetBrains)
 kotlinxCoroutines = "1.11.0"
 kotlinxSerializationJson = "1.13.0"
@@ -193,6 +198,10 @@ symbol-processing-gradle-plugin = { module = "com.google.devtools.ksp:symbol-pro
 # NB: 2.x lives under the dev.detekt group; the old
 # io.gitlab.arturbosch.detekt marker has no 2.x alpha on Maven Central.
 detekt-gradle-plugin = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
+# Plugin jar so build-logic can put ktlint on its classpath; convention plugins
+# then apply it versionless as id("org.jlleitschuh.gradle.ktlint") (same pattern
+# as detekt-gradle-plugin above).
+ktlint-gradle-plugin = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlint" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 # Kotlin stdlib ecosystem (JetBrains)
@@ -413,5 +422,8 @@ protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
 # Static code analysis for Kotlin (applied in common-conventions-app/library;
 # 2.x plugin id is dev.detekt).
 detekt = { id = "dev.detekt", version.ref = "detekt" }
+# Kotlin formatter (applied in common-conventions-app/library; rules in the
+# root .editorconfig, tasks ktlintFormat/ktlintCheck).
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
 # Dependency-update report (applied in the root build file; ./gradlew dependencyUpdates).
 versions = { id = "com.github.ben-manes.versions", version.ref = "versionsPlugin" }

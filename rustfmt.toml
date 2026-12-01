@@ -1,5 +1,5 @@
-# Rust formatting foundations (Phase 1 — advisory, no bulk reformat yet).
-# `cargo fmt --check` is the warning inventory; bulk reformat deferred to Phase 4.
+# Rust formatting. `./format <module>` writes it (cargo fmt);
+# `./check <module>` fails on drift (cargo fmt --check).
 edition = "2021"
 max_width = 100
 hard_tabs = false

@@ -7,6 +7,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
     id("dev.detekt")
+    id("org.jlleitschuh.gradle.ktlint")
 }
 
 // Static analysis (./check runs `:module:detekt`). Rules live in the committed
@@ -14,6 +15,33 @@ plugins {
 // Config-cache compatible: the config file is resolved here, never a Project.
 detekt {
     config.setFrom(files(rootDir.resolve("detekt.yml")))
+}
+
+// Formatting (./format runs `:module:ktlintFormat`; ./check runs
+// `:module:ktlintCheck`). ktlint's standard rule set, driven by the committed
+// root .editorconfig (indent 4, max line 120, LF, final newline) — the plugin
+// reads it natively, so style lives in exactly one file. Rule exceptions are
+// `ktlint_standard_<rule> = disabled` lines in .editorconfig, each with its
+// reason inline; keep that list empty unless a rule conflicts with a
+// documented repo convention. Generated sources (KSP/AGP output under
+// build/) are excluded — they are not hand-written style — and so are
+// build scripts: rollout covers src/** only.
+ktlint {
+    // Pinned tool version (the Gradle plugin's default tracks this today;
+    // pinning keeps every module on one rule set across plugin bumps).
+    version.set("1.5.0")
+    filter {
+        exclude("**/generated/**", "**/*.kts")
+    }
+}
+
+// AGP 9 registers the unit-test Kotlin source set after the ktlint plugin
+// builds its aggregate, so plain `ktlintFormat` misses
+// ktlintTestSourceSetFormat (check's aggregate is unaffected). Wire it in
+// by name (lazy: a tasks.matching live collection here forces eager task
+// realization, which breaks on the Compose Preview release-variant tasks).
+tasks.named("ktlintFormat") {
+    dependsOn("ktlintTestSourceSetFormat")
 }
 
 val libs = the<org.gradle.accessors.dm.LibrariesForLibs>()
@@ -303,6 +331,10 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             "ExceptionMarkerFormat",
             "TodoEvasion",
             "CommentedOutCode",
+            "RouteScreenshotCoverage",
+            "DialogAsRoute",
+            "FixtureDeterminism",
+            "NoDeadClick",
         )
     }
 
@@ -657,7 +689,7 @@ providers.environmentVariable("SOURCE_DATE_EPOCH").orNull?.let {
 extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
     onVariants { variant ->
         variant.hostTests.forEach { (name, hostTest) ->
-            if (name == "unitTest") {
+            if (name.equals("unitTest", ignoreCase = true)) {
                 hostTest.sources.kotlin?.addStaticSourceDirectory(
                     rootDir.resolve("build-logic/shared-test/java").absolutePath,
                 )

@@ -44,7 +44,7 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 | aosp-stubs | `library/aosp-stubs/` | compile-only hidden-API stubs |
 | sdk:games/cast/openassistant | `sdk/games/`, `sdk/cast/`, `sdk/openassistant/` | achievements / casting / assistant tools |
 | build-logic | `build-logic/` | `common-conventions-app`, `launcherIcon`, `rustNativeLib` |
-| lint-rules | `lint-rules/` | ToastUsage + DirectComposeAnimation + FileLength + DirectAndroidLog (fatal) + 9 advisory |
+| lint-rules | `lint-rules/` | ToastUsage + DirectComposeAnimation + FileLength + DirectAndroidLog + DialogAsRoute + RouteScreenshotCoverage + FixtureDeterminism + NoDeadClick (fatal) + others |
 
 ### Apps (Gradle key → dir)
 Reference: `backup/` satisfies every rule; `notes/` second + `intents/` demo. `camera` + `games/voxels` hand-commit screenshots.
@@ -77,7 +77,9 @@ The backend (relay server for findfamily/everysync/office/voxels) lives outside 
 - Every native library has exactly one guarded wrapper in `platform/` named `<Feature>Native`; it is the only `System.loadLibrary` caller for that library and exposes availability instead of letting initialization fail. JNI-frozen FQNs are the only package exceptions and must carry the verbatim JNI marker.
 - Every app has exactly one preferences owner in `data/` named `<App>Prefs`; only it opens the app’s DataStore/SharedPreferences, and it recovers from corruption with documented defaults. Persisted/external decoding goes through non-throwing helpers in `data/` or `domain/`; Room converters never throw.
 - Every exported entry point has one validated contract in `intents/`; entry points consume validated values only. Regexes must be Android-ICU-valid (escape literal braces outside quantifiers/character classes). Widgets render from one immutable snapshot and use fallbacks for missing keys/items. One widget, one file: every file in `widget/` declares a `MaWidget` subclass at top level together with its receiver; no helper-only files in `widget/` (helpers nest inside the widget; non-Glance app helpers belong to their own root).
-- Escape hatches verbatim: `// PACKAGE STRUCTURE EXCEPTION (JNI)`, `// RAW SCAFFOLD EXCEPTION: <reason>`, `// TOAST EXCEPTION: <reason>`, `// RAW ANIMATION EXCEPTION: <reason>`, `// SCAFFOLD LOADING EXCEPTION: <reason>`, `// SCAFFOLD SEARCH EXCEPTION: <reason>`.
+- Escape hatches verbatim: `// PACKAGE STRUCTURE EXCEPTION (JNI)`, `// RAW SCAFFOLD EXCEPTION: <reason>`, `// TOAST EXCEPTION: <reason>`, `// RAW ANIMATION EXCEPTION: <reason>`, `// SCAFFOLD LOADING EXCEPTION: <reason>`, `// SCAFFOLD SEARCH EXCEPTION: <reason>`, `// DIALOG LOCAL EXCEPTION: <reason>`, `// FIXTURE RELATIVE-TIME EXCEPTION: <reason>`, `// DEAD CLICK EXCEPTION: <reason>`.
+- Test/screenshot fixtures are deterministic (fatal `FixtureDeterminism` lint): no `Clock.System.now()`/`LocalDate.now()`/`LocalDateTime.now()`/`Instant.now()`/`System.currentTimeMillis()` or unseeded `Random()`/`UUID.randomUUID()` in `src/test`/`src/screenshotTest` — use named fixed constants or a seeded `Random(seed)`; deadline-polling/elapsed/freshness-assert idioms in unit tests are not fixtures. Code that must seed relative to the SUT's real clock uses `// FIXTURE RELATIVE-TIME EXCEPTION: <reason>`.
+- No dead clicks (fatal `NoDeadClick` lint): a Button/IconButton/FAB/MenuItem/ListItem-clickable in `src/main` with an empty/comment-only `onClick` and no `enabled = false` is an error — wire it, disable it honestly, or demote it to a non-button container. Display-only label chips are excluded by widget type; drag-handle grips use `// DEAD CLICK EXCEPTION: <reason>`.
 - detekt rules live in `detekt.yml` (ui/domain/odf/service scoping rationale inline). Fix code, not config, to green a module.
 
 ## 3. Verify (slice touched, never whole repo)
@@ -122,13 +124,21 @@ Rules: `release` default (dev is almost never the right install), `dev` only whe
 ```
 Never grep repo-wide when a filter will do. Always excluded: `target/ build/ .gradle/ .kotlin/ .git/ .llms/ analysis/ *.log *.onnx metadata_data/photos/`.
 
-`./check` — static verification without building: `:<module>:detekt` (rules in `detekt.yml`) + `:<module>:lint` + `cargo check/clippy/fmt/doc --locked` for Rust modules (workspace members via `-p`, standalone crates in-dir; fmt is advisory-only until the tree is fmt-clean) + structure ratchets (`tools/structure_check.py`, manifests in `docs/structure/` — Wear protocol-pair drift, generated-source guard, exception-marker inventory; runs on every invocation):
+`./check` — static verification without building: `:<module>:detekt` (rules in `detekt.yml`) + `:<module>:lint` + `:<module>:ktlintCheck` + `cargo check/clippy/fmt/doc --locked` for Rust modules (workspace members via `-p`, standalone crates in-dir; `cargo fmt --check` is blocking — drift fails the script) + structure ratchets (`tools/structure_check.py`, manifests in `docs/structure/` — Wear protocol-pair drift, generated-source guard, exception-marker inventory; runs on every invocation):
 ```
 ./check <module> [...]   # e.g. ./check notes backup; ./check voxels
 ./check all              # every app + library module (pure-JVM modules excluded)
 ./check structure        # only the structure ratchets
 ```
 Findings fail the task. Only `notes/`, `backup/`, `library/ui/`, `games/voxels/` are detekt-clean today; other modules carry incremental backlog — fixing a module means `./check <module>` goes green, not config relaxation.
+
+`./format` — auto-formatting (same module notation as `./check`):
+```
+./format <module> [...]   # ktlintFormat + cargo fmt (writes changes)
+./format --check <module> # ktlintCheck + cargo fmt --check only
+./format all              # every app + library module
+```
+Formatting (current state): Kotlin uses ktlint's standard rule set via the `org.jlleitschuh.gradle.ktlint` Gradle plugin (version pinned in `gradle/libs.versions.toml`; engine 1.5.0), applied by `common-conventions-app`/`common-conventions-library` so every app/library module has `ktlintFormat`/`ktlintCheck`. Style is the root `.editorconfig` (indent 4, max line 120, LF, final newline), which ktlint reads natively. Generated sources and `*.kts` build scripts are excluded (scope is `src/**`). `./check` enforces formatting per module (`:ktlintCheck` beside detekt/lint; `cargo fmt --check` blocking for Rust — style in the root `rustfmt.toml`, max_width 100; the rustfmt component is required: `rustup component add rustfmt`). Rule exceptions: no ktlint rule is disabled. The one configured knob is `ktlint_function_naming_ignore_when_annotated_with = Composable` in `.editorconfig` — composables are PascalCase by repo convention (one public `@Composable` per file, named as the file), so the rule must not demand camelCase for them. Roll out module by module: `./format <module>` plus manual fixes for non-autocorrectable findings, then `./check <module>` green.
 
 ### On-device file map (per-module `AGENTS.md` carries concrete names)
 - Room (`RoomRepository`, `DB_NAME` in `data/`): `/data/data/<pkg>/databases/<DB_NAME>` (+ `-wal`/`-shm` sidecars). SQLCipher-encrypted. `getDatabasePath`/`deleteDatabase`/`LEGACY_*` names are the same dir.

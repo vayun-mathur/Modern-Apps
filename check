@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Static verification without building or installing:
-#   ./gradlew :<mod>:detekt :<mod>:lint [...] + cargo check/clippy/fmt/doc (rust modules only)
+#   ./gradlew :<mod>:detekt :<mod>:lint :<mod>:ktlintCheck [...] + cargo check/clippy/fmt/doc (rust modules only)
 #
 # Usage:
-#   ./check <module> [module...]     # detekt (detekt.yml) + lint + cargo check/clippy/fmt/doc
+#   ./check <module> [module...]     # detekt (detekt.yml) + lint + ktlintCheck + cargo check/clippy/fmt/doc
 #   ./check games/voxels maps        # multi-module, one gradlew invocation
 #   ./check voxels                    # shorthand -> games:voxels (same as ./install)
 #   ./check all                       # every app + library module
@@ -24,9 +24,11 @@
 # check; the real aarch64 cross-build runs inside the Gradle build via
 # cargoNdkBuild). Lint-sweep Phase 4 adds, per in-scope crate: `cargo clippy
 # --locked --all-targets` (blocking on deny/error lints; warnings never fail),
-# `cargo fmt --check` (advisory report only until the tree is fmt-clean, then
-# it promotes to blocking), and `cargo doc --locked --no-deps` (blocking on
-# rustdoc errors). No rust modules -> cargo steps skipped.
+# `cargo fmt --check` (blocking: this script fails on rustfmt drift; fix
+# with `./format <module>`), and `cargo doc --locked --no-deps` (blocking on
+# rustdoc errors). Kotlin formatting is enforced the same way: every module
+# runs `:ktlintCheck` next to detekt/lint; fix with `./format <module>`.
+# No rust modules -> cargo steps skipped.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,7 +47,8 @@ normalize_module() {
   echo "$m" | tr '[:upper:]' '[:lower:]'
 }
 
-# all = app + library convention modules (both apply dev.detekt; pure-JVM
+# all = app + library convention modules (both apply dev.detekt and
+# org.jlleitschuh.gradle.ktlint; pure-JVM
 # modules like youpipe:extractor do not, so they are excluded here but still
 # accepted when named explicitly and left for Gradle to report on).
 all_module_dirs() {
@@ -100,7 +103,7 @@ done
 TASKS=()
 for mod in "${MODS[@]}"; do
   gmod="$(echo "$mod" | tr '/' ':')"
-  TASKS+=(":$gmod:detekt" ":$gmod:lint")
+  TASKS+=(":$gmod:detekt" ":$gmod:lint" ":$gmod:ktlintCheck")
   # cargo include_bytes!s the SPIR-V this task writes to build/spirv.
   [[ -d "$ROOT/$mod/src/main/rust/shaders" ]] && TASKS+=(":$gmod:compileShaders")
 done
@@ -185,29 +188,30 @@ for rdir in ${STANDALONE_DIRS[@]:-}; do
   ( cd "$rdir" && "$CARGO_BIN" clippy --locked --all-targets ) || CLIPPY_RC=$?
   [[ $CLIPPY_RC -ne 0 ]] && echo "Warning: cargo clippy ($rdir) reported failures (exit $CLIPPY_RC)."
 done
-# --- cargo fmt (advisory only, lint-sweep Phase 4) ---
-# The tree carries fmt drift today, so this step reports but never fails.
-# Promotes to blocking once `cargo fmt --check` is clean on the owning slice.
+# --- cargo fmt (blocking) ---
+# `cargo fmt --check` fails this script on drift. Fix with
+# `./format <module>` (or `cargo fmt -p <crate>`); style is rustfmt.toml.
+FMT_RC=0
 if [[ ${#ROOT_CRATES[@]} -gt 0 ]]; then
   echo ""
   FMT_ARGS=()
   for c in "${ROOT_CRATES[@]}"; do FMT_ARGS+=(-p "$c"); done
-  echo "Running: cargo fmt --check ${FMT_ARGS[*]} (advisory)"
-  FMT_OUT="$(cd "$ROOT" && "$CARGO_BIN" fmt --check "${FMT_ARGS[@]}" 2>&1)" || true
-  FMT_COUNT="$(echo "$FMT_OUT" | grep -c '^Diff in' || true)"
-  if [[ "$FMT_COUNT" -gt 0 ]]; then
-    echo "rustfmt drift: $FMT_COUNT hunks in scope (advisory; run cargo fmt -p <crate> to clean)."
+  echo "Running: cargo fmt --check ${FMT_ARGS[*]}"
+  FMT_OUT="$(cd "$ROOT" && "$CARGO_BIN" fmt --check "${FMT_ARGS[@]}" 2>&1)" || FMT_RC=$?
+  if [[ $FMT_RC -ne 0 ]]; then
+    FMT_COUNT="$(echo "$FMT_OUT" | grep -c '^Diff in' || true)"
+    echo "Error: rustfmt drift: $FMT_COUNT hunks in scope (run ./format <module> to fix)."
   else
     echo "rustfmt: clean."
   fi
 fi
 for rdir in ${STANDALONE_DIRS[@]:-}; do
   echo ""
-  echo "Running: cargo fmt --check (in $rdir, advisory)"
-  FMT_OUT="$(cd "$rdir" && "$CARGO_BIN" fmt --check 2>&1)" || true
-  FMT_COUNT="$(echo "$FMT_OUT" | grep -c '^Diff in' || true)"
-  if [[ "$FMT_COUNT" -gt 0 ]]; then
-    echo "rustfmt drift: $FMT_COUNT hunks in $rdir (advisory)."
+  echo "Running: cargo fmt --check (in $rdir)"
+  FMT_OUT="$(cd "$rdir" && "$CARGO_BIN" fmt --check 2>&1)" || FMT_RC=$?
+  if [[ $FMT_RC -ne 0 ]]; then
+    FMT_COUNT="$(echo "$FMT_OUT" | grep -c '^Diff in' || true)"
+    echo "Error: rustfmt drift: $FMT_COUNT hunks in $rdir (run ./format <module> to fix)."
   else
     echo "rustfmt: clean ($rdir)."
   fi
@@ -234,5 +238,5 @@ if [[ ${#ROOT_CRATES[@]} -eq 0 && ${#STANDALONE_DIRS[@]} -eq 0 ]]; then
   echo "No Rust crates in scope; cargo steps skipped."
 fi
 
-if [[ $STRUCTURE_RC -ne 0 || $DETEKT_RC -ne 0 || $CARGO_RC -ne 0 || $CLIPPY_RC -ne 0 || $DOC_RC -ne 0 ]]; then exit 1; fi
+if [[ $STRUCTURE_RC -ne 0 || $DETEKT_RC -ne 0 || $CARGO_RC -ne 0 || $CLIPPY_RC -ne 0 || $FMT_RC -ne 0 || $DOC_RC -ne 0 ]]; then exit 1; fi
 exit 0
