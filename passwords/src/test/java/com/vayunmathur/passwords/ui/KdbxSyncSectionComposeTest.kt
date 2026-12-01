@@ -7,7 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
-import com.vayunmathur.passwords.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith

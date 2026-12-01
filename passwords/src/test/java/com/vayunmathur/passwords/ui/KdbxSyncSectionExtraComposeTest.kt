@@ -12,8 +12,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.sync.KdbxSyncSettings
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before

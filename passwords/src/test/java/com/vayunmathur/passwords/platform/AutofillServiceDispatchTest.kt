@@ -13,7 +13,7 @@ import android.service.autofill.SaveRequest
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
 import com.vayunmathur.library.util.DatabaseHelper
-import com.vayunmathur.passwords.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric

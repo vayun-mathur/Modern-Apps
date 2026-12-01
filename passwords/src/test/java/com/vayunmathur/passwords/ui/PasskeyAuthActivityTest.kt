@@ -3,7 +3,7 @@ package com.vayunmathur.passwords.ui
 import android.app.Activity
 import android.content.Intent
 import com.vayunmathur.library.util.DatabaseHelper
-import com.vayunmathur.passwords.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric

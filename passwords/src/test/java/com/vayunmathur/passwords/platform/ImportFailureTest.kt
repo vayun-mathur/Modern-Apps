@@ -7,8 +7,8 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.data.PasswordRepository
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric

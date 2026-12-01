@@ -4,8 +4,8 @@ import android.content.Context
 import android.os.Bundle
 import androidx.credentials.provider.BeginGetPublicKeyCredentialOption
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.data.PasswordRepository
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.runner.RunWith

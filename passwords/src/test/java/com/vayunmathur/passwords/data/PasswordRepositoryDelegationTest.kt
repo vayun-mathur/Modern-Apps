@@ -2,7 +2,7 @@ package com.vayunmathur.passwords.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.passwords.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.runner.RunWith

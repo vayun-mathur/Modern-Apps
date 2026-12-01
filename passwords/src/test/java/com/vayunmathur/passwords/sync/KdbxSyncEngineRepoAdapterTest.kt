@@ -2,7 +2,6 @@ package com.vayunmathur.passwords.sync
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.PasskeyDao
 import com.vayunmathur.passwords.data.Password
@@ -10,6 +9,7 @@ import com.vayunmathur.passwords.data.PasswordDao
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.data.SyncSnapshot
 import com.vayunmathur.passwords.data.SyncSnapshotDao
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.runner.RunWith

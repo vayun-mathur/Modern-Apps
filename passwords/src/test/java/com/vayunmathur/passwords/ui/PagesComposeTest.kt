@@ -7,10 +7,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.Route
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.platform.PasswordsViewModel
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith

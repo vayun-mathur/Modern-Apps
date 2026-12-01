@@ -5,8 +5,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
 import com.vayunmathur.library.util.DatabaseHelper
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.platform.CallingAppInfoFactory
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric

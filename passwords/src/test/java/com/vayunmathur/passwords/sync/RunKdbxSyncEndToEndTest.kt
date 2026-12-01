@@ -4,9 +4,9 @@ import android.content.Context
 import android.net.Uri
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.PasswordDatabase
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

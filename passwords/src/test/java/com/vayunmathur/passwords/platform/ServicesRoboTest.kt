@@ -6,8 +6,8 @@ import android.os.OutcomeReceiver
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.provider.BeginGetCredentialRequest
 import androidx.credentials.provider.BeginGetCredentialResponse
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.platform.cable.CableActivity
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric

@@ -3,9 +3,9 @@ package com.vayunmathur.passwords.platform
 import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.domain.ImportSource
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

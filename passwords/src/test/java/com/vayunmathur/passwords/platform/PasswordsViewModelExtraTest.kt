@@ -5,10 +5,10 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.domain.ImportSource
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

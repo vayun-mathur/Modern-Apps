@@ -1,7 +1,7 @@
 package com.vayunmathur.passwords.platform
 
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.MainActivity
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric

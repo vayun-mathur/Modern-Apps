@@ -3,10 +3,10 @@ package com.vayunmathur.passwords.sync
 import android.content.ContentValues
 import android.database.MatrixCursor
 import android.net.Uri
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.SyncSnapshot
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.serialization.json.Json
 import org.junit.Before
 import org.junit.runner.RunWith

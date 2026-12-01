@@ -11,7 +11,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.Navigation
 import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.Route
@@ -20,6 +19,7 @@ import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.platform.PasswordsViewModel
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Before

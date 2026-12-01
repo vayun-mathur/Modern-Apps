@@ -19,7 +19,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.Route
 import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.Password
@@ -30,6 +29,7 @@ import com.vayunmathur.passwords.platform.PasswordEditUiState
 import com.vayunmathur.passwords.platform.PasswordUiState
 import com.vayunmathur.passwords.platform.PasswordsActions
 import com.vayunmathur.passwords.platform.PasswordsViewModel
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith

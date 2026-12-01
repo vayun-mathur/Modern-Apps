@@ -17,10 +17,10 @@ import androidx.credentials.provider.BeginGetPublicKeyCredentialOption
 import androidx.credentials.provider.ProviderClearCredentialStateRequest
 import androidx.credentials.provider.BeginGetCredentialResponse
 import com.vayunmathur.library.util.DatabaseHelper
-import com.vayunmathur.passwords.FakeAndroidKeyStore
 import com.vayunmathur.passwords.platform.cable.CableActivity
 import com.vayunmathur.passwords.platform.cable.CableService
 import com.vayunmathur.passwords.platform.cable.CableTunnel
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
