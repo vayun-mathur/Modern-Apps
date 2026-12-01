@@ -39,7 +39,13 @@ internal fun EntryProviderScope<Route>.dashboardEntry(
             actions = DashboardActions(
                 onSetControls = { desired ->
                     if (!pin.isSet()) {
-                        requestSetup(backStack, pendingAfterSetup, null)
+                        // Store the desired value before setup, exactly as the
+                        // PIN-set branch stores it before the gate: setup hands
+                        // over to the Controls gate, which applies it on verify.
+                        // Passing null here dropped the toggle entirely - the
+                        // parent returned to a dashboard with the switch unmoved.
+                        pendingControls.value = desired
+                        requestSetup(backStack, pendingAfterSetup, PinGateTarget.Controls)
                     } else {
                         pendingControls.value = desired
                         backStack.add(Route.PinGate(PinGateTarget.Controls))

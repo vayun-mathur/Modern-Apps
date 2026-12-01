@@ -18,6 +18,7 @@ import com.vayunmathur.library.util.databases
 import com.vayunmathur.parentalcontrols.auth.ParentPin
 import com.vayunmathur.parentalcontrols.data.ParentalControlsDatabase
 import com.vayunmathur.parentalcontrols.platform.FakeAndroidKeyStore
+import com.vayunmathur.parentalcontrols.platform.SupervisionMaster
 import com.vayunmathur.parentalcontrols.platform.SupervisionViewModel
 import com.vayunmathur.parentalcontrols.platform.UsageAccess
 import com.vayunmathur.parentalcontrols.data.AppRule
@@ -241,6 +242,44 @@ class RouteAndUsageAccessTest {
                     .getOrDefault(false)
             }
         } finally {
+            pin.clear()
+        }
+    }
+
+    @Test fun navigationControlsToggleWithoutPinHandsSetupToGate() {
+        val pin = ParentPin.get(app)
+        pin.clear()
+        SupervisionMaster.setEnabled(app, true)
+        try {
+            val vm = SupervisionViewModel(app)
+            rule.setContent { Navigation(vm, initialRoute = Route.Dashboard) }
+            rule.waitForIdle()
+            // No PIN yet: toggling the master switch must not lose the desired
+            // value across PIN setup. Regression: the no-PIN branch passed a
+            // null after-setup target and never stored pendingControls, so the
+            // parent came back from setup to a switch that had never moved.
+            rule.onNodeWithText("Controls for this phone").performClick()
+            rule.waitUntil(timeoutMillis = 8000) {
+                runCatching { rule.onNodeWithText("Set parent PIN").assertIsDisplayed(); true }
+                    .getOrDefault(false)
+            }
+            rule.onNodeWithText("New PIN").performTextInput("1234")
+            rule.onNodeWithText("Repeat PIN").performTextInput("1234")
+            rule.onNodeWithText("Save").performClick()
+            // Setup hands over to the Controls gate, not straight back to the dashboard.
+            rule.waitUntil(timeoutMillis = 8000) {
+                runCatching {
+                    rule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed(); true
+                }.getOrDefault(false)
+            }
+            // Stopping at the gate is deliberate: passing it applies the stored
+            // value through SupervisionViewModel.setControlsEnabled, whose
+            // reconcile needs the MaOS SupervisionManager class that does not
+            // exist on this host JVM (see SupervisionViewModelTest). The gate's
+            // appearance is the regression point - before the fix, setup popped
+            // straight back to the dashboard and no gate ever showed.
+        } finally {
+            SupervisionMaster.setEnabled(app, true)
             pin.clear()
         }
     }
