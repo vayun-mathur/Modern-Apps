@@ -203,6 +203,20 @@ class EducationViewModelTest {
         assertEquals(3, EducationViewModel.effectiveStreak(3, 6, 5))
     }
 
+    @Test fun nextStreakKeepsFutureDatedRunAlive() {
+        // Regression: effectiveStreak reads a future last-activity day (clock
+        // moved backwards) as still alive, but nextStreak used to fall through
+        // to 1 and destroy that run on the next committed quiz.
+        assertEquals(5, EducationViewModel.nextStreak(5, 6, 5))
+        assertEquals(5, EducationViewModel.nextStreak(5, 10, 5))
+        assertEquals(1, EducationViewModel.nextStreak(0, 6, 5))
+        // Commit and read agree for every future-dated state.
+        assertEquals(
+            EducationViewModel.effectiveStreak(4, 7, 5),
+            EducationViewModel.nextStreak(4, 7, 5),
+        )
+    }
+
     @Test fun currentStreakReadsExpiredLearnerAsZero() {
         // Epoch day 100 is far in the past for any real "today", so a stored
         // streak from then has certainly missed a day since.

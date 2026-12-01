@@ -241,7 +241,9 @@ class EducationViewModel(
 
         /** Consecutive-day streak update given last activity day and today. */
         fun nextStreak(current: Int, lastEpochDay: Long, today: Long): Int = when {
-            lastEpochDay == today -> maxOf(current, 1)
+            // Same day, or a future last day after the clock moved backwards:
+            // the run is still alive (as effectiveStreak reads it), so keep it.
+            lastEpochDay >= today -> maxOf(current, 1)
             lastEpochDay == today - 1 -> current + 1
             else -> 1
         }
