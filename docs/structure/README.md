@@ -102,18 +102,15 @@ Deliberate growth requires bumping the baseline in the same change:
 run `python3 tools/structure_check.py lines --regen`, review the
 `line-budget.json` diff, and include it with the source change.
 
-The baseline was measured at 1,749,740 lines on 2026-12-01 with the
-method above. (The LOC plan's 1,638,083 figure from 2026-11-30 is
-reproduced almost exactly — 1,637,724 today — only if `scripts/` and
-`infra/` are also excluded; this ratchet counts them, per the plan's
-stated `third_party/`-only exclusion, so its baseline is higher.)
+The baseline is 1,730,008 lines, measured with the method above.
+(`scripts/` is counted, per the plan's stated `third_party/`-only
+exclusion, so the baseline is higher than a `scripts/`-excluded count.)
 
 Exclusions are data-driven in `line-budget.json`
 (`excluded_modules`). The only exclusion is `communicate-dev`, the
 Communicate dev module, pre-registered before it existed: the exact
 name is `include(":communicate-dev")` with dir `communicate-dev/`
 (`settings.gradle.kts` also has `:madeveloper`, a different app), and
-only that exact module is excluded. `infra/` (including
-`infra/agents`) is deliberately counted.
+only that exact module is excluded.
 
 Tests: `python3 tools/test_structure_check.py`.

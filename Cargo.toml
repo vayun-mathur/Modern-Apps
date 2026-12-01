@@ -73,7 +73,7 @@ members = [
 # missing member fails resolution of the whole workspace. Excluded entries may
 # match nothing, so this keeps the root workspace resolvable with and without
 # personal/ present.
-exclude = ["library/tilecodec/src/main/rust", "personal/uniflix_strem/src/main/rust", "infra/agents"]
+exclude = ["library/tilecodec/src/main/rust", "personal/uniflix_strem/src/main/rust"]
 resolver = "2"
 
 [workspace.package]

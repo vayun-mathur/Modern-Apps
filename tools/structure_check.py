@@ -311,8 +311,7 @@ DEFAULT_EXCLUDED_SEGMENTS = ("third_party", "build", "target")
 # Gradle/dir name is communicate-dev -- include(":communicate-dev")
 # with dir communicate-dev/ (settings.gradle.kts also has :madeveloper,
 # a different app). Only a module with exactly that name/dir is
-# excluded. infra/ (incl. infra/agents) is deliberately NOT excluded:
-# it counts.
+# excluded; every other module counts.
 DEFAULT_EXCLUDED_MODULES = ("communicate-dev",)
 
 
@@ -460,8 +459,7 @@ def write_line_budget(budget, total, per_module, path=LINE_BUDGET_JSON):
             "name is include(\":communicate-dev\") with dir "
             "communicate-dev/ (settings.gradle.kts also has "
             ":madeveloper, a different app); only that exact module is "
-            "excluded. infra/ (including infra/agents) is deliberately "
-            "counted.",
+            "excluded.",
         "baseline_lines": total,
         "modules": dict(sorted(per_module.items())),
     }

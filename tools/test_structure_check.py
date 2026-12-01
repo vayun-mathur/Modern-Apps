@@ -20,7 +20,7 @@ class CountedSourceTest(unittest.TestCase):
         segs = ["third_party", "build", "target"]
         self.assertTrue(sc.is_counted_source("notes/src/test/A.kt", exts, segs))
         self.assertTrue(sc.is_counted_source("apple/App.swift", exts, segs))
-        self.assertTrue(sc.is_counted_source("infra/agents/agentd/src/main.rs", exts, segs))
+        self.assertTrue(sc.is_counted_source("scripts/maps/src/main.rs", exts, segs))
         self.assertFalse(sc.is_counted_source("notes/A.py", exts, segs))
         self.assertFalse(sc.is_counted_source("third_party/x/A.kt", exts, segs))
         self.assertFalse(sc.is_counted_source("notes/build/generated/A.kt", exts, segs))
@@ -62,7 +62,7 @@ include(":madeveloper")
         excluded = ["communicate-dev"]
         self.assertTrue(sc.is_excluded_module("communicate-dev", excluded))
         self.assertFalse(sc.is_excluded_module("communicate", excluded))
-        self.assertFalse(sc.is_excluded_module("infra", excluded))
+        self.assertFalse(sc.is_excluded_module("scripts", excluded))
         self.assertFalse(sc.is_excluded_module("madeveloper", excluded))
 
 
@@ -77,16 +77,16 @@ class TallyTest(unittest.TestCase):
 
             write("notes/src/A.kt", 3)
             write("communicate-dev/src/B.kt", 5)
-            write("infra/agents/agentd/src/C.rs", 2)
+            write("scripts/maps/src/C.rs", 2)
             write("notes/build/D.kt", 7)
             budget = sc.default_line_budget()
             modules = {"notes": "notes", "communicate-dev": "communicate-dev"}
             total, per_module, excluded_total, _ = sc.tally_lines(
                 tmp,
                 ["notes/src/A.kt", "communicate-dev/src/B.kt",
-                 "infra/agents/agentd/src/C.rs", "notes/build/D.kt"],
+                 "scripts/maps/src/C.rs", "notes/build/D.kt"],
                 modules, budget)
-            self.assertEqual(total, 5)  # notes (3) + infra/agents (2)
+            self.assertEqual(total, 5)  # notes (3) + scripts (2)
             self.assertEqual(per_module["notes"], 3)
             self.assertEqual(excluded_total, 5)
 
