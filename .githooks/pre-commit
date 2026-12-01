@@ -4,6 +4,13 @@
 # only covers modules with a release variant; library modules use :lint.
 # Agents work in worktrees and never push; the parent merges into main.
 set -u
+# Under systemd-run JAVA_HOME may be unset and `java` resolves to JVM 8,
+# which Gradle rejects. Prefer JDK 21, else any installed 17+.
+if [ -z "${JAVA_HOME:-}" ] || ! "$JAVA_HOME/bin/java" -version 2>&1 | grep -Eq '"(1[7-9]|2[0-9])'; then
+  for cand in /home/vayun/maos/prebuilts/jdk/jdk21/linux-x86 /usr/lib/jvm/java-17-openjdk-17.0.20.1.1-1.2.el9.x86_64 /usr/lib/jvm/java-17-openjdk; do
+    if [ -x "$cand/bin/java" ]; then export JAVA_HOME="$cand"; break; fi
+  done
+fi
 branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
 case "$branch" in
   main|master) ;;
