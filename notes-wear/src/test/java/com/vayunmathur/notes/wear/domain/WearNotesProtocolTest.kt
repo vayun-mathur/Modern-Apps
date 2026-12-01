@@ -145,4 +145,26 @@ class WearNotesProtocolTest {
             ).size,
         )
     }
+
+    @Test
+    fun deleteIsNotReflectedByAbsenceFromTruncatedSnapshot() {
+        // Truncated means the count/byte caps dropped notes: "a" may still be
+        // live on the phone at 100L, just outside the snapshot window. Dropping
+        // the pending delete here would lose it, and "a" would resurrect on
+        // the watch when a later snapshot includes it again.
+        val delete = WearNoteOp(WearOpKind.DELETE, note("a", 200L, deleted = true))
+        val truncated = WearNotesSnapshot(1_000L, listOf(note("b", 300L)), truncated = true)
+        assertEquals(emptyList(), reflectedOps(truncated, listOf(delete)))
+        // The still-pending delete keeps hiding any snapshot copy meanwhile.
+        assertEquals(
+            listOf(note("b", 300L)),
+            mergeWearSnapshot(
+                WearNotesSnapshot(1_100L, listOf(note("a", 100L), note("b", 300L))),
+                listOf(delete),
+            ),
+        )
+        // A complete snapshot without the note does reflect the delete.
+        val complete = WearNotesSnapshot(1_200L, listOf(note("b", 300L)), truncated = false)
+        assertEquals(listOf(delete), reflectedOps(complete, listOf(delete)))
+    }
 }
