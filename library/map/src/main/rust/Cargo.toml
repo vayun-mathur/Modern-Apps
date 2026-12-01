@@ -30,6 +30,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni.workspace = true
+jni_bridge = { path = "../../../../../library/jni-bridge/src/main/rust" }
 # Cache keys are SHA-256(url + range), as the Kotlin cache in `maps` uses. Already a
 # workspace dependency, so this adds nothing to the lockfile.
 sha2.workspace = true

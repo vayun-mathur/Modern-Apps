@@ -6,7 +6,8 @@ use crate::style::Palette;
 use jni::objects::JClass;
 use jni::sys::{jfloat, jint, jlong};
 use jni::EnvUnowned;
-/// Mask everything outside the region with this id, or clear the mask when it is zero.
+use jni_bridge::jni_direct;
+jni_direct! { /// Mask everything outside the region with this id, or clear the mask when it is zero.
 ///
 /// The id is the tagged OSM relation id of an admin boundary, baked onto the tapped place label at
 /// build time (see the `places` region-link table) — so the label names its own outline directly
@@ -14,13 +15,7 @@ use jni::EnvUnowned;
 /// a zero id) **and** a resident tile actually carries that region, 0 when the region's tiles are
 /// not loaded yet so the host retries next frame. `RegionBuffers::id` is what `record_region_mask`
 /// filters on, so once a piece is resident the mask draws.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRegionMask<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    region_id: jlong,
-) -> jlong {
+Java_com_vayunmathur_library_map_MapNative_setRegionMask -> jlong; (_class: JClass<'l>, handle: jlong, region_id: jlong) {
     let Some(map) = handle_mut(handle) else {
         return 0;
     };
@@ -37,16 +32,11 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRegionMask<
     } else {
         0
     }
-}
+} }
 
-/// Take the region mask away: the details sheet closed, or the selection moved on.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_clearRegionMask<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+jni_direct! { /// Take the region mask away: the details sheet closed, or the selection moved on.
+Java_com_vayunmathur_library_map_MapNative_clearRegionMask; (_class: JClass<'l>, handle: jlong) {
     if let Some(map) = handle_mut(handle) {
         map.renderer.set_region_mask(None);
     }
-}
+} }

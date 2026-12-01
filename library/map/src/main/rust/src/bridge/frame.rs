@@ -14,25 +14,10 @@ use crate::timing::{nanos_since, Step};
 use jni::objects::JClass;
 use jni::sys::{jfloat, jlong};
 use jni::EnvUnowned;
-/// Draw one frame from a camera snapshot. Returns false if the frame was skipped.
-#[no_mangle]
+use jni_bridge::{jni_direct, jni_fn};
+jni_direct! { /// Draw one frame from a camera snapshot. Returns false if the frame was skipped.
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_render<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    center_lon: jfloat,
-    center_lat: jfloat,
-    zoom: jfloat,
-    bearing: jfloat,
-    pitch: jfloat,
-    width_dp: jfloat,
-    height_dp: jfloat,
-    density: jfloat,
-    frame_time_nanos: jlong,
-    globe: bool,
-    moon: bool,
-) -> bool {
+Java_com_vayunmathur_library_map_MapNative_render -> bool; (_class: JClass<'l>, handle: jlong, center_lon: jfloat, center_lat: jfloat, zoom: jfloat, bearing: jfloat, pitch: jfloat, width_dp: jfloat, height_dp: jfloat, density: jfloat, frame_time_nanos: jlong, globe: bool, moon: bool) {
     let Some(map) = handle_mut(handle) else {
         return false;
     };
@@ -378,20 +363,14 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_render<'l>(
             false
         }
     }
-}
+} }
 
-/// The last frame's per-step times in nanos, in [`Step::ALL`](crate::timing::Step) order.
+jni_fn! { /// The last frame's per-step times in nanos, in [`Step::ALL`](crate::timing::Step) order.
 ///
 /// For the debug overlay's slow poll (~2–4 Hz): a copy, so the render thread never blocks on it.
 /// A dead handle (or a JNI failure) answers an empty array rather than crashing — the overlay
 /// reads that as "no data yet". Must never drive `needs_frame` or alter the frame loop.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_lastFrameStepTimesNanos<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jni::sys::jlongArray {
-    env.with_env(|env| -> jni::errors::Result<jni::sys::jlongArray> {
+Java_com_vayunmathur_library_map_MapNative_lastFrameStepTimesNanos -> jni::sys::jlongArray; (_class: JClass<'l>, handle: jlong) |env| {
         let empty = env.new_long_array(0)?;
         let Some(map) = handle_mut(handle) else {
             return Ok(empty.into_raw());
@@ -409,9 +388,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_lastFrameStepT
             return Ok(empty.into_raw());
         }
         Ok(out.into_raw())
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 /// The distinct `cap`-zoom ancestors of every visible tile deeper than `cap`, in first-seen
 /// order: what a layer the archive stops emitting at `cap` (the z14 wash, the z12

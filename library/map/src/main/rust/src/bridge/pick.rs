@@ -5,7 +5,8 @@ use super::handle::handle_mut;
 use jni::objects::{JClass, JObject};
 use jni::sys::{jdouble, jfloat, jlong, jobjectArray};
 use jni::{jni_str, EnvUnowned};
-/// Task-17 pick: placed labels intersecting the query box (Dp from the
+use jni_bridge::{jni_direct, jni_fn};
+jni_fn! { /// Task-17 pick: placed labels intersecting the query box (Dp from the
 /// viewport top-left). Returns `\u{1}`-joined `layerId/name/kind/lon/lat/featureId/regionId`
 /// strings in placement order (topmost first); empty when nothing hits. Dp→device-px via the
 /// last frame's density, remembered on the map handle (same density the
@@ -15,17 +16,7 @@ use jni::{jni_str, EnvUnowned};
 /// `cafe` rather than `restaurant`. `featureId` is the archive's stable id, or `0` for a
 /// feature that has none. `regionId` is the tagged relation id of the boundary the label
 /// names from the tile's `region_links` table, or `0` (`REGION_NONE`) when linked to nothing.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_pickLabels<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    x0_dp: jfloat,
-    y0_dp: jfloat,
-    x1_dp: jfloat,
-    y1_dp: jfloat,
-) -> jobjectArray {
-    env.with_env(|env| -> jni::errors::Result<jobjectArray> {
+Java_com_vayunmathur_library_map_MapNative_pickLabels -> jobjectArray; (_class: JClass<'l>, handle: jlong, x0_dp: jfloat, y0_dp: jfloat, x1_dp: jfloat, y1_dp: jfloat) |env| {
         let empty = env.new_object_array(0, jni_str!("java/lang/String"), JObject::null())?;
         let Some(map) = handle_mut(handle) else {
             return Ok(empty.into_raw());
@@ -56,11 +47,9 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_pickLabels<'l>
             let _ = env.set_object_array_element(&out, i, js);
         }
         Ok(out.into_raw())
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// Pick the renderer-drawn marker under a tap: the id-buffer readback path.
+jni_direct! { /// Pick the renderer-drawn marker under a tap: the id-buffer readback path.
 ///
 /// `x`/`y` are Dp from the viewport top-left, converted to device px with the last frame's
 /// density (the same conversion [`pickLabels`](Java_com_vayunmathur_library_map_MapNative_pickLabels)
@@ -69,14 +58,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_pickLabels<'l>
 /// host rejoins the tap to its feature without matching on position, or `0` when the tap hit no
 /// marker. That replaces the Compose CPU hit-test, which trailed the basemap on a pan and could not
 /// place a pin's box under tilt at all.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_pickAt<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    x_dp: jfloat,
-    y_dp: jfloat,
-) -> jlong {
+Java_com_vayunmathur_library_map_MapNative_pickAt -> jlong; (_class: JClass<'l>, handle: jlong, x_dp: jfloat, y_dp: jfloat) {
     let Some(map) = handle_mut(handle) else {
         return 0;
     };
@@ -86,9 +68,9 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_pickAt<'l>(
     let x = (x_dp.max(0.0) * density).round() as u32;
     let y = (y_dp.max(0.0) * density).round() as u32;
     map.renderer.pick_at(x, y) as jlong
-}
+} }
 
-/// Tilt-pivot elevation under a geo point, in world px at `zoom`.
+jni_direct! { /// Tilt-pivot elevation under a geo point, in world px at `zoom`.
 ///
 /// The host-side counterpart of the renderer's per-frame pivot resolution (see
 /// `Renderer::render`): the Compose overlay [`Projection`](../../../..) — which
@@ -99,17 +81,9 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_pickAt<'l>(
 /// tiles), exactly the fallback the renderer uses, so both sides agree there
 /// too. `lon`/`lat`/`zoom` are `Float` for the same significant-digits reason
 /// as [`render`](Java_com_vayunmathur_library_map_MapNative_render)'s camera.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_tiltPivotDp<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    lon: jfloat,
-    lat: jfloat,
-    zoom: jfloat,
-) -> jdouble {
+Java_com_vayunmathur_library_map_MapNative_tiltPivotDp -> jdouble; (_class: JClass<'l>, handle: jlong, lon: jfloat, lat: jfloat, zoom: jfloat) {
     let Some(map) = handle_mut(handle) else {
         return 0.0;
     };
     map.renderer.pivot_dp_at(lon as f64, lat as f64, zoom as f64)
-}
+} }

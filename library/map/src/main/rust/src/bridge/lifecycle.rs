@@ -14,6 +14,7 @@ use crate::vulkan::renderer::Renderer;
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jint, jlong};
 use jni::EnvUnowned;
+use jni_bridge::jni_direct;
 use std::collections::HashSet;
 use std::os::raw::c_void;
 use std::sync::{Arc, Mutex};
@@ -160,7 +161,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_create<'l>(
     Box::into_raw(handle) as jlong
 }
 
-/// How long the host may wait before the next frame: `0` to draw again now, a positive number
+jni_direct! { /// How long the host may wait before the next frame: `0` to draw again now, a positive number
 /// of milliseconds to draw again then, or `-1` when nothing is pending at all.
 ///
 /// The host renders on demand rather than every vsync, and asks this after each frame. It
@@ -183,12 +184,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_create<'l>(
 ///
 /// Errs toward drawing throughout. A wasted frame costs one frame; a wrong `-1` freezes the
 /// map until the user touches it.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_nextFrameDelayMillis<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jlong {
+Java_com_vayunmathur_library_map_MapNative_nextFrameDelayMillis -> jlong; (_class: JClass<'l>, handle: jlong) {
     let Some(map) = handle_mut(handle) else {
         return -1;
     };
@@ -205,74 +201,43 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_nextFrameDelay
         Some(at) => (at - now).as_millis().max(1).min(jlong::MAX as u128) as jlong,
         None => -1,
     }
-}
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_resize<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    width: jint,
-    height: jint,
-) {
+jni_direct! { Java_com_vayunmathur_library_map_MapNative_resize; (_class: JClass<'l>, handle: jlong, width: jint, height: jint) {
     if let Some(map) = handle_mut(handle) {
         map.renderer.resize(width.max(0) as u32, height.max(0) as u32);
     }
-}
+} }
 
-/// Switch palette. Free: colour is a push constant and the layer set is identical, so
+jni_direct! { /// Switch palette. Free: colour is a push constant and the layer set is identical, so
 /// nothing is re-tessellated or re-uploaded.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setPalette<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    dark: bool,
-    muted: bool,
-) {
+Java_com_vayunmathur_library_map_MapNative_setPalette; (_class: JClass<'l>, handle: jlong, dark: bool, muted: bool) {
     if let Some(map) = handle_mut(handle) {
         map.palette = Palette::new(dark, muted);
     }
-}
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setOnline<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    online: bool,
-) {
+jni_direct! { Java_com_vayunmathur_library_map_MapNative_setOnline; (_class: JClass<'l>, handle: jlong, online: bool) {
     if let Some(map) = handle_mut(handle) {
         map.online.set(online);
     }
-}
+} }
 
-/// Destroy the renderer and release its window.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_destroy<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+jni_direct! { /// Destroy the renderer and release its window.
+Java_com_vayunmathur_library_map_MapNative_destroy; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return;
     }
     // Dropping the handle drops the sender, which ends the worker's `recv` loop, and then
     // the renderer, which waits for the device to go idle before freeing anything.
     unsafe { drop(Box::from_raw(handle as *mut MapHandle)) };
-}
+} }
 
-/// Give memory back under system pressure (`onTrimMemory`). With `keep_visible` the tiles on
+jni_direct! { /// Give memory back under system pressure (`onTrimMemory`). With `keep_visible` the tiles on
 /// screen stay; without it every tile goes and the next frame refetches what it needs.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_trimMemory<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    keep_visible: bool,
-) {
+Java_com_vayunmathur_library_map_MapNative_trimMemory; (_class: JClass<'l>, handle: jlong, keep_visible: bool) {
     if let Some(map) = handle_mut(handle) {
         let keep = if keep_visible { map.last_visible.clone() } else { HashSet::new() };
         map.renderer.trim(&keep);
     }
-}
+} }

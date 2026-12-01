@@ -33,6 +33,7 @@ use crate::tile::source::{discover, FileRangeReader};
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jdouble, jint, jobjectArray};
 use jni::{jni_str, EnvUnowned};
+use jni_bridge::jni_fn;
 use std::sync::Arc;
 use tilecodec::mamaps::read::{LeafCache, MamapsArchive};
 
@@ -56,21 +57,9 @@ fn rows_to_array<'l>(env: &mut jni::Env<'l>, rows: &[String]) -> jni::errors::Re
     Ok(out.into_raw())
 }
 
-/// Query basemap geometry in a bbox from the on-device archive at
+jni_fn! { /// Query basemap geometry in a bbox from the on-device archive at
 /// `local_path`. See the module docs for the wire shape and bounds.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_queryGeometry<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    local_path: JString<'l>,
-    west: jdouble,
-    south: jdouble,
-    east: jdouble,
-    north: jdouble,
-    kinds_mask: jint,
-    max_features: jint,
-) -> jobjectArray {
-    env.with_env(|env| -> jni::errors::Result<jobjectArray> {
+Java_com_vayunmathur_library_map_MapNative_queryGeometry -> jobjectArray; (_class: JClass<'l>, local_path: JString<'l>, west: jdouble, south: jdouble, east: jdouble, north: jdouble, kinds_mask: jint, max_features: jint) |env| {
         let unavailable = vec!["UNAVAILABLE".to_string()];
         let path: String = if local_path.is_null() {
             return rows_to_array(env, &unavailable);
@@ -148,6 +137,4 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_queryGeometry<
             ));
         }
         rows_to_array(env, &rows)
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }

@@ -7,7 +7,8 @@ use crate::marker::Marker;
 use jni::objects::{JClass, JFloatArray, JIntArray, JLongArray, JObjectArray, JString};
 use jni::sys::jlong;
 use jni::{Env, EnvUnowned};
-/// Replace the app's pins with a marker set, drawn by the renderer as billboarded sprites.
+use jni_bridge::{jni_direct, jni_fn};
+jni_fn! { /// Replace the app's pins with a marker set, drawn by the renderer as billboarded sprites.
 ///
 /// Four parallel bulk arrays, the same convention as
 /// [`setRoute`](Java_com_vayunmathur_library_map_MapNative_setRoute) and
@@ -27,18 +28,8 @@ use jni::{Env, EnvUnowned};
 /// [`clearMarkers`](Java_com_vayunmathur_library_map_MapNative_clearMarkers). Arrays that cannot be
 /// read leave the markers **unchanged** rather than blanking them. A label that cannot be read
 /// degrades to the empty string (icon alone) rather than failing the whole push.
-#[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setMarkers<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    ids: JLongArray<'l>,
-    lon_lat: JFloatArray<'l>,
-    icons: JIntArray<'l>,
-    labels: JObjectArray<'l>,
-) {
-    env.with_env(|env| -> jni::errors::Result<()> {
+Java_com_vayunmathur_library_map_MapNative_setMarkers; (_class: JClass<'l>, handle: jlong, ids: JLongArray<'l>, lon_lat: JFloatArray<'l>, icons: JIntArray<'l>, labels: JObjectArray<'l>) |env| {
         let Some(map) = handle_mut(handle) else {
             return Ok(());
         };
@@ -79,21 +70,14 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setMarkers<'l>
             (0..n).map(|i| read_marker_label(env, &labels, i as i32)).collect();
         map.renderer.set_markers(markers, marker_labels);
         Ok(())
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// Take every marker away: the host cleared its pins.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_clearMarkers<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+jni_direct! { /// Take every marker away: the host cleared its pins.
+Java_com_vayunmathur_library_map_MapNative_clearMarkers; (_class: JClass<'l>, handle: jlong) {
     if let Some(map) = handle_mut(handle) {
         map.renderer.set_markers(Vec::new(), Vec::new());
     }
-}
+} }
 
 /// One marker's display name from the parallel labels array.
 ///
@@ -113,7 +97,7 @@ fn read_marker_label(env: &mut Env<'_>, labels: &JObjectArray<'_>, index: i32) -
     string.try_to_string(env).unwrap_or_default()
 }
 
-/// Replace the simulated transit vehicles with a set the renderer draws as billboarded sprites.
+jni_fn! { /// Replace the simulated transit vehicles with a set the renderer draws as billboarded sprites.
 ///
 /// The same three parallel bulk arrays as
 /// [`setMarkers`](Java_com_vayunmathur_library_map_MapNative_setMarkers) — `ids[i]` the host's
@@ -131,17 +115,7 @@ fn read_marker_label(env: &mut Env<'_>, labels: &JObjectArray<'_>, index: i32) -
 /// out rather than linger. Mismatched lengths are truncated to the shortest; an empty set is the
 /// same as [`clearVehicles`](Java_com_vayunmathur_library_map_MapNative_clearVehicles). Arrays that
 /// cannot be read leave the vehicles **unchanged** rather than blanking them.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setVehicles<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    ids: JLongArray<'l>,
-    lon_lat: JFloatArray<'l>,
-    icons: JIntArray<'l>,
-    colors: JIntArray<'l>,
-) {
-    env.with_env(|env| -> jni::errors::Result<()> {
+Java_com_vayunmathur_library_map_MapNative_setVehicles; (_class: JClass<'l>, handle: jlong, ids: JLongArray<'l>, lon_lat: JFloatArray<'l>, icons: JIntArray<'l>, colors: JIntArray<'l>) |env| {
         let Some(map) = handle_mut(handle) else {
             return Ok(());
         };
@@ -180,18 +154,11 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setVehicles<'l
             .collect();
         map.renderer.set_vehicles(vehicles);
         Ok(())
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// Take every simulated vehicle away: the transit toggle went off, or the surface was hidden.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_clearVehicles<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+jni_direct! { /// Take every simulated vehicle away: the transit toggle went off, or the surface was hidden.
+Java_com_vayunmathur_library_map_MapNative_clearVehicles; (_class: JClass<'l>, handle: jlong) {
     if let Some(map) = handle_mut(handle) {
         map.renderer.set_vehicles(Vec::new());
     }
-}
+} }

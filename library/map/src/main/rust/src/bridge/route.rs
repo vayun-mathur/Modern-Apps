@@ -7,6 +7,7 @@ use crate::overlay::{RouteSegment, RouteStyle};
 use jni::objects::{JClass, JFloatArray, JIntArray};
 use jni::sys::{jfloat, jint, jlong};
 use jni::EnvUnowned;
+use jni_bridge::jni_direct;
 /// Draw a navigation route line over the basemap and under the puck.
 ///
 /// `points` is a flat `[lon0, lat0, lon1, lat1, …]` array holding every coloured run's
@@ -107,19 +108,14 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRoute<'l>(
     .resolve::<jni::errors::LogErrorAndDefault>()
 }
 
-/// Take the route away: navigation ended, or the host cleared it.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_clearRoute<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+jni_direct! { /// Take the route away: navigation ended, or the host cleared it.
+Java_com_vayunmathur_library_map_MapNative_clearRoute; (_class: JClass<'l>, handle: jlong) {
     if let Some(map) = handle_mut(handle) {
         if let Err(e) = map.renderer.set_route(None) {
             log(&format!("clearing the route failed: {e}"));
         }
     }
-}
+} }
 
 /// Draw the pack-driven rail-lines network under the navigation route.
 ///
@@ -193,16 +189,11 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRailLines<'
     .resolve::<jni::errors::LogErrorAndDefault>()
 }
 
-/// Take the rail network away: the transit toggle went off, or the host cleared it.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_clearRailLines<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+jni_direct! { /// Take the rail network away: the transit toggle went off, or the host cleared it.
+Java_com_vayunmathur_library_map_MapNative_clearRailLines; (_class: JClass<'l>, handle: jlong) {
     if let Some(map) = handle_mut(handle) {
         if let Err(e) = map.renderer.set_rail_lines(None) {
             log(&format!("clearing the rail network failed: {e}"));
         }
     }
-}
+} }

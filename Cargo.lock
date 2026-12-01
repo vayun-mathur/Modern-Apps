@@ -3565,6 +3565,7 @@ dependencies = [
  "ab_glyph",
  "ash",
  "jni",
+ "jni_bridge",
  "jni_http",
  "memmap2",
  "png",

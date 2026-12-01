@@ -7,7 +7,8 @@ use crate::style::{self, LayerToggles};
 use jni::objects::{JClass, JIntArray, JLongArray, JString};
 use jni::sys::jlong;
 use jni::EnvUnowned;
-/// Turn the optional layers on or off, and narrow POI to a set of kinds.
+use jni_bridge::{jni_direct, jni_fn};
+jni_fn! { /// Turn the optional layers on or off, and narrow POI to a set of kinds.
 ///
 /// Not free, unlike [`setPalette`](Java_com_vayunmathur_library_map_MapNative_setPalette):
 /// POI and transit are gated at tessellation time so that leaving them off costs nothing,
@@ -27,16 +28,7 @@ use jni::EnvUnowned;
 ///
 /// A call that changes nothing bumps nothing, because the host is expected to call this
 /// from a Compose effect that may re-run for unrelated reasons.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setLayers<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    poi: bool,
-    transit: bool,
-    kinds: JString<'l>,
-) {
-    env.with_env(|env| -> jni::errors::Result<()> {
+Java_com_vayunmathur_library_map_MapNative_setLayers; (_class: JClass<'l>, handle: jlong, poi: bool, transit: bool, kinds: JString<'l>) |env| {
         let names: String = kinds.try_to_string(env).unwrap_or_default();
         let filter = style::KindFilter::new(
             names
@@ -58,11 +50,9 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setLayers<'l>(
             }
         }
         Ok(())
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// Turn the live-traffic overlay on or off.
+jni_direct! { /// Turn the live-traffic overlay on or off.
 ///
 /// Gates the overlay at **tessellation** like [`setLayers`], so an archive without the layer —
 /// or a consumer that never enables traffic — pays nothing: flipping it on bumps the toggle
@@ -74,13 +64,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setLayers<'l>(
 /// [`setTrafficSpeeds`](Java_com_vayunmathur_library_map_MapNative_setTrafficSpeeds); this call
 /// is only the geometry gate. Its own entry point rather than a fourth argument to [`setLayers`]
 /// so the existing layer call keeps its shape.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setTrafficEnabled<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    enabled: bool,
-) {
+Java_com_vayunmathur_library_map_MapNative_setTrafficEnabled; (_class: JClass<'l>, handle: jlong, enabled: bool) {
     if let Some(map) = handle_mut(handle) {
         let on = enabled;
         // The renderer's per-frame draw guard, set every call so it tracks the toggle even
@@ -94,20 +78,14 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setTrafficEnab
             log_info(&format!("traffic layer {}", if on { "on" } else { "off" }));
         }
     }
-}
+} }
 
-/// Turn the safety overlay (stop signs, signals, cameras) on or off.
+jni_direct! { /// Turn the safety overlay (stop signs, signals, cameras) on or off.
 ///
 /// Gated at tessellation exactly like [`setTrafficEnabled`]: the current POI/transit/traffic/kinds
 /// snapshot is kept and only `safety` flips, sharing the one generation counter. An archive built
 /// before the `safety` layer simply has nothing behind the gate.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setSafetyEnabled<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    enabled: bool,
-) {
+Java_com_vayunmathur_library_map_MapNative_setSafetyEnabled; (_class: JClass<'l>, handle: jlong, enabled: bool) {
     if let Some(map) = handle_mut(handle) {
         let (current, kinds, _) = map.toggles.get();
         let wanted = LayerToggles { safety: enabled, ..current };
@@ -115,9 +93,9 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setSafetyEnabl
             log_info(&format!("safety layer {}", if enabled { "on" } else { "off" }));
         }
     }
-}
+} }
 
-/// Push the live-traffic colour table: `ids[i]` is a segment's `component_id` and
+jni_fn! { /// Push the live-traffic colour table: `ids[i]` is a segment's `component_id` and
 /// `colors[i]` the fully-resolved ARGB the device wants drawn for it.
 ///
 /// Two parallel arrays rather than a packed buffer, agreed with the device workstream: it is
@@ -131,15 +109,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setSafetyEnabl
 /// Ids absent from the table draw nothing (the basemap road shows through), which is the
 /// no-data behaviour. Mismatched lengths are truncated to the shorter. This is a pure
 /// state swap — no tessellation and no upload — so it is the recolour hot path and is cheap.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setTrafficSpeeds<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    ids: JLongArray<'l>,
-    colors: JIntArray<'l>,
-) {
-    env.with_env(|env| -> jni::errors::Result<()> {
+Java_com_vayunmathur_library_map_MapNative_setTrafficSpeeds; (_class: JClass<'l>, handle: jlong, ids: JLongArray<'l>, colors: JIntArray<'l>) |env| {
         let Some(map) = handle_mut(handle) else {
             return Ok(());
         };
@@ -165,23 +135,16 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setTrafficSpee
         let colors_u32: Vec<u32> = color_buf.into_iter().map(|v| v as u32).collect();
         map.renderer.set_traffic_speeds(&ids_u64, &colors_u32);
         Ok(())
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// Take the live-traffic overlay away: the toggle went off, or the viewport moved off the
+jni_direct! { /// Take the live-traffic overlay away: the toggle went off, or the viewport moved off the
 /// squares the host has readings for.
 ///
 /// Clears the pushed colours so the overlay stops drawing on the very next frame, without
 /// waiting for the toggle-driven re-tessellation to evict the geometry. Cheap and idempotent,
 /// like [`clearRegionMask`](Java_com_vayunmathur_library_map_MapNative_clearRegionMask).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_clearTraffic<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) {
+Java_com_vayunmathur_library_map_MapNative_clearTraffic; (_class: JClass<'l>, handle: jlong) {
     if let Some(map) = handle_mut(handle) {
         map.renderer.clear_traffic();
     }
-}
+} }
