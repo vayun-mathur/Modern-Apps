@@ -201,7 +201,7 @@ class TvPagesTest {
 
     @Test
     fun tvDataSettings_rendersRows() {
-        themed { _ -> TvDataSettingsPage(vm) }
+        themed { bs -> TvDataSettingsPage(bs, vm) }
         rule.waitUntil(timeoutMillis = 10_000) {
             rule.onAllNodes(hasText("Clear", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }

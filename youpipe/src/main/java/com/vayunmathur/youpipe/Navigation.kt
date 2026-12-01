@@ -6,6 +6,7 @@ import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.ui.detailEntries
+import com.vayunmathur.youpipe.ui.dialogEntries
 import com.vayunmathur.youpipe.ui.navigationTabs
 import com.vayunmathur.youpipe.ui.settingsEntries
 import com.vayunmathur.youpipe.ui.siblingEntries
@@ -23,6 +24,7 @@ fun Navigation(initialBackStack: List<Route>, ypvm: YouPipeViewModel) {
             siblingEntries(backStack, ypvm)
             detailEntries(backStack, ypvm)
             settingsEntries(backStack, ypvm)
+            dialogEntries(backStack, ypvm)
         }
     }
 }

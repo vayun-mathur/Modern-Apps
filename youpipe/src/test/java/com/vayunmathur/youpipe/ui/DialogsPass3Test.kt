@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.VideoDetailActions
+import com.vayunmathur.youpipe.ui.dialogs.DownloadOptionsDialogContent
 import com.vayunmathur.youpipe.platform.VideoDetailUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,6 +35,7 @@ class DialogsPass3Test {
         var channelOpened = 0
         var videoOpened = -1L
         var downloads = mutableListOf<Pair<String, String?>>()
+        var downloadOptionsOpened = 0
         var cancels = 0
         var deletes = 0
         override fun share() { shared++ }
@@ -41,6 +43,7 @@ class DialogsPass3Test {
         override fun openChannel() { channelOpened++ }
         override fun openVideo(videoID: Long) { videoOpened = videoID }
         override fun download(videoUrl: String, audioUrl: String?) { downloads += videoUrl to audioUrl }
+        override fun openDownloadOptions() { downloadOptionsOpened++ }
         override fun cancelDownload() { cancels++ }
         override fun deleteDownload() { deletes++ }
     }
@@ -71,8 +74,15 @@ class DialogsPass3Test {
     @Test
     fun downloadDialog_picksStreamsAndDownloads() {
         val actions = RecordingActions()
-        rule.setContent { VideoDetails(detailState(), actions) }
-        rule.onNodeWithContentDescription("Download").performClick()
+        val state = detailState()
+        rule.setContent {
+            DownloadOptionsDialogContent(
+                videoStreams = state.videoStreams,
+                audioStreams = state.audioStreams,
+                onDismiss = {},
+                onDownload = { videoUrl, audioUrl -> actions.download(videoUrl, audioUrl) },
+            )
+        }
         rule.onNodeWithText(app.getString(R.string.download_options)).assertIsDisplayed()
         // Quality menu: open and pick the other stream.
         rule.onNodeWithText("720p", substring = true).performClick()
@@ -85,15 +95,33 @@ class DialogsPass3Test {
     }
 
     @Test
-    fun downloadDialog_cancelDismisses() {
+    fun downloadButton_opensOptionsRoute() {
         val actions = RecordingActions()
         rule.setContent { VideoDetails(detailState(), actions) }
         rule.onNodeWithContentDescription("Download").performClick()
+        // The button now opens the DownloadOptionsDialog route destination.
+        assertEquals(1, actions.downloadOptionsOpened)
+        assertTrue(actions.downloads.isEmpty())
+    }
+
+    @Test
+    fun downloadDialog_cancelDismisses() {
+        val actions = RecordingActions()
+        var dismissed = false
+        val state = detailState()
+        rule.setContent {
+            DownloadOptionsDialogContent(
+                videoStreams = state.videoStreams,
+                audioStreams = state.audioStreams,
+                onDismiss = { dismissed = true },
+                onDownload = { videoUrl, audioUrl -> actions.download(videoUrl, audioUrl) },
+            )
+        }
         rule.onNodeWithText(app.getString(R.string.download_options)).assertIsDisplayed()
         rule.onNodeWithText(
             app.getString(com.vayunmathur.library.ui.R.string.cancel),
         ).performClick()
-        rule.onNodeWithText(app.getString(R.string.download_options)).assertDoesNotExist()
+        assertTrue(dismissed)
         assertTrue(actions.downloads.isEmpty())
     }
 

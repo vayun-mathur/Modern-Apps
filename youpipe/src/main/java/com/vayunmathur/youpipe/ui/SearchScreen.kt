@@ -21,7 +21,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.rememberSearchBarState
-import com.vayunmathur.library.ui.Scaffold
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.SearchBarDefaults
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -110,12 +110,7 @@ fun SearchScreen(
         )
     }
 
-    // RAW SCAFFOLD EXCEPTION: the top chrome is a Material3 SearchBar (not a
-    // TopAppBar) whose expanded state overlays the whole screen with search
-    // results/suggestions, and the body is a 3-way branch (loading spinner /
-    // empty state / recommendation feed). No shared scaffold models a SearchBar
-    // app bar plus this branching content.
-    Scaffold(
+    AppScaffold(
         topBar = {
             SearchBar(
                 state = searchBarState,
@@ -167,7 +162,7 @@ fun SearchScreen(
         },
     ) { paddingValues ->
         if (state.recommendationsLoading) {
-            // Raw Scaffold (SearchBar) has no refresh slot: progress text affordance.
+            // No refresh in flight on this screen: progress text affordance.
             Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                 Text("Loading\u2026")
             }

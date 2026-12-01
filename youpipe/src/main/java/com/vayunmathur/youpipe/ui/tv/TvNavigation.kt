@@ -17,6 +17,7 @@ import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconSubscriptions
 import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
@@ -86,7 +87,16 @@ fun TvNavigation(ypvm: YouPipeViewModel, initialBackStack: List<TvRoute> = listO
         entry<TvRoute.SettingsGeneral> { TvGeneralSettingsPage(ypvm) }
         entry<TvRoute.SettingsSponsorBlock> { TvSponsorBlockSettingsPage(ypvm) }
         entry<TvRoute.SettingsRecommendations> { TvRecommendationsSettingsPage(backStack, ypvm) }
-        entry<TvRoute.SettingsData> { TvDataSettingsPage(ypvm) }
+        entry<TvRoute.SettingsData> { TvDataSettingsPage(backStack, ypvm) }
+        entry<TvRoute.ClearHistoryDialog>(metadata = DialogPage()) {
+            TvClearHistoryDialog(
+                onDismiss = { backStack.pop() },
+                onClear = {
+                    ypvm.clearHistory()
+                    backStack.pop()
+                },
+            )
+        }
         entry<TvRoute.ManageInterests> { TvManageInterestsPage(ypvm) }
     }
     }

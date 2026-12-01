@@ -49,7 +49,7 @@ internal fun VideoPlayerChapterSheet(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    Box(modifier = modifier.background(Color.Black.copy(alpha = 0.9f)).clickable(enabled = true, onClick = {})) {
+    Box(modifier = modifier.background(Color.Black.copy(alpha = 0.9f)).clickable(enabled = true, onClick = onDismiss)) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),

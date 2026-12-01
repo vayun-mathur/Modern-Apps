@@ -81,4 +81,20 @@ sealed interface Route : NavKey {
     /** Singleton holding manage interests state and operations. */
     @Serializable
     data object ManageInterests: Route
+
+    /**
+     * Clear-watch-history confirmation dialog (`DialogPage()`). The action
+     * needs no arguments: the host clears the whole history and pops.
+     */
+    @Serializable
+    data object ClearHistoryDialog : Route
+
+    /**
+     * Download-options dialog for one video (`DialogPage()`). Only the video
+     * identity travels in the route; the offered streams are read from the
+     * loaded video state by the host, and the chosen stream URLs return
+     * through the result registry (`RESULT_DOWNLOAD_OPTIONS`).
+     */
+    @Serializable
+    data class DownloadOptionsDialog(val videoID: Long) : Route
 }

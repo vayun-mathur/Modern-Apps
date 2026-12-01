@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Scaffold
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.SecondaryTabRow
 import com.vayunmathur.library.ui.Tab
 import com.vayunmathur.library.ui.Text
@@ -38,9 +38,6 @@ import kotlinx.coroutines.launch
  * two-pane: player, details and description scroll in the left pane while comments and
  * related fill the right pane.
  */
-// RAW SCAFFOLD EXCEPTION: the screen pairs a player slot with a 3-tab pager
-// (comments/related/description) that becomes a side-by-side two-pane on expanded
-// widths. No shared scaffold models a player slot plus this tabbed detail content.
 @Composable
 fun VideoDetailScreen(
     state: VideoDetailUiState,
@@ -52,7 +49,7 @@ fun VideoDetailScreen(
     titleSharedKey: Any? = null,
     player: @Composable () -> Unit = {},
 ) {
-    Scaffold { paddingValues ->
+    AppScaffold(topBar = {}) { paddingValues ->
         val modifier = if(fullscreen) Modifier.padding(top = paddingValues.calculateTopPadding(), bottom = paddingValues.calculateBottomPadding()) else Modifier.padding(paddingValues)
         Column(modifier) {
             if (state.loaded) {

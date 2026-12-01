@@ -54,20 +54,11 @@ fun AddToPlaylist(
         allItems.filter { it.videoItem.videoID == videoID }.map { it.playlistId }.toSet()
     }
 
-    val watchLaterLabel = stringResource(R.string.playlist_watch_later)
-    AddToListDialog(
-        title = stringResource(R.string.add_to_playlist),
-        options = playlists,
-        itemLabel = { playlist ->
-            if (playlist.mandatory) watchLaterLabel else playlist.name
-        },
-        confirmLabel = stringResource(android.R.string.ok),
-        dismissLabel = stringResource(android.R.string.cancel),
-        itemKey = { it.id },
-        initiallyChecked = { it.id in membership },
-        createLabel = stringResource(R.string.new_playlist),
-        canCreate = { name -> name.isNotBlank() && allPlaylists.none { it.name == name.trim() } },
-        onCreate = { name -> youPipeViewModel.playlistOps.createPlaylistAndAddVideo(name.trim(), video) },
+    AddToPlaylistDialogContent(
+        playlists = playlists,
+        existingNames = allPlaylists.map { it.name },
+        membership = membership,
+        onCreate = { name -> youPipeViewModel.playlistOps.createPlaylistAndAddVideo(name, video) },
         onConfirm = { selected ->
             val selectedIds = selected.map { it.id }.toSet()
             playlists.forEach { playlist ->
@@ -84,5 +75,34 @@ fun AddToPlaylist(
             backStack.pop()
         },
         onDismiss = { backStack.pop() },
+    )
+}
+
+/** The stateless add-to-playlist picker, rendered directly by screenshot captures and tests. */
+@Composable
+internal fun AddToPlaylistDialogContent(
+    playlists: List<com.vayunmathur.youpipe.data.Playlist>,
+    existingNames: List<String>,
+    membership: Set<Long>,
+    onCreate: (String) -> Unit,
+    onConfirm: (Set<com.vayunmathur.youpipe.data.Playlist>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val watchLaterLabel = stringResource(R.string.playlist_watch_later)
+    AddToListDialog(
+        title = stringResource(R.string.add_to_playlist),
+        options = playlists,
+        itemLabel = { playlist ->
+            if (playlist.mandatory) watchLaterLabel else playlist.name
+        },
+        confirmLabel = stringResource(android.R.string.ok),
+        dismissLabel = stringResource(android.R.string.cancel),
+        itemKey = { it.id },
+        initiallyChecked = { it.id in membership },
+        createLabel = stringResource(R.string.new_playlist),
+        canCreate = { name -> name.isNotBlank() && name.trim() !in existingNames },
+        onCreate = { name -> onCreate(name.trim()) },
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }

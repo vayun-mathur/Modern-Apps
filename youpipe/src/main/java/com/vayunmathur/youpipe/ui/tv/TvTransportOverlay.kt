@@ -50,6 +50,7 @@ import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 
+// DIALOG LOCAL EXCEPTION: the player settings menu acts on live TvPlayerSettings callbacks that open the fullscreen player's own quality/speed/language/chapter sheet state; those lambdas and the live transport snapshot cannot be serialised into TvRoute arguments, so this menu cannot be a route destination yet.
 /**
  * The player overlay, laid out like YouTube for TV: title and byline top-left; elapsed/total
  * over a thin full-width seek bar; one control row - channel, Details and Subscribe on the left,

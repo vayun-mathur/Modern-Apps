@@ -145,6 +145,13 @@ data class VideoDetailUiState(
 interface VideoDetailActions {
     fun openChannel() {}
     fun openVideo(videoID: Long) {}
+
+    /**
+     * Opens the download-options dialog destination for this video, which
+     * enqueues the chosen streams itself. [download] stays as the plain
+     * enqueue callback for programmatic callers.
+     */
+    fun openDownloadOptions() {}
     fun download(videoUrl: String, audioUrl: String?) {}
     fun cancelDownload() {}
     fun deleteDownload() {}

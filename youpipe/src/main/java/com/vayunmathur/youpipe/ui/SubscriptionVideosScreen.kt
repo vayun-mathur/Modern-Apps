@@ -16,7 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Scaffold
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
@@ -42,10 +42,7 @@ fun SubscriptionVideosScreen(
     state: SubscriptionFeedUiState,
     actions: SubscriptionFeedActions,
 ) {
-// RAW SCAFFOLD EXCEPTION: the feed switches between a LazyColumn (compact) and a
-// LazyVerticalGrid of adaptiveGridCells (expanded) around the same skeleton/loading
-// content. No shared scaffold models a column/grid switch.
-    Scaffold { paddingValues ->
+    AppScaffold(topBar = {}) { paddingValues ->
         if (isExpandedWidth() && !state.isLoading && state.fetchProgress !in 0f..1f) {
             // Desktop: the feed fills the window with an adaptive grid instead of
             // stretching one column across it. Loading states stay a list below.
@@ -63,7 +60,7 @@ fun SubscriptionVideosScreen(
                     )
                 }
             }
-            return@Scaffold
+            return@AppScaffold
         }
         LazyColumn(Modifier.padding(paddingValues)) {
             if (state.fetchProgress in 0f..1f) {

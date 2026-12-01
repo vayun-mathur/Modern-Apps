@@ -29,6 +29,38 @@ import com.vayunmathur.youpipe.platform.VideoDetailActions
 import com.vayunmathur.youpipe.platform.VideoDetailUiState
 import com.vayunmathur.youpipe.platform.VideoRowState
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.FilterChip
+import com.vayunmathur.library.ui.IconDownload
+import com.vayunmathur.library.ui.IconList
+import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.SettingsRow
+import com.vayunmathur.library.ui.SettingsSection
+import com.vayunmathur.library.ui.SettingsSwitchRow
+import com.vayunmathur.library.ui.Slider
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.youpipe.R
+import com.vayunmathur.youpipe.data.Playlist
+import com.vayunmathur.youpipe.data.Subscription
+import com.vayunmathur.youpipe.domain.RecommendationPreset
+import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.ui.dialogs.AddToPlaylistDialogContent
+import com.vayunmathur.youpipe.ui.dialogs.AddToWatchLaterDialogContent
+import com.vayunmathur.youpipe.ui.dialogs.ClearHistoryDialogContent
+import com.vayunmathur.youpipe.ui.dialogs.CreatePlaylistDialogContent
+import com.vayunmathur.youpipe.ui.dialogs.CreateSubscriptionCategoryDialogContent
+import com.vayunmathur.youpipe.ui.dialogs.DownloadOptionsDialogContent
+
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 
@@ -255,6 +287,443 @@ class MetadataPreviews {
         )
     }
 
+
+    // ---- Route coverage captures (RouteScreenshotCoverage) ----------------
+    // The pages below are ViewModel binders, so each capture renders the
+    // route's own content slice — the same rows, sections and dialog contents
+    // the binder composes — from the literal fixtures above. Dialog routes
+    // render their stateless dialog content directly.
+
+    @PreviewTest
+    @Preview(name = "8-history", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8History() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(topBar = {}) { padding ->
+                FeedGrid(
+                    rows = SampleRows,
+                    key = { it.videoID },
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                ) { row -> VideoRow(row = row) }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-saved", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9Saved() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = "Saved") { padding ->
+                LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+                    item {
+                        ListItem(
+                            leadingContent = { IconDownload() },
+                            supportingContent = { Text("3 videos") },
+                        ) { Text(stringResource(R.string.title_downloads)) }
+                    }
+                    item {
+                        ListItem(
+                            leadingContent = { IconList() },
+                            supportingContent = { Text("12 videos") },
+                        ) { Text(stringResource(R.string.playlist_watch_later)) }
+                    }
+                    items(SamplePlaylists, key = { it.id }) { playlist ->
+                        ListItem(
+                            leadingContent = { IconList() },
+                            supportingContent = { Text("4 videos") },
+                        ) { Text(playlist.name) }
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-settings", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10Settings() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = "Settings") { padding ->
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                    SettingsRow(title = stringResource(R.string.settings_general_content), onClick = {})
+                    SettingsRow(
+                        title = stringResource(R.string.settings_sponsorblock),
+                        supportingText = "5 of 8 categories blocked",
+                        onClick = {},
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.label_recommendations),
+                        supportingText = "Balanced",
+                        onClick = {},
+                    )
+                    SettingsRow(title = stringResource(R.string.settings_data), onClick = {})
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-video-page", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11VideoPage() {
+        DynamicTheme(darkTheme = true) {
+            VideoDetailScreen(
+                state = SampleVideo,
+                actions = VideoDetailActions.Noop,
+                player = { PlayerPlaceholder() },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-channel-page", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12ChannelPage() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(topBar = {}) { padding ->
+                Column(Modifier.fillMaxSize().padding(padding)) {
+                    ChannelHeader(
+                        ChannelInfo(
+                            name = "Look Mum No Computer",
+                            channelID = "UCsample",
+                            subscribers = 812_000,
+                            videos = 214,
+                            avatar = "",
+                        ),
+                    )
+                    FeedGrid(
+                        rows = SampleRows,
+                        key = { it.videoID },
+                        modifier = Modifier.weight(1f),
+                    ) { row -> VideoRow(row = row) }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-subscription-videos-page", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13SubscriptionVideosPage() {
+        DynamicTheme(darkTheme = true) {
+            SubscriptionVideosScreen(
+                state = SubscriptionFeedUiState(videos = SampleRows),
+                actions = SubscriptionFeedActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-create-subscription-category", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14CreateSubscriptionCategory() {
+        DynamicTheme(darkTheme = true) {
+            CreateSubscriptionCategoryDialogContent(
+                editingId = null,
+                subscriptions = SampleSubscriptions,
+                categoryNames = listOf("News", "Music"),
+                initialSelectedIds = setOf(1L),
+                onSubmit = { _, _ -> },
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-downloads", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview15Downloads() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.title_downloads)) { padding ->
+                FeedGrid(
+                    rows = SampleRows,
+                    key = { it.videoID },
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                ) { row -> VideoRow(row = row) }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-playlist-detail", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview16PlaylistDetail() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = "Weekend Projects") { padding ->
+                FeedGrid(
+                    rows = SampleRows,
+                    key = { it.videoID },
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                ) { row -> VideoRow(row = row) }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-create-playlist", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview17CreatePlaylist() {
+        DynamicTheme(darkTheme = true) {
+            CreatePlaylistDialogContent(
+                existingNames = SamplePlaylists.map { it.name },
+                onCreate = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "18-add-to-playlist", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview18AddToPlaylist() {
+        DynamicTheme(darkTheme = true) {
+            AddToPlaylistDialogContent(
+                playlists = SamplePlaylists,
+                existingNames = SamplePlaylists.map { it.name },
+                membership = setOf(1L),
+                onCreate = {},
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "19-add-to-watch-later", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview19AddToWatchLater() {
+        DynamicTheme(darkTheme = true) {
+            AddToWatchLaterDialogContent(onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "20-settings-general", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview20SettingsGeneral() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.settings_general_content)) { padding ->
+                Column(
+                    Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+                ) {
+                    SettingsSection(title = stringResource(R.string.label_general)) {
+                        SettingsRow(
+                            title = stringResource(R.string.label_default_page),
+                            supportingText = stringResource(com.vayunmathur.library.ui.R.string.home),
+                            onClick = {},
+                        )
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.label_dearrow),
+                            supportingText = stringResource(R.string.label_dearrow_description),
+                            checked = true,
+                            onCheckedChange = {},
+                        )
+                    }
+                    SettingsSection(title = stringResource(R.string.label_player)) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.label_keep_controls_visible),
+                            supportingText = stringResource(R.string.label_keep_controls_visible_description),
+                            checked = false,
+                            onCheckedChange = {},
+                        )
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.label_notification_style_progress),
+                            supportingText = stringResource(R.string.label_notification_style_progress_description),
+                            checked = true,
+                            onCheckedChange = {},
+                        )
+                    }
+                    SettingsSection(title = stringResource(R.string.label_youtube_content)) {
+                        SettingsRow(
+                            title = stringResource(R.string.label_youtube_language),
+                            supportingText = stringResource(R.string.label_system_default),
+                            onClick = {},
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "21-settings-sponsor-block", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview21SettingsSponsorBlock() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.settings_sponsorblock)) { padding ->
+                Column(
+                    Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+                ) {
+                    SettingsSection(title = stringResource(R.string.label_sponsorblock)) {
+                        YouPipeViewModel.ALL_SPONSOR_CATEGORIES.forEach { category ->
+                            SettingsSwitchRow(
+                                title = YouPipeViewModel.SPONSOR_CATEGORY_LABELS[category] ?: category,
+                                checked = category in SampleSponsorCategories,
+                                onCheckedChange = {},
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "22-settings-recommendations", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview22SettingsRecommendations() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.label_recommendations)) { padding ->
+                Column(
+                    Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+                ) {
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        RecommendationPreset.entries.forEach { preset ->
+                            FilterChip(
+                                selected = preset == RecommendationPreset.BALANCED,
+                                onClick = {},
+                                label = { Text(presetLabel(preset)) },
+                                modifier = Modifier.padding(end = 8.dp),
+                            )
+                        }
+                    }
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        Text(stringResource(R.string.label_dial_discovery))
+                        Slider(value = 0.5f, onValueChange = {}, valueRange = 0f..1f)
+                        Text(stringResource(R.string.label_dial_fresh))
+                        Slider(value = 0.35f, onValueChange = {}, valueRange = 0f..1f)
+                        Text(stringResource(R.string.label_dial_diverse))
+                        Slider(value = 0.65f, onValueChange = {}, valueRange = 0f..1f)
+                    }
+                    SettingsSection(title = stringResource(R.string.label_rec_sources)) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.label_source_related),
+                            checked = true,
+                            onCheckedChange = {},
+                        )
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.label_source_trending),
+                            checked = true,
+                            onCheckedChange = {},
+                        )
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.label_source_subscription),
+                            checked = false,
+                            onCheckedChange = {},
+                        )
+                    }
+                    SettingsSection(title = stringResource(R.string.label_rec_content_filters)) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.label_hide_shorts),
+                            checked = false,
+                            onCheckedChange = {},
+                        )
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.label_hide_live),
+                            checked = true,
+                            onCheckedChange = {},
+                        )
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.label_hide_paid),
+                            checked = true,
+                            onCheckedChange = {},
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "23-settings-data", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview23SettingsData() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.settings_data)) { padding ->
+                Column(
+                    Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+                ) {
+                    SettingsSection(title = stringResource(R.string.title_history)) {
+                        SettingsRow(title = stringResource(R.string.clear_history), onClick = {})
+                    }
+                    SettingsSection(title = stringResource(R.string.label_backup_restore)) {
+                        SettingsRow(title = stringResource(R.string.label_export_youpipe), onClick = {})
+                        SettingsRow(title = stringResource(R.string.label_restore_youpipe), onClick = {})
+                        SettingsRow(title = stringResource(R.string.label_import_newpipe), onClick = {})
+                        SettingsRow(title = stringResource(R.string.label_import_youtube), onClick = {})
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "24-manage-interests", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview24ManageInterests() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.title_manage_interests)) { padding ->
+                LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+                    item {
+                        Text(
+                            stringResource(R.string.label_your_channels),
+                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+                        )
+                    }
+                    items(SampleSubscriptions, key = { "ch-${it.id}" }) { subscription ->
+                        ListItem(
+                            supportingContent = { Text(subscription.channelID) },
+                            trailingContent = {
+                                TextButton(onClick = {}) { Text(stringResource(R.string.action_unpin)) }
+                            },
+                        ) { Text(subscription.name) }
+                    }
+                    item {
+                        Text(
+                            stringResource(R.string.label_your_topics),
+                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+                        )
+                    }
+                    items(listOf("camera sensors", "rust", "sourdough"), key = { "kw-$it" }) { keyword ->
+                        ListItem(
+                            trailingContent = {
+                                TextButton(onClick = {}) {
+                                    Text(stringResource(com.vayunmathur.library.ui.R.string.remove))
+                                }
+                            },
+                        ) { Text(keyword) }
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "25-clear-history-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview25ClearHistoryDialog() {
+        DynamicTheme(darkTheme = true) {
+            ClearHistoryDialogContent(onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "26-download-options-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview26DownloadOptionsDialog() {
+        DynamicTheme(darkTheme = true) {
+            DownloadOptionsDialogContent(
+                videoStreams = SampleVideoStreams,
+                audioStreams = SampleAudioStreams,
+                onDismiss = {},
+                onDownload = { _, _ -> },
+            )
+        }
+    }
+
     /**
      * The app's real tab chrome around the home content: the same five
      * route tabs `Navigation` in MainActivity declares, in the same
@@ -284,6 +753,60 @@ class MetadataPreviews {
         }
     }
 }
+
+
+private val SampleRows = listOf(
+    VideoRowState(
+        videoID = 31,
+        title = "Rewiring a 1970s Synthesizer, Part 4",
+        author = "Look Mum No Computer",
+        stats = "94K views | 6 hours ago",
+        percentWatched = 0.63f,
+    ),
+    VideoRowState(
+        videoID = 32,
+        title = "The Fastest Way to Sort a Million Integers",
+        author = "Creel",
+        stats = "137K views | 1 day ago",
+    ),
+    VideoRowState(
+        videoID = 33,
+        title = "Restoring a Water-Damaged ThinkPad",
+        author = "Rossmann Repair",
+        stats = "421K views | 2 days ago",
+        percentWatched = 0.08f,
+    ),
+    VideoRowState(
+        videoID = 34,
+        title = "A Field Guide to the Birds of the Cairngorms",
+        author = "Slow Nature",
+        stats = "38K views | 3 days ago",
+    ),
+)
+
+private val SamplePlaylists = listOf(
+    Playlist(id = 1, name = "Watch later", mandatory = true),
+    Playlist(id = 2, name = "Music Mix"),
+    Playlist(id = 3, name = "Weekend Projects"),
+)
+
+private val SampleSubscriptions = listOf(
+    Subscription(id = 1, name = "Look Mum No Computer", channelID = "UCsample1", avatarURL = ""),
+    Subscription(id = 2, name = "Creel", channelID = "UCsample2", avatarURL = ""),
+    Subscription(id = 3, name = "Slow Nature", channelID = "UCsample3", avatarURL = ""),
+)
+
+private val SampleSponsorCategories = setOf("sponsor", "selfpromo", "intro", "outro", "interaction")
+
+private val SampleVideoStreams = listOf(
+    VideoStream("https://v/360", 640, 360, 800_000, 30, "360p", "vp09", 5_000),
+    VideoStream("https://v/720", 1280, 720, 2_000_000, 30, "720p", "av01", 9_000),
+)
+
+private val SampleAudioStreams = listOf(
+    AudioStream("https://a/en", 128_000, "en", "opus", 2_000, displayName = "English"),
+    AudioStream("https://a/es", 96_000, "es", "opus", 1_500, displayName = "Spanish"),
+)
 
 /** Stands in for the player surface, which Layoutlib cannot render. */
 @Composable

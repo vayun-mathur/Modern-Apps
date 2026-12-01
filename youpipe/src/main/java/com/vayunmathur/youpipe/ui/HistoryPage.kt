@@ -45,12 +45,10 @@ fun HistoryPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewMod
     // No top bar at all: clearing all history lives in Settings, and deleting a
     // selection is a FAB, so the list keeps the full height of the screen.
     // On expanded widths the list is a LazyVerticalGrid — which LazyListScaffold cannot
-    // host — so that path uses a raw-scaffold exception below.
+    // host — so that path uses a bar-less AppScaffold below.
     if (isExpandedWidth()) {
-        // RAW SCAFFOLD EXCEPTION: an adaptive video grid (LazyVerticalGrid of
-        // adaptiveGridCells) with a selection FAB and no top bar. No shared scaffold
-        // hosts a grid body.
-        com.vayunmathur.library.ui.Scaffold(
+        com.vayunmathur.library.ui.AppScaffold(
+            topBar = {},
             floatingActionButton = {
                 if (inSelectionMode) {
                     FloatingActionButton(onClick = {

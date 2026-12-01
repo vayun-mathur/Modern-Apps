@@ -28,7 +28,7 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.Scaffold
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
@@ -93,10 +93,7 @@ fun ChannelPage(
         youPipeViewModel.loadChannel(channelID)
     }
 
-    // RAW SCAFFOLD EXCEPTION: the header (identity + subscribe button) scrolls with the
-    // feed on compact windows but pins above an adaptive video grid on expanded widths.
-    // No shared scaffold models a collapsing header over a column/grid switch.
-    Scaffold { paddingValues ->
+    AppScaffold(topBar = {}) { paddingValues ->
         Column(Modifier.padding(paddingValues)) {
             channelInfo?.let { info ->
                 ChannelHeader(info)

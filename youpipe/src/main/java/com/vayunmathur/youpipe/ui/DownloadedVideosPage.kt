@@ -199,9 +199,6 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
     }
 }
 
-// RAW SCAFFOLD EXCEPTION: an adaptive video grid (LazyVerticalGrid of adaptiveGridCells)
-// under the downloads top bar. No shared scaffold hosts a grid body; selection mode and
-// active downloads keep the compact LazyListScaffold list in DownloadedVideosPage.
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun DownloadedGrid(
@@ -209,7 +206,7 @@ private fun DownloadedGrid(
     youPipeViewModel: YouPipeViewModel,
     downloads: List<com.vayunmathur.youpipe.data.DownloadedVideo>,
 ) {
-    com.vayunmathur.library.ui.Scaffold(
+    com.vayunmathur.library.ui.AppScaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.title_downloads)) },

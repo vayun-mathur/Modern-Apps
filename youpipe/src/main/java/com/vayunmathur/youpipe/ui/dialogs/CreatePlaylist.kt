@@ -30,10 +30,26 @@ import com.vayunmathur.youpipe.platform.YouPipeViewModel
 @Composable
 fun CreatePlaylist(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel) {
     val playlists by youPipeViewModel.playlists.collectAsStateWithLifecycle()
-    val existingNames = playlists.map { it.name }
+    CreatePlaylistDialogContent(
+        existingNames = playlists.map { it.name },
+        onCreate = { name ->
+            youPipeViewModel.playlistOps.createPlaylist(name)
+            backStack.pop()
+        },
+        onDismiss = { backStack.pop() },
+    )
+}
+
+/** The stateless create-playlist form, rendered directly by screenshot captures and tests. */
+@Composable
+internal fun CreatePlaylistDialogContent(
+    existingNames: List<String>,
+    onCreate: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var name by remember { mutableStateOf("") }
 
-    Dialog({ backStack.pop() }) {
+    Dialog(onDismiss) {
         Card {
             Column(Modifier.padding(16.dp)) {
                 Text(
@@ -47,10 +63,7 @@ fun CreatePlaylist(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeView
                     label = { Text(stringResource(R.string.label_playlist_name)) },
                 )
                 Button(
-                    {
-                        youPipeViewModel.playlistOps.createPlaylist(name.trim())
-                        backStack.pop()
-                    },
+                    { onCreate(name.trim()) },
                     Modifier.fillMaxWidth().padding(top = 8.dp),
                     enabled = name.isNotBlank() && name.trim() !in existingNames,
                 ) {

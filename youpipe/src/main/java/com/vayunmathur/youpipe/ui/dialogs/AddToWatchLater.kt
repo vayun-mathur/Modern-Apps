@@ -63,7 +63,13 @@ fun AddToWatchLater(
         }
     }
 
-    Dialog({ backStack.pop() }) {
+    AddToWatchLaterDialogContent(onDismiss = { backStack.pop() })
+}
+
+/** The stateless adding-to-watch-later notice, rendered directly by screenshot captures. */
+@Composable
+internal fun AddToWatchLaterDialogContent(onDismiss: () -> Unit) {
+    Dialog(onDismiss) {
         Card {
             Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.adding_to_watch_later))

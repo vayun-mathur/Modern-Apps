@@ -98,6 +98,13 @@ sealed interface TvRoute : NavKey {
     /** Singleton holding manage interests state and operations. */
     @Serializable
     data object ManageInterests : TvRoute
+
+    /**
+     * Clear-watch-history confirmation dialog (`DialogPage()` over the page
+     * that asked). No arguments: confirming clears the whole history.
+     */
+    @Serializable
+    data object ClearHistoryDialog : TvRoute
 }
 
 /** Rail indices, matching the rail order. Kept for the legacy initialTab int. */

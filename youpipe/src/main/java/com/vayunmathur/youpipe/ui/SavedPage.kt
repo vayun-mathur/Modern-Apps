@@ -1,5 +1,8 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.items
@@ -22,7 +25,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconDragHandle
 import com.vayunmathur.library.ui.IconList
@@ -171,8 +173,10 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
                             },
                             trailingContent = {
                                 if (localData.size > 1) {
-                                    IconButton(
-                                        modifier = Modifier.reorderDragHandle(
+                                    // Drag handle demoted from IconButton: not a
+                                    // button — reorderDragHandle owns the gesture.
+                                    Box(
+                                        modifier = Modifier.size(48.dp).reorderDragHandle(
                                             reorderState = reorderState,
                                             key = playlist.id,
                                             onDragStarted = {
@@ -182,7 +186,7 @@ fun SavedPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPipeViewModel
                                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                             },
                                         ),
-                                        onClick = {},
+                                        contentAlignment = Alignment.Center,
                                     ) {
                                         IconDragHandle()
                                     }

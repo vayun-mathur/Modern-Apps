@@ -2,7 +2,6 @@ package com.vayunmathur.youpipe.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,19 +11,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.LinearProgressIndicator
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
@@ -42,7 +35,6 @@ fun DataSettingsPage(
 ) {
     val isLoading by ypvm.isImporting.collectAsState()
     val progress by ypvm.importProgress.collectAsState()
-    var showClearHistoryDialog by remember { mutableStateOf(false) }
 
     val youtubeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) ypvm.importYouTubeTakeout(uri)
@@ -72,7 +64,7 @@ fun DataSettingsPage(
                 SettingsSection(title = stringResource(R.string.title_history)) {
                     SettingsRow(
                         title = stringResource(R.string.clear_history),
-                        onClick = { showClearHistoryDialog = true },
+                        onClick = { backStack.add(Route.ClearHistoryDialog) },
                     )
                 }
                 SettingsSection(title = stringResource(R.string.label_backup_restore)) {
@@ -96,15 +88,4 @@ fun DataSettingsPage(
             }
     }
 
-    if (showClearHistoryDialog) {
-        ConfirmDialog(
-            title = stringResource(R.string.clear_history),
-            message = stringResource(R.string.are_you_sure_you_want_to_clear_all_watch),
-            confirmLabel = stringResource(UiR.string.clear),
-            dismissLabel = stringResource(UiR.string.cancel),
-            onConfirm = { ypvm.clearHistory() },
-            onDismiss = { showClearHistoryDialog = false },
-            destructive = true,
-        )
-    }
 }

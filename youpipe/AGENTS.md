@@ -82,6 +82,9 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/ui/DownloadedVideosPage.kt
 - com/vayunmathur/youpipe/ui/LinkifiedText.kt
 - com/vayunmathur/youpipe/ui/dialogs/AddToPlaylist.kt
+- com/vayunmathur/youpipe/ui/dialogs/ClearHistoryDialog.kt — `Route.ClearHistoryDialog` host + stateless content
+- com/vayunmathur/youpipe/ui/dialogs/DownloadOptionsDialog.kt — `Route.DownloadOptionsDialog(videoID)` host + stateless content; confirming enqueues via `DownloadManager`
+- com/vayunmathur/youpipe/ui/tv/TvClearHistoryDialog.kt — shared TV clear-history confirmation, hosted as `TvRoute.ClearHistoryDialog`
 - com/vayunmathur/youpipe/ui/dialogs/AddToWatchLater.kt
 - com/vayunmathur/youpipe/ui/dialogs/CreatePlaylist.kt
 - com/vayunmathur/youpipe/ui/dialogs/CreateSubscriptionCategory.kt

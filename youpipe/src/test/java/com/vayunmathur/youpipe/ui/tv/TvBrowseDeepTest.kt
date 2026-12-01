@@ -1,5 +1,7 @@
 package com.vayunmathur.youpipe.ui.tv
 
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+
 import android.app.Application
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -152,7 +154,8 @@ class TvBrowseDeepTest {
         assertTrue("UCseed" !in names, names.toString())
     }
     @Test fun tvHistory_clearAllDialogClearsHistory() {
-        themed { bs -> TvHistoryPage(bs, vm) }
+        // Hosted through the real TV navigation so the ClearHistoryDialog route renders.
+        rule.setContent { MaTvTheme(TvAccent.Red) { TvNavigation(vm, listOf(TvRoute.History)) } }
         awaitText("Watched One"); clickText("Clear History")
         clickText("Clear")
         val d = System.currentTimeMillis() + 8_000

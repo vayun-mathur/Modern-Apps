@@ -10,9 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -21,12 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.vayunmathur.library.tv.TvButton
-import com.vayunmathur.library.tv.TvDialog
 import com.vayunmathur.library.tv.TvListRow
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.ui.LinearProgressIndicator
-import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.exportSubscriptions
@@ -42,11 +38,11 @@ import com.vayunmathur.youpipe.platform.restoreSubscriptions
  */
 @Composable
 fun TvDataSettingsPage(
+    backStack: NavBackStack<TvRoute>,
     ypvm: YouPipeViewModel,
 ) {
     val isLoading by ypvm.isImporting.collectAsState()
     val progress by ypvm.importProgress.collectAsState()
-    var confirmClear by remember { mutableStateOf(false) }
     val firstFocus = remember { FocusRequester() }
 
     val youtubeLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -69,22 +65,13 @@ fun TvDataSettingsPage(
                 isLoading = isLoading,
                 progress = progress,
                 firstFocus = firstFocus,
-                onClearClick = { confirmClear = true },
+                onClearClick = { backStack.add(TvRoute.ClearHistoryDialog) },
                 onExport = { exportLauncher.launch("youpipe_subscriptions.json") },
                 onRestore = { restoreLauncher.launch("application/json") },
                 onImportNewPipe = { newPipeLauncher.launch("application/json") },
                 onImportYouTube = { youtubeLauncher.launch("application/zip") },
             )
         }
-    }
-    if (confirmClear) {
-        TvClearHistoryDialog(
-            onDismiss = { confirmClear = false },
-            onClear = {
-                ypvm.clearHistory()
-                confirmClear = false
-            },
-        )
     }
 }
 
@@ -138,23 +125,3 @@ private fun TvDataSettingsRows(
     }
 }
 
-@Composable
-private fun TvClearHistoryDialog(onDismiss: () -> Unit, onClear: () -> Unit) {
-    TvDialog(
-        title = stringResource(R.string.clear_history),
-        onDismissRequest = onDismiss,
-        body = stringResource(R.string.are_you_sure_you_want_to_clear_all_watch),
-        buttons = {
-            TvButton(
-                text = stringResource(UiR.string.clear),
-                onClick = onClear,
-                primary = true,
-            )
-            TvButton(
-                text = stringResource(UiR.string.cancel),
-                onClick = onDismiss,
-            )
-        },
-        content = {},
-    )
-}

@@ -147,8 +147,12 @@ class SettingsDownloadsPass3Test {
     @Test
     fun dataSettings_clearHistoryConfirmsAndClears() {
         rule.setContent {
-            val stack = NavBackStack(arrayOf<Route>(Route.Settings))
-            DataSettingsPage(stack, vm)
+            // Hosted through MainNavigation so the ClearHistoryDialog route renders.
+            val stack = NavBackStack(arrayOf<Route>(Route.SettingsData))
+            com.vayunmathur.library.util.MainNavigation(stack) {
+                settingsEntries(stack, vm)
+                dialogEntries(stack, vm)
+            }
         }
         rule.onNodeWithText(app.getString(R.string.clear_history)).performClick()
         rule.waitForIdle()

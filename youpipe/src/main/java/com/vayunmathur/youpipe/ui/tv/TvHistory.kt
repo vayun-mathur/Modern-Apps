@@ -14,7 +14,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.tv.TvButton
-import com.vayunmathur.library.tv.TvDialog
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.TvGrid
@@ -47,7 +46,6 @@ fun TvHistoryPage(
     val rows = rememberTvVideoRows(videos, ypvm, historyById)
 
     var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
-    var confirmClear by remember { mutableStateOf(false) }
     val inSelectionMode = selectedIds.isNotEmpty()
     BackHandler(enabled = inSelectionMode) { selectedIds = emptySet() }
 
@@ -62,7 +60,7 @@ fun TvHistoryPage(
                 selectedIds = emptySet()
             },
             onCancelSelection = { selectedIds = emptySet() },
-            onClearClick = { confirmClear = true },
+            onClearClick = { backStack.add(TvRoute.ClearHistoryDialog) },
         )
         if (!hasLoaded && rows.isEmpty()) {
             TvLoading()
@@ -82,15 +80,6 @@ fun TvHistoryPage(
                 } else {
                     selectedIds + id
                 }
-            },
-        )
-    }
-    if (confirmClear) {
-        TvClearHistoryDialog(
-            onDismiss = { confirmClear = false },
-            onClear = {
-                ypvm.clearHistory()
-                confirmClear = false
             },
         )
     }
@@ -159,22 +148,3 @@ private fun TvHistoryGrid(
     }
 }
 
-@Composable
-private fun TvClearHistoryDialog(onDismiss: () -> Unit, onClear: () -> Unit) {
-    TvDialog(
-        title = stringResource(R.string.clear_history),
-        onDismissRequest = onDismiss,
-        body = stringResource(R.string.are_you_sure_you_want_to_clear_all_watch),
-        buttons = {
-            TvButton(
-                text = stringResource(UiR.string.clear),
-                onClick = onClear,
-                primary = true,
-            )
-            TvButton(
-                text = stringResource(UiR.string.cancel),
-                onClick = onDismiss,
-            )
-        },
-    )
-}

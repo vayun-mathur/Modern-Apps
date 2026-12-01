@@ -15,8 +15,10 @@ import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.ui.dialogs.AddToPlaylist
 import com.vayunmathur.youpipe.ui.dialogs.AddToWatchLater
+import com.vayunmathur.youpipe.ui.dialogs.ClearHistoryDialog
 import com.vayunmathur.youpipe.ui.dialogs.CreatePlaylist
 import com.vayunmathur.youpipe.ui.dialogs.CreateSubscriptionCategory
+import com.vayunmathur.youpipe.ui.dialogs.DownloadOptionsDialog
 
 internal fun navigationTabs(): List<RouteTab<Route>> = listOf(
     RouteTab(Route.Home, "Home", { IconHome() }),
@@ -72,6 +74,18 @@ internal fun EntryProviderScope<Route>.detailEntries(
     }
     entry<Route.AddToWatchLater>(metadata = DialogPage()) {
         AddToWatchLater(backStack, ypvm, it.videoID)
+    }
+}
+
+internal fun EntryProviderScope<Route>.dialogEntries(
+    backStack: NavBackStack<Route>,
+    ypvm: YouPipeViewModel,
+) {
+    entry<Route.ClearHistoryDialog>(metadata = DialogPage()) {
+        ClearHistoryDialog(backStack, ypvm)
+    }
+    entry<Route.DownloadOptionsDialog>(metadata = DialogPage()) {
+        DownloadOptionsDialog(backStack, ypvm, it.videoID)
     }
 }
 

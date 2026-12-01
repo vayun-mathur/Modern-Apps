@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -228,8 +229,10 @@ fun PlaylistDetailPage(
                                     titleSharedKey = "youpipe-video-title-${item.videoItem.videoID}",
                                     trailingContent = {
                                         if (!isSelectionMode && localData.size > 1) {
-                                            IconButton(
-                                                modifier = Modifier.reorderDragHandle(
+                                            // Drag handle demoted from IconButton: not a
+                                            // button — reorderDragHandle owns the gesture.
+                                            Box(
+                                                modifier = Modifier.size(48.dp).reorderDragHandle(
                                                     reorderState = reorderState,
                                                     key = item.id,
                                                     onDragStarted = {
@@ -239,7 +242,7 @@ fun PlaylistDetailPage(
                                                         hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                                     },
                                                 ),
-                                                onClick = {},
+                                                contentAlignment = Alignment.Center,
                                             ) {
                                                 IconDragHandle()
                                             }

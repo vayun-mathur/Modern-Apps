@@ -266,6 +266,10 @@ fun VideoPage(
                 backStack.add(Route.VideoPage(videoID))
             }
 
+            override fun openDownloadOptions() {
+                backStack.add(Route.DownloadOptionsDialog(videoID))
+            }
+
             override fun download(videoUrl: String, audioUrl: String?) {
                 val data = videoData ?: return
                 DownloadManager.enqueueDownload(
