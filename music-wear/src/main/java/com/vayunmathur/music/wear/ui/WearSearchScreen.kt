@@ -20,8 +20,8 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.MaterialTheme
 import com.vayunmathur.music.wear.R
 import com.vayunmathur.music.wear.data.WearMusicStore
-import com.vayunmathur.music.wear.domain.WearPageId
-import com.vayunmathur.music.wear.domain.WearPageKey
+import com.vayunmathur.library.wearlink.music.WearPageId
+import com.vayunmathur.library.wearlink.music.WearPageKey
 import com.vayunmathur.music.wear.sync.WearLinkBridge
 
 /** Search page: typed/dictated query is sent to the phone; paged results render as a track page. */
@@ -49,10 +49,10 @@ fun WearSearchScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) {
 @Composable
 internal fun WearSearchContent(
     initialQuery: String,
-    snapshots: Map<WearPageId, com.vayunmathur.music.wear.domain.WearPageSnapshot>,
-    playback: com.vayunmathur.music.wear.domain.WearPlaybackState,
+    snapshots: Map<WearPageId, com.vayunmathur.library.wearlink.music.WearPageSnapshot>,
+    playback: com.vayunmathur.library.wearlink.music.WearPlaybackState,
     onSearch: (String) -> Unit,
-    onEnqueueOp: (com.vayunmathur.music.wear.domain.WearMusicOp) -> Unit,
+    onEnqueueOp: (com.vayunmathur.library.wearlink.music.WearMusicOp) -> Unit,
     onRoute: (WearRoute) -> Unit,
 ) {
     var query by remember { mutableStateOf(initialQuery) }

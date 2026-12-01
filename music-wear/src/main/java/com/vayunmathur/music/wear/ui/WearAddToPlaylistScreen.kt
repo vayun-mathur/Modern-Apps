@@ -16,10 +16,10 @@ import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Text
 import com.vayunmathur.music.wear.R
 import com.vayunmathur.music.wear.data.WearMusicStore
-import com.vayunmathur.music.wear.domain.WearMusicOp
-import com.vayunmathur.music.wear.domain.WearOpKind
-import com.vayunmathur.music.wear.domain.WearPageId
-import com.vayunmathur.music.wear.domain.WearPageKey
+import com.vayunmathur.library.wearlink.music.WearMusicOp
+import com.vayunmathur.library.wearlink.music.WearOpKind
+import com.vayunmathur.library.wearlink.music.WearPageId
+import com.vayunmathur.library.wearlink.music.WearPageKey
 
 /** Add-to-playlist sheet (phone AddToPlaylistDialog): the op executes on the phone. */
 @Composable
@@ -32,7 +32,7 @@ fun WearAddToPlaylistScreen(store: WearMusicStore, musicId: Long, onRoute: (Wear
 
 /** Stateless add-to-playlist body behind [WearAddToPlaylistScreen]: snapshot is a parameter for previews. */
 @Composable
-internal fun WearAddToPlaylistContent(snapshot: com.vayunmathur.music.wear.domain.WearPageSnapshot?, onAdd: (Long) -> Unit, onRoute: (WearRoute) -> Unit) {
+internal fun WearAddToPlaylistContent(snapshot: com.vayunmathur.library.wearlink.music.WearPageSnapshot?, onAdd: (Long) -> Unit, onRoute: (WearRoute) -> Unit) {
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(stringResource(R.string.wear_add_to_playlist)) }
         if (snapshot == null) {

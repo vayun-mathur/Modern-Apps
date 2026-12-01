@@ -16,8 +16,8 @@ import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Text
 import com.vayunmathur.music.wear.R
 import com.vayunmathur.music.wear.data.WearMusicStore
-import com.vayunmathur.music.wear.domain.WearPageId
-import com.vayunmathur.music.wear.domain.WearPageKey
+import com.vayunmathur.library.wearlink.music.WearPageId
+import com.vayunmathur.library.wearlink.music.WearPageKey
 
 /** Playlists tab, mirroring the phone's Playlists page ordering. */
 @Composable
@@ -30,7 +30,7 @@ fun WearPlaylistListScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) 
 
 /** Stateless playlists body behind [WearPlaylistListScreen]: snapshot is a parameter for previews. */
 @Composable
-internal fun WearPlaylistListContent(snapshot: com.vayunmathur.music.wear.domain.WearPageSnapshot?, onRoute: (WearRoute) -> Unit) {
+internal fun WearPlaylistListContent(snapshot: com.vayunmathur.library.wearlink.music.WearPageSnapshot?, onRoute: (WearRoute) -> Unit) {
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(stringResource(R.string.wear_playlists)) }
         if (snapshot == null) {

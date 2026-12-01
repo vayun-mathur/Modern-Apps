@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import com.vayunmathur.music.wear.data.WearMusicStore
-import com.vayunmathur.music.wear.domain.WearPageId
+import com.vayunmathur.library.wearlink.music.WearPageId
 
 /** Watch-sized track list for album / artist / playlist detail pages. */
 @Composable
@@ -28,9 +28,9 @@ fun WearTrackListScreen(
 internal fun WearTrackListContent(
     page: WearPageId,
     title: String,
-    snapshot: com.vayunmathur.music.wear.domain.WearPageSnapshot?,
-    playback: com.vayunmathur.music.wear.domain.WearPlaybackState,
-    onEnqueueOp: (com.vayunmathur.music.wear.domain.WearMusicOp) -> Unit,
+    snapshot: com.vayunmathur.library.wearlink.music.WearPageSnapshot?,
+    playback: com.vayunmathur.library.wearlink.music.WearPlaybackState,
+    onEnqueueOp: (com.vayunmathur.library.wearlink.music.WearMusicOp) -> Unit,
     onRoute: (WearRoute) -> Unit,
     onBack: () -> Unit,
 ) {

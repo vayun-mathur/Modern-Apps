@@ -17,8 +17,8 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.music.wear.R
 import com.vayunmathur.music.wear.data.WearMusicStore
-import com.vayunmathur.music.wear.domain.WearMusicOp
-import com.vayunmathur.music.wear.domain.WearOpKind
+import com.vayunmathur.library.wearlink.music.WearMusicOp
+import com.vayunmathur.library.wearlink.music.WearOpKind
 
 /** Now-playing (phone Route.Song): transport ops go to the phone player; no audio plays here. */
 @Composable
@@ -34,7 +34,7 @@ fun WearNowPlayingScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) {
  */
 @Composable
 internal fun WearNowPlayingContent(
-    playback: com.vayunmathur.music.wear.domain.WearPlaybackState,
+    playback: com.vayunmathur.library.wearlink.music.WearPlaybackState,
     onOp: (WearMusicOp) -> Unit,
     onRoute: (WearRoute) -> Unit,
 ) {
