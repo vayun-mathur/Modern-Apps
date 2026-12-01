@@ -145,16 +145,19 @@ private val SAMPLE_EVENTS = listOf(
  * scheme rather than a user's accent colour.
  *
  * Coverage: `Calendar` (month), `Event` (detail) and `Settings` on phone, plus both the
- * month (main) and event detail on large-tablet.
- * Exceptions (no stateless slice; ViewModel + system CalendarProvider / intent URIs):
+ * month (main) and event detail on large-tablet. The dialog route
+ * `EditEvent.CustomReminderDialog` is captured from its stateless wheel content.
+ * Exceptions (declared per route in `Route.kt` for the `RouteScreenshotCoverage`
+ * lint; no stateless slice — ViewModel + system CalendarProvider / intent URIs):
  * `EditEvent`, `HolidayCalendars` and `ImportIcs` are not preview-rendered — faking them
- * from literals would not show the real editor/import screens. Dialog routes
- * (`GotoDialog`, pickers, recurrence, settings dialogs) are dialogs, not full screens.
+ * from literals would not show the real editor/import screens; the remaining dialog
+ * routes (`GotoDialog`, the pickers, recurrence, the settings dialogs) are
+ * ViewModel/back-stack-coupled with no stateless slice.
  */
 class MetadataPreviews {
 
     @PreviewTest
-    @Preview(name = "1-month", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-calendar", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Month() {
         DynamicTheme(darkTheme = true) {
@@ -207,7 +210,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "5-month-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "5-calendar-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview5MonthExpanded() {
         DynamicTheme(darkTheme = true) {
@@ -227,7 +230,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "4-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "4-event-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview4Expanded() {
         // The detail pane at desktop width: the event the month grid selection opens.
@@ -240,6 +243,15 @@ class MetadataPreviews {
                 ),
                 actions = EventActions.Noop,
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-edit-event-custom-reminder-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6CustomReminderDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.calendar.ui.dialogs.CustomReminderDialogContent(onDismiss = {}, onConfirm = {})
         }
     }
 }

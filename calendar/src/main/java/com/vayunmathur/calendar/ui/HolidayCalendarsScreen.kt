@@ -1,4 +1,5 @@
 package com.vayunmathur.calendar.ui
+// DIALOG LOCAL EXCEPTION: holiday language picker is a search-picker over generated holiday data whose selection immediately adds the calendar with that language; a route version needs a country/language result contract, tracked as a follow-up
 
 // SCAFFOLD SEARCH EXCEPTION: language-picker dialog-local search filter in this file; the screen's country search uses the scaffold search parameter
 

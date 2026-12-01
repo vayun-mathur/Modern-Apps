@@ -5,7 +5,7 @@
 _Install: ./install calendar (dev by default)._
 - Gradle: :calendar / dir: calendar/
 - Package roots present: ui, data, intents
-- Entry files: MainActivity.kt (no Route.kt — single-screen app with dialogs, not nav destinations)
+- Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:widgets
 - Metadata: metadata_data/calendar.md (present)
 - Rust: no / screenshotTest: yes
@@ -77,6 +77,8 @@ _Install: ./install calendar (dev by default)._
 - com/vayunmathur/calendar/ui/dialogs/SettingsDeleteCalendarDialog.kt
 - com/vayunmathur/calendar/ui/dialogs/SettingsRenameCalendarDialog.kt
 - com/vayunmathur/calendar/ui/dialogs/TimezonePickerDialog.kt
+- com/vayunmathur/calendar/ui/dialogs/CustomReminderDialog.kt
+- com/vayunmathur/calendar/ui/dialogs/CustomReminderDialogContent.kt
 ### glance/ + intents/ — widgets and assistant IPC
 - com/vayunmathur/calendar/glance/CalendarGlanceWidget.kt
 - com/vayunmathur/calendar/glance/CalendarGlanceWidgetReceiver.kt

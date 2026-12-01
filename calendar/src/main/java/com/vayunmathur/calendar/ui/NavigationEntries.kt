@@ -3,6 +3,7 @@ package com.vayunmathur.calendar.ui
 import com.vayunmathur.calendar.Route
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.calendar.ui.dialogs.CalendarPickerDialog
+import com.vayunmathur.calendar.ui.dialogs.CustomReminderDialog
 import com.vayunmathur.calendar.ui.dialogs.CalendarSetDateDialog
 import com.vayunmathur.calendar.ui.dialogs.RecurrenceDialog
 import com.vayunmathur.calendar.ui.dialogs.SettingsAddCalendarDialog
@@ -71,6 +72,10 @@ internal fun EntryProviderScope<Route>.dialogEntries(
 
     entry<Route.EditEvent.RecurrenceDialog>(metadata = DialogPage()) { key ->
         RecurrenceDialog(backStack, key.key, key.startDate, key.initial, key.initialDates)
+    }
+
+    entry<Route.EditEvent.CustomReminderDialog>(metadata = DialogPage()) { key ->
+        CustomReminderDialog(backStack, key.key)
     }
 }
 

@@ -68,6 +68,7 @@ private const val KEY_END_TIME = "EditEvent.endTime"
 private const val KEY_RECURRENCE = "EditEvent.recurrence"
 private const val KEY_CALENDAR = "EditEvent.calendar"
 private const val KEY_TIMEZONE = "EditEvent.timezone"
+private const val KEY_CUSTOM_REMINDER = "EditEvent.customReminder"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -229,6 +230,11 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
     // Timezone selector (navigation dialog) - open via Nav route and handle result
     ResultEffect<String>(KEY_TIMEZONE) { z -> timezone = z }
 
+    // Custom-reminder wheel dialog result (minutes).
+    ResultEffect<Int>(KEY_CUSTOM_REMINDER) { minutes ->
+        if (minutes !in reminders) reminders = (reminders + minutes).sorted()
+    }
+
     DetailScaffold(
         title = "",
         onNavigateBack = { backStack.pop() },
@@ -317,7 +323,7 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            EditEventReminders(reminders = reminders, onReminders = { reminders = it })
+            EditEventReminders(reminders = reminders, onReminders = { reminders = it }, backStack = backStack, customReminderKey = KEY_CUSTOM_REMINDER)
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             // The location line on the detail screen morphs into this field. sharedTextKey, not a
