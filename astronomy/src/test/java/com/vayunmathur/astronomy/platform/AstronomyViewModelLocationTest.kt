@@ -6,6 +6,7 @@ import android.location.Location
 import android.location.LocationManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.testsupport.awaitWithMainIdle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -17,7 +18,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /**
  * Location-refresh tests for [AstronomyViewModel]: with a granted
@@ -40,14 +40,7 @@ class AstronomyViewModelLocationTest {
         Dispatchers.resetMain()
     }
 
-    private fun await(desc: String, cond: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 20_000
-        while (System.currentTimeMillis() < deadline) {
-            if (cond()) return
-            Thread.sleep(50)
-        }
-        assertTrue(cond(), "timed out: $desc")
-    }
+    private fun await(desc: String, cond: () -> Boolean) = awaitWithMainIdle(desc) { cond() }
 
     @Test
     fun `refresh location adopts the last-known fix`() {

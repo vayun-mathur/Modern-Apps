@@ -10,6 +10,7 @@ import android.os.ResultReceiver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.intents.notes.NoteData
 import com.vayunmathur.notes.data.Note
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json

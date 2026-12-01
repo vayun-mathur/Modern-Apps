@@ -14,14 +14,12 @@ import kotlin.test.assertSame
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Pins for the render hot-path optimisations: identical output, less work.
  * Host (Robolectric) timings only -- no device claims.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RenderHotPathTest {
 
     @get:Rule val rule = createComposeRule()

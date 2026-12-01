@@ -13,6 +13,7 @@ import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.platform.AstronomyViewModel
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.testsupport.awaitWithMainIdle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -54,14 +55,7 @@ class ObjectDetailPagesTest {
     @Composable
     private fun stack(): NavBackStack<Route> = rememberNavBackStack(Route.SkyMap)
 
-    private fun await(desc: String, cond: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 20_000
-        while (System.currentTimeMillis() < deadline) {
-            if (cond()) return
-            Thread.sleep(50)
-        }
-        assertTrue(cond(), "timed out: $desc")
-    }
+    private fun await(desc: String, cond: () -> Boolean) = awaitWithMainIdle(desc) { cond() }
 
     private fun viewModel(): AstronomyViewModel {
         val vm = AstronomyViewModel(app)

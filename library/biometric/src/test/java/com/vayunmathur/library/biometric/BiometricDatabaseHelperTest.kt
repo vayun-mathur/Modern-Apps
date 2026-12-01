@@ -2,6 +2,7 @@ package com.vayunmathur.library.biometric
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import java.security.KeyStore
 import org.junit.Before
 import org.junit.runner.RunWith

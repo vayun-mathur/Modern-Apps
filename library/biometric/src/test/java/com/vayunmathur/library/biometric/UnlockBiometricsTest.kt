@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import java.security.KeyStore
 import org.junit.Before
 import org.junit.runner.RunWith

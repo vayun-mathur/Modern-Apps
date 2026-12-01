@@ -20,11 +20,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Surface attach (native unavailable under Robolectric), image overlay, taps, bounds, saver. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapAttachTest {
 
     @get:Rule val rule = createComposeRule()

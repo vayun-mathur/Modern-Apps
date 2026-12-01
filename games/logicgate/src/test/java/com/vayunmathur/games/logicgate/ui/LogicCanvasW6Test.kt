@@ -31,7 +31,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: renders the real canvas (every gate shape, bus wires with live values,
@@ -39,7 +38,6 @@ import org.robolectric.annotation.Config
  * the painter and sheet branches no JVM test reached before.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class LogicCanvasW6Test {
 

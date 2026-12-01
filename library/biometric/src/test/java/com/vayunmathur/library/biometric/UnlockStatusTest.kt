@@ -3,6 +3,7 @@ package com.vayunmathur.library.biometric
 import android.hardware.biometrics.BiometricManager
 import android.os.Looper
 import androidx.fragment.app.FragmentActivity
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric

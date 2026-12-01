@@ -202,13 +202,6 @@ class GameHubClient(
         try { resolver.insert(uri, values) != null } catch (_: Exception) { false }
     }
 
-    @Deprecated("Use registerAchievements with AchievementDefinition")
-    suspend fun registerAchievementsLegacy(achievements: List<Achievement>) {
-        val defs = achievements.map {
-            AchievementDefinition(it.id, it.name, it.description, iconResName = it.iconResName)
-        }
-        registerAchievements(defs)
-    }
     @Deprecated("Leaderboards removed - no-op")
     suspend fun reportScore(
         @Suppress("UNUSED_PARAMETER") category: String,

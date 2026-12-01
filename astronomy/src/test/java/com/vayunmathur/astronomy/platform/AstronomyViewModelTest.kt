@@ -3,6 +3,7 @@ package com.vayunmathur.astronomy.platform
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.astronomy.domain.engine.RaDec
+import com.vayunmathur.testsupport.awaitWithMainIdle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -26,14 +27,7 @@ class AstronomyViewModelTest {
     @BeforeTest fun setUp() { Dispatchers.setMain(Dispatchers.Unconfined) }
     @AfterTest fun tearDown() { Dispatchers.resetMain() }
 
-    private fun await(desc: String, cond: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 20_000
-        while (System.currentTimeMillis() < deadline) {
-            if (cond()) return
-            Thread.sleep(50)
-        }
-        assertTrue(cond(), "timed out: $desc")
-    }
+    private fun await(desc: String, cond: () -> Boolean) = awaitWithMainIdle(desc) { cond() }
 
     @Test fun `catalog loads and visible sky computes for a manual location`() {
         val vm = AstronomyViewModel(app)

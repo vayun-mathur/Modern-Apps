@@ -2,6 +2,7 @@ package com.vayunmathur.library.util
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

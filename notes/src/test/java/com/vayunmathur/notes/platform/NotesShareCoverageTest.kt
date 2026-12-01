@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.withBody
 import com.vayunmathur.notes.seedNotesDb
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,7 +22,7 @@ class NotesShareCoverageTest {
     private fun vm() = NotesViewModel(app, repo)
 
     @BeforeTest fun purge() {
-        com.vayunmathur.notes.FakeAndroidKeyStore.install()
+        com.vayunmathur.testsupport.FakeAndroidKeyStore.install()
         runCatching { com.vayunmathur.library.util.DatabaseHelper(app).storePassphrase("test-passphrase") }
         runBlocking { repo.purge(); repo.deleteAllSnapshots() }
     }

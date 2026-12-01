@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-/** Value types: defaults, presets, content equality, level bands. */
+/** Value types: defaults, presets, content equality. */
 class MapOptionsTest {
 
     @Test fun geoPointAndBounds_equality() {
@@ -44,12 +44,6 @@ class MapOptionsTest {
         assertNotEquals(a, TrafficColorTable(longArrayOf(1L), intArrayOf(10)))
         assertTrue(TrafficColorTable(longArrayOf(), intArrayOf()).isEmpty())
         assertFalse(a.isEmpty())
-    }
-
-    @Test fun regionLevel_bands() {
-        assertEquals(1, RegionLevel.COUNTRY.min); assertEquals(2, RegionLevel.COUNTRY.max)
-        assertEquals(3, RegionLevel.REGION.min); assertEquals(4, RegionLevel.REGION.max)
-        assertEquals(7, RegionLevel.LOCALITY.min); assertEquals(12, RegionLevel.LOCALITY.max)
     }
 
     @Test fun overlayValues_roundTripFields() {

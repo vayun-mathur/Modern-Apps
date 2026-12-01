@@ -16,11 +16,9 @@ import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Compose surfaces without a GPU: stats overlay rows and MapScope marker placement. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MapComposeTest {
 
     @get:Rule val rule = createComposeRule()

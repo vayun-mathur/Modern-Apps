@@ -41,7 +41,6 @@
 - com/vayunmathur/library/map/GeoTypes.kt
 - com/vayunmathur/library/map/Mercator.kt
 - com/vayunmathur/library/map/Projection.kt
-- com/vayunmathur/library/map/RegionLevel.kt
 - com/vayunmathur/library/map/FrameStatsOverlay.kt
 
 ## Verify (this module only)

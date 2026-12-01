@@ -208,12 +208,9 @@ class GameHubClientTest {
 
     @Test
     @Suppress("DEPRECATION")
-    fun legacyRegistrationAndScoreNoOps() = runTest {
+    fun scoreNoOp() = runTest {
         installHub()
-        client.registerAchievementsLegacy(listOf(Achievement("a1", "First", "win", iconResName = "ic")))
-        assertEquals(1, FakeHubProvider.inserts.size)
-        assertEquals(25, FakeHubProvider.inserts[0].values[GameHubContract.AchievementDefs.XP_REWARD])
         client.reportScore("blitz", 100L) // no-op, must not reach the provider
-        assertEquals(1, FakeHubProvider.inserts.size)
+        assertEquals(0, FakeHubProvider.inserts.size)
     }
 }

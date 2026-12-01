@@ -21,6 +21,7 @@ import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.withBody
 import com.vayunmathur.notes.platform.NotesViewModel
 import com.vayunmathur.notes.seedNotesDb
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -40,7 +41,7 @@ class NotesPagesTest {
     private fun vm() = NotesViewModel(app, repo)
 
     @BeforeTest fun purge() {
-        com.vayunmathur.notes.FakeAndroidKeyStore.install()
+        com.vayunmathur.testsupport.FakeAndroidKeyStore.install()
         runCatching { com.vayunmathur.library.util.DatabaseHelper(app).storePassphrase("test-passphrase") }
         runBlocking { repo.purge(); repo.deleteAllSnapshots() }
     }

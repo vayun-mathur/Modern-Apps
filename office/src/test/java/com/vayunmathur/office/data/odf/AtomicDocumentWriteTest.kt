@@ -15,7 +15,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Atomic document replace: a save must never truncate the only copy.
@@ -23,7 +22,6 @@ import org.robolectric.annotation.Config
  * renamed over the original; any failure leaves the original intact.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AtomicDocumentWriteTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
