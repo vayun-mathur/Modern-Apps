@@ -1,8 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No components yet. The dev lines' sync services are declared
-         here when their classes move into this module, so they merge
-         only into dev builds of the host app. -->
+    <!-- Permissions the dev lines use. The host app declares the same
+         permissions; these merge only into dev builds, and declaring them
+         here is what lets this module's lint check its own call sites. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.READ_PRECISE_PHONE_STATE" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Dev-only line components. These merge only into dev builds of the
+         host app (this module is `devImplementation` there); the classes
+         themselves live in the host's `src/dev` source set (sync services
+         and Telecom glue need host classes: MainActivity, host R, and the
+         repository extensions), so lint's MissingClass cannot see them
+         from this library — each service carries a scoped ignore for
+         exactly that. Release builds never see them. -->
+    <application>
+        <service
+            android:name="com.vayunmathur.communicate.telephony.WhatsAppSyncService"
+            tools:ignore="MissingClass"
+            android:exported="false"
+            android:foregroundServiceType="remoteMessaging" />
+
+        <service
+            android:name="com.vayunmathur.communicate.telephony.SignalSyncService"
+            tools:ignore="MissingClass"
+            android:exported="false"
+            android:foregroundServiceType="remoteMessaging" />
+
+        <service
+            android:name="com.vayunmathur.communicate.telephony.RcsSyncService"
+            tools:ignore="MissingClass"
+            android:exported="false"
+            android:foregroundServiceType="remoteMessaging" />
+
+        <!-- Shared self-managed Telecom account for WhatsApp and Signal calls, so the system owns
+             ringing, call audio focus and Bluetooth routing rather than the app approximating them. -->
+        <service
+            android:name="com.vayunmathur.communicate.telephony.InAppCallConnectionService"
+            tools:ignore="MissingClass"
+            android:exported="true"
+            android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.ConnectionService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name="com.vayunmathur.communicate.telephony.InAppCallForegroundService"
+            tools:ignore="MissingClass"
+            android:exported="false"
+            android:foregroundServiceType="phoneCall|mediaProjection" />
+    </application>
 
 </manifest>

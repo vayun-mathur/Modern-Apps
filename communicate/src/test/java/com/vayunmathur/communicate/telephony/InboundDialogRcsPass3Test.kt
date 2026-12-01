@@ -11,7 +11,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -27,7 +26,6 @@ import kotlin.test.assertTrue
  * the transport's inbound callback.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class InboundDialogRcsPass3Test {
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
     private lateinit var testDb: RcsDatabase

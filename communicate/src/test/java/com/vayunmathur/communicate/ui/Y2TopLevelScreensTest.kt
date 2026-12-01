@@ -1,6 +1,11 @@
 package com.vayunmathur.communicate.ui
 
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+
 import android.Manifest
+import androidx.compose.runtime.CompositionLocalProvider
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.NavResultRegistry
 import android.app.Application
 import android.app.role.RoleManager
 import android.content.Context
@@ -175,7 +180,7 @@ class Y2TopLevelScreensTest {
         val opened = CopyOnWriteArrayList<SmsThread>()
         var accounts = 0
         rule.setContent {
-            MessagesScreen(onOpenThread = { opened += it }, onOpenAccounts = { accounts++ })
+            CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { MessagesScreen(onOpenThread = { opened += it }, onOpenAccounts = { accounts++ }) }
         }
         exists("sim merged hello")
         exists("rcs merged hello")
@@ -198,7 +203,7 @@ class Y2TopLevelScreensTest {
 
     @Test
     fun `messages screen with no threads shows the empty state`() {
-        rule.setContent { MessagesScreen(onOpenThread = {}, onOpenAccounts = {}) }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { MessagesScreen(onOpenThread = {}, onOpenAccounts = {}) } }
         exists("No conversations yet")
         rule.onNodeWithText("No conversations yet").assertIsDisplayed()
     }

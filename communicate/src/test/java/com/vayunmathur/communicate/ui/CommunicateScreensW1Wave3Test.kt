@@ -33,7 +33,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * W1 wave 3: interactive Compose flows — the new-message picker (search,
@@ -41,7 +40,6 @@ import org.robolectric.annotation.Config
  * states and attachment fallbacks.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CommunicateScreensW1Wave3Test {
 
     @get:Rule

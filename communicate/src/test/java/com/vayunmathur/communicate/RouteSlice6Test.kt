@@ -142,7 +142,7 @@ class RouteSlice6Test {
         // The back stack persists routes by kotlinx serialization; each subtype must keep
         // its @Serializable annotation or restoring navigation state breaks at runtime.
         val subtypes = Route::class.sealedSubclasses
-        assertEquals(13, subtypes.size)
+        assertEquals(17, subtypes.size)
         subtypes.forEach { subtype ->
             assertTrue(
                 subtype.annotations.any { it.annotationClass.qualifiedName == "kotlinx.serialization.Serializable" },
@@ -152,7 +152,7 @@ class RouteSlice6Test {
     }
 
     @Test
-    fun allThirteenRouteSubtypesArePresent() {
+    fun allSeventeenRouteSubtypesArePresent() {
         val names = Route::class.sealedSubclasses.mapNotNull { it.simpleName }.toSet()
         assertEquals(
             setOf(
@@ -169,6 +169,10 @@ class RouteSlice6Test {
                 "RcsGroupMembers",
                 "Conversation",
                 "Call",
+                "NewMessageDialog",
+                "DeleteConversationDialog",
+                "DeleteCallLogDialog",
+                "PollComposerDialog",
             ),
             names,
         )

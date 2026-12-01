@@ -9,13 +9,11 @@ import com.vayunmathur.communicate.ui.signal.SignalRegistrationNumberScreen
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** Slice 2/6 pass 2: the Signal registration screen's number-entry step (no live server). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SignalSlice2Pass2RegistrationScreenTest {
     @get:Rule val rule = createComposeRule()
 

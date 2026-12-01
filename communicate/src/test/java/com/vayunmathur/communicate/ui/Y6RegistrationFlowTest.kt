@@ -26,7 +26,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Y6: full registration screen flows against scripted localhost servers,
@@ -35,7 +34,6 @@ import org.robolectric.annotation.Config
  * session -> code -> verified registration -> Done, plus the captcha step.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y6RegistrationFlowTest {
 
     @get:Rule val rule = createComposeRule()

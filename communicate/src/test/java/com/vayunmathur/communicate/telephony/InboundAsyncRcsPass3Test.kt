@@ -12,7 +12,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -27,7 +26,6 @@ import kotlin.test.assertTrue
  * reassembly through the SIP path, FT descriptors, IMDN receipts.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class InboundAsyncRcsPass3Test {
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
     private lateinit var testDb: RcsDatabase

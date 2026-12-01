@@ -83,33 +83,23 @@ class Y1ScreensTopLevelTest {
         assertEquals(listOf(1L), opened.map { it.threadId })
     }
 
-    @Test fun `delete flows through the confirm dialog and cancel keeps the thread`() {
+    @Test fun `delete requests the dialog route with the thread`() {
         val deleted = CopyOnWriteArrayList<SmsThread>()
         val threads = listOf(thread(1L, "Alice", "+14155550102"))
         rule.setContent {
             MessagesListContent(threads = threads, onOpenThread = {}, onDeleteThread = { deleted += it })
         }
         rule.onNodeWithText("Alice").assertIsDisplayed()
-        // Row overflow (last clickable) -> Delete menu item -> confirm dialog.
+        // Row overflow (last clickable) -> Delete menu item. The confirmation
+        // itself is the DeleteConversationDialog route, so the content only
+        // reports which thread was chosen — no dialog is composed here.
         val clickables = rule.onAllNodes(androidx.compose.ui.test.hasClickAction())
         clickables[clickables.fetchSemanticsNodes().size - 1].performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Delete").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Delete conversation?").assertIsDisplayed()
-        // Cancel first: nothing is deleted and the dialog closes.
-        rule.onNodeWithText("Cancel").performClick()
-        rule.waitForIdle()
-        assertTrue(deleted.isEmpty())
-        // Again, this time confirming.
-        val clickables2 = rule.onAllNodes(androidx.compose.ui.test.hasClickAction())
-        clickables2[clickables2.fetchSemanticsNodes().size - 1].performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Delete").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Delete").performClick()
-        rule.waitForIdle()
         assertEquals(listOf(1L), deleted.map { it.threadId })
+        rule.onNodeWithText("Delete conversation?").assertDoesNotExist()
     }
 
     @Test fun `empty thread list renders nothing but composes`() {

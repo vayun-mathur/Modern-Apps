@@ -6,8 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceSession
-import com.vayunmathur.communicate.data.signal.SignalLineSession
-import com.vayunmathur.communicate.data.whatsapp.WhatsAppLineSession
 import com.vayunmathur.communicate.intents.DeepLink
 import com.vayunmathur.communicate.ui.AppSyncEffects
 import com.vayunmathur.communicate.ui.AppTelecomEffects
@@ -21,10 +19,8 @@ fun Navigation(initialDeepLink: DeepLink? = null) {
     val context = LocalContext.current
     val session = remember { GoogleVoiceSession.get(context) }
     val gvSignedIn by session.signedInFlow.collectAsState(initial = false)
-    val waSession = remember { WhatsAppLineSession.get(context) }
-    val waSignedIn by waSession.signedInFlow.collectAsState(initial = false)
-    val sigSession = remember { SignalLineSession.get(context) }
-    val sigSignedIn by sigSession.signedInFlow.collectAsState(initial = false)
+    val waSignedIn = com.vayunmathur.communicate.ui.rememberWhatsAppSignedIn()
+    val sigSignedIn = com.vayunmathur.communicate.ui.rememberSignalSignedIn()
 
     AppSyncEffects(context, waSignedIn, sigSignedIn, gvSignedIn, session)
     AppTelecomEffects(context, waSignedIn, sigSignedIn)

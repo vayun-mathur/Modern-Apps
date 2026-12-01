@@ -49,7 +49,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 
 /**
@@ -59,7 +58,6 @@ import org.whispersystems.signalservice.internal.push.SignalServiceProtos
  * member-map helpers, and WhatsApp incoming-media spec mapping.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y4MiscSeamsTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

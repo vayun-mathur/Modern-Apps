@@ -13,7 +13,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowTelephonyManager
 
@@ -25,7 +24,6 @@ import org.robolectric.shadows.ShadowTelephonyManager
  * pilot per manager, plus the permission flag the lookup is gated on.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class VoicemailNumberTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

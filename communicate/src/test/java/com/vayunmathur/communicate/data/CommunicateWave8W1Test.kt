@@ -27,14 +27,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * W1 wave 8: Signal contact-sync pure helpers and its offline early
  * return, plus WhatsApp retry-receipt handling for uncached messages.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CommunicateWave8W1Test {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * Y1 coverage for `CommunicateInCallService` and its pure projections:
@@ -31,7 +30,6 @@ import org.robolectric.annotation.Config
  * so those are covered at the projection layer they delegate to.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y1InCallServiceTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

@@ -4,9 +4,6 @@ import android.content.Context
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceParser
-import com.vayunmathur.communicate.data.whatsapp.WhatsAppDatabase
-import com.vayunmathur.communicate.data.whatsapp.WhatsAppServiceData
-import com.vayunmathur.communicate.data.signal.SignalServiceData
 import com.vayunmathur.communicate.domain.WearCommLine
 import com.vayunmathur.communicate.domain.WearCommOp
 import com.vayunmathur.communicate.domain.WearCommWatchState
@@ -310,11 +307,7 @@ class WearCommunicateSync private constructor(context: Context) {
     /** WhatsApp is the line whose unified cache knows its disappearing timer today. */
     private suspend fun isDisappearing(thread: SmsThread): Boolean {
         if (thread.line != CommunicateLine.WhatsApp) return false
-        val jid = thread.remoteId?.takeIf { it.isNotBlank() } ?: return false
-        return runCatching {
-            WhatsAppDatabase.getDatabase(appContext).conversationDao()
-                .getConversation(jid)?.ephemeralExpiration ?: 0L
-        }.getOrDefault(0L) > 0L
+        return whatsAppThreadDisappearing(appContext, thread.remoteId)
     }
 
     private fun SmsThread.toWearThread(disappearing: Boolean): WearThread = WearThread(
@@ -338,10 +331,8 @@ class WearCommunicateSync private constructor(context: Context) {
         // Media crosses as a label only: no content URI, no mediaUrl from serviceData.
         val mediaLabel = when {
             attachments.isNotEmpty() -> mediaLabelFor(attachments.first().mimeType)
-            WhatsAppServiceData.parse(serviceData)?.mediaMime != null ->
-                mediaLabelFor(WhatsAppServiceData.parse(serviceData)?.mediaMime)
-            SignalServiceData.parse(serviceData)?.mediaMime != null ->
-                mediaLabelFor(SignalServiceData.parse(serviceData)?.mediaMime)
+            parseLineServiceData(thread.line, serviceData)?.mediaMime != null ->
+                mediaLabelFor(parseLineServiceData(thread.line, serviceData)?.mediaMime)
             else -> null
         }
         return WearMessage(

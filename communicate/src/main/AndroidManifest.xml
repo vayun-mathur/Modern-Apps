@@ -263,21 +263,6 @@
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
 
-        <service
-            android:name=".telephony.WhatsAppSyncService"
-            android:exported="false"
-            android:foregroundServiceType="remoteMessaging" />
-
-        <service
-            android:name=".telephony.SignalSyncService"
-            android:exported="false"
-            android:foregroundServiceType="remoteMessaging" />
-
-        <service
-            android:name=".telephony.RcsSyncService"
-            android:exported="false"
-            android:foregroundServiceType="remoteMessaging" />
-
         <!-- Carrier service for the MA-OS privilege grant (UiccCarrierPrivilegeRules
              reports this app as privileged): lets the platform select us as the carrier
              service, which unblocks IMS socket bind + single-reg delegate on carriers
@@ -298,22 +283,6 @@
             android:name=".telephony.GoogleVoiceCallForegroundService"
             android:exported="false"
             android:foregroundServiceType="phoneCall" />
-
-        <!-- Shared self-managed Telecom account for WhatsApp and Signal calls, so the system owns
-             ringing, call audio focus and Bluetooth routing rather than the app approximating them. -->
-        <service
-            android:name=".telephony.InAppCallConnectionService"
-            android:exported="true"
-            android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
-            <intent-filter>
-                <action android:name="android.telecom.ConnectionService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".telephony.InAppCallForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="phoneCall|mediaProjection" />
 
         <!-- Exported for the Android Automotive / Android Auto host, which
              binds and validates the session itself; no binder permission can

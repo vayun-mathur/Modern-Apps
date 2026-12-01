@@ -12,16 +12,6 @@ import com.vayunmathur.communicate.data.googlevoice.GvCallType
 import com.vayunmathur.communicate.data.googlevoice.GvVoicemail
 import com.vayunmathur.communicate.data.googlevoice.GvMessage
 import com.vayunmathur.communicate.data.googlevoice.GvThread
-import com.vayunmathur.communicate.data.signal.SignalClient
-import com.vayunmathur.communicate.data.signal.SignalDatabase
-import com.vayunmathur.communicate.data.signal.poll
-import com.vayunmathur.communicate.data.signal.sendContactCard
-import com.vayunmathur.communicate.data.signal.sendPollVote
-import com.vayunmathur.communicate.data.whatsapp.WhatsAppClient
-import com.vayunmathur.communicate.data.whatsapp.deleteChat
-import com.vayunmathur.communicate.data.whatsapp.sendContact
-import com.vayunmathur.communicate.data.whatsapp.sendPoll
-import com.vayunmathur.communicate.data.whatsapp.sendPollVote
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -129,25 +119,8 @@ suspend fun CommunicateRepository.deleteConversation(
                 true
             }.getOrDefault(false)
         } ?: false
-        CommunicateLine.WhatsApp -> thread.remoteId?.let { jid ->
-            runCatching { WhatsAppClient.deleteChat(jid, leaveGroup = true) }.getOrDefault(false)
-        } ?: false
-        CommunicateLine.Signal -> thread.remoteId?.let { id ->
-            runCatching {
-                val db = SignalDatabase.getDatabase(context)
-                db.conversationDao().delete(id)
-                db.cachedMessageDao().deleteConversation(id)
-                true
-            }.getOrDefault(false)
-        } ?: false
-        CommunicateLine.Rcs -> thread.remoteId?.let { id ->
-            runCatching {
-                val db = com.vayunmathur.communicate.data.rcs.RcsDatabase.getDatabase(context)
-                db.conversationDao().delete(id)
-                db.cachedMessageDao().deleteConversation(id)
-                true
-            }.getOrDefault(false)
-        } ?: false
+        CommunicateLine.WhatsApp, CommunicateLine.Signal, CommunicateLine.Rcs ->
+            deleteLineThread(context, thread.line, thread.remoteId)
     }
 }
 
@@ -213,14 +186,7 @@ suspend fun CommunicateRepository.sendPoll(
     conversationId: String,
     question: String,
     options: List<String>,
-): Boolean = withContext(Dispatchers.IO) {
-    when (line) {
-        CommunicateLine.WhatsApp -> WhatsAppClient.sendPoll(conversationId, question, options, false) != null
-        CommunicateLine.Signal ->
-            SignalClient.get(context).poll(conversationId, question, options) != null
-        else -> false
-    }
-}
+): Boolean = sendLinePoll(context, line, conversationId, question, options)
 
 /**
  * Vote in a poll. [selectedOptions] are option names, which is what both protocols hash or index.
@@ -236,20 +202,7 @@ suspend fun CommunicateRepository.sendPollVote(
     selectedOptions: List<String>,
     pollCreatorId: String? = null,
     pollFromMe: Boolean = false,
-): Boolean = withContext(Dispatchers.IO) {
-    when (line) {
-        CommunicateLine.WhatsApp -> WhatsAppClient.sendPollVote(
-            conversationId,
-            pollMessageId,
-            pollCreatorId ?: conversationId,
-            pollFromMe,
-            selectedOptions,
-        )
-        CommunicateLine.Signal ->
-            SignalClient.get(context).sendPollVote(conversationId, pollMessageId, selectedOptions)
-        else -> false
-    }
-}
+): Boolean = sendLinePollVote(context, line, conversationId, pollMessageId, selectedOptions, pollCreatorId, pollFromMe)
 
 /** Share a contact card on whichever line owns the conversation. */
 suspend fun CommunicateRepository.shareContact(
@@ -257,44 +210,7 @@ suspend fun CommunicateRepository.shareContact(
     line: CommunicateLine,
     conversationId: String,
     contact: com.vayunmathur.communicate.ui.SharedContactCard,
-): Boolean = withContext(Dispatchers.IO) {
-    when (line) {
-        CommunicateLine.Signal -> SignalClient.get(context).sendContactCard(
-            conversationId = conversationId,
-            givenName = contact.givenName,
-            familyName = contact.familyName,
-            phoneNumbers = contact.phoneNumbers,
-            emails = contact.emails,
-        )
-        CommunicateLine.WhatsApp -> {
-            // WhatsApp carries a vCard rather than a structured card.
-            val display = listOfNotNull(contact.givenName, contact.familyName)
-                .filter { it.isNotBlank() }
-                .joinToString(" ")
-            WhatsAppClient.sendContact(conversationId, display, buildVCard(contact))
-        }
-        else -> false
-    }
-}
-
-/** Minimal vCard 3.0 — what WhatsApp expects for a shared contact. */
-private fun CommunicateRepository.buildVCard(contact: com.vayunmathur.communicate.ui.SharedContactCard): String {
-    val display = listOfNotNull(contact.givenName, contact.familyName)
-        .filter { it.isNotBlank() }
-        .joinToString(" ")
-    return buildString {
-        appendLine("BEGIN:VCARD")
-        appendLine("VERSION:3.0")
-        appendLine("N:${contact.familyName.orEmpty()};${contact.givenName};;;")
-        appendLine("FN:$display")
-        contact.phoneNumbers.forEach { (number, label) ->
-            val type = label?.takeIf { it.isNotBlank() } ?: "CELL"
-            appendLine("TEL;TYPE=$type:$number")
-        }
-        contact.emails.forEach { appendLine("EMAIL:$it") }
-        append("END:VCARD")
-    }
-}
+): Boolean = shareLineContact(context, line, conversationId, contact)
 
 internal fun GvThread.toSmsThread(context: Context): SmsThread = SmsThread(
     threadId = CommunicateRepository.stableThreadId(id),

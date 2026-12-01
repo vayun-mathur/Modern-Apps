@@ -72,8 +72,9 @@ fun WhatsAppRegistrationPinScreen(
                 run {
                     val r = withContext(Dispatchers.IO) { client.submitTwoFactor(cc, number, pin) }
                     status = "2fa: ${r.status}${r.reason?.let { " ($it)" } ?: ""}"
-                    if (r.ok && r.auth != null) {
-                        session.markRegistered(context, r.auth)
+                    val auth = r.auth
+                        if (r.ok && auth != null) {
+                            session.markRegistered(context, auth)
                         onVerified(cc, number)
                     }
                 }

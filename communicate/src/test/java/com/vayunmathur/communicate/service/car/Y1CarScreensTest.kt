@@ -25,7 +25,6 @@ import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Y1 car screens against [TestCarContext]: `CarThreadListScreen`,
@@ -40,7 +39,6 @@ import org.robolectric.annotation.Config
  * same `ScreenManager.push` the templates are asserted to build.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y1CarScreensTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

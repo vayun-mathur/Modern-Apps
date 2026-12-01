@@ -32,7 +32,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /** State for [Y1PlatformProvider]. */
 object Y1PlatformState {
@@ -84,7 +83,6 @@ class Y1PlatformProvider : ContentProvider() {
  * the WebSocket transport cannot connect on a JVM host).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y1GvPlatformTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

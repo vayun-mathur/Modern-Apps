@@ -62,7 +62,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.signal.ringrtc.CallId
 import org.signal.ringrtc.CallManager
 import org.signal.ringrtc.CallSummary
@@ -91,7 +90,6 @@ import org.webrtc.VideoSink
  * rendering, and real camera capture.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y2CallSessionsTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()

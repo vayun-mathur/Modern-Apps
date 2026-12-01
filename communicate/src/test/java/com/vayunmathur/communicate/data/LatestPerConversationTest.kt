@@ -15,7 +15,6 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression: getLatestPerConversation must return exactly one row per
@@ -25,7 +24,6 @@ import org.robolectric.annotation.Config
  * maximum, producing duplicate threads with stale snippets.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LatestPerConversationTest {
 
     private val dbs = mutableListOf<androidx.room3.RoomDatabase>()

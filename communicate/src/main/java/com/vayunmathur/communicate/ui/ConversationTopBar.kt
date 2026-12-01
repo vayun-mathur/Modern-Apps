@@ -4,11 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -103,9 +99,9 @@ internal fun ConversationActions(
     onBack: () -> Unit,
     onOpenRcsVerify: (String) -> Unit = {},
     onOpenRcsGroupMembers: (String) -> Unit = {},
+    onDeleteConversationRequest: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val deleteFailedMessage = stringResource(R.string.delete_failed)
     val callFailedMessage = stringResource(R.string.call_failed)
     val gvActionFailedMessage = stringResource(R.string.gv_action_failed)
     val rcsEncryptedStartedMessage = stringResource(R.string.rcs_encrypted_started)
@@ -121,41 +117,6 @@ internal fun ConversationActions(
         onRationale = { video -> AppMessages.show(if (video) callVideoRationale else callAudioRationale) },
         onDenied = { video -> AppMessages.show(if (video) callVideoDenied else callAudioDenied) },
     )
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-    if (showDeleteConfirm) {
-        com.vayunmathur.library.ui.ConfirmDialog(
-            title = stringResource(R.string.delete_conversation_title),
-            message = stringResource(R.string.delete_conversation_message),
-            confirmLabel = stringResource(com.vayunmathur.library.ui.R.string.delete),
-            dismissLabel = stringResource(com.vayunmathur.library.ui.R.string.cancel),
-            destructive = true,
-            onConfirm = {
-                showDeleteConfirm = false
-                scope.launch {
-                    val ok = withContext(Dispatchers.IO) {
-                        CommunicateRepository.deleteConversation(
-                            context,
-                            SmsThread(
-                                threadId = threadId,
-                                address = address,
-                                displayName = null,
-                                snippet = "",
-                                timestampMillis = 0L,
-                                unreadCount = 0,
-                                line = line,
-                                remoteId = remoteId,
-                                isGroup = isGroup,
-                                participants = participants,
-                                groupTitle = groupTitle,
-                            ),
-                        )
-                    }
-                    if (ok) onBack() else AppMessages.show(deleteFailedMessage)
-                }
-            },
-            onDismiss = { showDeleteConfirm = false },
-        )
-    }
     // Calling is per line: SIM and Google Voice hand off to Telecom, WhatsApp and Signal place an
     // in-app WebRTC call. Signal groups call the SFU; other lines have no group calling.
     val canCall = address.isNotBlank() && CommunicateRepository.canPlaceCall(line) &&
@@ -218,22 +179,7 @@ internal fun ConversationActions(
                 leadingIcon = { com.vayunmathur.library.ui.IconLock() },
                 onClick = {
                     scope.launch {
-                        val ok = withContext(Dispatchers.IO) {
-                            val local = com.vayunmathur.communicate.data.rcs.e2e.RcsE2E.localE164(context)
-                                ?: return@withContext false
-                            val peer = remoteId?.takeIf { it.isNotBlank() } ?: address
-                            // Fast path: cached key package → create group immediately.
-                            val cached = com.vayunmathur.communicate.data.rcs.e2e.RcsPeerKeys.consume(peer)
-                            if (cached != null) {
-                                com.vayunmathur.communicate.data.rcs.e2e.RcsE2E.setupGroupWithPeer(
-                                    context, local, peer, peer, cached,
-                                )
-                            } else {
-                                com.vayunmathur.communicate.data.rcs.e2e.RcsE2E.requestEncryptedChat(
-                                    context, local, peer,
-                                )
-                            }
-                        }
+                        val ok = startRcsEncryptedChat(context, remoteId, address)
                         AppMessages.show(
                             if (ok) rcsEncryptedStartedMessage else rcsEncryptedFailedMessage,
                         )
@@ -266,7 +212,7 @@ internal fun ConversationActions(
         Item(
             text = stringResource(com.vayunmathur.library.ui.R.string.delete),
             leadingIcon = { com.vayunmathur.library.ui.IconDelete() },
-            onClick = { showDeleteConfirm = true },
+            onClick = { onDeleteConversationRequest() },
         )
     }
 }

@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W1 wave 2: the WhatsApp/Signal repository delegate layer
@@ -35,7 +34,6 @@ import org.robolectric.annotation.Config
  * group creation still persists.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CommunicateRepositoryClientsW1Test {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

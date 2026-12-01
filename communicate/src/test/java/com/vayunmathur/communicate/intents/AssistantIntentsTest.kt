@@ -12,7 +12,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -28,7 +27,6 @@ import kotlin.test.assertTrue
  * Telephony/network/repository internals are not exercised here.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AssistantIntentsTest {
 
     private class FakeBackend(

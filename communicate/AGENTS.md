@@ -8,7 +8,7 @@ _Install: ./install communicate (dev by default)._
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:network, :library:image, :library:room, :library:aosp-stubs (compileOnly)
 - Metadata: metadata_data/communicate.md (present)
-- Rust: yes (two crates) / screenshotTest: yes
+- Rust: no (both crates live in `:communicate-dev`) / screenshotTest: yes
 
 ## Overview
 **Purpose:** Multi-line messenger + dialer: SIM (SMS/MMS/calls), Google Voice, WhatsApp, Signal and RCS lines unified in one conversation list, with E2EE on the closed-loop lines. Requires internet + telephony permissions.
@@ -16,11 +16,11 @@ _Install: ./install communicate (dev by default)._
 - Five lines behind one `CommunicateLine` model: SIM via framework telephony, Google Voice (protojson RPC + SIP-over-WSS), WhatsApp primary client (Noise + Double Ratchet), Signal (libsignal + Rust protocol), RCS (SIP/MSRP + MLS E2EE)
 - In-app calling over WebRTC/RingRTC for the internet lines; framework `InCallService`/`ConnectionService` for SIM + Google Voice telecom integration
 - Android Auto car templates (`service/car/`), assistant send/read intents, voicemail tab with plain ExoPlayer playback
-**Architecture / data-flow:** `ui/` tabs + conversation screens → `data/CommunicateRepository*` (per-line splits: `Sim`, `Send`, `Rcs`, `RcsGroup`, `Signal`, `WhatsApp`, `WhatsAppCalls`, `Merged`) over Room (`data/signal/SignalDatabase`, `data/rcs/RcsDatabase`, WhatsApp Room DB) and per-line transports in `data/<line>/`; `telephony/` owns framework call/SMS services, `service/car/` the car host. There is no `platform/` or `network/` root in this module — line transports live under `data/<line>/transport/` and framework glue under `telephony/`; don't create those roots here.
+**Architecture / data-flow:** `ui/` tabs + conversation screens → `data/CommunicateRepository*` (per-line splits: `Sim`, `Send`, `Merged` in `src/main`; `Rcs`, `RcsGroup`, `Signal`, `WhatsApp`, `WhatsAppCalls` in `src/dev` over `:communicate-dev`, with no-op counterparts in `src/release`) over the SIM/GV providers; WhatsApp/Signal/RCS data, transports, Room DBs, protos, and Rust crates live in `:communicate-dev` (linked `devImplementation` only). `telephony/` in `src/main` owns SIM/GV framework services; the WA/Signal/RCS sync services and in-app Telecom glue live in `src/dev/telephony/` with their manifest entries in `:communicate-dev`. Shared-code line dispatch goes through the variant seam files (`data/LineRepositorySeam.kt`, `ui/LineUiSeam.kt`, `ui/AppTelecomEffects.kt`, each in `src/dev` + `src/release`). There is no `platform/` or `network/` root in this module; don't create those roots here.
 **Entry points + reading order:** `Route` (`Messages` / `Dialer` / `CallLogs` / `Accounts` / `Conversation(threadId, …)` / `Call` / registration wizards) → `MainActivity.kt` → `Navigation.kt` → `ui/MessagesScreen.kt` → `data/CommunicateRepository.kt`.
 **Gotchas:**
-- Two Rust crates, two JNI libs: `communicate_signal` (`src/main/rust/`, Signal protocol v3) via `data/signal/e2e/RustSignalCrypto`, and `communicate_mls` (`src/main/rust-mls/`, OpenMLS) via `data/rcs/e2e/RustMlsCrypto` — both guarded by `NativeLoader` + `isAvailable`; never call them unguarded and never merge the crates (own dependency trees).
-- Protobuf is hand-rolled: AGP 9 breaks both Wire and protobuf Gradle plugins, so `build.gradle.kts` resolves `protoc` from Maven and runs `GenerateProtoTask` over `src/main/proto/` (11 Signal/WhatsApp protos) — don't add a proto plugin.
+- Both Rust crates (`communicate_signal`, `communicate_mls`) and their guarded wrappers live in `:communicate-dev`; never call them unguarded and never merge the crates (own dependency trees).
+- Protobuf is hand-rolled in `:communicate-dev` (AGP 9 breaks both Wire and protobuf Gradle plugins): its `build.gradle.kts` resolves `protoc` from Maven and runs `GenerateProtoTask` over its `src/main/proto/` (11 Signal/WhatsApp protos) — don't add a proto plugin.
 - RingRTC is the ONLY WebRTC distribution allowed on the classpath (it bundles `org.webrtc` and binds it via JNI names); never add another WebRTC dep. libsignal desktop natives (`*.dylib`/`*.dll`) and `libsignal_jni_testing.so` are stripped in packaging — keep those excludes.
 - `:library:aosp-stubs` is `compileOnly` only (framework `@SystemApi` RCS/backup transport stubs) — it must never be packaged.
 - Registration wizards are route sub-stacks (`Route.WhatsAppRegistration`, `Route.SignalRegistration`) carrying cc/number in arguments; reaching `Done` replaces the sub-stack — keep step state in route args, not in held selection state.
@@ -42,28 +42,15 @@ _Install: ./install communicate (dev by default)._
 - com/vayunmathur/communicate/data/googlevoice/GoogleVoiceSession.kt
 - com/vayunmathur/communicate/data/googlevoice/call/SipClient.kt
 - com/vayunmathur/communicate/data/googlevoice/call/GoogleVoiceCallManager.kt
-### data/whatsapp/ — WhatsApp primary client
-- com/vayunmathur/communicate/data/whatsapp/WhatsAppClient.kt
-- com/vayunmathur/communicate/data/whatsapp/WhatsAppDatabase.kt
-- com/vayunmathur/communicate/data/whatsapp/WhatsAppRepository.kt
-- com/vayunmathur/communicate/data/whatsapp/transport/WhatsAppSocket.kt
-- com/vayunmathur/communicate/data/whatsapp/e2e/WhatsAppE2E.kt
-### data/signal/ — Signal line (libsignal + Rust)
-- com/vayunmathur/communicate/data/signal/SignalClient.kt
-- com/vayunmathur/communicate/data/signal/SignalDatabase.kt
-- com/vayunmathur/communicate/data/signal/SignalRepository.kt
-- com/vayunmathur/communicate/data/signal/e2e/RustSignalCrypto.kt — guarded `communicate_signal` wrapper
-- com/vayunmathur/communicate/data/signal/transport/SignalSocket.kt
-### data/rcs/ — RCS line (SIP/MSRP + MLS)
-- com/vayunmathur/communicate/data/rcs/RcsDatabase.kt
-- com/vayunmathur/communicate/data/rcs/RcsSessionManager.kt
-- com/vayunmathur/communicate/data/rcs/RcsMsrp.kt
-- com/vayunmathur/communicate/data/rcs/e2e/RustMlsCrypto.kt — guarded `communicate_mls` wrapper
+### Dev-only lines — in `:communicate-dev` (see its AGENTS.md)
+- data/whatsapp, data/signal, data/rcs (transports, Room DBs, E2E) + src/main/proto + both Rust crates
+- Host-side dev glue in `src/dev`: `data/CommunicateRepository{Rcs,RcsGroup,Signal,WhatsApp,WhatsAppCalls}.kt`, `data/LineRepositorySeam.kt`, `data/rcs/{RcsFileTransfer,RcsFileTransferHttp,RcsOutbox,RcsRepositoryTyping}.kt`, `telephony/{WhatsApp,Signal,Rcs}SyncService` + RCS inbound/telephony glue, `ui/{LineUiSeam,AppTelecomEffects,ConversationRcsExtras,ConversationEncryptionBanner}.kt`; `src/release` carries the no-op seam counterparts + `data/RepositoryLineStubs.kt`
+- Shared frozen types (`data/SecretSealer.kt`, `data/CommunicateLine.kt`, `data/call/{InAppCall,WebRtcInit}.kt`) are canonical in `:communicate-dev`; byte-identical copies in `src/release` serve the release variant (Google Voice + host call UI) — keep the copies in sync; the KeyStore alias and `v1:` sealed format are frozen
 ### telephony/ — framework call/SMS services
 - com/vayunmathur/communicate/telephony/CommunicateInCallService.kt
 - com/vayunmathur/communicate/telephony/GoogleVoiceConnectionService.kt
 - com/vayunmathur/communicate/telephony/SmsDeliverReceiver.kt
-- com/vayunmathur/communicate/telephony/RcsSyncService.kt
+- (WhatsApp/Signal/RCS sync services live in `src/dev/telephony/`, declared in `:communicate-dev`'s manifest)
 ### service/car/ + intents/ + ui/
 - com/vayunmathur/communicate/service/car/CommunicateCarAppService.kt
 - com/vayunmathur/communicate/intents/SendMessageIntent.kt
@@ -71,6 +58,9 @@ _Install: ./install communicate (dev by default)._
 - com/vayunmathur/communicate/ui/MessagesScreen.kt
 - com/vayunmathur/communicate/ui/ConversationScreen.kt
 - com/vayunmathur/communicate/ui/DialerScreen.kt
+
+## Screenshot coverage + dialog routes
+Dialogs are `Route` destinations (`NewMessageDialog`, `DeleteConversationDialog`, `DeleteCallLogDialog`, `PollComposerDialog` — `DialogPage()` entries in `ui/CommunicateDialogEntries.kt`, selection in route args, results via `RESULT_*` keys), never `pendingDelete`/`show…` state in a screen. Each has a capture in `src/screenshotTest` named `<n>-<route-key>`; the fatal `RouteScreenshotCoverage` lint enforces route→capture mapping, with session/WebView/call-bound routes exempted per route in `Route.kt`. Remaining embedded dialog: `VoicemailContent`'s delete confirm (`VoicemailScreen` is unrouted today). Convention: `docs/screenshot-coverage.md`.
 
 ## Verify (this module only)
 ```

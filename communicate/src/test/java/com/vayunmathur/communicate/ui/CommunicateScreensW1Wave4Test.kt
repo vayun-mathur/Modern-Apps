@@ -1,5 +1,7 @@
 package com.vayunmathur.communicate.ui
 
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+
 import android.Manifest
 import android.app.Application
 import android.content.Context
@@ -75,14 +77,14 @@ class CommunicateScreensW1Wave4Test {
     }
 
     @Test
-    fun `conversation actions delete flow confirms and backs out`() {
-        val backs = CopyOnWriteArrayList<String>()
-        FakeTelephonyState.deleteResult = 1
+    fun `conversation actions delete requests the dialog route`() {
+        val requests = CopyOnWriteArrayList<String>()
         rule.setContent {
             ConversationActions(
                 threadId = 10L, address = "+14155550102", line = CommunicateLine.Sim,
                 remoteId = null, isGroup = false, participants = emptyList(),
-                groupTitle = null, isUnknownContact = true, onBack = { backs += "back" },
+                groupTitle = null, isUnknownContact = true, onBack = {},
+                onDeleteConversationRequest = { requests += "delete" },
             )
         }
         val clickables = rule.onAllNodes(hasClickAction())
@@ -91,11 +93,10 @@ class CommunicateScreensW1Wave4Test {
         rule.onNodeWithText("Create new contact").assertIsDisplayed()
         rule.onNodeWithText("Delete").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Delete").performClick() // confirm
-        // Deletion runs on IO; wait for the back-out callback.
-        rule.waitUntil(5_000) { backs.isNotEmpty() }
-        assertEquals(listOf("back"), backs.toList())
-        assertTrue(FakeTelephonyState.deletes.any { it.toString().contains("conversations/10") })
+        // The confirmation and the delete itself live in the
+        // DeleteConversationDialog route; here only the request is reported.
+        assertEquals(listOf("delete"), requests.toList())
+        rule.onNodeWithText("Delete conversation?").assertDoesNotExist()
     }
 
     @Test

@@ -7,12 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.telecom.PhoneAccount
 import android.telecom.TelecomManager
-import com.vayunmathur.communicate.data.signal.SignalClient
-import com.vayunmathur.communicate.data.signal.placeCall
-import com.vayunmathur.communicate.data.signal.placeGroupCall
 import com.vayunmathur.library.ui.ExternalIntents
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 fun CommunicateRepository.placeCall(context: Context, number: String) {
     placeCall(context, choice = null, number = number)
@@ -81,19 +76,7 @@ suspend fun CommunicateRepository.placeCallForLine(
         val target = remoteId ?: address
         if (target.isBlank()) false else { whatsAppPlaceCall(target, video); true }
     }
-    CommunicateLine.Signal -> withContext(Dispatchers.IO) {
-        // A group call goes to the SFU rather than to a single peer.
-        if (remoteId != null && com.vayunmathur.communicate.data.signal.SignalProtocol.isGroupConversation(remoteId)) {
-            return@withContext SignalClient.get(context).placeGroupCall(remoteId)
-        }
-        val target = remoteId?.takeIf { it.isNotBlank() } ?: toSignalRecipient(context, address)
-        if (target.isBlank()) {
-            false
-        } else {
-            SignalClient.get(context).placeCall(target, video)
-            true
-        }
-    }
+    CommunicateLine.Signal -> placeSignalCallForLine(context, address, remoteId, video)
     // RCS is messaging-only in v1: no telephony or WebRTC call path.
     CommunicateLine.Rcs -> false
 }

@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceClient
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceSession
-import com.vayunmathur.communicate.data.rcs.RcsRegistrationState
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DetailScaffold
@@ -46,9 +45,9 @@ fun AccountsScreen(
     val context = LocalContext.current
     val signedOutMessage = stringResource(R.string.gv_signed_out)
     val session = remember { GoogleVoiceSession.get(context) }
-    val waSession = remember { com.vayunmathur.communicate.data.whatsapp.WhatsAppLineSession.get(context) }
-    val waSignedIn by waSession.signedInFlow.collectAsState(initial = false)
-    val waNumber by waSession.phoneNumberFlow.collectAsState(initial = null)
+    val waAccount = rememberWhatsAppAccount()
+    val waSignedIn = waAccount.signedIn
+    val waNumber = waAccount.number
     val scope = rememberCoroutineScope()
     val signedIn by session.signedInFlow.collectAsState(initial = false)
     val number by session.phoneNumberFlow.collectAsState(initial = null)
@@ -126,9 +125,9 @@ fun AccountsScreen(
 
         // Signal primary line (dev-only; hidden in the release variant).
         if (com.vayunmathur.communicate.data.signal.SignalFeature.enabled) {
-            val sigSession = remember { com.vayunmathur.communicate.data.signal.SignalLineSession.get(context) }
-            val sigSignedIn by sigSession.signedInFlow.collectAsState(initial = false)
-            val sigNumber by sigSession.phoneNumberFlow.collectAsState(initial = null)
+            val sigAccount = rememberSignalAccount()
+            val sigSignedIn = sigAccount.signedIn
+            val sigNumber = sigAccount.number
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(bottom = 8.dp)) {
                     ListItem(
@@ -146,7 +145,7 @@ fun AccountsScreen(
                             OutlinedButton(
                                 onClick = {
                                     scope.launch {
-                                        sigSession.signOut(context)
+                                        sigAccount.signOut()
                                         AppMessages.show("Signed out of Signal")
                                     }
                                 },
@@ -164,28 +163,14 @@ fun AccountsScreen(
 
         // RCS single-registration line (dev-only; hidden in the release variant).
         if (com.vayunmathur.communicate.data.rcs.RcsFeature.enabled) {
-            val rcsState by com.vayunmathur.communicate.data.rcs.RcsSipTransport.state.collectAsState(
-                initial = RcsRegistrationState.Unknown,
-            )
+            val rcsStatusText = rememberRcsStatusText()
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(bottom = 8.dp)) {
                     ListItem(
                         leadingContent = { IconPerson() },
                         content = { Text("RCS", fontWeight = FontWeight.SemiBold) },
                         supportingContent = {
-                            Text(
-                                when (val s = rcsState) {
-                                    is RcsRegistrationState.Available ->
-                                        "Available"
-                                    is RcsRegistrationState.Provisioning ->
-                                        "Checking…"
-                                    is RcsRegistrationState.Disabled -> "Disabled"
-                                    is RcsRegistrationState.Unknown ->
-                                        "Not checked"
-                                    is RcsRegistrationState.Unavailable ->
-                                        "Unavailable: ${s.reason}"
-                                },
-                            )
+                            Text(rcsStatusText)
                         },
                     )
                     Column(
@@ -219,7 +204,7 @@ fun AccountsScreen(
                             OutlinedButton(
                                 onClick = {
                                     scope.launch {
-                                        waSession.signOut(context)
+                                        waAccount.signOut()
                                         AppMessages.show("Signed out of WhatsApp")
                                     }
                                 },

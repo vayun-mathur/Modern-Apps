@@ -1,6 +1,9 @@
 package com.vayunmathur.communicate.ui
 
 import android.Manifest
+import androidx.compose.runtime.CompositionLocalProvider
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.NavResultRegistry
 import android.app.Application
 import android.app.role.RoleManager
 import android.content.Context
@@ -104,7 +107,7 @@ class CommunicateScreensW1Wave6Test {
     fun `messages screen loads threads and opens one`() {
         seedSmsThread()
         val opened = CopyOnWriteArrayList<SmsThread>()
-        rule.setContent { MessagesScreen(onOpenThread = { opened += it }, onOpenAccounts = {}) }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { MessagesScreen(onOpenThread = { opened += it }, onOpenAccounts = {}) } }
         rule.waitUntil(5_000) {
             rule.onAllNodesWithText("screen hello").fetchSemanticsNodes().isNotEmpty()
         }
@@ -126,13 +129,10 @@ class CommunicateScreensW1Wave6Test {
             ),
         )
         val opened = CopyOnWriteArrayList<SmsThread>()
-        rule.setContent { MessagesScreen(onOpenThread = { opened += it }, onOpenAccounts = {}) }
-        rule.waitUntil(5_000) {
-            rule.onAllNodesWithText("screen hello").fetchSemanticsNodes().isNotEmpty()
-        }
-        // FAB is the last clickable on the screen (top-bar account button, rows, FAB).
-        val clickables = rule.onAllNodes(hasClickAction())
-        clickables[clickables.fetchSemanticsNodes().size - 1].performClick()
+        // The picker is the NewMessageDialog route now: the FAB asks the
+        // nav host to push it, and the dialog destination composes the
+        // picker. Compose that destination host directly here.
+        rule.setContent { NewMessageDialogHost(onDismiss = {}, onOpenThread = { opened += it }) }
         rule.waitUntil(5_000) {
             rule.onAllNodesWithText("New message").fetchSemanticsNodes().isNotEmpty()
         }
@@ -154,7 +154,7 @@ class CommunicateScreensW1Wave6Test {
                 CallLog.Calls.PHONE_ACCOUNT_ID to null,
             ),
         )
-        rule.setContent { CallLogsScreen() }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { CallLogsScreen() } }
         rule.waitUntil(5_000) {
             rule.onAllNodesWithText("Bob").fetchSemanticsNodes().isNotEmpty()
         }

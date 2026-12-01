@@ -72,9 +72,10 @@ fun WhatsAppRegistrationCodeScreen(
                 run {
                     val r = withContext(Dispatchers.IO) { client.register(cc, number, code) }
                     status = "register: ${r.status}${r.reason?.let { " ($it)" } ?: ""}${r.param?.let { " param=$it" } ?: ""} raw=${r.raw.take(800)}"
+                    val auth = r.auth
                     when {
-                        r.ok && r.auth != null -> {
-                            session.markRegistered(context, r.auth)
+                        r.ok && auth != null -> {
+                            session.markRegistered(context, auth)
                             onVerified(cc, number)
                         }
                         r.status == "security_code" -> onPinRequired(cc, number)

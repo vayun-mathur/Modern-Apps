@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * Y2 wave-1 (Google Voice leg): [GoogleVoiceWebSender]'s token minter and
@@ -44,7 +43,6 @@ import org.robolectric.annotation.Config
  * must fail closed to Ended and notify the Telecom bridge fake.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y2GvCallWebRtcTest {
 
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()

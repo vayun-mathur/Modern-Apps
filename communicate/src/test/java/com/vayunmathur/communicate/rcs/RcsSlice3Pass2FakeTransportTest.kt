@@ -32,7 +32,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -48,7 +47,6 @@ import kotlin.test.assertTrue
  * conference events, typing and display reports, file envelopes.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RcsSlice3Pass2FakeTransportTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

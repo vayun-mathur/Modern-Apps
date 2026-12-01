@@ -66,8 +66,7 @@ internal fun MessageThreadRow(thread: SmsThread, onClick: () -> Unit, onDelete: 
                         initialValue = false, rowId,
                     ) {
                         value = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            com.vayunmathur.communicate.data.rcs.e2e.RcsE2E
-                                .groupIdFor(context, rowId) != null
+                            rcsGroupEncrypted(context, rowId)
                         }
                     }
                     if (encrypted) {

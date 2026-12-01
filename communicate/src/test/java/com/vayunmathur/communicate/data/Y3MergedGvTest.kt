@@ -46,7 +46,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Y3: merged Google Voice surface in CommunicateRepositoryMergedKt /
@@ -57,7 +56,6 @@ import org.robolectric.annotation.Config
  * decrypted as the peer so the exact vCard text is asserted.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y3MergedGvTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

@@ -25,7 +25,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Y1: WhatsApp/Signal repository thread/message loaders and mark-read paths,
@@ -34,7 +33,6 @@ import org.robolectric.annotation.Config
  * unreachable because the SQLCipher singleton cannot load on a JVM host.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y1RepositoryLoadersTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

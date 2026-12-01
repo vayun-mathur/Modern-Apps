@@ -52,24 +52,11 @@ fun rememberLineChoices(): List<LineChoice> {
     val context = LocalContext.current
     val session = remember { GoogleVoiceSession.get(context) }
     val gv by session.signedInFlow.collectAsState(initial = false)
-    val waSession = remember { com.vayunmathur.communicate.data.whatsapp.WhatsAppLineSession.get(context) }
-    val wa by waSession.signedInFlow.collectAsState(initial = false)
-    val sigSession = remember { com.vayunmathur.communicate.data.signal.SignalLineSession.get(context) }
-    val sig by sigSession.signedInFlow.collectAsState(initial = false)
-    // WhatsApp/Signal are dev-only features (unofficial primary clients) — never offer in release.
-    // RCS is dev-only too (single-registration platform APIs).
-    val waEnabled = wa && com.vayunmathur.communicate.data.whatsapp.WhatsAppFeature.enabled
-    val sigEnabled = sig && com.vayunmathur.communicate.data.signal.SignalFeature.enabled
-    val rcsState by com.vayunmathur.communicate.data.rcs.RcsSipTransport.state.collectAsState(
-        initial = com.vayunmathur.communicate.data.rcs.RcsRegistrationState.Unknown,
-    )
-    val rcsEnabled = com.vayunmathur.communicate.data.rcs.RcsFeature.enabled &&
-        rcsState is com.vayunmathur.communicate.data.rcs.RcsRegistrationState.Available
-    return remember(gv, waEnabled, sigEnabled, rcsEnabled) {
+    // Dev-only lines (WhatsApp / Signal / RCS) come through the variant seam.
+    val devChoices = rememberDevLineChoices()
+    return remember(gv, devChoices) {
         SimManager.simLineChoices(context) +
             (if (gv) listOf(LineChoice.GoogleVoice) else emptyList()) +
-            (if (waEnabled) listOf(LineChoice.WhatsApp) else emptyList()) +
-            (if (sigEnabled) listOf(LineChoice.Signal) else emptyList()) +
-            (if (rcsEnabled) listOf(LineChoice.Rcs) else emptyList())
+            devChoices
     }
 }

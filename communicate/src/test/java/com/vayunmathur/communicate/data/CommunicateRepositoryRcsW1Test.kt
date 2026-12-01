@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W1: RCS repository cache + send helpers in `CommunicateRepositoryRcsKt`,
@@ -29,7 +28,6 @@ import org.robolectric.annotation.Config
  * SIP transport's fake sender (no live carrier).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CommunicateRepositoryRcsW1Test {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

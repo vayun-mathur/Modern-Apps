@@ -47,6 +47,7 @@ import com.vayunmathur.library.ui.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+// SCAFFOLD SEARCH EXCEPTION: dialog-local contact filter inside the NewMessage dialog route, no scaffold host
 /**
  * FAB flow: pick a line + recipient to start a 1:1 conversation, or flip the "Group" switch to
  * multi-select recipients (chips) + an optional name and create a group (WhatsApp, or SIM MMS).
@@ -135,7 +136,7 @@ internal fun NewMessagePicker(
                     // needs the native library present).
                     if (selected?.category == CommunicateLine.Rcs &&
                         com.vayunmathur.communicate.data.rcs.RcsFeature.enabled &&
-                        com.vayunmathur.communicate.data.rcs.e2e.RustMlsCrypto.isAvailable
+                        isRcsMlsAvailable()
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

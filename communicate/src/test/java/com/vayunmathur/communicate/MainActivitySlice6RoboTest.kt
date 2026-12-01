@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * Activity-level tests for [MainActivity], owned by slice 6/6 (root package files M-Z).
@@ -37,7 +36,6 @@ import org.robolectric.annotation.Config
  * machine), and [MainActivity.onNewIntent] deep-link delivery into the nav graph.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MainActivitySlice6RoboTest {
 
     @get:Rule

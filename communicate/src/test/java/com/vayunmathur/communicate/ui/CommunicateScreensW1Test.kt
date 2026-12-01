@@ -65,17 +65,17 @@ class CommunicateScreensW1Test {
     }
 
     @Test
-    fun `call logs delete flows through the confirm dialog`() {
+    fun `call logs delete requests the dialog route with the entry`() {
         val deleted = CopyOnWriteArrayList<CommunicateCallLogEntry>()
         val entries = listOf(entry(1L, "Alice", "+14155550102", CommunicateCallType.Incoming))
         rule.setContent { CallLogsContent(entries = entries, onCall = {}, onDelete = { deleted += it }) }
-        // Overflow menu -> Delete -> confirm. The overflow button is the
-        // last clickable in the row (row, call button, overflow).
+        // Overflow menu -> Delete. The confirmation itself is the
+        // DeleteCallLogDialog route, so the content only reports which
+        // entry was chosen — no dialog is composed here. The overflow
+        // button is the last clickable in the row (row, call button, overflow).
         rule.onNodeWithText("Alice").assertIsDisplayed()
         val clickables = rule.onAllNodes(androidx.compose.ui.test.hasClickAction())
         clickables[clickables.fetchSemanticsNodes().size - 1].performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Delete").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Delete").performClick()
         rule.waitForIdle()

@@ -15,7 +15,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.net.InetSocketAddress
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -32,7 +31,6 @@ import kotlin.test.assertTrue
  * a loopback HTTP server, focus relay, and MSRP connection sync.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SyncServiceInboundRcsPass3Test {
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
     private lateinit var testDb: RcsDatabase

@@ -51,24 +51,14 @@ internal fun MessageBubble(message: SmsMessage) {
         bottomEnd = if (message.outgoing) 4.dp else 20.dp,
     )
 
-    val waSd = if (message.line == CommunicateLine.WhatsApp) {
-        com.vayunmathur.communicate.data.whatsapp.WhatsAppServiceData.parse(message.serviceData)
-    } else {
-        null
-    }
-    val sigSd = if (message.line == CommunicateLine.Signal) {
-        com.vayunmathur.communicate.data.signal.SignalServiceData.parse(message.serviceData)
-    } else {
-        null
-    }
-    // Canonical name used for bubble extras.
-    val sd: Any? = waSd ?: sigSd
-    val sdIsRevoked: Boolean = waSd?.isRevoked == true || sigSd?.isRevoked == true
-    val sdIsEdited: Boolean = waSd?.isEdited == true || sigSd?.isEdited == true
-    val sdQuotedBody: String? = waSd?.quotedBody ?: sigSd?.quotedBody
-    val sdQuotedSender: String? = waSd?.quotedSender ?: sigSd?.quotedSender
-    val sdPollQuestion: String? = waSd?.pollQuestion ?: sigSd?.pollQuestion
-    val sdSenderName: String? = waSd?.senderName ?: sigSd?.senderName
+    // Line-specific payload (WhatsApp / Signal), parsed through the variant seam.
+    val lineSd = com.vayunmathur.communicate.data.parseLineServiceData(message.line, message.serviceData)
+    val sdIsRevoked: Boolean = lineSd?.isRevoked == true
+    val sdIsEdited: Boolean = lineSd?.isEdited == true
+    val sdQuotedBody: String? = lineSd?.quotedBody
+    val sdQuotedSender: String? = lineSd?.quotedSender
+    val sdPollQuestion: String? = lineSd?.pollQuestion
+    val sdSenderName: String? = lineSd?.senderName
     val bodyText = when {
         sdIsRevoked -> "🚫 This message was deleted"
         else -> message.body
@@ -127,10 +117,7 @@ internal fun MessageBubble(message: SmsMessage) {
                     if (sdPollQuestion != null) {
                         Spacer(Modifier.size(4.dp))
                         Text("📊 $sdPollQuestion", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        (waSd?.pollOptions ?: emptyList()).forEach { opt ->
-                            Text("• ${opt.name} (${opt.voteCount})", fontSize = 13.sp)
-                        }
-                        (sigSd?.pollOptions ?: emptyList()).forEach { opt ->
+                        (lineSd?.pollOptions ?: emptyList()).forEach { opt ->
                             Text("• ${opt.name} (${opt.voteCount})", fontSize = 13.sp)
                         }
                     }
@@ -145,11 +132,9 @@ internal fun MessageBubble(message: SmsMessage) {
             }
         }
         // Reaction chips (WhatsApp + Signal).
-        val reactions: List<Pair<String, Int>> = when {
-            waSd != null && waSd.reactions.isNotEmpty() -> waSd.reactions.map { it.emoji to it.count }
-            sigSd != null && sigSd.reactions.isNotEmpty() -> sigSd.reactions.map { it.emoji to it.count }
-            else -> emptyList()
-        }
+        val reactions: List<Pair<String, Int>> =
+            lineSd?.reactions?.takeIf { it.isNotEmpty() }?.map { it.emoji to it.count }
+                ?: emptyList()
         if (reactions.isNotEmpty()) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp),

@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Y1 registration screens: `SignalRegistrationNumberScreenKt`,
@@ -36,7 +35,6 @@ import org.robolectric.annotation.Config
  * asserted unreachable-by-construction (no token is fabricated).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y1RegistrationScreensTest {
 
     @get:Rule val rule = createComposeRule()

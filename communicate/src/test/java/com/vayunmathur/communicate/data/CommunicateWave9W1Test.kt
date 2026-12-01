@@ -28,14 +28,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W1 wave 9 (micro): per-line call routing in `CommunicateRepositoryHelperKt`,
  * Signal typing/read-receipt emitters, and the line-choices composition.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CommunicateWave9W1Test {
 
     @get:Rule

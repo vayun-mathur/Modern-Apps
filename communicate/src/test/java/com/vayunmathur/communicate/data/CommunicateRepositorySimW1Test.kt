@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /** Map-backed cursor builder shared by the fake providers below. */
 internal fun cursorFor(projection: Array<String>?, rows: List<Map<String, Any?>>): Cursor {
@@ -165,7 +164,6 @@ class FakeContactsProvider : ContentProvider() {
  * contact-name helpers, served by fake providers over [MatrixCursor]s.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CommunicateRepositorySimW1Test {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()

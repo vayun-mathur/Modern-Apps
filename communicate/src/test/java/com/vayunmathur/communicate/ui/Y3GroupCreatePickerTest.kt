@@ -267,22 +267,10 @@ class Y3GroupCreatePickerTest {
         }
     }
 
-    /** Open MessagesScreen, open the picker via the FAB, switch to group mode. */
+    /** Open the picker (the NewMessageDialog route host), switch to group mode. */
     private fun openGroupPicker() {
         rule.setContent {
-            MessagesScreen(onOpenThread = { opened += it }, onOpenAccounts = {})
-        }
-        // The FAB carries no text: click clickables until the picker dialog shows.
-        val deadline = System.currentTimeMillis() + 15_000
-        while (System.currentTimeMillis() < deadline) {
-            if (rule.onAllNodesWithText("New message").fetchSemanticsNodes().isNotEmpty()) break
-            val clickables = rule.onAllNodes(hasClickAction())
-            for (i in 0 until clickables.fetchSemanticsNodes().size) {
-                if (rule.onAllNodesWithText("New message").fetchSemanticsNodes().isNotEmpty()) break
-                runCatching { clickables[i].performClick() }
-                rule.waitForIdle()
-            }
-            if (rule.onAllNodesWithText("New message").fetchSemanticsNodes().isEmpty()) Thread.sleep(50)
+            NewMessageDialogHost(onDismiss = {}, onOpenThread = { opened += it })
         }
         exists("New message")
         rule.onNode(isToggleable()).performClick() // "Group" switch

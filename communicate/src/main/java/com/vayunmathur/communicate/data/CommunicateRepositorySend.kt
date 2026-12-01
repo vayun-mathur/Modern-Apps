@@ -8,14 +8,6 @@ import androidx.core.net.toUri
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceClient
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceWebSender
 import com.vayunmathur.communicate.data.googlevoice.buildSendSmsBody
-import com.vayunmathur.communicate.data.signal.SignalClient
-import com.vayunmathur.communicate.data.signal.placeCall
-import com.vayunmathur.communicate.data.signal.placeGroupCall
-import com.vayunmathur.communicate.data.signal.sendMedia
-import com.vayunmathur.communicate.data.signal.sendMessage
-import com.vayunmathur.communicate.data.whatsapp.WhatsAppClient
-import com.vayunmathur.communicate.data.whatsapp.sendMedia
-import com.vayunmathur.communicate.data.whatsapp.sendMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -92,13 +84,13 @@ suspend fun CommunicateRepository.sendMessage(
     }
     LineChoice.GoogleVoice -> sendGoogleVoiceMessage(context, address, body, threadRemoteId, attachments)
     LineChoice.WhatsApp -> withContext(Dispatchers.IO) {
-        sendWhatsAppMessage(context, address, body, threadRemoteId, attachments)
+        sendWhatsAppMessageViaLine(context, address, body, threadRemoteId, attachments)
     }
     LineChoice.Signal -> withContext(Dispatchers.IO) {
-        sendSignalMessage(context, address, body, threadRemoteId, attachments)
+        sendSignalMessageViaLine(context, address, body, threadRemoteId, attachments)
     }
     LineChoice.Rcs -> withContext(Dispatchers.IO) {
-        sendRcsWithSmsFallback(context, address, body, threadRemoteId, attachments, participants)
+        sendRcsWithSmsFallbackViaLine(context, address, body, threadRemoteId, attachments, participants)
     }
 } }
 
@@ -124,102 +116,6 @@ private suspend fun CommunicateRepository.sendGoogleVoiceMessage(
     GoogleVoiceClient.get(context).sendPreparedSms(sendBody)
     true
 }.getOrDefault(false)
-
-/** WhatsApp send (text or media + caption), echoing to the local cache. */
-private suspend fun CommunicateRepository.sendWhatsAppMessage(
-    context: Context,
-    address: String,
-    body: String,
-    threadRemoteId: String?,
-    attachments: List<CommunicateAttachment>,
-): Boolean = runCatching {
-    // For WhatsApp the conversation is addressed by JID: use the thread's remoteId when
-    // replying to an existing chat, else derive a 1:1 JID from the phone number.
-    val jid = threadRemoteId ?: toWhatsAppJid(context, address)
-    val sentId = with(WhatsAppClient) {
-        if (attachments.isEmpty()) {
-            sendMessage(jid, body)
-        } else {
-            // Attachments are sent here rather than left to a separate call: previously this branch
-            // returned success while sending nothing, so picking a photo silently did nothing.
-            val mediaOk = sendAttachments(context, attachments) { bytes, mime, name ->
-                sendMedia(jid, bytes, mime, name)
-            }
-            val captionId = if (body.isNotBlank()) sendMessage(jid, body) else ""
-            if (mediaOk) captionId else null
-        }
-    }
-    // Echo the outgoing message into the local cache so it shows in our own thread
-    // (a primary-only line gets no server echo of its own sends). Cache under the real
-    // WA message id so delivery/read receipts can advance its status ticks.
-    if (sentId != null && body.isNotBlank()) {
-        cacheOutgoingWhatsApp(context, jid, body, sentId.ifBlank { "local-${java.util.UUID.randomUUID()}" })
-    }
-    sentId != null
-}.getOrDefault(false)
-
-/** Signal send (text or media + caption), echoing to the local cache. */
-private suspend fun CommunicateRepository.sendSignalMessage(
-    context: Context,
-    address: String,
-    body: String,
-    threadRemoteId: String?,
-    attachments: List<CommunicateAttachment>,
-): Boolean {
-    val signal = SignalClient.get(context)
-    return runCatching {
-        val recipient = threadRemoteId ?: toSignalRecipient(context, address)
-        val sentId = with(signal) {
-            if (attachments.isEmpty()) {
-                if (body.isBlank()) null else this@with.sendMessage(recipient, body)
-            } else {
-                // As with WhatsApp: send the attachments here, rather than reporting success and
-                // dropping them.
-                val mediaOk = sendAttachments(context, attachments) { bytes, mime, name ->
-                    sendMedia(recipient, bytes, mime, name) != null
-                }
-                val captionId = if (body.isNotBlank()) {
-                    this@with.sendMessage(recipient, body)
-                } else {
-                    ""
-                }
-                if (mediaOk) captionId else null
-            }
-        }
-        if (sentId != null && body.isNotBlank()) {
-            cacheOutgoingSignal(context, recipient, body, sentId.ifBlank { "local-${java.util.UUID.randomUUID()}" })
-        }
-        sentId != null
-    }.getOrDefault(false)
-}
-
-/** RCS send with SMS fallback when the contact/transport is not RCS-capable. */
-private suspend fun CommunicateRepository.sendRcsWithSmsFallback(
-    context: Context,
-    address: String,
-    body: String,
-    threadRemoteId: String?,
-    attachments: List<CommunicateAttachment>,
-    participants: List<String>,
-): Boolean {
-    when (sendRcsMessage(context, address, body, threadRemoteId, attachments, participants)) {
-        RcsSendResult.Sent -> return true
-        RcsSendResult.Failed -> return false
-        RcsSendResult.FallbackSms -> {
-            // Not RCS-capable or transport unavailable: fall back to SMS on the
-            // default subscription and tell the user (never silently downgrade).
-            notifyRcsFallback(context)
-            val subId = SimManager.activeSims(context).firstOrNull()?.subscriptionId
-                ?: SimManager.defaultSmsSubscriptionId()
-            val recipients = participants.map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(address) }
-            return if (recipients.size > 1 || attachments.isNotEmpty()) {
-                sendSimMms(context, subId, recipients, body, attachments)
-            } else {
-                sendSimSms(context, subId, address, body)
-            }
-        }
-    }
-}
 
 internal fun CommunicateRepository.sendSimSms(
     context: Context,

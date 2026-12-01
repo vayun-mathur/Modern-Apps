@@ -25,7 +25,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * W1 wave 2: the stateless content composables — dialer, thread rows,
@@ -33,7 +32,6 @@ import org.robolectric.annotation.Config
  * and the accounts screen in its signed-out state.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CommunicateScreensW1Wave2Test {
 
     @get:Rule

@@ -19,7 +19,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * Carrier visual-voicemail provider reads ([android.provider.VoicemailContract]).
@@ -31,7 +30,6 @@ import org.robolectric.annotation.Config
  * path.)
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class VoicemailEntryTest {
 
     class FakeVoicemailProvider : ContentProvider() {

@@ -1,6 +1,9 @@
 package com.vayunmathur.communicate.ui
 
 import android.Manifest
+import androidx.compose.runtime.CompositionLocalProvider
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.NavResultRegistry
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
@@ -72,7 +75,7 @@ class CommunicateScreensW1Wave5Test {
     fun `messages screen shows the default sms gate when not default`() {
         shadowOf(context as Application).denyPermissions(Manifest.permission.READ_SMS)
         rule.setContent {
-            MessagesScreen(onOpenThread = {}, onOpenAccounts = {})
+            CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { MessagesScreen(onOpenThread = {}, onOpenAccounts = {}) }
         }
         rule.waitForIdle()
         // The gate prompt (default-SMS role) is what a non-default install sees.
@@ -84,7 +87,7 @@ class CommunicateScreensW1Wave5Test {
 
     @Test
     fun `call logs screen shows its gate`() {
-        rule.setContent { CallLogsScreen() }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { CallLogsScreen() } }
         rule.waitForIdle()
         assertTrue(
             rule.onAllNodesWithText("Call logs", substring = true).fetchSemanticsNodes().isNotEmpty(),

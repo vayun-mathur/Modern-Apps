@@ -27,7 +27,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowRoleManager
 
@@ -36,7 +35,6 @@ import org.robolectric.shadows.ShadowRoleManager
  * and the new-message picker's line selector.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CommunicateScreensW1Wave8Test {
 
     @get:Rule

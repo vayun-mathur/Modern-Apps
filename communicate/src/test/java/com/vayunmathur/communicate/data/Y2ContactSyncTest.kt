@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * Y2: WhatsApp/Signal contact syncs with the in-memory DB overrides.
@@ -32,7 +31,6 @@ import org.robolectric.annotation.Config
  * asserted directly.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y2ContactSyncTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
@@ -136,7 +134,8 @@ class Y2ContactSyncTest {
         val withEnc = com.vayunmathur.communicate.data.whatsapp.registration.RegistrationIntegrity
             .collect(context, nowSeconds = 1L) { "enc:$it" }
         // gi is built only when the encrypted blob is non-empty; either shape is a real outcome.
-        assertTrue(withEnc.gi == null || withEnc.gi.startsWith("enc:") || withEnc.gi.isNotBlank())
+        val gi = withEnc.gi
+        assertTrue(gi == null || gi.startsWith("enc:") || gi.isNotBlank())
     }
 
     @Test fun signalContactDaoQueriesByPhonePniAndOnSignal() = runTest {

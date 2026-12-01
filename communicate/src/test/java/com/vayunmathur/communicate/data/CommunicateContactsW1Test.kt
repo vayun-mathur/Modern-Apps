@@ -19,7 +19,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * W1 wave 4: contact-adjacent helpers — `readSharedContact`,
@@ -27,7 +26,6 @@ import org.robolectric.annotation.Config
  * offline normalization/dedup path.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CommunicateContactsW1Test {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
