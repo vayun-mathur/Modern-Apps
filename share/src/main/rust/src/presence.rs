@@ -179,11 +179,11 @@ mod tests {
             let parsed = parse_presence_advert_name(&adv);
             assert!(parsed.is_some(), "parse should succeed for {name}");
             let got = parsed.unwrap();
-            if name.as_bytes().len() <= 9 {
+            if name.len() <= 9 {
                 let expected = String::from_utf8_lossy(name.as_bytes()).to_string();
                 assert!(got.starts_with(expected.trim()), "got {got} expected prefix of {name}");
             } else {
-                assert_eq!(got.as_bytes().len(), 9, "truncated name should be 9 bytes");
+                assert_eq!(got.len(), 9, "truncated name should be 9 bytes");
             }
         }
     }

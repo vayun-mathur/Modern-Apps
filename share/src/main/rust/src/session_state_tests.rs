@@ -391,7 +391,6 @@ fn a_bandwidth_upgrade_request_is_declined_not_ignored() {
             r#type: frame::OfflineFrameType::BandwidthUpgradeNegotiation as i32,
             bandwidth_upgrade_negotiation: Some(frame::BandwidthUpgradeNegotiationFrame {
                 event_type: 1,
-                ..Default::default()
             }),
             ..Default::default()
         }),
