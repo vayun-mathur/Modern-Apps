@@ -24,7 +24,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression tests for #939 ("crashes on startup", Android 15 device):
@@ -41,7 +40,6 @@ import org.robolectric.annotation.Config
  * still run, and the one-time backfills survive a broken database.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class StartupGuardTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

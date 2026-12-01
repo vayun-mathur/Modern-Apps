@@ -18,7 +18,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * [AiSummaryHelper] with OpenAssistant "installed" (fake package in the
@@ -30,7 +29,6 @@ import org.robolectric.annotation.Config
  * not-installed tests.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AiSummaryInstalledTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

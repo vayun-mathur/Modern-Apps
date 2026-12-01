@@ -18,7 +18,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * [ImapIdleService] against the fake IMAP server: with a configured
@@ -28,7 +27,6 @@ import org.robolectric.annotation.Config
  * end that account's loop instead of reconnecting forever.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ImapIdleServiceLiveTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

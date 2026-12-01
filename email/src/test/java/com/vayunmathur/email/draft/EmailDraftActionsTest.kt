@@ -19,7 +19,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Drives the real [EmailDraftActions] against an in-memory database: drafts
@@ -28,7 +27,6 @@ import org.robolectric.annotation.Config
  * and asserts the exact stored row.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailDraftActionsTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

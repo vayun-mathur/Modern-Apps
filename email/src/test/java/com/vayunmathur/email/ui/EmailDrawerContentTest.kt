@@ -12,7 +12,6 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Renders the real [EmailDrawerContent] with literal data (it takes no
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * miswired lambda strands the user on the inbox with no way to reach them.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailDrawerContentTest {
 
     @get:Rule

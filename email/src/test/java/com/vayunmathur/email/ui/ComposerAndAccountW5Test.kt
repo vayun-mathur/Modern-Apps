@@ -23,11 +23,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** W5: composer account picker / cc-bcc / schedule, and the AddAccount OAuth + password forms. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ComposerAndAccountW5Test {
     @get:Rule val rule = createComposeRule()
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

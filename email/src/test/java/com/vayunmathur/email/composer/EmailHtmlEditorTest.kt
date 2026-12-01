@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * [EmailHtmlEditor] AndroidView wiring: the factory must parse the
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * when [EmailHtmlEditorController.setHtml] bumps the set-version.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailHtmlEditorTest {
 
     @get:Rule

@@ -43,7 +43,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 
 /** Answers each launcher with a contract-appropriate result, immediately. */
@@ -76,7 +75,6 @@ private class ComposerOwner(imageUri: Uri) : ActivityResultRegistryOwner {
 
 /** W5: composer attachment/inline/contact launchers, signature and draft autosave. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ComposerLaunchersW5Test {
     @get:Rule val rule = createComposeRule()
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

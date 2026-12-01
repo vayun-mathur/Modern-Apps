@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 
 /**
@@ -31,7 +30,6 @@ import org.robolectric.shadows.ShadowContentResolver
  * exactly.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ComposerAttachmentsTest {
 
     @get:Rule

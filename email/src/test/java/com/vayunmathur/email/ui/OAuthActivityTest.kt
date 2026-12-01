@@ -8,14 +8,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * [OAuthActivity]: a redirect with no data finishes immediately; an error
  * redirect completes (failure, no PKCE session) and hands back to MainActivity.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class OAuthActivityTest {
 
     @Test

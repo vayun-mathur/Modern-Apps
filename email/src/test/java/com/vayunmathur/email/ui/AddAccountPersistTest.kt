@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * [testAndPersistAccount]: the add-account submit path must prove the
@@ -31,7 +30,6 @@ import org.robolectric.annotation.Config
  * of saving a dead account.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AddAccountPersistTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

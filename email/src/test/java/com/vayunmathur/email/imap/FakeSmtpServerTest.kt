@@ -25,7 +25,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Scripted localhost SMTP server: greeting, EHLO, AUTH, MAIL/RCPT, DATA, QUIT. */
 class FakeSmtpServer(
@@ -145,7 +144,6 @@ class FakeSmtpServer(
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class FakeSmtpServerTest {
 
     private lateinit var server: FakeSmtpServer

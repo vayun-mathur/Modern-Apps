@@ -13,7 +13,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Drives the real [EmailHtmlEditorController] with a bound [EditText]: inline
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * (or drops live ones).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailHtmlEditorControllerTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

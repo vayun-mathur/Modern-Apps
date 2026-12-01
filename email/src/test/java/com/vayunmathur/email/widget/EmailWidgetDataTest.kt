@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * [EmailWidget] data layer and Glance layout: preview data is the fixed
@@ -30,7 +29,6 @@ import org.robolectric.annotation.Config
  * layout shows subject/sender/snippet rows or the empty state.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailWidgetDataTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

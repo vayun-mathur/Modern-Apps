@@ -21,7 +21,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * Renders the real [AttachmentItem]: a stored local URI offers Open, a remote
@@ -30,7 +29,6 @@ import org.robolectric.annotation.Config
  * its exact affordance and callback.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AttachmentItemTest {
 
     @get:Rule

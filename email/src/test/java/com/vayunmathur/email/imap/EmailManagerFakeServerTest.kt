@@ -13,11 +13,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** [EmailManager] facade over the fake IMAP/SMTP servers: every delegate must reach the right client. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailManagerFakeServerTest {
 
     private lateinit var imap: FakeImapServer

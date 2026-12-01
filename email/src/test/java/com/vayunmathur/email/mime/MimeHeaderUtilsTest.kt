@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Pins header decoding, date parsing, filename sanitizing, multipart
@@ -17,7 +16,6 @@ import org.robolectric.annotation.Config
  * file names, or dropped attachments.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MimeHeaderUtilsTest {
 
     // ---------- decodeHeader (RFC 2047) ----------

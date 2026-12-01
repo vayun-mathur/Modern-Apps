@@ -10,7 +10,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * [AppLifecycleTracker.tryStartIdleIfForeground]: the deferred IDLE restart
@@ -18,7 +17,6 @@ import org.robolectric.annotation.Config
  * successful start must consume the flag so it does not loop.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AppLifecycleTrackerTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

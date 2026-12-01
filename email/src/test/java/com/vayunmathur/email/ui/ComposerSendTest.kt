@@ -29,7 +29,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * [ComposerScreen] send paths against the fake SMTP server: Send must
@@ -38,7 +37,6 @@ import org.robolectric.annotation.Config
  * dead server must land the mail in the outbox instead of losing it.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ComposerSendTest {
 
     @get:Rule

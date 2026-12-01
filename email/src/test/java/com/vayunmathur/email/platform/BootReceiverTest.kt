@@ -13,7 +13,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * [BootReceiver]: boot/package-replaced must defer the IDLE start via the
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * unrelated broadcasts must do nothing.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class BootReceiverTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

@@ -9,11 +9,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Pins [EmailSettings]: default-off remote images, persistence and singleton identity. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailSettingsTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

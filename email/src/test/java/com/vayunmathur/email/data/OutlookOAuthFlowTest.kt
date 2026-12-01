@@ -13,7 +13,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * [OutlookOAuth] flow state machine offline: start() must persist the PKCE
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * mismatch and surface an error redirect without touching the network.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class OutlookOAuthFlowTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

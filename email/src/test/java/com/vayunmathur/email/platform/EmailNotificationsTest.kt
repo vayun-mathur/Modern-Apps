@@ -11,11 +11,9 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /** [EmailNotifications]: empty input posts nothing; messages post per-account channel notifications. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailNotificationsTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Scripted localhost IMAP server speaking just enough RFC 3501 for the raw
@@ -241,7 +240,6 @@ class FakeImapServer(
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class FakeImapServerTest {
 
     private lateinit var server: FakeImapServer

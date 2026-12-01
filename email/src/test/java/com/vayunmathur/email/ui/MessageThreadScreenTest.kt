@@ -24,7 +24,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 
 /**
  * Renders the real [MessageThreadScreen]/[MessageItem] with canned messages
@@ -36,7 +35,6 @@ import org.robolectric.annotation.Config
  * recorded call.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MessageThreadScreenTest {
 
     @get:Rule

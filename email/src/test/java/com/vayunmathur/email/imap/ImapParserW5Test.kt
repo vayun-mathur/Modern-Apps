@@ -6,11 +6,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** W5: ImapParser LIST/UID/flags/date and modified UTF-7 branches. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ImapParserW5Test {
 
     @Test

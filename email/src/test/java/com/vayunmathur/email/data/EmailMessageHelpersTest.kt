@@ -6,7 +6,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Pins message-body helpers and unsubscribe detection against fixed vectors.
@@ -17,7 +16,6 @@ import org.robolectric.annotation.Config
  * affordance on the wrong messages.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailMessageHelpersTest {
 
     private fun msg(

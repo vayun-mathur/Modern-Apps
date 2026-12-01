@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Renders the real [MessageListScreen] with canned [MessageListUiState] and a
@@ -28,7 +27,6 @@ import org.robolectric.annotation.Config
  * callback it should have fired.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MessageListScreenTest {
 
     @get:Rule

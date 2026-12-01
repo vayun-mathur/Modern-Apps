@@ -16,7 +16,6 @@ import kotlin.test.assertNull
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Renders the real [EmailComposerFormatToolbar] with a detached controller
@@ -25,7 +24,6 @@ import org.robolectric.annotation.Config
  * the formatting feature, so each test asserts the menu/dialog it opens.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ComposerToolbarTest {
 
     @get:Rule

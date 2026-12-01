@@ -19,11 +19,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** W5: OutlookOAuth complete/refresh against a loopback token endpoint. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class OutlookOAuthFlowW5Test {
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
     private lateinit var server: HttpServer

@@ -22,7 +22,6 @@ import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /**
  * Drives the real [EmailViewModel]'s local-only paths against a pre-seeded
@@ -32,7 +31,6 @@ import org.robolectric.annotation.Config
  * rows and flows.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailViewModelLocalTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

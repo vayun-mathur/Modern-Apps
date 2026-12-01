@@ -16,7 +16,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W5: STARTTLS and XOAUTH2 branches of the raw connections against scripted
@@ -24,7 +23,6 @@ import org.robolectric.annotation.Config
  * TLS, and the XOAUTH2 challenge fallback.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RawConnectionsW5Test {
 
     /** One-shot scripted server: [handler] writes/reads lines on the accepted socket. */

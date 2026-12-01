@@ -13,7 +13,6 @@ import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * [ImapIdleService] lifecycle without a server: binding is null, start/stop
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * itself instead of idling forever.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ImapIdleServiceTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

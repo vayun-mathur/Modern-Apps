@@ -35,7 +35,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Drives the real [EmailViewModel] against a pre-seeded in-memory database
@@ -47,7 +46,6 @@ import org.robolectric.annotation.Config
  * a missed block leaks the sender back into the inbox.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailViewModelScreensTest {
 
     @get:Rule

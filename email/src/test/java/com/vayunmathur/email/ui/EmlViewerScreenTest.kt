@@ -12,7 +12,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import com.vayunmathur.testsupport.awaitSemantics
-import org.robolectric.annotation.Config
 
 /**
  * Renders the real [EmlViewerScreen] with an unopenable URI: the parse fails
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * in [EmlViewerSuccessTest].
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmlViewerScreenTest {
 
     @get:Rule

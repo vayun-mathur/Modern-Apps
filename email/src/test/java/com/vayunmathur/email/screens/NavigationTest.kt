@@ -28,14 +28,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Real [Navigation] graph under Robolectric: starts on the message list, and
  * an [IntentState] route (the deep-link/share entry point) pushes its screen.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class NavigationTest {
 
     @get:Rule

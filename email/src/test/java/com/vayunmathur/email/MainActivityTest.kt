@@ -26,7 +26,6 @@ import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 
 /**
@@ -35,7 +34,6 @@ import org.robolectric.shadows.ShadowContentResolver
  * route before the nav graph reads it.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MainActivityTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

@@ -13,7 +13,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Drives the real [EmailOutboxStore] against an in-memory database: the
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * rows and counters.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailOutboxStoreTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

@@ -16,7 +16,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Assistant intents ([GetRecentIntent] / [SearchIntent]) and the
@@ -27,7 +26,6 @@ import org.robolectric.annotation.Config
  * the snippet length, never raw HTML.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmailIntentsTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

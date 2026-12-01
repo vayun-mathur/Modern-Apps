@@ -12,7 +12,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression: LIST decodes modified UTF-7 mailbox names (RFC 3501 §5.1.3),
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * sync of a non-ASCII folder failed with NO on real servers.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ImapMailboxUtf7WireTest {
 
     private lateinit var server: FakeImapServer

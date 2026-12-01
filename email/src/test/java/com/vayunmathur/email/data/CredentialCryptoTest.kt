@@ -10,7 +10,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * [CredentialCrypto] against an in-memory AndroidKeyStore: the account
@@ -20,7 +19,6 @@ import org.robolectric.annotation.Config
  * garbage a login would silently send.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CredentialCryptoTest {
 
     @BeforeTest

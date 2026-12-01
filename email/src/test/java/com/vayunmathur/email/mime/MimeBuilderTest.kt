@@ -9,7 +9,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Pins MIME message construction against structural assertions (header
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * multipart framing — so each test asserts the exact wire shape.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MimeBuilderTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()

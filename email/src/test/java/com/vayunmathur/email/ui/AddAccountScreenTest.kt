@@ -16,7 +16,6 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Drives the real add-account destinations through provider picking and
@@ -29,7 +28,6 @@ import org.robolectric.annotation.Config
  * forms. Each test asserts the navigated form or the guard state.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AddAccountScreenTest {
 
     @get:Rule

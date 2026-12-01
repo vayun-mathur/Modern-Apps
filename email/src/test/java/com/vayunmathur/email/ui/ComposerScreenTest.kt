@@ -25,7 +25,6 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Renders the real [ComposerScreen] against a [EmailViewModel] backed by a
@@ -35,7 +34,6 @@ import org.robolectric.annotation.Config
  * field or the recorded effect.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ComposerScreenTest {
 
     @get:Rule

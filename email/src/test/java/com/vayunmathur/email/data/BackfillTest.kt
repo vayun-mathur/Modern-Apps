@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Drives the real [DateMillisBackfill] and [PeekContentBackfill] against an
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * land the right values, since sorting and list snippets read these columns.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class BackfillTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

@@ -21,7 +21,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import com.vayunmathur.testsupport.awaitSemantics
-import org.robolectric.annotation.Config
 
 /**
  * [EmlViewerScreen] success path in its own sandbox: a parseable .eml
@@ -32,7 +31,6 @@ import org.robolectric.annotation.Config
  * intermittently never lands.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class EmlViewerSuccessTest {
 
     @get:Rule

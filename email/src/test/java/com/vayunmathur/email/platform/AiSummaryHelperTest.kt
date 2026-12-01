@@ -9,11 +9,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** [AiSummaryHelper] without OpenAssistant installed: request is a no-op, clear resets state. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AiSummaryHelperTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()

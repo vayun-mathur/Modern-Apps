@@ -11,7 +11,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Robolectric paths of [MimeParser]: base64 CTE, RFC2047 header words,
@@ -19,7 +18,6 @@ import org.robolectric.annotation.Config
  * android.util.Base64, so they cannot run as plain host tests.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MimeParserRobolectricTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
