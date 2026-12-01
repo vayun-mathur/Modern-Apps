@@ -160,6 +160,28 @@ fn wash_underlay_stitches_parent_water_into_a_gated_child() {
 }
 
 #[test]
+fn tiles_for_bbox_is_centre_first_not_northwest_corner_first() {
+    // Bbox centre (-122.4, 37.8) lies in z10 tile (163, 395): that tile
+    // spans lon -122.695312..-122.343750 and lat 37.718590..37.996163.
+    // Its centre (-122.519531, 37.857507) is d2=0.017595 from the bbox
+    // centre, the nearest of the four covering tiles; the south-east
+    // tile (164, 396), centre (-122.167969, 37.579413) at d2=0.102497,
+    // is the farthest. Sorting by each tile's north-west corner instead
+    // of its centre puts (164, 396) first (corner d2=0.009792), so a
+    // capped query would keep the farthest tile and drop the centre one.
+    let tiles = tiles_for_bbox(-122.5, 37.7, -122.3, 37.9, 10);
+    assert_eq!(
+        tiles,
+        vec![
+            TileId { z: 10, x: 163, y: 395 },
+            TileId { z: 10, x: 164, y: 395 },
+            TileId { z: 10, x: 163, y: 396 },
+            TileId { z: 10, x: 164, y: 396 },
+        ]
+    );
+}
+
+#[test]
 fn tile_selection_and_zoom_are_bounded() {
     // The whole world at z15 would be billions of tiles; the zoom
     // steps out until the 25-tile cap holds.

@@ -209,8 +209,14 @@ pub fn tiles_for_bbox(west: f64, south: f64, east: f64, north: f64, z: u8) -> Ve
             let t = TileId { z, x, y };
             // Distance from the bbox centre to this tile's centre, in
             // tile units — only an ordering key, never a measurement.
-            let tx = point_lon(t, 1, 0) - cx;
-            let ty = point_lat(t, 1, 0) - cy;
+            // The centre is the extent-2 midpoint (px=py=1), not the
+            // north-west corner (extent 1, px=py=0): sorting by the
+            // corner puts the south-east neighbour first whenever the
+            // bbox centre sits in the north-west tile's south-east
+            // quadrant, so a capped query would keep the farthest tile
+            // and drop the one containing the centre.
+            let tx = point_lon(t, 2, 1) - cx;
+            let ty = point_lat(t, 2, 1) - cy;
             tiles.push((tx * tx + ty * ty, t));
         }
     }
