@@ -221,9 +221,22 @@ object JsonSchemaValidator {
 /** Extracts the largest balanced `{...}` JSON object from LLM streaming output. */
 internal object JsonExtractor {
     fun largestObject(text: String): String? {
-        val start = text.indexOf('{')
-        if (start == -1) return null
+        var start = text.indexOf('{')
+        while (start >= 0) {
+            balancedObjectAt(text, start)?.let { return it }
+            start = text.indexOf('{', start + 1)
+        }
+        return null
+    }
 
+    /**
+     * The balanced object starting at [start] when it is valid JSON, or null.
+     *
+     * A balanced but invalid candidate (e.g. `{"bad":}`) must not anchor the
+     * search: the caller retries from the next `{`, so a valid object later
+     * in the same streamed reply is still found instead of being dropped.
+     */
+    private fun balancedObjectAt(text: String, start: Int): String? {
         var depth = 0
         var inString = false
         var escaped = false
@@ -244,7 +257,7 @@ internal object JsonExtractor {
                     depth--
                     if (depth == 0) {
                         val candidate = text.substring(start, i + 1)
-                        if (isValidJson(candidate)) return candidate
+                        return candidate.takeIf { isValidJson(it) }
                     }
                 }
             }
