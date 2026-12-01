@@ -4,6 +4,7 @@ import com.vayunmathur.securemail.platform.IntentState
 
 import android.content.Intent
 import android.net.Uri
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner

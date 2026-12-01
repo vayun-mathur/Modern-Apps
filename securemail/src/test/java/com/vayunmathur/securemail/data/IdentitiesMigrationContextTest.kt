@@ -4,8 +4,8 @@ import android.app.Application
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.databases
-import com.vayunmathur.securemail.FakeAndroidKeyStore
 import com.vayunmathur.securemail.platform.crypto.KeyManager
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
