@@ -135,6 +135,22 @@ class ComposerTest {
         assertEquals("カタカナ", romaji().type("KATAKANA").finish().text)
     }
 
+    /**
+     * Regression: the `v` row's ゔ sits one codepoint past ん, so a hiragana range
+     * ending at ん converted the small kana after it but left ゔ itself hiragana —
+     * shifted `VA` came out as the mixed-script ゔァ instead of ヴァ.
+     */
+    @Test
+    fun `shift turns the whole v row into katakana`() {
+        assertEquals("ヴァ", romaji().type("VA").finish().text)
+        assertEquals("ヴィ", romaji().type("VI").finish().text)
+        assertEquals("ヴ", romaji().type("VU").finish().text)
+        assertEquals("ヴェ", romaji().type("VE").finish().text)
+        assertEquals("ヴォ", romaji().type("VO").finish().text)
+        // Unshifted, the same spellings stay hiragana.
+        assertEquals("ゔぁ", romaji().type("va").finish().text)
+    }
+
     @Test
     fun `kana keys take the voicing marks`() {
         assertEquals("が", Field(KanaKeyComposer()).type("か゛").finish().text)

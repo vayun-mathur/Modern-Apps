@@ -11,9 +11,14 @@ package com.vayunmathur.keyboard.platform.ime
  * you); it is just not the whole of Japanese input, and the layout descriptions say so.
  */
 
-/** Hiragana → katakana: the two blocks are laid out in parallel, 0x60 apart. */
+/**
+ * Hiragana → katakana: the two blocks are laid out in parallel, 0x60 apart. The
+ * hiragana block runs to ゖ (U+3096), not ん (U+3093): the three codepoints past ん —
+ * ゔゕゖ — still have katakana parallels (ヴヵヶ), and the romaji `v` row emits ゔ, so
+ * stopping at ん left shifted `VA` as the mixed-script ゔァ instead of ヴァ.
+ */
 private fun toKatakana(text: String): String = buildString {
-    for (c in text) append(if (c in 'ぁ'..'ん') c + KATAKANA_OFFSET else c)
+    for (c in text) append(if (c in 'ぁ'..'ゖ') c + KATAKANA_OFFSET else c)
 }
 
 /** Offset between parallel hiragana and katakana blocks. */
