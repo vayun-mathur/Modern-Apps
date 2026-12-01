@@ -66,6 +66,7 @@ _Install: ./install calendar (dev by default)._
 - com/vayunmathur/calendar/ui/SummaryEventItem.kt
 - com/vayunmathur/calendar/ui/SummaryGrid.kt
 - com/vayunmathur/calendar/ui/dialogs/RecurrenceDialog.kt
+- com/vayunmathur/calendar/ui/dialogs/RecurrenceRuleBuild.kt
 - com/vayunmathur/calendar/ui/dialogs/RecurrenceDates.kt
 - com/vayunmathur/calendar/ui/dialogs/RecurrenceDialogComponents.kt
 - com/vayunmathur/calendar/ui/dialogs/CalendarPickerDialog.kt
