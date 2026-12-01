@@ -21,7 +21,7 @@ import androidx.wear.compose.material.Text
 import com.vayunmathur.clock.wear.R
 import com.vayunmathur.clock.wear.data.WearClockStore
 import com.vayunmathur.clock.wear.domain.WearAlarmDisplayState
-import com.vayunmathur.clock.wear.domain.WearClockAlarm
+import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 import com.vayunmathur.clock.wear.domain.formatWearAlarmDays
 import com.vayunmathur.clock.wear.domain.formatWearAlarmTime
 import com.vayunmathur.clock.wear.domain.resolveWearAlarmDisplay

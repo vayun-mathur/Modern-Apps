@@ -21,7 +21,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.clock.wear.R
 import com.vayunmathur.clock.wear.data.WearClockStore
-import com.vayunmathur.clock.wear.domain.WearWorldClock
+import com.vayunmathur.library.wearlink.clock.WearWorldClock
 import com.vayunmathur.clock.wear.domain.formatWearAlarmTime
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone

@@ -9,9 +9,9 @@ import com.vayunmathur.clock.wear.domain.ArmAttempt
 import com.vayunmathur.clock.wear.domain.ArmFailureRecord
 import com.vayunmathur.clock.wear.domain.ArmedAlarmRecord
 import com.vayunmathur.clock.wear.domain.DisplayOnlyReason
-import com.vayunmathur.clock.wear.domain.WearClockAlarm
-import com.vayunmathur.clock.wear.domain.WearClockSnapshot
-import com.vayunmathur.clock.wear.domain.nextWearAlarmTriggerMillis
+import com.vayunmathur.library.wearlink.clock.WearClockAlarm
+import com.vayunmathur.library.wearlink.clock.WearClockSnapshot
+import com.vayunmathur.library.wearlink.clock.nextWearAlarmTriggerMillis
 import com.vayunmathur.clock.wear.ui.WearMainActivity
 import com.vayunmathur.library.log.Log
 import kotlinx.datetime.TimeZone

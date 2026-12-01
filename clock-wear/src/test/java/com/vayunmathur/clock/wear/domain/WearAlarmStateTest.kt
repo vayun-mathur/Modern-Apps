@@ -1,4 +1,5 @@
 package com.vayunmathur.clock.wear.domain
+import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

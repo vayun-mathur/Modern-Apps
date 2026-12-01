@@ -5,8 +5,8 @@ import com.vayunmathur.clock.wear.domain.ArmFailureRecord
 import com.vayunmathur.clock.wear.domain.ArmedAlarmRecord
 import com.vayunmathur.clock.wear.domain.WatchStopwatch
 import com.vayunmathur.clock.wear.domain.WatchTimer
-import com.vayunmathur.clock.wear.domain.WearClockProtocol
-import com.vayunmathur.clock.wear.domain.WearClockSnapshot
+import com.vayunmathur.library.wearlink.clock.WearClockProtocol
+import com.vayunmathur.library.wearlink.clock.WearClockSnapshot
 import com.vayunmathur.library.log.Log
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -12,8 +12,8 @@ import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.clock.wear.data.WearClockPersisted
 import com.vayunmathur.clock.wear.domain.ArmedAlarmRecord
-import com.vayunmathur.clock.wear.domain.WearClockAlarm
-import com.vayunmathur.clock.wear.domain.WearClockSnapshot
+import com.vayunmathur.library.wearlink.clock.WearClockAlarm
+import com.vayunmathur.library.wearlink.clock.WearClockSnapshot
 
 /** Round watch, 454x454px class (227dp at 320dpi) — Pixel Watch / Galaxy Watch size. */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"

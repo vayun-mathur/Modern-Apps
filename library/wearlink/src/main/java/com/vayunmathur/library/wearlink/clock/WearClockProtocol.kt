@@ -1,4 +1,4 @@
-package com.vayunmathur.clock.wear.domain
+package com.vayunmathur.library.wearlink.clock
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
@@ -15,11 +15,9 @@ import kotlin.time.Instant
 /**
  * Phone <-> watch sync protocol for the Wear OS Clock companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module (`:clock:wear`,
- * applicationId `com.vayunmathur.clock`) carries the other copy of this file under
- * `com.vayunmathur.clock.domain`. Change both copies together; each
- * side's unit tests pin the same golden JSON so a one-sided edit fails loudly.
+ * Shared by the phone (`:clock`) and the watch (`:clock:wear`) through
+ * `:library:wearlink`; neither app module depends on the other. Each
+ * side's unit tests pin the same golden JSON against this code.
  *
  * Transport (WearLink, :library:wearlink — RFCOMM, no Play services):
  * - Presence is a completed handshake for [CAPABILITY] (the appId).

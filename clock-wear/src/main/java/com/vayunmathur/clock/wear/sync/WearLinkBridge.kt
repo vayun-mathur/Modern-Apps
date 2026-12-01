@@ -2,9 +2,9 @@ package com.vayunmathur.clock.wear.sync
 
 import android.content.Context
 import com.vayunmathur.clock.wear.data.WearClockStore
-import com.vayunmathur.clock.wear.domain.WearClockProtocol
-import com.vayunmathur.clock.wear.domain.WearClockSnapshot
-import com.vayunmathur.clock.wear.domain.WearClockWatchState
+import com.vayunmathur.library.wearlink.clock.WearClockProtocol
+import com.vayunmathur.library.wearlink.clock.WearClockSnapshot
+import com.vayunmathur.library.wearlink.clock.WearClockWatchState
 import com.vayunmathur.clock.wear.domain.armedAndDisplayOnlyCounts
 import com.vayunmathur.clock.wear.platform.WatchAlarmScheduler
 import com.vayunmathur.library.log.Log

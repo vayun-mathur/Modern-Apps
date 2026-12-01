@@ -5,9 +5,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.clock.wear.data.WearClockStore
-import com.vayunmathur.clock.wear.domain.WearClockAlarm
-import com.vayunmathur.clock.wear.domain.WearClockSnapshot
-import com.vayunmathur.clock.wear.domain.nextWearAlarmTriggerMillis
+import com.vayunmathur.library.wearlink.clock.WearClockAlarm
+import com.vayunmathur.library.wearlink.clock.WearClockSnapshot
+import com.vayunmathur.library.wearlink.clock.nextWearAlarmTriggerMillis
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.junit.After
