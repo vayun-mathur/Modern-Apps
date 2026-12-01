@@ -257,7 +257,15 @@ private fun ProductCard(product: UcpProduct, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                product.storeName.takeIf { it.isNotBlank() }?.let {
+                // The card opens the first variant, so it is labelled with that
+                // variant's seller (as on the product page), not the product-level
+                // store, which for Global Catalog products is the catalog host's
+                // name rather than the merchant that sells the tapped variant.
+                val target = product.variants.firstOrNull()
+                val storeDomain = target?.shopDomain?.takeIf { it.isNotBlank() } ?: product.shopDomain
+                val storeName = target?.storeName?.takeIf { it.isNotBlank() }
+                    ?: product.storeName.takeIf { storeDomain == product.shopDomain }.orEmpty()
+                storeName.ifBlank { storeDomain }.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
