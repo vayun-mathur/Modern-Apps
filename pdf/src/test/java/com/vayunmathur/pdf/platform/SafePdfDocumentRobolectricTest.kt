@@ -114,6 +114,24 @@ class SafePdfDocumentRobolectricTest {
         } finally { doc.close() }
     } }
 
+    @Test fun movedHighlightRectSurvivesSaveReopen() { runBlocking {
+        val doc = SafePdfDocument.open(ctx, uriFor(minimalPdf(), "move.pdf")); assertNotNull(doc)
+        try {
+            val hl = doc.addHighlight(0, 100f, 650f, 200f, 670f, 0xFFFFFF00.toInt())
+            assertTrue(hl != 0L)
+            // Drag by (+20,+15), as the SELECT tool does.
+            assertTrue(doc.moveAnnotation(0, hl, 120f, 665f, 220f, 685f))
+            val saved = doc.save(); assertNotNull(saved)
+            val reopened = SafePdfDocument.open(ctx, uriFor(saved, "move2.pdf")); assertNotNull(reopened)
+            try {
+                val ann = reopened.annotations(0).singleOrNull()
+                assertNotNull(ann, "annots=${reopened.annotations(0)}")
+                assertEquals(120f, ann.x0, 0.6f); assertEquals(665f, ann.y0, 0.6f)
+                assertEquals(220f, ann.x1, 0.6f); assertEquals(685f, ann.y1, 0.6f)
+            } finally { reopened.close() }
+        } finally { doc.close() }
+    } }
+
     @Test fun redactionsApply() { runBlocking {
         val doc = SafePdfDocument.open(ctx, uriFor(minimalPdf(), "redact.pdf")); assertNotNull(doc)
         try {

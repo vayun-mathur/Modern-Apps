@@ -180,3 +180,82 @@ fn delete_with_wrong_page_preserves_annotation() {
     assert!(delete_annotation(h, 0, id), "correct-page delete still works");
     close_document(h);
 }
+
+/// Dragging an annotation (SELECT tool, undo, redo all funnel into
+/// `update_annotation_rect`) must move the annotation's spec geometry with
+/// its `/Rect`: `/QuadPoints` is the REQUIRED geometry of a text-markup
+/// annotation (ISO 32000 §12.5.6.10) and `/InkList` of an Ink annotation
+/// (§12.5.6.13). Moving only `/Rect` leaves those entries at the pre-drag
+/// position in the saved file, so any consumer that synthesizes or
+/// regenerates the appearance from them — including this renderer's own
+/// no-`/AP` fallback — paints and selects the annotation where it used to
+/// be. `duplicate_annotation` already translates exactly these entries;
+/// the move path must too.
+#[test]
+fn moving_an_annotation_moves_its_quadpoints_and_inklist() {
+    fn numbers(doc: &Document, id: i64, key: &[u8]) -> Vec<f64> {
+        let dict = doc.get_dictionary(decode_id(id)).expect("annot dict");
+        match key {
+            b"InkList" => {
+                let outer = dict.get(key).expect("InkList").as_array().expect("InkList array");
+                outer[0].as_array().expect("stroke").iter().map(|o| num(o).expect("n")).collect()
+            }
+            _ => dict
+                .get(key)
+                .expect("key")
+                .as_array()
+                .expect("array")
+                .iter()
+                .map(|o| num(o).expect("n"))
+                .collect(),
+        }
+    }
+    let h = create_empty_document();
+    assert_eq!(append_image_page(h, &[0xff, 0xd8], 100, 100), 1);
+
+    // Highlight authored at editor rect [10,10,100,50] (page is unrotated,
+    // so editor space == raw page space): /QuadPoints starts as its corners.
+    let hl = add_highlight(h, 0, [10.0, 10.0, 100.0, 50.0], 0xFFFFFF00).expect("highlight");
+    // Ink stroke (20,20)-(40,40): /InkList starts as the raw points.
+    let ink = add_ink(h, 0, 0xFF000000, 2.0, &[20.0, 20.0, 40.0, 40.0]).expect("ink");
+
+    // Drag both by (+20,+15), exactly as the SELECT tool does.
+    assert!(update_annotation_rect(h, 0, hl, [30.0, 25.0, 120.0, 65.0]));
+    let ink_rect = {
+        let reg = registry().lock().unwrap();
+        let doc = reg.get(&h).expect("doc");
+        numbers(doc, ink, b"Rect")
+    };
+    assert!(update_annotation_rect(
+        h,
+        0,
+        ink,
+        [ink_rect[0] + 20.0, ink_rect[1] + 15.0, ink_rect[2] + 20.0, ink_rect[3] + 15.0,],
+    ));
+
+    {
+        let reg = registry().lock().unwrap();
+        let doc = reg.get(&h).expect("doc");
+        assert_eq!(numbers(doc, hl, b"Rect"), vec![30.0, 25.0, 120.0, 65.0]);
+        assert_eq!(
+            numbers(doc, hl, b"QuadPoints"),
+            vec![30.0, 65.0, 120.0, 65.0, 30.0, 25.0, 120.0, 25.0],
+            "the highlight's /QuadPoints must follow its /Rect"
+        );
+        assert_eq!(
+            numbers(doc, ink, b"InkList"),
+            vec![40.0, 35.0, 60.0, 55.0],
+            "the ink stroke must follow its /Rect"
+        );
+    }
+
+    // The saved file itself must carry the moved geometry.
+    let saved = save_document(h).expect("save");
+    let reopened = Document::load_mem(&saved).expect("reopen saved");
+    assert_eq!(
+        numbers(&reopened, hl, b"QuadPoints"),
+        vec![30.0, 65.0, 120.0, 65.0, 30.0, 25.0, 120.0, 25.0],
+        "saved /QuadPoints must be the moved ones"
+    );
+    close_document(h);
+}

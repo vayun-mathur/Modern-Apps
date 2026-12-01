@@ -115,8 +115,50 @@ pub(crate) fn update_annotation_rect(handle: i64, page_index: i32, annot_id: i64
     };
     let pr = page_rect(doc, page_index, rect);
     let id = decode_id(annot_id);
+    // The drag this serves is a pure translation, and several annotation
+    // types carry their real geometry outside /Rect in absolute page
+    // coordinates: /QuadPoints (text markup, §12.5.6.10), /Vertices
+    // (Polygon/PolyLine), /L (Line), /CL (FreeText callout) and /InkList
+    // (Ink). Writing only /Rect left all of them at the pre-drag position
+    // in the saved file, so a consumer that synthesizes or regenerates the
+    // appearance from that geometry — this renderer's own no-/AP fallback
+    // included — paints and selects the annotation where it used to be.
+    // `duplicate_annotation` already translates exactly these entries; the
+    // move path must too. (/RD and friends are Rect-relative and stay.)
+    let old = doc
+        .get_dictionary(id)
+        .ok()
+        .and_then(|d| d.get(b"Rect").ok())
+        .and_then(|o| read_rect(doc, o))
+        .map(normalize_rect);
     if let Ok(dict) = doc.get_dictionary_mut(id) {
         dict.set("Rect", rect_obj(pr));
+        if let Some(old) = old {
+            let (dx, dy) = (pr[0] - old[0], pr[1] - old[1]);
+            if dx != 0.0 || dy != 0.0 {
+                for key in [b"QuadPoints".as_ref(), b"Vertices", b"L", b"CL"] {
+                    if let Ok(Object::Array(a)) = dict.get(key) {
+                        let mut moved = a.clone();
+                        offset_flat(&mut moved, dx, dy);
+                        dict.set(key.to_vec(), Object::Array(moved));
+                    }
+                }
+                if let Ok(Object::Array(lists)) = dict.get(b"InkList") {
+                    let moved: Vec<Object> = lists
+                        .iter()
+                        .map(|l| match l {
+                            Object::Array(pts) => {
+                                let mut p = pts.clone();
+                                offset_flat(&mut p, dx, dy);
+                                Object::Array(p)
+                            }
+                            other => other.clone(),
+                        })
+                        .collect();
+                    dict.set("InkList", Object::Array(moved));
+                }
+            }
+        }
         true
     } else {
         false
