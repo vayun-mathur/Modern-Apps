@@ -46,12 +46,16 @@ pub use jni;
 /// Void form (no `-> Ret`): the body evaluates to `Result<()>` and the
 /// generated method returns nothing.
 ///
+/// Attributes written before the name (e.g. `#[allow(clippy::…)]`) are
+/// forwarded onto the generated function.
+///
 /// The lifetime `'l` is the JNI frame lifetime introduced by the generated
 /// function; argument types such as `JString<'l>` refer to it, as in the
 /// hand-written form.
 #[macro_export]
 macro_rules! jni_fn {
-    ($name:ident -> $ret:ty; ($($arg:ident: $arg_ty:ty),* $(,)?) |$env:ident| $body:block) => {
+    ($(#[$attr:meta])* $name:ident -> $ret:ty; ($($arg:ident: $arg_ty:ty),* $(,)?) |$env:ident| $body:block) => {
+        $(#[$attr])*
         #[no_mangle]
         pub extern "system" fn $name<'l>(
             mut env: $crate::jni::EnvUnowned<'l>,
@@ -61,7 +65,8 @@ macro_rules! jni_fn {
                 .resolve::<$crate::jni::errors::LogErrorAndDefault>()
         }
     };
-    ($name:ident; ($($arg:ident: $arg_ty:ty),* $(,)?) |$env:ident| $body:block) => {
+    ($(#[$attr:meta])* $name:ident; ($($arg:ident: $arg_ty:ty),* $(,)?) |$env:ident| $body:block) => {
+        $(#[$attr])*
         #[no_mangle]
         pub extern "system" fn $name<'l>(
             mut env: $crate::jni::EnvUnowned<'l>,
