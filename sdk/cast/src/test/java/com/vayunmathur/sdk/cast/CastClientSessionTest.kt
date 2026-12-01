@@ -18,7 +18,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -37,7 +36,6 @@ import kotlin.test.assertTrue
  * recorded so the tests can assert the exact wire bundles.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CastClientSessionTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
