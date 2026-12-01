@@ -19,11 +19,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Interaction coverage the first page pass did not reach: dialogs, inputs, blocked states. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ThingsPagesExtraTest {
 
     @get:Rule

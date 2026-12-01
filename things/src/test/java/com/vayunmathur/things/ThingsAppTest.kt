@@ -23,11 +23,9 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 
 /** MainActivity, Navigation, DeviceService and the rationale activity. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ThingsAppTest {
 
     @get:Rule
