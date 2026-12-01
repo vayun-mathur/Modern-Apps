@@ -6,6 +6,7 @@ import com.vayunmathur.library.util.AssistantIntent
 import com.vayunmathur.weather.network.ForecastResponse
 import com.vayunmathur.weather.network.WeatherApi
 import com.vayunmathur.weather.domain.compassDirection
+import com.vayunmathur.weather.domain.locationZone
 import com.vayunmathur.weather.domain.parseLocalIsoToEpochSec
 import com.vayunmathur.weather.domain.todayIndex
 import com.vayunmathur.weather.domain.weatherConditionForCode
@@ -65,8 +66,13 @@ internal fun ForecastResponse.toWeatherData(context: Context, locationName: Stri
     val lo = daily?.temperatureMin?.getOrNull(t) ?: current.temperature
     val precip = daily?.precipitationProbabilityMax?.getOrNull(t) ?: 0
     val uv = daily?.uvIndexMax?.getOrNull(t) ?: 0.0
-    val sunrise = daily?.sunrise?.getOrNull(t)?.let { parseLocalIsoToEpochSec(it, utcOffsetSeconds) }
-    val sunset = daily?.sunset?.getOrNull(t)?.let { parseLocalIsoToEpochSec(it, utcOffsetSeconds) }
+    val zone = locationZone()
+    val sunrise = daily?.sunrise?.getOrNull(t)?.let {
+        zone?.let { z -> parseLocalIsoToEpochSec(it, z) } ?: parseLocalIsoToEpochSec(it, utcOffsetSeconds)
+    }
+    val sunset = daily?.sunset?.getOrNull(t)?.let {
+        zone?.let { z -> parseLocalIsoToEpochSec(it, z) } ?: parseLocalIsoToEpochSec(it, utcOffsetSeconds)
+    }
 
     return WeatherData(
         locationName = locationName,

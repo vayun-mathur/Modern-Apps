@@ -11,11 +11,13 @@ import kotlinx.datetime.toLocalDateTime
  *
  * Epoch→local-ISO formatting reproduces exactly the naive-local strings
  * the domain layer consumes (`yyyy-MM-dd'T'HH:mm` hourly/current/sun/moon,
- * `yyyy-MM-dd` daily) using the bundle's own `utcOffset` — so
- * [com.vayunmathur.weather.domain.SelectedData] string-matching,
- * `MetricSeries`, the [com.vayunmathur.weather.platform.precipitationNowcast]
- * nowcast, and `todayIndex` behave identically. Nothing downstream of
- * `network/` changes.
+ * `yyyy-MM-dd` daily) in the bundle's own IANA zone (`tz`), so each epoch
+ * gets the UTC offset in force at that instant — a single fetch-time
+ * `utcOffset` would shift every wall-clock string on the far side of a
+ * DST transition by an hour. (Only when the zone id is unresolvable does
+ * the fixed `utcOffset` remain as the converter.) Downstream inverse
+ * conversions use the same zone (`ForecastResponse.timezone`), so the
+ * strings round-trip exactly.
  *
  * Missing `pprob` passes through as-is (the server always sends the §4.6
  * heuristic today). Pollen collapses to grass/tree/weed at the display
@@ -35,9 +37,38 @@ private fun epochToNaiveLocal(epochSec: Long, utcOffsetSec: Int): String {
     )
 }
 
+private fun epochToNaiveLocal(epochSec: Long, zone: TimeZone): String {
+    // Format the wall clock in the location's IANA zone: the offset is the
+    // one in force at this instant, so strings across a DST transition are
+    // true local times (02:00 is skipped on spring-forward, 01:00 repeats
+    // on fall-back) instead of fetch-offset-shifted ones.
+    val ldt = Instant.fromEpochSeconds(epochSec).toLocalDateTime(zone)
+    val d = ldt.date
+    val t = ldt.time
+    return String.format(
+        Locale.US, "%04d-%02d-%02dT%02d:%02d",
+        d.year, d.monthNumber, d.dayOfMonth, t.hour, t.minute,
+    )
+}
+
+/**
+ * The bundle's IANA zone, or null when it cannot be resolved (fixed-offset
+ * fallback). The DTO default `tz = "UTC"` is a placeholder for "no zone
+ * supplied": with a non-zero `utcOffset` it carries no zone information,
+ * so the fixed offset stays the converter. A genuine UTC bundle has
+ * offset 0, where both converters agree.
+ */
+private fun WxBundle.zoneOrNull(): TimeZone? {
+    if (tz == "UTC" && utcOffset != 0) return null
+    return com.vayunmathur.weather.domain.resolveTimeZone(tz)
+}
+
 
 /** Daily section of the bundle mapped to the forecast shape, or null without daily data. */
 private fun WxBundle.dailyResponse(off: Int): Daily? {
+    val zone = zoneOrNull()
+    fun local(epochSec: Long): String = zone?.let { epochToNaiveLocal(epochSec, it) }
+        ?: epochToNaiveLocal(epochSec, off)
     val d = daily
     // Daily `start` is the first LOCAL date; entries are consecutive days.
     // Add k days with date arithmetic (DST-safe; avoids 86400 assumptions).
@@ -58,24 +89,27 @@ private fun WxBundle.dailyResponse(off: Int): Daily? {
         temperatureMin = d.tmin,
         apparentTemperatureMax = d.feelsMax,
         apparentTemperatureMin = d.feelsMin,
-        sunrise = d.sunrise.map { epochToNaiveLocal(it, off) },
-        sunset = d.sunset.map { epochToNaiveLocal(it, off) },
+        sunrise = d.sunrise.map { local(it) },
+        sunset = d.sunset.map { local(it) },
         daylightDuration = d.daylight.map { it.toDouble() },
         sunshineDuration = d.sunshine.map { it.toDouble() },
         uvIndexMax = d.uvMax,
         precipitationProbabilityMax = d.pprobMax,
         precipitationSum = d.precipSum,
         moonPhase = d.moonPhase,
-        moonrise = d.moonrise.map { it?.let { e -> epochToNaiveLocal(e, off) } },
-        moonset = d.moonset.map { it?.let { e -> epochToNaiveLocal(e, off) } },
+        moonrise = d.moonrise.map { it?.let { e -> local(e) } },
+        moonset = d.moonset.map { it?.let { e -> local(e) } },
     )
 }
 /** `WxBundle` → [ForecastResponse] (mapped shape, cache-compatible). */
 fun WxBundle.toForecastResponse(): ForecastResponse {
     val off = utcOffset
+    val zone = zoneOrNull()
+    fun local(epochSec: Long): String = zone?.let { epochToNaiveLocal(epochSec, it) }
+        ?: epochToNaiveLocal(epochSec, off)
     val h = hourly
     val hourlyResp = if (h == null) null else Hourly(
-        time = List(h.count) { k -> epochToNaiveLocal(h.start + k * h.step, off) },
+        time = List(h.count) { k -> local(h.start + k * h.step) },
         temperature = h.temp,
         apparentTemperature = h.feels,
         relativeHumidity = h.rh,
@@ -95,12 +129,12 @@ fun WxBundle.toForecastResponse(): ForecastResponse {
     val dailyResp = dailyResponse(off)
     val m = min15
     val min15Resp = if (m == null) null else Minutely15(
-        time = List(m.count) { k -> epochToNaiveLocal(m.start + k * m.step, off) },
+        time = List(m.count) { k -> local(m.start + k * m.step) },
         precipitation = m.precip,
     )
     val c = current
     val currentResp = if (c == null) null else Current(
-        time = epochToNaiveLocal(c.time, off),
+        time = local(c.time),
         temperature = c.temp,
         apparentTemperature = c.feels,
         relativeHumidity = c.rh,
@@ -132,9 +166,10 @@ fun WxBundle.toAirQuality(): AirQualityResponse? {
     val a = aq ?: return null
     // Server sends current-hourestamp; the display layer parses `time` as a
     // naive-local string like today's DTO.
+    val zone = zoneOrNull()
     return AirQualityResponse(
         current = AirQualityCurrent(
-            time = epochToNaiveLocal(a.time, utcOffset),
+            time = zone?.let { epochToNaiveLocal(a.time, it) } ?: epochToNaiveLocal(a.time, utcOffset),
             usAqi = a.usAqi,
             alderPollen = a.alder,
             birchPollen = a.birch,

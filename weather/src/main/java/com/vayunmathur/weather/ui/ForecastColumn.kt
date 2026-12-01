@@ -32,6 +32,7 @@ import com.vayunmathur.weather.domain.formatHourAxisLabel
 import com.vayunmathur.weather.domain.metricSeries
 import com.vayunmathur.weather.domain.metricValueFormatter
 import com.vayunmathur.weather.domain.localIsoToUtcIso
+import com.vayunmathur.weather.domain.locationZone
 import com.vayunmathur.weather.domain.parseLocalIsoToEpochSec
 import com.vayunmathur.weather.domain.resolveConditions
 import com.vayunmathur.weather.platform.WeatherActions
@@ -94,6 +95,14 @@ internal fun ForecastColumn(
             val current = forecast.current
             val daily = forecast.daily
             val resolved = resolveConditions(forecast, selected)
+            // IANA zone of the location: local-ISO strings convert with the
+            // offset in force at that instant (DST-aware); the fetch-time
+            // utc_offset_seconds is only the fallback when it doesn't resolve.
+            val zone = forecast.locationZone()
+            val parseIso: (String) -> Long? = { iso ->
+                zone?.let { parseLocalIsoToEpochSec(iso, it) }
+                    ?: parseLocalIsoToEpochSec(iso, forecast.utcOffsetSeconds)
+            }
 
             var lastSelection by remember { mutableStateOf(selected) }
             LaunchedEffect(selected) { if (selected != null) lastSelection = selected }
@@ -150,6 +159,7 @@ internal fun ForecastColumn(
                                 scrollToIsoDate = (selected as? SelectedDateOrTime.Day)?.isoDate,
                                 nowIsoHour = forecast.current?.time?.take(13)?.let { "$it:00" },
                                 nowEpochSec = nowEpochSec,
+                                timeZone = zone,
                             )
                         }
                         if (daily != null) {
@@ -170,14 +180,14 @@ internal fun ForecastColumn(
                             current = resolved.blockCurrent,
                             uvIndex = resolved.uvIndexMax,
                             air = state.airQuality,
-                            sunriseEpochSec = resolved.sunriseIso?.let { parseLocalIsoToEpochSec(it, forecast.utcOffsetSeconds) },
-                            sunsetEpochSec = resolved.sunsetIso?.let { parseLocalIsoToEpochSec(it, forecast.utcOffsetSeconds) },
+                            sunriseEpochSec = resolved.sunriseIso?.let { parseIso(it) },
+                            sunsetEpochSec = resolved.sunsetIso?.let { parseIso(it) },
                             precipitationMm = resolved.precipitationSum,
                             precipitationNowcast = precipitationNowcast,
                             daylightDurationSec = resolved.daylightDurationSec,
                             moonPhase = resolved.moonPhase,
-                            moonriseEpochSec = resolved.moonriseIso?.let { parseLocalIsoToEpochSec(it, forecast.utcOffsetSeconds) },
-                            moonsetEpochSec = resolved.moonsetIso?.let { parseLocalIsoToEpochSec(it, forecast.utcOffsetSeconds) },
+                            moonriseEpochSec = resolved.moonriseIso?.let { parseIso(it) },
+                            moonsetEpochSec = resolved.moonsetIso?.let { parseIso(it) },
                             onMetricSelected = { graphMetric = it },
                             tempUnit = units.temperature,
                             windUnit = units.wind,
@@ -185,6 +195,7 @@ internal fun ForecastColumn(
                             use24Hour = units.use24Hour,
                             nowEpochSec = nowEpochSec,
                             utcOffsetSeconds = forecast.utcOffsetSeconds,
+                            timeZone = zone,
                         )
                     }
                 }
@@ -213,6 +224,7 @@ internal fun ForecastColumn(
                         scrollToIsoDate = (selected as? SelectedDateOrTime.Day)?.isoDate,
                         nowIsoHour = forecast.current?.time?.take(13)?.let { "$it:00" },
                         nowEpochSec = nowEpochSec,
+                        timeZone = zone,
                     )
                 }
                 if (daily != null) {
@@ -225,10 +237,10 @@ internal fun ForecastColumn(
                     )
                 }
                 if (current != null && resolved != null) {
-                    val sunriseEpoch = resolved.sunriseIso?.let { parseLocalIsoToEpochSec(it, forecast.utcOffsetSeconds) }
-                    val sunsetEpoch = resolved.sunsetIso?.let { parseLocalIsoToEpochSec(it, forecast.utcOffsetSeconds) }
-                    val moonriseEpoch = resolved.moonriseIso?.let { parseLocalIsoToEpochSec(it, forecast.utcOffsetSeconds) }
-                    val moonsetEpoch = resolved.moonsetIso?.let { parseLocalIsoToEpochSec(it, forecast.utcOffsetSeconds) }
+                    val sunriseEpoch = resolved.sunriseIso?.let { parseIso(it) }
+                    val sunsetEpoch = resolved.sunsetIso?.let { parseIso(it) }
+                    val moonriseEpoch = resolved.moonriseIso?.let { parseIso(it) }
+                    val moonsetEpoch = resolved.moonsetIso?.let { parseIso(it) }
                     WeatherBlocks(
                         current = resolved.blockCurrent,
                         uvIndex = resolved.uvIndexMax,
@@ -248,6 +260,7 @@ internal fun ForecastColumn(
                         use24Hour = units.use24Hour,
                         nowEpochSec = nowEpochSec,
                         utcOffsetSeconds = forecast.utcOffsetSeconds,
+                        timeZone = zone,
                     )
                 }
             }
@@ -259,18 +272,28 @@ internal fun ForecastColumn(
                 title = stringResource(gm.title),
                 points = metricSeries(forecast, gm, selected),
                 valueLabel = metricValueFormatter(gm, units.temperature, units.wind, units.pressure),
-                timeLabel = { epoch -> formatHourAxisLabel(epoch, units.use24Hour, forecast.utcOffsetSeconds) },
+                timeLabel = { epoch ->
+                    val z = forecast.locationZone()
+                    if (z != null) {
+                        formatHourAxisLabel(epoch, units.use24Hour, z)
+                    } else {
+                        formatHourAxisLabel(epoch, units.use24Hour, forecast.utcOffsetSeconds)
+                    }
+                },
                 onOpenMap = {
                     // Selections are naive location-local ISO strings, but the
                     // map's valid_times are UTC: convert with the forecast's
-                    // offset so the map opens on the selected hour, not the
+                    // zone so the map opens on the selected hour, not the
                     // same wall-clock string read as UTC.
                     val localIso = when (val s = selected) {
                         is SelectedDateOrTime.Time -> s.isoTime
                         is SelectedDateOrTime.Day -> "${s.isoDate}T00:00"
                         null -> null
                     }
-                    val iso = localIso?.let { localIsoToUtcIso(it, forecast.utcOffsetSeconds) ?: it }
+                    val z = forecast.locationZone()
+                    val iso = localIso?.let {
+                        (z?.let { zz -> localIsoToUtcIso(it, zz) } ?: localIsoToUtcIso(it, forecast.utcOffsetSeconds)) ?: it
+                    }
                     onOpenMap(gm, iso)
                     graphMetric = null
                 },

@@ -176,7 +176,7 @@ fun metricSeries(
     val hourly = forecast.hourly ?: return emptyList()
     val raw = rawSeries(hourly, metric)
     val targetDate = targetDateFor(forecast, selected)
-    return collectDayPoints(hourly.time, raw, targetDate, forecast.utcOffsetSeconds)
+    return collectDayPoints(hourly.time, raw, targetDate, forecast)
 }
 
 private fun rawSeries(
@@ -214,14 +214,18 @@ private fun collectDayPoints(
     times: List<String>,
     raw: List<Double?>,
     targetDate: String,
-    utcOffsetSeconds: Int,
+    forecast: ForecastResponse,
 ): List<MetricPoint> {
+    val zone = forecast.locationZone()
     val out = ArrayList<MetricPoint>()
     for (i in times.indices) {
         val value = raw.getOrNull(i) ?: continue
         val iso = times[i]
         if (iso.substringBefore('T') != targetDate) continue
-        val epoch = parseLocalIsoToEpochSec(iso, utcOffsetSeconds) ?: continue
+        // Zone-aware when the IANA zone resolves (the offset in force at
+        // that local time); the fetch-time offset is the fallback.
+        val epoch = (zone?.let { parseLocalIsoToEpochSec(iso, it) }
+            ?: parseLocalIsoToEpochSec(iso, forecast.utcOffsetSeconds)) ?: continue
         out.add(MetricPoint(epoch, value))
     }
     return out

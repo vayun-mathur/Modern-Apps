@@ -73,11 +73,14 @@ fun HourlyCard(
      * out and the whole card disappears.
      */
     nowEpochSec: Long = System.currentTimeMillis() / 1000,
+    /** The location's IANA zone when resolvable; conversions use the offset in force at each local time. */
+    timeZone: TimeZone? = null,
 ) {
     val cells = hourly.time.indices
         .mapNotNull { i ->
             val iso = hourly.time.getOrNull(i) ?: return@mapNotNull null
-            val ts = parseLocalIsoToEpochSec(iso, utcOffsetSeconds) ?: return@mapNotNull null
+            val ts = (timeZone?.let { parseLocalIsoToEpochSec(iso, it) }
+                ?: parseLocalIsoToEpochSec(iso, utcOffsetSeconds)) ?: return@mapNotNull null
             HourCell(
                 iso = iso,
                 epochSec = ts,
@@ -114,8 +117,14 @@ fun HourlyCard(
                     val cell = cells[index]
                     val isNow = cell.iso == nowIsoHour
                     HourlyItem(
-                        time = if (isNow) stringResource(R.string.now) else formatStripHour(cell.epochSec, use24Hour, utcOffsetSeconds),
-                        dayLabel = formatDayLabel(cell.epochSec, nowEpochSec, utcOffsetSeconds),
+                        time = if (isNow) {
+                            stringResource(R.string.now)
+                        } else if (timeZone != null) {
+                            formatStripHour(cell.epochSec, use24Hour, timeZone)
+                        } else {
+                            formatStripHour(cell.epochSec, use24Hour, utcOffsetSeconds)
+                        },
+                        dayLabel = formatDayLabel(cell.epochSec, nowEpochSec, utcOffsetSeconds, timeZone),
                         precipitationProbability = cell.precip,
                         temperature = cell.temperature,
                         isNow = isNow,
@@ -226,11 +235,14 @@ private data class HourCell(
 )
 
 @Composable
-private fun formatDayLabel(epochSec: Long, nowEpochSec: Long, utcOffsetSeconds: Int): String {
+private fun formatDayLabel(epochSec: Long, nowEpochSec: Long, utcOffsetSeconds: Int, timeZone: TimeZone? = null): String {
     // Same shift-then-read-in-UTC as domain localTimeAt: Instant.toLocalDateTime(UtcOffset)
-    // is internal in this kotlinx-datetime version.
-    val date = Instant.fromEpochSeconds(epochSec + utcOffsetSeconds).toLocalDateTime(TimeZone.UTC).date
-    val today = Instant.fromEpochSeconds(nowEpochSec + utcOffsetSeconds).toLocalDateTime(TimeZone.UTC).date
+    // is internal in this kotlinx-datetime version. With an IANA zone, the
+    // date is read directly in that zone (DST-aware).
+    val date = timeZone?.let { Instant.fromEpochSeconds(epochSec).toLocalDateTime(it).date }
+        ?: Instant.fromEpochSeconds(epochSec + utcOffsetSeconds).toLocalDateTime(TimeZone.UTC).date
+    val today = timeZone?.let { Instant.fromEpochSeconds(nowEpochSec).toLocalDateTime(it).date }
+        ?: Instant.fromEpochSeconds(nowEpochSec + utcOffsetSeconds).toLocalDateTime(TimeZone.UTC).date
     val tomorrow = today.plus(1, DateTimeUnit.DAY)
     return when (date) {
         today -> stringResource(R.string.today_short)

@@ -59,6 +59,7 @@ import com.vayunmathur.weather.domain.WeatherMetric
 import com.vayunmathur.weather.domain.formatHourAxisLabel
 import com.vayunmathur.weather.domain.metricSeries
 import com.vayunmathur.weather.domain.metricValueFormatter
+import com.vayunmathur.weather.domain.locationZone
 import com.vayunmathur.weather.domain.parseLocalIsoToEpochSec
 import com.vayunmathur.weather.domain.resolveConditions
 import com.vayunmathur.weather.platform.WeatherActions
@@ -123,7 +124,7 @@ fun HomePage(
     // resolved here rather than inside the screen — see WeatherUiContract.
     val context = LocalContext.current
     val nowcast = if (selected == null && forecast != null) {
-        precipitationNowcast(context, forecast.minutely15, forecast.utcOffsetSeconds)
+        precipitationNowcast(context, forecast.minutely15, forecast.utcOffsetSeconds, forecast.locationZone())
     } else {
         null
     }

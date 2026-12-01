@@ -22,7 +22,7 @@ _Install: ./install weather (dev by default)._
 - Unit system follows the device locale (`platform/SystemUnits`) — format in `domain/`, never in `ui/`
 - Map shading is sampled on device from the R2 run tiles in `network/WxStatic`; the Rust `.om` bridge (`domain/map/OmTilesNative`) is not on the read path
 - Widgets must render from cache alone — never network on the widget path
-- Map `valid_times` are UTC; the graph sheet's selected hour is a naive location-local ISO string and is converted with the forecast's `utcOffsetSeconds` (`localIsoToUtcIso`) before seeding the map's time index
+- Map `valid_times` are UTC; the graph sheet's selected hour is a naive location-local ISO string and is converted with the forecast's IANA zone (`localIsoToUtcIso`, zone overload) before seeding the map's time index — all epoch↔local-ISO conversion goes through the bundle's `tz` zone so the offset in force at each instant applies across DST transitions; the fetch-time `utcOffsetSeconds` is only the fallback when the zone id does not resolve
 
 ## Key files
 ### Root — entry + navigation

@@ -1,6 +1,7 @@
 package com.vayunmathur.weather.domain
 
 import com.vayunmathur.library.ui.DateString
+import com.vayunmathur.weather.network.ForecastResponse
 import com.vayunmathur.library.util.localizedAmPmMarker
 import kotlinx.datetime.format.DateTimeFormat
 import com.vayunmathur.library.util.DateNameStyle
@@ -76,17 +77,47 @@ private fun localTimeAt(epochSec: Long, utcOffsetSeconds: Int? = null): LocalTim
     }
 }
 
+/** Resolve an IANA time-zone id (the bundle's `tz`), null when unknown. */
+fun resolveTimeZone(tzId: String?): TimeZone? =
+    tzId?.takeIf { it.isNotBlank() }?.let { runCatching { TimeZone.of(it) }.getOrNull() }
+
+/**
+ * The forecast location's IANA zone, null when its `timezone` id is
+ * unresolvable. A `timezone` of "UTC" with a non-zero `utcOffsetSeconds`
+ * is the mapper's fixed-offset fallback shape (no real zone supplied),
+ * so it resolves to null here too and callers keep the fixed offset.
+ */
+fun ForecastResponse.locationZone(): TimeZone? {
+    if (timezone == "UTC" && utcOffsetSeconds != 0) return null
+    return resolveTimeZone(timezone)
+}
+
+private fun localTimeAt(epochSec: Long, zone: TimeZone): LocalTime =
+    Instant.fromEpochSeconds(epochSec).toLocalDateTime(zone).time
+
 /** Hour-axis label "3 PM" / "09:00" for an epoch second in the location's zone. */
 fun formatHourAxisLabel(epochSec: Long, use24Hour: Boolean, utcOffsetSeconds: Int? = null): String =
     DateString.hourLabel(localTimeAt(epochSec, utcOffsetSeconds), use24Hour)
+
+/** Hour-axis label "3 PM" / "09:00" for an epoch second in [zone] (DST-aware). */
+fun formatHourAxisLabel(epochSec: Long, use24Hour: Boolean, zone: TimeZone): String =
+    DateString.hourLabel(localTimeAt(epochSec, zone), use24Hour)
 
 /** Hourly-strip label "3 PM" / "9" for an epoch second in the location's zone. */
 fun formatStripHour(epochSec: Long, use24Hour: Boolean, utcOffsetSeconds: Int? = null): String =
     localTimeAt(epochSec, utcOffsetSeconds).format(if (use24Hour) HourOfDayBare else HourAmPm)
 
+/** Hourly-strip label "3 PM" / "9" for an epoch second in [zone] (DST-aware). */
+fun formatStripHour(epochSec: Long, use24Hour: Boolean, zone: TimeZone): String =
+    localTimeAt(epochSec, zone).format(if (use24Hour) HourOfDayBare else HourAmPm)
+
 /** Clock time "3:05 PM" / "15:00" for an epoch second in the location's zone. */
 fun formatClockTime(epochSec: Long, use24Hour: Boolean, utcOffsetSeconds: Int? = null): String =
     DateString.time(localTimeAt(epochSec, utcOffsetSeconds), use24Hour)
+
+/** Clock time "3:05 PM" / "15:00" for an epoch second in [zone] (DST-aware). */
+fun formatClockTime(epochSec: Long, use24Hour: Boolean, zone: TimeZone): String =
+    DateString.time(localTimeAt(epochSec, zone), use24Hour)
 
 /** "Wed 25 Jun" for an ISO date like 2026-06-25; echoes the input on parse failure. */
 fun formatDayMonthLabel(isoDate: String): String {
@@ -139,6 +170,25 @@ fun formatUtcIso(epochSec: Long): String {
  */
 fun localIsoToUtcIso(iso: String, utcOffsetSec: Int): String? =
     parseLocalIsoToEpochSec(iso, utcOffsetSec)?.let { formatUtcIso(it) }
+
+/**
+ * Convert a naive location-local ISO string to the UTC ISO shape the map's
+ * `valid_times` use, via the location's IANA [zone] (DST-aware: the offset
+ * is the one in force at that local time, not the fetch-time offset).
+ * Null when [iso] does not parse.
+ */
+fun localIsoToUtcIso(iso: String, zone: TimeZone): String? =
+    parseLocalIsoToEpochSec(iso, zone)?.let { formatUtcIso(it) }
+
+/**
+ * Recover a true epoch from a naive location-local ISO string using the
+ * location's IANA [zone] — the offset is the one in force at that local
+ * time, so strings on the far side of a DST transition round-trip exactly.
+ * Null when [iso] does not parse.
+ */
+fun parseLocalIsoToEpochSec(iso: String, zone: TimeZone): Long? = runCatching {
+    LocalDateTime.parse(iso).toInstant(zone).epochSeconds
+}.getOrNull()
 
 /**
  * The bundle mapper emits local-time ISO strings with no offset (e.g.

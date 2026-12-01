@@ -42,6 +42,8 @@ fun SunBlock(
     nowEpochSec: Long = System.currentTimeMillis() / 1000,
     /** `utc_offset_seconds` for the forecast location; null renders in the device zone. */
     utcOffsetSeconds: Int? = null,
+    /** The location's IANA zone when resolvable; takes precedence over [utcOffsetSeconds] (DST-aware). */
+    timeZone: kotlinx.datetime.TimeZone? = null,
 ) {
     SquareBlock {
         Box(Modifier.align(Alignment.TopStart)) {
@@ -94,11 +96,15 @@ fun SunBlock(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     RiseSetTimeRow(
-                        text = sunriseEpochSec?.let { formatClockTime(it, use24Hour, utcOffsetSeconds) } ?: "—",
+                        text = sunriseEpochSec?.let {
+                            if (timeZone != null) formatClockTime(it, use24Hour, timeZone) else formatClockTime(it, use24Hour, utcOffsetSeconds)
+                        } ?: "—",
                         icon = { m, c -> IconSunny(m, c) },
                     )
                     RiseSetTimeRow(
-                        text = sunsetEpochSec?.let { formatClockTime(it, use24Hour, utcOffsetSeconds) } ?: "—",
+                        text = sunsetEpochSec?.let {
+                            if (timeZone != null) formatClockTime(it, use24Hour, timeZone) else formatClockTime(it, use24Hour, utcOffsetSeconds)
+                        } ?: "—",
                         icon = { m, c -> IconClearNight(m, c) },
                     )
                     if (daylightDurationSec != null) {

@@ -65,6 +65,8 @@ fun WeatherBlocks(
     nowEpochSec: Long = System.currentTimeMillis() / 1000,
     /** `utc_offset_seconds` for the forecast location; null renders times in the device zone. */
     utcOffsetSeconds: Int? = null,
+    /** The location's IANA zone when resolvable; takes precedence over [utcOffsetSeconds] (DST-aware). */
+    timeZone: kotlinx.datetime.TimeZone? = null,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 140.dp),
@@ -89,8 +91,8 @@ fun WeatherBlocks(
         item { Graphable({ onMetricSelected(WeatherMetric.CloudCover) }) { CloudCoverBlock(current = current) } }
         item { Graphable({ onMetricSelected(WeatherMetric.Pressure) }) { PressureBlock(current = current, pressureUnit = pressureUnit) } }
         item { Graphable({ onMetricSelected(WeatherMetric.Visibility) }) { VisibilityBlock(current = current, useMiles = windUnit == WindUnit.Mph) } }
-        item { SunBlock(sunriseEpochSec = sunriseEpochSec, sunsetEpochSec = sunsetEpochSec, use24Hour = use24Hour, daylightDurationSec = daylightDurationSec, nowEpochSec = nowEpochSec, utcOffsetSeconds = utcOffsetSeconds) }
-        item { MoonBlock(moonPhase = moonPhase, moonriseEpochSec = moonriseEpochSec, moonsetEpochSec = moonsetEpochSec, use24Hour = use24Hour, nowEpochSec = nowEpochSec, utcOffsetSeconds = utcOffsetSeconds) }
+        item { SunBlock(sunriseEpochSec = sunriseEpochSec, sunsetEpochSec = sunsetEpochSec, use24Hour = use24Hour, daylightDurationSec = daylightDurationSec, nowEpochSec = nowEpochSec, utcOffsetSeconds = utcOffsetSeconds, timeZone = timeZone) }
+        item { MoonBlock(moonPhase = moonPhase, moonriseEpochSec = moonriseEpochSec, moonsetEpochSec = moonsetEpochSec, use24Hour = use24Hour, nowEpochSec = nowEpochSec, utcOffsetSeconds = utcOffsetSeconds, timeZone = timeZone) }
         item { AirQualityBlock(air = air) }
         item { PollenBlock(air = air) }
     }

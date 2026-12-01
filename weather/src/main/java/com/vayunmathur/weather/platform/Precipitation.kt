@@ -11,7 +11,12 @@ import com.vayunmathur.weather.network.Minutely15
  * "Rain in ~30 min", or "No rain in the next 2 hours" — or null when there
  * is no usable data.
  */
-fun precipitationNowcast(context: Context, minutely15: Minutely15?, utcOffsetSeconds: Int): String? {
+fun precipitationNowcast(
+    context: Context,
+    minutely15: Minutely15?,
+    utcOffsetSeconds: Int,
+    timeZone: kotlinx.datetime.TimeZone? = null,
+): String? {
     val series = minutely15 ?: return null
     if (series.time.isEmpty() || series.precipitation.isEmpty()) return null
 
@@ -20,7 +25,10 @@ fun precipitationNowcast(context: Context, minutely15: Minutely15?, utcOffsetSec
 
     data class Slot(val epoch: Long, val precip: Double)
     val slots = series.time.indices.mapNotNull { i ->
-        val epoch = parseLocalIsoToEpochSec(series.time[i], utcOffsetSeconds) ?: return@mapNotNull null
+        // Zone-aware when the IANA zone resolves (the offset in force at
+        // that local time); the fetch-time offset is the fallback.
+        val epoch = (timeZone?.let { parseLocalIsoToEpochSec(series.time[i], it) }
+            ?: parseLocalIsoToEpochSec(series.time[i], utcOffsetSeconds)) ?: return@mapNotNull null
         Slot(epoch, series.precipitation.getOrNull(i) ?: 0.0)
     }
     if (slots.isEmpty()) return null

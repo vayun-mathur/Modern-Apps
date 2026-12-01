@@ -54,6 +54,8 @@ fun MoonBlock(
     nowEpochSec: Long = System.currentTimeMillis() / 1000,
     /** `utc_offset_seconds` for the forecast location; null renders in the device zone. */
     utcOffsetSeconds: Int? = null,
+    /** The location's IANA zone when resolvable; takes precedence over [utcOffsetSeconds] (DST-aware). */
+    timeZone: kotlinx.datetime.TimeZone? = null,
 ) {
     SquareBlock {
         Box(Modifier.align(Alignment.TopStart)) {
@@ -109,13 +111,15 @@ fun MoonBlock(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     RiseSetTimeRow(
-                        text = moonriseEpochSec?.let { formatClockTime(it, use24Hour, utcOffsetSeconds) }
-                            ?: stringResource(R.string.weather_no_data),
+                        text = moonriseEpochSec?.let {
+                            if (timeZone != null) formatClockTime(it, use24Hour, timeZone) else formatClockTime(it, use24Hour, utcOffsetSeconds)
+                        } ?: stringResource(R.string.weather_no_data),
                         icon = { m, c -> IconKeyboardArrowUp(m, c) },
                     )
                     RiseSetTimeRow(
-                        text = moonsetEpochSec?.let { formatClockTime(it, use24Hour, utcOffsetSeconds) }
-                            ?: stringResource(R.string.weather_no_data),
+                        text = moonsetEpochSec?.let {
+                            if (timeZone != null) formatClockTime(it, use24Hour, timeZone) else formatClockTime(it, use24Hour, utcOffsetSeconds)
+                        } ?: stringResource(R.string.weather_no_data),
                         icon = { m, c -> IconKeyboardArrowDown(m, c) },
                     )
                     if (moonPhase != null) {
