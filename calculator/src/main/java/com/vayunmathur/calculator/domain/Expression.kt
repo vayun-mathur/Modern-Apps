@@ -311,7 +311,34 @@ class Expression private constructor(private val root: Node) {
                 '(', '|' -> '*'
                 else -> if (isImplicitFactorStart(c)) '*' else return null
             }
-            return Binary(op, left, parseFactor())
+            return if (op == '/' || op == '%') Binary(op, left, parseDivisor()) else Binary(op, left, parseFactor())
+        }
+
+        /**
+         * The right operand of `/` or `%`: a factor plus any unit directly following it.
+         * A number and its unit are one quantity (`2h` is two hours), so that unit belongs
+         * to the divisor — letting the term loop take it instead implicit-multiplies the
+         * whole quotient, which made `10m/2h` metres-times-hours rather than metres-per-hour
+         * and `10m%3m` an area rather than a length. Only units bind this way: a following
+         * variable, group or function stays a term-level implicit factor, so `1/2x` and
+         * `6/2(1+2)` keep their left-to-right meaning.
+         */
+        private fun parseDivisor(): Node {
+            var node = parseFactor()
+            while (isUnitAhead()) node = Binary('*', node, parseFactor())
+            return node
+        }
+
+        /** Whether the next token is a unit spelling (not a call to a like-named function). */
+        private fun isUnitAhead(): Boolean {
+            var i = pos
+            while (i < src.length && src[i].isWhitespace()) i++
+            if (i >= src.length || !src[i].isLetter()) return false
+            val start = i
+            while (i < src.length && (src[i].isLetterOrDigit() || src[i] == '_')) i++
+            if (src.substring(start, i) !in UnitRegistry.parseTokens) return false
+            while (i < src.length && src[i].isWhitespace()) i++
+            return i >= src.length || src[i] != '('
         }
 
         /** Whether [c] can start an implicit-multiplication factor (`2x`, `2√x`, `2θ`). */

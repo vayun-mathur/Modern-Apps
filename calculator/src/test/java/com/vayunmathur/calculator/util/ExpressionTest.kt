@@ -94,6 +94,14 @@ class ExpressionTest {
         assertEquals(7.0, eval("1 + 2x", x = 3.0))
     }
 
+    @Test
+    fun divisionByAVariableOrGroupStaysLeftToRight() {
+        // Only a unit binds to the divisor's number (see UnitsTest); a variable
+        // or group after a division remains a term-level implicit factor.
+        assertEquals(2.0, eval("1/2x", x = 4.0))
+        assertEquals(9.0, eval("6/2(1+2)"))
+    }
+
     // ---- numbers ----
 
     @Test

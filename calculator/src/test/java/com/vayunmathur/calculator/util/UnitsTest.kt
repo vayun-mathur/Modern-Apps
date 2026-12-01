@@ -125,6 +125,35 @@ class UnitsTest {
     }
 
     @Test
+    fun dividedUnitQuantityStaysInTheDenominator() {
+        // Regression: the divisor parsed only its number, so the unit after it was
+        // implicit-multiplied into the whole quotient — `10m/2h` came out as
+        // metres-times-hours (18000) and `1nmi/1h` as 6667200 of them.
+        val speed = q("10m/2h")
+        assertEquals(Dimension.SPEED, speed.dimension)
+        assertClose(10.0 / 7200.0, speed.value, tolerance = 1e-12)
+        assertClose(0.005, displayValueIn(speed, unit("kmh")), tolerance = 1e-12)
+        // The parenthesised form always worked and must agree.
+        assertClose(speed.value, q("10m/(2h)").value, tolerance = 1e-12)
+
+        val knots = q("1nmi/1h")
+        assertEquals(Dimension.SPEED, knots.dimension)
+        assertClose(1852.0 / 3600.0, knots.value, tolerance = 1e-12)
+
+        val metresPerSecond = q("10m/4s")
+        assertEquals(Dimension.SPEED, metresPerSecond.dimension)
+        assertClose(2.5, metresPerSecond.value)
+    }
+
+    @Test
+    fun remainderUnitQuantityStaysInTheDivisor() {
+        // Same mis-grouping on `%`: unparenthesised this returned 1 m², not 1 m.
+        val r = q("10m%3m")
+        assertEquals(Dimension.LENGTH, r.dimension)
+        assertClose(1.0, r.value)
+    }
+
+    @Test
     fun multiplyingUnitsProducesADerivedDimension() {
         // force × length = energy
         val r = q("2N * 3m")
