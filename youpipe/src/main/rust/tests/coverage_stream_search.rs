@@ -46,13 +46,8 @@ impl HttpClient for Client {
         }
         if req.url.contains("decoder/decode") {
             // extract sig= or n= value
-            let val = req
-                .url
-                .split(&['=', '&'][..])
-                .filter(|s| !s.is_empty())
-                .last()
-                .unwrap_or("x")
-                .to_string();
+            let val =
+                req.url.split(&['=', '&'][..]).rfind(|s| !s.is_empty()).unwrap_or("x").to_string();
             // find param value: after sig= or n=
             let v = if let Some(i) = req.url.find("sig=") {
                 req.url[i + 4..].split('&').next().unwrap_or("").to_string()
@@ -259,9 +254,7 @@ fn augment_from_next_full() {
       {"videoPrimaryInfoRenderer":{"viewCount":{"videoViewCountRenderer":{"viewCount":{"simpleText":"5,678 views"}}},"videoActions":{"menuRenderer":{"topLevelButtons":[{"segmentedLikeDislikeButtonViewModel":{"likeButtonViewModel":{"likeButtonViewModel":{"toggleButtonViewModel":{"toggleButtonViewModel":{"defaultButtonViewModel":{"buttonViewModel":{"accessibilityText":"like this video along with 1,234,567 other people"}}}}}}}}]}}}},
       {"videoSecondaryInfoRenderer":{"owner":{"videoOwnerRenderer":{"badges":[{"metadataBadgeRenderer":{"style":"BADGE_STYLE_TYPE_VERIFIED"}}],"subscriberCountText":{"simpleText":"2.5M subscribers"},"navigationEndpoint":{"commandMetadata":{"webCommandMetadata":{"url":"/@chan"}}},"thumbnail":{"thumbnails":[{"url":"https://i.ytimg.com/av.jpg","width":40,"height":40}]}}}}}
     ]}}}}}).to_string();
-    let mut info = StreamInfo::default();
-    info.view_count = -1;
-    info.like_count = -1;
+    let mut info = StreamInfo { view_count: -1, like_count: -1, ..Default::default() };
     stream::augment_from_next(
         &Client { next: next.clone(), ..Default::default() },
         "aaaaaaaaaaa",
@@ -278,10 +271,12 @@ fn augment_from_next_full() {
     assert_eq!(info.uploader_avatars.len(), 1);
     // already-set counts not overwritten, likes extractor returns -1 when no buttons
     let next2 = json!({"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[{"videoPrimaryInfoRenderer":{"viewCount":{"videoViewCountRenderer":{"viewCount":{"simpleText":"9 views"}}}}}]}}}}}).to_string();
-    let mut info2 = StreamInfo::default();
-    info2.view_count = 111;
-    info2.like_count = 222;
-    info2.uploader_url = Some("https://www.youtube.com/channel/UC123".into());
+    let mut info2 = StreamInfo {
+        view_count: 111,
+        like_count: 222,
+        uploader_url: Some("https://www.youtube.com/channel/UC123".into()),
+        ..Default::default()
+    };
     stream::augment_from_next(
         &Client { next: next2, ..Default::default() },
         "aaaaaaaaaaa",
