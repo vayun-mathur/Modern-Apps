@@ -12,8 +12,10 @@ package com.vayunmathur.news.domain
  * however similar they look.
  *
  * [id] is `srv:<serverStoryId>` for a server-grouped story, else the
- * normalised URL of its sole article. It is carried in
- * `Route.Story` — never in ViewModel selection state.
+ * sole article's URL verbatim. (Verbatim, never normalised: cached rows
+ * are keyed by the raw URL, and two distinct rows can normalise to the
+ * same string, so a normalised id would give two stories one identity.)
+ * It is carried in `Route.Story` — never in ViewModel selection state.
  *
  * [articles] are all members sorted earliest → latest (unknown
  * timestamps last, then URL), so a story page reads as a timeline of
@@ -115,7 +117,7 @@ object StoryGrouping {
                     .thenBy { it.url },
             ) ?: members.first()
             Story(
-                id = if (key.startsWith("srv:")) key else FeedMerger.normaliseUrl(representative.url),
+                id = if (key.startsWith("srv:")) key else representative.url,
                 representative = representative,
                 articles = members,
             )

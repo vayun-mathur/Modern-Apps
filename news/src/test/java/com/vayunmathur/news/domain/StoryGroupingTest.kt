@@ -63,6 +63,44 @@ class StoryGroupingTest {
         assertTrue(stories.all { it.id == FeedMerger.normaliseUrl(it.representative.url) })
     }
 
+    @Test fun singletonIdsStayUniqueWhenUrlsNormaliseToTheSameString() {
+        // Two distinct cached rows (Room's key is the raw URL) whose URLs
+        // differ only in case, a tracking parameter, a fragment and a
+        // trailing slash: FeedMerger.normaliseUrl maps both to the same
+        // string, so a normalised singleton id is not an identity.
+        val stories = StoryGrouping.group(
+            listOf(
+                a("bbc", "https://EXAMPLE.com/a/?utm_source=rss#top", "Storm hits coast", h(2.0)),
+                a("dw", "https://example.com/a", "Storm hits coast", h(1.0)),
+            ),
+        )
+        assertEquals(2, stories.size)
+        assertEquals(
+            2, stories.map { it.id }.distinct().size,
+            "singleton story ids must be unique per cached article, got ${stories.map { it.id }}",
+        )
+        // Each id must resolve to its own story (Route.Story / lookup by id).
+        stories.forEach { story ->
+            assertEquals(
+                listOf(story.representative.url),
+                stories.first { it.id == story.id }.articles.map { it.url },
+            )
+        }
+    }
+
+    @Test fun searchHitsSurfaceBothNormalisedUrlVariants() {
+        val stories = StoryGrouping.group(
+            listOf(
+                a("bbc", "https://EXAMPLE.com/a/?utm_source=rss#top", "Storm hits coast", h(2.0)),
+                a("dw", "https://example.com/a", "Storm hits coast", h(1.0)),
+            ),
+        )
+        val surfaced = stories.orderedBySearchHits(
+            listOf("https://example.com/a", "https://EXAMPLE.com/a/?utm_source=rss#top"),
+        )
+        assertEquals(2, surfaced.size, "each hit must surface its own singleton story")
+    }
+
     @Test fun blankStoryIdIsSingleton() {
         val stories = StoryGrouping.group(
             listOf(
