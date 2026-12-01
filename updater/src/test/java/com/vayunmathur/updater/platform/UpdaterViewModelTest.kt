@@ -106,6 +106,23 @@ class UpdaterViewModelTest {
     }
 
     @Test
+    fun `init does not restore a persisted update that names the running build itself`() = runBlocking {
+        // A persisted entry naming the build already running (2026090500) with a later
+        // stored date must not be restored as an available update to itself, and the
+        // stale entry is dropped like any other no-longer-newer one.
+        store.setString(UpdaterPreferences.AVAILABLE_BUILD, "2026090500")
+        store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 2000L)
+        val vm = UpdaterViewModel(app)
+        awaitState(vm) { it.currentBuild == "2026090500" }
+        assertNull(vm.state.available)
+        repeat(100) {
+            if (store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD).isNullOrEmpty()) return@runBlocking
+            Thread.sleep(20)
+        }
+        assertTrue(store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD).isNullOrEmpty())
+    }
+
+    @Test
     fun `init does not restore a persisted update when the running build cannot be read`() = runBlocking {
         // The persisted entry names 2026090700, but with the running build unreadable
         // there is no way to know it is still newer: the device may already have

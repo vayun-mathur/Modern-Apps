@@ -102,6 +102,20 @@ class UpdateComparisonTest {
     }
 
     /**
+     * The running build itself is never an update to itself. A server line that names the
+     * build already installed with a later timestamp (a republished/rebuilt line for the
+     * running release) must not be offered: the screen would read "Current build 2026090500"
+     * beside "Update available: 2026090500", and the install would download the full
+     * self-package and reboot into the same build.
+     */
+    @Test
+    fun `the running build itself is not an update even with a later date`() {
+        assertFalse(
+            UpdateComparison.isNewer(current, UpdateMetadata("2026090500", 1_788_644_317L)),
+        )
+    }
+
+    /**
      * The comparison is on DATE, not on the build string. A republish that bumps the id without
      * moving the date is not an update, and a build id that sorts oddly must not change the
      * answer.

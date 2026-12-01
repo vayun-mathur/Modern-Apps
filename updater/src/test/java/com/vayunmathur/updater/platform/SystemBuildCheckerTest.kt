@@ -68,6 +68,16 @@ class SystemBuildCheckerTest {
     }
 
     @Test
+    fun `check reports the running build itself as up to date even with a later date`() {
+        // Running 2026090700; the server line names that same build with a newer timestamp.
+        // Offering it would show "Update available: 2026090700" on a device already running
+        // 2026090700 and download the full self-package.
+        TestSysProps.setRunningBuild(build = "2026090700", dateUtcSeconds = 1000L)
+        fakeCheck("2026090700 2000 shiba stable")
+        assertEquals(UpdateChecker.Result.UpToDate, UpdateChecker.check())
+    }
+
+    @Test
     fun `check reports an equal or older build as up to date`() {
         TestSysProps.setRunningBuild(dateUtcSeconds = 2000L)
         fakeCheck("2026090700 2000 shiba stable")
