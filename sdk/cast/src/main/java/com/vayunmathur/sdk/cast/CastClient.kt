@@ -448,11 +448,18 @@ class CastClient(context: Context) {
         val remote = service ?: return
         val message = Message.obtain(null, CastContract.MSG_SET_NOW_PLAYING).apply {
             data = Bundle().apply {
-                putString(CastContract.KEY_RESOURCE_ID, resourceId)
+                // Absent, not empty, is what means "no resource to name" (see
+                // CastContract's KEY_RESOURCE_ID notes): a present-but-empty id
+                // names a resource that is never playing, so the snapshot would
+                // be discarded instead of rendered. Same for the artwork id,
+                // where absent means "no cover".
+                if (resourceId.isNotEmpty()) putString(CastContract.KEY_RESOURCE_ID, resourceId)
                 putString(CastContract.KEY_TITLE, title)
                 putString(CastContract.KEY_AUTHOR, author)
                 putString(CastContract.KEY_ALBUM, album)
-                putString(CastContract.KEY_ARTWORK_RESOURCE_ID, artworkResourceId)
+                if (artworkResourceId.isNotEmpty()) {
+                    putString(CastContract.KEY_ARTWORK_RESOURCE_ID, artworkResourceId)
+                }
                 // Primitive arrays rather than a list of a small class, for the reason
                 // `PlaybackAction` is an int on the wire: a `Serializable` in a `Bundle` is a
                 // class-loading problem waiting for a client built against a different SDK version.

@@ -292,6 +292,44 @@ class CastClientSessionTest {
         deleteOnExit()
     }
 
+    @Test fun nowPlayingWithoutResourceOmitsResourceAndArtworkIds() = runBlocking {
+        installCast(CastContract.MIN_CAST_VERSION_CODE)
+        bindTo(fakeService { replyTo ->
+            val ready = Message.obtain(null, CastContract.MSG_SESSION_READY).apply {
+                data = readyBundle(withSurface = true)
+            }
+            replyTo!!.send(ready)
+        })
+        val client = CastClient(context)
+        val deferred = async(Dispatchers.Default) { client.openSession(1280, 720, wantAudio = true) }
+        var guard = 0
+        var session: CastClient.Session? = null
+        while (session == null && guard++ < 200) {
+            idleMain()
+            session = withTimeoutOrNull(50) { deferred.await() }
+            if (session == null) Thread.sleep(10)
+        }
+        assertNotNull(session)
+        // A Surface session has no resource to name: the ids must be absent,
+        // not empty, or the receiver discards the snapshot as naming a
+        // resource that is not playing (CastContract KEY_RESOURCE_ID notes).
+        client.setNowPlaying(title = "Song", author = "Singer")
+        idleMain()
+        val surfaceNowPlaying = received.first { it.what == CastContract.MSG_SET_NOW_PLAYING }
+        assertEquals("Song", surfaceNowPlaying.data.getString(CastContract.KEY_TITLE))
+        assertFalse(surfaceNowPlaying.data.containsKey(CastContract.KEY_RESOURCE_ID))
+        assertFalse(surfaceNowPlaying.data.containsKey(CastContract.KEY_ARTWORK_RESOURCE_ID))
+        // A named resource/artwork still travels, for a content session.
+        received.clear()
+        client.setNowPlaying(title = "Song", resourceId = "track-1", artworkResourceId = "cover-1")
+        idleMain()
+        val namedNowPlaying = received.first { it.what == CastContract.MSG_SET_NOW_PLAYING }
+        assertEquals("track-1", namedNowPlaying.data.getString(CastContract.KEY_RESOURCE_ID))
+        assertEquals("cover-1", namedNowPlaying.data.getString(CastContract.KEY_ARTWORK_RESOURCE_ID))
+        client.close()
+        Unit
+    }
+
     @Test fun contentSessionSendsFullOutgoingBundles() = runBlocking {
         val fixture = openContent(tempResourceFile())
         val client = fixture.client
