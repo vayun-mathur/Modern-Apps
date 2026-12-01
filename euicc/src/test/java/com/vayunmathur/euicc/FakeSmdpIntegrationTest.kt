@@ -184,6 +184,63 @@ class FakeSmdpIntegrationTest {
         assertNull(vm.state.error)
     }
 
+    @Test fun `viewmodel entering with new code does not reuse previous completion`() {
+        // Regression: the previous code's Complete survived in the ViewModel
+        // and was shown for a new route's code without authenticating it.
+        val vm = vm()
+        awaitVm(vm)
+        val first = smdp.activationCode()
+        val second = "LPA:1\$http://127.0.0.1:${smdp.port}\$OTHER-2"
+        vm.startDownload(first)
+        awaitDownload(vm, { it is DownloadState.Confirm || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.Confirm, "download=${vm.download}")
+        vm.confirmDownload()
+        awaitDownload(vm, { it is DownloadState.Complete || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.Complete, "download=${vm.download}")
+        val authsBefore = smdp.count("initiateAuthentication")
+        vm.enterDownload(second)
+        awaitDownload(vm, { it is DownloadState.Confirm || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.Confirm, "download=${vm.download}")
+        assertTrue(
+            smdp.count("initiateAuthentication") > authsBefore,
+            "second code was not authenticated: counts=${smdp.counts}",
+        )
+        // Re-entering with that same code resumes its preview, no re-auth.
+        val authsAtConfirm = smdp.count("initiateAuthentication")
+        vm.enterDownload(second)
+        assertTrue(vm.download is DownloadState.Confirm, "download=${vm.download}")
+        assertEquals(authsAtConfirm, smdp.count("initiateAuthentication"))
+        vm.cancelDownload()
+    }
+
+    @Test fun `viewmodel entering with new code cancels previous preview`() {
+        // Regression: confirming the previous code's preview would install
+        // its session even though the route named a different code.
+        val vm = vm()
+        awaitVm(vm)
+        val second = "LPA:1\$http://127.0.0.1:${smdp.port}\$OTHER-2"
+        vm.startDownload(smdp.activationCode())
+        awaitDownload(vm, { it is DownloadState.Confirm || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.Confirm, "download=${vm.download}")
+        val cancelsBefore = smdp.count("cancelSession")
+        val authsBefore = smdp.count("initiateAuthentication")
+        vm.enterDownload(second)
+        awaitDownload(vm, { it is DownloadState.Confirm || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.Confirm, "download=${vm.download}")
+        assertTrue(
+            smdp.count("initiateAuthentication") > authsBefore,
+            "second code was not authenticated: counts=${smdp.counts}",
+        )
+        assertTrue(
+            smdp.count("cancelSession") > cancelsBefore,
+            "previous session was not freed: counts=${smdp.counts}",
+        )
+        // The preview now installs the second code's session to completion.
+        vm.confirmDownload()
+        awaitDownload(vm, { it is DownloadState.Complete || it is DownloadState.Failed })
+        assertTrue(vm.download is DownloadState.Complete, "download=${vm.download}")
+    }
+
     @Test fun `viewmodel download cancel from confirm returns to idle`() {
         val vm = vm()
         awaitVm(vm)

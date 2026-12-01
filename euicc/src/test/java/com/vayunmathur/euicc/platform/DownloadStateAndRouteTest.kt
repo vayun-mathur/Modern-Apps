@@ -27,6 +27,55 @@ class DownloadStateAndRouteTest {
         assertNull(DownloadState.Failed(null).message)
     }
 
+    @Test fun `start decision restarts terminal states only for a different code`() {
+        // Regression: a previous code's Complete was shown for a new route's
+        // code without ever authenticating it (falsely complete). The same
+        // code's terminal state resumes (screen recreation shows its result;
+        // explicit retry is startDownload's separate path).
+        val old = "LPA:1\$old.example.com\$OLD-1"
+        val new = "LPA:1\$new.example.com\$NEW-1"
+        assertEquals(
+            DownloadStartDecision.START,
+            downloadStartDecision(DownloadState.Idle, old, old),
+        )
+        for (state in listOf(DownloadState.Failed("boom"), DownloadState.Complete("Old"))) {
+            assertEquals(DownloadStartDecision.START, downloadStartDecision(state, old, new))
+            assertEquals(DownloadStartDecision.RESUME, downloadStartDecision(state, old, old))
+            assertEquals(DownloadStartDecision.START, downloadStartDecision(state, null, new))
+        }
+    }
+
+    @Test fun `start decision resumes preview only for its own code`() {
+        // Regression: confirming a previous code's preview installs its
+        // authenticated session even when the route names a different code.
+        val old = "LPA:1\$old.example.com\$OLD-1"
+        val new = "LPA:1\$new.example.com\$NEW-1"
+        for (state in listOf(
+            DownloadState.Confirm("Old", "Plan"),
+            DownloadState.AwaitingConfirmationCode("Old"),
+        )) {
+            assertEquals(DownloadStartDecision.RESUME, downloadStartDecision(state, old, old))
+            assertEquals(DownloadStartDecision.RESUME, downloadStartDecision(state, "  $old  ", old))
+            assertEquals(
+                DownloadStartDecision.RESTART_AFTER_CANCEL,
+                downloadStartDecision(state, old, new),
+            )
+            assertEquals(
+                DownloadStartDecision.RESTART_AFTER_CANCEL,
+                downloadStartDecision(state, null, new),
+            )
+        }
+    }
+
+    @Test fun `start decision never races a busy download`() {
+        val old = "LPA:1\$old.example.com\$OLD-1"
+        val new = "LPA:1\$new.example.com\$NEW-1"
+        for (state in listOf(DownloadState.Preparing, DownloadState.Installing(0.5f))) {
+            assertEquals(DownloadStartDecision.BLOCKED, downloadStartDecision(state, old, old))
+            assertEquals(DownloadStartDecision.BLOCKED, downloadStartDecision(state, old, new))
+        }
+    }
+
     @Test fun `route download defaults and equality`() {
         val r = Route.Download("LPA:1\$a.b\$X")
         assertEquals("LPA:1\$a.b\$X", r.activationCode)

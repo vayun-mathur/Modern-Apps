@@ -28,13 +28,24 @@ fun DownloadScreen(
     confirmationCode: String?,
     state: DownloadState,
     onStart: (String, String?, String?) -> Unit,
+    // Route entry (resume-aware); defaults to the explicit start for callers
+    // that do not distinguish entry from retry.
+    onEnter: (String, String?, String?) -> Unit = onStart,
     onConfirm: (String?) -> Unit,
     onSubmitCode: (String) -> Unit,
     onCancelSession: () -> Unit,
     onDone: () -> Unit,
 ) {
+    // On entry, ask the ViewModel to drive this route's code ([onEnter]).
+    // The surviving state can be a previous code's terminal/preview state
+    // (the ViewModel outlives the route), so only the busy states skip the
+    // request — the ViewModel decides resume vs cancel-and-restart vs fresh
+    // start. This effect does not re-run when this composition's own state
+    // changes, so reaching Complete/Failed here does not restart it.
     LaunchedEffect(activationCode) {
-        if (state is DownloadState.Idle) onStart(activationCode, imei, confirmationCode)
+        if (state !is DownloadState.Preparing && state !is DownloadState.Installing) {
+            onEnter(activationCode, imei, confirmationCode)
+        }
     }
 
     val busy = state is DownloadState.Preparing || state is DownloadState.Installing

@@ -47,3 +47,51 @@ sealed interface DownloadState {
     /** Gave up. [message] is the native core's or the server's own wording where there is one. */
     data class Failed(val message: String?) : DownloadState
 }
+
+/** What entering a download destination should do about the existing [DownloadState]. */
+internal enum class DownloadStartDecision {
+    /** No live session for the requested code: authenticate it. */
+    START,
+
+    /** The existing state is already for the requested code: keep showing it. */
+    RESUME,
+
+    /** A live preview session exists for a different code: free it, then authenticate. */
+    RESTART_AFTER_CANCEL,
+
+    /** Authentication/install is in flight: a new start would race the session. */
+    BLOCKED,
+}
+
+/**
+ * Decides entry into a download for [requestedActivationCode] given the
+ * ViewModel's surviving [state] and the code that state belongs to.
+ *
+ * The download state lives in the activity-scoped ViewModel, not in the
+ * route, so re-entering with a new code can otherwise inherit the previous
+ * code's [DownloadState.Complete] (shown as if the new profile installed) or
+ * its [DownloadState.Confirm] (whose confirm installs the previous code's
+ * authenticated session). A state already for the requested code resumes
+ * (so recreating the screen shows its result/preview, not a re-download);
+ * a state for a different code starts or, for a live preview, cancels first.
+ */
+internal fun downloadStartDecision(
+    state: DownloadState,
+    activeActivationCode: String?,
+    requestedActivationCode: String,
+): DownloadStartDecision {
+    val sameCode = activeActivationCode?.trim() == requestedActivationCode.trim()
+    return when (state) {
+        is DownloadState.Idle -> DownloadStartDecision.START
+        is DownloadState.Failed, is DownloadState.Complete ->
+            if (sameCode) DownloadStartDecision.RESUME else DownloadStartDecision.START
+        is DownloadState.Preparing, is DownloadState.Installing ->
+            DownloadStartDecision.BLOCKED
+        is DownloadState.Confirm, is DownloadState.AwaitingConfirmationCode ->
+            if (sameCode) {
+                DownloadStartDecision.RESUME
+            } else {
+                DownloadStartDecision.RESTART_AFTER_CANCEL
+            }
+    }
+}

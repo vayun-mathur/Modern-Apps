@@ -80,6 +80,7 @@ fun Navigation(viewModel: EuiccViewModel, start: Route? = null) {
                 confirmationCode = route.confirmationCode,
                 state = viewModel.download,
                 onStart = viewModel::startDownload,
+                onEnter = viewModel::enterDownload,
                 onConfirm = viewModel::confirmDownload,
                 onSubmitCode = viewModel::submitConfirmationCode,
                 onCancelSession = {

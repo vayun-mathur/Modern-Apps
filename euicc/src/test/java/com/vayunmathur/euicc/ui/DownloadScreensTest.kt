@@ -140,11 +140,46 @@ class DownloadScreensTest {
                 onConfirm = {}, onSubmitCode = {}, onCancelSession = {}, onDone = { dones++ },
             )
         }
+        // Entering the destination asks the ViewModel to drive this route's
+        // code (it restarts terminal states); Try again asks again.
+        assertEquals(listOf("code9"), starts)
         rule.onNodeWithText("SM-DP+ refused").assertIsDisplayed()
         rule.onNodeWithText(str(R.string.try_again)).performClick()
-        assertEquals(listOf("code9"), starts)
+        assertEquals(listOf("code9", "code9"), starts)
         rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.cancel)).performClick()
         assertEquals(1, dones)
+    }
+
+    @Test fun `download screen entered with stale complete starts the route code`() {
+        // Regression: the ViewModel outlives the route, so a previous
+        // download's Complete must not be presented as this code's result;
+        // entry requests a start for the route's own code instead.
+        var starts = mutableListOf<String>()
+        rule.setContent {
+            DownloadScreen(
+                activationCode = "LPA:1\$new.example.com\$NEW-1", imei = null, confirmationCode = null,
+                state = DownloadState.Complete("OldCarrier"),
+                onStart = { a, _, _ -> starts += a },
+                onConfirm = {}, onSubmitCode = {}, onCancelSession = {}, onDone = {},
+            )
+        }
+        assertEquals(listOf("LPA:1\$new.example.com\$NEW-1"), starts)
+    }
+
+    @Test fun `download screen entered with stale confirm asks viewmodel to reconcile`() {
+        // The ViewModel decides resume (same code) vs cancel-and-restart
+        // (different code) — see downloadStartDecision — so entry always
+        // forwards the route's code rather than silently keeping the preview.
+        var starts = mutableListOf<String>()
+        rule.setContent {
+            DownloadScreen(
+                activationCode = "LPA:1\$new.example.com\$NEW-1", imei = null, confirmationCode = null,
+                state = DownloadState.Confirm("OldCarrier", "Old Plan"),
+                onStart = { a, _, _ -> starts += a },
+                onConfirm = {}, onSubmitCode = {}, onCancelSession = {}, onDone = {},
+            )
+        }
+        assertEquals(listOf("LPA:1\$new.example.com\$NEW-1"), starts)
     }
 
     @Test fun `failed content without message shows generic only`() {

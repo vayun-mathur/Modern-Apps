@@ -101,6 +101,8 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
      * the same server session.
      */
     private var pendingTransaction: String? = null
+    /** Activation code the current [download] state belongs to (set at start). */
+    private var activeActivationCode: String? = null
     private var pendingActivation: String? = null
     private var pendingImei: String? = null
     private var pendingConfirmationCode: String? = null
@@ -130,14 +132,40 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
      * @param confirmationCode already-known confirmation code, or null.
      */
     fun startDownload(activationCode: String, imei: String? = null, confirmationCode: String? = null) {
-        // A session is already driving the flow in every non-terminal state;
-        // Failed/Complete/Idle are the only re-entry points (retry / fresh start).
-        if (download !is DownloadState.Idle &&
-            download !is DownloadState.Failed &&
-            download !is DownloadState.Complete
-        ) {
-            return
+        // Explicit start/retry: terminal states re-enter even for the same
+        // code (Failed's Try again), a live preview for the same code is
+        // kept, one for another code is cancelled first, and a busy state
+        // is never raced.
+        when (download) {
+            is DownloadState.Preparing, is DownloadState.Installing -> return
+            is DownloadState.Confirm, is DownloadState.AwaitingConfirmationCode -> {
+                if (activeActivationCode?.trim() == activationCode.trim()) return
+                cancelDownload()
+            }
+            else -> Unit
         }
+        beginDownload(activationCode, imei, confirmationCode)
+    }
+
+    /**
+     * Route-entry start: like [startDownload], except a terminal state for
+     * this same code resumes instead of re-downloading — recreating the
+     * download screen (rotation, process restore) must show the result it
+     * already reached, while a state left by a different code must never be
+     * presented as this code's. See [downloadStartDecision].
+     */
+    fun enterDownload(activationCode: String, imei: String? = null, confirmationCode: String? = null) {
+        when (downloadStartDecision(download, activeActivationCode, activationCode)) {
+            DownloadStartDecision.RESUME, DownloadStartDecision.BLOCKED -> return
+            DownloadStartDecision.RESTART_AFTER_CANCEL -> cancelDownload()
+            DownloadStartDecision.START -> Unit
+        }
+        beginDownload(activationCode, imei, confirmationCode)
+    }
+
+    /** Authenticates [activationCode] and lands on its preview/code state. */
+    private fun beginDownload(activationCode: String, imei: String?, confirmationCode: String?) {
+        activeActivationCode = activationCode.trim()
         download = DownloadState.Preparing
         viewModelScope.launch {
             val session = withContext(Dispatchers.IO) {
@@ -268,6 +296,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelDownload(reason: Int = 0) {
         val transactionId = pendingTransaction
         pendingTransaction = null
+        activeActivationCode = null
         pendingConfirmationCode = null
         if (transactionId != null) {
             viewModelScope.launch(Dispatchers.IO) {
@@ -285,6 +314,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
     fun clearDownload() {
         // Leaving mid-authentication orphans the server session unless freed.
         if (pendingTransaction != null) cancelDownload()
+        activeActivationCode = null
         pendingActivation = null
         pendingImei = null
         pendingConfirmationCode = null
