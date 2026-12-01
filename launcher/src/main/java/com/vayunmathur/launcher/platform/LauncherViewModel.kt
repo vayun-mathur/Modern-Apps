@@ -86,8 +86,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app),
     /** Cache of the last committed layout, so a drop can look up its neighbours. */
     internal var savedItems: List<LauncherItemEntity> = emptyList()
 
-    /** Launch counts by flattened component, which is what the predictions row is ordered by. */
-    internal val launchCounts = mutableMapOf<String, Long>()
+    /** Launch counts by activity-in-profile, which is what the predictions row is ordered by. */
+    internal val launchCounts = mutableMapOf<ComponentKey, Long>()
 
     /**
      * Whether each package is a system app, cached for the life of the process.

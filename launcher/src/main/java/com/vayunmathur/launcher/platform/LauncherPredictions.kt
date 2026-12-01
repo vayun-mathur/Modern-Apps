@@ -1,5 +1,6 @@
 package com.vayunmathur.launcher.platform
 
+import android.content.ComponentName
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
@@ -26,7 +27,13 @@ internal const val KEY_LAUNCH_COUNTS = "launcher_launch_counts"
  */
 internal fun LauncherViewModel.predictedApps(): List<DrawerApp> {
     if (launchCounts.isEmpty()) return emptyList()
-    val byKey = allApps.associateBy { it.key.componentName.flattenToShortString() }
+    // Keyed by the full ComponentKey, profile included: the same activity in
+    // the personal and work profiles is two different apps here, and keying
+    // by flattened component alone lets whichever copy is listed last win
+    // the slot. The winners then get dropped by the work-profile filter
+    // below (losing the personal copy's prediction entirely), or, with the
+    // listing order reversed, a work launch promotes its personal twin.
+    val byKey = allApps.associateBy { it.key }
     return launchCounts.entries
         .sortedByDescending { it.value }
         .mapNotNull { byKey[it.key] }
@@ -41,23 +48,50 @@ internal fun LauncherViewModel.predictedApps(): List<DrawerApp> {
  * read whole and written whole, and a Room table for it would be a migration for nothing.
  */
 internal fun LauncherViewModel.countLaunch(key: ComponentKey) {
-    val flattened = key.componentName.flattenToShortString()
-    launchCounts[flattened] = (launchCounts[flattened] ?: 0) + 1
+    launchCounts[key] = (launchCounts[key] ?: 0) + 1
     drawerState.value = drawerState.value.copy(predictions = predictedApps())
     viewModelScope.launch {
-        ds.setString(
-            KEY_LAUNCH_COUNTS,
-            launchCounts.entries.joinToString("\n") { "${it.key}\t${it.value}" },
-        )
+        ds.setString(KEY_LAUNCH_COUNTS, serializeLaunchCounts(launchCounts))
     }
 }
 
 internal fun LauncherViewModel.loadLaunchCounts() {
-    val stored = ds.getString(KEY_LAUNCH_COUNTS).orEmpty()
-    stored.lineSequence().forEach { line ->
-        val (flattened, count) = line.split('\t').takeIf { it.size == 2 } ?: return@forEach
-        count.toLongOrNull()?.let { launchCounts[flattened] = it }
+    launchCounts.putAll(parseLaunchCounts(ds.getString(KEY_LAUNCH_COUNTS).orEmpty()))
+}
+
+/**
+ * One counter per line: flattened component, profile serial, count.
+ *
+ * The serial is part of the key because the count belongs to one profile's
+ * copy of the activity (see [predictedApps]).
+ */
+internal fun serializeLaunchCounts(counts: Map<ComponentKey, Long>): String =
+    counts.entries.joinToString("\n") { (key, count) ->
+        "${key.componentName.flattenToShortString()}\t${key.profileSerial}\t$count"
     }
+
+/**
+ * Parses [serializeLaunchCounts] output, plus the legacy two-field lines
+ * (`component<TAB>count`) written before the serial was part of the key.
+ * Legacy counts were merged across profiles by construction, so they are
+ * attributed to the primary profile (serial 0): that is the copy the
+ * predictions row could ever show for them. Malformed lines are skipped
+ * rather than failing the whole load.
+ */
+internal fun parseLaunchCounts(stored: String): MutableMap<ComponentKey, Long> {
+    val counts = mutableMapOf<ComponentKey, Long>()
+    stored.lineSequence().forEach { line ->
+        val parts = line.split('\t')
+        val (flattened, serial, count) = when (parts.size) {
+            3 -> Triple(parts[0], parts[1].toLongOrNull(), parts[2].toLongOrNull())
+            2 -> Triple(parts[0], 0L, parts[1].toLongOrNull())
+            else -> return@forEach
+        }
+        val component = ComponentName.unflattenFromString(flattened) ?: return@forEach
+        if (serial == null || count == null) return@forEach
+        counts[ComponentKey(component, serial)] = count
+    }
+    return counts
 }
 
 internal fun LauncherViewModel.applyDrawerQuery(query: String) {

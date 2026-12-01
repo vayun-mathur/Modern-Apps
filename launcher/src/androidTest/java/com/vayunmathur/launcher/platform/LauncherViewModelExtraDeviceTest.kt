@@ -99,9 +99,9 @@ class LauncherViewModelExtraDeviceTest {
         assertTrue(apps.isNotEmpty())
         val entry = apps.first()
         val key = ComponentKey(entry.componentName, entry.profileSerial)
-        val before = vm.launchCounts[key.componentName.flattenToShortString()] ?: 0L
+        val before = vm.launchCounts[key] ?: 0L
         vm.launchApp(key, 0, 0, 10, 10)
-        val after = vm.launchCounts[key.componentName.flattenToShortString()] ?: 0L
+        val after = vm.launchCounts[key] ?: 0L
         assertEquals(before + 1, after)
         back()
     }

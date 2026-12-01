@@ -156,8 +156,13 @@ class LauncherViewModelOpsTest {
         isWorkProfile = work,
     )
 
-    private fun drawerApp(label: String, pkg: String, work: Boolean = false) = DrawerApp(
-        key = ComponentKey(ComponentName(pkg, "$pkg.Main"), 0),
+    private fun drawerApp(
+        label: String,
+        pkg: String,
+        work: Boolean = false,
+        profileSerial: Long = 0,
+    ) = DrawerApp(
+        key = ComponentKey(ComponentName(pkg, "$pkg.Main"), profileSerial),
         label = label,
         isWorkProfile = work,
     )
@@ -228,13 +233,39 @@ class LauncherViewModelOpsTest {
             listOf(drawerApp("WorkApp", "com.example.work", work = true))
         vm.launchCounts.clear()
         for (i in 0 until 7) {
-            vm.launchCounts["com.example.a$i/.Main"] = (i + 1).toLong()
+            vm.launchCounts[vm.allApps[i].key] = (i + 1).toLong()
         }
-        vm.launchCounts["com.example.work/.Main"] = 100L
+        vm.launchCounts[vm.allApps.last().key] = 100L
         val predicted = vm.predictedApps()
         assertEquals(5, predicted.size)
         assertEquals("App6", predicted.first().label)
         assertTrue(predicted.none { it.isWorkProfile })
+    }
+
+    @Test fun predictionsKeepPersonalTwinWhenWorkCopyIsListedLast() {
+        // The same activity installed in both profiles: two DrawerApps that
+        // differ only by profile serial and the work flag. The monitor lists
+        // the personal copy first (profiles in order, stable label sort), so
+        // any lookup keyed only by component ends up holding the work copy.
+        val personal = drawerApp("Mail", "com.example.mail")
+        val work = drawerApp("Mail", "com.example.mail", work = true, profileSerial = 10)
+        vm.allApps = listOf(personal, work)
+        vm.launchCounts.clear()
+        vm.countLaunch(personal.key)
+        vm.countLaunch(personal.key)
+        assertEquals(listOf(personal), vm.predictedApps())
+    }
+
+    @Test fun workLaunchDoesNotPromotePersonalTwin() {
+        // The mirror image: with the personal copy listed last, a launch of
+        // the work copy must not surface the personal copy as a prediction
+        // (predictions are personal-only by design).
+        val personal = drawerApp("Mail", "com.example.mail")
+        val work = drawerApp("Mail", "com.example.mail", work = true, profileSerial = 10)
+        vm.allApps = listOf(work, personal)
+        vm.launchCounts.clear()
+        vm.countLaunch(work.key)
+        assertEquals(emptyList(), vm.predictedApps())
     }
 
     @Test fun countLaunchIncrementsAndRefreshesPredictions() {
@@ -243,8 +274,19 @@ class LauncherViewModelOpsTest {
         vm.launchCounts.clear()
         vm.countLaunch(app.key)
         vm.countLaunch(app.key)
-        assertEquals(2L, vm.launchCounts["com.example.calendar/.Main"])
+        assertEquals(2L, vm.launchCounts[app.key])
         assertEquals(listOf(app), vm.drawer.value.predictions)
+    }
+
+    @Test fun launchCountsPersistPerProfileAndLegacyLinesLoadAsPersonal() {
+        val personal = ComponentKey(ComponentName("com.example.mail", "com.example.mail.Main"), 0)
+        val work = ComponentKey(ComponentName("com.example.mail", "com.example.mail.Main"), 10)
+        val counts = mapOf(personal to 3L, work to 9L)
+        assertEquals(counts, parseLaunchCounts(serializeLaunchCounts(counts)))
+        // Lines written before the serial joined the key merge both profiles;
+        // they load against the primary profile, and junk lines are skipped.
+        val legacy = parseLaunchCounts("com.example.mail/.Main\t7\nnot-a-count\n\n")
+        assertEquals(mapOf(personal to 7L), legacy)
     }
 
     // NOTE: a dedicated loadLaunchCounts parse test would need to seed the
