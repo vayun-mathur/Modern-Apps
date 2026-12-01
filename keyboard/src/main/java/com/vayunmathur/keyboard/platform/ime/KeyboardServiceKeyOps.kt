@@ -2,6 +2,7 @@ package com.vayunmathur.keyboard.platform.ime
 
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.inputmethod.InputConnection
 import com.vayunmathur.keyboard.domain.ShiftState
 
 /**
@@ -116,6 +117,11 @@ internal fun KeyboardService.onSpace() {
     // Multi-word emoji names are common ("cat face"), so space is part of the query.
     if (typeIntoSearch(" ")) return
     val ic = currentInputConnection ?: return
+    onSpace(ic)
+}
+
+/** Space against an explicit connection, so tests can drive it with a fake field. */
+internal fun KeyboardService.onSpace(ic: InputConnection) {
     val engine = composer
     if (engine != null) {
         // In a CJK engine space means "take the best candidate", not "type a space".
@@ -166,6 +172,11 @@ internal fun KeyboardService.onShift() {
 internal fun KeyboardService.commitSuggestion(word: String) {
     feedback()
     val ic = currentInputConnection ?: return
+    commitSuggestion(ic, word)
+}
+
+/** Suggestion pick against an explicit connection, so tests can drive it with a fake field. */
+internal fun KeyboardService.commitSuggestion(ic: InputConnection, word: String) {
     val engine = composer
     if (engine != null) {
         // A picked candidate is the character itself; no trailing space, unlike a word.
@@ -176,7 +187,9 @@ internal fun KeyboardService.commitSuggestion(word: String) {
     finishComposing(ic)
     commit(ic, " ")
     composing.setLength(0)
-    lastSpaceTime = SystemClock.uptimeMillis()
+    // Deliberately not arming the double-space timer: this trailing space is the
+    // keyboard's, not a space press, so counting it made a single following press
+    // come out as ". " — a period the user never typed.
     kbState.suggestions = emptyList()
     updateAutoCapShift()
 }

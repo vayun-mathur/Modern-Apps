@@ -256,6 +256,53 @@ class ServiceOpsTest {
         assertNull(service.kbState.clipSuggestion)
     }
 
+    /**
+     * Regression: picking a suggestion commits the word plus a trailing space, but that
+     * space is not a space *press*. Arming the double-space timer with it turned the
+     * user's very next single space press into ". " — a period they never typed.
+     */
+    @Test
+    fun `a single space after picking a suggestion stays a space`() {
+        val ic = FakeInputConnection()
+        service.before.fill("")
+        // Long ago, not 0: Robolectric's uptime clock starts near 0, where the
+        // production "never" sentinel would still look like a fresh press.
+        service.lastSpaceTime = android.os.SystemClock.uptimeMillis() - 60_000L
+        service.composing.append("helo")
+        service.commitSuggestion(ic, "hello")
+        assertEquals("hello ", service.before.peek()?.toString())
+        service.onSpace(ic)
+        assertEquals(0, ic.deletedCodePoints, "one space press must not delete the trailing space")
+        assertEquals(" ", ic.committed.last())
+        assertEquals("hello  ", service.before.peek()?.toString())
+    }
+
+    /** The feature itself still works: two real presses in quick succession make ". ". */
+    @Test
+    fun `two space presses still make a period`() {
+        val ic = FakeInputConnection()
+        service.before.fill("hi")
+        service.onSpace(ic)
+        service.onSpace(ic)
+        assertEquals(1, ic.deletedCodePoints)
+        assertEquals(". ", ic.committed.last())
+        assertEquals("hi. ", service.before.peek()?.toString())
+    }
+
+    /** A space pressed in the previous field must not arm the timer in the next one. */
+    @Test
+    fun `starting a new field disarms the double-space timer`() {
+        service.lastSpaceTime = android.os.SystemClock.uptimeMillis()
+        service.onStartInputView(
+            EditorInfo().apply {
+                inputType = InputType.TYPE_CLASS_TEXT
+                initialSelStart = 0; initialSelEnd = 0
+            },
+            restarting = false,
+        )
+        assertEquals(0L, service.lastSpaceTime)
+    }
+
     @Test
     fun `commitEmoji remembers recent and leaves search`() {
         service.kbState.emojiData = com.vayunmathur.keyboard.data.EmojiData.BUILTIN

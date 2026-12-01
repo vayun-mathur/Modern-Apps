@@ -110,6 +110,12 @@ class KeyboardService : InputMethodService(),
     internal var bopomofoSpellings: Map<String, String> = emptyMap()
     internal var loadingChinese = false
 
+    /**
+     * When the user last *pressed* space in the current field, for double-space-period.
+     * Only a press in [KeyboardService.onSpace] may set it: arming it from a suggestion
+     * pick's automatic trailing space (or leaving it over a field switch) made a single
+     * press come out as ". ".
+     */
     internal var lastSpaceTime = 0L
     internal var lastShiftTime = 0L
 
@@ -215,6 +221,9 @@ class KeyboardService : InputMethodService(),
         super.onStartInputView(info, restarting)
         composing.setLength(0)
         pendingComposition = ""
+        // A new field starts a new double-space sequence: a space pressed in the
+        // previous field must not turn this field's first space into ". ".
+        lastSpaceTime = 0L
         before.onStartInput(info.initialSelStart, info.initialSelEnd)
         // Open on whatever subtype the system currently has selected for us, so the app's
         // active layout tracks the framework (e.g. after a system-level switch).
