@@ -4,15 +4,14 @@ import android.app.Application
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.databases
-import com.vayunmathur.screentime.FakeAndroidKeyStore
 import com.vayunmathur.screentime.Route
 import com.vayunmathur.screentime.data.ScreenTimeDatabase
 import com.vayunmathur.screentime.data.ScreenTimeRules
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -29,7 +28,6 @@ import kotlin.test.assertTrue
  * lets the stored state be asserted.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ViewModelMutationsTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

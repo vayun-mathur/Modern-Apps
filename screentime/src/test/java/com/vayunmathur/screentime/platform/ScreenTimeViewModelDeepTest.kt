@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlinx.coroutines.launch
 import org.robolectric.shadows.ShadowLooper
 import java.time.LocalDate
@@ -22,10 +21,9 @@ import kotlin.test.assertTrue
  * background error is drained so later compose tests stay green.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ScreenTimeViewModelDeepTest {
 
-    @org.junit.Before fun setUp() = com.vayunmathur.screentime.FakeAndroidKeyStore.install()
+    @org.junit.Before fun setUp() = com.vayunmathur.testsupport.FakeAndroidKeyStore.install()
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 

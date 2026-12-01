@@ -12,11 +12,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Room DAOs in-memory: timers, paused set, wind-down schedule. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ScreenTimeDatabaseTest {
 
     companion object {

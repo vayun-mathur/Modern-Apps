@@ -1,19 +1,17 @@
 package com.vayunmathur.screentime.ui
 
 import android.os.Looper
-import com.vayunmathur.screentime.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertFalse
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ActivitiesDeepTest {
     @Before fun setUp() = FakeAndroidKeyStore.install()
 

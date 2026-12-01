@@ -6,17 +6,16 @@ import android.content.Context
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.databases
-import com.vayunmathur.screentime.FakeAndroidKeyStore
 import com.vayunmathur.screentime.data.AppTimer
 import com.vayunmathur.screentime.data.ScreenTimeDatabase
 import com.vayunmathur.screentime.data.ScreenTimeRules
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowUsageStatsManager
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -31,7 +30,6 @@ import kotlin.test.assertTrue
  * mark must be re-evaluated - not kept until midnight with no observer armed.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SpentTimerEditTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

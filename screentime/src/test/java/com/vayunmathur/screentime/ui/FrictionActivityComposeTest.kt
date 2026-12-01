@@ -5,12 +5,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.screentime.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertFalse
 
@@ -22,7 +21,6 @@ import kotlin.test.assertFalse
  * SQLCipher under Robolectric.)
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class FrictionActivityComposeTest {
     @Before fun setUp() = FakeAndroidKeyStore.install()
 

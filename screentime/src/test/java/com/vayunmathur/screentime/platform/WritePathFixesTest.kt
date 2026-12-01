@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.test.Test
@@ -17,7 +16,6 @@ import kotlin.test.assertTrue
 
 /** Regression tests for the write-path review fixes (timers, wind-down, intervals, reconcile). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class WritePathFixesTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()

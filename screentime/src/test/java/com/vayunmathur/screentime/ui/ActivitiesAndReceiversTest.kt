@@ -16,12 +16,10 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /** Activities launch, receivers tolerate the DB-less sandbox, VM period/step moves. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ActivitiesAndReceiversTest {
 
     private fun ctx() = ApplicationProvider.getApplicationContext<android.content.Context>()

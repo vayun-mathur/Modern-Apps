@@ -14,7 +14,6 @@ import com.vayunmathur.screentime.data.WindDownSchedule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowUsageStatsManager
 import java.time.Duration
 import java.time.LocalDate
@@ -28,10 +27,9 @@ import kotlin.test.assertTrue
 
 /** AppTimers/UsageAccess/WindDownApplier/WindowScheduler against Robolectric shadows. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PlatformDeepTest {
 
-    @org.junit.Before fun setUp() = com.vayunmathur.screentime.FakeAndroidKeyStore.install()
+    @org.junit.Before fun setUp() = com.vayunmathur.testsupport.FakeAndroidKeyStore.install()
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 

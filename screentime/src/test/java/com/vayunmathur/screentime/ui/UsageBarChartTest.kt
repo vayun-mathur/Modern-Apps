@@ -7,13 +7,11 @@ import com.vayunmathur.screentime.platform.UsageBar
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /** The Canvas chart in its data shapes: week, day, empty, and average-only. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class UsageBarChartTest {
 

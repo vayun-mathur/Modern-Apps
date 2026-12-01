@@ -6,18 +6,17 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.screentime.FakeAndroidKeyStore
 import com.vayunmathur.screentime.platform.EXTRA_PACKAGE_NAME
 import com.vayunmathur.screentime.platform.SpentState
 import com.vayunmathur.screentime.platform.BootReceiver
 import com.vayunmathur.screentime.platform.ScheduleReceiver
 import com.vayunmathur.screentime.platform.TimerReachedReceiver
 import com.vayunmathur.screentime.widget.WidgetRefresh
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +24,6 @@ import kotlin.test.assertTrue
 
 /** Friction screen actions, receiver entry guards, and the widget refresh push. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class FrictionAndReceiversTest {
     @Before fun setUp() = FakeAndroidKeyStore.install()
 
