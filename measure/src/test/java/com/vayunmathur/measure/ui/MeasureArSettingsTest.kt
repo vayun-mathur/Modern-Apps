@@ -18,11 +18,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** AR tracking banners, settings toggles and diagnostics rows. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MeasureArSettingsTest {
 
     @get:Rule

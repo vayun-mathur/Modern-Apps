@@ -25,11 +25,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Units formatting, anchor distance, level/compass/ruler/saved contents. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MeasureContentsTest {
 
     @get:Rule

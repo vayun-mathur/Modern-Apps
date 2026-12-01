@@ -28,11 +28,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Compass/level/ruler/AR contents in states the first coverage pass did not reach. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class MeasureContentsCoverageTest {
 
     @get:Rule
