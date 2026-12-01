@@ -80,7 +80,12 @@ class EmergencyRepository private constructor(
         val contact = contacts.read(phoneUri) ?: return@withContext false
         val current = mutable.value.contacts
         if (current.any { it.phoneUri == phoneUri }) return@withContext true
-        persistUris(current.map { it.phoneUri } + phoneUri)
+        // Persist against storage (plus any published-but-unpersisted URIs),
+        // never against the published list alone: an inconclusive load can
+        // leave a live stored contact unpublished, and rewriting storage
+        // from that list would permanently erase it on this unrelated edit.
+        val persisted = persistedUris(current)
+        if (phoneUri !in persisted) persistUris(persisted + phoneUri)
         mutable.value = mutable.value.copy(contacts = current + contact)
         updateSuggestionState()
         true
@@ -89,10 +94,24 @@ class EmergencyRepository private constructor(
     suspend fun removeContact(phoneUri: Uri) = withContext(Dispatchers.IO) {
         val current = mutable.value.contacts
         val next = current.filterNot { it.phoneUri == phoneUri }
-        if (next.size == current.size) return@withContext
-        persistUris(next.map { it.phoneUri })
+        val persisted = persistedUris(current)
+        if (next.size == current.size && phoneUri !in persisted) return@withContext
+        // See addContact: only the removed URI may leave storage; a stored
+        // contact missing from the published list (inconclusive load) stays.
+        persistUris(persisted.filterNot { it == phoneUri })
         mutable.value = mutable.value.copy(contacts = next)
         updateSuggestionState()
+    }
+
+    /**
+     * The URIs an edit may persist: everything in storage, in stored order,
+     * plus any published URIs not yet persisted (e.g. added pre-unlock, where
+     * [persistUris] is a no-op). The published list alone is not a safe basis
+     * for rewriting storage - see [resolveAndPrune].
+     */
+    private fun persistedUris(current: List<EmergencyContact>): List<Uri> {
+        val stored = storedContactUris()
+        return stored + current.map { it.phoneUri }.filterNot { it in stored }
     }
 
     /** The stored contact URIs exactly as persisted, before any resolution. */

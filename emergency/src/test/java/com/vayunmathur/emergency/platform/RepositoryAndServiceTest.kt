@@ -167,6 +167,68 @@ class RepositoryTest {
         assertEquals(listOf(phoneUri), repo.info.value.contacts.map { it.phoneUri })
         Unit
     }
+
+    @Test
+    fun `repository add after inconclusive load does not erase unresolved stored contact`() = runBlocking {
+        val secondUri = Uri.parse("content://com.android.contacts/data/phones/6")
+        val thirdUri = Uri.parse("content://com.android.contacts/data/phones/7")
+        FakeContactsProvider.phones[secondUri.toString()] =
+            FakeContactsProvider.PhoneRow("Sam Rivera", "(555) 010-2031")
+        FakeContactsProvider.phones[thirdUri.toString()] =
+            FakeContactsProvider.PhoneRow("Jo Rivera", "(555) 010-2032")
+        val repo = EmergencyRepository.get(ctx)
+        repo.info.value.contacts.toList().forEach { repo.removeContact(it.phoneUri) }
+        assertTrue(repo.addContact(phoneUri))
+        assertTrue(repo.addContact(secondUri))
+
+        // An inconclusive load leaves the first contact out of the published
+        // list but must keep it in storage.
+        FakeContactsProvider.failUris += phoneUri.toString()
+        repo.load()
+        assertEquals(listOf(secondUri), repo.info.value.contacts.map { it.phoneUri })
+        assertTrue(storedContacts().contains(phoneUri.toString()))
+
+        // Adding another contact must persist against the stored list, not
+        // the incomplete published list, or the unresolved contact is erased.
+        assertTrue(repo.addContact(thirdUri))
+        assertTrue(storedContacts().contains(phoneUri.toString()))
+        assertTrue(storedContacts().contains(secondUri.toString()))
+        assertTrue(storedContacts().contains(thirdUri.toString()))
+
+        FakeContactsProvider.failUris -= phoneUri.toString()
+        repo.load()
+        assertEquals(
+            listOf(phoneUri, secondUri, thirdUri),
+            repo.info.value.contacts.map { it.phoneUri },
+        )
+        Unit
+    }
+
+    @Test
+    fun `repository remove after inconclusive load does not erase unresolved stored contact`() = runBlocking {
+        val secondUri = Uri.parse("content://com.android.contacts/data/phones/6")
+        FakeContactsProvider.phones[secondUri.toString()] =
+            FakeContactsProvider.PhoneRow("Sam Rivera", "(555) 010-2031")
+        val repo = EmergencyRepository.get(ctx)
+        repo.info.value.contacts.toList().forEach { repo.removeContact(it.phoneUri) }
+        assertTrue(repo.addContact(phoneUri))
+        assertTrue(repo.addContact(secondUri))
+
+        FakeContactsProvider.failUris += phoneUri.toString()
+        repo.load()
+        assertEquals(listOf(secondUri), repo.info.value.contacts.map { it.phoneUri })
+
+        // Removing the visible contact must remove only that URI from
+        // storage; the unresolved contact must survive the edit.
+        repo.removeContact(secondUri)
+        assertFalse(storedContacts().contains(secondUri.toString()))
+        assertTrue(storedContacts().contains(phoneUri.toString()))
+
+        FakeContactsProvider.failUris -= phoneUri.toString()
+        repo.load()
+        assertEquals(listOf(phoneUri), repo.info.value.contacts.map { it.phoneUri })
+        Unit
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
