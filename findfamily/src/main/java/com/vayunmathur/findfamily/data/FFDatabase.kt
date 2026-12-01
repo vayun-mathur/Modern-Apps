@@ -23,10 +23,22 @@ interface LocationValueDao {
      * `timestamp` would let the live heartbeat that preceded them win and the parting report
      * would never reach the UI — stored, but invisible. For live-only data the two columns are
      * equal and this behaves exactly as it always did.
+     *
+     * Exactly one row per user, even when two reports tie on the stored
+     * `reportedAt`: instants persist as epoch seconds, so a live heartbeat
+     * and a parting report sent later in the same second (or an equal-stamp
+     * ingest hash-win stored by a later batch) share the maximum. The tie
+     * goes to the row stored last (highest `id`): per sender, storage order
+     * is acceptance order under the ingest sequencing, so the last-stored
+     * tied row is the newest report. Returning both rows instead would let
+     * each consumer's `associateBy { userid }` pick one in unspecified
+     * query order, and the parting report could silently lose to the live
+     * fix it superseded.
      */
     @Query(
-        "SELECT * FROM LocationValue WHERE (userid, reportedAt) IN " +
-            "( SELECT userid, MAX(reportedAt) FROM LocationValue GROUP BY userid )"
+        "SELECT * FROM LocationValue AS latest WHERE latest.id = ( SELECT candidate.id " +
+            "FROM LocationValue AS candidate WHERE candidate.userid = latest.userid " +
+            "ORDER BY candidate.reportedAt DESC, candidate.id DESC LIMIT 1 )"
     )
     fun getLatest(): Flow<List<LocationValue>>
 

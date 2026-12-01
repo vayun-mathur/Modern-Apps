@@ -53,12 +53,11 @@ import kotlin.time.Instant
  * appending a second same-second row. A win on time appends normally —
  * a batch's genuine progression stays in history.
  *
- * One residue is deliberately left alone: if a higher-hash fix arrives in a
- * *later batch* than an equal-stamp lower-hash fix, both rows exist in
- * history (history is append-only by design — the scrubber needs it), and
- * `getLatest()`'s MAX(reportedAt) tie between them is the pre-existing
- * reader behaviour. It self-resolves on the sender's next fix and is bounded
- * to same-second collisions.
+ * If a higher-hash fix arrives in a *later batch* than an equal-stamp
+ * lower-hash fix, both rows exist in history (history is append-only by
+ * design — the scrubber needs it). `getLatest()` breaks the stored-second
+ * tie by storage order, so the later batch's winning fix is the one every
+ * reader sees.
  *
  * ## Granularity: one second, because that is what storage keeps
  *
