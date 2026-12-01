@@ -18,6 +18,7 @@ pub mod vulkan;
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jstring};
 use jni::{Env, EnvUnowned};
+use jni_bridge::{jni_direct, jni_fn};
 
 #[cfg(target_os = "android")]
 use std::os::raw::c_void as CVoid;
@@ -66,64 +67,36 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSta
     engine::start_race(ids);
 }
 
-/// One player's drive sample for this tick (throttle/steering/brake
+jni_direct! { /// One player's drive sample for this tick (throttle/steering/brake
 /// normalized; drift and item arrive via their own setters and merge).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeOnDriveInput<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    player: jint,
-    throttle: jfloat,
-    steering: jfloat,
-    brake: jfloat,
-) {
+Java_com_vayunmathur_games_kart_util_KartNative_nativeOnDriveInput; (_class: JClass<'l>, player: jint, throttle: jfloat, steering: jfloat, brake: jfloat) {
     if player >= 0 {
         engine::on_drive_input(player as usize, throttle, steering, brake);
     }
-}
+} }
 
-/// Drift shoulder held (sticky until the tick consumes the frame).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSetDrift<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    player: jint,
-    held: jboolean,
-) {
+jni_direct! { /// Drift shoulder held (sticky until the tick consumes the frame).
+Java_com_vayunmathur_games_kart_util_KartNative_nativeSetDrift; (_class: JClass<'l>, player: jint, held: jboolean) {
     if player >= 0 {
         engine::set_drift(player as usize, held != jni::sys::JNI_FALSE);
     }
-}
+} }
 
-/// Fire the held item (edge-triggered).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeUseItem<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    player: jint,
-) {
+jni_direct! { /// Fire the held item (edge-triggered).
+Java_com_vayunmathur_games_kart_util_KartNative_nativeUseItem; (_class: JClass<'l>, player: jint) {
     if player >= 0 {
         engine::use_item(player as usize);
     }
-}
+} }
 
-/// Snapshot for the HUD/standings: JSON `[{player,lap,progress,place}]`.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeGetStandingsJson<
-    'l,
->(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
+jni_fn! { /// Snapshot for the HUD/standings: JSON `[{player,lap,progress,place}]`.
+Java_com_vayunmathur_games_kart_util_KartNative_nativeGetStandingsJson -> jstring; (_class: JClass<'l>) |env| {
         let null = std::ptr::null_mut();
         match env.new_string(engine::standings_json()) {
             Ok(s) => Ok(s.into_raw()),
             Err(_) => Ok(null),
         }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
 /// Surface ready: adopt the window, build the renderer, start the 60 Hz
 /// render thread. A second call (rotation) rebuilds against the new surface.
@@ -172,36 +145,20 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSur
     }
 }
 
-/// Surface resized: recreate the swapchain at the new size.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSurfaceChanged<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    width: jint,
-    height: jint,
-) {
+jni_direct! { /// Surface resized: recreate the swapchain at the new size.
+Java_com_vayunmathur_games_kart_util_KartNative_nativeSurfaceChanged; (_class: JClass<'l>, width: jint, height: jint) {
     engine::resize_renderer(width, height);
-}
+} }
 
-/// Surface gone: destroy the renderer, stop the thread. The race survives.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSurfaceDestroyed<
-    'l,
->(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) {
+jni_direct! { /// Surface gone: destroy the renderer, stop the thread. The race survives.
+Java_com_vayunmathur_games_kart_util_KartNative_nativeSurfaceDestroyed; (_class: JClass<'l>) {
     engine::destroy_renderer();
-}
+} }
 
-/// Activity gone: destroy everything.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeOnDestroy<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) {
+jni_direct! { /// Activity gone: destroy everything.
+Java_com_vayunmathur_games_kart_util_KartNative_nativeOnDestroy; (_class: JClass<'l>) {
     engine::destroy_engine();
-}
+} }
 
 #[cfg(test)]
 mod tests {

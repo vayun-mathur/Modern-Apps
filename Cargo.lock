@@ -3021,6 +3021,7 @@ dependencies = [
  "glam",
  "glow",
  "jni",
+ "jni_bridge",
  "khronos-egl",
  "serde",
  "serde_json",
