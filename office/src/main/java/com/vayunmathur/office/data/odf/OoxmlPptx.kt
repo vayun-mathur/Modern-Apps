@@ -739,17 +739,40 @@ internal object OoxmlPptx {
         val xml = pkg.entries[notesPart] ?: return emptyList()
         val ctx = SlideCtx(pkg, notesPart, OoxmlTheme.DEFAULT, pkg.relsFor(notesPart))
         val parser = OoxmlXml.newParser(xml)
-        val paras = mutableListOf<OdfParagraph>()
+        // A notes page carries date/footer/slide-number placeholders beside the
+        // notes body; only the body placeholder (<p:ph type="body"/>, the type
+        // default) is speaker notes. Collect both, then prefer the body when
+        // any placeholder is marked so unmarked producers keep working.
+        val bodyParas = mutableListOf<OdfParagraph>()
+        val allParas = mutableListOf<OdfParagraph>()
+        var hasBody = false
+        var shapeDepth = -1
+        var shapePhType: String? = null
         var e = parser.eventType
-        var inBody = false
         while (e != XmlPullParser.END_DOCUMENT) {
-            if (e == XmlPullParser.START_TAG && parser.name == "txBody") { OoxmlPptxText.parseTxBody(
-                parser,
-                ctx,
-                paras); inBody = true }
+            when {
+                e == XmlPullParser.START_TAG && parser.name == "sp" -> {
+                    shapeDepth = parser.depth
+                    shapePhType = null
+                }
+                e == XmlPullParser.START_TAG && parser.name == "ph" && shapeDepth >= 0 ->
+                    shapePhType = OoxmlXml.attr(parser, "type") ?: "body"
+                e == XmlPullParser.END_TAG && parser.name == "sp" && parser.depth == shapeDepth -> {
+                    shapeDepth = -1
+                    shapePhType = null
+                }
+                e == XmlPullParser.START_TAG && parser.name == "txBody" -> {
+                    val txParas = mutableListOf<OdfParagraph>()
+                    OoxmlPptxText.parseTxBody(parser, ctx, txParas)
+                    allParas.addAll(txParas)
+                    if (shapePhType == "body") {
+                        hasBody = true
+                        bodyParas.addAll(txParas)
+                    }
+                }
+            }
             e = parser.next()
         }
-        @Suppress("UNUSED_VALUE") run { inBody = inBody }
-        return paras
+        return if (hasBody) bodyParas else allParas
     }
 }
