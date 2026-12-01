@@ -211,26 +211,35 @@ class YinPhaseSlopeAnalyzer(val sampleRate: Double) : PitchAnalyzer {
  *
  * Raw frames jitter by a couple of tenths of a cent, which makes a needle look nervous. Large
  * jumps snap instead of gliding, because a jump means a new note rather than a drifting one.
+ *
+ * The state is per note: cents are defined relative to the nearest MIDI note, so carrying a
+ * smoothed value across a change of that note would display the previous note's deviation
+ * against the new one. A change of [midi][update] therefore starts clean even when the two
+ * notes' deviations happen to be within [SNAP_CENTS] of each other - the old snap test alone
+ * cannot see that case, because it only ever compares the relative numbers.
  */
 class CentsSmoother(private val timeConstantSeconds: Double = 0.080) {
     private var value: Double? = null
+    private var midi: Int? = null
 
-    /** Feeds a raw measurement and returns the value to display. */
-    fun update(cents: Double, hopSeconds: Double): Double {
+    /** Feeds a raw measurement of [midi] and returns the value to display. */
+    fun update(midi: Int, cents: Double, hopSeconds: Double): Double {
         val previous = value
-        val next = if (previous == null || abs(cents - previous) > SNAP_CENTS) {
+        val next = if (previous == null || this.midi != midi || abs(cents - previous) > SNAP_CENTS) {
             cents
         } else {
             val alpha = 1.0 - exp(-hopSeconds / timeConstantSeconds)
             previous + alpha * (cents - previous)
         }
         value = next
+        this.midi = midi
         return next
     }
 
     /** Drops the smoothed value, so the next reading starts clean. */
     fun reset() {
         value = null
+        midi = null
     }
 
     private companion object {

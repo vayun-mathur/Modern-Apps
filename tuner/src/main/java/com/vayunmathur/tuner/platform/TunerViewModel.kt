@@ -209,7 +209,7 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
         val estimate = frame.estimate
         val midi = reference.nearestMidi(estimate.frequencyHz)
         val raw = reference.centsFrom(estimate.frequencyHz, midi)
-        val smoothed = smoother.update(raw, NOTE_HOP.toDouble() / AudioCapture.SAMPLE_RATE)
+        val smoothed = smoother.update(midi, raw, NOTE_HOP.toDouble() / AudioCapture.SAMPLE_RATE)
         val spelling = spell(midi)
         val readout = NoteReadout(
             midi = midi,
