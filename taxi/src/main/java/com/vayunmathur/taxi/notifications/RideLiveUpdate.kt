@@ -78,7 +78,7 @@ object RideLiveUpdate {
                 )
                 .setProgress(index)
             builder.setStyle(progressStyle)
-            builder.setShortCriticalText(context.getString(milestones[index].labelRes))
+            builder.setShortCriticalText(context.getString(statusLabelRes(ride.status, index)))
             builder.setRequestPromotedOngoing(true)
         } else {
             val max = (Milestone.entries.size - 1).coerceAtLeast(1)
@@ -106,9 +106,22 @@ object RideLiveUpdate {
     }
 
     private fun statusText(context: Context, ride: ActiveRide, index: Int): String {
-        val label = context.getString(Milestone.entries[index].labelRes)
+        val label = context.getString(statusLabelRes(ride.status, index))
         val minutes = pickupEtaMinutes(ride) ?: return label
         return context.getString(R.string.notif_status_eta, label, minutes)
+    }
+
+    /**
+     * The label for the ride's current milestone. The terminal milestone only
+     * means "no further progress" for polling/progress purposes: a ride that
+     * was cancelled, or whose request lapsed with no driver, ended without a
+     * trip, so it reads "This ride has ended", not "Ride complete". A ride
+     * that reached its destination (dropped-off/completed/processed) keeps
+     * the completion label.
+     */
+    internal fun statusLabelRes(status: RideStatus, index: Int): Int = when (status) {
+        RideStatus.CANCELED, RideStatus.LAPSED -> R.string.ride_ended
+        else -> Milestone.entries[index].labelRes
     }
 
     /** Ceiled pickup ETA in minutes, or null when no ETA should be shown yet. */

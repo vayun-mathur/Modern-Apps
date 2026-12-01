@@ -166,7 +166,10 @@ internal fun DriverCard(ride: ActiveRide, onCall: (String) -> Unit) {
 
 internal fun statusLabel(status: RideStatus, ended: Boolean): Int = when {
     ended && status != RideStatus.CANCELED && !status.isTerminal -> R.string.ride_ended
-    status == RideStatus.CANCELED -> R.string.ride_ended
+    // Terminal is a polling-stop condition, not a completion claim: a ride that
+    // was cancelled, or whose request lapsed with no driver, ended without a
+    // trip ever happening, so it must not read "Ride complete".
+    status == RideStatus.CANCELED || status == RideStatus.LAPSED -> R.string.ride_ended
     status.isTerminal -> R.string.ride_complete
     status == RideStatus.ARRIVED -> R.string.status_arrived
     status == RideStatus.PICKED_UP -> R.string.status_on_trip
