@@ -233,11 +233,35 @@ object VoxelsSync {
 
     /** Reads + verifies the roster: only records with a valid OWNER signature are honored. Returns
      *  device id → role. */
-    suspend fun fetchRoster(worldId: String, key: ByteArray, ownerBundle: ByteArray): Map<String, String> {
+    suspend fun fetchRoster(worldId: String, key: ByteArray, ownerBundle: ByteArray): Map<String, String> =
+        verifiedRoster(worldId, pullMembers(worldId, key), ownerBundle)
+
+    /**
+     * Verifies decrypted member [items] for [worldId] against [ownerBundle]; only records with a
+     * valid OWNER signature are honored. Split from [fetchRoster] so the verification rules can be
+     * unit-tested without the relay.
+     */
+    internal suspend fun verifiedRoster(
+        worldId: String,
+        items: List<String>,
+        ownerBundle: ByteArray,
+    ): Map<String, String> = verifiedRoster(worldId, items) { data, sig -> verify(ownerBundle, data, sig) }
+
+    /** [verifiedRoster] with the signature check injected, so it can be unit-tested without a key. */
+    internal suspend fun verifiedRoster(
+        worldId: String,
+        items: List<String>,
+        verify: suspend (data: ByteArray, sig: ByteArray) -> Boolean,
+    ): Map<String, String> {
         val map = LinkedHashMap<String, String>()
-        for (item in pullMembers(worldId, key)) {
+        for (item in items) {
             val sm = runCatching { json.decodeFromString<SignedMember>(item) }.getOrNull() ?: continue
-            if (verify(ownerBundle, memberSigningBytes(worldId, sm.member), Base64.decode(sm.sig))) {
+            // A record whose signature is not even Base64 is just another unverifiable
+            // record: skip it like a bad signature, never let it abort the whole roster
+            // (the members channel is append-only, so one poisoned entry would otherwise
+            // reject every legitimate editor on every refresh, forever).
+            val sig = runCatching { Base64.decode(sm.sig) }.getOrNull() ?: continue
+            if (verify(memberSigningBytes(worldId, sm.member), sig)) {
                 map[sm.member.id] = sm.member.role
             }
         }
