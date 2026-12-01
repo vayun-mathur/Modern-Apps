@@ -178,6 +178,12 @@ object MavpnParser {
         return MavpnManifest(format, provider, servers)
     }
 
+    /** Numeric endpoint ports must be real UDP ports; absent/non-numeric suffixes keep the default-port behaviour. */
+    private fun endpointHasInvalidPort(endpoint: String): Boolean {
+        val port = endpoint.trim().substringAfterLast(':').toLongOrNull() ?: return false
+        return port !in 1..65535
+    }
+
     private fun checkFormat(format: String) {
         val parts = format.split('/')
         if (parts.size != 2 || parts[0] != "mavpn") {
@@ -199,6 +205,11 @@ object MavpnParser {
             throw MavpnFormatException("Invalid server file '$file' (expected servers/<name>.conf)")
         }
         val endpoint = obj["endpoint"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        // The manifest override bypasses the .conf parser, so it needs the same
+        // port check: a numeric port outside 1..65535 can never connect.
+        if (endpoint != null && endpointHasInvalidPort(endpoint)) {
+            throw MavpnFormatException("Invalid server endpoint port (must be 1-65535)")
+        }
         return MavpnServerEntry(id, country, city, file, endpoint)
     }
 

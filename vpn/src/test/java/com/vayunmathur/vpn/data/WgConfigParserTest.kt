@@ -120,6 +120,28 @@ class WgConfigParserTest {
         assertEquals(1234, VpnConfig(peerEndpoint = "10.0.0.1:1234").endpointPort())
     }
 
+    @Test fun endpointWithOutOfRangePortIsRejected() {
+        // A numeric endpoint port must be a real UDP port. Accepting 99999/0/-1
+        // stores a config that can never connect: InetSocketAddress rejects the
+        // port at tunnel start, long after import reported success.
+        for (badPort in listOf("99999", "65536", "0", "-1")) {
+            val conf = """
+                [Interface]
+                PrivateKey = priv=
+                [Peer]
+                PublicKey = peer=
+                Endpoint = vpn.example.com:$badPort
+            """.trimIndent()
+            val result = WgConfigParser.parse(conf)
+            assertTrue(result.isFailure, "endpoint port $badPort must be rejected, got ${result.getOrNull()}")
+        }
+        // The top of the valid range still parses.
+        val ok = WgConfigParser.parse(
+            "[Interface]\nPrivateKey = priv=\n[Peer]\nPublicKey = peer=\nEndpoint = vpn.example.com:65535\n",
+        ).getOrThrow()
+        assertEquals("vpn.example.com:65535", ok.peerEndpoint)
+    }
+
     @Test fun entityModelRoundTripAndDefaults() {
         val cfg = VpnConfig(id = 5, name = "n", privateKey = "a", publicKey = "b", address = "c", dns = "d", mtu = 1400, peerPublicKey = "e", peerPresharedKey = "f", peerAllowedIPs = "g", peerEndpoint = "h:1", peerKeepalive = 9, lastUsed = 42)
         assertEquals(cfg, cfg.toEntity().toModel())

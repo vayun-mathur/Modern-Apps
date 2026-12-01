@@ -103,6 +103,12 @@ object WgConfigParser {
     private fun buildImport(sections: Map<String, Map<String, String>>): WgQuickImport {
         val iface = sections["Interface"] ?: error("Missing [Interface]")
         val peer = sections["Peer"] ?: error("Missing [Peer]")
+        val peerEndpoint = peer["endpoint"] ?: ""
+        // A numeric port outside 1..65535 can never connect: storing it would
+        // report a successful import for a tunnel that fails at start.
+        if (endpointHasInvalidPort(peerEndpoint)) {
+            error("Invalid Peer Endpoint port (must be $MIN_ENDPOINT_PORT-$MAX_ENDPOINT_PORT)")
+        }
         return WgQuickImport(
             privateKey = iface["privatekey"] ?: error("Missing PrivateKey"),
             address = iface["address"] ?: "",
@@ -111,7 +117,7 @@ object WgConfigParser {
             peerPublicKey = peer["publickey"] ?: error("Missing Peer PublicKey"),
             peerPresharedKey = peer["presharedkey"] ?: "",
             peerAllowedIps = peer["allowedips"] ?: "0.0.0.0/0, ::/0",
-            peerEndpoint = peer["endpoint"] ?: "",
+            peerEndpoint = peerEndpoint,
             peerKeepalive = peer["persistentkeepalive"]?.toIntOrNull() ?: 25,
         )
     }
@@ -149,7 +155,22 @@ fun endpointHostOf(peerEndpoint: String): String {
 }
 fun VpnConfig.endpointPort(): Int = peerEndpoint.substringAfterLast(':').toIntOrNull() ?: DEFAULT_WG_PORT
 
+/**
+ * Whether [peerEndpoint] carries a numeric port outside the UDP port range.
+ * An absent or non-numeric suffix is not invalid here: [endpointPort] falls
+ * back to the default WireGuard port for those, as it always has. A numeric
+ * suffix that parses but is out of range (0, -1, 65536, 99999, …) names a
+ * port no socket can use, so callers must reject it instead of storing it or
+ * handing it to `InetSocketAddress`, which throws for such ports.
+ */
+fun endpointHasInvalidPort(peerEndpoint: String): Boolean {
+    val port = peerEndpoint.trim().substringAfterLast(':').toLongOrNull() ?: return false
+    return port !in MIN_ENDPOINT_PORT..MAX_ENDPOINT_PORT
+}
+
 private const val DEFAULT_WG_PORT = 51820
+private const val MIN_ENDPOINT_PORT = 1
+private const val MAX_ENDPOINT_PORT = 65535
 
 /** Immutable value describing vpn stats. */
 data class VpnStats(

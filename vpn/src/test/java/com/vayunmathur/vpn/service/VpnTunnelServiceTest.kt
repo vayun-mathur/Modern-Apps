@@ -97,6 +97,14 @@ class VpnTunnelServiceTest {
         assertEquals(51820, session(svc, VpnConfig(peerEndpoint = "127.0.0.1:51820")).resolveEndpoint()!!.port)
         assertNull(session(svc, VpnConfig(peerEndpoint = "")).resolveEndpoint())
         assertEquals(51820, session(svc, VpnConfig(peerEndpoint = "example.invalid")).resolveEndpoint()!!.port)
+        // An out-of-range numeric port (already-stored configs, .mavpn endpoint
+        // overrides) must fail cleanly as "no endpoint" instead of throwing out
+        // of InetSocketAddress: that exception escaped TunnelSession.run after
+        // the TUN was established, leaking the fd/routes and leaving isRunning set.
+        for (badPort in listOf("99999", "65536", "0", "-1")) {
+            assertNull(session(svc, VpnConfig(peerEndpoint = "vpn.example.com:$badPort")).resolveEndpoint())
+        }
+        assertEquals(65535, session(svc, VpnConfig(peerEndpoint = "vpn.example.com:65535")).resolveEndpoint()!!.port)
     }
 
     @Test fun buildTunAndBuilderHelpersDoNotThrow() { runBlocking {

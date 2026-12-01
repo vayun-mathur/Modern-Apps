@@ -73,6 +73,17 @@ class MavpnParserTest {
         assertEquals("override.example:9999", server.effectiveEndpoint { it.peerEndpoint })
     }
 
+    @Test fun rejectsManifestEndpointWithOutOfRangePort() {
+        // The manifest endpoint override bypasses the .conf parser, so it needs
+        // the same port validation: an override with port 99999 would otherwise
+        // be stored and only fail (by throwing) at tunnel start.
+        val text = manifest(
+            servers = """[{"id":"de-1","country":"DE","city":"Frankfurt","file":"servers/de-1.conf",""" +
+                """"endpoint":"override.example:99999"}]""",
+        )
+        assertTrue(parse(bundle(manifestText = text)).isFailure)
+    }
+
     @Test fun rejectsUnknownFormatMajorAndBadFormat() {
         assertTrue(parse(bundle(manifestText = manifest(format = "mavpn/2"))).isFailure)
         assertTrue(parse(bundle(manifestText = manifest(format = "other/1"))).isFailure)

@@ -18,6 +18,7 @@ import androidx.core.app.NotificationCompat
 import com.vayunmathur.vpn.R
 import com.vayunmathur.vpn.data.VpnConfig
 import com.vayunmathur.vpn.data.VpnDatabase
+import com.vayunmathur.vpn.data.endpointHasInvalidPort
 import com.vayunmathur.vpn.data.endpointHost
 import com.vayunmathur.vpn.data.endpointPort
 import com.vayunmathur.vpn.data.toModel
@@ -376,6 +377,14 @@ class VpnTunnelService : VpnService() {
             val port = config.endpointPort()
             if (host.isEmpty()) {
                 Log.error(TAG, "no endpoint")
+                return null
+            }
+            // InetSocketAddress throws for ports outside 0..65535. That exception
+            // escaped run() after buildTun() had established the TUN, leaking the
+            // fd (and its routes/DNS) and leaving isRunning set, so an already-
+            // stored bad endpoint must fail here as "no endpoint" instead.
+            if (endpointHasInvalidPort(config.peerEndpoint)) {
+                Log.error(TAG, "invalid endpoint port")
                 return null
             }
             return InetSocketAddress(host, port)
