@@ -301,6 +301,9 @@ private const val BITS_PER_BYTE = 8.0
 private const val CONNECT_TIMEOUT_MS = 30_000
 private const val READ_TIMEOUT_MS = 30_000
 
+/** Range unsatisfiable: the requested offset is at or past the body's end. */
+private const val HTTP_RANGE_NOT_SATISFIABLE = 416
+
 private const val TAG = "ModelDownload"
 
 /**
@@ -427,7 +430,12 @@ private suspend fun downloadSpec(
 /**
  * Streams [spec] from the network into [partFile]. Resumes an existing partial
  * with a `Range` request, appending on HTTP 206 and restarting (truncating) on
- * 200. Publishes throttled `progress_*` / `speed_*` while streaming.
+ * 200. A 416 means the offset is at or past the body's end: a partial that
+ * already holds the whole body (a run stopped after the last byte but before
+ * finalizing) is left for the caller's verify-and-finalize, while any other
+ * partial is discarded so the retry restarts from scratch instead of asking
+ * for the same unsatisfiable range forever. Publishes throttled
+ * `progress_*` / `speed_*` while streaming.
  */
 @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth")
 private suspend fun streamToPart(
@@ -456,6 +464,16 @@ private suspend fun streamToPart(
                 startOffset = 0L
                 false
             }
+            HTTP_RANGE_NOT_SATISFIABLE -> {
+                // The resume offset is at/past the end of the body. If the
+                // partial already holds the whole body (and verifies), there
+                // is nothing to stream: return so the caller finalizes it.
+                // Otherwise it can never satisfy a Range request again, so
+                // drop it and fail this attempt; the retry restarts clean.
+                if (partAlreadyComplete(conn, spec, partFile)) return
+                partFile.delete()
+                throw IOException("Range not satisfiable for ${spec.url}; partial discarded")
+            }
             else -> throw IOException("Unexpected HTTP $code for ${spec.url}")
         }
         // contentLengthLong is the *remaining* bytes; add the resume offset for the total.
@@ -473,6 +491,26 @@ private suspend fun streamToPart(
     } finally {
         conn.disconnect()
     }
+}
+
+/**
+ * True when a 416'd [partFile] already holds the server's whole body: its
+ * length matches the total in the 416's `Content-Range` header
+ * (when the server sends one) and it passes the spec's pinned size/SHA-256
+ * checks. With neither a server total nor any pin there is no evidence the
+ * partial is exactly the body, so this returns false and the caller drops
+ * the partial and refetches.
+ */
+private fun partAlreadyComplete(
+    conn: HttpURLConnection,
+    spec: DownloadSpec,
+    partFile: File,
+): Boolean {
+    val rangeTotal = conn.getHeaderField("Content-Range")
+        ?.substringAfterLast('/')?.trim()?.toLongOrNull()
+    if (rangeTotal != null && partFile.length() != rangeTotal) return false
+    if (rangeTotal == null && spec.expectedBytes == null && spec.sha256 == null) return false
+    return sizeOk(partFile, spec.expectedBytes) && checksumOk(partFile, spec.sha256)
 }
 
 /** Publishes the resume offset as initial progress before streaming starts. */

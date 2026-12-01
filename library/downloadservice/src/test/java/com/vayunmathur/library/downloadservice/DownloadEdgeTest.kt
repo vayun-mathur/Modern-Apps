@@ -176,4 +176,99 @@ class DownloadEdgeTest {
             server.stop(0)
         }
     }
+
+    /** RFC 7233 server: 416 (with the total) for a range starting at/past the end. */
+    private fun rangeStrictServer(payload: ByteArray, hits: AtomicInteger): HttpServer {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            hits.incrementAndGet()
+            val range = exchange.requestHeaders.getFirst("Range")
+            val start = range?.removePrefix("bytes=")?.removeSuffix("-")?.toIntOrNull()
+            when {
+                start != null && start >= payload.size -> {
+                    exchange.responseHeaders.set("Content-Range", "bytes */${payload.size}")
+                    exchange.sendResponseHeaders(416, -1)
+                    exchange.close()
+                }
+                start != null -> {
+                    val rest = payload.copyOfRange(start, payload.size)
+                    exchange.responseHeaders.set(
+                        "Content-Range",
+                        "bytes $start-${payload.size - 1}/${payload.size}",
+                    )
+                    exchange.sendResponseHeaders(206, rest.size.toLong())
+                    exchange.responseBody.use { it.write(rest) }
+                }
+                else -> {
+                    exchange.sendResponseHeaders(200, payload.size.toLong())
+                    exchange.responseBody.use { it.write(payload) }
+                }
+            }
+        }
+        server.start()
+        return server
+    }
+
+    @Test
+    fun completePartSurvives416AndFinalizes() = runBlocking<Unit> {
+        val payload = ByteArray(3_000) { (it % 251).toByte() }
+        val hits = AtomicInteger(0)
+        val server = rangeStrictServer(payload, hits)
+        try {
+            val dir = kotlin.io.path.createTempDirectory("dl_416_done").toFile()
+            // A run stopped after the last byte but before finalize left this.
+            File(dir, "done.bin.part").writeBytes(payload)
+            val spec = DownloadSpec(
+                fileName = "done.bin", description = "Done",
+                url = "http://127.0.0.1:${server.address.port}/done.bin",
+                sha256 = sha256(payload), expectedBytes = payload.size.toLong(),
+            )
+            assertTrue(runDownloadsCore(context, ds, listOf(spec), dir))
+            assertTrue(File(dir, "done.bin").readBytes().contentEquals(payload))
+            assertEquals(1, hits.get())
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun unpinnedCompletePartUses416Total() = runBlocking<Unit> {
+        val payload = "whole-body".toByteArray()
+        val hits = AtomicInteger(0)
+        val server = rangeStrictServer(payload, hits)
+        try {
+            val dir = kotlin.io.path.createTempDirectory("dl_416_unpinned").toFile()
+            File(dir, "plain.bin.part").writeBytes(payload)
+            val spec = DownloadSpec(
+                fileName = "plain.bin", description = "Plain",
+                url = "http://127.0.0.1:${server.address.port}/plain.bin",
+            )
+            assertTrue(runDownloadsCore(context, ds, listOf(spec), dir))
+            assertTrue(File(dir, "plain.bin").readBytes().contentEquals(payload))
+            assertEquals(1, hits.get())
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun oversizedPartIsDiscardedAfter416AndRedownloaded() = runBlocking<Unit> {
+        val payload = "right-sized".toByteArray()
+        val hits = AtomicInteger(0)
+        val server = rangeStrictServer(payload, hits)
+        try {
+            val dir = kotlin.io.path.createTempDirectory("dl_416_over").toFile()
+            File(dir, "over.bin.part").writeBytes(payload + "junk".toByteArray())
+            val spec = DownloadSpec(
+                fileName = "over.bin", description = "Over",
+                url = "http://127.0.0.1:${server.address.port}/over.bin",
+                sha256 = sha256(payload), expectedBytes = payload.size.toLong(),
+            )
+            assertTrue(runDownloadsCore(context, ds, listOf(spec), dir))
+            assertTrue(File(dir, "over.bin").readBytes().contentEquals(payload))
+            assertEquals(2, hits.get())
+        } finally {
+            server.stop(0)
+        }
+    }
 }
