@@ -11,6 +11,7 @@ import androidx.credentials.provider.PasswordCredentialEntry
 import androidx.credentials.provider.PublicKeyCredentialEntry
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.passwords.data.PasskeyDao
+import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.PasswordDao
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.ui.PasskeyAuthActivity
@@ -52,6 +53,17 @@ internal fun entryRequestCode(tag: Int, id: Long): Int =
 
 private fun entryText(value: String, fallback: String): String =
     value.take(MAX_ENTRY_TEXT_LENGTH).ifBlank { fallback.take(MAX_ENTRY_TEXT_LENGTH) }
+
+/**
+ * The identity a saved password is offered under in Credential Manager —
+ * and, when picked, the username handed back to the caller: the username,
+ * else the email. Same rule the autofill fill path uses. Entries the
+ * autofill-save path creates for an email-shaped username carry their
+ * identity only in the email field, so skipping this fallback would offer
+ * (and then return) them under no username at all.
+ */
+internal fun passwordCredentialIdentity(password: Password): String =
+    password.username.ifBlank { password.email }
 
 /**
  * Builds the credential entries (passkeys + saved passwords) shown to the
@@ -178,7 +190,7 @@ private suspend fun addPasswordEntries(
             )
             PasswordCredentialEntry.Builder(
                 context,
-                entryText(pass.username.ifBlank { pass.name }, "Password"),
+                entryText(passwordCredentialIdentity(pass).ifBlank { pass.name }, "Password"),
                 pendingIntent,
                 option,
             ).setDisplayName(pass.name.take(MAX_ENTRY_TEXT_LENGTH).ifBlank { null })

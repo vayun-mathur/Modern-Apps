@@ -18,6 +18,7 @@ import com.vayunmathur.passwords.platform.PasskeyCredentialService
 import com.vayunmathur.passwords.platform.PasskeyUtils
 import com.vayunmathur.passwords.platform.buildAssertionResponseJson
 import com.vayunmathur.passwords.platform.buildGetCredentialResponse
+import com.vayunmathur.passwords.platform.passwordCredentialIdentity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -239,7 +240,12 @@ class PasskeyAuthActivity : FragmentActivity() {
             setResult(RESULT_CANCELED)
             return
         }
-        val credentialResponse = androidx.credentials.PasswordCredential(password.username, password.password)
+        // Same identity the entry was offered under (username, else email):
+        // an email-only row must not hand the caller a blank username.
+        val credentialResponse = androidx.credentials.PasswordCredential(
+            passwordCredentialIdentity(password),
+            password.password,
+        )
         val result = Intent()
         PendingIntentHandler.setGetCredentialResponse(
             result,
