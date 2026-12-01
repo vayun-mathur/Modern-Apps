@@ -52,6 +52,10 @@ fn ensure_pending_grows_preserves_and_never_shrinks() {
     assert_eq!(s.pending.len(), 5);
 }
 
+// `STEP` is a const, so the range assert is a compile-time-style
+// invariant guard (it fires if the const is ever retuned out of
+// range), not a runtime check clippy can fold away.
+#[allow(clippy::assertions_on_constants)]
 #[test]
 fn fixed_step_is_sixty_hertz() {
     assert!((STEP - 1.0 / 60.0).abs() < 1e-9);

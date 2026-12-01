@@ -62,7 +62,7 @@ fn effective_pace_combines_wobble_boost_and_cap() {
     // Never exceeds cap, never below base for non-negative deficit.
     for deficit in [0.0f32, 0.03, 0.2, 1.0, 5.0] {
         let p = effective_pace(0.95, deficit);
-        assert!(p >= AI_PACE * 0.95 - 1e-6 && p <= AI_PACE_MAX);
+        assert!((AI_PACE * 0.95 - 1e-6..=AI_PACE_MAX).contains(&p));
     }
 }
 

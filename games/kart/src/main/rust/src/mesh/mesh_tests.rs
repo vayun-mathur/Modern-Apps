@@ -78,9 +78,9 @@ fn kart_mesh_seat_color_wraps_and_ai_darkens() {
     assert_eq!(seat1[0].color, KART_COLORS[1]);
     assert_ne!(seat0[0].color, seat1[0].color);
     // Palette entries are pairwise distinct.
-    for i in 0..KART_COLORS.len() {
-        for j in i + 1..KART_COLORS.len() {
-            assert_ne!(KART_COLORS[i], KART_COLORS[j]);
+    for (i, a) in KART_COLORS.iter().enumerate() {
+        for b in &KART_COLORS[i + 1..] {
+            assert_ne!(a, b);
         }
     }
 }
