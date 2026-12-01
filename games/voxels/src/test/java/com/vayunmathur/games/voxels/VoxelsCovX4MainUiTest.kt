@@ -17,13 +17,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Cov-x4: in-game HUD interactions in the real MainActivity (engine absent on the JVM). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
 class VoxelsCovX4MainUiTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 

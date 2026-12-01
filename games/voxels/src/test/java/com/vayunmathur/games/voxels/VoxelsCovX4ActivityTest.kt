@@ -21,14 +21,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 
 /** Cov-x4: MenuActivity join-link/clipboard/play glue and MainActivity launch variants. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
 class VoxelsCovX4ActivityTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
