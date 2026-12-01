@@ -170,6 +170,22 @@ class ChessLogicCoverageTest {
         assertTrue(after.capturedByBlack.any { it.type == PieceType.PAWN })
     }
 
+    @Test fun `double step giving check is not mate when en passant capture is the only escape`() {
+        // FEN: 8/8/2nbb3/2bkn3/2bn1p2/3P4/4P3/K7 w - - 0 1
+        // White e2-e4+ checks the d5 king (the pawn attacks d5). Every king
+        // flight is occupied by a black minor that cannot lift the check, and
+        // Kxe4 runs into the d3 pawn defending e4, so Black's only legal reply
+        // is f4xe3 en passant, removing the checking pawn. The move therefore
+        // is check, not checkmate, and its SAN takes "+" not "#".
+        val before = Board.fromFen("8/8/2nbb3/2bkn3/2bn1p2/3P4/4P3/K7 w - - 0 1")
+        val after = before.movePiece(sq('e', 2), sq('e', 4))
+        assertTrue(after.isValidMove(sq('f', 4), sq('e', 3)), "en-passant capture is legal")
+        assertFalse(after.isCheckmate(PieceColor.BLACK))
+        assertTrue(after.lastMove?.isCheck == true)
+        assertFalse(after.lastMove?.isCheckmate == true)
+        assertEquals("e4+", after.lastMove.toString())
+    }
+
     @Test fun `pawn double step needs a clear path and captures need a victim`() {
         val blocked = board(
             sq('e', 1) to piece(PieceType.KING, PieceColor.WHITE),

@@ -118,18 +118,22 @@ data class Board(
         val newCapturedBlack = capturedByBlack +
             listOfNotNull(capturedPiece?.takeIf { it.color == PieceColor.WHITE })
 
-        val afterBoard = Board(newPieces.map { it.toList() })
+        // The check/mate verdict must be computed on a board that knows this was
+        // the last move: en-passant legality reads `lastMove`, so a bare board
+        // would miss an en-passant capture that is the defender's only escape
+        // from check and report a false checkmate (and a spurious "#" in SAN).
+        val provisionalMove = Move(
+            start = start, end = end, piece = movingPiece,
+            capturedPiece = capturedPiece, promotedTo = promoteTo,
+            isCastling = isCastleMove(movingPiece, start, end),
+            ambiguity = ambiguity
+        )
+        val afterBoard = Board(newPieces.map { it.toList() }, lastMove = provisionalMove)
         val opponentColor = movingPiece.color.opposite
         val isCheck = afterBoard.isKingInCheck(opponentColor)
         val isCheckmate = afterBoard.isCheckmate(opponentColor)
 
-        val fullMove = Move(
-            start = start, end = end, piece = movingPiece,
-            capturedPiece = capturedPiece, promotedTo = promoteTo,
-            isCheck = isCheck, isCheckmate = isCheckmate,
-            isCastling = isCastleMove(movingPiece, start, end),
-            ambiguity = ambiguity
-        )
+        val fullMove = provisionalMove.copy(isCheck = isCheck, isCheckmate = isCheckmate)
 
         return Board(
             pieces = newPieces.map { it.toList() },
