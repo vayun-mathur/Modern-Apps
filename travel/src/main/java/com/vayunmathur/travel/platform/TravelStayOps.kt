@@ -34,6 +34,9 @@ fun TravelViewModel.searchStays(
             depart = checkIn,
             returnDate = checkOut,
             adults = adults,
+            rooms = rooms,
+            latitude = latitude,
+            longitude = longitude,
         )
     )
     stayResultsMutable.value = StaySearchState(loading = true, hasSearched = true)

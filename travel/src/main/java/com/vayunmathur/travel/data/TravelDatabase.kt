@@ -93,7 +93,7 @@ interface CustomerDao {
 
 @Database(
     entities = [RecentSearch::class, BookedTrip::class, FrequentFlyer::class, Customer::class],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 /** Travel Database: a room database implementation for travel database. */
@@ -143,6 +143,21 @@ abstract class TravelDatabase : RoomDatabase() {
                     connection.execSQL("ALTER TABLE BookedTrip ADD COLUMN checkoutExpiresAt TEXT NOT NULL DEFAULT ''")
                     connection.execSQL("ALTER TABLE BookedTrip ADD COLUMN lastName TEXT NOT NULL DEFAULT ''")
                     connection.execSQL("ALTER TABLE BookedTrip ADD COLUMN failureMessage TEXT NOT NULL DEFAULT ''")
+                }
+            },
+            object : androidx.room3.migration.Migration(5, 6) {
+                override suspend fun migrate(connection: SQLiteConnection) {
+                    // Query fields a recent re-run needs to rebuild the search
+                    // it came from (children/infants/connection cap for
+                    // flights, rooms + coordinates for stays). Rows written
+                    // before this migration keep the pre-existing re-run
+                    // defaults via the column defaults.
+                    connection.execSQL("ALTER TABLE RecentSearch ADD COLUMN children TEXT NOT NULL DEFAULT ''")
+                    connection.execSQL("ALTER TABLE RecentSearch ADD COLUMN infants INTEGER NOT NULL DEFAULT 0")
+                    connection.execSQL("ALTER TABLE RecentSearch ADD COLUMN maxConnections INTEGER NOT NULL DEFAULT -1")
+                    connection.execSQL("ALTER TABLE RecentSearch ADD COLUMN rooms INTEGER NOT NULL DEFAULT 1")
+                    connection.execSQL("ALTER TABLE RecentSearch ADD COLUMN latitude REAL")
+                    connection.execSQL("ALTER TABLE RecentSearch ADD COLUMN longitude REAL")
                 }
             },
         )

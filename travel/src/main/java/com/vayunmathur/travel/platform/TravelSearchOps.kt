@@ -52,6 +52,9 @@ private fun TravelViewModel.recordFlightSearch(query: FlightQuery, leg: FirstLeg
             returnDate = leg.returnDate,
             adults = query.adults,
             cabin = query.cabin,
+            children = query.children,
+            infants = query.infants,
+            maxConnections = query.maxConnections,
         )
     )
 }

@@ -222,17 +222,26 @@ private fun TripSummaryCard(trip: BookedTrip, onClick: () -> Unit) {
 
 /** Rebuild the results Route for a stored search (flight or stay). */
 private fun openRecent(backStack: NavBackStack<Route>, recent: RecentSearch) {
+    backStack.add(routeForRecent(recent))
+}
+
+/**
+ * The results route that re-runs [recent] with the query it was recorded
+ * from: every stored query field (passengers, connection cap, rooms,
+ * coordinates) is carried back, so the re-run searches the same travellers,
+ * rooms and route as the original search.
+ */
+internal fun routeForRecent(recent: RecentSearch): Route {
     if (recent.vertical == "STAYS") {
-        backStack.add(
-            Route.StayResults(
-                place = recent.origin.orEmpty(),
-                checkIn = recent.depart.orEmpty(),
-                checkOut = recent.returnDate.orEmpty(),
-                rooms = 1,
-                adults = recent.adults,
-            )
+        return Route.StayResults(
+            place = recent.origin.orEmpty(),
+            checkIn = recent.depart.orEmpty(),
+            checkOut = recent.returnDate.orEmpty(),
+            rooms = recent.rooms,
+            adults = recent.adults,
+            latitude = recent.latitude ?: Double.NaN,
+            longitude = recent.longitude ?: Double.NaN,
         )
-        return
     }
     val origin = recent.origin.orEmpty()
     val destination = recent.destination.orEmpty()
@@ -242,14 +251,12 @@ private fun openRecent(backStack: NavBackStack<Route>, recent: RecentSearch) {
     } else {
         "$origin:$destination:$depart"
     }
-    backStack.add(
-        Route.FlightResults(
-            slices = slices,
-            adults = recent.adults,
-            children = "",
-            infants = 0,
-            cabin = recent.cabin,
-            maxConnections = -1,
-        )
+    return Route.FlightResults(
+        slices = slices,
+        adults = recent.adults,
+        children = recent.children,
+        infants = recent.infants,
+        cabin = recent.cabin,
+        maxConnections = recent.maxConnections,
     )
 }
