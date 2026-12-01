@@ -198,9 +198,9 @@ pub extern "system" fn Java_com_vayunmathur_networklocation_NetworkLocationNativ
     beacons: JDoubleArray<'l>,
 ) -> jdoubleArray {
     env.with_env(|env| -> jni::errors::Result<jdoubleArray> {
-        let len = env.get_array_length(&beacons).unwrap_or(0) as usize;
+        let len = beacons.len(env).unwrap_or(0);
         let mut buf = vec![0f64; len];
-        if env.get_double_array_region(&beacons, 0, &mut buf).is_err() {
+        if beacons.get_region(env, 0, &mut buf).is_err() {
             return Ok(std::ptr::null_mut());
         }
 

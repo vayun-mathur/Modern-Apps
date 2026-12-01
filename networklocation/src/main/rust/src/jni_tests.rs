@@ -193,8 +193,7 @@ fn estimate_position_via_jni() {
         assert!(!raw.is_null());
         let arr = unsafe { JDoubleArray::from_raw(&*env, raw) };
         let mut buf = [0f64; 3];
-        #[allow(deprecated)]
-        env.get_double_array_region(&arr, 0, &mut buf).expect("region");
+        arr.get_region(env, 0, &mut buf).expect("region");
         assert!((buf[0] - 37.0).abs() < 0.01, "lat {}", buf[0]);
         assert!((buf[1] + 122.0).abs() < 0.01, "lon {}", buf[1]);
         assert!(buf[2] > 0.0, "accuracy {}", buf[2]);
