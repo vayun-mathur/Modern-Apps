@@ -55,10 +55,21 @@ object BackupHelper {
     }
 
     fun unzipFiles(inputStream: InputStream, targetDir: File) {
+        val targetRoot = targetDir.canonicalFile
         ZipInputStream(BufferedInputStream(inputStream)).use { zis ->
             var entry: ZipEntry? = zis.nextEntry
             while (entry != null) {
-                val file = File(targetDir, entry.name)
+                // A backup is an imported, untrusted stream: an entry name
+                // containing `..` (or an absolute path) would otherwise write
+                // outside the restore temp dir, where the caller's cleanup
+                // never reaches. Zips written by zipFiles only ever contain
+                // relative names under baseDir, so rejecting escapes cannot
+                // break a legitimate backup.
+                val file = File(targetRoot, entry.name).canonicalFile
+                require(
+                    file.path == targetRoot.path ||
+                        file.path.startsWith(targetRoot.path + File.separator)
+                ) { "Zip entry escapes target directory: ${entry.name}" }
                 if (entry.isDirectory) {
                     file.mkdirs()
                 } else {
