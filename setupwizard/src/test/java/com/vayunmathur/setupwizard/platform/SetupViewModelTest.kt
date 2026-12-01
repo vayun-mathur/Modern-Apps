@@ -1,6 +1,7 @@
 package com.vayunmathur.setupwizard.platform
 
 import android.app.Application
+import android.app.StatusBarManager
 import android.content.Context
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
@@ -10,6 +11,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowStatusBarManager
+import org.robolectric.shadow.api.Shadow
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -58,6 +61,20 @@ class SetupViewModelTest {
         assertEquals(vm.system.isLocationEnabled(), vm.state.locationEnabled)
         vm.setWifiScanningEnabled(true)
         assertEquals(vm.system.isWifiScanningAlwaysAvailable(), vm.state.wifiScanningEnabled)
+    }
+
+    @Test fun `entering the wizard applies the status bar lockdown`() {
+        ShadowStatusBarManager.reset()
+        val shadow = Shadow.extract<ShadowStatusBarManager>(
+            ctx.getSystemService(StatusBarManager::class.java),
+        )
+        assertEquals(ShadowStatusBarManager.DISABLE_NONE, shadow.disableFlags)
+        val vm = SetupViewModel(app)
+        vm.onEnterWizard()
+        assertTrue(shadow.disableFlags and ShadowStatusBarManager.DISABLE_EXPAND != 0)
+        // Idempotent: resuming/re-entering must keep, not toggle, the lockdown.
+        vm.onEnterWizard()
+        assertTrue(shadow.disableFlags and ShadowStatusBarManager.DISABLE_EXPAND != 0)
     }
 
     @Test fun `welcome does not divert to bootloader warning when locked`() {

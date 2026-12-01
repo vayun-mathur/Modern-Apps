@@ -94,12 +94,25 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
     // ---- welcome --------------------------------------------------------------------------
 
     /**
-     * Called when the welcome step is shown. Hides the status bar for the rest of setup and
-     * takes the SIM's language if there is one, which is the closest thing to a guess at what
-     * the user reads.
+     * Called when the wizard itself is shown, at whichever step the flow starts (or resumes)
+     * on. Hides the status bar for the rest of setup.
+     *
+     * This belongs to the wizard rather than to the welcome step: the persisted back stack
+     * can resume at a later step after process death or a reboot (the bootloader step itself
+     * asks for a reboot), the welcome step is then never composed, and the framework's
+     * setup-disable flags do not survive a reboot - so a lockdown applied only from the
+     * welcome step would leave the resumed wizard escapable through the shade.
+     */
+    fun onEnterWizard() {
+        system.setStatusBarHiddenForSetup(true)
+    }
+
+    /**
+     * Called when the welcome step is shown. Takes the SIM's language if there is one, which
+     * is the closest thing to a guess at what the user reads.
      */
     fun onEnterWelcome() {
-        system.setStatusBarHiddenForSetup(true)
+        onEnterWizard()
         if (!APPLY_SIM_LANGUAGE_ON_ENTRY || simLocaleApplied) return
         val simLocale = system.simLocale() ?: return
         simLocaleApplied = true

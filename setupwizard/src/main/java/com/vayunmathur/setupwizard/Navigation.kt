@@ -35,6 +35,11 @@ fun Navigation(viewModel: SetupViewModel) {
     LaunchedEffect(backStack) {
         snapshotFlow { backStack.backStack.toList() }.collect(viewModel::persistBackStack)
     }
+    // The status-bar lockdown is the wizard's, not the welcome step's: a stack resumed
+    // after a reboot starts at its top step and Welcome is never composed, and the
+    // framework's setup-disable flags do not survive the reboot, so applying the
+    // lockdown only from Welcome left the resumed wizard escapable through the shade.
+    LaunchedEffect(viewModel) { viewModel.onEnterWizard() }
     val context = LocalContext.current
     val activity = LocalActivity.current
     val state = viewModel.state

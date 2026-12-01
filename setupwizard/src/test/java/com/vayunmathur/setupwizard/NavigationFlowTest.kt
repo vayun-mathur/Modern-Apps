@@ -2,6 +2,7 @@ package com.vayunmathur.setupwizard
 
 import android.app.Activity
 import android.app.Application
+import android.app.StatusBarManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResult
@@ -21,9 +22,12 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowStatusBarManager
+import org.robolectric.shadow.api.Shadow
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -128,6 +132,29 @@ class NavigationFlowTest {
         rule.onNodeWithText(str(R.string.next)).performClick()
         deliverHandoffResult(Activity.RESULT_OK)
         awaitText(R.string.swipe_gestures_title)
+    }
+
+    @Test fun `resuming after a reboot re-applies the status bar lockdown`() {
+        val vm = SetupViewModel(app)
+        // Exact state a reboot leaves behind: progress persisted past Welcome (the
+        // Wi-Fi handoff already replaced by Location), while the framework's
+        // setup-disable flags - held in system_server - are gone.
+        vm.system.saveSetupProgress("welcome,location")
+        ShadowStatusBarManager.reset()
+        val statusBar = ctx.getSystemService(StatusBarManager::class.java)
+        val shadow = Shadow.extract<ShadowStatusBarManager>(statusBar)
+        assertEquals(ShadowStatusBarManager.DISABLE_NONE, shadow.disableFlags)
+
+        rule.setContent { Navigation(vm) }
+        awaitText(R.string.location_services)
+        awaitNoText(R.string.welcome_to_modern_apps_os)
+
+        // The resumed wizard never composes Welcome, so a lockdown applied only from
+        // that step would leave the shade/QS live for the rest of an unprovisioned setup.
+        assertTrue(
+            shadow.disableFlags and ShadowStatusBarManager.DISABLE_EXPAND != 0,
+            "status bar should be disabled for setup after resume, flags=${shadow.disableFlags}",
+        )
     }
 
     @Test fun `cancelling the wifi handoff returns to welcome`() {
