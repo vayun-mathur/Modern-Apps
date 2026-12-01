@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 
 /**
@@ -14,7 +13,6 @@ import org.robolectric.shadows.ShadowLog
  * hand-rolled `<Feature>Native` load guards through here.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class NativeLoaderTest {
 
     @Test

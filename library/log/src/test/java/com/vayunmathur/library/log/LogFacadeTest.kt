@@ -9,12 +9,10 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 
 /** Dev-gate behaviour, level routing (via ShadowLog) and the init provider. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LogFacadeTest {
 
     @Test
