@@ -105,7 +105,7 @@
 //! it. The export's initializers are anonymised (`val_2567`, `permute_9`, `_to_copy_16`), so the
 //! converter matches on **node numbering** in topological order and asserts the counts, which
 //! makes agreeing on this order more load-bearing here rather than less.
-use super::{Act, Builder, Id, Plan, Shape, WeightSource};
+use super::{dense, projection, Act, Builder, Id, Plan, Shape, WeightSource};
 
 /// Channels through the tower. `audio_config.hidden_size`.
 pub const D_MODEL: u32 = 1024;

@@ -44,7 +44,9 @@
 //! it. The export's initializers are anonymised (`_to_copy_104`), so unlike the decoder the
 //! converter cannot match by name and walks the graph in topological order instead - which makes
 //! agreeing on this order more load-bearing here, not less.
-use super::{Act, Builder, Id, Plan, Shape, WeightSource};
+use super::{dense, projection, Act, Builder, Id, Plan, Shape, WeightSource};
+
+pub use super::as_exported;
 
 /// Channels through the tower. `hidden_size` in `vision_config`.
 pub const D_MODEL: u32 = 768;
@@ -252,33 +254,6 @@ pub fn declare_layer(weights: &dyn WeightSource, index: usize) -> Result<(), Str
     Ok(())
 }
 
-/// One quantised `1x1` projection: kernel, per-block scale, bias.
-///
-/// int4 like the decoder's, and for the same reason - the tower is 337 MB at fp16 and 99 MB at
-/// four bits, on top of a download that is already large. The two projections at the ends are the
-/// exception; see [`PATCH_PROJECTION`].
-fn projection(
-    weights: &dyn WeightSource,
-    next: &mut usize,
-    out: u32,
-    inp: u32,
-) -> Result<(), String> {
-    weights.shaped_words(*next, &[out, inp, 1, 1])?;
-    let blocks = inp.div_ceil(crate::weights::I4_BLOCK);
-    weights.shaped(*next + 1, &[out, blocks])?;
-    weights.shaped(*next + 2, &[out])?;
-    *next += PROJECTION_TENSORS;
-    Ok(())
-}
-
-/// One **unquantised** `1x1` projection: kernel and bias, the pair [`Builder::conv`] reads.
-fn dense(weights: &dyn WeightSource, next: &mut usize, out: u32, inp: u32) -> Result<(), String> {
-    weights.shaped(*next, &[out, inp, 1, 1])?;
-    weights.shaped(*next + 1, &[out])?;
-    *next += DENSE_TENSORS;
-    Ok(())
-}
-
 /// Declare the tensors that sit outside any layer, in file order.
 pub fn declare_shared(weights: &dyn WeightSource) -> Result<(), String> {
     let mut next = PATCH_PROJECTION;
@@ -296,14 +271,6 @@ pub fn declare_shared(weights: &dyn WeightSource) -> Result<(), String> {
         return Err(format!("{next} shared tensors, not {SHARED_TENSORS}"));
     }
     Ok(())
-}
-
-/// The `[in, out]` shape the export holds for a kernel declared here as `dims`.
-pub fn as_exported(dims: &[u32]) -> Vec<u32> {
-    match dims {
-        [out, inp, 1, 1] => vec![*inp, *out],
-        other => other.to_vec(),
-    }
 }
 
 /// The patch grid one image is resized to, in patches.

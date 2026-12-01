@@ -150,6 +150,50 @@ pub enum Act {
     Gelu,
 }
 
+/// One quantised `1x1` Gemma projection: kernel, per-block scale, bias.
+///
+/// Shared by the Gemma 4 decoder, vision tower and audio tower, whose
+/// `PROJECTION_TENSORS` constants are all 3.
+pub(crate) fn projection(
+    weights: &dyn WeightSource,
+    next: &mut usize,
+    out: u32,
+    inp: u32,
+) -> Result<(), String> {
+    weights.shaped_words(*next, &[out, inp, 1, 1])?;
+    let blocks = inp.div_ceil(crate::weights::I4_BLOCK);
+    weights.shaped(*next + 1, &[out, blocks])?;
+    weights.shaped(*next + 2, &[out])?;
+    *next += 3;
+    Ok(())
+}
+
+/// One unquantised `1x1` Gemma projection: kernel and bias.
+///
+/// Shared by the Gemma 4 vision and audio towers, whose
+/// `DENSE_TENSORS` constants are both 2.
+pub(crate) fn dense(
+    weights: &dyn WeightSource,
+    next: &mut usize,
+    out: u32,
+    inp: u32,
+) -> Result<(), String> {
+    weights.shaped(*next, &[out, inp, 1, 1])?;
+    weights.shaped(*next + 1, &[out])?;
+    *next += 2;
+    Ok(())
+}
+
+/// The `[in, out]` shape the export holds for a Gemma kernel declared as `dims`.
+///
+/// Scales and biases have no counterpart in the export and come back unchanged.
+pub fn as_exported(dims: &[u32]) -> Vec<u32> {
+    match dims {
+        [out, inp, 1, 1] => vec![*inp, *out],
+        other => other.to_vec(),
+    }
+}
+
 /// Which compute pipeline an [`Op::Dispatch`] wants.
 include!("mod_kind.rs");
 #[cfg(test)]

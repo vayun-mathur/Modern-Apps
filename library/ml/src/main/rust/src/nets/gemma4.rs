@@ -51,7 +51,9 @@
 //! error and not a crash, just quietly flatter attention. The converter divides it out; see
 //! [`Q_NORM_CARRIES_SCALE`].
 
-use super::{Act, Builder, Id, Plan, Shape, WeightSource};
+use super::{projection, Act, Builder, Id, Plan, Shape, WeightSource};
+
+pub use super::as_exported;
 
 /// Hidden width.
 pub const D_MODEL: u32 = 1536;
@@ -380,23 +382,6 @@ pub fn declare_layer(weights: &dyn WeightSource, index: usize) -> Result<(), Str
     Ok(())
 }
 
-/// One quantised `1x1` projection: kernel, per-block scale, bias.
-///
-/// Four bits, which is what every large projection uses.
-fn projection(
-    weights: &dyn WeightSource,
-    next: &mut usize,
-    out: u32,
-    inp: u32,
-) -> Result<(), String> {
-    weights.shaped_words(*next, &[out, inp, 1, 1])?;
-    let blocks = inp.div_ceil(crate::weights::I4_BLOCK);
-    weights.shaped(*next + 1, &[out, blocks])?;
-    weights.shaped(*next + 2, &[out])?;
-    *next += PROJECTION_TENSORS;
-    Ok(())
-}
-
 /// [`projection`] at **eight** bits, whose scale is rank 1.
 ///
 /// For the two per-layer-input projections. They are the smallest weights in a layer -
@@ -415,18 +400,6 @@ fn projection8(
     weights.shaped(*next + 2, &[out])?;
     *next += PROJECTION_TENSORS;
     Ok(())
-}
-
-/// The `[in, out]` shape the export holds for a kernel this module declares as `dims`.
-///
-/// The inverse of the transpose described on [`declare_layer`], so a converter check can compare
-/// against the ONNX file without either side restating the other's convention. Scales and biases
-/// have no counterpart in the export and come back unchanged.
-pub fn as_exported(dims: &[u32]) -> Vec<u32> {
-    match dims {
-        [out, inp, 1, 1] => vec![*inp, *out],
-        other => other.to_vec(),
-    }
 }
 
 include!("gemma4_part1.rs");

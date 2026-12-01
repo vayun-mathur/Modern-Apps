@@ -86,29 +86,6 @@ pub fn declare_layer(weights: &dyn WeightSource, index: usize) -> Result<(), Str
     Ok(())
 }
 
-/// One quantised `1 x 1` projection: kernel, per-block scale, bias.
-fn projection(
-    weights: &dyn WeightSource,
-    next: &mut usize,
-    out: u32,
-    inp: u32,
-) -> Result<(), String> {
-    weights.shaped_words(*next, &[out, inp, 1, 1])?;
-    let blocks = inp.div_ceil(crate::weights::I4_BLOCK);
-    weights.shaped(*next + 1, &[out, blocks])?;
-    weights.shaped(*next + 2, &[out])?;
-    *next += PROJECTION_TENSORS;
-    Ok(())
-}
-
-/// One **unquantised** `1 x 1` projection: kernel and bias, the pair `Builder::conv` reads.
-fn dense(weights: &dyn WeightSource, next: &mut usize, out: u32, inp: u32) -> Result<(), String> {
-    weights.shaped(*next, &[out, inp, 1, 1])?;
-    weights.shaped(*next + 1, &[out])?;
-    *next += DENSE_TENSORS;
-    Ok(())
-}
-
 /// Declare the tensors that sit outside any layer, in file order.
 pub fn declare_shared(weights: &dyn WeightSource) -> Result<(), String> {
     let mut next = SSCP_CONV0;
