@@ -442,6 +442,7 @@ impl<'a> From<&'a FeedInput<'a>> for FeedView<'a> {
 include!("index_part1.rs");
 include!("index_part2.rs");
 include!("index_part3.rs");
+include!("index_part3_s1.rs");
 include!("index_part4.rs");
 include!("index_part5.rs");
 include!("index_part6.rs");
