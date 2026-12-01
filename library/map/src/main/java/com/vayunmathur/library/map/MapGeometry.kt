@@ -42,8 +42,10 @@ enum class MapGeometryKind {
 }
 
 /**
- * One extracted feature: a polyline, or one polygon ring/part when
- * [closed]. [kindClass] is the feature's class (a road's highway class
+ * One extracted feature: a polyline, or one polygon exterior ring/part
+ * when [closed] (polygon holes are never returned: a hole filled as its
+ * polygon's kind would paint a lake's island or a building's courtyard).
+ * [kindClass] is the feature's class (a road's highway class
  * such as `residential`, else its kind name such as `lake`/`building`);
  * empty when the source feature carries neither.
  */

@@ -1,5 +1,7 @@
 use super::*;
-use tilecodec::mamaps::body::{Feature, Layer as BodyLayer, Part, NAME_NONE, WINDING_OUTER};
+use tilecodec::mamaps::body::{
+    Feature, Layer as BodyLayer, Part, NAME_NONE, WINDING_HOLE, WINDING_OUTER,
+};
 use tilecodec::mamaps::dict::NONE;
 
 fn kind(name: &str) -> u16 {
@@ -34,27 +36,61 @@ fn push(layer: &mut BodyLayer, mut f: Feature, pts: &[(i16, i16)]) {
     layer.features.push(f);
 }
 
+/// Push one feature carrying several parts, each `(points, winding)`.
+fn push_parts(layer: &mut BodyLayer, mut f: Feature, parts: &[(&[(i16, i16)], u16)]) {
+    f.parts_offset = layer.parts.len() as u32;
+    f.part_count = parts.len() as u32;
+    for &(pts, winding) in parts {
+        layer.parts.push(Part {
+            coord_start: layer.coords.len() as u32,
+            point_count: pts.len() as u32,
+            winding,
+        });
+        layer.coords.extend_from_slice(pts);
+    }
+    layer.features.push(f);
+}
+
 /// One tile at z1/0/0 (west-north quadrant): landtype lake, a road,
 /// a path, and a building, all in the tile's middle.
 fn body() -> Body {
     let mut body = Body::new(4096);
     let mut land = BodyLayer::new(LAYER_LANDTYPE);
     push(&mut land, feat(NONE, GEOM_POLYGON), &[(0, 0), (4096, 0), (4096, 4096), (0, 4096)]);
-    push(&mut land, feat(kind("lake"), GEOM_POLYGON), &[(2000, 2000), (3000, 2000), (3000, 3000), (2000, 3000)]);
+    push(
+        &mut land,
+        feat(kind("lake"), GEOM_POLYGON),
+        &[(2000, 2000), (3000, 2000), (3000, 3000), (2000, 3000)],
+    );
     body.layers.push(land);
     let mut roads = BodyLayer::new(LAYER_ROADS);
-    push(&mut roads, feat(kind("major_road"), GEOM_LINE), &[(500, 2000), (2000, 2000), (3500, 2000)]);
+    push(
+        &mut roads,
+        feat(kind("major_road"), GEOM_LINE),
+        &[(500, 2000), (2000, 2000), (3500, 2000)],
+    );
     push(&mut roads, feat(kind("path"), GEOM_LINE), &[(500, 2500), (3500, 2500)]);
     push(&mut roads, feat(kind("rail"), GEOM_LINE), &[(500, 3000), (3500, 3000)]);
     body.layers.push(roads);
     let mut buildings = BodyLayer::new(LAYER_BUILDINGS);
-    push(&mut buildings, feat(kind("building"), GEOM_POLYGON), &[(1000, 1000), (1500, 1000), (1500, 1500), (1000, 1500)]);
+    push(
+        &mut buildings,
+        feat(kind("building"), GEOM_POLYGON),
+        &[(1000, 1000), (1500, 1000), (1500, 1500), (1000, 1500)],
+    );
     body.layers.push(buildings);
     body
 }
 
 fn world() -> GeometryQuery {
-    GeometryQuery { west: -180.0, south: -85.0, east: 180.0, north: 85.0, kinds_mask: KIND_ALL, max_features: 256 }
+    GeometryQuery {
+        west: -180.0,
+        south: -85.0,
+        east: 180.0,
+        north: 85.0,
+        kinds_mask: KIND_ALL,
+        max_features: 256,
+    }
 }
 
 #[test]
@@ -87,14 +123,80 @@ fn bbox_filtering_drops_features_outside_the_query() {
     // A bbox over the tile's far west edge: only the road/path
     // lines (which start at x=500) reach it; the lake/building do not.
     let (w, n) = (point_lon(tile, 4096, 600), point_lat(tile, 4096, 0));
-    let q = GeometryQuery { west: -180.0, south: 0.0, east: w, north: n, kinds_mask: KIND_ALL, max_features: 256 };
+    let q = GeometryQuery {
+        west: -180.0,
+        south: 0.0,
+        east: w,
+        north: n,
+        kinds_mask: KIND_ALL,
+        max_features: 256,
+    };
     let out = extract(&[(tile, Some(&body))], &q, MAX_POINTS);
     assert!(out.features.iter().all(|f| f.kind == KIND_ROAD || f.kind == KIND_PATH));
     // A bbox nowhere near the tile: honestly empty, still covered.
-    let q = GeometryQuery { west: 10.0, south: 10.0, east: 11.0, north: 11.0, kinds_mask: KIND_ALL, max_features: 256 };
+    let q = GeometryQuery {
+        west: 10.0,
+        south: 10.0,
+        east: 11.0,
+        north: 11.0,
+        kinds_mask: KIND_ALL,
+        max_features: 256,
+    };
     let out = extract(&[(tile, Some(&body))], &q, MAX_POINTS);
     assert!(out.features.is_empty());
     assert_eq!(out.covered_tiles, 1, "scanned and found nothing is not unavailable");
+}
+
+#[test]
+fn polygon_holes_are_not_returned_as_filled_features() {
+    // A building and a lake, each with a hole, on z1/0/0 (extent 4096).
+    // Building exterior (1000,1000)-(3000,3000), hole
+    // (1800,1800)-(2200,2200) whose centre (2000,2000) maps to
+    // lon -92.109375, lat 67.339861: ground inside the hole is *not*
+    // building, so returning the hole as a closed building fills it.
+    let tile = TileId { z: 1, x: 0, y: 0 };
+    let mut body = Body::new(4096);
+    let mut buildings = BodyLayer::new(LAYER_BUILDINGS);
+    push_parts(
+        &mut buildings,
+        feat(kind("building"), GEOM_POLYGON),
+        &[
+            (&[(1000, 1000), (3000, 1000), (3000, 3000), (1000, 3000)], WINDING_OUTER),
+            (&[(1800, 1800), (2200, 1800), (2200, 2200), (1800, 2200)], WINDING_HOLE),
+        ],
+    );
+    body.layers.push(buildings);
+    let mut land = BodyLayer::new(LAYER_LANDTYPE);
+    push_parts(
+        &mut land,
+        feat(kind("lake"), GEOM_POLYGON),
+        &[
+            (&[(500, 3100), (3500, 3100), (3500, 3900), (500, 3900)], WINDING_OUTER),
+            (&[(1800, 3300), (2200, 3300), (2200, 3700), (1800, 3700)], WINDING_HOLE),
+        ],
+    );
+    body.layers.push(land);
+    let out = extract(&[(tile, Some(&body))], &world(), MAX_POINTS);
+    let buildings: Vec<&GeometryFeature> =
+        out.features.iter().filter(|f| f.kind == KIND_BUILDING).collect();
+    assert_eq!(buildings.len(), 1, "only the exterior is building: {:?}", out.features);
+    assert_eq!(buildings[0].points.len(), 4);
+    assert_eq!(
+        buildings[0].points[0],
+        (point_lon(tile, 4096, 1000), point_lat(tile, 4096, 1000)),
+        "the surviving ring is the exterior, starting at (-136.054688, 79.367701)"
+    );
+    // No returned building point comes from the hole ring: the hole's
+    // first corner maps to (-100.898438, 70.495574).
+    let hole_first = (point_lon(tile, 4096, 1800), point_lat(tile, 4096, 1800));
+    assert!(
+        !buildings[0].points.contains(&hole_first),
+        "the hole ring must not cross as a filled building"
+    );
+    let water: Vec<&GeometryFeature> =
+        out.features.iter().filter(|f| f.kind == KIND_WATER).collect();
+    assert_eq!(water.len(), 1, "only the lake exterior is water: {:?}", out.features);
+    assert_eq!(water[0].points.len(), 4);
 }
 
 #[test]
@@ -135,7 +237,11 @@ fn wash_underlay_stitches_parent_water_into_a_gated_child() {
     child_body.layers.push(roads);
     let mut parent_body = Body::new(4096);
     let mut land = BodyLayer::new(LAYER_LANDTYPE);
-    push(&mut land, feat(kind("lake"), GEOM_POLYGON), &[(0, 0), (2048, 0), (2048, 2048), (0, 2048)]);
+    push(
+        &mut land,
+        feat(kind("lake"), GEOM_POLYGON),
+        &[(0, 0), (2048, 0), (2048, 2048), (0, 2048)],
+    );
     parent_body.layers.push(land);
     assert!(crate::tile::geometry::needs_wash_underlay(&child_body, child.z));
     let mut pairs = vec![(child, Some(child_body))];
@@ -143,8 +249,7 @@ fn wash_underlay_stitches_parent_water_into_a_gated_child() {
     let mut failed = 0usize;
     apply_wash_underlay(&mut pairs, &parents, &mut failed);
     assert_eq!(failed, 0);
-    let refs: Vec<(TileId, Option<&Body>)> =
-        pairs.iter().map(|(t, b)| (*t, b.as_ref())).collect();
+    let refs: Vec<(TileId, Option<&Body>)> = pairs.iter().map(|(t, b)| (*t, b.as_ref())).collect();
     let out = extract(&refs, &world(), MAX_POINTS);
     let water: Vec<&GeometryFeature> =
         out.features.iter().filter(|f| f.kind == KIND_WATER).collect();
@@ -189,7 +294,14 @@ fn tile_selection_and_zoom_are_bounded() {
     assert!(stepped);
     assert!(tiles_for_bbox(-180.0, -85.0, 180.0, 85.0, z).len() <= MAX_TILES);
     // A street bbox keeps the archive's deepest zoom.
-    let q = GeometryQuery { west: -0.001, south: 51.5, east: 0.001, north: 51.502, kinds_mask: KIND_ALL, max_features: 16 };
+    let q = GeometryQuery {
+        west: -0.001,
+        south: 51.5,
+        east: 0.001,
+        north: 51.502,
+        kinds_mask: KIND_ALL,
+        max_features: 16,
+    };
     let (z, stepped) = choose_zoom(0, 14, &q);
     assert_eq!(z, 14);
     assert!(!stepped);

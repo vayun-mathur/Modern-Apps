@@ -102,7 +102,10 @@ const WATER_KINDS: [&str; 12] = [
 /// line is a route across water/air, not a street.
 const NON_ROAD_KINDS: [&str; 3] = ["rail", "ferry", "aerialway"];
 
-/// One extracted feature: a polyline or one polygon ring/part.
+/// One extracted feature: a polyline or one polygon exterior ring/part.
+/// Polygon holes never become features (the wire has no hole flag and
+/// consumers fill every closed ring, so a hole would fill its island or
+/// courtyard with the polygon's kind).
 #[derive(Debug, Clone, PartialEq)]
 pub struct GeometryFeature {
     /// One of the `KIND_*` bits, as a single value (not a mask).
@@ -185,12 +188,9 @@ fn tile_of(lat: f64, lon: f64, z: u8) -> (u32, u32) {
     let lat = lat.clamp(-85.051_128_78, 85.051_128_78);
     let x = ((lon + 180.0) / 360.0 * n).floor();
     let lat_r = lat.to_radians();
-    let y = ((1.0 - (lat_r.tan() + 1.0 / lat_r.cos()).ln() / std::f64::consts::PI) / 2.0 * n)
-        .floor();
-    (
-        (x as u32).min(max),
-        (y as u32).min(max),
-    )
+    let y =
+        ((1.0 - (lat_r.tan() + 1.0 / lat_r.cos()).ln() / std::f64::consts::PI) / 2.0 * n).floor();
+    ((x as u32).min(max), (y as u32).min(max))
 }
 
 /// Tiles covering a bbox at `z`, centre-first (nearest tile centre to
@@ -290,13 +290,26 @@ pub fn extract(
                     None => continue,
                 };
                 for part in layer.parts_of(feature) {
+                    // A polygon hole is absence, not geometry: the wire
+                    // carries no hole flag and the consumer fills every
+                    // closed ring it receives, so returning a hole as a
+                    // standalone feature would fill a building's
+                    // courtyard or a lake's island with that kind. Only
+                    // exterior rings cross; the renderer keeps holes
+                    // because its fill tessellator consumes the whole
+                    // ring group at once.
+                    if part.is_hole() {
+                        continue;
+                    }
                     let raw = layer.points(part);
                     if raw.len() < 2 {
                         continue;
                     }
                     let points: Vec<(f64, f64)> = raw
                         .iter()
-                        .map(|&(px, py)| (point_lon(*tile, extent, px), point_lat(*tile, extent, py)))
+                        .map(|&(px, py)| {
+                            (point_lon(*tile, extent, px), point_lat(*tile, extent, py))
+                        })
                         .collect();
                     // Full parts only: a polygon cut to the bbox here
                     // would lose its outside ring points and fill
@@ -338,9 +351,7 @@ fn classify(want: u32, feature: &tilecodec::mamaps::body::Feature) -> Option<(u3
             if (want == KIND_PATH) != is_path {
                 return None;
             }
-            let class = detail_name(feature.kind_detail)
-                .unwrap_or(name)
-                .to_string();
+            let class = detail_name(feature.kind_detail).unwrap_or(name).to_string();
             Some((want, class))
         }
         KIND_WATER => {
@@ -474,8 +485,7 @@ pub fn query_geometry<T: TileSource>(source: &T, q: &GeometryQuery) -> GeometryR
             apply_wash_underlay(&mut pairs, &parents, &mut failed);
         }
     }
-    let refs: Vec<(TileId, Option<&Body>)> =
-        pairs.iter().map(|(t, b)| (*t, b.as_ref())).collect();
+    let refs: Vec<(TileId, Option<&Body>)> = pairs.iter().map(|(t, b)| (*t, b.as_ref())).collect();
     let mut out = extract(&refs, q, MAX_POINTS);
     out.failed_tiles = failed;
     out.truncated = out.truncated || stepped_out;
