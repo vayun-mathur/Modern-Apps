@@ -12,12 +12,25 @@ import com.vayunmathur.library.ui.Text
 
 /** A titled, comma-separated pin list with bus widths, shared by the brief and chip info sheets. */
 @Composable
-fun PinLine(title: String, pins: List<Pin>) {
-    val text = if (pins.isEmpty()) {
-        stringResource(R.string.lg_brief_none)
-    } else {
-        pins.map { if (it.width == 1) it.name else stringResource(R.string.lg_pin_width, it.name, it.width) }.joinToString()
-    }
+fun PinLine(
+    title: String,
+    pins: List<Pin>,
+) {
+    val text =
+        if (pins.isEmpty()) {
+            stringResource(R.string.lg_brief_none)
+        } else {
+            pins
+                .map {
+                    if (it.width ==
+                        1
+                    ) {
+                        it.name
+                    } else {
+                        stringResource(R.string.lg_pin_width, it.name, it.width)
+                    }
+                }.joinToString()
+        }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text, style = MaterialTheme.typography.bodyMedium)

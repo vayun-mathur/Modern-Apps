@@ -29,4 +29,8 @@ internal fun chipLevel(
 }
 
 /** The words of a level. */
-internal data class LevelText(@StringRes val title: Int, @StringRes val brief: Int, @StringRes val hint: Int)
+internal data class LevelText(
+    @StringRes val title: Int,
+    @StringRes val brief: Int,
+    @StringRes val hint: Int,
+)

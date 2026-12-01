@@ -47,12 +47,13 @@ fun SandboxScreen(
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = Spacing.lg,
-                end = Spacing.lg,
-                top = padding.calculateTopPadding() + Spacing.sm,
-                bottom = padding.calculateBottomPadding() + FAB_CLEARANCE,
-            ),
+            contentPadding =
+                PaddingValues(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = padding.calculateTopPadding() + Spacing.sm,
+                    bottom = padding.calculateBottomPadding() + FAB_CLEARANCE,
+                ),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             item(key = "header") {
@@ -84,12 +85,23 @@ fun SandboxScreen(
 }
 
 @Composable
-private fun ComponentRow(card: ComponentCard, onOpen: (String) -> Unit) {
+private fun ComponentRow(
+    card: ComponentCard,
+    onOpen: (String) -> Unit,
+) {
     Card(onClick = { onOpen(card.id) }, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.md)) {
             Text(card.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                card.cost?.let { pluralStringResource(R.plurals.lg_component_summary, card.outputs, card.inputs, card.outputs, it) }
+                card.cost?.let {
+                    pluralStringResource(
+                        R.plurals.lg_component_summary,
+                        card.outputs,
+                        card.inputs,
+                        card.outputs,
+                        it,
+                    )
+                }
                     ?: pluralStringResource(R.plurals.lg_component_broken, card.outputs, card.inputs, card.outputs),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

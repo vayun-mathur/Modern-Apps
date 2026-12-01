@@ -12,6 +12,7 @@ typealias RowTitle = (inputs: List<Int>, expected: List<Int?>) -> String
  */
 internal object RowTitles {
     private fun hex8(v: Int?) = v?.let { formatValue(it, 8) } ?: "?"
+
     private fun carry(c: Int?) = if (c == 1) ", carry 1" else ""
 
     fun infix(op: String): RowTitle = { i, e -> "${i[0]} $op ${i[1]} = ${e[0]}" }
@@ -44,12 +45,13 @@ internal object RowTitles {
     val zero: RowTitle = { i, e -> "${i[0]} is zero? ${if (e[0] == 1) "yes" else "no"}" }
 
     val alu: RowTitle = { i, e ->
-        val body = when (i[2] * 2 + i[3]) {
-            0 -> "${i[0]} + ${i[1]}"
-            1 -> "${i[0]} − ${i[1]}"
-            2 -> "${i[0]} AND ${i[1]}"
-            else -> "pass ${i[1]}"
-        }
+        val body =
+            when (i[2] * 2 + i[3]) {
+                0 -> "${i[0]} + ${i[1]}"
+                1 -> "${i[0]} − ${i[1]}"
+                2 -> "${i[0]} AND ${i[1]}"
+                else -> "pass ${i[1]}"
+            }
         "$body = ${e[0]}${if (e[1] == 1) ", zero" else ""}"
     }
 
@@ -68,11 +70,12 @@ internal object RowTitles {
     }
 
     val srLatch: RowTitle = { i, e ->
-        val action = when {
-            i[0] == 1 -> "set"
-            i[1] == 1 -> "reset"
-            else -> "hold"
-        }
+        val action =
+            when {
+                i[0] == 1 -> "set"
+                i[1] == 1 -> "reset"
+                else -> "hold"
+            }
         "$action → q=${e[0]}"
     }
 
@@ -83,11 +86,12 @@ internal object RowTitles {
     val reg8: RowTitle = { i, e -> "q=${hex8(e[0])}, then ${if (i[1] == 1) "store ${hex8(i[0])}" else "hold"}" }
 
     val pc4: RowTitle = { i, e ->
-        val next = when {
-            i[1] == 1 -> "jump to ${i[2]}"
-            i[0] == 1 -> "count"
-            else -> "hold"
-        }
+        val next =
+            when {
+                i[1] == 1 -> "jump to ${i[2]}"
+                i[0] == 1 -> "count"
+                else -> "hold"
+            }
         "pc=${e[0]}, then $next"
     }
 

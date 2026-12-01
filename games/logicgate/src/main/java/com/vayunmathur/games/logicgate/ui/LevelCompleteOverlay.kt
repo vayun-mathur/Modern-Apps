@@ -31,7 +31,10 @@ fun LevelCompleteOverlay(
         backLabel = stringResource(R.string.lg_keep_editing),
     ) {
         StarRating(state.stars, size = 36.dp)
-        Text(stringResource(R.string.lg_cost_vs_par, state.cost, level.par), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.lg_cost_vs_par, state.cost, level.par),
+            style = MaterialTheme.typography.titleMedium,
+        )
         if (level.unlocks.isNotEmpty()) {
             val chips = level.unlocks.map { chipLabel(it) }.joinToString()
             Text(stringResource(R.string.lg_new_chips, chips), color = MaterialTheme.colorScheme.primary)

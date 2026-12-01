@@ -18,24 +18,44 @@ object Isa {
     private const val ALU_SUB = 1
     private const val ALU_PASS_B = 3
 
-    val decoderOutputs: List<Pin> = listOf(
-        Pin("aluOp1"), Pin("aluOp0"), Pin("accLoad"), Pin("memWrite"), Pin("useImm"), Pin("jump"), Pin("halt"),
-    )
+    val decoderOutputs: List<Pin> =
+        listOf(
+            Pin("aluOp1"),
+            Pin("aluOp0"),
+            Pin("accLoad"),
+            Pin("memWrite"),
+            Pin("useImm"),
+            Pin("jump"),
+            Pin("halt"),
+        )
 
-    val cpuOutputs: List<Pin> = listOf(
-        Pin("pc", 4), Pin("addr", 4), Pin("dout", 8), Pin("we"), Pin("acc", 8), Pin("halt"),
-    )
+    val cpuOutputs: List<Pin> =
+        listOf(
+            Pin("pc", 4),
+            Pin("addr", 4),
+            Pin("dout", 8),
+            Pin("we"),
+            Pin("acc", 8),
+            Pin("halt"),
+        )
 
-    fun encode(op: Int, operand: Int = 0): Int = (op shl 4) or (operand and 0xF)
+    fun encode(
+        op: Int,
+        operand: Int = 0,
+    ): Int = (op shl 4) or (operand and 0xF)
 
     /** Control lines for [op] (the top bit is ignored) given the accumulator-zero flag [z]. */
-    fun decode(op: Int, z: Int): IntArray {
+    fun decode(
+        op: Int,
+        z: Int,
+    ): IntArray {
         val o = op and 7
-        val aluOp = when (o) {
-            LDA, LDI -> ALU_PASS_B
-            SUB -> ALU_SUB
-            else -> ALU_ADD
-        }
+        val aluOp =
+            when (o) {
+                LDA, LDI -> ALU_PASS_B
+                SUB -> ALU_SUB
+                else -> ALU_ADD
+            }
         return intArrayOf(
             aluOp shr 1,
             aluOp and 1,
@@ -47,13 +67,22 @@ object Isa {
         )
     }
 
-    fun cpuOut(pc: Int, acc: Int, instr: Int): IntArray {
+    fun cpuOut(
+        pc: Int,
+        acc: Int,
+        instr: Int,
+    ): IntArray {
         val o = (instr shr 4) and 7
         return intArrayOf(pc, instr and 0xF, acc, bit(o == STA), acc, bit(o == HLT))
     }
 
     /** Next `[pc, acc]` after executing [instr] with [data] read from its operand address. */
-    fun cpuNext(pc: Int, acc: Int, instr: Int, data: Int): IntArray {
+    fun cpuNext(
+        pc: Int,
+        acc: Int,
+        instr: Int,
+        data: Int,
+    ): IntArray {
         val c = decode(instr shr 4, bit(acc == 0))
         val operand = instr and 0xF
         val b = if (c[4] == 1) operand else data

@@ -27,7 +27,11 @@ import com.vayunmathur.library.ui.TextButton
 
 /** The level's goal, pins and reward, with the hint held back until asked for. */
 @Composable
-fun BriefSheet(level: LevelDef, number: Int, onDismiss: () -> Unit) {
+fun BriefSheet(
+    level: LevelDef,
+    number: Int,
+    onDismiss: () -> Unit,
+) {
     var hintShown by rememberSaveable(level.id) { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -38,7 +42,10 @@ fun BriefSheet(level: LevelDef, number: Int, onDismiss: () -> Unit) {
                 .padding(bottom = Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            Text(stringResource(R.string.lg_level_title, number, stringResource(level.title)), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(R.string.lg_level_title, number, stringResource(level.title)),
+                style = MaterialTheme.typography.headlineSmall,
+            )
             Text(stringResource(level.brief), style = MaterialTheme.typography.bodyLarge)
             PinLine(stringResource(R.string.lg_brief_inputs), level.inputs)
             PinLine(stringResource(R.string.lg_brief_outputs), level.outputs)
@@ -64,7 +71,10 @@ fun BriefSheet(level: LevelDef, number: Int, onDismiss: () -> Unit) {
                     Text(stringResource(R.string.lg_show_hint))
                 }
             }
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.lg_start_building)) }
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.lg_start_building)) }
         }
     }
 }

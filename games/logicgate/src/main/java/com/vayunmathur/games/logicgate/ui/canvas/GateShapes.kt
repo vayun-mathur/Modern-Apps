@@ -9,7 +9,10 @@ import com.vayunmathur.games.logicgate.domain.model.Chips
 enum class GateShape { AND, OR, XOR, NOT, BOX }
 
 /** Outline plus whether it carries an inversion bubble. */
-data class GateLook(val shape: GateShape, val inverted: Boolean)
+data class GateLook(
+    val shape: GateShape,
+    val inverted: Boolean,
+)
 
 /** Builds gate outlines inside a node's rect, leaving room for pin stubs and the bubble. */
 object GateShapes {
@@ -17,23 +20,33 @@ object GateShapes {
     const val BUBBLE_R = 4f
     private const val INSET_Y = 6f
 
-    fun look(chipId: String): GateLook = when (chipId) {
-        Chips.AND -> GateLook(GateShape.AND, false)
-        Chips.NAND -> GateLook(GateShape.AND, true)
-        Chips.OR -> GateLook(GateShape.OR, false)
-        Chips.NOR -> GateLook(GateShape.OR, true)
-        Chips.XOR -> GateLook(GateShape.XOR, false)
-        Chips.XNOR -> GateLook(GateShape.XOR, true)
-        Chips.NOT -> GateLook(GateShape.NOT, true)
-        else -> GateLook(GateShape.BOX, false)
-    }
+    fun look(chipId: String): GateLook =
+        when (chipId) {
+            Chips.AND -> GateLook(GateShape.AND, false)
+            Chips.NAND -> GateLook(GateShape.AND, true)
+            Chips.OR -> GateLook(GateShape.OR, false)
+            Chips.NOR -> GateLook(GateShape.OR, true)
+            Chips.XOR -> GateLook(GateShape.XOR, false)
+            Chips.XNOR -> GateLook(GateShape.XOR, true)
+            Chips.NOT -> GateLook(GateShape.NOT, true)
+            else -> GateLook(GateShape.BOX, false)
+        }
 
     /** Right edge of the outline, before the bubble. */
-    fun bodyRight(rect: Rect, look: GateLook) = rect.right - STUB - if (look.inverted) BUBBLE_R * 2 else 0f
+    fun bodyRight(
+        rect: Rect,
+        look: GateLook,
+    ) = rect.right - STUB - if (look.inverted) BUBBLE_R * 2 else 0f
 
-    fun bubbleCenter(rect: Rect, look: GateLook) = Offset(bodyRight(rect, look) + BUBBLE_R, rect.center.y)
+    fun bubbleCenter(
+        rect: Rect,
+        look: GateLook,
+    ) = Offset(bodyRight(rect, look) + BUBBLE_R, rect.center.y)
 
-    fun outline(rect: Rect, look: GateLook): Path {
+    fun outline(
+        rect: Rect,
+        look: GateLook,
+    ): Path {
         val x0 = rect.left + STUB
         val x1 = bodyRight(rect, look)
         val top = rect.top + INSET_Y
@@ -65,7 +78,11 @@ object GateShapes {
                     lineTo(x0, bot)
                     close()
                 }
-                GateShape.BOX -> addRoundRect(androidx.compose.ui.geometry.RoundRect(rect, CORNER, CORNER))
+                GateShape.BOX ->
+                    addRoundRect(
+                        androidx.compose.ui.geometry
+                            .RoundRect(rect, CORNER, CORNER),
+                    )
             }
         }
     }

@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.games.logicgate.R
-import com.vayunmathur.games.logicgate.domain.levels.Chapter
 import com.vayunmathur.games.logicgate.domain.levels.ChipGroups
 import com.vayunmathur.games.logicgate.domain.levels.LevelRegistry
 import com.vayunmathur.games.logicgate.domain.model.Board
@@ -48,13 +47,20 @@ import kotlin.test.assertTrue
 class LogicScreensTest {
     @get:Rule val rule = createComposeRule()
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private fun str(id: Int, vararg args: Any) = if (args.isEmpty()) ctx.getString(id) else ctx.getString(id, *args)
+
+    private fun str(
+        id: Int,
+        vararg args: Any,
+    ) = if (args.isEmpty()) ctx.getString(id) else ctx.getString(id, *args)
 
     /** A chip card in the tray (its description ends with the drag hint). */
     private val trayCard = hasContentDescription("onto the board", substring = true)
 
     /** [levelState] with its chips in the tray, as LogicViewModel would group them. */
-    private fun levelStateWithTray(): GameUiState = levelState().let { it.copy(tray = ChipGroups.sections(it.chips, it.catalog)) }
+    private fun levelStateWithTray(): GameUiState =
+        levelState().let {
+            it.copy(tray = ChipGroups.sections(it.chips, it.catalog))
+        }
 
     private fun levelState(verify: VerifyResult? = null): GameUiState {
         val level = requireNotNull(LevelRegistry["not"])
@@ -71,10 +77,17 @@ class LogicScreensTest {
 
     @Test fun `progression lists chapters and opens unlocked levels only`() {
         val opened = mutableListOf<String>()
-        val cards = LevelRegistry.levels.mapIndexed { i, l ->
-            LevelCard(l.id, i + 1, l.title, l.chapter, unlocked = i == 0, stars = 0, bestCost = null, par = l.par)
+        val cards =
+            LevelRegistry.levels.mapIndexed { i, l ->
+                LevelCard(l.id, i + 1, l.title, l.chapter, unlocked = i == 0, stars = 0, bestCost = null, par = l.par)
+            }
+        rule.setContent {
+            ProgressionScreen(
+                ProgressionUiState(cards),
+                onOpenLevel = { opened += it },
+                onOpenGameCenter = {},
+            )
         }
-        rule.setContent { ProgressionScreen(ProgressionUiState(cards), onOpenLevel = { opened += it }, onOpenGameCenter = {}) }
         rule.onNodeWithText(str(R.string.lg_tagline)).assertExists()
         rule.onNodeWithText(str(R.string.lg_chapter_basics)).assertExists()
         rule.onNodeWithText(str(cards.first().title)).performClick()
@@ -91,7 +104,14 @@ class LogicScreensTest {
         val opened = mutableListOf<String>()
         var creates = 0
         val state = SandboxUiState(listOf(ComponentCard("custom:1", "My Gate", "Group", 2, 1, 3)))
-        rule.setContent { SandboxScreen(state, onOpen = { opened += it }, onCreate = { creates++ }, onOpenGameCenter = {}) }
+        rule.setContent {
+            SandboxScreen(
+                state,
+                onOpen = { opened += it },
+                onCreate = { creates++ },
+                onOpenGameCenter = {},
+            )
+        }
         rule.onNodeWithText("My Gate").assertExists()
         rule.onNodeWithText(str(R.string.lg_new_component), useUnmergedTree = true).performClick()
         assertEquals(1, creates)
@@ -113,10 +133,17 @@ class LogicScreensTest {
     }
 
     @Config(qualifiers = "w780dp-h360dp-land")
-    @Test fun `a short window puts tests and tray beside the board`() {
+    @Test
+    fun `a short window puts tests and tray beside the board`() {
         rule.setContent {
             Box(Modifier.size(780.dp, 360.dp)) {
-                GameScreen(state = levelStateWithTray(), actions = LogicActions.Noop, onBack = {}, onNext = {}, sideBySide = true)
+                GameScreen(
+                    state = levelStateWithTray(),
+                    actions = LogicActions.Noop,
+                    onBack = {},
+                    onNext = {},
+                    sideBySide = true,
+                )
             }
         }
         val board = rule.onNodeWithTag(BOARD_TAG).getUnclippedBoundsInRoot()
@@ -130,7 +157,13 @@ class LogicScreensTest {
         rule.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = 2f)) {
-                GameScreen(state = levelStateWithTray(), actions = LogicActions.Noop, onBack = {}, onNext = {}, sideBySide = false)
+                GameScreen(
+                    state = levelStateWithTray(),
+                    actions = LogicActions.Noop,
+                    onBack = {},
+                    onNext = {},
+                    sideBySide = false,
+                )
             }
         }
         val card = rule.onAllNodes(trayCard).onFirst().getUnclippedBoundsInRoot()
@@ -139,20 +172,36 @@ class LogicScreensTest {
 
     @Test fun `talkback can read the board and flip an input`() {
         val set = mutableListOf<Pair<Int, Int>>()
-        val actions = object : LogicActions {
-            override fun setInput(index: Int, value: Int) {
-                set += index to value
+        val actions =
+            object : LogicActions {
+                override fun setInput(
+                    index: Int,
+                    value: Int,
+                ) {
+                    set += index to value
+                }
             }
+        rule.setContent {
+            GameScreen(
+                state = levelState(),
+                actions = actions,
+                onBack = {},
+                onNext = {},
+                sideBySide = false,
+            )
         }
-        rule.setContent { GameScreen(state = levelState(), actions = actions, onBack = {}, onNext = {}, sideBySide = false) }
-        val board = rule.onNode(hasContentDescription(
-            str(
-                R.string.lg_cd_board,
-                ctx.resources.getQuantityString(R.plurals.lg_cd_board_gates, 0, 0),
-                ctx.resources.getQuantityString(R.plurals.lg_cd_board_wires, 0, 0),
-            ),
-            substring = true,
-        )).fetchSemanticsNode()
+        val board =
+            rule
+                .onNode(
+                    hasContentDescription(
+                        str(
+                            R.string.lg_cd_board,
+                            ctx.resources.getQuantityString(R.plurals.lg_cd_board_gates, 0, 0),
+                            ctx.resources.getQuantityString(R.plurals.lg_cd_board_wires, 0, 0),
+                        ),
+                        substring = true,
+                    ),
+                ).fetchSemanticsNode()
         val description = board.config[SemanticsProperties.ContentDescription].joinToString()
         assertTrue("Inputs:" in description && "Outputs:" in description, description)
         val flip = board.config[SemanticsActions.CustomActions].single()
@@ -162,10 +211,11 @@ class LogicScreensTest {
     }
 
     @Test fun `test rows say whether they passed`() {
-        val cases = listOf(
-            CaseResult("NOT 0 = 1", listOf(0), listOf(1), listOf(1), ok = true),
-            CaseResult("NOT 1 = 0", listOf(1), listOf(0), listOf(1), ok = false),
-        )
+        val cases =
+            listOf(
+                CaseResult("NOT 0 = 1", listOf(0), listOf(1), listOf(1), ok = true),
+                CaseResult("NOT 1 = 0", listOf(1), listOf(0), listOf(1), ok = false),
+            )
         rule.setContent { TestPanel(levelState(VerifyResult(cases)), LogicActions.Noop) }
         rule.onNodeWithText(str(R.string.lg_cost, 0)).performClick() // expand
         rule.onNode(hasContentDescription(str(R.string.lg_cd_case_pass, "NOT 0 = 1", "1"))).assertExists()

@@ -49,13 +49,24 @@ import com.vayunmathur.library.ui.TextButton
  * group and pin names are applied when the sheet closes.
  */
 @Composable
-fun ComponentSheet(state: GameUiState, actions: LogicActions, onDelete: () -> Unit, onDismiss: () -> Unit) {
+fun ComponentSheet(
+    state: GameUiState,
+    actions: LogicActions,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val mode = state.sandbox ?: return
     var name by rememberSaveable(mode.id) { mutableStateOf(mode.name) }
     var group by rememberSaveable(mode.id) { mutableStateOf(mode.group) }
     val pinNames = remember(mode.id) { mutableStateMapOf<NodeId, String>() }
     var confirmDelete by remember { mutableStateOf(false) }
-    val groups = remember(state.catalog) { state.catalog.customs.map { it.group }.distinct().sorted() }
+    val groups =
+        remember(state.catalog) {
+            state.catalog.customs
+                .map { it.group }
+                .distinct()
+                .sorted()
+        }
     val chip = CustomChip(mode.id, mode.name, mode.group, state.board)
     val pins: List<Node> = chip.inputNodes + chip.outputNodes
 
@@ -99,7 +110,12 @@ fun ComponentSheet(state: GameUiState, actions: LogicActions, onDelete: () -> Un
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (pins.isEmpty()) Text(stringResource(R.string.lg_component_no_pins), style = MaterialTheme.typography.bodyMedium)
+            if (pins.isEmpty()) {
+                Text(
+                    stringResource(R.string.lg_component_no_pins),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             for (node in pins) {
                 val pin = pinOf(state.board, node) ?: continue
                 PinRow(
@@ -136,7 +152,13 @@ fun ComponentSheet(state: GameUiState, actions: LogicActions, onDelete: () -> Un
 }
 
 @Composable
-private fun PinRow(node: Node, pin: Pin, value: String, onValue: (String) -> Unit, onDelete: () -> Unit) {
+private fun PinRow(
+    node: Node,
+    pin: Pin,
+    value: String,
+    onValue: (String) -> Unit,
+    onDelete: () -> Unit,
+) {
     val kind = stringResource(if (node is LevelInput) R.string.lg_chip_input_label else R.string.lg_chip_output_label)
     val badge = if (pin.width > 1) " · " + stringResource(R.string.lg_bus_badge, pin.width) else ""
     val deleteDescription = stringResource(R.string.lg_cd_delete_pin, value)
@@ -154,8 +176,12 @@ private fun PinRow(node: Node, pin: Pin, value: String, onValue: (String) -> Uni
     }
 }
 
-private fun pinOf(board: Board, node: Node): Pin? = when (node) {
-    is LevelInput -> board.io.inputs.getOrNull(node.index)
-    is LevelOutput -> board.io.outputs.getOrNull(node.index)
-    else -> null
-}
+private fun pinOf(
+    board: Board,
+    node: Node,
+): Pin? =
+    when (node) {
+        is LevelInput -> board.io.inputs.getOrNull(node.index)
+        is LevelOutput -> board.io.outputs.getOrNull(node.index)
+        else -> null
+    }

@@ -11,7 +11,10 @@ import com.vayunmathur.library.util.NavBackStack
 
 /** Binds [LogicViewModel]'s components to the stateless [SandboxScreen]. */
 @Composable
-fun SandboxPage(backStack: NavBackStack<Route>, viewModel: LogicViewModel) {
+fun SandboxPage(
+    backStack: NavBackStack<Route>,
+    viewModel: LogicViewModel,
+) {
     val state by viewModel.sandbox.collectAsState()
     val name = stringResource(R.string.lg_component_default_name, state.components.size + 1)
     val group = stringResource(R.string.lg_component_default_group)

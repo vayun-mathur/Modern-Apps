@@ -10,7 +10,10 @@ object Contrast {
     const val GRAPHICS = 3f
 
     /** The WCAG contrast ratio of [a] against [b], from 1 (same) to 21 (black on white). */
-    fun ratio(a: Color, b: Color): Float {
+    fun ratio(
+        a: Color,
+        b: Color,
+    ): Float {
         val la = a.luminance()
         val lb = b.luminance()
         return (maxOf(la, lb) + OFFSET) / (minOf(la, lb) + OFFSET)
@@ -21,7 +24,11 @@ object Contrast {
      * smallest blend towards black or white (whichever contrasts more with [background]) that
      * does, so the hue survives as far as it can.
      */
-    fun ensure(color: Color, background: Color, min: Float = GRAPHICS): Color {
+    fun ensure(
+        color: Color,
+        background: Color,
+        min: Float = GRAPHICS,
+    ): Color {
         if (ratio(color, background) >= min) return color
         val toward = if (ratio(Color.Black, background) > ratio(Color.White, background)) Color.Black else Color.White
         var lo = 0f

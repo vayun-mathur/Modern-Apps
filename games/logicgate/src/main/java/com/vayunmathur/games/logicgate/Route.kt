@@ -10,13 +10,17 @@ sealed interface Route : NavKey {
     @Serializable data object Progression : Route
 
     /** The circuit editor for one level. */
-    @Serializable data class Game(val levelId: String) : Route
+    @Serializable data class Game(
+        val levelId: String,
+    ) : Route
 
     /** The player's components (Sandbox tab). */
     @Serializable data object Sandbox : Route
 
     /** The editor for one sandbox component. */
-    @Serializable data class Component(val componentId: String) : Route
+    @Serializable data class Component(
+        val componentId: String,
+    ) : Route
 
     /** Achievements. */
     @Serializable data object GameCenter : Route

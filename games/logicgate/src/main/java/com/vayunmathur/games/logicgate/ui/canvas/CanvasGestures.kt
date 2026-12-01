@@ -15,26 +15,46 @@ import com.vayunmathur.games.logicgate.domain.model.PinRef
 /** Callbacks for [circuitGestures]; positions are in canvas pixels. */
 interface CanvasGestureHandler {
     fun hit(screen: Offset): Hit
+
     fun tap(hit: Hit)
-    fun startWire(pin: PinRef, screen: Offset)
+
+    fun startWire(
+        pin: PinRef,
+        screen: Offset,
+    )
+
     fun dragWire(screen: Offset)
+
     fun dropWire(screen: Offset)
 
     /** Picks up node [id], grabbed at [screen] so it keeps its offset to the finger. */
-    fun startMove(id: NodeId, screen: Offset)
+    fun startMove(
+        id: NodeId,
+        screen: Offset,
+    )
 
     /** The finger carrying a node is at [screen] (also called after the camera moved under it). */
     fun dragMove(screen: Offset)
+
     fun endMove(screen: Offset)
+
     fun pan(delta: Offset)
-    fun zoom(centroid: Offset, factor: Float)
+
+    fun zoom(
+        centroid: Offset,
+        factor: Float,
+    )
+
     fun cancelDrag()
 
     /**
      * Called while a wire or node is carried with the finger at [screen], [dtMs] after the last
      * call: pans the board when the finger is near an edge and returns true while it keeps doing so.
      */
-    fun autoPan(screen: Offset, dtMs: Float): Boolean
+    fun autoPan(
+        screen: Offset,
+        dtMs: Float,
+    ): Boolean
 }
 
 private enum class Mode { PENDING, WIRE, MOVE, PAN, PINCH }
@@ -57,11 +77,12 @@ suspend fun PointerInputScope.circuitGestures(h: CanvasGestureHandler) {
         while (true) {
             // While auto-panning, wait at most one frame for input so the board keeps moving
             // under a finger held still near the edge.
-            val event: PointerEvent? = if (autoPanning) {
-                withTimeoutOrNull(AUTO_PAN_FRAME_MS) { awaitPointerEvent(PointerEventPass.Main) }
-            } else {
-                awaitPointerEvent(PointerEventPass.Main)
-            }
+            val event: PointerEvent? =
+                if (autoPanning) {
+                    withTimeoutOrNull(AUTO_PAN_FRAME_MS) { awaitPointerEvent(PointerEventPass.Main) }
+                } else {
+                    awaitPointerEvent(PointerEventPass.Main)
+                }
             if (event == null) {
                 // The carrying finger is held still near an edge: keep the board moving.
                 lastTime += AUTO_PAN_FRAME_MS
@@ -91,11 +112,12 @@ suspend fun PointerInputScope.circuitGestures(h: CanvasGestureHandler) {
             } else {
                 val pos = pressed.first().position
                 if (mode == Mode.PENDING && (pos - down.position).getDistance() > viewConfiguration.touchSlop) {
-                    mode = when (hit) {
-                        is Hit.OnPin -> Mode.WIRE.also { h.startWire(hit.pin, pos) }
-                        is Hit.OnNode -> Mode.MOVE.also { h.startMove(hit.id, down.position) }
-                        else -> Mode.PAN
-                    }
+                    mode =
+                        when (hit) {
+                            is Hit.OnPin -> Mode.WIRE.also { h.startWire(hit.pin, pos) }
+                            is Hit.OnNode -> Mode.MOVE.also { h.startMove(hit.id, down.position) }
+                            else -> Mode.PAN
+                        }
                 }
                 when (mode) {
                     Mode.WIRE, Mode.MOVE -> follow(h, mode, pos)
@@ -115,11 +137,20 @@ suspend fun PointerInputScope.circuitGestures(h: CanvasGestureHandler) {
     }
 }
 
-private fun follow(h: CanvasGestureHandler, mode: Mode, at: Offset) {
+private fun follow(
+    h: CanvasGestureHandler,
+    mode: Mode,
+    at: Offset,
+) {
     if (mode == Mode.WIRE) h.dragWire(at) else h.dragMove(at)
 }
 
-private fun finish(h: CanvasGestureHandler, mode: Mode, hit: Hit, at: Offset) {
+private fun finish(
+    h: CanvasGestureHandler,
+    mode: Mode,
+    hit: Hit,
+    at: Offset,
+) {
     when (mode) {
         Mode.PENDING -> h.tap(hit)
         Mode.WIRE -> h.dropWire(at)

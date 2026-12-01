@@ -16,9 +16,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SimulatorTest {
+    private fun out(
+        c: Circuit,
+        gate: Int,
+        i: Int = 0,
+    ) = PinRef(c.nodes[gate].id, PinSide.OUT, i)
 
-    private fun out(c: Circuit, gate: Int, i: Int = 0) = PinRef(c.nodes[gate].id, PinSide.OUT, i)
-    private fun inp(c: Circuit, gate: Int, i: Int) = PinRef(c.nodes[gate].id, PinSide.IN, i)
+    private fun inp(
+        c: Circuit,
+        gate: Int,
+        i: Int,
+    ) = PinRef(c.nodes[gate].id, PinSide.IN, i)
 
     @Test
     fun srLatchHoldsAcrossTicks() {
@@ -46,6 +54,7 @@ class SimulatorTest {
     fun aThreeInverterRingOscillatesButATwoInverterRingSettles() {
         val io = LevelIo(emptyList(), emptyList())
         val lookup = Chips.lookup(io)
+
         fun ring(n: Int): Circuit {
             var c = Circuit.forLevel(io)
             repeat(n) { c = c.addGate(Chips.NOT, Point(0f, 0f)).first }

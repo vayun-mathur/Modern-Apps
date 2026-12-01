@@ -2,12 +2,15 @@ package com.vayunmathur.games.logicgate.domain.sim
 
 /** Orders a dependency graph into strongly connected groups, sources first (Tarjan). */
 internal object Scheduler {
-
     /**
      * Groups nodes `0 until n` (except [excluded]) so every group only depends on groups before
      * it. Each entry is `(members in index order, isCyclic)`.
      */
-    fun groups(n: Int, edges: List<Pair<Int, Int>>, excluded: Set<Int>): List<Pair<IntArray, Boolean>> {
+    fun groups(
+        n: Int,
+        edges: List<Pair<Int, Int>>,
+        excluded: Set<Int>,
+    ): List<Pair<IntArray, Boolean>> {
         val adj = Array(n) { mutableListOf<Int>() }
         val selfLoop = BooleanArray(n)
         for ((a, b) in edges) {
@@ -22,7 +25,10 @@ internal object Scheduler {
         }
     }
 
-    private class Tarjan(n: Int, val adj: Array<MutableList<Int>>) {
+    private class Tarjan(
+        n: Int,
+        val adj: Array<MutableList<Int>>,
+    ) {
         val index = IntArray(n) { -1 }
         val low = IntArray(n)
         val onStack = BooleanArray(n)

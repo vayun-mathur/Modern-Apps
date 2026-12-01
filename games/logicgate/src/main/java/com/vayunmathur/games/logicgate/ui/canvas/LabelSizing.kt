@@ -16,8 +16,10 @@ import androidx.compose.ui.text.font.FontWeight
  * longer fit its gate: unreadable text is never drawn. [dpPerWorld] is the camera's on-screen dp
  * per world unit.
  */
-class LabelSizing(private val dpPerWorld: Float, private val fontScale: Float) {
-
+class LabelSizing(
+    private val dpPerWorld: Float,
+    private val fontScale: Float,
+) {
     /** The size a label designed at [base] world units is measured at. */
     fun measured(base: Float): Float = base * fontScale.coerceIn(1f, MAX_FONT_GROW)
 
@@ -45,19 +47,31 @@ class LabelSizing(private val dpPerWorld: Float, private val fontScale: Float) {
 }
 
 /** A measured label and the factor it is drawn at; [width] and [height] are in world units. */
-class ScaledLabel(val layout: TextLayoutResult, val factor: Float) {
+class ScaledLabel(
+    val layout: TextLayoutResult,
+    val factor: Float,
+) {
     val width: Float get() = layout.size.width * factor
     val height: Float get() = layout.size.height * factor
 }
 
 /** [text] designed at [base] world units, sized for the current zoom, or null when hidden. */
-fun DrawScope.label(ctx: PaintContext, text: String, base: Float, weight: FontWeight? = null): ScaledLabel? {
+fun DrawScope.label(
+    ctx: PaintContext,
+    text: String,
+    base: Float,
+    weight: FontWeight? = null,
+): ScaledLabel? {
     val drawn = ctx.sizing.drawn(base) ?: return null
     val measured = ctx.sizing.measured(base)
     return ScaledLabel(ctx.text.measure(this, text, measured, weight), drawn / measured)
 }
 
 /** Draws [label] with its top-left corner at [topLeft]. */
-fun DrawScope.drawLabel(label: ScaledLabel, color: Color, topLeft: Offset) {
+fun DrawScope.drawLabel(
+    label: ScaledLabel,
+    color: Color,
+    topLeft: Offset,
+) {
     scale(label.factor, label.factor, pivot = topLeft) { drawText(label.layout, color, topLeft) }
 }

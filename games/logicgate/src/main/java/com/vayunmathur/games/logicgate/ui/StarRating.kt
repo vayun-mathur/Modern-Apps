@@ -16,7 +16,11 @@ import com.vayunmathur.library.ui.MaterialTheme
 
 /** Zero to three stars. */
 @Composable
-fun StarRating(stars: Int, modifier: Modifier = Modifier, size: Dp = 18.dp) {
+fun StarRating(
+    stars: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = 18.dp,
+) {
     val description = stringResource(R.string.lg_cd_stars, stars)
     Row(modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
         repeat(MAX_STARS) { i ->

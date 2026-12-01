@@ -38,7 +38,9 @@ data class LevelCard(
 }
 
 /** The level map. */
-data class ProgressionUiState(val levels: List<LevelCard> = emptyList()) {
+data class ProgressionUiState(
+    val levels: List<LevelCard> = emptyList(),
+) {
     val solved: Int get() = levels.count { it.completed }
 }
 
@@ -53,7 +55,9 @@ data class ComponentCard(
 )
 
 /** The sandbox list, components grouped by the player's group names. */
-data class SandboxUiState(val components: List<ComponentCard> = emptyList()) {
+data class SandboxUiState(
+    val components: List<ComponentCard> = emptyList(),
+) {
     val groups: List<Pair<String, List<ComponentCard>>>
         get() = components.groupBy { it.group }.toSortedMap(String.CASE_INSENSITIVE_ORDER).toList()
 }
@@ -61,19 +65,29 @@ data class SandboxUiState(val components: List<ComponentCard> = emptyList()) {
 /** What the editor is editing. */
 sealed interface EditorMode {
     /** A Computer level, checked against its tests. */
-    data class Level(val def: LevelDef) : EditorMode
+    data class Level(
+        val def: LevelDef,
+    ) : EditorMode
 
     /** A sandbox component the player names, files under [group], and gives its own pins. */
-    data class Sandbox(val id: String, val name: String, val group: String) : EditorMode
+    data class Sandbox(
+        val id: String,
+        val name: String,
+        val group: String,
+    ) : EditorMode
 }
 
 /** What is selected on the canvas. */
 sealed interface Selection {
     /** A gate. */
-    data class OfNode(val id: NodeId) : Selection
+    data class OfNode(
+        val id: NodeId,
+    ) : Selection
 
     /** A wire. */
-    data class OfWire(val wire: Wire) : Selection
+    data class OfWire(
+        val wire: Wire,
+    ) : Selection
 }
 
 /** Everything the editor draws for one level or sandbox component. */
@@ -111,27 +125,62 @@ data class GameUiState(
 
 /** Editor callbacks. Every method has a no-op default so a preview needs only [Noop]. */
 interface LogicActions {
-    fun placeChip(chipId: String, at: Point) {}
+    fun placeChip(
+        chipId: String,
+        at: Point,
+    ) {}
 
     /**
      * Places [chipId] where [spot] says, asked against the board as it is when the placement
      * lands (not as the caller last saw it), so quick successive drops never stack.
      */
-    fun placeChipNear(chipId: String, spot: (Circuit, PinLookup) -> Point) {}
-    fun moveNode(id: NodeId, to: Point) {}
-    fun connect(a: PinRef, b: PinRef) {}
+    fun placeChipNear(
+        chipId: String,
+        spot: (Circuit, PinLookup) -> Point,
+    ) {}
+
+    fun moveNode(
+        id: NodeId,
+        to: Point,
+    ) {}
+
+    fun connect(
+        a: PinRef,
+        b: PinRef,
+    ) {}
+
     fun select(selection: Selection?) {}
+
     fun deleteSelection() {}
+
     fun deleteNode(id: NodeId) {}
+
     fun undo() {}
+
     fun redo() {}
-    fun setInput(index: Int, value: Int) {}
+
+    fun setInput(
+        index: Int,
+        value: Int,
+    ) {}
+
     fun probe(caseIndex: Int?) {}
+
     fun showBrief(show: Boolean) {}
+
     fun showChipInfo(chip: ChipSpec?) {}
+
     fun dismissWin() {}
-    fun renamePin(id: NodeId, name: String) {}
-    fun renameComponent(name: String, group: String) {}
+
+    fun renamePin(
+        id: NodeId,
+        name: String,
+    ) {}
+
+    fun renameComponent(
+        name: String,
+        group: String,
+    ) {}
 
     /** Ready-made instances. */
     companion object {

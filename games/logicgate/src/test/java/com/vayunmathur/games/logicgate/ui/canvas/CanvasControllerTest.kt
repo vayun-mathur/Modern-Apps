@@ -30,10 +30,15 @@ class CanvasControllerTest {
     private class Recorder : LogicActions {
         val deleted = mutableListOf<NodeId>()
         val moved = mutableListOf<NodeId>()
+
         override fun deleteNode(id: NodeId) {
             deleted += id
         }
-        override fun moveNode(id: NodeId, to: Point) {
+
+        override fun moveNode(
+            id: NodeId,
+            to: Point,
+        ) {
             moved += id
         }
     }
@@ -43,7 +48,14 @@ class CanvasControllerTest {
         val trash = TrashZone().apply { bounds = Rect(0f, trayTop, 2000f, 1400f) }
         val controller = CanvasController(CameraState(1f), 1f, trash)
         val actions = Recorder()
-        val state = GameUiState(EditorMode.Level(level), Board(circuit, level.io), ChipCatalog.Builtin, emptyList(), listOf(0, 0))
+        val state =
+            GameUiState(
+                EditorMode.Level(level),
+                Board(circuit, level.io),
+                ChipCatalog.Builtin,
+                emptyList(),
+                listOf(0, 0),
+            )
         controller.bind(state, actions, CircuitLayout(circuit, lookup, emptyMap()), lookup)
         return Triple(controller, actions, circuit)
     }
@@ -62,12 +74,20 @@ class CanvasControllerTest {
     @Test
     fun aGateHeldOverTheTrayStaysVisibleAboveIt() {
         val (circuit, _) = Circuit.forLevel(level.io).addGate(Chips.NAND, Point(200f, 0f))
-        val trash = TrashZone().apply {
-            bounds = Rect(0f, trayTop, 2000f, 1400f)
-            canvasOrigin = Offset(0f, 100f)
-        }
+        val trash =
+            TrashZone().apply {
+                bounds = Rect(0f, trayTop, 2000f, 1400f)
+                canvasOrigin = Offset(0f, 100f)
+            }
         val controller = CanvasController(CameraState(1f), 1f, trash)
-        val state = GameUiState(EditorMode.Level(level), Board(circuit, level.io), ChipCatalog.Builtin, emptyList(), listOf(0, 0))
+        val state =
+            GameUiState(
+                EditorMode.Level(level),
+                Board(circuit, level.io),
+                ChipCatalog.Builtin,
+                emptyList(),
+                listOf(0, 0),
+            )
         controller.bind(state, Recorder(), CircuitLayout(circuit, lookup, mapOf(Chips.NAND to "NAND")), lookup)
         controller.startMove(circuit.nodes.last().id, Offset(240f, 28f))
         controller.dragMove(Offset(300f, 400f))
@@ -120,7 +140,14 @@ class CanvasControllerTest {
         val gate = circuit.nodes.last().id
         val camera = CameraState(1f).apply { zoom(Offset.Zero, 0.01f) }
         val controller = CanvasController(camera, 1f, TrashZone())
-        val state = GameUiState(EditorMode.Level(level), Board(circuit, level.io), ChipCatalog.Builtin, emptyList(), listOf(0, 0))
+        val state =
+            GameUiState(
+                EditorMode.Level(level),
+                Board(circuit, level.io),
+                ChipCatalog.Builtin,
+                emptyList(),
+                listOf(0, 0),
+            )
         val layout = CircuitLayout(circuit, lookup, emptyMap())
         controller.bind(state, Recorder(), layout, lookup)
         val center = camera.camera.toScreen(layout.rects.getValue(gate).center)
@@ -150,7 +177,8 @@ class CanvasControllerTest {
         controller.startMove(gate, Offset(240f, 28f))
         controller.dragMove(Offset(240f + 3 * GateGeometry.GRID, 28f + GateGeometry.GRID))
         // The gate sits at (200, 0); the preview snaps its new top-left to the grid.
-        val expected = Offset(GateGeometry.snap(200f + 3 * GateGeometry.GRID) - 200f, GateGeometry.snap(GateGeometry.GRID))
+        val expected =
+            Offset(GateGeometry.snap(200f + 3 * GateGeometry.GRID) - 200f, GateGeometry.snap(GateGeometry.GRID))
         assertEquals(NodeShift(gate, expected), controller.shift(circuit))
         controller.cancelDrag()
         assertEquals(null, controller.shift(circuit))
@@ -162,7 +190,14 @@ class CanvasControllerTest {
         val camera = CameraState(1f).apply { viewport = Size(1000f, 800f) }
         val trash = TrashZone().apply { bounds = Rect(0f, trayTop, 2000f, 1400f) }
         val c = CanvasController(camera, 1f, trash)
-        val state = GameUiState(EditorMode.Level(level), Board(circuit, level.io), ChipCatalog.Builtin, emptyList(), listOf(0, 0))
+        val state =
+            GameUiState(
+                EditorMode.Level(level),
+                Board(circuit, level.io),
+                ChipCatalog.Builtin,
+                emptyList(),
+                listOf(0, 0),
+            )
         c.bind(state, Recorder(), CircuitLayout(circuit, lookup, emptyMap()), lookup)
         val out = PinRef(circuit.nodes.last().id, PinSide.OUT, 0)
         c.startWire(out, Offset(280f, 28f))
@@ -183,7 +218,11 @@ class CanvasControllerTest {
         assertEquals(Offset(-1f, 0f), AutoPan.velocity(Offset(1000f, 400f), viewport, 40f, 1f))
         assertEquals(Offset(0.5f, 0f), AutoPan.velocity(Offset(20f, 400f), viewport, 40f, 1f))
         assertEquals(Offset(0f, 0.5f), AutoPan.velocity(Offset(500f, 20f), viewport, 40f, 1f))
-        assertEquals(Offset.Zero, AutoPan.velocity(Offset(500f, 900f), viewport, 40f, 1f), "below the board (over the tray)")
+        assertEquals(
+            Offset.Zero,
+            AutoPan.velocity(Offset(500f, 900f), viewport, 40f, 1f),
+            "below the board (over the tray)",
+        )
         assertEquals(Offset.Zero, AutoPan.velocity(Offset(5f, 5f), Size.Zero, 40f, 1f))
     }
 

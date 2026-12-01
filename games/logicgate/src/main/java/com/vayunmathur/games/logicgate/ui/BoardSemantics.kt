@@ -29,48 +29,73 @@ fun Modifier.boardSemantics(
 ): Modifier {
     val c = state.circuit
     val live = state.live.values
-    val inputs = c.nodes.filterIsInstance<LevelInput>().sortedBy { it.index }.mapNotNull { n ->
-        val pin = state.io.inputs.getOrNull(n.index) ?: return@mapNotNull null
-        val manual = state.manualInputs.getOrElse(n.index) { 0 }
-        Triple(n.index, pin, live[PinRef(n.id, PinSide.OUT, 0)] ?: manual)
-    }
-    val outputs = c.nodes.filterIsInstance<LevelOutput>().sortedBy { it.index }.mapNotNull { n ->
-        val pin = state.io.outputs.getOrNull(n.index) ?: return@mapNotNull null
-        pin to (c.wireInto(PinRef(n.id, PinSide.IN, 0))?.let { live[it.from] } ?: 0)
-    }
+    val inputs =
+        c.nodes.filterIsInstance<LevelInput>().sortedBy { it.index }.mapNotNull { n ->
+            val pin = state.io.inputs.getOrNull(n.index) ?: return@mapNotNull null
+            val manual = state.manualInputs.getOrElse(n.index) { 0 }
+            Triple(n.index, pin, live[PinRef(n.id, PinSide.OUT, 0)] ?: manual)
+        }
+    val outputs =
+        c.nodes.filterIsInstance<LevelOutput>().sortedBy { it.index }.mapNotNull { n ->
+            val pin = state.io.outputs.getOrNull(n.index) ?: return@mapNotNull null
+            pin to (c.wireInto(PinRef(n.id, PinSide.IN, 0))?.let { live[it.from] } ?: 0)
+        }
+
     fun list(pins: List<Pair<String, String>>) =
         pins.joinToString(", ") { (name, value) -> res.getString(R.string.lg_cd_pin_value, name, value) }
-    val description = buildString {
-        val gates = c.nodes.count { it is Gate }
-        append(
-            res.getString(
-                R.string.lg_cd_board,
-                res.getQuantityString(R.plurals.lg_cd_board_gates, gates, gates),
-                res.getQuantityString(R.plurals.lg_cd_board_wires, c.wires.size, c.wires.size),
-            ),
-        )
-        if (inputs.isNotEmpty()) {
-            append(' ').append(res.getString(R.string.lg_cd_board_inputs, list(inputs.map { (_, p, v) -> p.name to formatValue(v, p.width) })))
-        }
-        if (outputs.isNotEmpty()) {
-            append(' ').append(res.getString(R.string.lg_cd_board_outputs, list(outputs.map { (p, v) -> p.name to formatValue(v, p.width) })))
-        }
-    }
-    val actions = inputs.map { (index, pin, value) ->
-        val shown = formatValue(value, pin.width)
-        if (pin.width == 1) {
-            val manual = state.manualInputs.getOrElse(index) { 0 }
-            CustomAccessibilityAction(res.getString(R.string.lg_action_toggle_input, pin.name, shown)) {
-                onToggle(index, 1 - manual)
-                true
+    val description =
+        buildString {
+            val gates = c.nodes.count { it is Gate }
+            append(
+                res.getString(
+                    R.string.lg_cd_board,
+                    res.getQuantityString(R.plurals.lg_cd_board_gates, gates, gates),
+                    res.getQuantityString(R.plurals.lg_cd_board_wires, c.wires.size, c.wires.size),
+                ),
+            )
+            if (inputs.isNotEmpty()) {
+                append(' ').append(
+                    res.getString(
+                        R.string.lg_cd_board_inputs,
+                        list(
+                            inputs.map { (_, p, v) ->
+                                p.name to
+                                    formatValue(v, p.width)
+                            },
+                        ),
+                    ),
+                )
             }
-        } else {
-            CustomAccessibilityAction(res.getString(R.string.lg_action_set_input, pin.name, shown)) {
-                onEditBus(index)
-                true
+            if (outputs.isNotEmpty()) {
+                append(' ').append(
+                    res.getString(
+                        R.string.lg_cd_board_outputs,
+                        list(
+                            outputs.map { (p, v) ->
+                                p.name to
+                                    formatValue(v, p.width)
+                            },
+                        ),
+                    ),
+                )
             }
         }
-    }
+    val actions =
+        inputs.map { (index, pin, value) ->
+            val shown = formatValue(value, pin.width)
+            if (pin.width == 1) {
+                val manual = state.manualInputs.getOrElse(index) { 0 }
+                CustomAccessibilityAction(res.getString(R.string.lg_action_toggle_input, pin.name, shown)) {
+                    onToggle(index, 1 - manual)
+                    true
+                }
+            } else {
+                CustomAccessibilityAction(res.getString(R.string.lg_action_set_input, pin.name, shown)) {
+                    onEditBus(index)
+                    true
+                }
+            }
+        }
     return semantics {
         contentDescription = description
         customActions = actions

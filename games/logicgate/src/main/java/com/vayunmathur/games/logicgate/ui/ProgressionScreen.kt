@@ -48,12 +48,13 @@ fun ProgressionScreen(
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = Spacing.lg,
-                end = Spacing.lg,
-                top = padding.calculateTopPadding() + Spacing.sm,
-                bottom = padding.calculateBottomPadding() + Spacing.xl,
-            ),
+            contentPadding =
+                PaddingValues(
+                    start = Spacing.lg,
+                    end = Spacing.lg,
+                    top = padding.calculateTopPadding() + Spacing.sm,
+                    bottom = padding.calculateBottomPadding() + Spacing.xl,
+                ),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             item(key = "header") { Header(state) }
@@ -85,29 +86,42 @@ private fun Header(state: ProgressionUiState) {
 
 @Composable
 private fun ChapterHeader(chapter: Chapter) {
-    val (title, desc) = when (chapter) {
-        Chapter.BASICS -> R.string.lg_chapter_basics to R.string.lg_chapter_basics_desc
-        Chapter.ROUTING -> R.string.lg_chapter_routing to R.string.lg_chapter_routing_desc
-        Chapter.ARITHMETIC -> R.string.lg_chapter_arithmetic to R.string.lg_chapter_arithmetic_desc
-        Chapter.MEMORY -> R.string.lg_chapter_memory to R.string.lg_chapter_memory_desc
-        Chapter.CPU -> R.string.lg_chapter_cpu to R.string.lg_chapter_cpu_desc
-    }
+    val (title, desc) =
+        when (chapter) {
+            Chapter.BASICS -> R.string.lg_chapter_basics to R.string.lg_chapter_basics_desc
+            Chapter.ROUTING -> R.string.lg_chapter_routing to R.string.lg_chapter_routing_desc
+            Chapter.ARITHMETIC -> R.string.lg_chapter_arithmetic to R.string.lg_chapter_arithmetic_desc
+            Chapter.MEMORY -> R.string.lg_chapter_memory to R.string.lg_chapter_memory_desc
+            Chapter.CPU -> R.string.lg_chapter_cpu to R.string.lg_chapter_cpu_desc
+        }
     Column(Modifier.padding(top = Spacing.lg)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-        Text(stringResource(desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            stringResource(desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
-private fun LevelRow(card: LevelCard, onOpenLevel: (String) -> Unit) {
+private fun LevelRow(
+    card: LevelCard,
+    onOpenLevel: (String) -> Unit,
+) {
     val locked = stringResource(R.string.lg_cd_locked)
     val title = stringResource(card.title)
     Card(
         onClick = { onOpenLevel(card.id) },
         enabled = card.unlocked,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { if (!card.unlocked) contentDescription = "$title, $locked" },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .semantics { if (!card.unlocked) contentDescription = "$title, $locked" },
     ) {
         Row(
             Modifier.padding(Spacing.md),
@@ -116,7 +130,12 @@ private fun LevelRow(card: LevelCard, onOpenLevel: (String) -> Unit) {
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (card.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                color =
+                    if (card.completed) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
                 modifier = Modifier.size(NUMBER_SIZE),
             ) {
                 Box(contentAlignment = Alignment.Center) {

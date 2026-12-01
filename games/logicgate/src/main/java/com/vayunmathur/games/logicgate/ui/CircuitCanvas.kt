@@ -114,7 +114,13 @@ fun CircuitCanvas(
 
     val selectedNode = (state.selection as? Selection.OfNode)?.id
     val selectedWire = (state.selection as? Selection.OfWire)?.wire
-    val expected = state.probeCase?.let { state.verify?.cases?.getOrNull(it)?.expected }
+    val expected =
+        state.probeCase?.let {
+            state.verify
+                ?.cases
+                ?.getOrNull(it)
+                ?.expected
+        }
     val oscillating = state.live.oscillating + state.verify?.oscillating.orEmpty()
 
     Canvas(
@@ -124,8 +130,7 @@ fun CircuitCanvas(
             .onSizeChanged {
                 cameraState.viewport = it.toSize()
                 fitIfRequested()
-            }
-            .pointerInput(controller) { circuitGestures(controller) }
+            }.pointerInput(controller) { circuitGestures(controller) }
             .boardSemantics(state, resources, onToggle = actions::setInput, onEditBus = { editingInput = it }),
     ) {
         drawRect(colors.background)
@@ -143,9 +148,20 @@ fun CircuitCanvas(
             val doomed = carried?.takeIf { trash.hovering }
             val highlight = (drag as? Drag.Wiring)?.compatible.orEmpty()
             val shaking = shakePin?.let { it to shake.value }
+
             fun drawOne(n: Node) {
                 val want = (n as? LevelOutput)?.let { expected?.getOrNull(it.index) }
-                shifted(ctx, n.id) { drawNode(ctx, n, NodeStyle(n.id == selectedNode, n.id in oscillating || n.id == doomed, want)) }
+                shifted(ctx, n.id) {
+                    drawNode(
+                        ctx,
+                        n,
+                        NodeStyle(
+                            n.id == selectedNode,
+                            n.id in oscillating || n.id == doomed,
+                            want,
+                        ),
+                    )
+                }
             }
             // The carried gate and the live wire go on top of everything else, so neither is
             // ever hidden under a gate it passes over.
@@ -175,21 +191,35 @@ fun CircuitCanvas(
     }
 }
 
-private fun rejectMessage(res: Resources, labels: Map<String, String>, check: ConnectCheck): String = when (check) {
-    is ConnectCheck.WidthMismatch ->
-        res.getString(R.string.lg_wire_width, check.fromWidth, check.toWidth, labels.getValue(adapterFor(check.fromWidth, check.toWidth)))
-    else -> res.getString(R.string.lg_wire_same_side)
-}
+private fun rejectMessage(
+    res: Resources,
+    labels: Map<String, String>,
+    check: ConnectCheck,
+): String =
+    when (check) {
+        is ConnectCheck.WidthMismatch ->
+            res.getString(
+                R.string.lg_wire_width,
+                check.fromWidth,
+                check.toWidth,
+                labels.getValue(adapterFor(check.fromWidth, check.toWidth)),
+            )
+        else -> res.getString(R.string.lg_wire_same_side)
+    }
 
 /** The id of the chip that converts between two bus widths. */
-private fun adapterFor(from: Int, to: Int): String = when {
-    from == 8 && to == 1 -> Chips.SPLIT8
-    from == 1 && to == 8 -> Chips.JOIN8
-    from == 4 && to == 1 -> Chips.SPLIT4
-    from == 1 && to == 4 -> Chips.JOIN4
-    from == 8 -> Chips.NIB_SPLIT
-    else -> Chips.NIB_JOIN
-}
+private fun adapterFor(
+    from: Int,
+    to: Int,
+): String =
+    when {
+        from == 8 && to == 1 -> Chips.SPLIT8
+        from == 1 && to == 8 -> Chips.JOIN8
+        from == 4 && to == 1 -> Chips.SPLIT4
+        from == 1 && to == 4 -> Chips.JOIN4
+        from == 8 -> Chips.NIB_SPLIT
+        else -> Chips.NIB_JOIN
+    }
 
 private val SHAKE = listOf(7f, -7f, 5f, -5f, 2f, 0f)
 private const val SHAKE_STEP_MS = 45

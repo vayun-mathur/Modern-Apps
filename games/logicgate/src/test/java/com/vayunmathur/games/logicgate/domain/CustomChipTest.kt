@@ -1,7 +1,7 @@
 package com.vayunmathur.games.logicgate.domain
 
-import com.vayunmathur.games.logicgate.domain.levels.ChipGroups
 import com.vayunmathur.games.logicgate.domain.levels.Chapter
+import com.vayunmathur.games.logicgate.domain.levels.ChipGroups
 import com.vayunmathur.games.logicgate.domain.levels.LevelRegistry
 import com.vayunmathur.games.logicgate.domain.levels.TrayGroup
 import com.vayunmathur.games.logicgate.domain.model.Board
@@ -27,12 +27,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CustomChipTest {
-
-    private fun threeInputs(): Board = Board.Empty
-        .addPin(true, 1, Point(0f, 200f))
-        .addPin(true, 4, Point(0f, 0f))
-        .addPin(true, 8, Point(0f, 100f))
-        .addPin(false, 1, Point(400f, 0f))
+    private fun threeInputs(): Board =
+        Board.Empty
+            .addPin(true, 1, Point(0f, 200f))
+            .addPin(true, 4, Point(0f, 0f))
+            .addPin(true, 8, Point(0f, 100f))
+            .addPin(false, 1, Point(400f, 0f))
 
     @Test
     fun pinsGetDefaultNamesAndChipOrderFollowsTheBoardTopToBottom() {
@@ -48,25 +48,50 @@ class CustomChipTest {
     fun removingAPinShiftsLaterIndicesAndDropsItsWires() {
         var board = threeInputs()
         val (c, not) = board.circuit.addGate(Chips.NOT, Point(200f, 200f))
-        board = board.copy(circuit = c.copy(wires = listOf(Wire(PinRef(NodeId(0), PinSide.OUT, 0), PinRef(not, PinSide.IN, 0)))))
+        board =
+            board.copy(
+                circuit = c.copy(wires = listOf(Wire(PinRef(NodeId(0), PinSide.OUT, 0), PinRef(not, PinSide.IN, 0)))),
+            )
         board = board.removePin(NodeId(0))
         assertEquals(listOf("b", "c"), board.io.inputs.map { it.name })
-        assertEquals(listOf(0, 1), board.circuit.nodes.filterIsInstance<LevelInput>().map { it.index }.sorted())
+        assertEquals(
+            listOf(0, 1),
+            board.circuit.nodes
+                .filterIsInstance<LevelInput>()
+                .map { it.index }
+                .sorted(),
+        )
         assertTrue(board.circuit.wires.isEmpty())
-        assertEquals("a", board.addPin(true, 1, Point(0f, 0f)).io.inputs.last().name)
+        assertEquals(
+            "a",
+            board
+                .addPin(true, 1, Point(0f, 0f))
+                .io.inputs
+                .last()
+                .name,
+        )
     }
 
     @Test
     fun renamingTrimsAndIgnoresBlanks() {
         val board = threeInputs()
-        assertEquals("sel", board.renamePin(NodeId(1), "  sel ").io.inputs[1].name)
+        assertEquals(
+            "sel",
+            board
+                .renamePin(NodeId(1), "  sel ")
+                .io.inputs[1]
+                .name,
+        )
         assertEquals(board, board.renamePin(NodeId(1), "   "))
     }
 
     @Test
     fun movingAPinRemapsWiresInCircuitsThatUseTheChip() {
         val before = CustomChip("custom:t", "t", "g", threeInputs())
-        val moved = before.copy(board = before.board.copy(circuit = before.board.circuit.moveNode(NodeId(0), Point(0f, -50f))))
+        val moved =
+            before.copy(
+                board = before.board.copy(circuit = before.board.circuit.moveNode(NodeId(0), Point(0f, -50f))),
+            )
         val (ins, outs) = assertNotNull(pinRemap(before, moved))
         assertContentEquals(intArrayOf(1, 2, 0), ins)
         assertContentEquals(intArrayOf(0), outs)
@@ -75,7 +100,14 @@ class CustomChipTest {
         val (c0, g) = Circuit().addGate(before.id, Point(0f, 0f))
         val (c1, src) = c0.addGate(Chips.HIGH, Point(-100f, 0f))
         val wired = c1.copy(wires = listOf(Wire(PinRef(src, PinSide.OUT, 0), PinRef(g, PinSide.IN, 2))))
-        assertEquals(PinRef(g, PinSide.IN, 0), wired.remapChipPins(before.id, ins, outs).wires.single().to)
+        assertEquals(
+            PinRef(g, PinSide.IN, 0),
+            wired
+                .remapChipPins(before.id, ins, outs)
+                .wires
+                .single()
+                .to,
+        )
 
         val gone = intArrayOf(0, 1, -1)
         assertTrue(wired.remapChipPins(before.id, gone, outs).wires.isEmpty())
@@ -84,7 +116,13 @@ class CustomChipTest {
     @Test
     fun catalogUsesIsTransitive() {
         val inner = CustomChip("custom:inner", "inner", "g", Board.Empty)
-        val outer = CustomChip("custom:outer", "outer", "g", Board(Circuit().addGate(inner.id, Point(0f, 0f)).first, Board.Empty.io))
+        val outer =
+            CustomChip(
+                "custom:outer",
+                "outer",
+                "g",
+                Board(Circuit().addGate(inner.id, Point(0f, 0f)).first, Board.Empty.io),
+            )
         val catalog = ChipCatalog(listOf(inner, outer))
         assertTrue(catalog.uses(outer.id, inner.id))
         assertFalse(catalog.uses(inner.id, outer.id))
@@ -95,7 +133,11 @@ class CustomChipTest {
     fun theSandboxOffersOnlyWhatIsUnlocked() {
         assertEquals(Chips.base.toSet(), LevelRegistry.unlockedChips(emptySet()).toSet())
         assertTrue(Chips.NOT in LevelRegistry.unlockedChips(setOf("not")))
-        val throughBus = LevelRegistry.levels.takeWhile { it.id != "nibble_swap" }.map { it.id }.toSet()
+        val throughBus =
+            LevelRegistry.levels
+                .takeWhile { it.id != "nibble_swap" }
+                .map { it.id }
+                .toSet()
         assertTrue(Chips.SPLIT8 in LevelRegistry.unlockedChips(throughBus))
         assertFalse(Chips.ADD8 in LevelRegistry.unlockedChips(throughBus))
         val all = LevelRegistry.levels.map { it.id }.toSet()
@@ -109,7 +151,12 @@ class CustomChipTest {
         val chips = listOfNotNull(catalog[mine.id], Chips[Chips.ADD8], Chips[Chips.NAND]) + PinChips.all
         val groups = ChipGroups.sections(chips, catalog).map { it.group }
         assertEquals(
-            listOf(TrayGroup.Pins, TrayGroup.Builtin(Chapter.BASICS), TrayGroup.Builtin(Chapter.ARITHMETIC), TrayGroup.Custom("Adders")),
+            listOf(
+                TrayGroup.Pins,
+                TrayGroup.Builtin(Chapter.BASICS),
+                TrayGroup.Builtin(Chapter.ARITHMETIC),
+                TrayGroup.Custom("Adders"),
+            ),
             groups,
         )
     }

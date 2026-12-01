@@ -6,11 +6,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.util.regex.Pattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.regex.Pattern
 
 /**
  * Journey test: open the first level from the map, tap NAND in the chip tray, see the circuit
@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class GamePlayTest {
-
     @Test
     fun play_openNot_placeNand_undoRemovesIt() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

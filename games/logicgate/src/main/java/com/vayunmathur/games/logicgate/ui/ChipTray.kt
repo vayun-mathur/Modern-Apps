@@ -47,7 +47,10 @@ import com.vayunmathur.library.ui.Text
 import kotlin.math.abs
 
 /** A chip being dragged out of the tray, with the finger at [root] in root coordinates. */
-data class TrayDrag(val chipId: String, val root: Offset) {
+data class TrayDrag(
+    val chipId: String,
+    val root: Offset,
+) {
     /**
      * Where its preview is centred: [liftPx] above the finger, so the finger never hides it.
      * The chip is placed and trash-tested here, exactly where the player sees it.
@@ -70,9 +73,10 @@ fun ChipTray(
     modifier: Modifier = Modifier,
 ) {
     var selectedKey by rememberSaveable { mutableStateOf(defaultGroup?.let(::groupKey)) }
-    val current = sections.firstOrNull { groupKey(it.group) == selectedKey }
-        ?: sections.firstOrNull { it.group == defaultGroup }
-        ?: sections.firstOrNull()
+    val current =
+        sections.firstOrNull { groupKey(it.group) == selectedKey }
+            ?: sections.firstOrNull { it.group == defaultGroup }
+            ?: sections.firstOrNull()
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
             if (sections.size > 1) {
@@ -101,26 +105,29 @@ fun ChipTray(
     }
 }
 
-private fun groupKey(group: TrayGroup): String = when (group) {
-    TrayGroup.Pins -> "pins"
-    is TrayGroup.Builtin -> "builtin:" + group.chapter.name
-    is TrayGroup.Custom -> "custom:" + group.name
-}
+private fun groupKey(group: TrayGroup): String =
+    when (group) {
+        TrayGroup.Pins -> "pins"
+        is TrayGroup.Builtin -> "builtin:" + group.chapter.name
+        is TrayGroup.Custom -> "custom:" + group.name
+    }
 
 @Composable
-private fun groupLabel(group: TrayGroup): String = when (group) {
-    TrayGroup.Pins -> stringResource(R.string.lg_group_pins)
-    is TrayGroup.Custom -> group.name
-    is TrayGroup.Builtin -> stringResource(
-        when (group.chapter) {
-            Chapter.BASICS -> R.string.lg_chapter_basics
-            Chapter.ROUTING -> R.string.lg_chapter_routing
-            Chapter.ARITHMETIC -> R.string.lg_chapter_arithmetic
-            Chapter.MEMORY -> R.string.lg_chapter_memory
-            Chapter.CPU -> R.string.lg_chapter_cpu
-        },
-    )
-}
+private fun groupLabel(group: TrayGroup): String =
+    when (group) {
+        TrayGroup.Pins -> stringResource(R.string.lg_group_pins)
+        is TrayGroup.Custom -> group.name
+        is TrayGroup.Builtin ->
+            stringResource(
+                when (group.chapter) {
+                    Chapter.BASICS -> R.string.lg_chapter_basics
+                    Chapter.ROUTING -> R.string.lg_chapter_routing
+                    Chapter.ARITHMETIC -> R.string.lg_chapter_arithmetic
+                    Chapter.MEMORY -> R.string.lg_chapter_memory
+                    Chapter.CPU -> R.string.lg_chapter_cpu
+                },
+            )
+    }
 
 @Composable
 private fun ChipCard(
@@ -138,32 +145,35 @@ private fun ChipCard(
     val widest = (chip.inputs + chip.outputs).maxOfOrNull { it.width } ?: 1
     Surface(
         onClick = { onTap(chip.id) },
-        modifier = Modifier
-            // A minimum, not a fixed height: at large font scales the card grows instead of
-            // clipping its text.
-            .heightIn(min = CARD_HEIGHT)
-            .widthIn(min = CARD_MIN_WIDTH)
-            .onGloballyPositioned { coords = it }
-            .semantics { contentDescription = description }
-            .pointerInput(chip.id) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    // Only an upward pull claims the gesture; anything sideways is left
-                    // unconsumed so the row scrolls instead.
-                    val start = awaitTouchSlopOrCancellation(down.id) { change, over ->
-                        if (over.y < 0 && abs(over.y) > abs(over.x)) change.consume()
-                    } ?: return@awaitEachGesture
-                    var current = TrayDrag(chip.id, coords?.localToRoot(start.position) ?: return@awaitEachGesture)
-                    dragUpdate(current)
-                    val finished = drag(start.id) { change ->
-                        current = current.copy(root = current.root + change.positionChange())
-                        change.consume()
+        modifier =
+            Modifier
+                // A minimum, not a fixed height: at large font scales the card grows instead of
+                // clipping its text.
+                .heightIn(min = CARD_HEIGHT)
+                .widthIn(min = CARD_MIN_WIDTH)
+                .onGloballyPositioned { coords = it }
+                .semantics { contentDescription = description }
+                .pointerInput(chip.id) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        // Only an upward pull claims the gesture; anything sideways is left
+                        // unconsumed so the row scrolls instead.
+                        val start =
+                            awaitTouchSlopOrCancellation(down.id) { change, over ->
+                                if (over.y < 0 && abs(over.y) > abs(over.x)) change.consume()
+                            } ?: return@awaitEachGesture
+                        var current = TrayDrag(chip.id, coords?.localToRoot(start.position) ?: return@awaitEachGesture)
                         dragUpdate(current)
+                        val finished =
+                            drag(start.id) { change ->
+                                current = current.copy(root = current.root + change.positionChange())
+                                change.consume()
+                                dragUpdate(current)
+                            }
+                        if (finished) drop(current)
+                        dragUpdate(null)
                     }
-                    if (finished) drop(current)
-                    dragUpdate(null)
-                }
-            },
+                },
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -172,7 +182,14 @@ private fun ChipCard(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(chipLabel(chip.id), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            Text(
+                chipLabel(chip.id),
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(
                     chip.nandCost.toString(),
@@ -188,7 +205,14 @@ private fun ChipCard(
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         softWrap = false,
-                        color = if (widest == 4) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+                        color =
+                            if (widest ==
+                                4
+                            ) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

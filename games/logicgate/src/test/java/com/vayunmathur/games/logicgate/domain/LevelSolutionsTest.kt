@@ -11,11 +11,16 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class LevelSolutionsTest {
-
     @Test
     fun thereAreTwentyEightLevelsWithUniqueIds() {
         assertEquals(28, LevelRegistry.levels.size)
-        assertEquals(28, LevelRegistry.levels.map { it.id }.toSet().size)
+        assertEquals(
+            28,
+            LevelRegistry.levels
+                .map { it.id }
+                .toSet()
+                .size,
+        )
     }
 
     @Test
@@ -48,7 +53,13 @@ class LevelSolutionsTest {
     fun referenceSolutionsOnlyUseChipsTheLevelOffers() {
         for (level in LevelRegistry.levels) {
             val allowed = LevelRegistry.allowedChips(level.id).toSet()
-            val used = ReferenceCircuits.build(level.id).nodes.filterIsInstance<Gate>().map { it.chipId }.toSet()
+            val used =
+                ReferenceCircuits
+                    .build(level.id)
+                    .nodes
+                    .filterIsInstance<Gate>()
+                    .map { it.chipId }
+                    .toSet()
             assertTrue(allowed.containsAll(used), "${level.id} uses ${used - allowed}")
         }
     }

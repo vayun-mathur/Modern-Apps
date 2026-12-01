@@ -10,7 +10,9 @@ import androidx.compose.ui.geometry.Size
 
 /** The editor's camera, hoisted so the top bar and chip tray can fit and place relative to it. */
 @Stable
-class CameraState(private val density: Float) {
+class CameraState(
+    private val density: Float,
+) {
     var camera by mutableStateOf(Camera(scale = density))
     var viewport by mutableStateOf(Size.Zero)
 
@@ -24,7 +26,10 @@ class CameraState(private val density: Float) {
         camera = camera.panBy(delta)
     }
 
-    fun zoom(pivot: Offset, factor: Float) {
+    fun zoom(
+        pivot: Offset,
+        factor: Float,
+    ) {
         camera = camera.zoomAbout(pivot, factor, minScale, maxScale)
     }
 

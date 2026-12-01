@@ -9,7 +9,10 @@ import com.vayunmathur.library.util.NavBackStack
 
 /** Binds [LogicViewModel] to the stateless [ProgressionScreen]. */
 @Composable
-fun ProgressionPage(backStack: NavBackStack<Route>, viewModel: LogicViewModel) {
+fun ProgressionPage(
+    backStack: NavBackStack<Route>,
+    viewModel: LogicViewModel,
+) {
     val state by viewModel.progression.collectAsState()
     ProgressionScreen(
         state = state,

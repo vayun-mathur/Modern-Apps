@@ -8,11 +8,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CircuitColorsTest {
-
-    private fun CircuitColors.signals() = mapOf(
-        "wireOff" to wireOff, "wireOn" to wireOn, "bus4" to bus4, "bus8" to bus8,
-        "selected" to selected, "ok" to ok, "error" to error, "gateStroke" to gateStroke,
-    )
+    private fun CircuitColors.signals() =
+        mapOf(
+            "wireOff" to wireOff,
+            "wireOn" to wireOn,
+            "bus4" to bus4,
+            "bus8" to bus8,
+            "selected" to selected,
+            "ok" to ok,
+            "error" to error,
+            "gateStroke" to gateStroke,
+        )
 
     @Test
     fun contrastRatioMatchesWcag() {

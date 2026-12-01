@@ -11,18 +11,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.vayunmathur.games.logicgate.Route
 import com.vayunmathur.games.logicgate.platform.LogicViewModel
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 
 /** Opens [levelId] in [LogicViewModel] and binds it to the stateless [GameScreen]. */
 @Composable
-fun GamePage(backStack: NavBackStack<Route>, viewModel: LogicViewModel, levelId: String) {
+fun GamePage(
+    backStack: NavBackStack<Route>,
+    viewModel: LogicViewModel,
+    levelId: String,
+) {
     LaunchedEffect(levelId) { viewModel.openLevel(levelId) }
     val game by viewModel.game.collectAsState()
     val state = game
     if (state == null || state.level?.id != levelId) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center,
+        ) {
             Text("Loading\u2026")
         }
         return

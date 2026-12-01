@@ -17,7 +17,12 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class TextCacheTest {
     private val density = Density(2f)
-    private val measurer = TextMeasurer(createFontFamilyResolver(ApplicationProvider.getApplicationContext()), density, LayoutDirection.Ltr)
+    private val measurer =
+        TextMeasurer(
+            createFontFamilyResolver(ApplicationProvider.getApplicationContext()),
+            density,
+            LayoutDirection.Ltr,
+        )
 
     @Test
     fun aLabelIsMeasuredOnceAndReusedOnLaterFrames() {

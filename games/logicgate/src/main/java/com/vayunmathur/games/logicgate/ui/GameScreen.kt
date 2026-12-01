@@ -3,8 +3,8 @@ package com.vayunmathur.games.logicgate.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,8 +38,8 @@ import com.vayunmathur.games.logicgate.ui.canvas.CircuitLayout
 import com.vayunmathur.games.logicgate.ui.canvas.TrashZone
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.FadeVisibility
-import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconFullscreen
 import com.vayunmathur.library.ui.IconInfo
 import com.vayunmathur.library.ui.IconRedo
@@ -83,18 +83,25 @@ fun GameScreen(
 
     // The free spot is resolved by the session against the board as it is when the drop lands,
     // never against this composition's (possibly stale) state.
-    fun placeNear(chipId: String, world: Offset) = actions.placeChipNear(chipId) { circuit, lk ->
+    fun placeNear(
+        chipId: String,
+        world: Offset,
+    ) = actions.placeChipNear(chipId) { circuit, lk ->
         CircuitLayout(circuit, lk, labels).freeSpot(chipId, world, lk)
     }
 
     AppScaffold(
-        title = level?.let { stringResource(R.string.lg_level_title, number, stringResource(it.title)) } ?: state.sandbox?.name.orEmpty(),
+        title =
+            level?.let { stringResource(R.string.lg_level_title, number, stringResource(it.title)) }
+                ?: state.sandbox?.name.orEmpty(),
         modifier = modifier,
         onNavigateBack = onBack,
         actions = {
             IconButton(onClick = actions::undo, enabled = state.canUndo) { IconUndo() }
             IconButton(onClick = actions::redo, enabled = state.canRedo) { IconRedo() }
-            IconButton(onClick = { cameraState.fit(CircuitLayout(state.circuit, lookup, labels).bounds) }) { IconFullscreen() }
+            IconButton(
+                onClick = { cameraState.fit(CircuitLayout(state.circuit, lookup, labels).bounds) },
+            ) { IconFullscreen() }
             IconButton(onClick = { actions.showBrief(true) }) { IconInfo() }
         },
     ) { padding ->
@@ -120,14 +127,15 @@ fun GameScreen(
             val controls = @Composable { m: Modifier ->
                 Box(m.onGloballyPositioned { trash.bounds = Rect(it.positionInRoot(), it.size.toSize()) }) {
                     // Side by side the panel has the full height but not much of it: let it scroll.
-                    val column = if (sideBySide) {
-                        Modifier
-                            .fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                            .verticalScroll(rememberScrollState())
-                    } else {
-                        Modifier
-                    }
+                    val column =
+                        if (sideBySide) {
+                            Modifier
+                                .fillMaxHeight()
+                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .verticalScroll(rememberScrollState())
+                        } else {
+                            Modifier
+                        }
                     Column(column) {
                         TestPanel(state, actions)
                         ChipTray(
@@ -197,7 +205,10 @@ fun GameScreen(
 
 /** Covers the tray while a gate is carried, so it reads as the place to throw it away. */
 @Composable
-private fun TrashOverlay(trash: TrashZone, modifier: Modifier) {
+private fun TrashOverlay(
+    trash: TrashZone,
+    modifier: Modifier,
+) {
     FadeVisibility(trash.armed, modifier) {
         val alpha = if (trash.hovering) TRASH_HOT_ALPHA else TRASH_ALPHA
         Box(
@@ -206,7 +217,10 @@ private fun TrashOverlay(trash: TrashZone, modifier: Modifier) {
                 .background(MaterialTheme.colorScheme.error.copy(alpha = alpha)),
             contentAlignment = Alignment.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
                 IconDelete(tint = MaterialTheme.colorScheme.onError)
                 Text(
                     stringResource(if (trash.hovering) R.string.lg_release_to_delete else R.string.lg_drag_to_delete),
@@ -220,18 +234,26 @@ private fun TrashOverlay(trash: TrashZone, modifier: Modifier) {
 
 /** A chip's name card centred on [center] (pixels in the screen box). */
 @Composable
-private fun DragGhost(label: String, center: Offset) {
+private fun DragGhost(
+    label: String,
+    center: Offset,
+) {
     Surface(
-        modifier = Modifier.layout { measurable, constraints ->
-            val card = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-            layout(card.width, card.height) {
-                card.place((center.x - card.width / 2f).roundToInt(), (center.y - card.height / 2f).roundToInt())
-            }
-        },
+        modifier =
+            Modifier.layout { measurable, constraints ->
+                val card = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                layout(card.width, card.height) {
+                    card.place((center.x - card.width / 2f).roundToInt(), (center.y - card.height / 2f).roundToInt())
+                }
+            },
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
-        Text(label, Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm), style = MaterialTheme.typography.labelLarge)
+        Text(
+            label,
+            Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 

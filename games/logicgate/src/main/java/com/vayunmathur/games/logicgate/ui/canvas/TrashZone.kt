@@ -30,7 +30,10 @@ class TrashZone {
     var carried by mutableStateOf<Carried?>(null)
 
     /** A node held over the zone: its [label] and the finger at [root] (root coordinates). */
-    data class Carried(val label: String, val root: Offset)
+    data class Carried(
+        val label: String,
+        val root: Offset,
+    )
 
     fun contains(canvasPoint: Offset): Boolean = bounds.contains(canvasPoint + canvasOrigin)
 

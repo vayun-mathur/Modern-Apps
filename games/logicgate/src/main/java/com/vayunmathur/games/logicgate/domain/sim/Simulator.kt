@@ -50,10 +50,11 @@ class Simulator(
     init {
         val lookup = Chips.lookup(io)
         val empty = NodePins(emptyList(), emptyList())
-        val pins = nodes.mapIndexed { i, n ->
-            val spec = specs[i]
-            if (n is Gate) NodePins(spec?.inputs.orEmpty(), spec?.outputs.orEmpty()) else lookup.pins(n) ?: empty
-        }
+        val pins =
+            nodes.mapIndexed { i, n ->
+                val spec = specs[i]
+                if (n is Gate) NodePins(spec?.inputs.orEmpty(), spec?.outputs.orEmpty()) else lookup.pins(n) ?: empty
+            }
         inPins = Array(nodes.size) { pins[it].inputs }
         outPins = Array(nodes.size) { pins[it].outputs }
         outBase = IntArray(nodes.size)
@@ -83,7 +84,10 @@ class Simulator(
         reset()
     }
 
-    private fun edges(index: Map<NodeId, Int>, circuit: Circuit): List<Pair<Int, Int>> =
+    private fun edges(
+        index: Map<NodeId, Int>,
+        circuit: Circuit,
+    ): List<Pair<Int, Int>> =
         circuit.wires.mapNotNull { w ->
             val a = index[w.from.node] ?: return@mapNotNull null
             val b = index[w.to.node] ?: return@mapNotNull null
@@ -126,10 +130,11 @@ class Simulator(
     }
 
     /** Level output values from the last [settle]. */
-    fun outputs(): IntArray = IntArray(outputNodes.size) { o ->
-        val node = outputNodes[o]
-        if (node < 0) 0 else read(node, 0)
-    }
+    fun outputs(): IntArray =
+        IntArray(outputNodes.size) { o ->
+            val node = outputNodes[o]
+            if (node < 0) 0 else read(node, 0)
+        }
 
     /** Latches every sequential chip from the settled values. */
     fun clock() {
@@ -149,7 +154,10 @@ class Simulator(
     }
 
     /** Overwrites the state of every [chipId] chip, e.g. to load a program into RAM. */
-    fun preload(chipId: String, data: IntArray) {
+    fun preload(
+        chipId: String,
+        data: IntArray,
+    ) {
         for (i in nodes.indices) {
             if (specs[i]?.id == chipId) states[i] = data.copyOf()
         }
@@ -170,7 +178,10 @@ class Simulator(
         return map
     }
 
-    private fun read(node: Int, pin: Int): Int {
+    private fun read(
+        node: Int,
+        pin: Int,
+    ): Int {
         val src = inSrc[node][pin]
         return if (src < 0) 0 else values[src] and inPins[node][pin].mask
     }
@@ -183,15 +194,17 @@ class Simulator(
 
     private fun evaluate(i: Int): Boolean {
         val node = nodes[i]
-        val out: IntArray = when (node) {
-            is LevelInput -> intArrayOf(levelInputs.getOrElse(node.index) { 0 })
-            is LevelOutput -> return false
-            is Gate -> when (val b = specs[i]?.behavior ?: return false) {
-                is Behavior.Comb -> b.eval(gather(i))
-                is Behavior.Seq -> b.outputs(states[i] ?: b.init, gather(i))
-                is Behavior.Composite -> return false
+        val out: IntArray =
+            when (node) {
+                is LevelInput -> intArrayOf(levelInputs.getOrElse(node.index) { 0 })
+                is LevelOutput -> return false
+                is Gate ->
+                    when (val b = specs[i]?.behavior ?: return false) {
+                        is Behavior.Comb -> b.eval(gather(i))
+                        is Behavior.Seq -> b.outputs(states[i] ?: b.init, gather(i))
+                        is Behavior.Composite -> return false
+                    }
             }
-        }
         var changed = false
         val base = outBase[i]
         val pins = outPins[i]
@@ -206,7 +219,10 @@ class Simulator(
     }
 
     /** Outputs of one tick, read after settling and before the clock edge. */
-    class Step(val outputs: IntArray, val oscillating: Set<NodeId>)
+    class Step(
+        val outputs: IntArray,
+        val oscillating: Set<NodeId>,
+    )
 
     /** Simulator limits. */
     companion object {

@@ -19,7 +19,12 @@ internal object TestGen {
      * Exhaustive when the inputs total at most [EXHAUSTIVE_BITS] bits; otherwise edge values for
      * every input (0, 1, 0x7F, 0x80, max) crossed together, plus seeded random vectors.
      */
-    fun comb(inputs: List<Pin>, seed: Int, title: RowTitle, f: (IntArray) -> List<Int?>): TestSpec.Comb {
+    fun comb(
+        inputs: List<Pin>,
+        seed: Int,
+        title: RowTitle,
+        f: (IntArray) -> List<Int?>,
+    ): TestSpec.Comb {
         val vectors = if (inputs.sumOf { it.width } <= EXHAUSTIVE_BITS) exhaustive(inputs) else sampled(inputs, seed)
         return TestSpec.Comb(
             vectors.map { v ->
@@ -29,14 +34,21 @@ internal object TestGen {
         )
     }
 
-    fun fromChip(id: String, title: RowTitle): TestSpec.Comb {
+    fun fromChip(
+        id: String,
+        title: RowTitle,
+    ): TestSpec.Comb {
         val spec = chip(id)
         val eval = (spec.behavior as Behavior.Comb).eval
         return comb(spec.inputs, id.hashCode(), title) { eval(it).toList() }
     }
 
     /** Expected outputs come from running the native chip over [ticks]. */
-    fun seqFromChip(id: String, title: RowTitle, ticks: List<List<Int>>): TestSpec.Seq {
+    fun seqFromChip(
+        id: String,
+        title: RowTitle,
+        ticks: List<List<Int>>,
+    ): TestSpec.Seq {
         val seq = chip(id).behavior as Behavior.Seq
         var state = seq.init
         return TestSpec.Seq(
@@ -53,15 +65,20 @@ internal object TestGen {
         val total = 1 shl inputs.sumOf { it.width }
         return (0 until total).map { code ->
             var rest = code
-            inputs.asReversed().map { p ->
-                val v = rest and p.mask
-                rest = rest shr p.width
-                v
-            }.asReversed()
+            inputs
+                .asReversed()
+                .map { p ->
+                    val v = rest and p.mask
+                    rest = rest shr p.width
+                    v
+                }.asReversed()
         }
     }
 
-    private fun sampled(inputs: List<Pin>, seed: Int): List<List<Int>> {
+    private fun sampled(
+        inputs: List<Pin>,
+        seed: Int,
+    ): List<List<Int>> {
         val edges = inputs.map { p -> listOf(0, 1, 0x7F, 0x80, p.mask).map { it and p.mask }.distinct() }
         val crossed = edges.fold(listOf(emptyList<Int>())) { acc, vals -> acc.flatMap { pre -> vals.map { pre + it } } }
         val rng = Random(seed)

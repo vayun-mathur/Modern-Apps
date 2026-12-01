@@ -23,7 +23,12 @@ import com.vayunmathur.library.ui.Text
  * component the player built. [onAdd] places it on the board.
  */
 @Composable
-fun ChipInfoSheet(chip: ChipSpec, group: String?, onAdd: () -> Unit, onDismiss: () -> Unit) {
+fun ChipInfoSheet(
+    chip: ChipSpec,
+    group: String?,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
@@ -39,12 +44,16 @@ fun ChipInfoSheet(chip: ChipSpec, group: String?, onAdd: () -> Unit, onDismiss: 
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            val blurb = ChipInfo.blurb(chip.id)?.let { stringResource(it) }
-                ?: group?.let { stringResource(R.string.lg_chip_custom_info, it) }
+            val blurb =
+                ChipInfo.blurb(chip.id)?.let { stringResource(it) }
+                    ?: group?.let { stringResource(R.string.lg_chip_custom_info, it) }
             blurb?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             PinLine(stringResource(R.string.lg_brief_inputs), chip.inputs)
             PinLine(stringResource(R.string.lg_brief_outputs), chip.outputs)
-            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.lg_add_to_board)) }
+            Button(
+                onClick = onAdd,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.lg_add_to_board)) }
         }
     }
 }

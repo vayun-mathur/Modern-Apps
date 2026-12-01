@@ -34,10 +34,11 @@ fun Navigation(viewModel: LogicViewModel) {
     val catalog by viewModel.catalog.collectAsState()
     val names = remember(catalog) { catalog.customs.associate { it.id to it.name } }
     GameHubComposeHook("logicgate", viewModel.achievementsManager)
-    val pages: List<BottomBarItem<out Route>> = listOf(
-        BottomBarItem(stringResource(R.string.lg_tab_computer), Route.Progression) { IconMemory() },
-        BottomBarItem(stringResource(R.string.lg_tab_sandbox), Route.Sandbox) { IconScience() },
-    )
+    val pages: List<BottomBarItem<out Route>> =
+        listOf(
+            BottomBarItem(stringResource(R.string.lg_tab_computer), Route.Progression) { IconMemory() },
+            BottomBarItem(stringResource(R.string.lg_tab_sandbox), Route.Sandbox) { IconScience() },
+        )
     CompositionLocalProvider(LocalChipNames provides names) {
         Box(modifier = Modifier.fillMaxSize()) {
             MainNavigation(

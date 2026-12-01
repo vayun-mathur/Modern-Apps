@@ -27,16 +27,18 @@ data class CircuitColors(
     val ok: Color,
     val ioFill: Color,
 ) {
-    fun forWidth(width: Int): Color = when (width) {
-        1 -> wireOff
-        4 -> bus4
-        else -> bus8
-    }
+    fun forWidth(width: Int): Color =
+        when (width) {
+            1 -> wireOff
+            4 -> bus4
+            else -> bus8
+        }
 
     /** Palette factories. */
     companion object {
         fun from(scheme: ColorScheme): CircuitColors {
             val bg = scheme.background
+
             fun visible(c: Color) = Contrast.ensure(c, bg)
             return CircuitColors(
                 background = bg,

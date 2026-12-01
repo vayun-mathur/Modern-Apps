@@ -22,10 +22,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlin.coroutines.coroutineContext
 
 /** Saved node. [kind] is `gate`, `in` or `out`. */
 @Serializable
@@ -40,15 +40,26 @@ data class NodeDto(
 
 /** Saved pin reference. */
 @Serializable
-data class PinDto(val node: Int, val out: Boolean, val index: Int)
+data class PinDto(
+    val node: Int,
+    val out: Boolean,
+    val index: Int,
+)
 
 /** Saved wire. */
 @Serializable
-data class WireDto(val from: PinDto, val to: PinDto)
+data class WireDto(
+    val from: PinDto,
+    val to: PinDto,
+)
 
 /** Saved circuit draft. */
 @Serializable
-data class CircuitDto(val nodes: List<NodeDto>, val wires: List<WireDto>, val nextId: Int)
+data class CircuitDto(
+    val nodes: List<NodeDto>,
+    val wires: List<WireDto>,
+    val nextId: Int,
+)
 
 /**
  * Per-level circuit drafts, as one JSON map in the shared DataStore. Saves are debounced on the
@@ -60,7 +71,10 @@ data class CircuitDto(val nodes: List<NodeDto>, val wires: List<WireDto>, val ne
  * [rewriteAll] must transform unsaved drafts too, so a debounced save can never overwrite a
  * rewrite with a stale circuit.
  */
-class CircuitStore(context: Context, dispatcher: CoroutineDispatcher) {
+class CircuitStore(
+    context: Context,
+    dispatcher: CoroutineDispatcher,
+) {
     private val ds = DataStoreUtils.getInstance(context)
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val json = Json { ignoreUnknownKeys = true }
@@ -72,13 +86,17 @@ class CircuitStore(context: Context, dispatcher: CoroutineDispatcher) {
         synchronized(lock) { latest[levelId] }?.toDomain()
             ?: decode(ds.getStringAwait(KEY))[levelId]?.toDomain()
 
-    fun save(levelId: String, circuit: Circuit) {
+    fun save(
+        levelId: String,
+        circuit: Circuit,
+    ) {
         synchronized(lock) { latest[levelId] = circuit.toDto() }
         flush?.cancel()
-        flush = scope.launch {
-            delay(SAVE_DEBOUNCE_MS)
-            writePending()
-        }
+        flush =
+            scope.launch {
+                delay(SAVE_DEBOUNCE_MS)
+                writePending()
+            }
     }
 
     /** Applies [transform] to every saved draft, e.g. to follow a component whose pins moved. */
@@ -93,9 +111,10 @@ class CircuitStore(context: Context, dispatcher: CoroutineDispatcher) {
         } catch (_: CancellationException) {
             coroutineContext.ensureActive()
         }
-        val snapshot: Map<String, CircuitDto> = synchronized(lock) {
-            latest.toMap().also { latest.clear() }
-        }
+        val snapshot: Map<String, CircuitDto> =
+            synchronized(lock) {
+                latest.toMap().also { latest.clear() }
+            }
         ds.updateString(KEY) { old ->
             val merged = decode(old) + snapshot
             json.encodeToString(merged.mapValues { (_, dto) -> transform(dto.toDomain()).toDto() })
@@ -103,10 +122,11 @@ class CircuitStore(context: Context, dispatcher: CoroutineDispatcher) {
     }
 
     private suspend fun writePending() {
-        val snapshot: Map<String, CircuitDto> = synchronized(lock) {
-            if (latest.isEmpty()) return
-            latest.toMap().also { latest.clear() }
-        }
+        val snapshot: Map<String, CircuitDto> =
+            synchronized(lock) {
+                if (latest.isEmpty()) return
+                latest.toMap().also { latest.clear() }
+            }
         // Past this point the snapshot lives only in this job: a cancel must not drop it.
         withContext(NonCancellable) {
             ds.updateString(KEY) { old -> json.encodeToString(decode(old) + snapshot) }
@@ -132,11 +152,12 @@ private fun PinRef.toDto() = PinDto(node.raw, side == PinSide.OUT, index)
 
 private fun PinDto.toDomain() = PinRef(NodeId(node), if (out) PinSide.OUT else PinSide.IN, index)
 
-private fun Node.toDto(): NodeDto = when (this) {
-    is Gate -> NodeDto(id.raw, "gate", chip = chipId, x = pos.x, y = pos.y)
-    is LevelInput -> NodeDto(id.raw, "in", index = index, x = pos.x, y = pos.y)
-    is LevelOutput -> NodeDto(id.raw, "out", index = index, x = pos.x, y = pos.y)
-}
+private fun Node.toDto(): NodeDto =
+    when (this) {
+        is Gate -> NodeDto(id.raw, "gate", chip = chipId, x = pos.x, y = pos.y)
+        is LevelInput -> NodeDto(id.raw, "in", index = index, x = pos.x, y = pos.y)
+        is LevelOutput -> NodeDto(id.raw, "out", index = index, x = pos.x, y = pos.y)
+    }
 
 private fun NodeDto.toDomain(): Node? {
     val p = Point(x, y)
@@ -148,14 +169,16 @@ private fun NodeDto.toDomain(): Node? {
     }
 }
 
-internal fun Circuit.toDto() = CircuitDto(
-    nodes = nodes.map { it.toDto() },
-    wires = wires.map { WireDto(it.from.toDto(), it.to.toDto()) },
-    nextId = nextId,
-)
+internal fun Circuit.toDto() =
+    CircuitDto(
+        nodes = nodes.map { it.toDto() },
+        wires = wires.map { WireDto(it.from.toDto(), it.to.toDto()) },
+        nextId = nextId,
+    )
 
-internal fun CircuitDto.toDomain() = Circuit(
-    nodes = nodes.mapNotNull { it.toDomain() },
-    wires = wires.map { Wire(it.from.toDomain(), it.to.toDomain()) },
-    nextId = nextId,
-)
+internal fun CircuitDto.toDomain() =
+    Circuit(
+        nodes = nodes.mapNotNull { it.toDomain() },
+        wires = wires.map { Wire(it.from.toDomain(), it.to.toDomain()) },
+        nextId = nextId,
+    )

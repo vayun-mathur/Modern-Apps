@@ -17,7 +17,7 @@ data class CaseResult(
 )
 
 /** Why a level could not even be run. */
-enum class VerifyProblem { NO_RAM }
+enum class VerifyProblem { NO_RAM, }
 
 /** Every row's outcome plus anything that stopped the circuit from settling. */
 data class VerifyResult(
@@ -33,11 +33,13 @@ data class VerifyResult(
 }
 
 /** Live wire values for one moment of a run, for the canvas. */
-data class Probe(val values: Map<PinRef, Int>, val oscillating: Set<NodeId>)
+data class Probe(
+    val values: Map<PinRef, Int>,
+    val oscillating: Set<NodeId>,
+)
 
 /** Runs a level's tests against a player's circuit. */
 object Verifier {
-
     fun verify(
         io: LevelIo,
         tests: TestSpec,
@@ -74,72 +76,94 @@ object Verifier {
         catalog: (String) -> ChipSpec? = Chips::get,
     ): Probe {
         val sim = Simulator(circuit, io, catalog)
-        val osc: Set<NodeId> = when (tests) {
-            is TestSpec.Comb -> {
-                sim.setInputs(tests.cases[caseIndex].inputs.toIntArray())
-                sim.settle()
+        val osc: Set<NodeId> =
+            when (tests) {
+                is TestSpec.Comb -> {
+                    sim.setInputs(tests.cases[caseIndex].inputs.toIntArray())
+                    sim.settle()
+                }
+                is TestSpec.Seq -> {
+                    for (t in 0 until caseIndex) sim.step(tests.ticks[t].inputs.toIntArray())
+                    sim.setInputs(tests.ticks[caseIndex].inputs.toIntArray())
+                    sim.settle()
+                }
+                is TestSpec.Programs -> run(sim, io, tests.programs[caseIndex], tests.harness).oscillating
             }
-            is TestSpec.Seq -> {
-                for (t in 0 until caseIndex) sim.step(tests.ticks[t].inputs.toIntArray())
-                sim.setInputs(tests.ticks[caseIndex].inputs.toIntArray())
-                sim.settle()
-            }
-            is TestSpec.Programs -> run(sim, io, tests.programs[caseIndex], tests.harness).oscillating
-        }
         return Probe(sim.pinValues(), osc)
     }
 
-    private fun matches(expected: List<Int?>, actual: IntArray): Boolean =
-        expected.indices.all { k -> expected[k] == null || expected[k] == actual.getOrNull(k) }
+    private fun matches(
+        expected: List<Int?>,
+        actual: IntArray,
+    ): Boolean = expected.indices.all { k -> expected[k] == null || expected[k] == actual.getOrNull(k) }
 
-    private fun verifyComb(sim: Simulator, tests: TestSpec.Comb): VerifyResult {
+    private fun verifyComb(
+        sim: Simulator,
+        tests: TestSpec.Comb,
+    ): VerifyResult {
         val osc = LinkedHashSet<NodeId>()
-        val results = tests.cases.map { c ->
-            sim.reset()
-            sim.setInputs(c.inputs.toIntArray())
-            val o = sim.settle()
-            osc += o
-            val out = sim.outputs()
-            CaseResult(c.title, c.inputs, c.expected, out.toList(), o.isEmpty() && matches(c.expected, out))
-        }
+        val results =
+            tests.cases.map { c ->
+                sim.reset()
+                sim.setInputs(c.inputs.toIntArray())
+                val o = sim.settle()
+                osc += o
+                val out = sim.outputs()
+                CaseResult(c.title, c.inputs, c.expected, out.toList(), o.isEmpty() && matches(c.expected, out))
+            }
         return VerifyResult(results, osc)
     }
 
-    private fun verifySeq(sim: Simulator, tests: TestSpec.Seq): VerifyResult {
+    private fun verifySeq(
+        sim: Simulator,
+        tests: TestSpec.Seq,
+    ): VerifyResult {
         val osc = LinkedHashSet<NodeId>()
-        val results = tests.ticks.map { c ->
-            val step = sim.step(c.inputs.toIntArray())
-            osc += step.oscillating
-            val ok = step.oscillating.isEmpty() && matches(c.expected, step.outputs)
-            CaseResult(c.title, c.inputs, c.expected, step.outputs.toList(), ok)
-        }
+        val results =
+            tests.ticks.map { c ->
+                val step = sim.step(c.inputs.toIntArray())
+                osc += step.oscillating
+                val ok = step.oscillating.isEmpty() && matches(c.expected, step.outputs)
+                CaseResult(c.title, c.inputs, c.expected, step.outputs.toList(), ok)
+            }
         return VerifyResult(results, osc)
     }
 
-    private fun verifyPrograms(sim: Simulator, io: LevelIo, tests: TestSpec.Programs): VerifyResult {
+    private fun verifyPrograms(
+        sim: Simulator,
+        io: LevelIo,
+        tests: TestSpec.Programs,
+    ): VerifyResult {
         val accIdx = io.outputs.indexOfFirst { it.name == "acc" }
         val haltIdx = io.outputs.indexOfFirst { it.name == "halt" }
         val noRam = !tests.harness && !sim.contains(Chips.RAM16)
         val osc = LinkedHashSet<NodeId>()
-        val results = tests.programs.map { p ->
-            val expected = io.outputs.indices.map { k ->
-                when (k) {
-                    accIdx -> p.expectAcc
-                    haltIdx -> 1
-                    else -> null
-                }
+        val results =
+            tests.programs.map { p ->
+                val expected =
+                    io.outputs.indices.map { k ->
+                        when (k) {
+                            accIdx -> p.expectAcc
+                            haltIdx -> 1
+                            else -> null
+                        }
+                    }
+                if (noRam) return@map CaseResult(p.name, emptyList(), expected, null, false)
+                val run = run(sim, io, p, tests.harness)
+                osc += run.oscillating
+                val ok = run.oscillating.isEmpty() && matches(expected, run.outputs)
+                CaseResult(p.name, emptyList(), expected, run.outputs.toList(), ok)
             }
-            if (noRam) return@map CaseResult(p.name, emptyList(), expected, null, false)
-            val run = run(sim, io, p, tests.harness)
-            osc += run.oscillating
-            val ok = run.oscillating.isEmpty() && matches(expected, run.outputs)
-            CaseResult(p.name, emptyList(), expected, run.outputs.toList(), ok)
-        }
         return VerifyResult(results, osc, if (noRam) VerifyProblem.NO_RAM else null)
     }
 
     /** Runs [program] until halt or the tick budget, leaving [sim] settled on the last tick. */
-    private fun run(sim: Simulator, io: LevelIo, program: ProgramTest, harness: Boolean): Simulator.Step {
+    private fun run(
+        sim: Simulator,
+        io: LevelIo,
+        program: ProgramTest,
+        harness: Boolean,
+    ): Simulator.Step {
         sim.reset()
         val haltIdx = io.outputs.indexOfFirst { it.name == "halt" }
         val ram = IntArray(RAM_SIZE) { program.ram.getOrElse(it) { 0 } }
@@ -157,7 +181,10 @@ object Verifier {
     }
 
     /** The RAM model wired to a bare CPU's pins for the CPU level. */
-    private class Harness(io: LevelIo, val ram: IntArray) {
+    private class Harness(
+        io: LevelIo,
+        val ram: IntArray,
+    ) {
         private val pc = io.outputs.indexOfFirst { it.name == "pc" }
         private val addr = io.outputs.indexOfFirst { it.name == "addr" }
         private val dout = io.outputs.indexOfFirst { it.name == "dout" }

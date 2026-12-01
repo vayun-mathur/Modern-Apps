@@ -30,13 +30,18 @@ import com.vayunmathur.library.ui.TextButton
 
 /** Contextual actions for the selected gate or wire; deleting is always an explicit tap here. */
 @Composable
-fun SelectionBar(state: GameUiState, actions: LogicActions, modifier: Modifier = Modifier) {
+fun SelectionBar(
+    state: GameUiState,
+    actions: LogicActions,
+    modifier: Modifier = Modifier,
+) {
     val wireLabel = stringResource(R.string.lg_selected_wire)
-    val label = when (val sel = state.selection) {
-        is Selection.OfNode -> (state.circuit.node(sel.id) as? Gate)?.let { chipLabel(it.chipId) }
-        is Selection.OfWire -> wireLabel
-        null -> null
-    }
+    val label =
+        when (val sel = state.selection) {
+            is Selection.OfNode -> (state.circuit.node(sel.id) as? Gate)?.let { chipLabel(it.chipId) }
+            is Selection.OfWire -> wireLabel
+            null -> null
+        }
     var lastLabel by remember { mutableStateOf("") }
     if (label != null) lastLabel = label
     BannerVisibility(visible = label != null, modifier = modifier) {

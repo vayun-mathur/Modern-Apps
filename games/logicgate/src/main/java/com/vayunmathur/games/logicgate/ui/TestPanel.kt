@@ -35,11 +35,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.domain.model.Pin
+import com.vayunmathur.games.logicgate.domain.model.formatValue
 import com.vayunmathur.games.logicgate.domain.sim.CaseResult
 import com.vayunmathur.games.logicgate.domain.sim.VerifyProblem
 import com.vayunmathur.games.logicgate.platform.GameUiState
 import com.vayunmathur.games.logicgate.platform.LogicActions
-import com.vayunmathur.games.logicgate.domain.model.formatValue
 import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconKeyboardArrowDown
@@ -58,7 +58,11 @@ import com.vayunmathur.library.ui.TextButton
  * wires; sequential levels step tick by tick with ◀ ▶.
  */
 @Composable
-fun TestPanel(state: GameUiState, actions: LogicActions, modifier: Modifier = Modifier) {
+fun TestPanel(
+    state: GameUiState,
+    actions: LogicActions,
+    modifier: Modifier = Modifier,
+) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val verify = state.verify
     if (state.level == null) {
@@ -74,13 +78,22 @@ fun TestPanel(state: GameUiState, actions: LogicActions, modifier: Modifier = Mo
                     .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val (text, color) = when {
-                    verify == null -> stringResource(R.string.lg_checking) to MaterialTheme.colorScheme.onSurfaceVariant
-                    verify.solved -> stringResource(R.string.lg_tests_pass, verify.passed, verify.total) to MaterialTheme.colorScheme.primary
-                    else -> stringResource(
-                        R.string.lg_tests_fail, verify.passed, verify.total, verify.firstFailure?.title.orEmpty(),
-                    ) to MaterialTheme.colorScheme.error
-                }
+                val (text, color) =
+                    when {
+                        verify == null ->
+                            stringResource(R.string.lg_checking) to
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                        verify.solved ->
+                            stringResource(R.string.lg_tests_pass, verify.passed, verify.total) to
+                                MaterialTheme.colorScheme.primary
+                        else ->
+                            stringResource(
+                                R.string.lg_tests_fail,
+                                verify.passed,
+                                verify.total,
+                                verify.firstFailure?.title.orEmpty(),
+                            ) to MaterialTheme.colorScheme.error
+                    }
                 Text(
                     text,
                     color = color,
@@ -106,7 +119,10 @@ fun TestPanel(state: GameUiState, actions: LogicActions, modifier: Modifier = Mo
 }
 
 @Composable
-private fun SandboxStatus(state: GameUiState, modifier: Modifier) {
+private fun SandboxStatus(
+    state: GameUiState,
+    modifier: Modifier,
+) {
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Row(
             Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
@@ -129,15 +145,26 @@ private fun SandboxStatus(state: GameUiState, modifier: Modifier) {
 private fun Notes(state: GameUiState) {
     val verify = state.verify ?: return
     if (verify.oscillating.isNotEmpty()) {
-        Text(stringResource(R.string.lg_oscillating), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.lg_oscillating),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
     if (verify.problem == VerifyProblem.NO_RAM) {
-        Text(stringResource(R.string.lg_no_ram), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.lg_no_ram),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 
 @Composable
-private fun ProbeControls(state: GameUiState, actions: LogicActions) {
+private fun ProbeControls(
+    state: GameUiState,
+    actions: LogicActions,
+) {
     val total = state.verify?.total ?: 0
     val probe = state.probeCase
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -153,7 +180,12 @@ private fun ProbeControls(state: GameUiState, actions: LogicActions) {
             return@Row
         }
         IconButton(onClick = { actions.probe(probe - 1) }, enabled = probe > 0) { IconKeyboardArrowLeft() }
-        val title = state.verify?.cases?.getOrNull(probe)?.title.orEmpty()
+        val title =
+            state.verify
+                ?.cases
+                ?.getOrNull(probe)
+                ?.title
+                .orEmpty()
         Text(
             if (state.level?.isSequential == true) stringResource(R.string.lg_tick, probe + 1, title) else title,
             style = MaterialTheme.typography.labelLarge,
@@ -168,7 +200,11 @@ private fun ProbeControls(state: GameUiState, actions: LogicActions) {
 }
 
 @Composable
-private fun CaseList(state: GameUiState, cases: List<CaseResult>, actions: LogicActions) {
+private fun CaseList(
+    state: GameUiState,
+    cases: List<CaseResult>,
+    actions: LogicActions,
+) {
     val listState = rememberLazyListState()
     LaunchedEffect(state.probeCase) { state.probeCase?.let { listState.animateScrollToItem(it) } }
     CaseRow(
@@ -179,37 +215,43 @@ private fun CaseList(state: GameUiState, cases: List<CaseResult>, actions: Logic
     )
     LazyColumn(Modifier.heightIn(max = LIST_MAX_HEIGHT), state = listState) {
         itemsIndexed(cases) { i, c ->
-            val background = when {
-                state.probeCase == i -> MaterialTheme.colorScheme.primaryContainer
-                !c.ok -> MaterialTheme.colorScheme.error.copy(alpha = 0.18f)
-                else -> Color.Transparent
-            }
+            val background =
+                when {
+                    state.probeCase == i -> MaterialTheme.colorScheme.primaryContainer
+                    !c.ok -> MaterialTheme.colorScheme.error.copy(alpha = 0.18f)
+                    else -> Color.Transparent
+                }
             val actual = c.actual?.let { format(it, state.io.outputs) } ?: "–"
             // Pass/fail is otherwise only a tint; say it.
-            val described = stringResource(if (c.ok) R.string.lg_cd_case_pass else R.string.lg_cd_case_fail, c.title, actual)
+            val described =
+                stringResource(if (c.ok) R.string.lg_cd_case_pass else R.string.lg_cd_case_fail, c.title, actual)
             val toggleProbe = { actions.probe(if (state.probeCase == i) null else i) }
             CaseRow(
                 title = c.title,
                 actual = actual,
                 background = background,
                 actualColor = if (c.ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                modifier = Modifier
-                    .clickable(onClick = toggleProbe)
-                    .clearAndSetSemantics {
-                        contentDescription = described
-                        selected = state.probeCase == i
-                        role = Role.Button
-                        onClick {
-                            toggleProbe()
-                            true
-                        }
-                    },
+                modifier =
+                    Modifier
+                        .clickable(onClick = toggleProbe)
+                        .clearAndSetSemantics {
+                            contentDescription = described
+                            selected = state.probeCase == i
+                            role = Role.Button
+                            onClick {
+                                toggleProbe()
+                                true
+                            }
+                        },
             )
         }
     }
 }
 
-private fun format(values: List<Int?>, pins: List<Pin>): String =
+private fun format(
+    values: List<Int?>,
+    pins: List<Pin>,
+): String =
     values.mapIndexed { k, v -> v?.let { formatValue(it, pins.getOrNull(k)?.width ?: 1) } ?: "–" }.joinToString(" ")
 
 @Composable
@@ -228,7 +270,13 @@ private fun CaseRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         val style = MaterialTheme.typography.bodySmall
-        Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(TITLE_WEIGHT))
+        Text(
+            title,
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(TITLE_WEIGHT),
+        )
         Text(
             actual,
             style = style,

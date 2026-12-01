@@ -24,7 +24,10 @@ class HitTestTest {
         return CircuitLayout(c, lookup, emptyMap()) to PinRef(nand, PinSide.OUT, 0)
     }
 
-    private fun hit(layout: CircuitLayout, at: Offset) = HitTest.hit(layout, at, 24f, 14f, 12f)
+    private fun hit(
+        layout: CircuitLayout,
+        at: Offset,
+    ) = HitTest.hit(layout, at, 24f, 14f, 12f)
 
     @Test
     fun aTouchJustOutsideAGateEdgeGrabsThePin() {

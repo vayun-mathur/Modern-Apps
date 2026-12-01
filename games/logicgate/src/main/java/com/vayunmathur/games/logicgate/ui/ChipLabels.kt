@@ -23,6 +23,10 @@ fun rememberChipLabels(): Map<String, String> {
     val resources = LocalResources.current
     val custom = LocalChipNames.current
     return remember(resources, custom) {
-        (Chips.all + PinChips.all).associate { chip -> chip.id to (ChipInfo.label(chip.id)?.let(resources::getString) ?: chip.id) } + custom
+        (Chips.all + PinChips.all).associate { chip ->
+            chip.id to
+                (ChipInfo.label(chip.id)?.let(resources::getString) ?: chip.id)
+        } +
+            custom
     }
 }

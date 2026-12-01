@@ -21,7 +21,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class VerifierTest {
-
     private fun level(id: String) = requireNotNull(LevelRegistry[id])
 
     @Test
@@ -49,7 +48,8 @@ class VerifierTest {
 
     @Test
     fun rowTitlesReadAsTheBehaviourBeingChecked() {
-        fun titles(id: String) = Verifier.verify(level(id).io, level(id).tests, Circuit.forLevel(level(id).io)).cases.map { it.title }
+        fun titles(id: String) =
+            Verifier.verify(level(id).io, level(id).tests, Circuit.forLevel(level(id).io)).cases.map { it.title }
         assertTrue("1 OR 1 = 1" in titles("or"))
         assertTrue("NOT 0 = 1" in titles("not"))
         assertTrue("1 + 1 + 1 = 1, carry 1" in titles("full_adder"))
@@ -162,16 +162,24 @@ class CircuitTest {
         // A stale save whose nextId was already taken by a gate: restoring the missing
         // level pins must not mint a second node with the gate's id (which would shadow
         // the gate in every id-keyed map downstream, simulator included).
-        val stale = Circuit(
-            nodes = listOf(
-                LevelInput(NodeId(0), 0, Point(0f, 0f)),
-                Gate(NodeId(1), Chips.NAND, Point(100f, 0f)),
-            ),
-            wires = emptyList(),
-            nextId = 1,
-        )
+        val stale =
+            Circuit(
+                nodes =
+                    listOf(
+                        LevelInput(NodeId(0), 0, Point(0f, 0f)),
+                        Gate(NodeId(1), Chips.NAND, Point(100f, 0f)),
+                    ),
+                wires = emptyList(),
+                nextId = 1,
+            )
         val clean = stale.sanitized(level.io, lookup)
-        assertEquals(clean.nodes.map { it.id }.toSet().size, clean.nodes.size)
+        assertEquals(
+            clean.nodes
+                .map { it.id }
+                .toSet()
+                .size,
+            clean.nodes.size,
+        )
         assertTrue(clean.nodes.any { it is Gate && it.id == NodeId(1) })
         assertEquals(level.inputs.size + level.outputs.size + 1, clean.nodes.size)
         assertTrue(clean.nextId > clean.nodes.maxOf { it.id.raw })
@@ -183,6 +191,12 @@ class CircuitTest {
         val clean = withJunk.sanitized(level.io, lookup)
         assertTrue(clean.nodes.none { it is Gate })
         assertEquals(level.inputs.size + level.outputs.size, clean.nodes.size)
-        assertEquals(clean.nodes.map { it.id }.toSet().size, clean.nodes.size)
+        assertEquals(
+            clean.nodes
+                .map { it.id }
+                .toSet()
+                .size,
+            clean.nodes.size,
+        )
     }
 }

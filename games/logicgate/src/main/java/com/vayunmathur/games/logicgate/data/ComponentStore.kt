@@ -12,13 +12,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /** Saved pin of a component's board. */
 @Serializable
-data class PinSpecDto(val name: String, val width: Int)
+data class PinSpecDto(
+    val name: String,
+    val width: Int,
+)
 
 /** Saved sandbox component. */
 @Serializable
@@ -35,7 +38,10 @@ data class ComponentDto(
  * The player's sandbox components, as one JSON list in the shared DataStore. Like [CircuitStore],
  * saves are debounced on the store's own scope so the last edit lands after the screen closes.
  */
-class ComponentStore(context: Context, dispatcher: CoroutineDispatcher) {
+class ComponentStore(
+    context: Context,
+    dispatcher: CoroutineDispatcher,
+) {
     private val ds = DataStoreUtils.getInstance(context)
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val json = Json { ignoreUnknownKeys = true }
@@ -45,11 +51,12 @@ class ComponentStore(context: Context, dispatcher: CoroutineDispatcher) {
 
     fun save(components: List<CustomChip>) {
         pending?.cancel()
-        pending = scope.launch {
-            delay(SAVE_DEBOUNCE_MS)
-            val dto = components.map { it.toDto() }
-            ds.updateString(KEY) { json.encodeToString(dto) }
-        }
+        pending =
+            scope.launch {
+                delay(SAVE_DEBOUNCE_MS)
+                val dto = components.map { it.toDto() }
+                ds.updateString(KEY) { json.encodeToString(dto) }
+            }
     }
 
     private fun decode(raw: String?): List<ComponentDto> {
@@ -75,18 +82,20 @@ private fun PinSpecDto.toDomain() = Pin(name, if (width in VALID_WIDTHS) width e
 
 private val VALID_WIDTHS = setOf(1, 4, 8)
 
-private fun CustomChip.toDto() = ComponentDto(
-    id = id,
-    name = name,
-    group = group,
-    inputs = board.io.inputs.map { it.toDto() },
-    outputs = board.io.outputs.map { it.toDto() },
-    circuit = board.circuit.toDto(),
-)
+private fun CustomChip.toDto() =
+    ComponentDto(
+        id = id,
+        name = name,
+        group = group,
+        inputs = board.io.inputs.map { it.toDto() },
+        outputs = board.io.outputs.map { it.toDto() },
+        circuit = board.circuit.toDto(),
+    )
 
-private fun ComponentDto.toDomain() = CustomChip(
-    id = id,
-    name = name,
-    group = group,
-    board = Board(circuit.toDomain(), LevelIo(inputs.map { it.toDomain() }, outputs.map { it.toDomain() })),
-)
+private fun ComponentDto.toDomain() =
+    CustomChip(
+        id = id,
+        name = name,
+        group = group,
+        board = Board(circuit.toDomain(), LevelIo(inputs.map { it.toDomain() }, outputs.map { it.toDomain() })),
+    )

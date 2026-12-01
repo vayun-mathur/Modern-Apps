@@ -20,7 +20,10 @@ object LevelRegistry {
      * The first level is always open. Otherwise a level opens once the previous level of its
      * chapter is solved; a chapter's first level needs the previous chapter's last level.
      */
-    fun isUnlocked(id: String, completed: Set<String>): Boolean {
+    fun isUnlocked(
+        id: String,
+        completed: Set<String>,
+    ): Boolean {
         val i = indexOf(id)
         return i == 0 || (i > 0 && levels[i - 1].id in completed)
     }

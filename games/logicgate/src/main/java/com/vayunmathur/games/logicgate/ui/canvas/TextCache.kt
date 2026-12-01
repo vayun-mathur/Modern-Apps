@@ -11,13 +11,24 @@ import androidx.compose.ui.unit.Density
  * A board shows far more distinct labels than the [TextMeasurer]'s own cache of 8 holds, so
  * without this every label was re-measured on every frame of a drag or pan.
  */
-class TextCache(private val measurer: TextMeasurer) {
-    private data class Key(val text: String, val sizeWorld: Float, val weight: FontWeight?)
+class TextCache(
+    private val measurer: TextMeasurer,
+) {
+    private data class Key(
+        val text: String,
+        val sizeWorld: Float,
+        val weight: FontWeight?,
+    )
 
     private val layouts = HashMap<Key, TextLayoutResult>()
 
     /** [text] at [sizeWorld] world units (the camera scale is applied by the caller's transform). */
-    fun measure(density: Density, text: String, sizeWorld: Float, weight: FontWeight? = null): TextLayoutResult =
+    fun measure(
+        density: Density,
+        text: String,
+        sizeWorld: Float,
+        weight: FontWeight? = null,
+    ): TextLayoutResult =
         layouts.getOrPut(Key(text, sizeWorld, weight)) {
             // Live bus values can produce many distinct strings over a session; stay bounded.
             if (layouts.size >= MAX_ENTRIES) layouts.clear()

@@ -21,13 +21,22 @@ import com.vayunmathur.games.logicgate.platform.Selection
 /** A gesture in flight. */
 sealed interface Drag {
     /** A wire being drawn from [from] to the finger at [world]; [compatible] pins may receive it. */
-    data class Wiring(val from: PinRef, val world: Offset, val compatible: Set<PinRef>) : Drag
+    data class Wiring(
+        val from: PinRef,
+        val world: Offset,
+        val compatible: Set<PinRef>,
+    ) : Drag
 
     /**
      * A node following the finger. After release it stays until the committed circuit arrives
      * ([releasedOn] is the circuit at release), so the node never flickers back for a frame.
      */
-    data class Moving(val id: NodeId, val origin: Point, val delta: Offset, val releasedOn: Circuit? = null) : Drag {
+    data class Moving(
+        val id: NodeId,
+        val origin: Point,
+        val delta: Offset,
+        val releasedOn: Circuit? = null,
+    ) : Drag {
         val target: Point
             get() = Point(GateGeometry.snap(origin.x + delta.x), GateGeometry.snap(origin.y + delta.y))
     }
@@ -59,7 +68,12 @@ class CanvasController(
     var onPickup: () -> Unit = {}
     var onTrashEnter: () -> Unit = {}
 
-    fun bind(state: GameUiState, actions: LogicActions, layout: CircuitLayout, lookup: PinLookup) {
+    fun bind(
+        state: GameUiState,
+        actions: LogicActions,
+        layout: CircuitLayout,
+        lookup: PinLookup,
+    ) {
         this.state = state
         this.actions = actions
         this.layout = layout
@@ -109,7 +123,10 @@ class CanvasController(
         val s = state ?: return
         when (val node = s.circuit.node(id)) {
             is LevelInput -> {
-                val width = s.io.inputs.getOrNull(node.index)?.width ?: return
+                val width =
+                    s.io.inputs
+                        .getOrNull(node.index)
+                        ?.width ?: return
                 val current = s.manualInputs.getOrElse(node.index) { 0 }
                 if (width == 1) actions.setInput(node.index, 1 - current) else onEditBus(node.index)
             }
@@ -118,11 +135,17 @@ class CanvasController(
         }
     }
 
-    override fun startWire(pin: PinRef, screen: Offset) {
+    override fun startWire(
+        pin: PinRef,
+        screen: Offset,
+    ) {
         val s = state ?: return
         val lk = lookup ?: return
         val l = layout ?: return
-        val compatible = l.anchors.keys.filter { it != pin && s.circuit.check(pin, it, lk) is ConnectCheck.Ok }.toSet()
+        val compatible =
+            l.anchors.keys
+                .filter { it != pin && s.circuit.check(pin, it, lk) is ConnectCheck.Ok }
+                .toSet()
         drag = Drag.Wiring(pin, world(screen), compatible)
         onPickup()
     }
@@ -139,16 +162,20 @@ class CanvasController(
         val l = layout ?: return
         val at = world(screen)
         val radius = worldDp(PIN_TOUCH_DP)
-        val target = HitTest.nearestPin(l, at, radius) { it in w.compatible }
-            ?: HitTest.nearestPin(l, at, radius) { it != w.from }
-            ?: return
+        val target =
+            HitTest.nearestPin(l, at, radius) { it in w.compatible }
+                ?: HitTest.nearestPin(l, at, radius) { it != w.from }
+                ?: return
         when (val check = s.circuit.check(w.from, target, lk)) {
             is ConnectCheck.Ok -> actions.connect(w.from, target)
             else -> onReject(target, check)
         }
     }
 
-    override fun startMove(id: NodeId, screen: Offset) {
+    override fun startMove(
+        id: NodeId,
+        screen: Offset,
+    ) {
         val node = state?.circuit?.node(id) ?: return
         grab = world(screen)
         drag = Drag.Moving(id, node.pos, Offset.Zero)
@@ -172,8 +199,16 @@ class CanvasController(
         val s = state ?: return ""
         return when (val node = s.circuit.node(id)) {
             is Gate -> layout?.label(node.chipId) ?: node.chipId
-            is LevelInput -> s.io.inputs.getOrNull(node.index)?.name.orEmpty()
-            is LevelOutput -> s.io.outputs.getOrNull(node.index)?.name.orEmpty()
+            is LevelInput ->
+                s.io.inputs
+                    .getOrNull(node.index)
+                    ?.name
+                    .orEmpty()
+            is LevelOutput ->
+                s.io.outputs
+                    .getOrNull(node.index)
+                    ?.name
+                    .orEmpty()
             null -> ""
         }
     }
@@ -198,7 +233,10 @@ class CanvasController(
 
     override fun pan(delta: Offset) = camera.pan(delta)
 
-    override fun autoPan(screen: Offset, dtMs: Float): Boolean {
+    override fun autoPan(
+        screen: Offset,
+        dtMs: Float,
+    ): Boolean {
         val d = drag ?: return false
         if (d is Drag.Moving && (d.releasedOn != null || trash.hovering)) return false
         val v = AutoPan.velocity(screen, camera.viewport, AUTO_PAN_EDGE_DP * density, AUTO_PAN_SPEED_DP * density)
@@ -208,7 +246,10 @@ class CanvasController(
         return true
     }
 
-    override fun zoom(centroid: Offset, factor: Float) = camera.zoom(centroid, factor)
+    override fun zoom(
+        centroid: Offset,
+        factor: Float,
+    ) = camera.zoom(centroid, factor)
 
     override fun cancelDrag() {
         drag = null

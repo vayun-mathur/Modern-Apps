@@ -1,14 +1,19 @@
 package com.vayunmathur.games.logicgate.domain.model
 
 /** A named pin carrying a [width]-bit signal (1, 4 or 8). Signals are bit masks in an `Int`. */
-data class Pin(val name: String, val width: Int = 1) {
+data class Pin(
+    val name: String,
+    val width: Int = 1,
+) {
     val mask: Int get() = (1 shl width) - 1
 }
 
 /** How a chip turns input signals into output signals. */
 sealed interface Behavior {
     /** Outputs are a pure function of inputs. */
-    class Comb(val eval: (IntArray) -> IntArray) : Behavior
+    class Comb(
+        val eval: (IntArray) -> IntArray,
+    ) : Behavior
 
     /**
      * Clocked state. [outputs] reads the current state (and, when [readsInputs], the inputs too —
@@ -25,7 +30,11 @@ sealed interface Behavior {
      * A player-built chip. The simulator inlines [circuit] rather than running it as a black box;
      * chip input `k` feeds inner node [inputNodes]`[k]` and chip output `k` reads [outputNodes]`[k]`.
      */
-    class Composite(val circuit: Circuit, val inputNodes: List<NodeId>, val outputNodes: List<NodeId>) : Behavior
+    class Composite(
+        val circuit: Circuit,
+        val inputNodes: List<NodeId>,
+        val outputNodes: List<NodeId>,
+    ) : Behavior
 }
 
 /** A placeable chip: its pins, what it costs in NAND gates, and its trusted native behaviour. */

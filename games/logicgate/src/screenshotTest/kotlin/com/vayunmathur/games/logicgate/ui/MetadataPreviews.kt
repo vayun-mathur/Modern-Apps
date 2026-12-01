@@ -35,7 +35,6 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  * palette. The circuits are real: verification and live wire values come from the simulator.
  */
 class MetadataPreviews {
-
     private val xor = requireNotNull(LevelRegistry["xor"])
     private val lookup = Chips.lookup(xor.io)
 
@@ -45,8 +44,22 @@ class MetadataPreviews {
         val a = c.nodes.first { it is LevelInput && it.index == 0 }.id
         val b = c.nodes.first { it is LevelInput && it.index == 1 }.id
         val o = c.nodes.first { it is LevelOutput }.id
-        fun add(chip: String, x: Float, y: Float): NodeId = c.addGate(chip, Point(x, y)).let { (next, id) -> c = next; id }
-        fun wire(from: NodeId, to: NodeId, pin: Int) {
+
+        fun add(
+            chip: String,
+            x: Float,
+            y: Float,
+        ): NodeId =
+            c.addGate(chip, Point(x, y)).let { (next, id) ->
+                c = next
+                id
+            }
+
+        fun wire(
+            from: NodeId,
+            to: NodeId,
+            pin: Int,
+        ) {
             c = requireNotNull(c.connect(PinRef(from, PinSide.OUT, 0), PinRef(to, PinSide.IN, pin), lookup))
         }
         val nand = add(Chips.NAND, 112f, -112f)
@@ -62,10 +75,16 @@ class MetadataPreviews {
         return c
     }
 
-    private fun gameState(circuit: Circuit, probe: Int?, won: Boolean): GameUiState {
+    private fun gameState(
+        circuit: Circuit,
+        probe: Int?,
+        won: Boolean,
+    ): GameUiState {
         val result = Verifier.verify(xor.io, xor.tests, circuit)
         val cost = Scoring.cost(circuit) { Chips[it]?.nandCost }
-        val live = probe?.let { Verifier.probe(xor.io, xor.tests, circuit, it) } ?: Verifier.manual(xor.io, circuit, listOf(1, 0))
+        val live =
+            probe?.let { Verifier.probe(xor.io, xor.tests, circuit, it) }
+                ?: Verifier.manual(xor.io, circuit, listOf(1, 0))
         val chips = LevelRegistry.allowedChips(xor.id).mapNotNull { Chips[it] }
         return GameUiState(
             mode = EditorMode.Level(xor),
@@ -92,18 +111,19 @@ class MetadataPreviews {
     @Composable
     fun Preview1Levels() {
         val best = mapOf("not" to 1, "and" to 2, "or" to 3, "nor" to 5)
-        val cards = LevelRegistry.levels.mapIndexed { i, l ->
-            LevelCard(
-                id = l.id,
-                number = i + 1,
-                title = l.title,
-                chapter = l.chapter,
-                unlocked = LevelRegistry.isUnlocked(l.id, best.keys),
-                stars = best[l.id]?.let { Scoring.stars(true, it, l.par) } ?: 0,
-                bestCost = best[l.id],
-                par = l.par,
-            )
-        }
+        val cards =
+            LevelRegistry.levels.mapIndexed { i, l ->
+                LevelCard(
+                    id = l.id,
+                    number = i + 1,
+                    title = l.title,
+                    chapter = l.chapter,
+                    unlocked = LevelRegistry.isUnlocked(l.id, best.keys),
+                    stars = best[l.id]?.let { Scoring.stars(true, it, l.par) } ?: 0,
+                    bestCost = best[l.id],
+                    par = l.par,
+                )
+            }
         LogicGateTheme { ProgressionScreen(ProgressionUiState(cards), onOpenLevel = {}, onOpenGameCenter = {}) }
     }
 
@@ -122,7 +142,12 @@ class MetadataPreviews {
     @Composable
     fun Preview3Solved() {
         LogicGateTheme {
-            GameScreen(gameState(xorCircuit("and"), probe = null, won = true), LogicActions.Noop, onBack = {}, onNext = {})
+            GameScreen(
+                gameState(xorCircuit("and"), probe = null, won = true),
+                LogicActions.Noop,
+                onBack = {},
+                onNext = {},
+            )
         }
     }
 }

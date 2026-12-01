@@ -9,9 +9,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CameraTest {
-
-    private fun assertNear(expected: Offset, actual: Offset) =
-        assertTrue(abs(expected.x - actual.x) < 1e-3f && abs(expected.y - actual.y) < 1e-3f, "$expected vs $actual")
+    private fun assertNear(
+        expected: Offset,
+        actual: Offset,
+    ) = assertTrue(abs(expected.x - actual.x) < 1e-3f && abs(expected.y - actual.y) < 1e-3f, "$expected vs $actual")
 
     @Test
     fun worldAndScreenRoundTrip() {

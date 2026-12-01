@@ -6,7 +6,9 @@ package com.vayunmathur.games.logicgate.domain.model
  * that contains itself, directly or not, resolves to nothing and drops out like an unknown chip,
  * as does one nested more than [MAX_DEPTH] components deep (the simulator's inlining cap).
  */
-class ChipCatalog(val customs: List<CustomChip> = emptyList()) {
+class ChipCatalog(
+    val customs: List<CustomChip> = emptyList(),
+) {
     private val byId: Map<String, CustomChip> = customs.associateBy { it.id }
     private val specs: Map<String, ChipSpec>
 
@@ -18,7 +20,11 @@ class ChipCatalog(val customs: List<CustomChip> = emptyList()) {
         // walk would let cached children shortcut the count and disagree with the simulator,
         // which inlines at most MAX_DEPTH layers from whichever chip is placed). A component on
         // or above a containment cycle never becomes ready, so it resolves to nothing too.
-        val gates = byId.mapValues { (_, chip) -> chip.board.circuit.nodes.filterIsInstance<Gate>() }
+        val gates =
+            byId.mapValues { (_, chip) ->
+                chip.board.circuit.nodes
+                    .filterIsInstance<Gate>()
+            }
         val deps = gates.mapValues { (_, gs) -> gs.map { it.chipId }.filter { it in byId }.distinct() }
         val parents = HashMap<String, MutableList<String>>()
         for ((id, ds) in deps) for (d in ds) parents.getOrPut(d) { mutableListOf() } += id
@@ -44,9 +50,11 @@ class ChipCatalog(val customs: List<CustomChip> = emptyList()) {
                 if (left == 0) queue.addLast(p)
             }
         }
-        specs = byId.values.mapNotNull { chip ->
-            height[chip.id]?.takeIf { it <= MAX_DEPTH }?.let { chip.id to chip.toSpec(cost[chip.id] ?: 0) }
-        }.toMap()
+        specs =
+            byId.values
+                .mapNotNull { chip ->
+                    height[chip.id]?.takeIf { it <= MAX_DEPTH }?.let { chip.id to chip.toSpec(cost[chip.id] ?: 0) }
+                }.toMap()
     }
 
     operator fun get(id: String): ChipSpec? = Chips[id] ?: specs[id]
@@ -56,13 +64,24 @@ class ChipCatalog(val customs: List<CustomChip> = emptyList()) {
     fun lookup(io: LevelIo): PinLookup = Chips.lookup(io, ::get)
 
     /** True when [id] is [target] or contains it at any depth. */
-    fun uses(id: String, target: String): Boolean {
+    fun uses(
+        id: String,
+        target: String,
+    ): Boolean {
         val seen = HashSet<String>()
-        fun visit(c: String, depth: Int): Boolean {
+
+        fun visit(
+            c: String,
+            depth: Int,
+        ): Boolean {
             if (c == target) return true
             if (depth >= MAX_DEPTH) return false
             if (!seen.add(c)) return false
-            return byId[c]?.board?.circuit?.nodes?.any { it is Gate && visit(it.chipId, depth + 1) } == true
+            return byId[c]
+                ?.board
+                ?.circuit
+                ?.nodes
+                ?.any { it is Gate && visit(it.chipId, depth + 1) } == true
         }
         return visit(id, 0)
     }

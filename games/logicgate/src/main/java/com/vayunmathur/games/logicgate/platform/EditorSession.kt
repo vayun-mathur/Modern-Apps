@@ -60,7 +60,10 @@ class EditorSession(
     /** A change outside the undo stack, such as a new best cost. */
     fun update(transform: (GameUiState) -> GameUiState) = _state.update { it?.let(transform) }
 
-    override fun placeChip(chipId: String, at: Point) {
+    override fun placeChip(
+        chipId: String,
+        at: Point,
+    ) {
         val s = _state.value ?: return
         when {
             PinChips.isPin(chipId) && s.sandbox != null ->
@@ -69,17 +72,26 @@ class EditorSession(
         }
     }
 
-    override fun placeChipNear(chipId: String, spot: (Circuit, PinLookup) -> Point) {
+    override fun placeChipNear(
+        chipId: String,
+        spot: (Circuit, PinLookup) -> Point,
+    ) {
         val s = _state.value ?: return
         placeChip(chipId, spot(s.circuit, s.catalog.lookup(s.io)))
     }
 
-    override fun moveNode(id: NodeId, to: Point) {
+    override fun moveNode(
+        id: NodeId,
+        to: Point,
+    ) {
         val s = _state.value ?: return
         commit(s.board.copy(circuit = s.circuit.moveNode(id, to)))
     }
 
-    override fun connect(a: PinRef, b: PinRef) {
+    override fun connect(
+        a: PinRef,
+        b: PinRef,
+    ) {
         val s = _state.value ?: return
         s.circuit.connect(a, b, s.catalog.lookup(s.io))?.let { commit(s.board.copy(circuit = it)) }
     }
@@ -118,7 +130,10 @@ class EditorSession(
         show(s, next)
     }
 
-    override fun setInput(index: Int, value: Int) {
+    override fun setInput(
+        index: Int,
+        value: Int,
+    ) {
         update { s ->
             s.copy(manualInputs = s.manualInputs.mapIndexed { i, v -> if (i == index) value else v }, probeCase = null)
         }
@@ -136,12 +151,18 @@ class EditorSession(
 
     override fun dismissWin() = update { it.copy(won = false) }
 
-    override fun renamePin(id: NodeId, name: String) {
+    override fun renamePin(
+        id: NodeId,
+        name: String,
+    ) {
         val s = _state.value ?: return
         if (s.sandbox != null) commit(s.board.renamePin(id, name))
     }
 
-    override fun renameComponent(name: String, group: String) {
+    override fun renameComponent(
+        name: String,
+        group: String,
+    ) {
         val s = _state.value ?: return
         val mode = s.sandbox ?: return
         val next = mode.copy(name = name.trim().ifEmpty { mode.name }, group = group.trim().ifEmpty { mode.group })
@@ -159,20 +180,25 @@ class EditorSession(
         show(s, next)
     }
 
-    private fun show(s: GameUiState, board: Board) {
-        val selection = when (val sel = s.selection) {
-            is Selection.OfNode -> sel.takeIf { board.circuit.node(it.id) != null }
-            is Selection.OfWire -> sel.takeIf { it.wire in board.circuit.wires }
-            null -> null
-        }
-        val next = s.copy(
-            board = board,
-            manualInputs = carryInputs(s, board),
-            selection = selection,
-            canUndo = history.isNotEmpty(),
-            canRedo = future.isNotEmpty(),
-            cost = cost(s, board.circuit),
-        )
+    private fun show(
+        s: GameUiState,
+        board: Board,
+    ) {
+        val selection =
+            when (val sel = s.selection) {
+                is Selection.OfNode -> sel.takeIf { board.circuit.node(it.id) != null }
+                is Selection.OfWire -> sel.takeIf { it.wire in board.circuit.wires }
+                null -> null
+            }
+        val next =
+            s.copy(
+                board = board,
+                manualInputs = carryInputs(s, board),
+                selection = selection,
+                canUndo = history.isNotEmpty(),
+                canRedo = future.isNotEmpty(),
+                cost = cost(s, board.circuit),
+            )
         _state.value = next
         persist(next)
         if (next.level != null) reverify(announce = true) else refreshLive()
@@ -182,17 +208,23 @@ class EditorSession(
         val s = _state.value ?: return
         val level = s.level ?: return
         verifyJob?.cancel()
-        verifyJob = scope.launch {
-            delay(VERIFY_DEBOUNCE_MS)
-            val result = withContext(compute) { Verifier.verify(s.io, level.tests, s.circuit, s.catalog::get) }
-            val now = _state.value?.takeIf { it.circuit == s.circuit } ?: return@launch
-            val probed = now.copy(verify = result, probeCase = now.probeCase?.takeIf { it < result.total })
-            val live = withContext(compute) { liveProbe(probed) }
-            applyVerify(probed, result, live, announce)
-        }
+        verifyJob =
+            scope.launch {
+                delay(VERIFY_DEBOUNCE_MS)
+                val result = withContext(compute) { Verifier.verify(s.io, level.tests, s.circuit, s.catalog::get) }
+                val now = _state.value?.takeIf { it.circuit == s.circuit } ?: return@launch
+                val probed = now.copy(verify = result, probeCase = now.probeCase?.takeIf { it < result.total })
+                val live = withContext(compute) { liveProbe(probed) }
+                applyVerify(probed, result, live, announce)
+            }
     }
 
-    private fun applyVerify(probed: GameUiState, result: VerifyResult, live: Probe, announce: Boolean) {
+    private fun applyVerify(
+        probed: GameUiState,
+        result: VerifyResult,
+        live: Probe,
+        announce: Boolean,
+    ) {
         val level = probed.level ?: return
         val newlySolved = announce && result.solved && !wasSolved
         wasSolved = result.solved
@@ -212,12 +244,13 @@ class EditorSession(
     private fun refreshLive() {
         val s = _state.value ?: return
         liveJob?.cancel()
-        liveJob = scope.launch {
-            val live = withContext(compute) { liveProbe(s) }
-            _state.update { cur ->
-                if (cur?.circuit == s.circuit && cur.sameProbe(s)) cur.copy(live = live) else cur
+        liveJob =
+            scope.launch {
+                val live = withContext(compute) { liveProbe(s) }
+                _state.update { cur ->
+                    if (cur?.circuit == s.circuit && cur.sameProbe(s)) cur.copy(live = live) else cur
+                }
             }
-        }
     }
 
     private companion object {
@@ -227,7 +260,10 @@ class EditorSession(
 }
 
 /** NAND cost of [circuit] with [s]'s chips. */
-internal fun cost(s: GameUiState, circuit: Circuit): Int = Scoring.cost(circuit) { s.catalog[it]?.nandCost }
+internal fun cost(
+    s: GameUiState,
+    circuit: Circuit,
+): Int = Scoring.cost(circuit) { s.catalog[it]?.nandCost }
 
 private fun liveProbe(s: GameUiState): Probe {
     val case = s.probeCase
@@ -243,9 +279,14 @@ private fun GameUiState.sameProbe(other: GameUiState) =
     probeCase == other.probeCase && manualInputs == other.manualInputs
 
 /** Keeps each input node's manual value across edits that add, remove or reindex inputs. */
-private fun carryInputs(s: GameUiState, board: Board): List<Int> {
-    val byNode = s.circuit.nodes.filterIsInstance<LevelInput>()
-        .associate { it.id to s.manualInputs.getOrElse(it.index) { 0 } }
+private fun carryInputs(
+    s: GameUiState,
+    board: Board,
+): List<Int> {
+    val byNode =
+        s.circuit.nodes
+            .filterIsInstance<LevelInput>()
+            .associate { it.id to s.manualInputs.getOrElse(it.index) { 0 } }
     val values = IntArray(board.io.inputs.size)
     for (n in board.circuit.nodes) {
         if (n is LevelInput && n.index in values.indices) values[n.index] = byNode[n.id] ?: 0

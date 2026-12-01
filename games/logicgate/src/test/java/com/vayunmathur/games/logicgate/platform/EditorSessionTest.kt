@@ -26,9 +26,15 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class EditorSessionTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
-    @AfterTest fun tearDown() { scope.cancel() }
 
-    private fun await(desc: String, cond: () -> Boolean) {
+    @AfterTest fun tearDown() {
+        scope.cancel()
+    }
+
+    private fun await(
+        desc: String,
+        cond: () -> Boolean,
+    ) {
         val deadline = System.currentTimeMillis() + 15_000
         while (System.currentTimeMillis() < deadline) {
             if (cond()) return
@@ -50,17 +56,31 @@ class EditorSessionTest {
         )
     }
 
-    private fun session(persisted: MutableList<GameUiState> = mutableListOf(), solved: MutableList<GameUiState> = mutableListOf()) =
-        EditorSession(scope, Dispatchers.Unconfined, { persisted += it }, { solved += it })
+    private fun session(
+        persisted: MutableList<GameUiState> = mutableListOf(),
+        solved: MutableList<GameUiState> = mutableListOf(),
+    ) = EditorSession(scope, Dispatchers.Unconfined, { persisted += it }, { solved += it })
 
     @Test fun `opening a solved level verifies and announces solve`() {
         val solvedCalls = mutableListOf<GameUiState>()
         val session = session(solved = solvedCalls)
         session.open(levelState(solvedCircuit = true))
-        await("verify solved") { session.state.value?.verify?.solved == true }
-        assertTrue(session.state.value!!.verify!!.solved)
+        await("verify solved") {
+            session.state.value
+                ?.verify
+                ?.solved == true
+        }
+        assertTrue(
+            session.state.value!!
+                .verify!!
+                .solved,
+        )
         // open() verifies without announcing; the result and stars still land in state
-        assertTrue(session.state.value!!.verify!!.total > 0)
+        assertTrue(
+            session.state.value!!
+                .verify!!
+                .total > 0,
+        )
         assertTrue(session.state.value!!.stars > 0)
         session.open(null)
         assertNull(session.state.value)
@@ -75,7 +95,11 @@ class EditorSessionTest {
         assertFalse(session.state.value!!.canUndo)
         session.placeChip(Chips.NAND, Point(100f, 100f))
         assertTrue(session.state.value!!.canUndo)
-        val gateId = session.state.value!!.circuit.nodes.last().id
+        val gateId =
+            session.state.value!!
+                .circuit.nodes
+                .last()
+                .id
         session.moveNode(gateId, Point(200f, 120f))
         session.select(Selection.OfNode(gateId))
         assertEquals(gateId, (session.state.value!!.selection as Selection.OfNode).id)
@@ -85,7 +109,11 @@ class EditorSessionTest {
         session.deleteSelection()
         assertNull(session.state.value!!.selection)
         session.undo() // gate returns
-        assertTrue(session.state.value!!.circuit.nodes.any { it.id == gateId })
+        assertTrue(
+            session.state.value!!
+                .circuit.nodes
+                .any { it.id == gateId },
+        )
     }
 
     @Test fun `successive tray drops near one spot each pick a free spot`() {
@@ -104,8 +132,13 @@ class EditorSessionTest {
         assertEquals(3, gates.size)
         val rects = CircuitLayout(s.circuit, s.catalog.lookup(s.io), emptyMap()).rects
         val gateRects = gates.map { rects.getValue(it.id) }
-        for (i in gateRects.indices) for (j in i + 1 until gateRects.size) {
-            assertFalse(gateRects[i].overlaps(gateRects[j]), "gates $i and $j overlap: ${gateRects[i]} ${gateRects[j]}")
+        for (i in gateRects.indices) {
+            for (j in i + 1 until gateRects.size) {
+                assertFalse(
+                    gateRects[i].overlaps(gateRects[j]),
+                    "gates $i and $j overlap: ${gateRects[i]} ${gateRects[j]}",
+                )
+            }
         }
     }
 
@@ -115,12 +148,20 @@ class EditorSessionTest {
         session.setInput(0, 1)
         assertEquals(listOf(1), session.state.value!!.manualInputs)
         assertNull(session.state.value!!.probeCase)
-        session.showBrief(true); assertTrue(session.state.value!!.showBrief)
-        session.showBrief(false); assertFalse(session.state.value!!.showBrief)
-        val chip = session.state.value!!.chips.first()
-        session.showChipInfo(chip); assertEquals(chip, session.state.value!!.infoChip)
-        session.showChipInfo(null); assertNull(session.state.value!!.infoChip)
-        session.dismissWin(); assertFalse(session.state.value!!.won)
+        session.showBrief(true)
+        assertTrue(session.state.value!!.showBrief)
+        session.showBrief(false)
+        assertFalse(session.state.value!!.showBrief)
+        val chip =
+            session.state.value!!
+                .chips
+                .first()
+        session.showChipInfo(chip)
+        assertEquals(chip, session.state.value!!.infoChip)
+        session.showChipInfo(null)
+        assertNull(session.state.value!!.infoChip)
+        session.dismissWin()
+        assertFalse(session.state.value!!.won)
         session.update { it.copy(fitToken = 9) }
         assertEquals(9, session.state.value!!.fitToken)
     }
@@ -128,22 +169,42 @@ class EditorSessionTest {
     @Test fun `sandbox pins rename and delete`() {
         val session = session()
         val chips = listOf(ChipCatalog.Builtin[Chips.NAND]!!)
-        val state = GameUiState(
-            mode = EditorMode.Sandbox("custom:1", "My Chip", "Group"),
-            board = Board.Empty,
-            catalog = ChipCatalog.Builtin,
-            chips = chips,
-            manualInputs = emptyList(),
-        )
+        val state =
+            GameUiState(
+                mode = EditorMode.Sandbox("custom:1", "My Chip", "Group"),
+                board = Board.Empty,
+                catalog = ChipCatalog.Builtin,
+                chips = chips,
+                manualInputs = emptyList(),
+            )
         session.open(state)
         session.placeChip("pin:in:1", Point(0f, 0f))
-        val pinId = session.state.value!!.board.circuit.nodes.last().id
+        val pinId =
+            session.state.value!!
+                .board.circuit.nodes
+                .last()
+                .id
         session.renamePin(pinId, "clock")
         session.renameComponent("  Renamed ", " New Group ")
-        assertEquals("Renamed", session.state.value!!.sandbox?.name)
-        assertEquals("New Group", session.state.value!!.sandbox?.group)
+        assertEquals(
+            "Renamed",
+            session.state.value!!
+                .sandbox
+                ?.name,
+        )
+        assertEquals(
+            "New Group",
+            session.state.value!!
+                .sandbox
+                ?.group,
+        )
         session.renameComponent("", "") // blanks keep old names
-        assertEquals("Renamed", session.state.value!!.sandbox?.name)
+        assertEquals(
+            "Renamed",
+            session.state.value!!
+                .sandbox
+                ?.name,
+        )
         session.deleteNode(pinId)
         // Level-mode rename is ignored
         session.open(levelState())
@@ -154,10 +215,14 @@ class EditorSessionTest {
     @Test fun `edits on empty session are ignored`() {
         val session = session()
         session.placeChip(Chips.NAND, Point(0f, 0f))
-        session.undo(); session.redo(); session.deleteSelection()
+        session.undo()
+        session.redo()
+        session.deleteSelection()
         session.setInput(0, 1)
         assertNull(session.state.value)
         val noop = LogicActions.Noop
-        noop.placeChip(Chips.NAND, Point(0f, 0f)); noop.undo(); noop.dismissWin()
+        noop.placeChip(Chips.NAND, Point(0f, 0f))
+        noop.undo()
+        noop.dismissWin()
     }
 }

@@ -23,7 +23,10 @@ import com.vayunmathur.games.logicgate.domain.model.Wire
 import com.vayunmathur.games.logicgate.domain.model.formatValue
 
 /** A node being carried, drawn [by] world units away from where [CircuitLayout] has it. */
-data class NodeShift(val id: NodeId, val by: Offset)
+data class NodeShift(
+    val id: NodeId,
+    val by: Offset,
+)
 
 /**
  * What every paint call needs. Coordinates are world units; the caller has applied the camera.
@@ -45,18 +48,29 @@ class PaintContext(
 }
 
 /** Runs [block] moved along with node [id] when it is the one being dragged. */
-inline fun DrawScope.shifted(ctx: PaintContext, id: NodeId, block: DrawScope.() -> Unit) {
+inline fun DrawScope.shifted(
+    ctx: PaintContext,
+    id: NodeId,
+    block: DrawScope.() -> Unit,
+) {
     val s = ctx.shift
     if (s != null && s.id == id) translate(s.by.x, s.by.y) { block() } else block()
 }
 
 /** Per-node highlight state. [expected] is the probed test row's wanted value for an output. */
-data class NodeStyle(val selected: Boolean, val oscillating: Boolean, val expected: Int? = null)
+data class NodeStyle(
+    val selected: Boolean,
+    val oscillating: Boolean,
+    val expected: Int? = null,
+)
 
 private const val GRID_DOT_MIN_PX = 14f
 
 /** Dot grid in screen space, every two pin spacings. */
-fun DrawScope.drawGrid(camera: Camera, color: Color) {
+fun DrawScope.drawGrid(
+    camera: Camera,
+    color: Color,
+) {
     val step = GateGeometry.PIN_SPACING * 2 * camera.scale
     if (step < GRID_DOT_MIN_PX) return
     val startX = camera.offset.x.mod(step)
@@ -72,14 +86,18 @@ fun DrawScope.drawGrid(camera: Camera, color: Color) {
     }
 }
 
-fun wireStroke(width: Int): Float = when (width) {
-    1 -> 3f
-    4 -> 5f
-    else -> 6f
-}
+fun wireStroke(width: Int): Float =
+    when (width) {
+        1 -> 3f
+        4 -> 5f
+        else -> 6f
+    }
 
 /** Replaces this path with the wire curve from [from] to [to]. */
-fun Path.setWire(from: Offset, to: Offset) {
+fun Path.setWire(
+    from: Offset,
+    to: Offset,
+) {
     reset()
     val (c1, c2) = GateGeometry.controls(from, to)
     moveTo(from.x, from.y)
@@ -92,7 +110,11 @@ fun Path.setWire(from: Offset, to: Offset) {
  * with a hex value. Its path comes from the layout's cache unless one end is on the node being
  * dragged.
  */
-fun DrawScope.drawWire(ctx: PaintContext, wire: Wire, selected: Boolean) {
+fun DrawScope.drawWire(
+    ctx: PaintContext,
+    wire: Wire,
+    selected: Boolean,
+) {
     val l = ctx.layout
     val a0 = l.anchors[wire.from] ?: return
     val b0 = l.anchors[wire.to] ?: return
@@ -105,12 +127,19 @@ fun DrawScope.drawWire(ctx: PaintContext, wire: Wire, selected: Boolean) {
     val high = width == 1 && value == 1
     val low = width == 1 && !high
     val stroke = wireStroke(width) + if (high) HIGH_EXTRA_STROKE else 0f
-    if (selected) drawPath(path, ctx.colors.selected.copy(alpha = 0.45f), style = Stroke(stroke + 8f, cap = StrokeCap.Round))
-    val color = when {
-        high -> ctx.colors.wireOn
-        low -> ctx.colors.wireOff
-        else -> ctx.colors.forWidth(width)
+    if (selected) {
+        drawPath(
+            path,
+            ctx.colors.selected.copy(alpha = 0.45f),
+            style = Stroke(stroke + 8f, cap = StrokeCap.Round),
+        )
     }
+    val color =
+        when {
+            high -> ctx.colors.wireOn
+            low -> ctx.colors.wireOff
+            else -> ctx.colors.forWidth(width)
+        }
     drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round, pathEffect = if (low) ctx.lowDash else null))
     if (width > 1 && value != null) {
         val mid = GateGeometry.samples(a, b, 2)[1]
@@ -118,7 +147,11 @@ fun DrawScope.drawWire(ctx: PaintContext, wire: Wire, selected: Boolean) {
     }
 }
 
-fun DrawScope.drawGhostWire(ctx: PaintContext, ends: Pair<Offset, Offset>, width: Int) {
+fun DrawScope.drawGhostWire(
+    ctx: PaintContext,
+    ends: Pair<Offset, Offset>,
+    width: Int,
+) {
     drawPath(
         ctx.scratch.apply { setWire(ends.first, ends.second) },
         ctx.colors.forWidth(width).copy(alpha = 0.7f),
@@ -126,29 +159,51 @@ fun DrawScope.drawGhostWire(ctx: PaintContext, ends: Pair<Offset, Offset>, width
     )
 }
 
-private fun DrawScope.drawTag(ctx: PaintContext, text: String, center: Offset, color: Color) {
+private fun DrawScope.drawTag(
+    ctx: PaintContext,
+    text: String,
+    center: Offset,
+    color: Color,
+) {
     val l = label(ctx, text, TAG_SIZE, FontWeight.Bold) ?: return
     val w = l.width + 8f
     val h = l.height + 2f
     drawRoundRect(ctx.colors.background, Offset(center.x - w / 2, center.y - h / 2), Size(w, h), CornerRadius(h / 2))
-    drawRoundRect(color, Offset(center.x - w / 2, center.y - h / 2), Size(w, h), CornerRadius(h / 2), style = Stroke(1.5f))
+    drawRoundRect(
+        color,
+        Offset(center.x - w / 2, center.y - h / 2),
+        Size(w, h),
+        CornerRadius(h / 2),
+        style = Stroke(1.5f),
+    )
     drawLabel(l, color, Offset(center.x - l.width / 2f, center.y - l.height / 2f))
 }
 
 /** Draws [text] centred on [center], designed at [sizeWorld] world units (see [LabelSizing]). */
-fun DrawScope.drawCentered(ctx: PaintContext, text: String, center: Offset, sizeWorld: Float, color: Color) {
+fun DrawScope.drawCentered(
+    ctx: PaintContext,
+    text: String,
+    center: Offset,
+    sizeWorld: Float,
+    color: Color,
+) {
     val l = label(ctx, text, sizeWorld, FontWeight.SemiBold) ?: return
     drawLabel(l, color, Offset(center.x - l.width / 2f, center.y - l.height / 2f))
 }
 
-fun DrawScope.drawNode(ctx: PaintContext, node: Node, style: NodeStyle) {
+fun DrawScope.drawNode(
+    ctx: PaintContext,
+    node: Node,
+    style: NodeStyle,
+) {
     val rect = ctx.layout.rects[node.id] ?: return
     val c = ctx.colors
-    val stroke = when {
-        style.oscillating -> c.error
-        style.selected -> c.selected
-        else -> c.gateStroke
-    }
+    val stroke =
+        when {
+            style.oscillating -> c.error
+            style.selected -> c.selected
+            else -> c.gateStroke
+        }
     when (node) {
         is Gate -> drawGate(ctx, node, rect, stroke, style)
         is LevelInput -> drawIo(ctx, rect, PinRef(node.id, PinSide.OUT, 0), stroke, null)
@@ -156,7 +211,13 @@ fun DrawScope.drawNode(ctx: PaintContext, node: Node, style: NodeStyle) {
     }
 }
 
-private fun DrawScope.drawGate(ctx: PaintContext, gate: Gate, rect: Rect, stroke: Color, style: NodeStyle) {
+private fun DrawScope.drawGate(
+    ctx: PaintContext,
+    gate: Gate,
+    rect: Rect,
+    stroke: Color,
+    style: NodeStyle,
+) {
     val look = GateShapes.look(gate.chipId)
     val outline = GateShapes.outline(rect, look)
     val fill = if (style.oscillating) ctx.colors.error.copy(alpha = 0.25f) else ctx.colors.gateFill
@@ -179,7 +240,12 @@ private fun DrawScope.drawGate(ctx: PaintContext, gate: Gate, rect: Rect, stroke
     }
 }
 
-private fun DrawScope.drawPinStubs(ctx: PaintContext, gate: Gate, rect: Rect, look: GateLook) {
+private fun DrawScope.drawPinStubs(
+    ctx: PaintContext,
+    gate: Gate,
+    rect: Rect,
+    look: GateLook,
+) {
     val pins = ctx.layout.pins[gate.id] ?: return
     val color = ctx.colors.gateStroke
     for (i in pins.inputs.indices) {
@@ -193,7 +259,10 @@ private fun DrawScope.drawPinStubs(ctx: PaintContext, gate: Gate, rect: Rect, lo
     }
 }
 
-private fun DrawScope.drawPinNames(ctx: PaintContext, gate: Gate) {
+private fun DrawScope.drawPinNames(
+    ctx: PaintContext,
+    gate: Gate,
+) {
     val pins = ctx.layout.pins[gate.id] ?: return
     if (pins.inputs.size + pins.outputs.size <= 2 && pins.inputs.all { it.width == 1 }) return
     pins.inputs.forEachIndexed { i, p ->
@@ -206,37 +275,87 @@ private fun DrawScope.drawPinNames(ctx: PaintContext, gate: Gate) {
     }
 }
 
-private fun DrawScope.drawLeft(ctx: PaintContext, text: String, at: Offset) {
+private fun DrawScope.drawLeft(
+    ctx: PaintContext,
+    text: String,
+    at: Offset,
+) {
     val l = label(ctx, text, PIN_NAME_SIZE) ?: return
     drawLabel(l, ctx.colors.muted, Offset(at.x, at.y - l.height / 2f))
 }
 
-private fun DrawScope.drawRight(ctx: PaintContext, text: String, at: Offset) {
+private fun DrawScope.drawRight(
+    ctx: PaintContext,
+    text: String,
+    at: Offset,
+) {
     val l = label(ctx, text, PIN_NAME_SIZE) ?: return
     drawLabel(l, ctx.colors.muted, Offset(at.x - l.width, at.y - l.height / 2f))
 }
 
 /** A level input or output: its pin name and current value; outputs also show a probed mismatch. */
-private fun DrawScope.drawIo(ctx: PaintContext, rect: Rect, pin: PinRef, stroke: Color, expected: Int?) {
+private fun DrawScope.drawIo(
+    ctx: PaintContext,
+    rect: Rect,
+    pin: PinRef,
+    stroke: Color,
+    expected: Int?,
+) {
     val p = ctx.layout.pin(pin) ?: return
-    val value = if (pin.side == PinSide.OUT) {
-        ctx.live[pin]
-    } else {
-        ctx.layout.circuit.wireInto(pin)?.let { ctx.live[it.from] } ?: 0
-    }
-    val border = when {
-        expected == null -> stroke
-        expected == value -> ctx.colors.ok
-        else -> ctx.colors.error
-    }
+    val value =
+        if (pin.side == PinSide.OUT) {
+            ctx.live[pin]
+        } else {
+            ctx.layout.circuit
+                .wireInto(pin)
+                ?.let { ctx.live[it.from] } ?: 0
+        }
+    val border =
+        when {
+            expected == null -> stroke
+            expected == value -> ctx.colors.ok
+            else -> ctx.colors.error
+        }
     val on = p.width == 1 && value == 1
-    drawRoundRect(if (on) ctx.colors.wireOn.copy(alpha = 0.25f) else ctx.colors.ioFill, rect.topLeft, rect.size, CornerRadius(IO_CORNER))
-    drawRoundRect(border, rect.topLeft, rect.size, CornerRadius(IO_CORNER), style = Stroke(if (expected != null) 3f else 2f))
+    drawRoundRect(
+        if (on) ctx.colors.wireOn.copy(alpha = 0.25f) else ctx.colors.ioFill,
+        rect.topLeft,
+        rect.size,
+        CornerRadius(IO_CORNER),
+    )
+    drawRoundRect(
+        border,
+        rect.topLeft,
+        rect.size,
+        CornerRadius(IO_CORNER),
+        style =
+            Stroke(
+                if (expected !=
+                    null
+                ) {
+                    3f
+                } else {
+                    2f
+                },
+            ),
+    )
     drawCentered(ctx, p.name, Offset(rect.center.x, rect.top + IO_NAME_Y), PIN_NAME_SIZE, ctx.colors.muted)
     val text = value?.let { formatValue(it, p.width) } ?: "–"
-    drawCentered(ctx, text, Offset(rect.center.x, rect.center.y + IO_VALUE_DY), LABEL_SIZE, if (on) ctx.colors.wireOn else ctx.colors.label)
+    drawCentered(
+        ctx,
+        text,
+        Offset(rect.center.x, rect.center.y + IO_VALUE_DY),
+        LABEL_SIZE,
+        if (on) ctx.colors.wireOn else ctx.colors.label,
+    )
     if (expected != null && expected != value) {
-        drawCentered(ctx, "≠" + formatValue(expected, p.width), Offset(rect.right - IO_WANT_DX, rect.top + IO_NAME_Y), PIN_NAME_SIZE, ctx.colors.error)
+        drawCentered(
+            ctx,
+            "≠" + formatValue(expected, p.width),
+            Offset(rect.right - IO_WANT_DX, rect.top + IO_NAME_Y),
+            PIN_NAME_SIZE,
+            ctx.colors.error,
+        )
     }
 }
 
@@ -244,16 +363,36 @@ private fun DrawScope.drawIo(ctx: PaintContext, rect: Rect, pin: PinRef, stroke:
  * Pins, with a ring on every pin a dragged wire could land on and a sideways shake on a rejected
  * one. A 1-bit output that is high is filled solid, a second non-colour cue for its state.
  */
-fun DrawScope.drawPins(ctx: PaintContext, node: Node, highlight: Set<PinRef>, shake: Pair<PinRef, Float>?) {
+fun DrawScope.drawPins(
+    ctx: PaintContext,
+    node: Node,
+    highlight: Set<PinRef>,
+    shake: Pair<PinRef, Float>?,
+) {
     val pins = ctx.layout.pins[node.id] ?: return
-    fun pin(ref: PinRef, width: Int) {
+
+    fun pin(
+        ref: PinRef,
+        width: Int,
+    ) {
         val base = ctx.layout.anchors[ref] ?: return
         val at = if (shake?.first == ref) base + Offset(shake.second, 0f) else base
         val r = if (width == 1) PIN_R else BUS_PIN_R
         if (ref in highlight) drawCircle(ctx.colors.wireOn, r + RING_GAP, at, style = Stroke(2.5f))
         val high = width == 1 && ref.side == PinSide.OUT && ctx.live[ref] == 1
         drawCircle(if (high) ctx.colors.wireOn else ctx.colors.background, r, at)
-        drawCircle(if (shake?.first == ref) ctx.colors.error else ctx.colors.forWidth(width), r, at, style = Stroke(2.5f))
+        drawCircle(
+            if (shake?.first ==
+                ref
+            ) {
+                ctx.colors.error
+            } else {
+                ctx.colors.forWidth(width)
+            },
+            r,
+            at,
+            style = Stroke(2.5f),
+        )
     }
     pins.inputs.forEachIndexed { i, p -> pin(PinRef(node.id, PinSide.IN, i), p.width) }
     pins.outputs.forEachIndexed { i, p -> pin(PinRef(node.id, PinSide.OUT, i), p.width) }

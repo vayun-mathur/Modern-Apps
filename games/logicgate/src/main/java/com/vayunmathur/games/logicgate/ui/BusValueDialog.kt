@@ -30,8 +30,14 @@ import com.vayunmathur.library.ui.TextButton
 
 /** Sets a bus input: a −/+ stepper plus one toggle per bit. Changes apply live. */
 @Composable
-fun BusValueDialog(pin: Pin, value: Int, onValue: (Int) -> Unit, onDismiss: () -> Unit) {
+fun BusValueDialog(
+    pin: Pin,
+    value: Int,
+    onValue: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var current by remember { mutableIntStateOf(value) }
+
     fun set(v: Int) {
         current = v and pin.mask
         onValue(current)
@@ -41,7 +47,10 @@ fun BusValueDialog(pin: Pin, value: Int, onValue: (Int) -> Unit, onDismiss: () -
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.lg_done)) } },
         title = { Text(stringResource(R.string.lg_set_value, pin.name)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { set(current - 1) }) { IconKeyboardArrowLeft() }
                     Text(
@@ -58,9 +67,17 @@ fun BusValueDialog(pin: Pin, value: Int, onValue: (Int) -> Unit, onDismiss: () -
                             onClick = { set(current xor (1 shl bit)) },
                             modifier = Modifier.size(BIT_SIZE),
                             shape = RoundedCornerShape(Spacing.xs),
-                            color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                            color =
+                                if (on) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                },
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
                                 Text(if (on) "1" else "0", fontFamily = FontFamily.Monospace)
                             }
                         }
