@@ -42,7 +42,7 @@ class WearCameraStore {
         if (!connected) {
             // Link down: no fake viewfinder. The last mirrored state stays
             // for context, but the live frame is gone.
-            _previewJpeg.value = null
+            clearLivePreview()
             lastPreviewSequence = -1L
         }
     }
@@ -50,6 +50,19 @@ class WearCameraStore {
     /** Applies a mirrored phone state (state mirroring is replace, never merge). */
     fun applyState(state: WearCameraState) {
         _state.value = state
+        if (!state.previewStreaming) {
+            // The phone says it is not streaming: the last frame is stale,
+            // not live, so it must not sit in the viewfinder. The sequence
+            // guard is kept — a late frame from the stopped stream (or a
+            // replay of the frame just cleared) must not resurrect it;
+            // the phone's sequence only moves forward within a session.
+            clearLivePreview()
+        }
+    }
+
+    private fun clearLivePreview() {
+        _previewJpeg.value = null
+        _previewRotation.value = 0
     }
 
     /** Applies one preview frame body; returns false when malformed or stale. */

@@ -31,7 +31,10 @@ side's `WearCameraProtocolTest` pins the same golden JSON/frame bytes.
   SHA-256 committed up front, verified at close, resumable by file
   offset), which a live ephemeral frame sequence cannot satisfy. The
   extension lives behind the camera protocol seam; :library:wearlink is
-  unchanged. Phone drops frames latest-only; watch drops stale sequences.
+  unchanged. Phone drops frames latest-only; watch drops stale sequences
+  and clears the live frame (and its rotation) when the link drops or the
+  mirrored state reports preview streaming stopped — a frozen frame is
+  never shown as live.
 - Transport: :library:wearlink (RFCOMM, no Play services); app-lifecycle-bound
 
 ## Viewfinder design point
