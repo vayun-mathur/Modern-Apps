@@ -63,7 +63,7 @@ fun Navigation(
     MainNavigation(backStack) {
         dashboardEntry(viewModel, pin, backStack, pinVerified, pendingControls, pendingAfterSetup)
         gatedEntries(viewModel, pinVerified, backStack)
-        pinSetupEntry(pin, scope, backStack, pendingAfterSetup, onFinish)
+        pinSetupEntry(pin, pinVerified, scope, backStack, pendingAfterSetup, onFinish)
         pinGateEntry(viewModel, pin, scope, backStack, pinVerified, pendingControls, pendingAfterSetup, onFinish)
     }
 }

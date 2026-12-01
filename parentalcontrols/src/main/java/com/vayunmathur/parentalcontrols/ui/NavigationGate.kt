@@ -24,6 +24,12 @@ internal fun rememberInitialBackStack(
         rememberNavBackStack<Route>(Route.PinGate(initialTarget))
     initialTarget != null ->
         rememberNavBackStack<Route>(Route.PinSetup)
+    initialRoute == Route.PinSetup && pinIsSet ->
+        // PIN setup with a PIN already set is a PIN *change*: it must pass
+        // the ManagePin gate first, never land straight on the setup form
+        // (an explicit PIN-setup intent to the exported host would otherwise
+        // overwrite the verifier with no old-PIN check).
+        rememberNavBackStack<Route>(Route.Dashboard, Route.PinGate(PinGateTarget.ManagePin))
     initialRoute == Route.PinSetup ->
         rememberNavBackStack<Route>(Route.Dashboard, Route.PinSetup)
     initialRoute == Route.Dashboard ->
@@ -78,7 +84,12 @@ internal fun ExternalRouteEffect(
             route == Route.Dashboard -> backStack.reset(Route.Dashboard)
             PinGateTarget.forRoute(route) != null ->
                 requestGated(backStack, pin, pinVerified, pendingAfterSetup, PinGateTarget.forRoute(route)!!)
-            route == Route.PinSetup -> requestSetup(backStack, pendingAfterSetup, null)
+            route == Route.PinSetup ->
+                if (pin.isSet()) {
+                    backStack.add(Route.PinGate(PinGateTarget.ManagePin))
+                } else {
+                    requestSetup(backStack, pendingAfterSetup, null)
+                }
             else -> backStack.add(route)
         }
         onExternalRouteConsumed()

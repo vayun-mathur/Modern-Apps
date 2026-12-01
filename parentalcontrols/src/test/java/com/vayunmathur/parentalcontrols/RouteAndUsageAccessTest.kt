@@ -284,6 +284,45 @@ class RouteAndUsageAccessTest {
         }
     }
 
+    @Test fun navigationPinSetupWithPinSetRoutesToManagePinGate() {
+        val pin = ParentPin.get(app)
+        pin.clear()
+        pin.set("1234")
+        try {
+            val vm = SupervisionViewModel(app)
+            rule.setContent { Navigation(vm, initialRoute = Route.PinSetup) }
+            rule.waitForIdle()
+            // An explicit PIN-setup intent (exported host) must not land on
+            // the setup form when a PIN exists: that would overwrite the
+            // verifier with no old-PIN check.
+            rule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed()
+        } finally {
+            pin.clear()
+        }
+    }
+
+    @Test fun navigationExternalPinSetupWithPinSetRoutesToGate() {
+        val pin = ParentPin.get(app)
+        pin.clear()
+        pin.set("1234")
+        try {
+            val vm = SupervisionViewModel(app)
+            rule.setContent {
+                Navigation(
+                    vm, initialRoute = Route.Dashboard,
+                    externalRoute = Route.PinSetup, onExternalRouteConsumed = {},
+                )
+            }
+            rule.waitUntil(timeoutMillis = 8000) {
+                runCatching {
+                    rule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed(); true
+                }.getOrDefault(false)
+            }
+        } finally {
+            pin.clear()
+        }
+    }
+
     @Test fun navigationDashboardIsUngated() {
         ParentPin.get(app).clear()
         val vm = SupervisionViewModel(app)

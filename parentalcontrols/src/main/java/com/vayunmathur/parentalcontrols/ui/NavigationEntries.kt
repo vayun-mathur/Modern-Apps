@@ -2,6 +2,7 @@ package com.vayunmathur.parentalcontrols.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -213,13 +214,20 @@ internal fun SchoolTimeEntry(viewModel: SupervisionViewModel) {
 /** The PIN-setup destination; completion hands over to the pending gate. */
 internal fun EntryProviderScope<Route>.pinSetupEntry(
     pin: ParentPin,
+    pinVerified: MutableState<Boolean>,
     scope: CoroutineScope,
     backStack: NavBackStack<Route>,
     pendingAfterSetup: MutableState<PinGateTarget?>,
     onFinish: () -> Unit,
 ) {
     entry<Route.PinSetup>(metadata = DetailPage()) {
-        PinSetupScreen(
+        // Defence in depth: setup is ungated only for first-run creation.
+        // With a PIN already set it is a PIN change and needs the ManagePin
+        // gate pass (pinVerified) that normally precedes this destination.
+        if (pin.isSet() && !pinVerified.value) {
+            LaunchedEffect(Unit) { backStack.setLast(Route.PinGate(PinGateTarget.ManagePin)) }
+        } else {
+            PinSetupScreen(
             actions = PinSetupActions(
                 onSet = { entry ->
                     val after = pendingAfterSetup.value
@@ -238,7 +246,8 @@ internal fun EntryProviderScope<Route>.pinSetupEntry(
                 },
                 onCancel = { leaveGate(backStack, onFinish) },
             ),
-        )
+            )
+        }
     }
 }
 
