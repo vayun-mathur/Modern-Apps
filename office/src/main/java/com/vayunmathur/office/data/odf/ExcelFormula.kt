@@ -170,13 +170,13 @@ internal object ExcelFormula {
         return "[$pre$colA" + "1:.$colB$MAX_ROWS]"
     }
 
-    /** `2:5` -> `[.A2:.XFD5]`. */
+    /** `2:5` -> `[.A2:.XFD5]`; `$2:$5` -> `[.A$2:.XFD$5]` (the $ anchors the row). */
     private fun wrapWholeRow(sheet: String, a: String, b: String): String {
         val (ra, absA) = splitAbs(a)
         val (rb, absB) = splitAbs(b)
         val pre = prefixSheet(sheet)
-        val r1 = "$pre${if (absA) "$" else ""}A${ra.trimStart('$')}"
-        val r2 = ".${if (absB) "$" else ""}$MAX_COL_LETTERS${rb.trimStart('$')}"
+        val r1 = "${pre}A${if (absA) "$" else ""}${ra.trimStart('$')}"
+        val r2 = ".$MAX_COL_LETTERS${if (absB) "$" else ""}${rb.trimStart('$')}"
         return "[$r1:$r2]"
     }
 
@@ -233,8 +233,9 @@ internal object ExcelFormula {
         val b = splitEndpoint(parts[1]) ?: return null
         if (a.row != "1" || b.row != MAX_ROWS.toString()) return null
         if (a.rowAbs || b.rowAbs) return null
-        if (a.sheetNorm != b.sheetNorm) return null
-        return "${a.sheetPrefix}${a.colAbs}${a.col}:${b.col}"
+        // The expanded second endpoint carries no sheet prefix (see [wrapWholeCol]).
+        if (b.sheetNorm.isNotEmpty() && a.sheetNorm != b.sheetNorm) return null
+        return "${a.sheetPrefix}${a.colAbs}${a.col}:${b.colAbs}${b.col}"
     }
 
     private fun wholeRowOf(parts: List<String>): String? {
@@ -242,8 +243,11 @@ internal object ExcelFormula {
         val b = splitEndpoint(parts[1]) ?: return null
         if (a.col.uppercase() != "A" || b.col.uppercase() != MAX_COL_LETTERS) return null
         if (a.colAbs.isNotEmpty() || b.colAbs.isNotEmpty()) return null
-        if (a.sheetNorm != b.sheetNorm) return null
-        return if (a.sheet.isEmpty()) "${a.row}:${b.row}" else "${a.sheetPrefix}${a.row}:${b.row}"
+        // The expanded second endpoint carries no sheet prefix (see [wrapWholeRow]).
+        if (b.sheetNorm.isNotEmpty() && a.sheetNorm != b.sheetNorm) return null
+        val rowA = "${if (a.rowAbs) "$" else ""}${a.row}"
+        val rowB = "${if (b.rowAbs) "$" else ""}${b.row}"
+        return "${a.sheetPrefix}$rowA:$rowB"
     }
 
     private data class Endpoint(

@@ -110,6 +110,23 @@ class W4FormulaNumFmtTest {
     }
 
     @Test
+    fun `formula absolute whole column and row refs round trip`() {
+        // The $ in a whole-column ref anchors the column; both endpoints keep it.
+        val absCol = ExcelFormula.toOdf("SUM(\$A:\$C)")
+        assertEquals("of:=SUM([.\$A1:.\$C1048576])", absCol)
+        assertEquals("=SUM(\$A:\$C)", ExcelFormula.fromOdf(absCol))
+        // The $ in a whole-row ref anchors the row, not the synthetic A/XFD columns:
+        // $1 must become the row-absolute endpoint .A$1, not the column-absolute .$A1.
+        val absRow = ExcelFormula.toOdf("SUM(\$1:\$3)")
+        assertEquals("of:=SUM([.A\$1:.XFD\$3])", absRow)
+        assertEquals("=SUM(\$1:\$3)", ExcelFormula.fromOdf(absRow))
+        // A sheet-qualified whole-column ref still collapses back to whole-column form
+        // (the expanded second endpoint carries no sheet prefix).
+        val sheetCol = ExcelFormula.toOdf("SUM('My Sheet'!A:A)")
+        assertEquals("=SUM('My Sheet'!A:A)", ExcelFormula.fromOdf(sheetCol))
+    }
+
+    @Test
     fun `formula strings and function names are left alone`() {
         val withString = ExcelFormula.toOdf("""CONCAT("A1", B2)""")
         assertTrue(withString.contains("\"A1\""), withString)
