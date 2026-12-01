@@ -132,7 +132,7 @@ fn rate_limiter_under_load_cookie_challenge_then_accept() {
 fn tunn_error_paths_and_queued_packets() {
     let (mut a, mut b) = tunn_pair();
     // Data for unknown session index -> NoCurrentSession.
-    let mut data = vec![0u8; 32];
+    let mut data = [0u8; 32];
     data[0] = 4;
     data[4..8].copy_from_slice(&12345u32.to_le_bytes());
     let wg = Packet::from_bytes(BytesMut::from(&data[..])).try_into_wg().unwrap();

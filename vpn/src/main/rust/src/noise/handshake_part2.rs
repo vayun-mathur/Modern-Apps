@@ -70,7 +70,7 @@ mod tests {
         assert!(!a.after(&a));
         let zero = Tai64N::zero();
         assert!(a.after(&zero));
-        assert_eq!(format!("{:?}", a).contains("secs"), true);
+        assert!(format!("{:?}", a).contains("secs"));
     }
 
     #[test]

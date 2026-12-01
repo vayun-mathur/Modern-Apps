@@ -442,7 +442,7 @@ fn udp_and_wg_debug_formats() {
     assert_eq!(cookie.as_bytes().len(), WgCookieReply::LEN);
     let kind = Packet::from_bytes(BytesMut::from(cookie.as_bytes())).try_into_wg().unwrap();
     assert!(format!("{:?}", kind).contains("CookieReply"));
-    let mut data = vec![0u8; WgData::OVERHEAD];
+    let mut data = [0u8; WgData::OVERHEAD];
     data[0] = 4;
     let kind = Packet::from_bytes(BytesMut::from(&data[..])).try_into_wg().unwrap();
     assert!(format!("{:?}", kind).contains("Data"));
