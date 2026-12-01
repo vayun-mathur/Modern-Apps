@@ -207,9 +207,13 @@ pub fn new_state(files_dir: String, seed: u32, render_distance: i32) -> EngineSt
         (0.0, 80.0, 0.0, 0.0, 0.0, inv)
     };
 
+    // The lifetime walk total is saved with the other stats; give it back or every
+    // restart zeroes it. A corrupt negative total reads as never having walked.
+    let walked = player_save.as_ref().map(|ps| ps.stats.walked.max(0) as f32).unwrap_or(0.0);
     let mut player = Player::new(px, py, pz);
     player.yaw = yaw;
     player.pitch = pitch;
+    player.walk_dist = walked;
     if had_save {
         player.max_health = progress.max_health.clamp(crate::player::MIN_MAX_HEALTH, crate::player::CAP_MAX_HEALTH);
         player.health = player.max_health;
@@ -294,7 +298,9 @@ pub fn new_state(files_dir: String, seed: u32, render_distance: i32) -> EngineSt
         // Resume mid-downpour rather than fading in from a clear sky.
         rain: rain_target(progress.weather),
         ambience: crate::ambience::Ambience::default(),
-        prev_walk: 0.0,
+        // Starts at the restored total: the ambience tick diffs against this, so
+        // starting at zero would count the whole restored backlog as fresh walking.
+        prev_walk: walked,
         fishing: crate::fishing::Fishing::default(),
         farm_cd: 0.0,
         crafted_recipes,

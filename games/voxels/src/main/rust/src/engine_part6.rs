@@ -71,6 +71,24 @@ mod state_tests {
         assert_eq!(fresh.get_block_world(2, 100, 2), 9);
     }) }
 
+    // The walked distance is written to player.json on every save, so a reload must give it
+    // back: resetting it would zero the lifetime stat (and the achievements that read it)
+    // on every restart, no matter how far the player had walked before quitting.
+    #[test]
+    fn walked_distance_survives_a_reload() { big_stack(|| {
+        let mut s = small_state("walked");
+        s.player.walk_dist = 1234.7;
+        let dir = s.save_dir.clone();
+        save_world(&mut s);
+        let saved = crate::world::save::load_player(&dir).expect("save wrote player.json");
+        assert_eq!(saved.stats.walked, 1234, "the walk total must reach disk");
+        let reloaded = new_state(dir, 1234, 2);
+        assert_eq!(reloaded.player.walk_dist as i32, 1234, "the walk total was dropped on load");
+        // The ambience tracker diffs against the previous frame's total, so it must start
+        // from the restored value or the whole backlog counts as one giant first step.
+        assert_eq!(reloaded.prev_walk, reloaded.player.walk_dist);
+    }) }
+
     // The pause menu freezes a single-player world: nothing moves and the autosave clock stops,
     // while unpausing resumes exactly where it left off.
     #[test]
