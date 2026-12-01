@@ -80,7 +80,7 @@ fun formatQuantity(q: Quantity, unit: UnitDef?, useToken: Boolean = false): Stri
  * midnight check is what makes `date + duration` show a time only once one is actually present.
  */
 fun formatInstant(epochSeconds: Double, useToken: Boolean = false): String {
-    if (useToken) return "#" + epochSeconds.toLong()
+    if (useToken) return "#" + epochSecondsToken(epochSeconds)
     // A user-typed `#<digits>` token can name an epoch far outside the
     // range java.time.Instant supports (or overflow to Infinity, whose
     // toLong() saturates to Long.MAX_VALUE): ofEpochSecond then throws
@@ -99,7 +99,23 @@ fun formatInstant(epochSeconds: Double, useToken: Boolean = false): String {
     return zoned.format(formatter)
 }
 
-private val INSTANT_TOKEN = Regex("#(-?\\d+)")
+/**
+ * The re-parsable spelling of an epoch-seconds value. Whole seconds keep the
+ * plain integer form (`#1000000`); a fractional part (an instant plus a
+ * sub-second duration, e.g. `#1000000 + 500ms`) must survive, because the
+ * parser reads it back and truncating it would silently move the instant.
+ * [Double.toString] gives the shortest string that round-trips to the same
+ * value, and [BigDecimal.toPlainString] expands its scientific form into the
+ * plain digits the parser's instant literal accepts.
+ */
+private fun epochSecondsToken(epochSeconds: Double): String =
+    if (epochSeconds.isFinite()) {
+        BigDecimal(epochSeconds.toString()).stripTrailingZeros().toPlainString()
+    } else {
+        epochSeconds.toLong().toString()
+    }
+
+private val INSTANT_TOKEN = Regex("#(-?\\d+(?:\\.\\d+)?)")
 
 /** Replaces raw `#<epoch>` date tokens in an expression string with their localized text, for
  * showing the input line. Non-date parts are left untouched. */

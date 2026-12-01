@@ -105,6 +105,25 @@ class FormattingEdgeTest {
     }
 
     @Test
+    fun instantTokenFormPreservesFractionalSeconds() {
+        // A date plus a sub-second duration (e.g. `#1000000 + 500ms`) is an
+        // instant at 1000000.5. The token form claims to be the same value in
+        // re-parsable form, so it must not truncate the fraction away.
+        assertEquals("#1000000.5", formatInstant(1000000.5, useToken = true))
+        assertEquals("#-4.5", formatInstant(-4.5, useToken = true))
+        val reparsed = Expression.parse(formatInstant(1000000.5, useToken = true)).evalQuantity()
+        assertTrue(reparsed.instant)
+        assertEquals(1000000.5, reparsed.value, 0.0)
+    }
+
+    @Test
+    fun renderInputReplacesFractionalEpochTokensWholly() {
+        val rendered = renderInputForDisplay("#1000000.5")
+        assertTrue(!rendered.contains("#"), "epoch token was not replaced: $rendered")
+        assertTrue(!rendered.contains(".5"), "fraction was left dangling: $rendered")
+    }
+
+    @Test
     fun renderInputReplacesEpochTokens() {
         val rendered = renderInputForDisplay("a #1000000 b")
         assertTrue(!rendered.contains("#"), "epoch token was not replaced: $rendered")

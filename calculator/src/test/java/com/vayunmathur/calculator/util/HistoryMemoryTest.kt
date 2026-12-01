@@ -186,6 +186,25 @@ class HistoryMemoryTest {
     }
 
     @Test
+    fun fractionalInstantSurvivesEvaluateAndHistoryReuse() {
+        val tab = CalculatorTab()
+        tab.updateInput("#1000000 + 500ms")
+        tab.evaluate()
+        assertEquals(1000000.5, tab.lastAnswer, 0.0)
+        // The recorded token and the re-seeded input must still name the
+        // half-second instant, not the whole second below it.
+        assertEquals("#1000000.5", tab.history[0].resultToken)
+        assertEquals("#1000000.5", tab.input)
+        val entry = tab.history[0]
+        // Pressing = again on the seeded result must not move the answer.
+        tab.evaluate()
+        assertEquals(1000000.5, tab.lastAnswer, 0.0)
+        tab.clear()
+        tab.useHistory(entry)
+        assertEquals("#1000000.5", tab.input)
+    }
+
+    @Test
     fun insertInstantAppendsEpochToken() {
         val tab = CalculatorTab()
         tab.insertInstant(1000000L)
