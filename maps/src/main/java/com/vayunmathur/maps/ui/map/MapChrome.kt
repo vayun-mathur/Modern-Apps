@@ -37,6 +37,7 @@ fun MapSearchBar(
     onOpenSearch: (query: String?) -> Unit,
     onContactAddress: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onShowContactChooser: (List<String>) -> Unit = {},
 ) {
     Card(shape = MaterialTheme.shapes.extraLarge, modifier = modifier.fillMaxWidth()) {
         Row(
@@ -53,7 +54,7 @@ fun MapSearchBar(
             // Contact address shortcut (P17/P31): pick a contact's postal address, geocode it
             // and open the resolved place directly — never through the search box, so no
             // query prefill and no results list.
-            ContactAddressButton(onAddress = onContactAddress)
+            ContactAddressButton(onAddress = onContactAddress, onShowChooser = onShowContactChooser)
             // Voice search (P8): a transcript opens the search sheet pre-filled.
             VoiceSearchButton(onResult = { onOpenSearch(it) })
         }

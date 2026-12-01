@@ -1,7 +1,6 @@
 package com.vayunmathur.maps.ui
 import com.vayunmathur.maps.data.string
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
-import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -28,12 +26,9 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconList
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconStar
-import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.R
 import com.vayunmathur.library.ui.R as UiR
@@ -53,10 +48,45 @@ fun SavedPlacesPage(backStack: NavBackStack<Route>, viewModel: SavedPlacesViewMo
     val saved by viewModel.saved.collectAsState()
     val lists by viewModel.lists.collectAsState()
 
-    var renameTarget by remember { mutableStateOf<SavedPlace?>(null) }
-    var addToListTarget by remember { mutableStateOf<SavedPlace?>(null) }
-    var showCreateList by remember { mutableStateOf(false) }
+    // Every dialog on this page is a route destination: the row actions push
+    // Route.…Dialog entries (DialogPage() hosts in Navigation) carrying the
+    // place identity, and those hosts apply through the ViewModel — no
+    // rename/add-to-list/create target state lives in this screen.
+    SavedPlacesContent(
+        saved = saved,
+        lists = lists,
+        backStack = backStack,
+        onRename = { place ->
+            backStack.add(Route.RenameSavedPlaceDialog(place.name, place.lat, place.lon))
+        },
+        onAddToList = { place ->
+            backStack.add(Route.AddSavedPlaceToListDialog(place.name, place.lat, place.lon))
+        },
+        onRemove = { viewModel.removeSaved(it) },
+        onCreateList = { backStack.add(Route.CreateSavedListDialog) },
+        onDeleteList = { viewModel.deleteList(it) },
+        onRemoveFromList = { name, place -> viewModel.removeFromList(name, place) },
+    )
+}
 
+/**
+ * The stateless saved-places list (also rendered by screenshot captures).
+ * [backStack] only feeds the scaffold's back handling; dialog pushes go
+ * through the callbacks.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SavedPlacesContent(
+    saved: List<SavedPlace>,
+    lists: Map<String, List<SavedPlace>>,
+    backStack: NavBackStack<Route>,
+    onRename: (SavedPlace) -> Unit,
+    onAddToList: (SavedPlace) -> Unit,
+    onRemove: (SavedPlace) -> Unit,
+    onCreateList: () -> Unit,
+    onDeleteList: (String) -> Unit,
+    onRemoveFromList: (String, SavedPlace) -> Unit,
+) {
     AppScaffold(
         title = stringResource(R.string.saved_places_title),
         backStack = backStack,
@@ -85,9 +115,9 @@ fun SavedPlacesPage(backStack: NavBackStack<Route>, viewModel: SavedPlacesViewMo
                 items(saved, key = { place -> "saved/${place.name}/${place.lat}/${place.lon}" }) { place ->
                     SavedPlaceRow(
                         place = place,
-                        onRename = { renameTarget = place },
-                        onAddToList = { addToListTarget = place },
-                        onRemove = { viewModel.removeSaved(place) },
+                        onRename = { onRename(place) },
+                        onAddToList = { onAddToList(place) },
+                        onRemove = { onRemove(place) },
                     )
                 }
             }
@@ -100,7 +130,7 @@ fun SavedPlacesPage(backStack: NavBackStack<Route>, viewModel: SavedPlacesViewMo
                 SettingsRow(
                     title = stringResource(R.string.saved_lists_new),
                     leadingContent = { IconAdd() },
-                    onClick = { showCreateList = true },
+                    onClick = onCreateList,
                 )
             }
             lists.forEach { (name, places) ->
@@ -112,7 +142,7 @@ fun SavedPlacesPage(backStack: NavBackStack<Route>, viewModel: SavedPlacesViewMo
                         ),
                         leadingContent = { IconList() },
                         trailingContent = {
-                            IconButton(onClick = { viewModel.deleteList(name) }) { IconDelete() }
+                            IconButton(onClick = { onDeleteList(name) }) { IconDelete() }
                         },
                     )
                 }
@@ -122,7 +152,7 @@ fun SavedPlacesPage(backStack: NavBackStack<Route>, viewModel: SavedPlacesViewMo
                         modifier = Modifier.padding(start = 16.dp),
                         leadingContent = { IconStar() },
                         trailingContent = {
-                            IconButton(onClick = { viewModel.removeFromList(name, place) }) { IconClose() }
+                            IconButton(onClick = { onRemoveFromList(name, place) }) { IconClose() }
                         },
                     )
                 }
@@ -131,47 +161,6 @@ fun SavedPlacesPage(backStack: NavBackStack<Route>, viewModel: SavedPlacesViewMo
         }
     }
 
-    renameTarget?.let { target ->
-        TextEntryDialog(
-            title = stringResource(R.string.saved_rename_title),
-            initial = target.name,
-            confirmLabel = stringResource(UiR.string.rename),
-            onDismiss = { renameTarget = null },
-            onConfirm = { newName ->
-                viewModel.renameSaved(target, newName)
-                renameTarget = null
-            },
-        )
-    }
-
-    if (showCreateList) {
-        TextEntryDialog(
-            title = stringResource(R.string.saved_lists_new),
-            initial = "",
-            confirmLabel = stringResource(UiR.string.create),
-            onDismiss = { showCreateList = false },
-            onConfirm = { name ->
-                viewModel.createList(name)
-                showCreateList = false
-            },
-        )
-    }
-
-    addToListTarget?.let { target ->
-        AddToListDialog(
-            lists = lists.keys.toList(),
-            onDismiss = { addToListTarget = null },
-            onPick = { listName ->
-                viewModel.addToList(listName, target)
-                addToListTarget = null
-            },
-            onCreateAndAdd = { listName ->
-                viewModel.createList(listName)
-                viewModel.addToList(listName, target)
-                addToListTarget = null
-            },
-        )
-    }
 }
 
 @Composable
@@ -201,70 +190,6 @@ private fun SavedPlaceRow(
                 DropdownMenuItem(
                     text = { Text(stringResource(UiR.string.remove)) },
                     onClick = { menuOpen = false; onRemove() },
-                )
-            }
-        },
-    )
-}
-
-@Composable
-private fun TextEntryDialog(
-    title: String,
-    initial: String,
-    confirmLabel: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var text by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            Button(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) {
-                Text(confirmLabel)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text(title) },
-            )
-        },
-    )
-}
-
-@Composable
-private fun AddToListDialog(
-    lists: List<String>,
-    onDismiss: () -> Unit,
-    onPick: (String) -> Unit,
-    onCreateAndAdd: (String) -> Unit,
-) {
-    var newName by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            Button(onClick = { onCreateAndAdd(newName) }, enabled = newName.isNotBlank()) {
-                Text(stringResource(UiR.string.create))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
-        title = { Text(stringResource(R.string.saved_action_add_to_list)) },
-        text = {
-            Column {
-                lists.forEach { name ->
-                    SettingsRow(title = name, leadingContent = { IconList() }, onClick = { onPick(name) })
-                }
-                OutlinedTextField(
-                    value = newName,
-                    onValueChange = { newName = it },
-                    label = { Text(stringResource(R.string.saved_lists_new)) },
                 )
             }
         },

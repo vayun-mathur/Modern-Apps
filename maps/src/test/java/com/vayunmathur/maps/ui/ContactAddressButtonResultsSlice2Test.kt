@@ -16,6 +16,11 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.vayunmathur.maps.ui.dialogs.ContactAddressChooserDialogContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -95,7 +100,22 @@ class ContactAddressButtonResultsSlice2Test {
         }
         rule.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
-                ContactAddressButton(onAddress = { picked += it })
+                // The chooser is a dialog route in the app; here the test
+                // hosts its stateless content directly (src/test is not a
+                // route host), delivering picks the way the result
+                // registry would.
+                var choices by remember { mutableStateOf<List<String>>(emptyList()) }
+                ContactAddressButton(
+                    onAddress = { picked += it },
+                    onShowChooser = { choices = it },
+                )
+                if (choices.isNotEmpty()) {
+                    ContactAddressChooserDialogContent(
+                        addresses = choices,
+                        onPick = { picked += it; choices = emptyList() },
+                        onDismiss = { choices = emptyList() },
+                    )
+                }
             }
         }
     }

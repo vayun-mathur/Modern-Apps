@@ -5,7 +5,7 @@
 _Install: ./install maps (dev by default)._
 - Gradle: :maps / dir: maps/
 - Package roots present: ui, data, domain, platform, service, intents, util (single JNI-exception file)
-- Entry files: MainActivity.kt (no Route.kt — `Route` + `Navigation` are inline)
+- Entry files: MainActivity.kt, Route.kt, Navigation.kt (`Route` + `Navigation` in their own files beside it)
 - Deps: :library:map, :library:image, :library:network, :library:downloadservice
 - Metadata: metadata_data/maps.md (present)
 - Rust: yes / screenshotTest: yes
@@ -19,7 +19,8 @@ _Install: ./install maps (dev by default)._
 - Google is used for exactly two opt-in features (Settings → Google services): Street View and non-review place details (photos, hours, phone/website, popular times) via `GooglePoiDataSource`. No Google search, traffic, POI discovery or reviews
 - Handles external `geo:` / `google.navigation:` / Google-Maps links from other apps
 **Architecture / data-flow:** `ui/` map surface + sheets over per-concern `platform/` ViewModels (`SelectedFeatureViewModel`, `MapsSearchViewModel`, `SavedPlacesViewModel`, …) → `data/` stores/parsers + `data/OfflineRouter*` routing against the memory-mapped archive; guidance runs in the `service/NavigationService` foreground service via `NavigationSessionManager`. `onCreateBeforeContent`: `NetworkClient.init(FIRST_PARTY)` → delete the legacy `world_z0-6.pmtiles` → route the cold-start deep link; `Content()` gates on the `.mamaps` download before the map renders.
-**Entry points + reading order:** `Route` (`MapPage` / `SavedPlacesPage` / `SettingsPage`, inline) → `MainActivity.kt` (`handleIntent`, `navigateTo`) → `ui/MapPage.kt` → `platform/SelectedFeatureViewModel.kt` → `data/OfflineRouterRoadRoutes.kt`.
+**Entry points + reading order:** `Route` (`MapPage` / `SavedPlacesPage` / `SettingsPage` / `StreetView` / `Navigating` + dialog destinations) → `MainActivity.kt` (`handleIntent`, `navigateTo`) → `ui/MapPage.kt` → `platform/SelectedFeatureViewModel.kt` → `data/OfflineRouterRoadRoutes.kt`.
+**Dialogs + screenshots:** every dialog is a `Route.…Dialog` destination (`DialogPage()` entries in `Navigation.kt`, args in the route, stateless content under `ui/dialogs/`; hosts act on the ViewModels, the contact chooser returns its pick via the `RESULT_CONTACT_ADDRESS_*` result keys) — never `show…`/pending-target state in a screen. Each route has a deterministic capture in `src/screenshotTest` (`<n>-<route-key>`, group `phone`); `StreetView` is exempted in `Route.kt` (live Google panorama + GL sphere). Search is a sheet over the live map, so `SearchSheet` carries a `SCAFFOLD SEARCH EXCEPTION`.
 **Gotchas:**
 - The `.mamaps` gate hosts app start — the archive URL must be live before a version ships; `adb push` the file to sideload a locally built archive
 - `singleTop` warm-start geo/navigation links arrive via `onNewIntent`, not a fresh `onCreate`
@@ -27,8 +28,10 @@ _Install: ./install maps (dev by default)._
 - `util/` now holds only `OfflineRouter.kt` (JNI package exception); car, cross-app clients and ViewModels all live in closed roots (`platform/`, `intents/`)
 
 ## Key files
-### Root — entry + inline navigation
-- com/vayunmathur/maps/MainActivity.kt — Route, Navigation, geo-link handling, archive gate
+### Root — entry + navigation
+- com/vayunmathur/maps/MainActivity.kt — geo-link handling, archive gate
+- com/vayunmathur/maps/Route.kt — `Route` destinations incl. `…Dialog` routes
+- com/vayunmathur/maps/Navigation.kt — `MainNavigation` entries (`DialogPage()` dialog hosts)
 ### platform/ — Android Auto surface
 - com/vayunmathur/maps/platform/MapsCarAppService.kt
 - com/vayunmathur/maps/platform/MapsSession.kt
@@ -83,6 +86,8 @@ _Install: ./install maps (dev by default)._
 - com/vayunmathur/maps/ui/PlaceSheetHours.kt
 - com/vayunmathur/maps/ui/PlaceActionRow.kt
 - com/vayunmathur/maps/ui/ContactAddressButton.kt
+- com/vayunmathur/maps/ui/MapContactAddressEffects.kt — consent route push + contact chooser result delivery
+- com/vayunmathur/maps/ui/dialogs/ — stateless dialog contents + route hosts (Google consent, contact chooser, end-trip, saved-places rename/create/add-to-list, shared text entry)
 - com/vayunmathur/maps/ui/SearchResultLayer.kt
 - com/vayunmathur/maps/ui/RouteSheet.kt
 - com/vayunmathur/maps/ui/RouteSheetTabs.kt

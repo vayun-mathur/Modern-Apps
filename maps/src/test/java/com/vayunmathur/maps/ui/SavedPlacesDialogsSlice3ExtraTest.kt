@@ -20,6 +20,10 @@ import com.vayunmathur.maps.data.SavedPlaceStore
 import com.vayunmathur.maps.data.SpecificFeature
 import com.vayunmathur.maps.platform.SavedPlacesViewModel
 import com.vayunmathur.maps.platform.SelectedFeatureViewModel
+import androidx.compose.runtime.Composable
+import com.vayunmathur.maps.ui.dialogs.AddSavedPlaceToListDialog
+import com.vayunmathur.maps.ui.dialogs.CreateSavedListDialog
+import com.vayunmathur.maps.ui.dialogs.RenameSavedPlaceDialog
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +48,17 @@ class SavedPlacesDialogsSlice3ExtraTest {
     }
 
     private fun backStack() = NavBackStack<Route>(arrayOf(Route.SavedPlacesPage))
+
+    /** Renders whichever saved-places dialog route is on top (the DialogPage host's job in the app). */
+    @Composable
+    private fun SavedDialogsHost(bs: NavBackStack<Route>, vm: SavedPlacesViewModel) {
+        when (val top = bs.backStack.lastOrNull()) {
+            is Route.RenameSavedPlaceDialog -> RenameSavedPlaceDialog(bs, vm, top)
+            is Route.CreateSavedListDialog -> CreateSavedListDialog(bs, vm)
+            is Route.AddSavedPlaceToListDialog -> AddSavedPlaceToListDialog(bs, vm, top)
+            else -> Unit
+        }
+    }
 
     private fun place(name: String = "Ferry Building") = SpecificFeature.GenericPlace(
         name = name, phone = null, website = null, openingHours = null, position = GeoPoint(-122.4, 37.8),
@@ -87,7 +102,13 @@ class SavedPlacesDialogsSlice3ExtraTest {
         val vm = SavedPlacesViewModel(app)
         vm.addSaved(place())
         pumpVm(vm)
-        rule.setContent { SavedPlacesPage(backStack(), vm) }
+        val bs = backStack()
+        rule.setContent {
+            androidx.compose.foundation.layout.Column {
+                SavedPlacesPage(bs, vm)
+                SavedDialogsHost(bs, vm)
+            }
+        }
         awaitNode("Ferry Building")
         openRowMenu("Ferry Building")
         rule.onNodeWithText("Rename").performClick()
@@ -103,7 +124,13 @@ class SavedPlacesDialogsSlice3ExtraTest {
         val vm = SavedPlacesViewModel(app)
         vm.addSaved(place())
         pumpVm(vm)
-        rule.setContent { SavedPlacesPage(backStack(), vm) }
+        val bs = backStack()
+        rule.setContent {
+            androidx.compose.foundation.layout.Column {
+                SavedPlacesPage(bs, vm)
+                SavedDialogsHost(bs, vm)
+            }
+        }
         awaitNode("Ferry Building")
         openRowMenu("Ferry Building")
         rule.onNodeWithText("Add to list", substring = true).performClick()
@@ -125,7 +152,13 @@ class SavedPlacesDialogsSlice3ExtraTest {
         val vm = SavedPlacesViewModel(app)
         vm.addSaved(place())
         pumpVm(vm)
-        rule.setContent { SavedPlacesPage(backStack(), vm) }
+        val bs = backStack()
+        rule.setContent {
+            androidx.compose.foundation.layout.Column {
+                SavedPlacesPage(bs, vm)
+                SavedDialogsHost(bs, vm)
+            }
+        }
         awaitNode("Ferry Building")
         openRowMenu("Ferry Building")
         rule.onNodeWithText("Remove").performClick()

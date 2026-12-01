@@ -1,4 +1,6 @@
 package com.vayunmathur.maps.ui
+
+// SCAFFOLD SEARCH EXCEPTION: search is a sheet over the live map whose sheet is the results surface itself (bottom sheet / side panel, no AppScaffold host); this pill field is sheet-local, not screen-level search
 import androidx.compose.foundation.clickable
 import com.vayunmathur.maps.platform.SearchResult
 import com.vayunmathur.maps.data.string
@@ -75,9 +77,10 @@ fun SearchSheet(
     actions: SearchActions,
     modifier: Modifier = Modifier,
     autoFocus: Boolean = true,
+    onShowContactChooser: (List<String>) -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth()) {
-        SearchField(state.query, actions, autoFocus)
+        SearchField(state.query, actions, autoFocus, onShowContactChooser)
         CategoryChips(
             onCategory = { actions.setQuery(it.query) },
             modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.sm),
@@ -113,7 +116,12 @@ fun SearchSheet(
  * user is reaching for while there is text to clear.
  */
 @Composable
-private fun SearchField(query: String, actions: SearchActions, autoFocus: Boolean) {
+private fun SearchField(
+    query: String,
+    actions: SearchActions,
+    autoFocus: Boolean,
+    onShowContactChooser: (List<String>) -> Unit = {},
+) {
     val focusRequester = remember { FocusRequester() }
     // The sheet exists to be typed into, so it opens with the caret already in the field.
     LaunchedEffect(autoFocus) { if (autoFocus) focusRequester.requestFocus() }
@@ -141,7 +149,7 @@ private fun SearchField(query: String, actions: SearchActions, autoFocus: Boolea
                 singleLine = true,
             )
             if (query.isEmpty()) {
-                ContactAddressButton(onAddress = { actions.pickContactAddress(it) })
+                ContactAddressButton(onAddress = { actions.pickContactAddress(it) }, onShowChooser = onShowContactChooser)
                 VoiceSearchButton(onResult = { actions.setQuery(it) })
             } else {
                 IconButton({ actions.setQuery("") }) { IconClose() }

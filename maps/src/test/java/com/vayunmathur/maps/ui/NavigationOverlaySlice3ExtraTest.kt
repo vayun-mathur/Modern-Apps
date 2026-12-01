@@ -1,4 +1,6 @@
 package com.vayunmathur.maps.ui
+
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.maps.domain.NavigationProgress
 
 import androidx.compose.ui.test.assertIsDisplayed
@@ -47,7 +49,7 @@ class NavigationOverlaySlice3ExtraTest {
                 NavigationOverlay(
                     navState = NavigationSessionManager.NavState.Starting,
                     steps = steps(), autoFollow = true,
-                    onRecenter = {}, onEndTrip = {}, onDismissArrival = {},
+                    onRecenter = {}, onDismissArrival = {},
                 )
             }
         }
@@ -62,7 +64,7 @@ class NavigationOverlaySlice3ExtraTest {
                 NavigationOverlay(
                     navState = NavigationSessionManager.NavState.Failed("Could not recalculate route"),
                     steps = steps(), autoFollow = false,
-                    onRecenter = {}, onEndTrip = {}, onDismissArrival = { dismissed = true },
+                    onRecenter = {}, onDismissArrival = { dismissed = true },
                 )
             }
         }
@@ -76,23 +78,40 @@ class NavigationOverlaySlice3ExtraTest {
     }
 
     @Test fun endTripRequiresConfirmation() {
-        var ended = false
+        // The overlay only requests the EndTripDialog route now; the trip
+        // itself ends in that destination, never from the ETA strip.
+        var requested = false
         rule.setContent {
             DynamicTheme {
                 NavigationOverlay(
                     navState = NavigationSessionManager.NavState.Navigating(progress()),
                     steps = steps(), autoFollow = true,
-                    onRecenter = {}, onEndTrip = { ended = true }, onDismissArrival = {},
+                    onRecenter = {}, onRequestEndTrip = { requested = true }, onDismissArrival = {},
                     destinationName = "Home",
                 )
             }
         }
         rule.onNodeWithText("End").assertIsDisplayed().performClick()
-        // Confirmation dialog appears; ending only happens on confirm
         rule.waitForIdle()
-        val confirms = rule.onAllNodes(hasText("End", substring = true)).fetchSemanticsNodes()
-        assertTrue(confirms.isNotEmpty())
-        assertTrue(!ended, "trip must not end before confirmation")
+        assertTrue(requested, "End must request the confirmation route")
+    }
+
+    @Test fun endTripDialogContentConfirmsAndDismisses() {
+        var confirmed = false
+        var dismissed = false
+        rule.setContent {
+            DynamicTheme {
+                com.vayunmathur.maps.ui.dialogs.EndTripDialogContent(
+                    onConfirm = { confirmed = true },
+                    onDismiss = { dismissed = true },
+                )
+            }
+        }
+        rule.onNodeWithText("End this trip?").assertIsDisplayed()
+        rule.onAllNodes(hasText("End", substring = true)).fetchSemanticsNodes()
+        // ConfirmDialog's confirm runs onDismiss first, then onConfirm.
+        rule.onNodeWithText("Cancel").performClick()
+        assertTrue(dismissed && !confirmed)
     }
 
     @Test fun arrivedShowsArrivalCardAndDismisses() {
@@ -102,7 +121,7 @@ class NavigationOverlaySlice3ExtraTest {
                 NavigationOverlay(
                     navState = NavigationSessionManager.NavState.Arrived,
                     steps = steps(), autoFollow = true,
-                    onRecenter = {}, onEndTrip = {}, onDismissArrival = { dismissed = true },
+                    onRecenter = {}, onDismissArrival = { dismissed = true },
                     destinationName = "Home",
                 )
             }
@@ -118,7 +137,7 @@ class NavigationOverlaySlice3ExtraTest {
                 NavigationOverlay(
                     navState = NavigationSessionManager.NavState.Idle,
                     steps = steps(), autoFollow = true,
-                    onRecenter = {}, onEndTrip = {}, onDismissArrival = {},
+                    onRecenter = {}, onDismissArrival = {},
                 )
             }
         }

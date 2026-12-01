@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
@@ -17,6 +18,12 @@ import com.vayunmathur.maps.platform.SelectedFeatureViewModel
 import com.vayunmathur.maps.platform.TransitStopsViewModel
 import com.vayunmathur.maps.ui.MapPage
 import com.vayunmathur.maps.ui.SavedPlacesPage
+import com.vayunmathur.maps.ui.dialogs.AddSavedPlaceToListDialog
+import com.vayunmathur.maps.ui.dialogs.ContactAddressChooserDialog
+import com.vayunmathur.maps.ui.dialogs.CreateSavedListDialog
+import com.vayunmathur.maps.ui.dialogs.EndTripDialog
+import com.vayunmathur.maps.ui.dialogs.GoogleConsentDialog
+import com.vayunmathur.maps.ui.dialogs.RenameSavedPlaceDialog
 import com.vayunmathur.maps.ui.settings.MapSettingsPage
 
 @Composable
@@ -82,6 +89,30 @@ fun Navigation(
             com.vayunmathur.maps.ui.streetview.StreetViewRoute(
                 lat = route.lat, lon = route.lon, onClose = { backStack.pop() },
             )
+        }
+        // Dialog destinations: every dialog is a route with DialogPage()
+        // metadata, its arguments in the route, and stateless content under
+        // ui/dialogs/ — never show…/pending-target state in the screen that
+        // asked. Hosts that can act on the ViewModels do so here; the
+        // contact chooser, whose delivery differs per pushing site, returns
+        // its pick through the result registry under its route's result key.
+        entry<Route.GoogleConsentDialog>(metadata = DialogPage()) {
+            GoogleConsentDialog(backStack, settingsViewModel)
+        }
+        entry<Route.ContactAddressChooserDialog>(metadata = DialogPage()) { route ->
+            ContactAddressChooserDialog(backStack, route)
+        }
+        entry<Route.EndTripDialog>(metadata = DialogPage()) {
+            EndTripDialog(backStack)
+        }
+        entry<Route.RenameSavedPlaceDialog>(metadata = DialogPage()) { route ->
+            RenameSavedPlaceDialog(backStack, savedPlacesViewModel, route)
+        }
+        entry<Route.CreateSavedListDialog>(metadata = DialogPage()) {
+            CreateSavedListDialog(backStack, savedPlacesViewModel)
+        }
+        entry<Route.AddSavedPlaceToListDialog>(metadata = DialogPage()) { route ->
+            AddSavedPlaceToListDialog(backStack, savedPlacesViewModel, route)
         }
     }
 }

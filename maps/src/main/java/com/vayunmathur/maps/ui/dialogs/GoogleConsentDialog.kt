@@ -1,15 +1,12 @@
-package com.vayunmathur.maps.ui
-import com.vayunmathur.maps.data.string
+package com.vayunmathur.maps.ui.dialogs
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.R
+import com.vayunmathur.maps.Route
 import com.vayunmathur.maps.data.MapPreferences
 import com.vayunmathur.maps.platform.MapSettingsViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +14,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * First-launch Google services consent.
+ * First-launch Google services consent, hosted as the
+ * `Route.GoogleConsentDialog` destination (`DialogPage()`).
  *
  * Shown once, on the first map open: enabling turns on Google place details
  * (photos, hours, phone/website, popular times) and Street View — the only two
@@ -26,28 +24,42 @@ import kotlinx.coroutines.launch
  * Google traffic: search, pins, routing, traffic, and transit stay fully
  * offline/first-party.
  *
- * Either answer records [MapPreferences.KEY_GOOGLE_CONSENT_ASKED] so the
- * dialog never returns; the choice stays changeable in Settings.
+ * Either answer records [MapPreferences.KEY_GOOGLE_CONSENT_ASKED] through
+ * [MapSettingsViewModel.setGoogleServices], so the dialog never returns; the
+ * choice stays changeable in Settings. ConfirmDialog dismisses itself (its
+ * confirm runs onDismiss first), so onConfirm only records the choice.
  */
 @Composable
-fun GoogleConsentDialog(settingsViewModel: MapSettingsViewModel, onDone: () -> Unit) {
-    var visible by remember { mutableStateOf(true) }
-    if (!visible) return
+fun GoogleConsentDialog(
+    backStack: NavBackStack<Route>,
+    settingsViewModel: MapSettingsViewModel,
+) {
+    // ConfirmDialog dismisses itself (its confirm runs onDismiss first, then
+    // onConfirm), so a confirm records disable-then-enable through this
+    // onDismiss — the enable write lands last, exactly as the pre-route
+    // dialog behaved — while a plain dismiss records only the disable.
+    GoogleConsentDialogContent(
+        onConfirm = { settingsViewModel.setGoogleServices(true) },
+        onDismiss = {
+            settingsViewModel.setGoogleServices(false)
+            backStack.pop()
+        },
+    )
+}
+
+/** The stateless consent prompt, rendered directly by screenshot captures and tests. */
+@Composable
+internal fun GoogleConsentDialogContent(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     ConfirmDialog(
         title = stringResource(R.string.google_consent_title),
         message = stringResource(R.string.google_consent_message),
         confirmLabel = stringResource(R.string.google_consent_enable),
         dismissLabel = stringResource(R.string.google_consent_disable),
-        onConfirm = {
-            settingsViewModel.setGoogleServices(true)
-            visible = false
-            onDone()
-        },
-        onDismiss = {
-            settingsViewModel.setGoogleServices(false)
-            visible = false
-            onDone()
-        },
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 

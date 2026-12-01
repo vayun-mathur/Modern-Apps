@@ -347,7 +347,7 @@ class RouteTripSearchSlice3Test {
                 steps = listOf(step("Head north")),
                 autoFollow = true,
                 onRecenter = {},
-                onEndTrip = {},
+                
                 onDismissArrival = {},
                 onToggleNorthUp = {},
             )
@@ -367,7 +367,7 @@ class RouteTripSearchSlice3Test {
                 ),
                 autoFollow = true,
                 onRecenter = {},
-                onEndTrip = { ended = true },
+                onRequestEndTrip = { ended = true },
                 onDismissArrival = {},
                 onToggleNorthUp = {},
             )
@@ -383,7 +383,7 @@ class RouteTripSearchSlice3Test {
                 steps = emptyList(),
                 autoFollow = true,
                 onRecenter = {},
-                onEndTrip = {},
+                
                 onDismissArrival = {},
                 onToggleNorthUp = {},
             )

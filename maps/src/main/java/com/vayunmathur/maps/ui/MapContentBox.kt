@@ -249,11 +249,7 @@ internal fun MapPageScope.MapContentBox(
                         steps = navSession.route?.step ?: emptyList(),
                         autoFollow = chrome.autoFollow,
                         onRecenter = { chrome.autoFollow = true },
-                        onEndTrip = {
-                            onExitNavigating()
-                            chrome.autoFollow = true
-                            chrome.northUp = false
-                        },
+                        onRequestEndTrip = { backStack.add(com.vayunmathur.maps.Route.EndTripDialog) },
                         onDismissArrival = { onExitNavigating() },
                         postedLimit = chrome.postedLimit,
                         northUp = chrome.northUp,

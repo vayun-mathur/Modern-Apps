@@ -148,6 +148,8 @@ internal class MapPageScope(
     val selectedAlternative: RouteService.Route? = null,
     val onSelectAlternative: (RouteService.Route?) -> Unit = {},
     val onExitNavigating: () -> Unit = {},
+    /** Deliver a contact address picked from the collapsed search bar (resolve + select). */
+    val onContactAddress: (String) -> Unit = {},
 ) {
     /** Top of the sheet stack: which sheet/panel/dialog is showing. */
     val sheetTop: SheetRoute get() = sheetStack.backStack.last()

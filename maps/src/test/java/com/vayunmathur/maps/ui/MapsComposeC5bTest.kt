@@ -1,4 +1,6 @@
 package com.vayunmathur.maps.ui
+
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.maps.domain.RouteService
 import com.vayunmathur.maps.intents.RideHandoffContract
 import com.vayunmathur.maps.platform.TripItineraryState

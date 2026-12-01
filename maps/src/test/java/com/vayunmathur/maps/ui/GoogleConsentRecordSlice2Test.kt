@@ -3,6 +3,9 @@ package com.vayunmathur.maps.ui
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.maps.ui.dialogs.googleServicesEnabled
+import com.vayunmathur.maps.ui.dialogs.recordGoogleConsent
+import com.vayunmathur.maps.ui.dialogs.shouldShowGoogleConsent
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

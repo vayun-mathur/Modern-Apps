@@ -1,5 +1,8 @@
 package com.vayunmathur.maps.ui
 import com.vayunmathur.maps.platform.MapSettingsViewModel
+import com.vayunmathur.maps.ui.dialogs.GoogleConsentDialogContent
+import com.vayunmathur.maps.ui.dialogs.googleServicesEnabled
+import com.vayunmathur.maps.ui.dialogs.shouldShowGoogleConsent
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -51,29 +54,30 @@ class GoogleConsentDialogSlice2Test {
 
     @Test
     fun `enabling dismisses the dialog and calls back`() {
-        val vm = com.vayunmathur.maps.platform.MapSettingsViewModel(
-            context as android.app.Application,
-        )
-        var done = 0
-        rule.setContent { GoogleConsentDialog(settingsViewModel = vm, onDone = { done++ }) }
+        var confirmed = 0
+        var dismissed = 0
+        rule.setContent {
+            GoogleConsentDialogContent(onConfirm = { confirmed++ }, onDismiss = { dismissed++ })
+        }
         rule.onNodeWithText("Enable Google services?").assertIsDisplayed()
         rule.onNodeWithText("Enable").performClick()
         rule.waitForIdle()
-        // The choice is recorded (dialog gone) and the caller is told.
-        rule.onNodeWithText("Enable Google services?").assertDoesNotExist()
-        assertTrue(done >= 1, "onDone fires on confirm")
+        // ConfirmDialog runs onDismiss first, then onConfirm (the host
+        // records disable-then-enable, so the enable lands last).
+        assertTrue(confirmed >= 1, "onConfirm fires on confirm")
+        assertTrue(dismissed >= 1, "ConfirmDialog dismisses before confirming")
     }
 
     @Test
     fun `dismissing dismisses the dialog and calls back`() {
-        val vm = com.vayunmathur.maps.platform.MapSettingsViewModel(
-            context as android.app.Application,
-        )
-        var done = 0
-        rule.setContent { GoogleConsentDialog(settingsViewModel = vm, onDone = { done++ }) }
+        var confirmed = 0
+        var dismissed = 0
+        rule.setContent {
+            GoogleConsentDialogContent(onConfirm = { confirmed++ }, onDismiss = { dismissed++ })
+        }
         rule.onNodeWithText("Keep offline").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Enable Google services?").assertDoesNotExist()
-        assertTrue(done >= 1, "onDone fires on dismiss")
+        assertTrue(dismissed >= 1, "onDismiss fires on dismiss")
+        assertTrue(confirmed == 0, "onConfirm does not fire on dismiss")
     }
 }

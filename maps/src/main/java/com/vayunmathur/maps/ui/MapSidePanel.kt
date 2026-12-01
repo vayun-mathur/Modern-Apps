@@ -56,11 +56,12 @@ fun MapSidePanel(
     alternatives: List<RouteService.Route> = emptyList(),
     selectedAlternative: RouteService.Route? = null,
     onSelectAlternative: (RouteService.Route?) -> Unit = {},
+    onShowContactChooser: (List<String>) -> Unit = {},
 ) {
     Surface(modifier = modifier) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).imePadding()) {
             if (searchOpen) {
-                SearchSheet(searchState, searchActions, Modifier.padding(top = Spacing.sm))
+                SearchSheet(searchState, searchActions, Modifier.padding(top = Spacing.sm), onShowContactChooser = onShowContactChooser)
             } else {
                 val feature = selectedFeature
                 if (feature != null) {

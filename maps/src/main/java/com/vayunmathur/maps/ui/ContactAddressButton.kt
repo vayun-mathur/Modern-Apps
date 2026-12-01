@@ -14,11 +14,6 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,16 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconContacts
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.rememberPermissionRequest
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.maps.R as MapsR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -69,8 +58,8 @@ import kotlinx.coroutines.withContext
  * The picker returns a short-lived *session URI* over which we read exactly the
  * chosen row(s) — no READ_CONTACTS. Because the contract has no guaranteed
  * pre-selected-single-item guarantee across OEMs, we read *all* StructuredPostal
- * addresses in the session: exactly one → use it; several → present an in-app
- * chooser ([AddressChooserDialog]) so the user picks the specific address rather
+ * addresses in the session: exactly one → use it; several → present the
+ * ContactAddressChooserDialog route destination so the user picks the specific address rather
  * than us taking the first.
  *
  * Older devices (and Android 17 images without the picker) fall through, and
@@ -82,7 +71,7 @@ import kotlinx.coroutines.withContext
  *  2. Fallback — the AndroidX [ActivityResultContracts.PickContact] contract,
  *     which returns a whole-contact URI. We resolve its postal addresses (needs
  *     READ_CONTACTS, requested via the shared [rememberPermissionRequest]); if the
- *     contact has several, the same in-app chooser is shown.
+ *     contact has several, the same chooser route is pushed.
  *
  * A cancel, a contact with no postal address, or an OEM with no picker at all is a
  * quiet no-op (with a brief toast only when literally nothing can handle the pick).
@@ -90,7 +79,11 @@ import kotlinx.coroutines.withContext
  * street/city/region/postcode/country) and hands the string to [onAddress].
  */
 @Composable
-fun ContactAddressButton(onAddress: (String) -> Unit, modifier: Modifier = Modifier) {
+fun ContactAddressButton(
+    onAddress: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onShowChooser: (List<String>) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val messenger = rememberMessenger()
@@ -101,16 +94,14 @@ fun ContactAddressButton(onAddress: (String) -> Unit, modifier: Modifier = Modif
     // retried once the permission is granted. Null while nothing is pending.
     var pendingContact by remember { mutableStateOf<Uri?>(null) }
 
-    // When a pick yields several addresses we can't disambiguate, we show a chooser.
-    var addressChoices by remember { mutableStateOf<List<String>>(emptyList()) }
-
     // Deliver the resolved address(es): none → no-op; one → use it; several → let
-    // the user pick the specific one (never collapse to the first).
+    // the user pick the specific one (never collapse to the first) in the
+    // ContactAddressChooserDialog route destination the caller pushes.
     fun deliver(addresses: List<String>) {
         when {
             addresses.isEmpty() -> Unit
             addresses.size == 1 -> onAddress(addresses.first())
-            else -> addressChoices = addresses
+            else -> onShowChooser(addresses)
         }
     }
 
@@ -198,42 +189,5 @@ fun ContactAddressButton(onAddress: (String) -> Unit, modifier: Modifier = Modif
         IconContacts()
     }
 
-    if (addressChoices.isNotEmpty()) {
-        AddressChooserDialog(
-            addresses = addressChoices,
-            onPick = { picked ->
-                addressChoices = emptyList()
-                onAddress(picked)
-            },
-            onDismiss = { addressChoices = emptyList() },
-        )
-    }
-}
-
-/** In-app chooser for when a pick resolves to several postal addresses: lists each
- *  [FORMATTED_ADDRESS] (or composed) string; tapping one selects it. */
-@Composable
-private fun AddressChooserDialog(
-    addresses: List<String>,
-    onPick: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(com.vayunmathur.maps.R.string.choose_address)) },
-        text = {
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
-                items(addresses) { address ->
-                    ListItem(
-                        content = { Text(address) },
-                        modifier = Modifier.clickable { onPick(address) },
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
-    )
 }
 

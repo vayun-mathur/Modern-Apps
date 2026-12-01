@@ -27,21 +27,18 @@ internal fun MapPageScope.MapSearchBarSection(
     if (searchBarVisible) {
         MapSearchBar(
             onOpenSearch = { query -> openSearch(query, null) },
-            onContactAddress = { address ->
-                val near = searchBiasPoint(camera.visibleBoundsOrWorld(), userPosition)
-                searchViewModel.resolveAndSelect(address, near.latitude, near.longitude) { place ->
-                    if (place != null) {
-                        // Fly there and open the peek pane, the same direct-open
-                        // path a geo:/maps deep link takes (pendingPlace is
-                        // pushed on the sheet stack by MapSheetEffects).
-                        viewModel.selectAndFocus(
-                            place,
-                            zoom = (camera.position.zoom).coerceAtLeast(14.0),
-                        )
-                    } else {
-                        messenger.show(noResultsMessage)
-                    }
-                }
+            // Fly there and open the peek pane, the same direct-open path a
+            // geo:/maps deep link takes. A pick that needs the chooser goes
+            // to the ContactAddressChooserDialog route and returns through
+            // the result registry to this same deliver path (see MapPage).
+            onContactAddress = onContactAddress,
+            onShowContactChooser = { addresses ->
+                backStack.add(
+                    com.vayunmathur.maps.Route.ContactAddressChooserDialog(
+                        addresses,
+                        com.vayunmathur.maps.ui.dialogs.RESULT_CONTACT_ADDRESS_BAR,
+                    )
+                )
             },
             modifier = modifier
                 // Measured, not assumed: the bar's height is what the FAB stack

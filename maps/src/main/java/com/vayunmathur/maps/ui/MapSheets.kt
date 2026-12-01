@@ -53,6 +53,14 @@ internal fun MapPageScope.MapSheets(
                 // keyboard. Keep this free of inset modifiers so the sheet
                 // is not double-counted once the scaffold lifts it.
                 Modifier.padding(top = Spacing.sm),
+                onShowContactChooser = { addresses ->
+                    backStack.add(
+                        com.vayunmathur.maps.Route.ContactAddressChooserDialog(
+                            addresses,
+                            com.vayunmathur.maps.ui.dialogs.RESULT_CONTACT_ADDRESS_SEARCH,
+                        )
+                    )
+                },
             )
         }
     },

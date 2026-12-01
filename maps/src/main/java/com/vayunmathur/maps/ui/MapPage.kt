@@ -142,13 +142,6 @@ fun MapPage(
     val transitEnabled = state.transitEnabled
     val globeEnabled = state.globeEnabled
     val googleServices = state.googleServices
-    var googleConsentDone by remember {
-        mutableStateOf(
-            !shouldShowGoogleConsent(
-                com.vayunmathur.library.util.DataStoreUtils.getInstance(context)
-            )
-        )
-    }
     // Enabling the globe at street zoom shows nothing new: the sphere only
     // reads past the detail threshold. Zoom out to reveal it, so the toggle
     // answers visibly instead of arming a mode the user cannot see.
@@ -246,6 +239,18 @@ fun MapPage(
         onCloseSearch = { sheetStack.popSheet() },
     )
 
+    val deliverBarContactAddress = MapContactAddressEffects(
+        context = context,
+        backStack = backStack,
+        camera = camera,
+        searchViewModel = searchViewModel,
+        viewModel = viewModel,
+        messenger = messenger,
+        noResultsMessage = noResultsMessage,
+        userPosition = userPosition,
+        searchActions = searchActions,
+    )
+
     val scope = MapPageScope(
         context = context,
         backStack = backStack,
@@ -315,14 +320,12 @@ fun MapPage(
         selectedAlternative = selectedAlternative,
         onSelectAlternative = { selectedAlternative = it },
         onStartNavigating = onStartNavigating,
+        onContactAddress = deliverBarContactAddress,
         onExitNavigating = {
             stopNavigation(context)
             exitNavigating()
         },
     )
-    if (!googleConsentDone) {
-        GoogleConsentDialog(settingsViewModel) { googleConsentDone = true }
-    }
     if (wide) {
         scope.MapWideHost(
             searchActions = searchActions,

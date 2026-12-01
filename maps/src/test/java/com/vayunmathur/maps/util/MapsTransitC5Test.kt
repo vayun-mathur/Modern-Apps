@@ -19,6 +19,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/** Fixed fixture instant: 2026-01-17T12:00:00Z. */
+private val FIXED_NOW: Instant = Instant.ofEpochMilli(1_768_651_200_000L)
+
 /**
  * C5 transit branches: every [OfflineRouterTransit] entry point against a
  * planted (unreadable) sidecar feed, so the per-feed walks — departure
@@ -56,14 +59,14 @@ class MapsTransitC5Test {
                 assertTrue(
                     OfflineRouterTransit.getStopDeparturesOffline(
                         ctx, 37.8, -122.4, max = 5,
-                        anchor = Instant.now().minusSeconds(3_600),
-                        until = Instant.now().plusSeconds(3_600),
+                        anchor = FIXED_NOW.minusSeconds(3_600),
+                        until = FIXED_NOW.plusSeconds(3_600),
                     ).isEmpty(),
                 )
                 assertTrue(
                     OfflineRouterTransit.getStopDeparturesOffline(
                         ctx, 37.8, -122.4, max = 0,
-                        until = Instant.now().plusSeconds(60),
+                        until = FIXED_NOW.plusSeconds(60),
                     ).isEmpty(),
                 )
                 // Itinerary, nearest stop, vehicles, rail and stop lines.

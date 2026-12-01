@@ -1,4 +1,6 @@
 package com.vayunmathur.maps.ui
+
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.maps.domain.NavigationProgress
 
 import android.app.Application
@@ -61,7 +63,7 @@ class ComposeSurfacesSlice3ExtraTest {
                 NavigationOverlay(
                     navState = NavigationSessionManager.NavState.Navigating(progress()),
                     steps = steps(), autoFollow = true,
-                    onRecenter = { recentered = true }, onEndTrip = { ended = true },
+                    onRecenter = { recentered = true }, onRequestEndTrip = { ended = true },
                     onDismissArrival = { dismissed = true },
                     postedLimit = PostedLimit(50, 31, false), destinationName = "Home",
                 )
@@ -82,7 +84,7 @@ class ComposeSurfacesSlice3ExtraTest {
                 NavigationOverlay(
                     navState = NavigationSessionManager.NavState.Arrived,
                     steps = steps(), autoFollow = false,
-                    onRecenter = {}, onEndTrip = {}, onDismissArrival = { dismissed = true },
+                    onRecenter = {}, onDismissArrival = { dismissed = true },
                     destinationName = "Home",
                 )
             }

@@ -77,6 +77,14 @@ internal fun MapPageScope.MapWideHost(
                 searchOpen = true,
                 searchState = searchState,
                 searchActions = searchActions,
+                        onShowContactChooser = { addresses ->
+                            backStack.add(
+                                com.vayunmathur.maps.Route.ContactAddressChooserDialog(
+                                    addresses,
+                                    com.vayunmathur.maps.ui.dialogs.RESULT_CONTACT_ADDRESS_SEARCH,
+                                )
+                            )
+                        },
                 panelState = panelState,
                 panelActions = panelActions,
                 selectedFeature = selectedFeature,

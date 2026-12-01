@@ -13,6 +13,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.maps.Route
 import com.vayunmathur.maps.data.SpecificFeature
 import com.vayunmathur.maps.platform.SavedPlacesViewModel
+import com.vayunmathur.maps.ui.dialogs.CreateSavedListDialog
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import org.junit.Rule
@@ -23,9 +24,10 @@ import org.junit.runner.RunWith
  * the populated starred list with its remove action, and the named-lists
  * section, driven by the real [SavedPlacesViewModel].
  *
- * The dialogs (rename / create-list / add-to-list) belong to the same file's
- * lower half; the page owns their visibility state, so opening the create
- * flow is asserted here while the dialog widgets themselves are library/ui.
+ * The dialogs (rename / create-list / add-to-list) are dialog route
+ * destinations; the page pushes them, so opening the create flow is
+ * asserted here with the test hosting the pushed route's content, while
+ * the dialog widgets themselves are library/ui.
  */
 @RunWith(AndroidJUnit4::class)
 class SavedPlacesPageSlice3Test {
@@ -92,8 +94,14 @@ class SavedPlacesPageSlice3Test {
     @Test
     fun `new-list row opens the create dialog`() {
         val vm = SavedPlacesViewModel(app)
+        val bs = backStack()
         rule.setContent {
-            SavedPlacesPage(backStack(), vm)
+            SavedPlacesPage(bs, vm)
+            // Host the pushed dialog route the way Navigation's DialogPage
+            // entry does in the app.
+            if (bs.backStack.lastOrNull() is Route.CreateSavedListDialog) {
+                CreateSavedListDialog(bs, vm)
+            }
         }
         rule.onNodeWithText("Lists").assertIsDisplayed()
         rule.onNodeWithText("New list").performClick()

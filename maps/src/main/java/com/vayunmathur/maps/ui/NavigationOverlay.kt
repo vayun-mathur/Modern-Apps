@@ -46,7 +46,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SmallFloatingActionButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.maps.R
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.maps.data.PostedLimit
 import com.vayunmathur.maps.ui.theme.MapChromeMetrics
@@ -74,7 +73,6 @@ fun NavigationOverlay(
     steps: List<RouteService.Step>,
     autoFollow: Boolean,
     onRecenter: () -> Unit,
-    onEndTrip: () -> Unit,
     onDismissArrival: () -> Unit,
     modifier: Modifier = Modifier,
     postedLimit: PostedLimit? = null,
@@ -83,25 +81,11 @@ fun NavigationOverlay(
     destinationName: String? = null,
     darkBasemap: Boolean = false,
     route: RouteService.Route? = null,
+    onRequestEndTrip: () -> Unit = {},
 ) {
     if (navState is NavigationSessionManager.NavState.Idle) return
 
     var showSteps by remember { mutableStateOf(false) }
-    // Ending a trip discards the route and stops guidance, and the button sat one tap away from
-    // a driver's thumb with no confirmation at all.
-    var confirmEndTrip by remember { mutableStateOf(false) }
-
-    if (confirmEndTrip) {
-        ConfirmDialog(
-            title = stringResource(R.string.nav_end_confirm_title),
-            message = stringResource(R.string.nav_end_confirm_message),
-            confirmLabel = stringResource(R.string.nav_action_end),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = onEndTrip,
-            onDismiss = { confirmEndTrip = false },
-        )
-    }
 
     Box(modifier.fillMaxSize()) {
         // ---- Top maneuver banner / status ----
@@ -201,7 +185,7 @@ fun NavigationOverlay(
             is NavigationSessionManager.NavState.Navigating -> {
                 EtaStrip(
                     progress = navState.progress,
-                    onEndTrip = { confirmEndTrip = true },
+                    onEndTrip = onRequestEndTrip,
                     onToggleSteps = { showSteps = !showSteps },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
