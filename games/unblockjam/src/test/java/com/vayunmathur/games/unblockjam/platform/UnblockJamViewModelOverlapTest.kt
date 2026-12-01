@@ -32,12 +32,17 @@ class UnblockJamViewModelOverlapTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
-        if (LevelPack.PACKS.isEmpty()) LevelPack.init(app)
+        if (LevelPack.packs.isEmpty()) LevelPack.init(app)
     }
 
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
-    private fun overlaps(a: Block, b: Block): Boolean =
+    private fun overlaps(
+        a: Block,
+        b: Block,
+    ): Boolean =
         a.position.x < b.position.x + b.dimension.width &&
             a.position.x + a.dimension.width > b.position.x &&
             a.position.y < b.position.y + b.dimension.height &&
@@ -53,8 +58,10 @@ class UnblockJamViewModelOverlapTest {
     private val directions = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 
     /** One legal one-cell step of block [index] of [level], if it has one. */
-    private fun legalStep(level: LevelData, index: Int): StepResult.Moved? =
-        directions.firstNotNullOfOrNull { (dx, dy) -> step(level, index, dx, dy) }
+    private fun legalStep(
+        level: LevelData,
+        index: Int,
+    ): StepResult.Moved? = directions.firstNotNullOfOrNull { (dx, dy) -> step(level, index, dx, dy) }
 
     @Test
     fun overlappingReportsKeepBothMoves() {
@@ -65,61 +72,90 @@ class UnblockJamViewModelOverlapTest {
         val byIndex = start.blocks.indices.mapNotNull { i -> legalStep(start, i)?.let { i to it } }
         assertTrue(byIndex.size >= 2, "level 15 should open with two movable blocks: $byIndex")
         val (firstIndex, first) = byIndex[0]
-        val second = byIndex.drop(1).firstNotNullOfOrNull { (j, stepped) ->
-            // The intervening move as the second drag reports it: built on the start board,
-            // and still legal once the first move is on the board.
-            val reported = stepped.level.blocks[j]
-            val clashes = first.level.blocks.indices.any { k ->
-                k != j && reported.position != first.level.blocks[j].position &&
-                    overlaps(reported, first.level.blocks[k])
+        val second =
+            byIndex.drop(1).firstNotNullOfOrNull { (j, stepped) ->
+                // The intervening move as the second drag reports it: built on the start board,
+                // and still legal once the first move is on the board.
+                val reported = stepped.level.blocks[j]
+                val clashes =
+                    first.level.blocks.indices.any { k ->
+                        k != j &&
+                            reported.position != first.level.blocks[j].position &&
+                            overlaps(reported, first.level.blocks[k])
+                    }
+                if (clashes) null else stepped
             }
-            if (clashes) null else stepped
-        }
         assertNotNull(second, "need a second move that still fits after the first")
 
         vm.onBlockMoved(first.level)
         vm.onBlockMoved(second.level)
 
         val secondIndex = second.level.lastMovedBlockIndex!!
-        val expected = first.level.blocks.toMutableList().also {
-            it[secondIndex] = it[secondIndex].copy(position = second.level.blocks[secondIndex].position)
-        }
-        assertEquals(expected, vm.uiState.value.currentLevelData!!.blocks)
+        val expected =
+            first.level.blocks.toMutableList().also {
+                it[secondIndex] = it[secondIndex].copy(position = second.level.blocks[secondIndex].position)
+            }
+        assertEquals(
+            expected,
+            vm.uiState.value.currentLevelData!!
+                .blocks,
+        )
         assertEquals(2, vm.uiState.value.history.size)
         assertEquals(2, vm.getCurrentMoves())
 
         vm.onUndo()
-        assertEquals(first.level.blocks, vm.uiState.value.currentLevelData!!.blocks)
+        assertEquals(
+            first.level.blocks,
+            vm.uiState.value.currentLevelData!!
+                .blocks,
+        )
         vm.onUndo()
-        assertEquals(start.blocks, vm.uiState.value.currentLevelData!!.blocks)
+        assertEquals(
+            start.blocks,
+            vm.uiState.value.currentLevelData!!
+                .blocks,
+        )
+    }
+
+    /**
+     * A shipped level where two blocks can each step from the start, but the second step's
+     * destination is a cell the first step has meanwhile moved into, as
+     * (level index, first step, second step); null when no level stages the clash.
+     */
+    private fun findStaleClash(): Triple<Int, StepResult.Moved, StepResult.Moved>? {
+        for ((levelIndex, level) in LevelPack.packs[0].levels.withIndex()) {
+            for (i in level.blocks.indices) {
+                for (j in level.blocks.indices) {
+                    staleClashAt(level, levelIndex, i, j)?.let { return it }
+                }
+            }
+        }
+        return null
+    }
+
+    /** The clash staged by blocks [i] then [j] of [level], or null when they do not clash. */
+    private fun staleClashAt(
+        level: LevelData,
+        levelIndex: Int,
+        i: Int,
+        j: Int,
+    ): Triple<Int, StepResult.Moved, StepResult.Moved>? {
+        if (i == j) return null
+        val firstStep = legalStep(level, i) ?: return null
+        val secondStep = legalStep(level, j) ?: return null
+        val reported = secondStep.level.blocks[j]
+        val taken =
+            reported.position != firstStep.level.blocks[j].position &&
+                firstStep.level.blocks.indices.any { k ->
+                    k != j && overlaps(reported, firstStep.level.blocks[k])
+                }
+        return if (taken) Triple(levelIndex, firstStep, secondStep) else null
     }
 
     @Test
     fun staleReportIntoACellTakenInTheMeantimeIsRefused() {
-        // Find a shipped level where two blocks can each step from the start, but the second
-        // step's destination is a cell the first step has meanwhile moved into.
-        var found: Triple<Int, StepResult.Moved, StepResult.Moved>? = null
-        for ((levelIndex, level) in LevelPack.PACKS[0].levels.withIndex()) {
-            for (i in level.blocks.indices) {
-                for (j in level.blocks.indices) {
-                    if (i == j) continue
-                    val firstStep = legalStep(level, i) ?: continue
-                    val secondStep = legalStep(level, j) ?: continue
-                    val reported = secondStep.level.blocks[j]
-                    val taken = reported.position != firstStep.level.blocks[j].position &&
-                        firstStep.level.blocks.indices.any { k ->
-                            k != j && overlaps(reported, firstStep.level.blocks[k])
-                        }
-                    if (taken) {
-                        found = Triple(levelIndex, firstStep, secondStep)
-                        break
-                    }
-                }
-                if (found != null) break
-            }
-            if (found != null) break
-        }
-        val (levelIndex, first, second) = assertNotNull(found, "no shipped level stages the clash")
+        val (levelIndex, first, second) =
+            assertNotNull(findStaleClash(), "no shipped level stages the clash")
 
         val vm = UnblockJamViewModel(app)
         vm.loadLevel(0, levelIndex)

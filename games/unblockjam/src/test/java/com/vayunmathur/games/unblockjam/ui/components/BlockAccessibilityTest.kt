@@ -34,22 +34,36 @@ class BlockAccessibilityTest {
     @get:Rule val rule = createComposeRule()
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
-    private val level = LevelData(
-        id = "a11y", dimension = Dimension(6, 6), exit = Coord(6, 2),
-        blocks = listOf(
-            Block(Coord(4, 2), Dimension(2, 1), false), // target, at the exit's edge
-            Block(Coord(3, 5), Dimension(2, 1), false),
-            Block(Coord(0, 0), Dimension(1, 1), true),
-        ),
-        optimalMoves = 1,
+    private val level =
+        LevelData(
+            id = "a11y",
+            dimension = Dimension(6, 6),
+            exit = Coord(6, 2),
+            blocks =
+                listOf(
+                    Block(Coord(4, 2), Dimension(2, 1), false), // target, at the exit's edge
+                    Block(Coord(3, 5), Dimension(2, 1), false),
+                    Block(Coord(0, 0), Dimension(1, 1), true),
+                ),
+            optimalMoves = 1,
+        )
+
+    private fun describe(
+        kind: Int,
+        block: Block,
+    ) = ctx.getString(
+        R.string.cd_block_at,
+        ctx.getString(kind),
+        block.dimension.width,
+        block.dimension.height,
+        block.position.y + 1,
+        block.position.x + 1,
     )
 
-    private fun describe(kind: Int, block: Block) = ctx.getString(
-        R.string.cd_block_at, ctx.getString(kind),
-        block.dimension.width, block.dimension.height, block.position.y + 1, block.position.x + 1,
-    )
-
-    private fun setBoard(onChanged: (LevelData) -> Unit, onWon: () -> Unit = {}) {
+    private fun setBoard(
+        onChanged: (LevelData) -> Unit,
+        onWon: () -> Unit = {},
+    ) {
         rule.setContent {
             Box(Modifier.size(360.dp)) { GameBoard(level, onChanged, onWon, isLevelWon = false) }
         }
@@ -59,7 +73,8 @@ class BlockAccessibilityTest {
     fun talkBackMoveActionSlidesTheBlock() {
         var changed: LevelData? = null
         setBoard({ changed = it })
-        rule.onNodeWithContentDescription(describe(R.string.cd_block, level.blocks[1]))
+        rule
+            .onNodeWithContentDescription(describe(R.string.cd_block, level.blocks[1]))
             .performCustomAccessibilityActionWithLabel(ctx.getString(R.string.action_move_left))
         assertEquals(Coord(2, 5), assertNotNull(changed).blocks[1].position)
     }
@@ -68,7 +83,8 @@ class BlockAccessibilityTest {
     fun talkBackMoveRightOnTheTargetAtTheExitWins() {
         var won = 0
         setBoard({}, { won++ })
-        rule.onNodeWithContentDescription(describe(R.string.cd_target_block, level.blocks[0]))
+        rule
+            .onNodeWithContentDescription(describe(R.string.cd_target_block, level.blocks[0]))
             .performCustomAccessibilityActionWithLabel(ctx.getString(R.string.action_move_right))
         assertEquals(1, won)
     }
@@ -85,7 +101,9 @@ class BlockAccessibilityTest {
         // surfaces as an uncaught exception around the test. Await the
         // focused state (pumping the paused main looper), then the move.
         rule.waitUntil(15_000) {
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            org.robolectric.Shadows
+                .shadowOf(android.os.Looper.getMainLooper())
+                .idle()
             runCatching {
                 node.assertIsFocused()
                 true
@@ -93,7 +111,9 @@ class BlockAccessibilityTest {
         }
         node.performKeyInput { pressKey(Key.DirectionLeft) }
         rule.waitUntil(15_000) {
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            org.robolectric.Shadows
+                .shadowOf(android.os.Looper.getMainLooper())
+                .idle()
             changed?.blocks?.get(1)?.position == Coord(2, 5)
         }
         assertEquals(Coord(2, 5), assertNotNull(changed).blocks[1].position)

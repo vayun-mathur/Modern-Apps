@@ -13,18 +13,29 @@ import kotlin.test.assertNull
 class InProgressBoardsTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
-    private fun level(id: String = "p1", vararg extra: Block) = LevelData(
-        id = id, dimension = Dimension(6, 6), exit = Coord(6, 2),
-        blocks = listOf(
-            Block(Coord(0, 2), Dimension(2, 1), false),
-            Block(Coord(3, 1), Dimension(1, 2), false),
-            Block(Coord(5, 5), Dimension(1, 1), true),
-        ) + extra,
+    private fun level(
+        id: String = "p1",
+        vararg extra: Block,
+    ) = LevelData(
+        id = id,
+        dimension = Dimension(6, 6),
+        exit = Coord(6, 2),
+        blocks =
+            listOf(
+                Block(Coord(0, 2), Dimension(2, 1), false),
+                Block(Coord(3, 1), Dimension(1, 2), false),
+                Block(Coord(5, 5), Dimension(1, 1), true),
+            ) + extra,
         optimalMoves = 1,
     )
 
-    private fun LevelData.moving(index: Int, to: Coord) =
-        copy(blocks = blocks.toMutableList().also { it[index] = it[index].copy(position = to) }, lastMovedBlockIndex = index)
+    private fun LevelData.moving(
+        index: Int,
+        to: Coord,
+    ) = copy(
+        blocks = blocks.toMutableList().also { it[index] = it[index].copy(position = to) },
+        lastMovedBlockIndex = index,
+    )
 
     @Test
     fun roundTripsTheBoardAndItsHistory() {

@@ -30,24 +30,40 @@ import kotlin.test.assertTrue
 class BoardDragTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun level(blocks: List<Block>) = LevelData(
-        id = "drag", dimension = Dimension(6, 6), exit = Coord(6, 2),
-        blocks = blocks, optimalMoves = 1,
-    )
-
-    private fun openLevel() = level(
-        listOf(
-            Block(Coord(0, 2), Dimension(2, 1), false), // main
-            Block(Coord(2, 1), Dimension(1, 3), false), // vertical blocker
-            Block(Coord(4, 4), Dimension(2, 1), true), // fixed wall
-            Block(Coord(0, 5), Dimension(2, 1), false), // spare horizontal
+    private fun level(blocks: List<Block>) =
+        LevelData(
+            id = "drag",
+            dimension = Dimension(6, 6),
+            exit = Coord(6, 2),
+            blocks = blocks,
+            optimalMoves = 1,
         )
-    )
 
-    private fun setBoard(level: LevelData, won: Boolean, onChanged: (LevelData) -> Unit, onWon: () -> Unit) {
+    private fun openLevel() =
+        level(
+            listOf(
+                Block(Coord(0, 2), Dimension(2, 1), false), // main
+                Block(Coord(2, 1), Dimension(1, 3), false), // vertical blocker
+                Block(Coord(4, 4), Dimension(2, 1), true), // fixed wall
+                Block(Coord(0, 5), Dimension(2, 1), false), // spare horizontal
+            ),
+        )
+
+    private fun setBoard(
+        level: LevelData,
+        won: Boolean,
+        onChanged: (LevelData) -> Unit,
+        onWon: () -> Unit,
+    ) {
         rule.setContent {
             Box(Modifier.size(360.dp)) {
-                GameBoard(levelData = level, onLevelChanged = onChanged, onLevelWon = onWon, isLevelWon = won, modifier = Modifier.testTag("board"))
+                GameBoard(
+                    levelData = level,
+                    onLevelChanged = onChanged,
+                    onLevelWon = onWon,
+                    isLevelWon = won,
+                    modifier = Modifier.testTag("board"),
+                )
             }
         }
     }
@@ -71,12 +87,13 @@ class BoardDragTest {
     fun draggingMainBlockToExitWins() {
         var changed: LevelData? = null
         var won = 0
-        val free = level(
-            listOf(
-                Block(Coord(0, 2), Dimension(2, 1), false),
-                Block(Coord(0, 5), Dimension(2, 1), false),
+        val free =
+            level(
+                listOf(
+                    Block(Coord(0, 2), Dimension(2, 1), false),
+                    Block(Coord(0, 5), Dimension(2, 1), false),
+                ),
             )
-        )
         setBoard(free, false, { changed = it }, { won++ })
         // main centre (1/6, 2.5/6); drag far right toward the exit
         rule.onNodeWithTag("board").performTouchInput {
@@ -126,12 +143,13 @@ class BoardDragTest {
     @Test
     fun draggingHorizontalBlockLeftReportsMove() {
         var changed: LevelData? = null
-        val lvl = level(
-            listOf(
-                Block(Coord(0, 2), Dimension(2, 1), false),
-                Block(Coord(3, 5), Dimension(2, 1), false),
+        val lvl =
+            level(
+                listOf(
+                    Block(Coord(0, 2), Dimension(2, 1), false),
+                    Block(Coord(3, 5), Dimension(2, 1), false),
+                ),
             )
-        )
         setBoard(lvl, false, { changed = it }, {})
         // spare block centre (4/6, 5.5/6); drag left two cells
         rule.onNodeWithTag("board").performTouchInput {
@@ -144,12 +162,13 @@ class BoardDragTest {
 
     @Test
     fun blockFollowsTheFingerMidDrag() {
-        val lvl = level(
-            listOf(
-                Block(Coord(0, 2), Dimension(2, 1), false),
-                Block(Coord(3, 5), Dimension(2, 1), false),
+        val lvl =
+            level(
+                listOf(
+                    Block(Coord(0, 2), Dimension(2, 1), false),
+                    Block(Coord(3, 5), Dimension(2, 1), false),
+                ),
             )
-        )
         setBoard(lvl, false, {}, {})
         val before = rule.onNodeWithTag("block_1").getBoundsInRoot().left
         // Finger still down: the position is applied in layout, not by recomposition, and must
@@ -171,12 +190,13 @@ class BoardDragTest {
     @Test
     fun cancelledDragSnapsBackToTheCommittedCell() {
         var changed: LevelData? = null
-        val lvl = level(
-            listOf(
-                Block(Coord(0, 2), Dimension(2, 1), false),
-                Block(Coord(3, 5), Dimension(2, 1), false),
+        val lvl =
+            level(
+                listOf(
+                    Block(Coord(0, 2), Dimension(2, 1), false),
+                    Block(Coord(3, 5), Dimension(2, 1), false),
+                ),
             )
-        )
         setBoard(lvl, false, { changed = it }, {})
         val before = rule.onNodeWithTag("block_1").getBoundsInRoot()
         // The system (a back gesture, say) takes the pointer mid-drag.

@@ -7,7 +7,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class DailyLevelGeneratorTest {
-
     private val day = 20_300L
 
     @Test

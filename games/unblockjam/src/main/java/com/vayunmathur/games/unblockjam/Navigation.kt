@@ -43,10 +43,10 @@ import com.vayunmathur.games.unblockjam.platform.UnblockJamViewModel
 import com.vayunmathur.games.unblockjam.ui.UnblockJamTheme
 import com.vayunmathur.games.unblockjam.ui.components.GameBoard
 import com.vayunmathur.library.ui.AchievementNotification
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DailyReminderSettingsSection
 import com.vayunmathur.library.ui.DetailScaffold
@@ -56,16 +56,16 @@ import com.vayunmathur.library.ui.GameCenterScreen
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.rememberPermissionRequest
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.game.DailyChallengeCard
 import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.ui.game.LevelPickerBox
 import com.vayunmathur.library.ui.game.MovesBox
+import com.vayunmathur.library.ui.rememberPermissionRequest
+import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.GameHubComposeHook
 import com.vayunmathur.library.util.LevelStats
-import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.OpenSettingsIfRequested
@@ -91,13 +91,13 @@ fun Navigation(viewModel: UnblockJamViewModel) {
                 )
             }
             entry<Route.LevelSelector> {
-                val pack = LevelPack.PACKS[it.packIndex]
+                val pack = LevelPack.packs[it.packIndex]
                 UnblockJamTheme(pack = pack) {
                     LevelPage(backStack, viewModel, it.packIndex)
                 }
             }
             entry<Route.Game>(metadata = FullscreenPage()) {
-                val pack = LevelPack.PACKS[it.packIndex]
+                val pack = LevelPack.packs[it.packIndex]
                 UnblockJamTheme(pack = pack) {
                     GamePage(backStack, viewModel, it.packIndex, it.levelIndex)
                 }
@@ -111,7 +111,7 @@ fun Navigation(viewModel: UnblockJamViewModel) {
             entry<Route.GameCenter> {
                 GameCenterScreen(
                     manager = viewModel.achievementsManager,
-                    onBack = { backStack.pop() }
+                    onBack = { backStack.pop() },
                 )
             }
             entry<Route.Settings> {
@@ -131,6 +131,7 @@ fun Navigation(viewModel: UnblockJamViewModel) {
         }
     }
 }
+
 /** Binds [UnblockJamViewModel] to the stateless [PackScreen]. */
 @Composable
 fun PackPage(
@@ -144,13 +145,14 @@ fun PackPage(
     val dailyStreak by viewModel.dailyStreak.collectAsState()
 
     PackScreen(
-        packNames = LevelPack.PACKS.map { it.name },
-        daily = DailyProgress(
-            day = dailyDay,
-            completed = dailyCompleted,
-            total = DailyLevelGenerator.LEVELS_PER_DAY,
-            streak = dailyStreak,
-        ),
+        packNames = LevelPack.packs.map { it.name },
+        daily =
+            DailyProgress(
+                day = dailyDay,
+                completed = dailyCompleted,
+                total = DailyLevelGenerator.LEVELS_PER_DAY,
+                streak = dailyStreak,
+            ),
         onOpenPack = { backStack.add(Route.LevelSelector(it)) },
         onOpenDaily = { backStack.add(Route.DailySelector) },
         onOpenGameCenter = onOpenGameCenter,
@@ -160,37 +162,45 @@ fun PackPage(
 
 /** Binds [UnblockJamViewModel] to the stateless [SettingsScreen]. */
 @Composable
-fun SettingsPage(viewModel: UnblockJamViewModel, onBack: () -> Unit) {
+fun SettingsPage(
+    viewModel: UnblockJamViewModel,
+    onBack: () -> Unit,
+) {
     val reminderEnabled by viewModel.reminderEnabled.collectAsState()
     val reminderMinutes by viewModel.reminderMinutesOfDay.collectAsState()
 
     // POST_NOTIFICATIONS is a String constant inlined at compile time, so referencing
     // it below API 33 is safe; it is only requested on API 33+ (see setReminderEnabled).
-    val notificationPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Manifest.permission.POST_NOTIFICATIONS
-    } else {
-        ""
-    }
+    val notificationPermission =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.POST_NOTIFICATIONS
+        } else {
+            ""
+        }
     val requestNotifications = rememberPermissionRequest(notificationPermission)
 
     SettingsScreen(
-        state = SettingsUiState(
-            reminderEnabled = reminderEnabled,
-            reminderHour = (reminderMinutes / 60).toInt(),
-            reminderMinute = (reminderMinutes % 60).toInt(),
-        ),
-        actions = object : SettingsActions {
-            override fun setReminderEnabled(enabled: Boolean) {
-                // Asked for lazily, on opt-in only, so the screen never blocks on a prompt.
-                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    requestNotifications()
+        state =
+            SettingsUiState(
+                reminderEnabled = reminderEnabled,
+                reminderHour = (reminderMinutes / 60).toInt(),
+                reminderMinute = (reminderMinutes % 60).toInt(),
+            ),
+        actions =
+            object : SettingsActions {
+                override fun setReminderEnabled(enabled: Boolean) {
+                    // Asked for lazily, on opt-in only, so the screen never blocks on a prompt.
+                    if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        requestNotifications()
+                    }
+                    viewModel.setReminderEnabled(enabled)
                 }
-                viewModel.setReminderEnabled(enabled)
-            }
 
-            override fun setReminderTime(hour: Int, minute: Int) =
-                viewModel.setReminderTime(hour, minute)
-        },
+                override fun setReminderTime(
+                    hour: Int,
+                    minute: Int,
+                ) = viewModel.setReminderTime(hour, minute)
+            },
         onBack = onBack,
     )
 }
@@ -198,7 +208,11 @@ fun SettingsPage(viewModel: UnblockJamViewModel, onBack: () -> Unit) {
 /** The settings screen, ViewModel-free so a preview can render it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, onBack: () -> Unit) {
+fun SettingsScreen(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    onBack: () -> Unit,
+) {
     DetailScaffold(
         title = stringResource(UiR.string.settings),
         onNavigateBack = onBack,
@@ -249,9 +263,12 @@ fun PackScreen(
                 }
             }
             itemsIndexed(packNames) { index, name ->
-                Card(Modifier.clickable{
-                    onOpenPack(index)
-                }, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface)) {
+                Card(
+                    Modifier.clickable {
+                        onOpenPack(index)
+                    },
+                    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface),
+                ) {
                     Box(Modifier.fillMaxWidth().padding(8.dp)) {
                         Text(name, Modifier.align(Alignment.Center), style = MaterialTheme.typography.displayMedium)
                     }
@@ -263,7 +280,10 @@ fun PackScreen(
 
 /** Binds [UnblockJamViewModel] to today's daily pack, reusing the pack level grid. */
 @Composable
-fun DailyLevelPage(backStack: NavBackStack<Route>, viewModel: UnblockJamViewModel) {
+fun DailyLevelPage(
+    backStack: NavBackStack<Route>,
+    viewModel: UnblockJamViewModel,
+) {
     val dailyPack by viewModel.dailyPack.collectAsState()
     val dailyStats by viewModel.dailyStats.collectAsState()
 
@@ -279,18 +299,22 @@ fun DailyLevelPage(backStack: NavBackStack<Route>, viewModel: UnblockJamViewMode
         pack = pack,
         levelStats = dailyStats,
         title = stringResource(UiR.string.daily_challenge),
-        onOpenLevel = { backStack.add(Route.DailyGame(it)) }
+        onOpenLevel = { backStack.add(Route.DailyGame(it)) },
     )
 }
 
 /** Binds [UnblockJamViewModel] to the stateless [LevelScreen]. */
 @Composable
-fun LevelPage(backStack: NavBackStack<Route>, viewModel: UnblockJamViewModel, packIndex: Int) {
+fun LevelPage(
+    backStack: NavBackStack<Route>,
+    viewModel: UnblockJamViewModel,
+    packIndex: Int,
+) {
     val levelStats by viewModel.levelStats.collectAsState()
     LevelScreen(
-        pack = LevelPack.PACKS[packIndex],
+        pack = LevelPack.packs[packIndex],
         levelStats = levelStats,
-        onOpenLevel = { backStack.add(Route.Game(packIndex, it)) }
+        onOpenLevel = { backStack.add(Route.Game(packIndex, it)) },
     )
 }
 
@@ -305,7 +329,7 @@ fun LevelScreen(
     pack: LevelPack,
     levelStats: Map<String, LevelStats>,
     onOpenLevel: (Int) -> Unit,
-    title: String = stringResource(R.string.level_selector)
+    title: String = stringResource(R.string.level_selector),
 ) {
     AppScaffold(title = title) { paddingValues ->
         LazyVerticalGrid(
@@ -318,14 +342,14 @@ fun LevelScreen(
             itemsIndexed(pack.levels) { index, levelData ->
                 Card(
                     Modifier.fillMaxWidth().clickable { onOpenLevel(index) },
-                    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface)
+                    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface),
                 ) {
                     Box(Modifier.fillMaxSize().padding(8.dp)) {
                         Text("${index + 1}", Modifier.align(Alignment.Center))
                         val levelStat = levelStats[levelData.id]
                         Box(
                             Modifier.size(20.dp).align(Alignment.CenterEnd),
-                            Alignment.Center
+                            Alignment.Center,
                         ) {
                             when {
                                 levelStat == null -> return@Box
@@ -342,14 +366,19 @@ fun LevelScreen(
 
 /** Binds [UnblockJamViewModel] to the stateless [GameScreen]. */
 @Composable
-fun GamePage(backStack: NavBackStack<Route>, viewModel: UnblockJamViewModel, packIndex: Int, levelIndex: Int) {
+fun GamePage(
+    backStack: NavBackStack<Route>,
+    viewModel: UnblockJamViewModel,
+    packIndex: Int,
+    levelIndex: Int,
+) {
     val uiState by viewModel.uiState.collectAsState()
     val packStats by viewModel.levelStats.collectAsState()
     val dailyStats by viewModel.dailyStats.collectAsState()
     val dailyPack by viewModel.dailyPack.collectAsState()
 
     val isDaily = packIndex == UnblockJamViewModel.DAILY_PACK_INDEX
-    val levels = if (isDaily) dailyPack?.levels else LevelPack.PACKS[packIndex].levels
+    val levels = if (isDaily) dailyPack?.levels else LevelPack.packs[packIndex].levels
     val levelStats = if (isDaily) dailyStats else packStats
 
     // Restoring straight onto a daily level can outrun pack generation.
@@ -365,39 +394,42 @@ fun GamePage(backStack: NavBackStack<Route>, viewModel: UnblockJamViewModel, pac
         return
     }
 
-    val isReady = uiState.packIndex == packIndex &&
+    val isReady =
+        uiState.packIndex == packIndex &&
             uiState.levelIndex == levelIndex &&
             uiState.currentLevelData != null
     val currentLevelData = if (isReady) uiState.currentLevelData!! else startingLevelData
     val currentLevelStats = levelStats[startingLevelData.id]
 
     // Everything except level navigation is the ViewModel's; that one is the back stack's.
-    val actions = remember(viewModel, backStack, packIndex, levels.lastIndex) {
-        object : GameActions by viewModel {
-            override fun onLevelChange(newIndex: Int) {
-                val clamped = newIndex.coerceIn(0, levels.lastIndex)
-                backStack.setLast(
-                    if (isDaily) Route.DailyGame(clamped) else Route.Game(packIndex, clamped)
-                )
-            }
+    val actions =
+        remember(viewModel, backStack, packIndex, levels.lastIndex) {
+            object : GameActions by viewModel {
+                override fun onLevelChange(newIndex: Int) {
+                    val clamped = newIndex.coerceIn(0, levels.lastIndex)
+                    backStack.setLast(
+                        if (isDaily) Route.DailyGame(clamped) else Route.Game(packIndex, clamped),
+                    )
+                }
 
-            override fun onBackToPacks() = backStack.popToPacks()
+                override fun onBackToPacks() = backStack.popToPacks()
+            }
         }
-    }
 
     GameScreen(
-        state = GameUiState(
-            levelData = currentLevelData,
-            levelIndex = levelIndex,
-            maxLevelIndex = levels.lastIndex,
-            moves = if (isReady) viewModel.getCurrentMoves() else 0,
-            bestScore = currentLevelStats?.bestScore,
-            isCompleted = currentLevelStats != null,
-            isLevelWon = isReady && uiState.isLevelWon,
-            canUndo = isReady && uiState.history.isNotEmpty()
-        ),
+        state =
+            GameUiState(
+                levelData = currentLevelData,
+                levelIndex = levelIndex,
+                maxLevelIndex = levels.lastIndex,
+                moves = if (isReady) viewModel.getCurrentMoves() else 0,
+                bestScore = currentLevelStats?.bestScore,
+                isCompleted = currentLevelStats != null,
+                isLevelWon = isReady && uiState.isLevelWon,
+                canUndo = isReady && uiState.history.isNotEmpty(),
+            ),
         actions = actions,
-        onBack = { backStack.pop() }
+        onBack = { backStack.pop() },
     )
 }
 
@@ -407,17 +439,22 @@ fun GamePage(backStack: NavBackStack<Route>, viewModel: UnblockJamViewModel, pac
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameScreen(state: GameUiState, actions: GameActions, onBack: () -> Unit) {
+fun GameScreen(
+    state: GameUiState,
+    actions: GameActions,
+    onBack: () -> Unit,
+) {
     // Restart throws away every move on the puzzle, so it asks first, as Pipes does. The buttons
     // get actions whose onRestart opens the dialog; only confirming reaches the real one.
     var confirmRestart by remember { mutableStateOf(false) }
-    val screenActions = remember(actions) {
-        object : GameActions by actions {
-            override fun onRestart() {
-                confirmRestart = true
+    val screenActions =
+        remember(actions) {
+            object : GameActions by actions {
+                override fun onRestart() {
+                    confirmRestart = true
+                }
             }
         }
-    }
     if (confirmRestart) {
         ConfirmDialog(
             title = stringResource(R.string.restart_confirm_title),
@@ -435,13 +472,14 @@ fun GameScreen(state: GameUiState, actions: GameActions, onBack: () -> Unit) {
     ) { innerPadding ->
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
+            color = MaterialTheme.colorScheme.background,
         ) {
             BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(16.dp)
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(16.dp),
             ) {
                 if (maxWidth > maxHeight) {
                     LandscapeGameLayout(state, screenActions)
@@ -454,7 +492,10 @@ fun GameScreen(state: GameUiState, actions: GameActions, onBack: () -> Unit) {
 }
 
 @Composable
-private fun GameInfoBoxes(state: GameUiState, actions: GameActions) {
+private fun GameInfoBoxes(
+    state: GameUiState,
+    actions: GameActions,
+) {
     LevelPickerBox(
         levelIndex = state.levelIndex,
         maxLevelIndex = state.maxLevelIndex,
@@ -466,24 +507,27 @@ private fun GameInfoBoxes(state: GameUiState, actions: GameActions) {
     MovesBox(
         moves = state.moves,
         bestScore = state.bestScore,
-        optimalMoves = state.levelData.optimalMoves
+        optimalMoves = state.levelData.optimalMoves,
     )
 }
 
 @Composable
-private fun GameActionButtons(state: GameUiState, actions: GameActions) {
+private fun GameActionButtons(
+    state: GameUiState,
+    actions: GameActions,
+) {
     // While playing show Undo/Restart; once solved they're replaced by the
     // "next level" button in the same row.
     if (!state.isLevelWon) {
         Button(
             onClick = { actions.onUndo() },
-            enabled = state.canUndo
+            enabled = state.canUndo,
         ) {
             Text(stringResource(UiR.string.undo))
         }
         Button(
             onClick = { actions.onRestart() },
-            enabled = state.canUndo
+            enabled = state.canUndo,
         ) {
             Text(stringResource(UiR.string.restart))
         }
@@ -501,15 +545,18 @@ private fun GameActionButtons(state: GameUiState, actions: GameActions) {
 }
 
 @Composable
-private fun LandscapeGameLayout(state: GameUiState, actions: GameActions) {
+private fun LandscapeGameLayout(
+    state: GameUiState,
+    actions: GameActions,
+) {
     Row(
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier.weight(1f).fillMaxHeight(),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             GameBoard(
                 levelData = state.levelData,
@@ -521,7 +568,7 @@ private fun LandscapeGameLayout(state: GameUiState, actions: GameActions) {
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             GameInfoBoxes(state, actions)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -532,22 +579,25 @@ private fun LandscapeGameLayout(state: GameUiState, actions: GameActions) {
 }
 
 @Composable
-private fun PortraitGameLayout(state: GameUiState, actions: GameActions) {
+private fun PortraitGameLayout(
+    state: GameUiState,
+    actions: GameActions,
+) {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             GameInfoBoxes(state, actions)
         }
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             GameBoard(
                 levelData = state.levelData,
@@ -559,7 +609,7 @@ private fun PortraitGameLayout(state: GameUiState, actions: GameActions) {
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             GameActionButtons(state, actions)
         }

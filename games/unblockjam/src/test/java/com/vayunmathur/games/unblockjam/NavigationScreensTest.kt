@@ -51,27 +51,32 @@ class NavigationScreensTest {
     @get:Rule val rule = createComposeRule()
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
     private val ctx get() = app as android.content.Context
+
     private fun str(id: Int) = ctx.getString(id)
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
-        if (LevelPack.PACKS.isEmpty()) LevelPack.init(app)
+        if (LevelPack.packs.isEmpty()) LevelPack.init(app)
     }
 
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
-    private fun sampleLevel(id: String = "s1") = LevelData(
-        id = id,
-        dimension = Dimension(6, 6),
-        exit = Coord(6, 2),
-        blocks = listOf(
-            Block(Coord(0, 2), Dimension(2, 1), false),
-            Block(Coord(2, 1), Dimension(1, 3), false),
-            Block(Coord(4, 4), Dimension(2, 1), true),
-        ),
-        optimalMoves = 2,
-    )
+    private fun sampleLevel(id: String = "s1") =
+        LevelData(
+            id = id,
+            dimension = Dimension(6, 6),
+            exit = Coord(6, 2),
+            blocks =
+                listOf(
+                    Block(Coord(0, 2), Dimension(2, 1), false),
+                    Block(Coord(2, 1), Dimension(1, 3), false),
+                    Block(Coord(4, 4), Dimension(2, 1), true),
+                ),
+            optimalMoves = 2,
+        )
 
     private class RecordingActions : GameActions {
         var moved: LevelData? = null
@@ -79,19 +84,40 @@ class NavigationScreensTest {
         var undo = 0
         var restart = 0
         var levelChange: Int? = null
-        override fun onBlockMoved(newLevelData: LevelData) { moved = newLevelData }
-        override fun onLevelWon() { won++ }
-        override fun onUndo() { undo++ }
-        override fun onRestart() { restart++ }
+
+        override fun onBlockMoved(newLevelData: LevelData) {
+            moved = newLevelData
+        }
+
+        override fun onLevelWon() {
+            won++
+        }
+
+        override fun onUndo() {
+            undo++
+        }
+
+        override fun onRestart() {
+            restart++
+        }
+
         var backToPacks = 0
-        override fun onBackToPacks() { backToPacks++ }
-        override fun onLevelChange(newIndex: Int) { levelChange = newIndex }
+
+        override fun onBackToPacks() {
+            backToPacks++
+        }
+
+        override fun onLevelChange(newIndex: Int) {
+            levelChange = newIndex
+        }
     }
 
     @Test
     fun packScreenListsPacksAndDailyAndRoutesClicks() {
         var openedPack: Int? = null
-        var daily = 0; var center = 0; var settings = 0
+        var daily = 0
+        var center = 0
+        var settings = 0
         rule.setContent {
             UnblockJamTheme {
                 PackScreen(
@@ -129,10 +155,11 @@ class NavigationScreensTest {
         rule.setContent {
             LevelScreen(
                 pack = LevelPack("TestPack", levels),
-                levelStats = mapOf(
-                    "a" to LevelStats(2), // <= optimal: star
-                    "b" to LevelStats(9), // > optimal: check
-                ),
+                levelStats =
+                    mapOf(
+                        "a" to LevelStats(2), // <= optimal: star
+                        "b" to LevelStats(9), // > optimal: check
+                    ),
                 onOpenLevel = { opened = it },
             )
         }
@@ -148,11 +175,18 @@ class NavigationScreensTest {
         val actions = RecordingActions()
         rule.setContent {
             GameScreen(
-                state = GameUiState(
-                    levelData = sampleLevel(), levelIndex = 0, maxLevelIndex = 4,
-                    moves = 3, bestScore = 5, isCompleted = true, canUndo = true,
-                ),
-                actions = actions, onBack = {},
+                state =
+                    GameUiState(
+                        levelData = sampleLevel(),
+                        levelIndex = 0,
+                        maxLevelIndex = 4,
+                        moves = 3,
+                        bestScore = 5,
+                        isCompleted = true,
+                        canUndo = true,
+                    ),
+                actions = actions,
+                onBack = {},
             )
         }
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).assertIsDisplayed()
@@ -166,9 +200,10 @@ class NavigationScreensTest {
         rule.onNodeWithText(str(R.string.restart_confirm_title)).assertDoesNotExist()
         assertEquals(0, actions.restart)
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.restart)).performClick()
-        rule.onNode(
-            hasText(str(com.vayunmathur.library.ui.R.string.restart)) and hasAnyAncestor(isDialog())
-        ).performClick()
+        rule
+            .onNode(
+                hasText(str(com.vayunmathur.library.ui.R.string.restart)) and hasAnyAncestor(isDialog()),
+            ).performClick()
         assertEquals(1, actions.restart)
         assertEquals(0, actions.won)
     }
@@ -178,11 +213,17 @@ class NavigationScreensTest {
         val actions = RecordingActions()
         rule.setContent {
             GameScreen(
-                state = GameUiState(
-                    levelData = sampleLevel(), levelIndex = 1, maxLevelIndex = 4,
-                    moves = 2, isLevelWon = true, canUndo = true,
-                ),
-                actions = actions, onBack = {},
+                state =
+                    GameUiState(
+                        levelData = sampleLevel(),
+                        levelIndex = 1,
+                        maxLevelIndex = 4,
+                        moves = 2,
+                        isLevelWon = true,
+                        canUndo = true,
+                    ),
+                actions = actions,
+                onBack = {},
             )
         }
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).assertDoesNotExist()
@@ -195,10 +236,15 @@ class NavigationScreensTest {
         val actions = RecordingActions()
         rule.setContent {
             GameScreen(
-                state = GameUiState(
-                    levelData = sampleLevel(), levelIndex = 4, maxLevelIndex = 4, isLevelWon = true,
-                ),
-                actions = actions, onBack = {},
+                state =
+                    GameUiState(
+                        levelData = sampleLevel(),
+                        levelIndex = 4,
+                        maxLevelIndex = 4,
+                        isLevelWon = true,
+                    ),
+                actions = actions,
+                onBack = {},
             )
         }
         rule.onNodeWithText(str(R.string.next_level)).assertDoesNotExist()
@@ -212,7 +258,8 @@ class NavigationScreensTest {
             Box(Modifier.requiredSize(900.dp, 400.dp)) {
                 GameScreen(
                     state = GameUiState(levelData = sampleLevel(), moves = 1, canUndo = false),
-                    actions = actions, onBack = {},
+                    actions = actions,
+                    onBack = {},
                 )
             }
         }
@@ -225,7 +272,9 @@ class NavigationScreensTest {
     fun gameBoardWonStateRenders() {
         rule.setContent {
             GameBoard(
-                levelData = sampleLevel(), onLevelChanged = {}, onLevelWon = {},
+                levelData = sampleLevel(),
+                onLevelChanged = {},
+                onLevelWon = {},
                 isLevelWon = true,
             )
         }
@@ -236,17 +285,29 @@ class NavigationScreensTest {
     fun settingsScreenRendersWithActions() {
         var enabledSeen: Boolean? = null
         var time: Pair<Int, Int>? = null
-        val actions = object : SettingsActions {
-            override fun setReminderEnabled(enabled: Boolean) { enabledSeen = enabled }
-            override fun setReminderTime(hour: Int, minute: Int) { time = hour to minute }
-        }
+        val actions =
+            object : SettingsActions {
+                override fun setReminderEnabled(enabled: Boolean) {
+                    enabledSeen = enabled
+                }
+
+                override fun setReminderTime(
+                    hour: Int,
+                    minute: Int,
+                ) {
+                    time = hour to minute
+                }
+            }
         // exercise the recording actions directly so defaults above are meaningful
-        actions.setReminderEnabled(true); actions.setReminderTime(8, 15)
-        assertEquals(true, enabledSeen); assertEquals(8 to 15, time)
+        actions.setReminderEnabled(true)
+        actions.setReminderTime(8, 15)
+        assertEquals(true, enabledSeen)
+        assertEquals(8 to 15, time)
         rule.setContent {
             SettingsScreen(
                 state = SettingsUiState(reminderEnabled = false, reminderHour = 20, reminderMinute = 0),
-                actions = GameActionsNoopSettings, onBack = {},
+                actions = GameActionsNoopSettings,
+                onBack = {},
             )
         }
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.settings)).assertExists()
@@ -255,19 +316,27 @@ class NavigationScreensTest {
     @Test
     fun themeWithoutPackRendersContent() {
         rule.setContent {
-            UnblockJamTheme { com.vayunmathur.library.ui.Text("plain-theme") }
+            UnblockJamTheme {
+                com.vayunmathur.library.ui
+                    .Text("plain-theme")
+            }
         }
         rule.onNodeWithText("plain-theme").assertIsDisplayed()
     }
 
     @Test
     fun themeWithPackColorsRendersContent() {
-        val colored = LevelPack(
-            "c", listOf(sampleLevel()),
-            PackColorScheme(0xFF111111, 0xFF222222, 0xFF333333, 0xFF444444, 0xFF555555, 0xFF666666, 0xFF777777)
-        )
+        val colored =
+            LevelPack(
+                "c",
+                listOf(sampleLevel()),
+                PackColorScheme(0xFF111111, 0xFF222222, 0xFF333333, 0xFF444444, 0xFF555555, 0xFF666666, 0xFF777777),
+            )
         rule.setContent {
-            UnblockJamTheme(pack = colored) { com.vayunmathur.library.ui.Text("colored-theme") }
+            UnblockJamTheme(pack = colored) {
+                com.vayunmathur.library.ui
+                    .Text("colored-theme")
+            }
         }
         rule.onNodeWithText("colored-theme").assertIsDisplayed()
     }
@@ -276,7 +345,10 @@ class NavigationScreensTest {
     fun themeWithPackWithoutSchemeFallsBack() {
         val noScheme = LevelPack("n", listOf(sampleLevel()), null)
         rule.setContent {
-            UnblockJamTheme(pack = noScheme) { com.vayunmathur.library.ui.Text("noscheme-theme") }
+            UnblockJamTheme(pack = noScheme) {
+                com.vayunmathur.library.ui
+                    .Text("noscheme-theme")
+            }
         }
         rule.onNodeWithText("noscheme-theme").assertIsDisplayed()
     }
@@ -286,7 +358,7 @@ class NavigationScreensTest {
         val vm = UnblockJamViewModel(app)
         rule.setContent { Navigation(vm) }
         rule.onNodeWithText(str(R.string.pack_selector)).assertExists()
-        rule.onNodeWithText(LevelPack.PACKS[0].name).performClick()
+        rule.onNodeWithText(LevelPack.packs[0].name).performClick()
         rule.onNodeWithText(str(R.string.level_selector)).assertExists()
         rule.onNodeWithText("1").performClick()
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).assertExists()
@@ -314,7 +386,9 @@ class NavigationScreensTest {
                 vm.dailyPack.first { it != null }
             }
         }
-        val backStack = com.vayunmathur.library.util.NavBackStack<Route>(arrayOf(Route.DailySelector))
+        val backStack =
+            com.vayunmathur.library.util
+                .NavBackStack<Route>(arrayOf(Route.DailySelector))
         rule.setContent { DailyLevelPage(backStack, vm) }
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.daily_challenge)).assertExists()
         rule.onNodeWithText("1").assertExists()
@@ -325,7 +399,9 @@ class NavigationScreensTest {
     @Test
     fun dailyLevelPageWithoutPackShowsProgress() {
         val vm = UnblockJamViewModel(app)
-        val backStack = com.vayunmathur.library.util.NavBackStack<Route>(arrayOf(Route.DailySelector))
+        val backStack =
+            com.vayunmathur.library.util
+                .NavBackStack<Route>(arrayOf(Route.DailySelector))
         // pack is null at first composition: the page shows its loading box (generation is
         // launched, but we do not wait for the solver here)
         rule.setContent { DailyLevelPage(backStack, vm) }
@@ -342,7 +418,8 @@ class NavigationScreensTest {
         rule.setContent {
             GameScreen(
                 state = GameUiState(levelData = sampleLevel(), levelIndex = 4, maxLevelIndex = 4, isLevelWon = true),
-                actions = actions, onBack = {},
+                actions = actions,
+                onBack = {},
             )
         }
         rule.onNodeWithText(str(R.string.next_level)).assertDoesNotExist()
@@ -352,14 +429,16 @@ class NavigationScreensTest {
 
     @Test
     fun popToPacksReturnsToThePackList() {
-        val stack = com.vayunmathur.library.util.NavBackStack<Route>(
-            arrayOf<Route>(Route.PackSelector, Route.LevelSelector(2), Route.Game(2, 9))
-        )
+        val stack =
+            com.vayunmathur.library.util.NavBackStack<Route>(
+                arrayOf<Route>(Route.PackSelector, Route.LevelSelector(2), Route.Game(2, 9)),
+            )
         stack.popToPacks()
         assertEquals(listOf<Route>(Route.PackSelector), stack.backStack.toList())
-        val daily = com.vayunmathur.library.util.NavBackStack<Route>(
-            arrayOf<Route>(Route.PackSelector, Route.DailySelector, Route.DailyGame(4))
-        )
+        val daily =
+            com.vayunmathur.library.util.NavBackStack<Route>(
+                arrayOf<Route>(Route.PackSelector, Route.DailySelector, Route.DailyGame(4)),
+            )
         daily.popToPacks()
         assertEquals(listOf<Route>(Route.PackSelector), daily.backStack.toList())
     }

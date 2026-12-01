@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -40,7 +40,7 @@ fun GameBoard(
     onLevelChanged: (LevelData) -> Unit,
     onLevelWon: () -> Unit,
     isLevelWon: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     // The board is a picture of physical space, not text: the exit is on the right and a drag to
     // the right moves a block right, whatever the locale. Under RTL the rtl-aware offsets used for
@@ -76,7 +76,10 @@ fun GameBoard(
                         // taken by the system back gesture and cancel the move. Android honours
                         // up to 200 dp of exclusion per edge, which covers most of a phone board.
                         .systemGestureExclusion()
-                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(scaling * BOARD_CORNER_SCALE))
+                        .background(
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(scaling * BOARD_CORNER_SCALE),
+                        ),
                 ) {
                     levelData.blocks.forEachIndexed { index, block ->
                         GameBlock(
@@ -103,7 +106,12 @@ fun GameBoard(
  * target block slides under.
  */
 @Composable
-private fun ExitLane(boardSize: Dp, cellSize: DpSize, exitRow: Int, fadeCells: Int) {
+private fun ExitLane(
+    boardSize: Dp,
+    cellSize: DpSize,
+    exitRow: Int,
+    fadeCells: Int,
+) {
     val chevronColor = MaterialTheme.colorScheme.tertiary
     val exitLabel = stringResource(R.string.exit)
     Box(
@@ -111,9 +119,11 @@ private fun ExitLane(boardSize: Dp, cellSize: DpSize, exitRow: Int, fadeCells: I
             .absoluteOffset(boardSize - 1.dp, cellSize.height * exitRow)
             .size(cellSize.width + 1.dp, cellSize.height)
             .testTag(EXIT_LANE_TEST_TAG)
-            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(topEndPercent = 35, bottomEndPercent = 35))
-            .drawBehind { drawExitChevrons(chevronColor) }
-            .semantics { contentDescription = exitLabel }
+            .background(
+                MaterialTheme.colorScheme.primary,
+                RoundedCornerShape(topEndPercent = 35, bottomEndPercent = 35),
+            ).drawBehind { drawExitChevrons(chevronColor) }
+            .semantics { contentDescription = exitLabel },
     )
     Box(
         Modifier
@@ -121,13 +131,15 @@ private fun ExitLane(boardSize: Dp, cellSize: DpSize, exitRow: Int, fadeCells: I
             .size(cellSize.width * fadeCells, cellSize.height)
             .zIndex(1f)
             .background(
-                brush = Brush.horizontalGradient(
-                    colorStops = arrayOf(
-                        0f to Color.Transparent,
-                        1f / fadeCells to MaterialTheme.colorScheme.background
-                    )
-                )
-            )
+                brush =
+                    Brush.horizontalGradient(
+                        colorStops =
+                            arrayOf(
+                                0f to Color.Transparent,
+                                1f / fadeCells to MaterialTheme.colorScheme.background,
+                            ),
+                    ),
+            ),
     )
 }
 

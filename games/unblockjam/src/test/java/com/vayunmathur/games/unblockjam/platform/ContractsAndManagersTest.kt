@@ -22,23 +22,31 @@ class ContractsAndManagersTest {
 
     @BeforeTest
     fun setUp() {
-        if (LevelPack.PACKS.isEmpty()) LevelPack.init(app)
+        if (LevelPack.packs.isEmpty()) LevelPack.init(app)
     }
 
     @Test
     fun gameActionsNoopDefaultsDoNothing() {
         val noop = GameActions.Noop
-        noop.onBlockMoved(LevelPack.PACKS[0].levels[0])
-        noop.onLevelWon(); noop.onUndo(); noop.onRestart(); noop.onLevelChange(3)
+        noop.onBlockMoved(LevelPack.packs[0].levels[0])
+        noop.onLevelWon()
+        noop.onUndo()
+        noop.onRestart()
+        noop.onLevelChange(3)
         // reaching here without state is the assertion; also a custom impl records
         var changed: Int? = null
-        val custom = object : GameActions {
-            override fun onLevelChange(newIndex: Int) { changed = newIndex }
-        }
+        val custom =
+            object : GameActions {
+                override fun onLevelChange(newIndex: Int) {
+                    changed = newIndex
+                }
+            }
         custom.onLevelChange(7)
         assertEquals(7, changed)
         // other defaults remain no-ops on the custom impl
-        custom.onUndo(); custom.onRestart(); custom.onLevelWon()
+        custom.onUndo()
+        custom.onRestart()
+        custom.onLevelWon()
     }
 
     @Test
@@ -47,9 +55,12 @@ class ContractsAndManagersTest {
         noop.setReminderEnabled(true)
         noop.setReminderTime(1, 2)
         var seen: Pair<Boolean, Pair<Int, Int>>? = null
-        val custom = object : SettingsActions {
-            override fun setReminderEnabled(enabled: Boolean) { seen = enabled to (0 to 0) }
-        }
+        val custom =
+            object : SettingsActions {
+                override fun setReminderEnabled(enabled: Boolean) {
+                    seen = enabled to (0 to 0)
+                }
+            }
         custom.setReminderEnabled(false)
         assertEquals(false, seen!!.first)
         custom.setReminderTime(3, 4) // default no-op
@@ -57,7 +68,7 @@ class ContractsAndManagersTest {
 
     @Test
     fun uiStateDataClasses() {
-        val level = LevelPack.PACKS[0].levels[0]
+        val level = LevelPack.packs[0].levels[0]
         val state = GameUiState(levelData = level)
         assertEquals(0, state.levelIndex)
         assertEquals(0, state.moves)
@@ -83,7 +94,8 @@ class ContractsAndManagersTest {
     fun completedLevelsRepositoryCountersPersist() {
         val repo = CompletedLevelsRepository(ctx)
         val movesBefore = repo.getTotalMoves()
-        repo.incrementTotalMoves(); repo.incrementTotalMoves()
+        repo.incrementTotalMoves()
+        repo.incrementTotalMoves()
         assertEquals(movesBefore + 2, repo.getTotalMoves())
         // fresh instance over same prefs sees the same counters
         val repo2 = CompletedLevelsRepository(ctx)
@@ -96,21 +108,36 @@ class ContractsAndManagersTest {
     @Test
     fun achievementsManagerChecksExistingAndPackCompletion() {
         val repo = CompletedLevelsRepository(ctx)
-        val json = ctx.assets.open("achievements.json").bufferedReader().use { it.readText() }
+        val json =
+            ctx.assets
+                .open("achievements.json")
+                .bufferedReader()
+                .use { it.readText() }
         val manager = UnblockJamAchievementsManager(ctx, json, repo)
         assertEquals(11, manager.achievements.size)
         assertTrue(manager.achievements.any { it.id == "first_level" })
         manager.checkExistingAchievements()
         // completing every level of pack 0 in the completed set: progress call must not crash
-        val allPack0 = LevelPack.PACKS[0].levels.map { it.id }.toSet()
+        val allPack0 =
+            LevelPack.packs[0]
+                .levels
+                .map { it.id }
+                .toSet()
         manager.onPackCompletionChanged(allPack0)
         manager.onPackCompletionChanged(emptySet())
         // partial: one level from a wall pack and one from a size pack
-        val partial = setOf(
-            LevelPack.PACKS[LevelPack.WALL_PACK_INDICES.first()].levels.first().id,
-            LevelPack.PACKS[LevelPack.SIZE_PACK_INDICES.first()].levels.first().id,
-            "nonexistent_id",
-        )
+        val partial =
+            setOf(
+                LevelPack.packs[LevelPack.WALL_PACK_INDICES.first()]
+                    .levels
+                    .first()
+                    .id,
+                LevelPack.packs[LevelPack.SIZE_PACK_INDICES.first()]
+                    .levels
+                    .first()
+                    .id,
+                "nonexistent_id",
+            )
         manager.onPackCompletionChanged(partial)
         manager.dismissNotification()
         assertEquals(null, manager.newAchievement.value)
@@ -126,7 +153,11 @@ class ContractsAndManagersTest {
     @Test
     fun routesSerializeRoundTrip() {
         val json = Json
-        fun <T> roundTrip(value: T, serializer: kotlinx.serialization.KSerializer<T>) {
+
+        fun <T> roundTrip(
+            value: T,
+            serializer: kotlinx.serialization.KSerializer<T>,
+        ) {
             val encoded = json.encodeToString(serializer, value)
             assertEquals(value, json.decodeFromString(serializer, encoded))
         }

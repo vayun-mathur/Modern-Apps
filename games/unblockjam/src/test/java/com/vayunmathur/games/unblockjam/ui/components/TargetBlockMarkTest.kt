@@ -29,28 +29,36 @@ import kotlin.test.assertTrue
 class TargetBlockMarkTest {
     @get:Rule val rule = createComposeRule()
 
-    private val level = LevelData(
-        id = "mark", dimension = Dimension(6, 6), exit = Coord(6, 2),
-        blocks = listOf(
-            Block(Coord(0, 2), Dimension(2, 1), false), // target
-            Block(Coord(0, 4), Dimension(2, 1), false), // same shape, ordinary
-        ),
-        optimalMoves = 1,
-    )
+    private val level =
+        LevelData(
+            id = "mark",
+            dimension = Dimension(6, 6),
+            exit = Coord(6, 2),
+            blocks =
+                listOf(
+                    Block(Coord(0, 2), Dimension(2, 1), false), // target
+                    Block(Coord(0, 4), Dimension(2, 1), false), // same shape, ordinary
+                ),
+            optimalMoves = 1,
+        )
 
     /** Pixels close to white, the default palette's onTertiary that the mark is drawn in. */
     private fun markPixels(tag: String): Int {
         val pixels = rule.onNodeWithTag(tag).captureToImage().toPixelMap()
         var count = 0
-        for (x in 0 until pixels.width) for (y in 0 until pixels.height) {
-            val c = pixels[x, y]
-            if (near(c, Color.White)) count++
+        for (x in 0 until pixels.width) {
+            for (y in 0 until pixels.height) {
+                val c = pixels[x, y]
+                if (near(c, Color.White)) count++
+            }
         }
         return count
     }
 
-    private fun near(a: Color, b: Color) =
-        abs(a.red - b.red) < 0.1f && abs(a.green - b.green) < 0.1f && abs(a.blue - b.blue) < 0.1f
+    private fun near(
+        a: Color,
+        b: Color,
+    ) = abs(a.red - b.red) < 0.1f && abs(a.green - b.green) < 0.1f && abs(a.blue - b.blue) < 0.1f
 
     @Test
     fun targetBlockCarriesTheExitMarkAndOthersDoNot() {

@@ -9,10 +9,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class BlockStepTest {
-    private fun level(vararg blocks: Block) = LevelData(
-        id = "step", dimension = Dimension(6, 6), exit = Coord(6, 2),
-        blocks = blocks.toList(), optimalMoves = 1,
-    )
+    private fun level(vararg blocks: Block) =
+        LevelData(
+            id = "step",
+            dimension = Dimension(6, 6),
+            exit = Coord(6, 2),
+            blocks = blocks.toList(),
+            optimalMoves = 1,
+        )
 
     private val target = Block(Coord(2, 2), Dimension(2, 1), false)
     private val vertical = Block(Coord(5, 0), Dimension(1, 2), false)

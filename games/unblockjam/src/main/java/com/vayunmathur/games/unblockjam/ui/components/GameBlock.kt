@@ -29,9 +29,9 @@ import com.vayunmathur.games.unblockjam.data.Block
 import com.vayunmathur.games.unblockjam.data.LevelData
 import com.vayunmathur.games.unblockjam.platform.BlockPosition
 import com.vayunmathur.games.unblockjam.platform.StepResult
+import com.vayunmathur.games.unblockjam.platform.blockDragGestures
 import com.vayunmathur.games.unblockjam.platform.isHorizontal
 import com.vayunmathur.games.unblockjam.platform.stepBlock
-import com.vayunmathur.games.unblockjam.platform.blockDragGestures
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Motion
 import com.vayunmathur.library.ui.travelledOffset
@@ -51,11 +51,12 @@ internal fun GameBlock(
     onLevelWon: () -> Unit,
 ) {
     val isMainBlock = index == 0
-    val color = when {
-        isMainBlock -> MaterialTheme.colorScheme.tertiary
-        block.fixed -> MaterialTheme.colorScheme.secondaryContainer
-        else -> MaterialTheme.colorScheme.primaryContainer
-    }
+    val color =
+        when {
+            isMainBlock -> MaterialTheme.colorScheme.tertiary
+            block.fixed -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.primaryContainer
+        }
     val markColor = MaterialTheme.colorScheme.onTertiary
     val focusColor = MaterialTheme.colorScheme.onBackground
     val interactionSource = remember { MutableInteractionSource() }
@@ -76,77 +77,87 @@ internal fun GameBlock(
     val won = isMainBlock && isLevelWon
     // Two cells past the board: through the one-cell exit lane and under the fade beyond it.
     val rest = if (won) Offset(levelData.dimension.width + 2f, committed.y) else committed
-    val settled = travelledOffset(
-        key = levelData.id to trip.id,
-        from = trip.from,
-        to = rest,
-        spec = if (won) Motion.over(WIN_ANIM_MILLIS) else Motion.reorder(),
-    )
+    val settled =
+        travelledOffset(
+            key = levelData.id to trip.id,
+            from = trip.from,
+            to = rest,
+            spec = if (won) Motion.over(WIN_ANIM_MILLIS) else Motion.reorder(),
+        )
     // The drag detector keeps the object it started with, so it reads the settle through this
     // rather than capturing the State of whichever trip was current back then.
     val latestSettled = rememberUpdatedState(settled)
-    val position = remember(levelData.id) {
-        object : BlockPosition {
-            override val x get() = (drag ?: latestSettled.value.value).x
-            override val y get() = (drag ?: latestSettled.value.value).y
-            override fun dragTo(x: Float, y: Float) { drag = Offset(x, y) }
-            override fun release() {
-                val from = drag ?: return
-                drag = null
-                trip = SettleTrip(trip.id + 1, from)
-            }
-        }
-    }
+    val position =
+        remember(levelData.id) {
+            object : BlockPosition {
+                override val x get() = (drag ?: latestSettled.value.value).x
+                override val y get() = (drag ?: latestSettled.value.value).y
 
-    var modifier = Modifier
-        .size(blockWidth, blockHeight)
-        // Read here, in layout, so a drag or a settle never recomposes the block.
-        .offset {
-            val at = drag ?: latestSettled.value.value
-            IntOffset((at.x * cellWidth.toPx()).roundToInt(), (at.y * cellHeight.toPx()).roundToInt())
-        }
-        // Tagged before the inset, so tests read the block's cell rather than its painted inset.
-        .testTag("block_$index")
-        .blockAccessibility(
-            labels = blockLabels(block, isMainBlock),
-            horizontal = block.isHorizontal(),
-            movable = !block.fixed && !isLevelWon,
-            interactionSource = interactionSource,
-        ) { dx, dy ->
-            val step = stepBlock(levelData, index, dx, dy)
-            when (step) {
-                is StepResult.Moved -> onLevelChanged(step.level)
-                StepResult.Won -> onLevelWon()
-                StepResult.Blocked -> Unit
+                override fun dragTo(
+                    x: Float,
+                    y: Float,
+                ) {
+                    drag = Offset(x, y)
+                }
+
+                override fun release() {
+                    val from = drag ?: return
+                    drag = null
+                    trip = SettleTrip(trip.id + 1, from)
+                }
             }
-            step != StepResult.Blocked
         }
-        .padding(scaling * BLOCK_INSET_SCALE)
-        .background(color, shape = RoundedCornerShape(percent = BLOCK_CORNER_PERCENT))
-        // Keyboard focus needs to be visible: an outline on the focused block, over its fill.
-        .then(
-            if (focused) {
-                Modifier.border(FOCUS_OUTLINE, focusColor, RoundedCornerShape(percent = BLOCK_CORNER_PERCENT))
-            } else {
-                Modifier
+
+    var modifier =
+        Modifier
+            .size(blockWidth, blockHeight)
+            // Read here, in layout, so a drag or a settle never recomposes the block.
+            .offset {
+                val at = drag ?: latestSettled.value.value
+                IntOffset((at.x * cellWidth.toPx()).roundToInt(), (at.y * cellHeight.toPx()).roundToInt())
             }
-        )
-        // The target block carries the exit's chevrons, so it stands out by shape as well as
-        // colour: on several pack palettes it was only red against orange, which colour-blind
-        // players cannot tell apart.
-        .then(if (isMainBlock) Modifier.drawBehind { drawExitChevrons(markColor) } else Modifier)
+            // Tagged before the inset, so tests read the block's cell rather than its painted inset.
+            .testTag("block_$index")
+            .blockAccessibility(
+                labels = blockLabels(block, isMainBlock),
+                horizontal = block.isHorizontal(),
+                movable = !block.fixed && !isLevelWon,
+                interactionSource = interactionSource,
+            ) { dx, dy ->
+                val step = stepBlock(levelData, index, dx, dy)
+                when (step) {
+                    is StepResult.Moved -> onLevelChanged(step.level)
+                    StepResult.Won -> onLevelWon()
+                    StepResult.Blocked -> Unit
+                }
+                step != StepResult.Blocked
+            }.padding(scaling * BLOCK_INSET_SCALE)
+            .background(color, shape = RoundedCornerShape(percent = BLOCK_CORNER_PERCENT))
+            // Keyboard focus needs to be visible: an outline on the focused block, over its fill.
+            .then(
+                if (focused) {
+                    Modifier.border(FOCUS_OUTLINE, focusColor, RoundedCornerShape(percent = BLOCK_CORNER_PERCENT))
+                } else {
+                    Modifier
+                },
+            )
+            // The target block carries the exit's chevrons, so it stands out by shape as well as
+            // colour: on several pack palettes it was only red against orange, which colour-blind
+            // players cannot tell apart.
+            .then(if (isMainBlock) Modifier.drawBehind { drawExitChevrons(markColor) } else Modifier)
 
     if (!block.fixed) {
-        modifier = modifier.blockDragGestures(
-            block = block,
-            levelData = levelData,
-            index = index,
-            isLevelWon = isLevelWon,
-            cellSize = DpSize(cellWidth, cellHeight),
-            position = position,
-            onLevelWon = onLevelWon,
-            onLevelChanged = onLevelChanged,
-        )
+        modifier =
+            modifier.blockDragGestures(
+                block = block,
+                levelData = levelData,
+                index = index,
+                isLevelWon = isLevelWon,
+                cellSize = DpSize(cellWidth, cellHeight),
+                position = position,
+                onLevelWon = onLevelWon,
+                onLevelChanged = onLevelChanged,
+            )
     }
 
     Box(modifier = modifier)
@@ -154,23 +165,28 @@ internal fun GameBlock(
 
 /** What TalkBack calls [block] and its moves: kind, size and top-left cell (1-based). */
 @Composable
-private fun blockLabels(block: Block, isMainBlock: Boolean): BlockLabels {
-    val kind = stringResource(
-        when {
-            isMainBlock -> R.string.cd_target_block
-            block.fixed -> R.string.cd_wall
-            else -> R.string.cd_block
-        }
-    )
+private fun blockLabels(
+    block: Block,
+    isMainBlock: Boolean,
+): BlockLabels {
+    val kind =
+        stringResource(
+            when {
+                isMainBlock -> R.string.cd_target_block
+                block.fixed -> R.string.cd_wall
+                else -> R.string.cd_block
+            },
+        )
     return BlockLabels(
-        description = stringResource(
-            R.string.cd_block_at,
-            kind,
-            block.dimension.width,
-            block.dimension.height,
-            block.position.y + 1,
-            block.position.x + 1,
-        ),
+        description =
+            stringResource(
+                R.string.cd_block_at,
+                kind,
+                block.dimension.width,
+                block.dimension.height,
+                block.position.y + 1,
+                block.position.x + 1,
+            ),
         left = stringResource(R.string.action_move_left),
         right = stringResource(R.string.action_move_right),
         up = stringResource(R.string.action_move_up),
@@ -179,7 +195,10 @@ private fun blockLabels(block: Block, isMainBlock: Boolean): BlockLabels {
 }
 
 /** One release: a settle from [from], told apart from the last by [id]. */
-private data class SettleTrip(val id: Int, val from: Offset)
+private data class SettleTrip(
+    val id: Int,
+    val from: Offset,
+)
 
 private const val WIN_ANIM_MILLIS = 600
 private const val BLOCK_INSET_SCALE = 4

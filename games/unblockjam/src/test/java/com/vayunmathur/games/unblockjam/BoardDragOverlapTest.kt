@@ -44,10 +44,12 @@ class BoardDragOverlapTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
-        if (LevelPack.PACKS.isEmpty()) LevelPack.init(app)
+        if (LevelPack.packs.isEmpty()) LevelPack.init(app)
     }
 
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     @Test
     fun twoFingerDragKeepsBothMoves() {
@@ -79,7 +81,9 @@ class BoardDragOverlapTest {
             up(1)
         }
         rule.waitForIdle()
-        val blocks = vm.uiState.value.currentLevelData!!.blocks
+        val blocks =
+            vm.uiState.value.currentLevelData!!
+                .blocks
         assertEquals(Coord(3, 4), blocks[4].position, "block 4 dragged right one cell")
         assertEquals(Coord(3, 0), blocks[2].position, "block 2 dragged up one cell")
         assertEquals(2, vm.getCurrentMoves())

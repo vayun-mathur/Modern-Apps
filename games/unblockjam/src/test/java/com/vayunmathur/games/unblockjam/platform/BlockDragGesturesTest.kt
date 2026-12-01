@@ -9,8 +9,18 @@ import kotlin.test.assertTrue
 
 class BlockDragGesturesTest {
     private val board = Dimension(6, 6)
-    private fun h(x: Int, y: Int, len: Int = 2) = Block(Coord(x, y), Dimension(len, 1), false)
-    private fun v(x: Int, y: Int, len: Int = 2) = Block(Coord(x, y), Dimension(1, len), false)
+
+    private fun h(
+        x: Int,
+        y: Int,
+        len: Int = 2,
+    ) = Block(Coord(x, y), Dimension(len, 1), false)
+
+    private fun v(
+        x: Int,
+        y: Int,
+        len: Int = 2,
+    ) = Block(Coord(x, y), Dimension(1, len), false)
 
     @Test
     fun validMovesOnEmptyBoard() {

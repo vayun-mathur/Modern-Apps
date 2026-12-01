@@ -33,12 +33,20 @@ import kotlin.test.assertTrue
 class GameBoardRtlTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun level(vararg blocks: Block) = LevelData(
-        id = "rtl", dimension = Dimension(6, 6), exit = Coord(6, 2),
-        blocks = blocks.toList(), optimalMoves = 1,
-    )
+    private fun level(vararg blocks: Block) =
+        LevelData(
+            id = "rtl",
+            dimension = Dimension(6, 6),
+            exit = Coord(6, 2),
+            blocks = blocks.toList(),
+            optimalMoves = 1,
+        )
 
-    private fun setRtlBoard(level: LevelData, onChanged: (LevelData) -> Unit, onWon: () -> Unit = {}) {
+    private fun setRtlBoard(
+        level: LevelData,
+        onChanged: (LevelData) -> Unit,
+        onWon: () -> Unit = {},
+    ) {
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Box(Modifier.size(360.dp)) {

@@ -13,9 +13,8 @@ import kotlinx.coroutines.launch
 class UnblockJamAchievementsManager(
     context: Context,
     json: String,
-    private val repository: CompletedLevelsRepository
+    private val repository: CompletedLevelsRepository,
 ) : AchievementsManager(context, json) {
-
     private val dailyStore = DailyChallengeStore(context, "unblockjam_daily")
 
     override fun checkExistingAchievements() {
@@ -44,8 +43,11 @@ class UnblockJamAchievementsManager(
 
     // One stats map covers every shipped pack, so its raw size would let one pack's progress
     // unlock another pack's achievement.
-    private fun completedIn(completed: Set<String>, packs: List<Int>): Int =
+    private fun completedIn(
+        completed: Set<String>,
+        packs: List<Int>,
+    ): Int =
         packs.sumOf { index ->
-            LevelPack.PACKS[index].levels.count { completed.contains(it.id) }
+            LevelPack.packs[index].levels.count { completed.contains(it.id) }
         }
 }

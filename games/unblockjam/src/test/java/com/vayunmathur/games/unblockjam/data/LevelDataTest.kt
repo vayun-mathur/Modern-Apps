@@ -7,20 +7,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LevelDataTest {
-
     @Test
     fun packFromJsonParsesLevelsAndFlipsYCoordinates() {
-        val pack = packFromJson(
-            """
-            {"name":"Mini","levels":[
-              {"id":"a","w":6,"h":6,"e":{"x":6,"y":2},"c":3,"b":[
-                {"x":0,"y":3,"w":2,"h":1},
-                {"x":2,"y":0,"w":1,"h":3,"fixed":true},
-                {"w":2,"h":2}
-              ]}
-            ]}
-            """.trimIndent()
-        )
+        val pack =
+            packFromJson(
+                """
+                {"name":"Mini","levels":[
+                  {"id":"a","w":6,"h":6,"e":{"x":6,"y":2},"c":3,"b":[
+                    {"x":0,"y":3,"w":2,"h":1},
+                    {"x":2,"y":0,"w":1,"h":3,"fixed":true},
+                    {"w":2,"h":2}
+                  ]}
+                ]}
+                """.trimIndent(),
+            )
         assertEquals("Mini", pack.name)
         assertNull(pack.colorScheme)
         assertEquals(1, pack.levels.size)
@@ -40,12 +40,13 @@ class LevelDataTest {
 
     @Test
     fun packFromJsonParsesColorsWithDefaultsAndPrefixes() {
-        val pack = packFromJson(
-            """
-            {"name":"Colored","colors":{"primary":"#112233","secondary":"0xFF445566","primaryContainer":"nothex"},
-             "levels":[{"id":"x","w":4,"h":4,"e":{"x":4,"y":1},"c":1,"b":[{"x":0,"y":2,"w":2,"h":1}]}]}
-            """.trimIndent()
-        )
+        val pack =
+            packFromJson(
+                """
+                {"name":"Colored","colors":{"primary":"#112233","secondary":"0xFF445566","primaryContainer":"nothex"},
+                 "levels":[{"id":"x","w":4,"h":4,"e":{"x":4,"y":1},"c":1,"b":[{"x":0,"y":2,"w":2,"h":1}]}]}
+                """.trimIndent(),
+            )
         val colors = pack.colorScheme!!
         assertEquals(0x112233L, colors.primary)
         assertEquals(0xFF445566L, colors.secondary)

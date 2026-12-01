@@ -2,9 +2,7 @@ package com.vayunmathur.games.unblockjam.platform
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.games.unblockjam.data.Block
 import com.vayunmathur.games.unblockjam.data.Coord
-import com.vayunmathur.games.unblockjam.data.Dimension
 import com.vayunmathur.games.unblockjam.data.LevelPack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,17 +28,19 @@ class UnblockJamViewModelTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
-        if (LevelPack.PACKS.isEmpty()) LevelPack.init(app)
+        if (LevelPack.packs.isEmpty()) LevelPack.init(app)
     }
 
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     private fun vm() = UnblockJamViewModel(app)
 
     @Test
     fun packsLoadAndInitialStateIsEmpty() {
-        assertEquals(7, LevelPack.PACKS.size)
-        assertTrue(LevelPack.PACKS.all { it.levels.isNotEmpty() })
+        assertEquals(7, LevelPack.packs.size)
+        assertTrue(LevelPack.packs.all { it.levels.isNotEmpty() })
         val vm = vm()
         val s = vm.uiState.value
         assertEquals(-1, s.packIndex)
@@ -72,7 +72,7 @@ class UnblockJamViewModelTest {
         val vm = vm()
         vm.loadLevel(0, 0)
         val loaded = assertNotNull(vm.uiState.value.currentLevelData)
-        assertEquals(LevelPack.PACKS[0].levels[0], loaded)
+        assertEquals(LevelPack.packs[0].levels[0], loaded)
         assertEquals(0, vm.uiState.value.packIndex)
         assertEquals(0, vm.uiState.value.levelIndex)
 
@@ -86,8 +86,11 @@ class UnblockJamViewModelTest {
         // loading a different level resets
         vm.loadLevel(0, 1)
         assertEquals(1, vm.uiState.value.levelIndex)
-        assertEquals(LevelPack.PACKS[0].levels[1], vm.uiState.value.currentLevelData)
-        assertTrue(vm.uiState.value.history.isEmpty())
+        assertEquals(LevelPack.packs[0].levels[1], vm.uiState.value.currentLevelData)
+        assertTrue(
+            vm.uiState.value.history
+                .isEmpty(),
+        )
         assertFalse(vm.uiState.value.isLevelWon)
     }
 
@@ -110,17 +113,23 @@ class UnblockJamViewModelTest {
         dy: Int,
     ): com.vayunmathur.games.unblockjam.data.LevelData {
         val block = level.blocks[blockIndex]
-        val shifted = block.copy(
-            position = Coord(block.position.x + dx, block.position.y + dy)
-        )
+        val shifted =
+            block.copy(
+                position = Coord(block.position.x + dx, block.position.y + dy),
+            )
         // find a genuinely different, non-overlapping position by trying shifts
-        val candidates = listOf(shifted, block.copy(position = Coord(block.position.x + 1, block.position.y)),
-            block.copy(position = Coord(block.position.x, block.position.y + 1)),
-            block.copy(position = Coord(block.position.x - 1, block.position.y)),
-            block.copy(position = Coord(block.position.x, block.position.y - 1)))
-        val chosen = candidates.firstOrNull { c ->
-            c.position != block.position && isMoveValid(c, level.blocks - block, level.dimension)
-        } ?: block
+        val candidates =
+            listOf(
+                shifted,
+                block.copy(position = Coord(block.position.x + 1, block.position.y)),
+                block.copy(position = Coord(block.position.x, block.position.y + 1)),
+                block.copy(position = Coord(block.position.x - 1, block.position.y)),
+                block.copy(position = Coord(block.position.x, block.position.y - 1)),
+            )
+        val chosen =
+            candidates.firstOrNull { c ->
+                c.position != block.position && isMoveValid(c, level.blocks - block, level.dimension)
+            } ?: block
         val blocks = level.blocks.toMutableList().also { it[blockIndex] = chosen }
         return level.copy(blocks = blocks, lastMovedBlockIndex = blockIndex)
     }
@@ -136,16 +145,32 @@ class UnblockJamViewModelTest {
         // Off to another puzzle and back.
         vm.loadLevel(0, 1)
         vm.loadLevel(0, 0)
-        assertEquals(moved.blocks, vm.uiState.value.currentLevelData!!.blocks)
+        assertEquals(
+            moved.blocks,
+            vm.uiState.value.currentLevelData!!
+                .blocks,
+        )
         assertEquals(1, vm.getCurrentMoves())
 
         // A fresh ViewModel stands in for the process being killed; undo history comes back too.
         val revived = vm()
         revived.loadLevel(0, 0)
-        assertEquals(moved.blocks, revived.uiState.value.currentLevelData!!.blocks)
-        assertEquals(listOf(start.blocks), revived.uiState.value.history.map { it.blocks })
+        assertEquals(
+            moved.blocks,
+            revived.uiState.value.currentLevelData!!
+                .blocks,
+        )
+        assertEquals(
+            listOf(start.blocks),
+            revived.uiState.value.history
+                .map { it.blocks },
+        )
         revived.onUndo()
-        assertEquals(start.blocks, revived.uiState.value.currentLevelData!!.blocks)
+        assertEquals(
+            start.blocks,
+            revived.uiState.value.currentLevelData!!
+                .blocks,
+        )
 
         // Undone back to the start: nothing left to restore.
         val again = vm()
@@ -167,14 +192,17 @@ class UnblockJamViewModelTest {
         vm.onLevelWon()
         vm().also { it.loadLevel(0, 0) }.let {
             assertEquals(start, it.uiState.value.currentLevelData)
-            assertTrue(it.uiState.value.history.isEmpty())
+            assertTrue(
+                it.uiState.value.history
+                    .isEmpty(),
+            )
         }
     }
 
     @Test
     fun onBlockMovedWithoutLevelIsNoOp() {
         val vm = vm()
-        val fake = LevelPack.PACKS[0].levels[0].copy(lastMovedBlockIndex = 0)
+        val fake = LevelPack.packs[0].levels[0].copy(lastMovedBlockIndex = 0)
         vm.onBlockMoved(fake)
         assertEquals(UnblockJamUiState(), vm.uiState.value)
     }
@@ -204,7 +232,11 @@ class UnblockJamViewModelTest {
         // moving back to the start layout collapses the history entry
         vm.onBlockMoved(start.copy(lastMovedBlockIndex = idx))
         // collapse triggers when new blocks equal history.last().blocks (the start)
-        assertEquals(start.blocks, vm.uiState.value.currentLevelData!!.blocks)
+        assertEquals(
+            start.blocks,
+            vm.uiState.value.currentLevelData!!
+                .blocks,
+        )
     }
 
     @Test
@@ -213,7 +245,8 @@ class UnblockJamViewModelTest {
         vm.loadLevel(0, 0)
         val start = vm.uiState.value.currentLevelData!!
         // undo/restart with empty history are no-ops
-        vm.onUndo(); vm.onRestart()
+        vm.onUndo()
+        vm.onRestart()
         assertEquals(start, vm.uiState.value.currentLevelData)
 
         val idx = lastBlock(start)
@@ -223,12 +256,22 @@ class UnblockJamViewModelTest {
 
         vm.onRestart()
         assertEquals(start, vm.uiState.value.currentLevelData)
-        assertTrue(vm.uiState.value.history.isEmpty())
+        assertTrue(
+            vm.uiState.value.history
+                .isEmpty(),
+        )
 
         vm.onBlockMoved(moved)
         vm.onUndo()
-        assertEquals(start.blocks, vm.uiState.value.currentLevelData!!.blocks)
-        assertTrue(vm.uiState.value.history.isEmpty())
+        assertEquals(
+            start.blocks,
+            vm.uiState.value.currentLevelData!!
+                .blocks,
+        )
+        assertTrue(
+            vm.uiState.value.history
+                .isEmpty(),
+        )
         assertEquals(0, vm.getCurrentMoves())
     }
 
@@ -254,7 +297,11 @@ class UnblockJamViewModelTest {
         kotlinx.coroutines.runBlocking {
             kotlinx.coroutines.withTimeout(30_000) { vm.levelStats.first { it.containsKey(wonId) } }
         }
-        assertTrue(vm.levelStats.value.getValue(wonId).bestScore <= 2)
+        assertTrue(
+            vm.levelStats.value
+                .getValue(wonId)
+                .bestScore <= 2,
+        )
 
         vm.onLevelWon() // second call no-op
         vm.onUndo()
@@ -281,7 +328,7 @@ class UnblockJamViewModelTest {
         val reloaded = vm.uiState.value
         assertFalse(reloaded.isLevelWon)
         assertTrue(reloaded.history.isEmpty())
-        assertEquals(LevelPack.PACKS[0].levels[0], reloaded.currentLevelData)
+        assertEquals(LevelPack.packs[0].levels[0], reloaded.currentLevelData)
         assertEquals(0, vm.getCurrentMoves())
     }
 
@@ -333,11 +380,12 @@ class UnblockJamViewModelTest {
     fun dailyPackGenerationAndDailyWin() {
         val vm = vm()
         vm.refreshDaily()
-        val pack = kotlinx.coroutines.runBlocking {
-            kotlinx.coroutines.withTimeout(120_000) {
-                vm.dailyPack.first { it != null }
-            }
-        }!!
+        val pack =
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withTimeout(120_000) {
+                    vm.dailyPack.first { it != null }
+                }
+            }!!
         assertEquals(com.vayunmathur.games.unblockjam.data.DailyLevelGenerator.LEVELS_PER_DAY, pack.levels.size)
         // second refresh is a no-op once today's pack exists
         vm.refreshDaily()

@@ -15,12 +15,12 @@ import kotlin.test.assertTrue
  * pipeline.
  */
 class RushHourSolverTest {
-
     private fun loadPack(filename: String): LevelPack {
-        val candidates = listOf(
-            "src/main/assets/$filename",
-            "games/unblockjam/src/main/assets/$filename",
-        )
+        val candidates =
+            listOf(
+                "src/main/assets/$filename",
+                "games/unblockjam/src/main/assets/$filename",
+            )
         val file = candidates.map(::File).firstOrNull { it.exists() }
         assertNotNull(file, "$filename not found from ${File(".").absolutePath}")
         return packFromJson(file.readText())
@@ -41,15 +41,16 @@ class RushHourSolverTest {
         // Every 7th level covers the whole difficulty range without solving all of them, plus
         // every level holding a wall: fixed blocks are new to the pack, so nothing else exercises
         // the solver's handling of them.
-        val sample = levels.filterIndexed { index, level ->
-            index % 7 == 0 || level.blocks.any { it.fixed }
-        }
+        val sample =
+            levels.filterIndexed { index, level ->
+                index % 7 == 0 || level.blocks.any { it.fixed }
+            }
         assertTrue(sample.size > 20, "expected a meaningful sample, got ${sample.size}")
         for (level in sample) {
             assertEquals(
                 level.optimalMoves,
                 RushHourSolver.optimalMoves(level),
-                "level ${level.id}"
+                "level ${level.id}",
             )
         }
     }
@@ -72,7 +73,7 @@ class RushHourSolverTest {
                 assertEquals(
                     level.optimalMoves,
                     RushHourSolver.optimalMoves(level),
-                    "${pack.name} level ${level.id}"
+                    "${pack.name} level ${level.id}",
                 )
             }
         }
@@ -91,12 +92,12 @@ class RushHourSolverTest {
                 assertEquals(
                     level.exit.y,
                     level.blocks[0].position.y,
-                    "${pack.name} level ${level.id} main block is off the exit row"
+                    "${pack.name} level ${level.id} main block is off the exit row",
                 )
                 assertEquals(
                     level.optimalMoves,
                     RushHourSolver.optimalMoves(level),
-                    "${pack.name} level ${level.id}"
+                    "${pack.name} level ${level.id}",
                 )
             }
         }
@@ -106,8 +107,9 @@ class RushHourSolverTest {
     fun levelIdsAreUniqueAcrossPacks() {
         // Ids key the persisted LevelStats map, so a collision across packs would silently share
         // one player's progress between two different levels.
-        val ids = (listOf(loadPack("original_pack.json")) + wallPacks + sizePacks)
-            .flatMap { pack -> pack.levels.map { it.id } }
+        val ids =
+            (listOf(loadPack("original_pack.json")) + wallPacks + sizePacks)
+                .flatMap { pack -> pack.levels.map { it.id } }
         assertEquals(ids.size, ids.toSet().size, "duplicate level ids across packs")
     }
 }

@@ -12,7 +12,6 @@ import com.vayunmathur.games.unblockjam.data.LevelData
  * changes, so a run of drags on one block collapses into a single move.
  */
 object RushHourSolver {
-
     /**
      * Every configuration reachable from a level's starting layout, with each one's distance from
      * a position the main block can drive out of.
@@ -32,18 +31,24 @@ object RushHourSolver {
         fun movesToWin(stateIndex: Int): Int = distanceToGoal[stateIndex] + 1
 
         /** Rebuilds a playable level whose starting layout is [stateIndex]. */
-        fun levelAt(stateIndex: Int, level: LevelData): LevelData =
-            level.copy(blocks = board.blocksFor(states[stateIndex], level.blocks))
+        fun levelAt(
+            stateIndex: Int,
+            level: LevelData,
+        ): LevelData = level.copy(blocks = board.blocksFor(states[stateIndex], level.blocks))
     }
 
     /** Null when the board is malformed, or when the search hits [maxStates]. */
-    fun explore(level: LevelData, maxStates: Int = 200_000): Exploration? {
+    fun explore(
+        level: LevelData,
+        maxStates: Int = 200_000,
+    ): Exploration? {
         val board = Board.of(level) ?: return null
         val start = board.startState(level)
 
         val indexByState = HashMap<Long, Int>()
         var states = LongArray(64)
         var count = 0
+
         fun add(state: Long): Boolean {
             if (indexByState.putIfAbsent(state, count) != null) return false
             if (count == states.size) states = states.copyOf(count * 2)
@@ -86,7 +91,10 @@ object RushHourSolver {
     }
 
     /** Fewest moves that free the main block, or null if the board cannot be solved. */
-    fun optimalMoves(level: LevelData, maxStates: Int = 200_000): Int? {
+    fun optimalMoves(
+        level: LevelData,
+        maxStates: Int = 200_000,
+    ): Int? {
         val exploration = explore(level, maxStates) ?: return null
         if (exploration.distanceToGoal[exploration.startIndex] == UNREACHABLE) return null
         return exploration.movesToWin(exploration.startIndex)
@@ -109,23 +117,38 @@ object RushHourSolver {
     ) {
         private val occupied = BooleanArray(width * height)
 
-        private fun index(x: Int, y: Int) = y * width + x
+        private fun index(
+            x: Int,
+            y: Int,
+        ) = y * width + x
 
-        private fun positionOf(state: Long, i: Int) =
-            ((state ushr (i * BITS_PER_BLOCK)) and POSITION_MASK).toInt()
+        private fun positionOf(
+            state: Long,
+            i: Int,
+        ) = ((state ushr (i * BITS_PER_BLOCK)) and POSITION_MASK).toInt()
 
-        private fun withPosition(state: Long, i: Int, position: Int): Long {
+        private fun withPosition(
+            state: Long,
+            i: Int,
+            position: Int,
+        ): Long {
             val shift = i * BITS_PER_BLOCK
             return (state and (POSITION_MASK shl shift).inv()) or (position.toLong() shl shift)
         }
 
-        private fun fill(state: Long, value: Boolean) {
+        private fun fill(
+            state: Long,
+            value: Boolean,
+        ) {
             for (i in 0 until n) {
                 val primary = positionOf(state, i)
                 for (step in 0 until length[i]) {
                     for (c in 0 until crossLength[i]) {
-                        if (horizontal[i]) occupied[index(primary + step, cross[i] + c)] = value
-                        else occupied[index(cross[i] + c, primary + step)] = value
+                        if (horizontal[i]) {
+                            occupied[index(primary + step, cross[i] + c)] = value
+                        } else {
+                            occupied[index(cross[i] + c, primary + step)] = value
+                        }
                     }
                 }
             }
@@ -137,15 +160,19 @@ object RushHourSolver {
             // The main block may span several rows: every row it occupies must be clear to
             // the edge, not just the top one, or it would drive through a block sitting on
             // one of its lower rows.
-            val clear = (positionOf(state, 0) + length[0] until width).all { x ->
-                (cross[0] until cross[0] + crossLength[0]).none { occupied[index(x, it)] }
-            }
+            val clear =
+                (positionOf(state, 0) + length[0] until width).all { x ->
+                    (cross[0] until cross[0] + crossLength[0]).none { occupied[index(x, it)] }
+                }
             fill(state, false)
             return clear
         }
 
         /** Writes every one-move successor into [out], returning how many there are. */
-        fun successors(state: Long, out: LongArray): Int {
+        fun successors(
+            state: Long,
+            out: LongArray,
+        ): Int {
             fill(state, true)
             var found = 0
             for (i in 0 until n) {
@@ -156,7 +183,12 @@ object RushHourSolver {
             return found
         }
 
-        private fun slideMoves(state: Long, i: Int, out: LongArray, found: Int): Int {
+        private fun slideMoves(
+            state: Long,
+            i: Int,
+            out: LongArray,
+            found: Int,
+        ): Int {
             var count = 0
             for (direction in intArrayOf(-1, 1)) {
                 count += slideDirection(state, i, direction, out, found + count)
@@ -164,7 +196,13 @@ object RushHourSolver {
             return count
         }
 
-        private fun slideDirection(state: Long, i: Int, direction: Int, out: LongArray, found: Int): Int {
+        private fun slideDirection(
+            state: Long,
+            i: Int,
+            direction: Int,
+            out: LongArray,
+            found: Int,
+        ): Int {
             var count = 0
             var pos = positionOf(state, i)
             while (true) {
@@ -177,11 +215,18 @@ object RushHourSolver {
             return count
         }
 
-        private fun isBlocked(i: Int, entering: Int): Boolean {
+        private fun isBlocked(
+            i: Int,
+            entering: Int,
+        ): Boolean {
             if (entering < 0 || entering >= limit[i]) return true
             for (c in 0 until crossLength[i]) {
-                val isOccupied = if (horizontal[i]) occupied[index(entering, cross[i] + c)]
-                else occupied[index(cross[i] + c, entering)]
+                val isOccupied =
+                    if (horizontal[i]) {
+                        occupied[index(entering, cross[i] + c)]
+                    } else {
+                        occupied[index(cross[i] + c, entering)]
+                    }
                 if (isOccupied) return true
             }
             return false
@@ -191,81 +236,115 @@ object RushHourSolver {
             var state = 0L
             for (i in 0 until n) {
                 val block = level.blocks[i]
-                state = withPosition(
-                    state, i, if (horizontal[i]) block.position.x else block.position.y
-                )
+                state =
+                    withPosition(
+                        state,
+                        i,
+                        if (horizontal[i]) block.position.x else block.position.y,
+                    )
             }
             return state
         }
 
-        fun blocksFor(state: Long, template: List<Block>): List<Block> = template.mapIndexed { i, block ->
-            val primary = positionOf(state, i)
-            val position =
-                if (horizontal[i]) Coord(primary, cross[i]) else Coord(cross[i], primary)
-            block.copy(position = position)
-        }
+        fun blocksFor(
+            state: Long,
+            template: List<Block>,
+        ): List<Block> =
+            template.mapIndexed { i, block ->
+                val primary = positionOf(state, i)
+                val position =
+                    if (horizontal[i]) Coord(primary, cross[i]) else Coord(cross[i], primary)
+                block.copy(position = position)
+            }
 
         companion object {
-            fun of(level: LevelData): Board? {
+            /** Main-block shape, block count and board extent within the bit-packing bounds. */
+            private fun mainAndSizeValid(level: LevelData): Boolean {
                 val blocks = level.blocks
-                if (blocks.isEmpty()) return null
+                if (blocks.isEmpty()) return false
                 val main = blocks[0]
                 // The main block always slides out along the exit row; anything else is not a
                 // Rush Hour board.
-                if (main.dimension.width <= main.dimension.height) return null
-                if (main.position.y != level.exit.y) return null
+                if (main.dimension.width <= main.dimension.height) return false
+                if (main.position.y != level.exit.y) return false
                 // Bit-packing bound. The shipped pack tops out at 15 blocks on a 6x6.
-                if (blocks.size > MAX_BLOCKS) return null
-                if (level.dimension.width !in 1..MAX_EXTENT) return null
-                if (level.dimension.height !in 1..MAX_EXTENT) return null
-                // The board arrays below are indexed by cell, assuming every block is a
-                // positive-sized rectangle lying wholly on the board; a block hanging off
-                // an edge either crashes that indexing or silently wraps into the next
-                // row. Overlapping blocks are not a legal board either.
-                for (block in blocks) {
+                if (blocks.size > MAX_BLOCKS) return false
+                if (level.dimension.width !in 1..MAX_EXTENT ||
+                    level.dimension.height !in 1..MAX_EXTENT
+                ) {
+                    return false
+                }
+                return true
+            }
+
+            /**
+             * Every block is a positive-sized rectangle lying wholly on the board; a block
+             * hanging off an edge would crash the cell indexing below or silently wrap into
+             * the next row.
+             */
+            private fun blocksFitBoard(level: LevelData): Boolean {
+                for (block in level.blocks) {
                     val w = block.dimension.width
                     val h = block.dimension.height
-                    if (w < 1 || h < 1 || w > level.dimension.width || h > level.dimension.height) {
-                        return null
-                    }
-                    if (block.position.x < 0 || block.position.y < 0) return null
-                    if (block.position.x > level.dimension.width - w) return null
-                    if (block.position.y > level.dimension.height - h) return null
+                    if (w < 1 || h < 1) return false
+                    if (w > level.dimension.width || h > level.dimension.height) return false
+                    if (block.position.x < 0 || block.position.y < 0) return false
+                    if (block.position.x > level.dimension.width - w) return false
+                    if (block.position.y > level.dimension.height - h) return false
                 }
+                return true
+            }
+
+            /** Overlapping blocks are not a legal board. */
+            private fun hasOverlappingBlocks(blocks: List<Block>): Boolean {
                 for (i in blocks.indices) {
                     for (j in i + 1 until blocks.size) {
                         val a = blocks[i]
                         val b = blocks[j]
-                        val overlap = a.position.x < b.position.x + b.dimension.width &&
-                            a.position.x + a.dimension.width > b.position.x &&
-                            a.position.y < b.position.y + b.dimension.height &&
-                            a.position.y + a.dimension.height > b.position.y
-                        if (overlap) return null
+                        val overlap =
+                            a.position.x < b.position.x + b.dimension.width &&
+                                a.position.x + a.dimension.width > b.position.x &&
+                                a.position.y < b.position.y + b.dimension.height &&
+                                a.position.y + a.dimension.height > b.position.y
+                        if (overlap) return true
                     }
                 }
+                return false
+            }
+
+            fun of(level: LevelData): Board? {
+                if (!mainAndSizeValid(level)) return null
+                if (!blocksFitBoard(level)) return null
+                if (hasOverlappingBlocks(level.blocks)) return null
+                val blocks = level.blocks
 
                 val n = blocks.size
-                val horizontal = BooleanArray(n) {
-                    blocks[it].dimension.width > blocks[it].dimension.height
-                }
+                val horizontal =
+                    BooleanArray(n) {
+                        blocks[it].dimension.width > blocks[it].dimension.height
+                    }
                 return Board(
                     n = n,
                     width = level.dimension.width,
                     height = level.dimension.height,
                     horizontal = horizontal,
                     fixed = BooleanArray(n) { blocks[it].fixed },
-                    length = IntArray(n) {
-                        if (horizontal[it]) blocks[it].dimension.width else blocks[it].dimension.height
-                    },
-                    cross = IntArray(n) {
-                        if (horizontal[it]) blocks[it].position.y else blocks[it].position.x
-                    },
-                    crossLength = IntArray(n) {
-                        if (horizontal[it]) blocks[it].dimension.height else blocks[it].dimension.width
-                    },
-                    limit = IntArray(n) {
-                        if (horizontal[it]) level.dimension.width else level.dimension.height
-                    },
+                    length =
+                        IntArray(n) {
+                            if (horizontal[it]) blocks[it].dimension.width else blocks[it].dimension.height
+                        },
+                    cross =
+                        IntArray(n) {
+                            if (horizontal[it]) blocks[it].position.y else blocks[it].position.x
+                        },
+                    crossLength =
+                        IntArray(n) {
+                            if (horizontal[it]) blocks[it].dimension.height else blocks[it].dimension.width
+                        },
+                    limit =
+                        IntArray(n) {
+                            if (horizontal[it]) level.dimension.width else level.dimension.height
+                        },
                 )
             }
         }

@@ -29,14 +29,18 @@ class ThickMainDragTest {
     fun draggingThickMainIntoLowerRowWallDoesNotWin() {
         var changed: LevelData? = null
         var won = 0
-        val level = LevelData(
-            id = "thick-drag", dimension = Dimension(6, 6), exit = Coord(6, 2),
-            blocks = listOf(
-                Block(Coord(0, 2), Dimension(3, 2), false),
-                Block(Coord(5, 3), Dimension(1, 1), true),
-            ),
-            optimalMoves = 1,
-        )
+        val level =
+            LevelData(
+                id = "thick-drag",
+                dimension = Dimension(6, 6),
+                exit = Coord(6, 2),
+                blocks =
+                    listOf(
+                        Block(Coord(0, 2), Dimension(3, 2), false),
+                        Block(Coord(5, 3), Dimension(1, 1), true),
+                    ),
+                optimalMoves = 1,
+            )
         rule.setContent {
             Box(Modifier.size(360.dp)) {
                 GameBoard(level, { changed = it }, { won++ }, isLevelWon = false, modifier = Modifier.testTag("board"))

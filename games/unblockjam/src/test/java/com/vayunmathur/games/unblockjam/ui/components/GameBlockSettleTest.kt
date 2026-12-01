@@ -33,13 +33,16 @@ class GameBlockSettleTest {
 
     private var level by mutableStateOf(
         LevelData(
-            id = "settle", dimension = Dimension(6, 6), exit = Coord(6, 2),
-            blocks = listOf(
-                Block(Coord(0, 2), Dimension(2, 1), false),
-                Block(Coord(3, 5), Dimension(2, 1), false),
-            ),
+            id = "settle",
+            dimension = Dimension(6, 6),
+            exit = Coord(6, 2),
+            blocks =
+                listOf(
+                    Block(Coord(0, 2), Dimension(2, 1), false),
+                    Block(Coord(3, 5), Dimension(2, 1), false),
+                ),
             optimalMoves = 1,
-        )
+        ),
     )
 
     @Test

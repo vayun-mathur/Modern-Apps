@@ -7,11 +7,9 @@ import com.vayunmathur.games.unblockjam.data.LevelData
  *
  * The screen takes a state value plus an actions interface rather than the ViewModel itself,
  * so it can be rendered by a `@Preview` — which is what the store listing images are
- * generated from. It lives in `util` alongside the ViewModel so the dependency runs one way:
+ * generated from. It lives in `platform` alongside the ViewModel so the dependency runs one way:
  * the screen depends on this contract, and the ViewModel implements it.
- */
-
-/**
+ *
  * Everything the game screen draws. [levelData] is the board as it currently stands, which
  * is the loaded level's starting layout until the player moves something.
  */
@@ -41,8 +39,11 @@ data class DailyProgress(
  */
 interface GameActions {
     fun onBlockMoved(newLevelData: LevelData) {}
+
     fun onLevelWon() {}
+
     fun onUndo() {}
+
     fun onRestart() {}
 
     /**
@@ -73,7 +74,11 @@ data class SettingsUiState(
 /** Settings callbacks. Same no-op-default arrangement as [GameActions]. */
 interface SettingsActions {
     fun setReminderEnabled(enabled: Boolean) {}
-    fun setReminderTime(hour: Int, minute: Int) {}
+
+    fun setReminderTime(
+        hour: Int,
+        minute: Int,
+    ) {}
 
     /** Factories for [SettingsActions]. */
     companion object {

@@ -8,12 +8,12 @@ import com.vayunmathur.games.unblockjam.data.DailyLevelGenerator
 import com.vayunmathur.games.unblockjam.data.InProgressBoards
 import com.vayunmathur.games.unblockjam.data.LevelData
 import com.vayunmathur.games.unblockjam.data.LevelPack
-import com.vayunmathur.library.util.LevelStats
 import com.vayunmathur.library.util.DailyChallengeStore
 import com.vayunmathur.library.util.DailyStreakReporter
+import com.vayunmathur.library.util.LevelStats
+import com.vayunmathur.library.util.LevelStatsRepository
 import com.vayunmathur.library.work.DailyPuzzleReminder
 import com.vayunmathur.library.work.DailyReminderSettings
-import com.vayunmathur.library.util.LevelStatsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,18 +52,24 @@ data class UnblockJamUiState(
  * dialog visibility, and the slide-out animation for the main block when
  * a level is won.
  */
-class UnblockJamViewModel(application: Application) : AndroidViewModel(application), GameActions {
-
+class UnblockJamViewModel(
+    application: Application,
+) : AndroidViewModel(application),
+    GameActions {
     val repository: CompletedLevelsRepository = CompletedLevelsRepository(application)
 
     /** Boards left part-way, restored when their level is opened again. */
     private val inProgress = InProgressBoards(application)
 
-    val achievementsManager: UnblockJamAchievementsManager = run {
-        val json = application.assets.open("achievements.json")
-            .bufferedReader().use { it.readText() }
-        UnblockJamAchievementsManager(application, json, repository)
-    }
+    val achievementsManager: UnblockJamAchievementsManager =
+        run {
+            val json =
+                application.assets
+                    .open("achievements.json")
+                    .bufferedReader()
+                    .use { it.readText() }
+            UnblockJamAchievementsManager(application, json, repository)
+        }
 
     private val _uiState = MutableStateFlow(UnblockJamUiState())
     val uiState: StateFlow<UnblockJamUiState> = _uiState.asStateFlow()
@@ -85,11 +91,13 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
 
     private val reminderSettings = DailyReminderSettings(application, DAILY_KEY_PREFIX)
 
-    val reminderEnabled: StateFlow<Boolean> = reminderSettings.enabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val reminderEnabled: StateFlow<Boolean> =
+        reminderSettings.enabled
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    val reminderMinutesOfDay: StateFlow<Long> = reminderSettings.minutesOfDay
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DailyPuzzleReminder.DEFAULT_MINUTES_OF_DAY)
+    val reminderMinutesOfDay: StateFlow<Long> =
+        reminderSettings.minutesOfDay
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DailyPuzzleReminder.DEFAULT_MINUTES_OF_DAY)
 
     fun setReminderEnabled(enabled: Boolean) {
         viewModelScope.launch {
@@ -98,7 +106,10 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun setReminderTime(hour: Int, minute: Int) {
+    fun setReminderTime(
+        hour: Int,
+        minute: Int,
+    ) {
         viewModelScope.launch {
             val minutes = (hour * 60 + minute).toLong()
             reminderSettings.setMinutesOfDay(minutes)
@@ -106,7 +117,10 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    private fun rescheduleReminder(enabled: Boolean, minutesOfDay: Long) {
+    private fun rescheduleReminder(
+        enabled: Boolean,
+        minutesOfDay: Long,
+    ) {
         DailyPuzzleReminder.update(
             context = getApplication(),
             keyPrefix = DAILY_KEY_PREFIX,
@@ -126,8 +140,9 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
     private val _dailyStats = MutableStateFlow(dailyRepository.getLevelStats())
     val dailyStats: StateFlow<Map<String, LevelStats>> = _dailyStats.asStateFlow()
 
-    val dailyStreak: StateFlow<Long> = dailyStore.currentStreak
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+    val dailyStreak: StateFlow<Long> =
+        dailyStore.currentStreak
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     /** How many of today's daily levels are solved. Derived from the IDs, so it needs no pack. */
     val dailyCompleted: StateFlow<Int> =
@@ -167,11 +182,12 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
             .mapTo(mutableSetOf()) { DailyLevelGenerator.levelId(day, it) }
 
     /** Resolves a pack index to its levels, covering both the shipped packs and the daily pack. */
-    private fun levelsFor(packIndex: Int): List<LevelData>? = when (packIndex) {
-        DAILY_PACK_INDEX -> _dailyPack.value?.levels
-        in LevelPack.PACKS.indices -> LevelPack.PACKS[packIndex].levels
-        else -> null
-    }
+    private fun levelsFor(packIndex: Int): List<LevelData>? =
+        when (packIndex) {
+            DAILY_PACK_INDEX -> _dailyPack.value?.levels
+            in LevelPack.packs.indices -> LevelPack.packs[packIndex].levels
+            else -> null
+        }
 
     /**
      * Loads the requested level if it differs from the currently-loaded one.
@@ -184,20 +200,27 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
      * A level left part-way - by Back, by switching puzzles, or by the process
      * being killed - comes back as it was left, undo history included.
      */
-    fun loadLevel(packIndex: Int, levelIndex: Int) {
+    fun loadLevel(
+        packIndex: Int,
+        levelIndex: Int,
+    ) {
         if (isPlaying(packIndex, levelIndex)) return
         val levelData = levelsFor(packIndex)?.getOrNull(levelIndex) ?: return
         val saved = inProgress.load(levelData)
-        _uiState.value = UnblockJamUiState(
-            packIndex = packIndex,
-            levelIndex = levelIndex,
-            currentLevelData = saved?.current ?: levelData,
-            history = saved?.history.orEmpty(),
-        )
+        _uiState.value =
+            UnblockJamUiState(
+                packIndex = packIndex,
+                levelIndex = levelIndex,
+                currentLevelData = saved?.current ?: levelData,
+                history = saved?.history.orEmpty(),
+            )
     }
 
     /** Whether ([packIndex], [levelIndex]) is already on screen and still being played. */
-    private fun isPlaying(packIndex: Int, levelIndex: Int): Boolean {
+    private fun isPlaying(
+        packIndex: Int,
+        levelIndex: Int,
+    ): Boolean {
         val current = _uiState.value
         val sameLevel = current.packIndex == packIndex && current.levelIndex == levelIndex
         return sameLevel && current.currentLevelData != null && !current.isLevelWon
@@ -251,7 +274,8 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
             viewModelScope.launch(Dispatchers.IO) {
                 repository.incrementTotalMoves()
                 achievementsManager.onProgressUpdated(
-                    "moves_1000", repository.getTotalMoves(),
+                    "moves_1000",
+                    repository.getTotalMoves(),
                 )
             }
         } else {
@@ -267,7 +291,10 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
      * taken by a block moved in the meantime — the dragged block stays where it is. A report
      * that does not name a moved block of this board is installed as reported.
      */
-    private fun reconcile(reported: LevelData, current: LevelData): LevelData? {
+    private fun reconcile(
+        reported: LevelData,
+        current: LevelData,
+    ): LevelData? {
         val index = reported.lastMovedBlockIndex ?: return reported
         if (reported.blocks.size != current.blocks.size) return reported
         val reportedBlock = reported.blocks.getOrNull(index) ?: return reported
@@ -312,13 +339,17 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     /** Daily wins record into the separate store, and extend the streak once the day is cleared. */
-    private fun onDailyLevelWon(level: LevelData, moves: Int) {
+    private fun onDailyLevelWon(
+        level: LevelData,
+        moves: Int,
+    ) {
         val day = _dailyDay.value
         viewModelScope.launch {
-            val refreshed = withContext(Dispatchers.IO) {
-                dailyRepository.updateBestScore(level.id, moves)
-                dailyRepository.getLevelStats()
-            }
+            val refreshed =
+                withContext(Dispatchers.IO) {
+                    dailyRepository.updateBestScore(level.id, moves)
+                    dailyRepository.getLevelStats()
+                }
             _dailyStats.value = refreshed
 
             achievementsManager.onAchievementUnlocked("first_daily")
@@ -326,8 +357,9 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
                 achievementsManager.onAchievementUnlocked("optimal_win")
             }
 
-            val dayComplete = (0 until DailyLevelGenerator.LEVELS_PER_DAY)
-                .all { refreshed.containsKey(DailyLevelGenerator.levelId(day, it)) }
+            val dayComplete =
+                (0 until DailyLevelGenerator.LEVELS_PER_DAY)
+                    .all { refreshed.containsKey(DailyLevelGenerator.levelId(day, it)) }
             if (dayComplete) {
                 val streak = dailyStore.recordDayCompleted(day)
                 achievementsManager.onProgressUpdated("daily_streak_7", streak.best.toInt())
@@ -350,7 +382,8 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.IO) {
             repository.incrementUndoCount()
             achievementsManager.onProgressUpdated(
-                "undo_master", repository.getUndoCount(),
+                "undo_master",
+                repository.getUndoCount(),
             )
         }
     }

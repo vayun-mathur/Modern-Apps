@@ -36,31 +36,31 @@ internal fun Modifier.blockAccessibility(
     movable: Boolean,
     interactionSource: MutableInteractionSource,
     onStep: (dx: Int, dy: Int) -> Boolean,
-): Modifier = this
-    .semantics {
-        contentDescription = labels.description
-        if (movable) {
-            customActions = if (horizontal) {
-                listOf(
-                    CustomAccessibilityAction(labels.left) { onStep(-1, 0) },
-                    CustomAccessibilityAction(labels.right) { onStep(1, 0) },
-                )
-            } else {
-                listOf(
-                    CustomAccessibilityAction(labels.up) { onStep(0, -1) },
-                    CustomAccessibilityAction(labels.down) { onStep(0, 1) },
-                )
+): Modifier =
+    this
+        .semantics {
+            contentDescription = labels.description
+            if (movable) {
+                customActions =
+                    if (horizontal) {
+                        listOf(
+                            CustomAccessibilityAction(labels.left) { onStep(-1, 0) },
+                            CustomAccessibilityAction(labels.right) { onStep(1, 0) },
+                        )
+                    } else {
+                        listOf(
+                            CustomAccessibilityAction(labels.up) { onStep(0, -1) },
+                            CustomAccessibilityAction(labels.down) { onStep(0, 1) },
+                        )
+                    }
             }
-        }
-    }
-    .onKeyEvent { event ->
-        if (!movable || event.type != KeyEventType.KeyDown) return@onKeyEvent false
-        when (event.key) {
-            Key.DirectionLeft -> onStep(-1, 0)
-            Key.DirectionRight -> onStep(1, 0)
-            Key.DirectionUp -> onStep(0, -1)
-            Key.DirectionDown -> onStep(0, 1)
-            else -> false
-        }
-    }
-    .focusable(enabled = movable, interactionSource = interactionSource)
+        }.onKeyEvent { event ->
+            if (!movable || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+            when (event.key) {
+                Key.DirectionLeft -> onStep(-1, 0)
+                Key.DirectionRight -> onStep(1, 0)
+                Key.DirectionUp -> onStep(0, -1)
+                Key.DirectionDown -> onStep(0, 1)
+                else -> false
+            }
+        }.focusable(enabled = movable, interactionSource = interactionSource)

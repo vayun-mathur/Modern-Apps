@@ -31,11 +31,14 @@ class GameBoardExitTest {
     @get:Rule val rule = createComposeRule()
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
-    private val level = LevelData(
-        id = "exit", dimension = Dimension(6, 6), exit = Coord(6, 2),
-        blocks = listOf(Block(Coord(0, 2), Dimension(2, 1), false)),
-        optimalMoves = 1,
-    )
+    private val level =
+        LevelData(
+            id = "exit",
+            dimension = Dimension(6, 6),
+            exit = Coord(6, 2),
+            blocks = listOf(Block(Coord(0, 2), Dimension(2, 1), false)),
+            optimalMoves = 1,
+        )
 
     @Test
     fun portraitBoardLeavesRoomForAVisibleExitLane() {

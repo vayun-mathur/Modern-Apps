@@ -3,11 +3,11 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.DpSize
-import kotlin.math.roundToInt
 import com.vayunmathur.games.unblockjam.data.Block
 import com.vayunmathur.games.unblockjam.data.Coord
 import com.vayunmathur.games.unblockjam.data.Dimension
 import com.vayunmathur.games.unblockjam.data.LevelData
+import kotlin.math.roundToInt
 
 private data class AxisParams(
     val pos: Int,
@@ -17,7 +17,11 @@ private data class AxisParams(
     val perpSize: Int,
 )
 
-private fun axisParams(block: Block, levelData: LevelData, isHorizontal: Boolean): AxisParams =
+private fun axisParams(
+    block: Block,
+    levelData: LevelData,
+    isHorizontal: Boolean,
+): AxisParams =
     if (isHorizontal) {
         AxisParams(
             block.position.x,
@@ -36,10 +40,15 @@ private fun axisParams(block: Block, levelData: LevelData, isHorizontal: Boolean
         )
     }
 
-private fun isOccupied(otherBlocks: List<Block>, x: Int, y: Int): Boolean = otherBlocks.any {
-    x in it.position.x until it.position.x + it.dimension.width &&
-        y in it.position.y until it.position.y + it.dimension.height
-}
+private fun isOccupied(
+    otherBlocks: List<Block>,
+    x: Int,
+    y: Int,
+): Boolean =
+    otherBlocks.any {
+        x in it.position.x until it.position.x + it.dimension.width &&
+            y in it.position.y until it.position.y + it.dimension.height
+    }
 
 private fun isClearAt(
     otherBlocks: List<Block>,
@@ -47,11 +56,17 @@ private fun isClearAt(
     perpPos: Int,
     perpSize: Int,
     primary: Int,
-): Boolean = (perpPos until perpPos + perpSize).all { p ->
-    if (isHorizontal) !isOccupied(otherBlocks, primary, p) else !isOccupied(otherBlocks, p, primary)
-}
+): Boolean =
+    (perpPos until perpPos + perpSize).all { p ->
+        if (isHorizontal) !isOccupied(otherBlocks, primary, p) else !isOccupied(otherBlocks, p, primary)
+    }
 
-private fun scanLimit(axis: AxisParams, isClear: (Int) -> Boolean, start: Int, dir: Int): Int {
+private fun scanLimit(
+    axis: AxisParams,
+    isClear: (Int) -> Boolean,
+    start: Int,
+    dir: Int,
+): Int {
     var edge = start
     while (true) {
         val inBounds = if (dir < 0) edge > 0 else edge + axis.size < axis.boardLimit
@@ -76,11 +91,12 @@ private fun exitExtension(
     // The main block may span several rows: every row it occupies must be clear to the
     // edge, not just the top one, or the drag range would extend through a block sitting
     // on one of its lower rows.
-    val pathClear = (max + axis.size until levelData.dimension.width).all { x ->
-        (axis.perpPos until axis.perpPos + axis.perpSize).all { y ->
-            !isOccupied(otherBlocks, x, y)
+    val pathClear =
+        (max + axis.size until levelData.dimension.width).all { x ->
+            (axis.perpPos until axis.perpPos + axis.perpSize).all { y ->
+                !isOccupied(otherBlocks, x, y)
+            }
         }
-    }
     return if (pathClear) levelData.exit.x else max
 }
 
@@ -89,22 +105,23 @@ private fun findMovementRange(
     otherBlocks: List<Block>,
     levelData: LevelData,
     isMainBlock: Boolean,
-    isHorizontal: Boolean
+    isHorizontal: Boolean,
 ): IntRange {
     val axis = axisParams(block, levelData, isHorizontal)
     val isClear = { primary: Int ->
         isClearAt(otherBlocks, isHorizontal, axis.perpPos, axis.perpSize, primary)
     }
     val min = scanLimit(axis, isClear, axis.pos, -1)
-    val max = exitExtension(
-        block,
-        otherBlocks,
-        levelData,
-        isHorizontal,
-        isMainBlock,
-        axis,
-        scanLimit(axis, isClear, axis.pos, 1),
-    )
+    val max =
+        exitExtension(
+            block,
+            otherBlocks,
+            levelData,
+            isHorizontal,
+            isMainBlock,
+            axis,
+            scanLimit(axis, isClear, axis.pos, 1),
+        )
     return min..max
 }
 
@@ -129,7 +146,10 @@ interface BlockPosition {
     val y: Float
 
     /** Puts the block under the finger. */
-    fun dragTo(x: Float, y: Float)
+    fun dragTo(
+        x: Float,
+        y: Float,
+    )
 
     /**
      * Lets go: the block glides from wherever the finger left it to wherever the level now puts
@@ -139,7 +159,10 @@ interface BlockPosition {
     fun release()
 }
 
-private fun settleAfterDrag(params: DragParams, position: BlockPosition) {
+private fun settleAfterDrag(
+    params: DragParams,
+    position: BlockPosition,
+) {
     val (newX, newY) = snappedPosition(params, position)
     val newBlock = params.block.copy(position = Coord(newX, newY))
     when {
@@ -149,30 +172,49 @@ private fun settleAfterDrag(params: DragParams, position: BlockPosition) {
     position.release()
 }
 
-private fun snappedPosition(params: DragParams, position: BlockPosition): Pair<Int, Int> =
+private fun snappedPosition(
+    params: DragParams,
+    position: BlockPosition,
+): Pair<Int, Int> =
     if (params.isHorizontal) {
         position.x.roundToInt() to params.block.position.y
     } else {
         params.block.position.x to position.y.roundToInt()
     }
 
-private fun isWinningMove(params: DragParams, newX: Int): Boolean =
+private fun isWinningMove(
+    params: DragParams,
+    newX: Int,
+): Boolean =
     params.isMainBlock &&
         params.block.position.y == params.levelData.exit.y &&
         newX >= params.levelData.exit.x
 
-private fun isValidRelocation(params: DragParams, newBlock: Block): Boolean =
+private fun isValidRelocation(
+    params: DragParams,
+    newBlock: Block,
+): Boolean =
     newBlock.position != params.block.position &&
         isMoveValid(newBlock, params.levelData.blocks - params.block, params.levelData.dimension)
 
-private fun applyRelocation(params: DragParams, newBlock: Block) {
+private fun applyRelocation(
+    params: DragParams,
+    newBlock: Block,
+) {
     val newBlocks = params.levelData.blocks.toMutableList()
     newBlocks[params.index] = newBlock
     params.onLevelChanged(params.levelData.copy(blocks = newBlocks, lastMovedBlockIndex = params.index))
 }
 
 /** Moves the block by a drag of ([dx], [dy]) cells along its axis, within [min]..[max]. */
-private fun handleDragDelta(params: DragParams, min: Float, max: Float, position: BlockPosition, dx: Float, dy: Float) {
+private fun handleDragDelta(
+    params: DragParams,
+    min: Float,
+    max: Float,
+    position: BlockPosition,
+    dx: Float,
+    dy: Float,
+) {
     if (!params.isHorizontal) {
         position.dragTo(position.x, (position.y + dy).coerceIn(min, max))
         return
@@ -238,10 +280,14 @@ fun Modifier.blockDragGestures(
                 onDrag = { change, dragAmount ->
                     change.consume()
                     handleDragDelta(
-                        params, minOffset, maxOffset, position,
-                        dragAmount.x / cellWidthPx, dragAmount.y / cellHeightPx,
+                        params,
+                        minOffset,
+                        maxOffset,
+                        position,
+                        dragAmount.x / cellWidthPx,
+                        dragAmount.y / cellHeightPx,
                     )
-                }
+                },
             )
         } finally {
             if (dragging) position.release()
@@ -249,15 +295,19 @@ fun Modifier.blockDragGestures(
     }
 }
 
-fun isMoveValid(movedBlock: Block, otherBlocks: List<Block>, dimension: Dimension): Boolean {
+fun isMoveValid(
+    movedBlock: Block,
+    otherBlocks: List<Block>,
+    dimension: Dimension,
+): Boolean {
     if (movedBlock.position.x < 0 || movedBlock.position.y < 0) return false
     if (movedBlock.position.x + movedBlock.dimension.width > dimension.width) return false
     if (movedBlock.position.y + movedBlock.dimension.height > dimension.height) return false
 
     return otherBlocks.none { other ->
         movedBlock.position.x < other.position.x + other.dimension.width &&
-        movedBlock.position.x + movedBlock.dimension.width > other.position.x &&
-        movedBlock.position.y < other.position.y + other.dimension.height &&
-        movedBlock.position.y + movedBlock.dimension.height > other.position.y
+            movedBlock.position.x + movedBlock.dimension.width > other.position.x &&
+            movedBlock.position.y < other.position.y + other.dimension.height &&
+            movedBlock.position.y + movedBlock.dimension.height > other.position.y
     }
 }

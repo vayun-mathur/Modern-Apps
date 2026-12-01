@@ -11,18 +11,25 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RushHourSolverEdgeTest {
-
     private fun level(
         blocks: List<Block>,
         dimension: Dimension = Dimension(6, 6),
         exit: Coord = Coord(6, 2),
     ) = LevelData("t", dimension, exit, blocks, 0)
 
-    private fun hBlock(x: Int, y: Int, len: Int = 2, fixed: Boolean = false) =
-        Block(Coord(x, y), Dimension(len, 1), fixed)
+    private fun hBlock(
+        x: Int,
+        y: Int,
+        len: Int = 2,
+        fixed: Boolean = false,
+    ) = Block(Coord(x, y), Dimension(len, 1), fixed)
 
-    private fun vBlock(x: Int, y: Int, len: Int = 2, fixed: Boolean = false) =
-        Block(Coord(x, y), Dimension(1, len), fixed)
+    private fun vBlock(
+        x: Int,
+        y: Int,
+        len: Int = 2,
+        fixed: Boolean = false,
+    ) = Block(Coord(x, y), Dimension(1, len), fixed)
 
     @Test
     fun malformedBoardsReturnNull() {
@@ -38,13 +45,13 @@ class RushHourSolverEdgeTest {
         // board extent too large
         assertNull(
             RushHourSolver.explore(
-                level(listOf(hBlock(0, 2)), dimension = Dimension(17, 6))
-            )
+                level(listOf(hBlock(0, 2)), dimension = Dimension(17, 6)),
+            ),
         )
         assertNull(
             RushHourSolver.explore(
-                level(listOf(hBlock(0, 2)), dimension = Dimension(6, 17))
-            )
+                level(listOf(hBlock(0, 2)), dimension = Dimension(6, 17)),
+            ),
         )
     }
 
@@ -62,15 +69,15 @@ class RushHourSolverEdgeTest {
         assertNull(RushHourSolver.explore(level(listOf(main, vBlock(-1, 0)))))
         assertNull(
             RushHourSolver.explore(
-                level(listOf(main, Block(Coord(3, 0), Dimension(0, 2), false)))
-            )
+                level(listOf(main, Block(Coord(3, 0), Dimension(0, 2), false))),
+            ),
         )
         assertNull(RushHourSolver.explore(level(listOf(main, hBlock(1, 2)))))
         // A zero-sized board extent is malformed as well.
         assertNull(
             RushHourSolver.explore(
-                level(listOf(hBlock(0, 0)), dimension = Dimension(0, 6), exit = Coord(0, 0))
-            )
+                level(listOf(hBlock(0, 0)), dimension = Dimension(0, 6), exit = Coord(0, 0)),
+            ),
         )
     }
 

@@ -32,14 +32,18 @@ import kotlin.test.assertTrue
 class GameBoardResizeTest {
     @get:Rule val rule = createComposeRule()
 
-    private val level = LevelData(
-        id = "resize", dimension = Dimension(6, 6), exit = Coord(6, 2),
-        blocks = listOf(
-            Block(Coord(0, 2), Dimension(2, 1), false),
-            Block(Coord(3, 5), Dimension(2, 1), false),
-        ),
-        optimalMoves = 1,
-    )
+    private val level =
+        LevelData(
+            id = "resize",
+            dimension = Dimension(6, 6),
+            exit = Coord(6, 2),
+            blocks =
+                listOf(
+                    Block(Coord(0, 2), Dimension(2, 1), false),
+                    Block(Coord(3, 5), Dimension(2, 1), false),
+                ),
+            optimalMoves = 1,
+        )
 
     private var side by mutableStateOf(360.dp)
 
