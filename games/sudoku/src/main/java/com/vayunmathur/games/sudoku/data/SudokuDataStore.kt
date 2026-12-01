@@ -41,7 +41,8 @@ data class SavedSudokuGame(
  * Compact JSON for [SavedSudokuGame], following the pipes/unblockjam codec approach:
  * flat int arrays for every board list, a version tag, and strict validation on decode.
  * A save that does not fit [GameConfig] (size, difficulty or answer mode changed, a list
- * of the wrong length, a digit out of range) decodes to null and the game starts fresh.
+ * of the wrong length, a digit out of range, a given contradicting the solution) decodes
+ * to null and the game starts fresh.
  */
 object SudokuProgressCodec {
     private const val VERSION = 1
@@ -85,6 +86,11 @@ object SudokuProgressCodec {
         val entries = ints(root, "entries", cells) ?: return null
         val notes = ints(root, "notes", cells) ?: return null
         if (givens.any { it !in 0..size.side } || solution.any { it !in 1..size.side }) return null
+        // A given is a clue copied out of the solution, and the game assumes the two
+        // agree: givens cannot be edited and valueAt prefers them, so a given that
+        // contradicts the solution makes the board impossible to complete and turns
+        // every hint into a write to an entry the board never shows.
+        if (givens.indices.any { givens[it] != 0 && givens[it] != solution[it] }) return null
         if (entries.any { it !in 0..size.side }) return null
         val maxMask = (1 shl size.side) - 1
         if (notes.any { it !in 0..maxMask }) return null

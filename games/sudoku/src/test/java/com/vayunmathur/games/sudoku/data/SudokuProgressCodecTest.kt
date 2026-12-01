@@ -7,6 +7,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -83,6 +84,34 @@ class SudokuProgressCodecTest {
         )
         assertNull(SudokuProgressCodec.decode("not json", config))
         assertNull(SudokuProgressCodec.decode("""{"v":2}""", config))
+    }
+
+    @Test
+    fun aGivenThatContradictsTheSolutionIsDropped() {
+        // A given that disagrees with the solution can never be fixed in play:
+        // givens cannot be edited, valueAt prefers the given, so isComplete is
+        // unreachable, and wrongIndices keeps sending every hint at that cell
+        // even though writing its entry changes nothing the board shows.
+        val saved = midGame()
+        val givenIndex = saved.game.givens.indices.first { saved.game.givens[it] != 0 }
+        val wrongGiven = (1..saved.game.size.side).first { it != saved.game.solution[givenIndex] }
+        val corrupted = saved.copy(
+            game = saved.game.copy(
+                givens = saved.game.givens.toMutableList().also { it[givenIndex] = wrongGiven },
+                entries = List(saved.game.size.cellCount) {
+                    if (saved.game.givens[it] != 0) 0 else saved.game.solution[it]
+                },
+            ),
+        )
+        assertTrue(corrupted.game.isWrong(givenIndex), "the trapped cell reads as a mistake")
+        assertFalse(
+            corrupted.game.isComplete,
+            "even with every playable cell solved, the board can never complete",
+        )
+        assertNull(
+            SudokuProgressCodec.decode(SudokuProgressCodec.encode(corrupted), config),
+            "a save whose givens contradict its solution must start fresh, not restore a dead board",
+        )
     }
 
     @Test
