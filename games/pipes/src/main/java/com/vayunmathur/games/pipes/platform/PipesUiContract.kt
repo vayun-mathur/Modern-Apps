@@ -10,9 +10,8 @@ import com.vayunmathur.games.pipes.data.LevelData
  * so they can be rendered by a `@Preview` — which is what the store listing images are
  * generated from. It lives in `util` rather than next to the screens so the dependency
  * runs one way: the screens depend on `util`, and the ViewModel implements [PipesActions].
- */
-
-/** One row of the pack selector. Flattened to plain counts so the screen needs neither the
+ *
+ * One row of the pack selector. Flattened to plain counts so the screen needs neither the
  * asset-loaded packs nor the stats repository.
  */
 data class PackProgress(
@@ -56,10 +55,15 @@ data class GameBoardUiState(
  */
 interface PipesActions {
     fun startDraw(cell: CellPos) {}
+
     fun extendPath(cell: CellPos) {}
+
     fun commitDraw() {}
+
     fun onUndo() {}
+
     fun onRestart() {}
+
     /** Shared constants and helpers for PipesActions. */
     companion object {
         val Noop: PipesActions = object : PipesActions {}
@@ -77,8 +81,13 @@ data class SettingsUiState(
 /** Settings callbacks. Same no-op-default arrangement as [PipesActions]. */
 interface SettingsActions {
     fun setColorblind(enabled: Boolean) {}
+
     fun setReminderEnabled(enabled: Boolean) {}
-    fun setReminderTime(hour: Int, minute: Int) {}
+
+    fun setReminderTime(
+        hour: Int,
+        minute: Int,
+    ) {}
 
     /** Shared constants and helpers for SettingsActions. */
     companion object {

@@ -26,23 +26,28 @@ import com.vayunmathur.games.pipes.data.LevelPack
 import com.vayunmathur.games.pipes.platform.PipesViewModel
 import com.vayunmathur.games.pipes.ui.components.LevelThumbnail
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconStar
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.LevelStats
 import com.vayunmathur.library.util.NavBackStack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LevelScreen(backStack: NavBackStack<Route>, viewModel: PipesViewModel, packIndex: Int) {
+fun LevelScreen(
+    backStack: NavBackStack<Route>,
+    viewModel: PipesViewModel,
+    packIndex: Int,
+) {
     // See GameScreen: a stale restored pack index must not crash composition.
-    val pack = LevelPack.PACKS.getOrNull(packIndex) ?: run {
-        Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Loading\u2026") }
-        return
-    }
+    val pack =
+        LevelPack.packs.getOrNull(packIndex) ?: run {
+            Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Loading\u2026") }
+            return
+        }
     val levelStats by viewModel.levelStats.collectAsState()
     AppScaffold(
         title = stringResource(R.string.level_selector),
@@ -51,12 +56,14 @@ fun LevelScreen(backStack: NavBackStack<Route>, viewModel: PipesViewModel, packI
         LazyVerticalGrid(
             GridCells.Adaptive(GRID_CELL_MIN_DP.dp),
             Modifier.fillMaxSize(),
-            contentPadding = paddingValues + PaddingValues(
-                start = GRID_PADDING_DP.dp,
-                top = GRID_PADDING_DP.dp,
-                end = GRID_PADDING_DP.dp,
-                bottom = 0.dp,
-            ),
+            contentPadding =
+                paddingValues +
+                    PaddingValues(
+                        start = GRID_PADDING_DP.dp,
+                        top = GRID_PADDING_DP.dp,
+                        end = GRID_PADDING_DP.dp,
+                        bottom = 0.dp,
+                    ),
             verticalArrangement = Arrangement.spacedBy(GRID_SPACING_DP.dp),
             horizontalArrangement = Arrangement.spacedBy(GRID_SPACING_DP.dp),
         ) {
@@ -81,9 +88,10 @@ private fun LevelCell(
 ) {
     Card(
         Modifier.fillMaxWidth().clickable(onClick = onOpen),
-        colors = CardDefaults.cardColors(
-            com.vayunmathur.library.ui.MaterialTheme.colorScheme.surface,
-        ),
+        colors =
+            CardDefaults.cardColors(
+                com.vayunmathur.library.ui.MaterialTheme.colorScheme.surface,
+            ),
     ) {
         Box(Modifier.fillMaxSize().padding(CELL_PADDING_DP.dp)) {
             if (levelData.cells.size < levelData.rows * levelData.cols) {

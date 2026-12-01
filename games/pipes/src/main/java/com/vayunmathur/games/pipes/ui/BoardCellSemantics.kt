@@ -48,7 +48,10 @@ fun BoardCellSemantics(
     onCommitDraw: () -> Unit = {},
 ) {
     val cellDp = with(LocalDensity.current) { geometry.cellSizePx.toDp() }
-    val dots = geometry.levelData.endpoints.flatMap { ep -> ep.cells.map { it to ep.colorIndex } }.toMap()
+    val dots =
+        geometry.levelData.endpoints
+            .flatMap { ep -> ep.cells.map { it to ep.colorIndex } }
+            .toMap()
     val startLabel = stringResource(R.string.board_action_start_pipe)
     val extendLabel = stringResource(R.string.board_action_extend_pipe)
     val finishLabel = stringResource(R.string.board_action_finish_pipe)
@@ -68,30 +71,58 @@ fun BoardCellSemantics(
                         contentDescription = description
                         if (isLevelWon) return@semantics
                         if (drawing) stateDescription = drawingLabel
-                        val actions = buildList {
-                            if (drawing) {
-                                add(CustomAccessibilityAction(extendLabel) { onExtendPath(cell); true })
-                                add(CustomAccessibilityAction(finishLabel) { onCommitDraw(); true })
+                        val actions =
+                            buildList {
+                                if (drawing) {
+                                    add(
+                                        CustomAccessibilityAction(extendLabel) {
+                                            onExtendPath(cell)
+                                            true
+                                        },
+                                    )
+                                    add(
+                                        CustomAccessibilityAction(finishLabel) {
+                                            onCommitDraw()
+                                            true
+                                        },
+                                    )
+                                }
+                                if (canStart) {
+                                    add(
+                                        CustomAccessibilityAction(startLabel) {
+                                            onStartDraw(cell)
+                                            true
+                                        },
+                                    )
+                                }
                             }
-                            if (canStart) {
-                                add(CustomAccessibilityAction(startLabel) { onStartDraw(cell); true })
-                            }
-                        }
                         if (actions.isNotEmpty()) customActions = actions
                         // Double-tap does the primary thing for the current phase:
                         // start a stroke, or grow the open one into this cell.
                         when {
-                            drawing -> onClick(extendLabel) { onExtendPath(cell); true }
-                            canStart -> onClick(startLabel) { onStartDraw(cell); true }
+                            drawing ->
+                                onClick(extendLabel) {
+                                    onExtendPath(cell)
+                                    true
+                                }
+                            canStart ->
+                                onClick(startLabel) {
+                                    onStartDraw(cell)
+                                    true
+                                }
                         }
-                    }
+                    },
             )
         }
     }
 }
 
 @Composable
-private fun cellDescription(cell: CellPos, dotColor: Int?, owner: Int?): String {
+private fun cellDescription(
+    cell: CellPos,
+    dotColor: Int?,
+    owner: Int?,
+): String {
     val row = cell.row + 1
     val col = cell.col + 1
     return when {

@@ -9,19 +9,30 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class BoardEditsTest {
-    private fun p(r: Int, c: Int) = CellPos(r, c)
+    private fun p(
+        r: Int,
+        c: Int,
+    ) = CellPos(r, c)
+
     private val cells = buildSet { for (r in 0 until 5) for (c in 0 until 5) add(p(r, c)) }
-    private fun level(bridges: Set<CellPos> = emptySet()) = LevelData(
-        "e", 5, 5, cells, computeAdjacency(cells), null,
-        listOf(EndpointPair(0, listOf(p(0, 0), p(4, 0))), EndpointPair(1, listOf(p(2, 0), p(2, 4)))),
-        bridges, 2,
-    )
+
+    private fun level(bridges: Set<CellPos> = emptySet()) =
+        LevelData(
+            "e",
+            5,
+            5,
+            cells,
+            computeAdjacency(cells),
+            null,
+            listOf(EndpointPair(0, listOf(p(0, 0), p(4, 0))), EndpointPair(1, listOf(p(2, 0), p(2, 4)))),
+            bridges,
+            2,
+        )
 
     /** Blue (1) drawn from (2,4) leftwards along row 2 to (2,1). */
     private val blue = listOf(p(2, 4), p(2, 3), p(2, 2), p(2, 1))
 
-    private fun board(level: LevelData) =
-        BoardState(mapOf(1 to blue), BoardEdits.owners(level, mapOf(1 to blue)))
+    private fun board(level: LevelData) = BoardState(mapOf(1 to blue), BoardEdits.owners(level, mapOf(1 to blue)))
 
     @Test fun crossingAnotherLineCutsItKeepingTheDrawnFromEnd() {
         val level = level()

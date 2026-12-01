@@ -13,19 +13,34 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class BoardGeometryTest {
-    private fun rect(rows: Int, cols: Int) =
-        buildSet { for (r in 0 until rows) for (c in 0 until cols) add(CellPos(r, c)) }
+    private fun rect(
+        rows: Int,
+        cols: Int,
+    ) = buildSet { for (r in 0 until rows) for (c in 0 until cols) add(CellPos(r, c)) }
 
-    private fun level(cells: Set<CellPos>, rows: Int, cols: Int) = LevelData(
-        "g", rows, cols, cells, computeAdjacency(cells), null,
-        listOf(EndpointPair(0, listOf(cells.first(), cells.last()))), emptySet(), 1,
+    private fun level(
+        cells: Set<CellPos>,
+        rows: Int,
+        cols: Int,
+    ) = LevelData(
+        "g",
+        rows,
+        cols,
+        cells,
+        computeAdjacency(cells),
+        null,
+        listOf(EndpointPair(0, listOf(cells.first(), cells.last()))),
+        emptySet(),
+        1,
     )
 
     @Test fun squareCellsMapToPixelRectsAndBack() {
         val geo = BoardGeometry(BoardLayout(level(rect(5, 5), 5, 5)), 60f)
         assertEquals(5f, geo.layout.maxDim)
         val r = geo.cellRects.getValue(CellPos(2, 3))
-        assertEquals(180f, r.left); assertEquals(120f, r.top); assertEquals(60f, r.width)
+        assertEquals(180f, r.left)
+        assertEquals(120f, r.top)
+        assertEquals(60f, r.width)
         assertEquals(CellPos(2, 3), geo.hitTest(Offset(190f, 130f)))
         assertNull(geo.hitTest(Offset(-5f, 10f)))
         // Off the board while dragging: the nearest border cell keeps driving the stroke
@@ -54,10 +69,20 @@ class BoardGeometryTest {
 
     @Test fun hexUsesNearestCentre() {
         val cells = rect(3, 3)
-        val hex = LevelData(
-            "h", 3, 3, cells, computeHexAdjacency(cells), hexRenderPositions(cells),
-            listOf(EndpointPair(0, listOf(CellPos(0, 0), CellPos(2, 2)))), emptySet(), 1, emptyMap(), "hex",
-        )
+        val hex =
+            LevelData(
+                "h",
+                3,
+                3,
+                cells,
+                computeHexAdjacency(cells),
+                hexRenderPositions(cells),
+                listOf(EndpointPair(0, listOf(CellPos(0, 0), CellPos(2, 2)))),
+                emptySet(),
+                1,
+                emptyMap(),
+                "hex",
+            )
         val geo = BoardGeometry(BoardLayout(hex), 40f)
         for ((cell, r) in geo.cellRects) assertEquals(cell, geo.hitTest(r.center))
     }

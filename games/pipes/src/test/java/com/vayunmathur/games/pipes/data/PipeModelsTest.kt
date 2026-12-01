@@ -1,7 +1,7 @@
 package com.vayunmathur.games.pipes.data
 
-import androidx.test.core.app.ApplicationProvider
 import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
@@ -15,9 +15,13 @@ import kotlin.test.assertTrue
 class PipeModelsTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
-    private fun rect(rows: Int, cols: Int): Set<CellPos> = buildSet {
-        for (r in 0 until rows) for (c in 0 until cols) add(CellPos(r, c))
-    }
+    private fun rect(
+        rows: Int,
+        cols: Int,
+    ): Set<CellPos> =
+        buildSet {
+            for (r in 0 until rows) for (c in 0 until cols) add(CellPos(r, c))
+        }
 
     private fun level(
         cells: Set<CellPos> = rect(3, 3),
@@ -63,7 +67,11 @@ class PipeModelsTest {
         assertTrue(level(bridges = setOf(CellPos(1, 1))).isCustomTopology())
         assertTrue(level(portals = mapOf(CellPos(0, 0) to CellPos(2, 2))).isCustomTopology())
         assertTrue(level(renderPositions = hexRenderPositions(rect(3, 3))).isCustomTopology())
-        assertTrue(level(endpoints = listOf(EndpointPair(0, listOf(CellPos(0, 0), CellPos(0, 1), CellPos(2, 2))))).isCustomTopology())
+        assertTrue(
+            level(
+                endpoints = listOf(EndpointPair(0, listOf(CellPos(0, 0), CellPos(0, 1), CellPos(2, 2)))),
+            ).isCustomTopology(),
+        )
         // Custom adjacency (extra long-range edge)
         val cells = rect(2, 2)
         val custom = computeAdjacency(cells).toMutableMap()
@@ -74,8 +82,18 @@ class PipeModelsTest {
     }
 
     @Test fun levelDataDefaults() {
-        val l = LevelData("id", 2, 2, rect(2, 2), computeAdjacency(rect(2, 2)), null,
-            listOf(EndpointPair(0, listOf(CellPos(0, 0), CellPos(1, 1)))), emptySet(), 7)
+        val l =
+            LevelData(
+                "id",
+                2,
+                2,
+                rect(2, 2),
+                computeAdjacency(rect(2, 2)),
+                null,
+                listOf(EndpointPair(0, listOf(CellPos(0, 0), CellPos(1, 1)))),
+                emptySet(),
+                7,
+            )
         assertEquals(emptyMap(), l.portals)
         assertEquals("square", l.grid)
         assertEquals(7, l.optimalMoves)
@@ -98,47 +116,92 @@ class PipeModelsTest {
 
     @Test fun routesRoundTripThroughSerialization() {
         val json = kotlinx.serialization.json.Json
-        val routes: List<com.vayunmathur.games.pipes.Route> = listOf(
-            com.vayunmathur.games.pipes.Route.PackSelector,
-            com.vayunmathur.games.pipes.Route.LevelSelector(3),
-            com.vayunmathur.games.pipes.Route.Game(2, 7),
-            com.vayunmathur.games.pipes.Route.DailySelector,
-            com.vayunmathur.games.pipes.Route.DailyGame(4),
-            com.vayunmathur.games.pipes.Route.GameCenter,
-            com.vayunmathur.games.pipes.Route.Settings,
-        )
+        val routes: List<com.vayunmathur.games.pipes.Route> =
+            listOf(
+                com.vayunmathur.games.pipes.Route.PackSelector,
+                com.vayunmathur.games.pipes.Route
+                    .LevelSelector(3),
+                com.vayunmathur.games.pipes.Route
+                    .Game(2, 7),
+                com.vayunmathur.games.pipes.Route.DailySelector,
+                com.vayunmathur.games.pipes.Route
+                    .DailyGame(4),
+                com.vayunmathur.games.pipes.Route.GameCenter,
+                com.vayunmathur.games.pipes.Route.Settings,
+            )
         for (route in routes) {
-            val encoded = json.encodeToString(com.vayunmathur.games.pipes.Route.serializer(), route)
-            assertEquals(route, json.decodeFromString(com.vayunmathur.games.pipes.Route.serializer(), encoded), encoded)
+            val encoded =
+                json.encodeToString(
+                    com.vayunmathur.games.pipes.Route
+                        .serializer(),
+                    route,
+                )
+            assertEquals(
+                route,
+                json.decodeFromString(
+                    com.vayunmathur.games.pipes.Route
+                        .serializer(),
+                    encoded,
+                ),
+                encoded,
+            )
         }
         // Object routes encode as their type name only, data routes carry their fields
-        assertTrue(json.encodeToString(com.vayunmathur.games.pipes.Route.serializer(), com.vayunmathur.games.pipes.Route.Settings).contains("Settings"))
-        assertTrue(json.encodeToString(com.vayunmathur.games.pipes.Route.serializer(), com.vayunmathur.games.pipes.Route.Game(2, 7)).contains("7"))
+        assertTrue(
+            json
+                .encodeToString(
+                    com.vayunmathur.games.pipes.Route
+                        .serializer(),
+                    com.vayunmathur.games.pipes.Route.Settings,
+                ).contains("Settings"),
+        )
+        assertTrue(
+            json
+                .encodeToString(
+                    com.vayunmathur.games.pipes.Route
+                        .serializer(),
+                    com.vayunmathur.games.pipes.Route
+                        .Game(2, 7),
+                ).contains("7"),
+        )
     }
 
     @Test fun levelPackInitLoadsAllShippedPacks() {
         LevelPack.init(ctx)
-        assertEquals(21, LevelPack.PACKS.size)
-        assertTrue(LevelPack.PACKS.all { it.levels.isNotEmpty() })
-        assertTrue(LevelPack.PACKS.all { it.name.isNotBlank() && it.shape.isNotBlank() })
-        val total = LevelPack.PACKS.sumOf { it.levels.size }
+        assertEquals(21, LevelPack.packs.size)
+        assertTrue(LevelPack.packs.all { it.levels.isNotEmpty() })
+        assertTrue(LevelPack.packs.all { it.name.isNotBlank() && it.shape.isNotBlank() })
+        val total = LevelPack.packs.sumOf { it.levels.size }
         assertTrue(total > 300, "total=$total")
         // Variant packs parse their special features
-        val byName = LevelPack.PACKS.associateBy { it.name }
+        val byName = LevelPack.packs.associateBy { it.name }
         assertTrue(byName.values.flatMap { it.levels }.any { it.grid == "hex" && it.renderPositions != null })
         assertTrue(byName.values.flatMap { it.levels }.any { it.bridges.isNotEmpty() })
         assertTrue(byName.values.flatMap { it.levels }.any { it.portals.isNotEmpty() })
         assertTrue(byName.values.flatMap { it.levels }.any { it.endpoints.any { ep -> ep.cells.size == 3 } })
         // Wrap: extraEdges unioned into adjacency (long-range neighbour present)
         val wrap = byName.values.flatMap { it.levels }.first { it.id.startsWith("Wrap") }
-        assertTrue(wrap.adjacency.values.flatten().any { n ->
-            wrap.adjacency.entries.any { (c, ns) -> n in ns && kotlin.math.abs(c.row - n.row) + kotlin.math.abs(c.col - n.col) > 1 }
-        })
+        assertTrue(
+            wrap.adjacency.values.flatten().any { n ->
+                wrap.adjacency.entries.any { (c, ns) ->
+                    n in ns &&
+                        kotlin.math.abs(c.row - n.row) + kotlin.math.abs(c.col - n.col) > 1
+                }
+            },
+        )
         // Every endpoint cell is on its board and colour indices are stable
-        for (pack in LevelPack.PACKS) for (lvl in pack.levels) {
-            for (ep in lvl.endpoints) for (c in ep.cells) assertTrue(c in lvl.cells, "${lvl.id} $c")
-            assertNotNull(lvl.adjacency)
+        for (pack in LevelPack.packs) {
+            for (lvl in pack.levels) {
+                for (ep in lvl.endpoints) for (c in ep.cells) assertTrue(c in lvl.cells, "${lvl.id} $c")
+                assertNotNull(lvl.adjacency)
+            }
         }
-        assertNull(LevelPack.PACKS.first().levels.first().renderPositions)
+        assertNull(
+            LevelPack.packs
+                .first()
+                .levels
+                .first()
+                .renderPositions,
+        )
     }
 }

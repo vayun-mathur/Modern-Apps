@@ -12,7 +12,6 @@ import kotlin.math.abs
  * never onto another colour's dot.
  */
 object StrokeRules {
-
     /**
      * The stroke after the finger enters [cell].
      *
@@ -35,17 +34,24 @@ object StrokeRules {
         val idx = path.indexOf(cell)
         if (idx >= 0) return path.subList(0, idx + 1).toList()
         if (isValidStep(level, color, path, cell)) return path + cell
-        val via = level.adjacency[path.last()].orEmpty().filter { n ->
-            cell in level.adjacency[n].orEmpty() &&
-                isValidStep(level, color, path, n) &&
-                !isComplete(level, color, path + n) &&
-                isValidStep(level, color, path + n, cell)
-        }.minByOrNull { n -> if (owners[n].let { it == null || it == color }) 0 else 1 }
+        val via =
+            level.adjacency[path.last()]
+                .orEmpty()
+                .filter { n ->
+                    cell in level.adjacency[n].orEmpty() &&
+                        isValidStep(level, color, path, n) &&
+                        !isComplete(level, color, path + n) &&
+                        isValidStep(level, color, path + n, cell)
+                }.minByOrNull { n -> if (owners[n].let { it == null || it == color }) 0 else 1 }
         return if (via != null) path + via + cell else path
     }
 
     /** Whether [path] has reached its partner dot (pairs) or visited every dot (triplets). */
-    fun isComplete(level: LevelData, color: Int, path: List<CellPos>): Boolean {
+    fun isComplete(
+        level: LevelData,
+        color: Int,
+        path: List<CellPos>,
+    ): Boolean {
         val endpointCells = level.endpoints.find { it.colorIndex == color }?.cells ?: return false
         if (path.isEmpty() || path.first() !in endpointCells || path.last() !in endpointCells) return false
         if (path.first() == path.last()) return false
@@ -73,8 +79,11 @@ object StrokeRules {
         return isStraightThroughBridge(level, path, cell)
     }
 
-    private fun isForeignEndpoint(level: LevelData, color: Int, cell: CellPos): Boolean =
-        level.endpoints.any { it.colorIndex != color && cell in it.cells }
+    private fun isForeignEndpoint(
+        level: LevelData,
+        color: Int,
+        cell: CellPos,
+    ): Boolean = level.endpoints.any { it.colorIndex != color && cell in it.cells }
 
     /**
      * Bridges read as an overpass only when both pipes run straight through. When the path
@@ -82,7 +91,11 @@ object StrokeRules {
      * on the crossing. Long-range exits (portal/wrap jumps) are not grid lines and skip
      * the check.
      */
-    private fun isStraightThroughBridge(level: LevelData, path: List<CellPos>, cell: CellPos): Boolean {
+    private fun isStraightThroughBridge(
+        level: LevelData,
+        path: List<CellPos>,
+        cell: CellPos,
+    ): Boolean {
         val origin = path.lastOrNull() ?: return true
         if (origin !in level.bridges || path.size < 2) return true
         if (abs(cell.row - origin.row) + abs(cell.col - origin.col) != 1) return true

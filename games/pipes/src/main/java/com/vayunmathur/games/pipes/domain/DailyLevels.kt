@@ -17,10 +17,12 @@ import kotlin.random.Random
  * `ShippedPacksTest` holds them to it.
  */
 object DailyLevels {
-
     const val LEVELS_PER_DAY = 5
 
-    fun levelId(day: Long, index: Int) = "daily_${day}_$index"
+    fun levelId(
+        day: Long,
+        index: Int,
+    ) = "daily_${day}_$index"
 
     /**
      * Null only when the shipped packs have not been loaded yet, or hold too few levels to fill a
@@ -31,18 +33,22 @@ object DailyLevels {
      * every daily must force a full board (issue #552), which only the solver can certify.
      * Classic boards with holes (blockers) validate fine and stay eligible.
      */
-    fun packFor(day: Long, pool: List<LevelData> = defaultPool()): LevelPack? {
+    fun packFor(
+        day: Long,
+        pool: List<LevelData> = defaultPool(),
+    ): LevelPack? {
         val classic = pool.filter { !it.isCustomTopology() }
         if (classic.size < LEVELS_PER_DAY) return null
-        val chosen = classic
-            .shuffled(Random(SEED_OFFSET + day))
-            .take(LEVELS_PER_DAY)
-            .sortedBy { it.cells.size }
-            .mapIndexed { index, level -> level.copy(id = levelId(day, index)) }
+        val chosen =
+            classic
+                .shuffled(Random(SEED_OFFSET + day))
+                .take(LEVELS_PER_DAY)
+                .sortedBy { it.cells.size }
+                .mapIndexed { index, level -> level.copy(id = levelId(day, index)) }
         return LevelPack(name = "daily_$day", shape = "square", levels = chosen)
     }
 
-    private fun defaultPool(): List<LevelData> = LevelPack.PACKS.flatMap { it.levels }
+    private fun defaultPool(): List<LevelData> = LevelPack.packs.flatMap { it.levels }
 
     private const val SEED_OFFSET = 500_000_000L
 }

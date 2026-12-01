@@ -12,9 +12,8 @@ import kotlinx.coroutines.launch
 class PipesAchievementsManager(
     context: Context,
     json: String,
-    private val repository: CompletedLevelsRepository
+    private val repository: CompletedLevelsRepository,
 ) : AchievementsManager(context, json) {
-
     private val dailyStore = DailyChallengeStore(context, "pipes_daily")
 
     override fun checkExistingAchievements() {

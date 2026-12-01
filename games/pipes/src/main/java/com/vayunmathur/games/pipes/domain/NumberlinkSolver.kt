@@ -23,7 +23,6 @@ import com.vayunmathur.games.pipes.data.EndpointPair
  * from exponential in the cell count to exponential in the board width.
  */
 internal object NumberlinkSolver {
-
     enum class Verdict {
         /** Exactly one solution, so a covering carve is the only way to join the pairs. */
         UNIQUE,
@@ -134,14 +133,27 @@ internal object NumberlinkSolver {
                 val cy = cellY[i]
                 // numbersByPosition is in row-major order; everything below indexes by walk order.
                 table[i] = numbersByPosition[cy * cols + cx]
-                start[i] = if (cy > 0) key(cx, cy - 1) else if (cx > 0) key(cx - 1, cy) else 0
+                start[i] =
+                    if (cy > 0) {
+                        key(cx, cy - 1)
+                    } else if (cx > 0) {
+                        key(cx - 1, cy)
+                    } else {
+                        0
+                    }
             }
             start[size] = size
         }
 
-        private fun key(x: Int, y: Int) = keys[y * cols + x]
+        private fun key(
+            x: Int,
+            y: Int,
+        ) = keys[y * cols + x]
 
-        private fun isOutside(x: Int, y: Int) = x < 0 || x >= cols || y < 0 || y >= rows
+        private fun isOutside(
+            x: Int,
+            y: Int,
+        ) = x < 0 || x >= cols || y < 0 || y >= rows
 
         fun classify(): Verdict {
             for (k in 0 until size) if (table[k] == HOLE) mates[k] = INTERIOR
@@ -222,7 +234,10 @@ internal object NumberlinkSolver {
          * Joins the two cells with an edge, or returns false if that breaks a rule. Either way the
          * caller must [undo] back to its mark, because a rejected join still edited [mates].
          */
-        private fun unite(cell1: Int, cell2: Int): Boolean {
+        private fun unite(
+            cell1: Int,
+            cell2: Int,
+        ): Boolean {
             val end1 = mates[cell1]
             val end2 = mates[cell2]
             // A cell with two edges already cannot take a third.
@@ -243,7 +258,10 @@ internal object NumberlinkSolver {
             return true
         }
 
-        private fun setMate(cell: Int, value: Int) {
+        private fun setMate(
+            cell: Int,
+            value: Int,
+        ) {
             val previous = mates[cell]
             if (previous == value) return
             undoCell[undoTop] = cell

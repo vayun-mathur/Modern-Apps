@@ -13,18 +13,26 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CoverageExtraDomainTest {
-    private fun p(r: Int, c: Int) = CellPos(r, c)
-    private fun rect(rows: Int, cols: Int) = buildSet {
+    private fun p(
+        r: Int,
+        c: Int,
+    ) = CellPos(r, c)
+
+    private fun rect(
+        rows: Int,
+        cols: Int,
+    ) = buildSet {
         for (r in 0 until rows) for (c in 0 until cols) add(p(r, c))
     }
 
     private fun level(
         cells: Set<CellPos> = rect(4, 4),
         adjacency: Map<CellPos, List<CellPos>> = computeAdjacency(cells),
-        endpoints: List<EndpointPair> = listOf(
-            EndpointPair(0, listOf(p(0, 0), p(0, 3))),
-            EndpointPair(1, listOf(p(3, 0), p(3, 3))),
-        ),
+        endpoints: List<EndpointPair> =
+            listOf(
+                EndpointPair(0, listOf(p(0, 0), p(0, 3))),
+                EndpointPair(1, listOf(p(3, 0), p(3, 3))),
+            ),
         bridges: Set<CellPos> = emptySet(),
         renderPositions: Map<CellPos, RenderPos>? = null,
     ) = LevelData("x", 4, 4, cells, adjacency, renderPositions, endpoints, bridges, endpoints.size)
@@ -80,9 +88,14 @@ class CoverageExtraDomainTest {
     }
 
     @Test fun strokeRulesTripletAndBridgeExits() {
-        val triplet = level(
-            endpoints = listOf(EndpointPair(0, listOf(p(0, 0), p(0, 3), p(3, 3))), EndpointPair(1, listOf(p(3, 0), p(3, 1)))),
-        )
+        val triplet =
+            level(
+                endpoints =
+                    listOf(
+                        EndpointPair(0, listOf(p(0, 0), p(0, 3), p(3, 3))),
+                        EndpointPair(1, listOf(p(3, 0), p(3, 1))),
+                    ),
+            )
         assertFalse(StrokeRules.isComplete(triplet, 0, listOf(p(0, 0), p(0, 3))))
         assertTrue(StrokeRules.isComplete(triplet, 0, listOf(p(0, 0), p(0, 3), p(3, 3))))
         // Bridge at (1,1): a straight vertical run may leave downwards, a turn may not.
@@ -137,13 +150,21 @@ class CoverageExtraDomainTest {
 
     @Test fun dailyPoolFilteringAndDeterminism() {
         assertEquals("daily_123_4", DailyLevels.levelId(123, 4))
-        val classic = (0 until 6).map { i ->
-            val cells = rect(2 + i, 2)
-            LevelData(
-                "c$i", 2 + i, 2, cells, computeAdjacency(cells), null,
-                listOf(EndpointPair(0, listOf(p(0, 0), p(0, 1)))) , emptySet(), 1,
-            )
-        }
+        val classic =
+            (0 until 6).map { i ->
+                val cells = rect(2 + i, 2)
+                LevelData(
+                    "c$i",
+                    2 + i,
+                    2,
+                    cells,
+                    computeAdjacency(cells),
+                    null,
+                    listOf(EndpointPair(0, listOf(p(0, 0), p(0, 1)))),
+                    emptySet(),
+                    1,
+                )
+            }
         val custom = level(renderPositions = mapOf(p(0, 0) to RenderPos(0f, 0f))).copy(id = "custom")
         assertNull(DailyLevels.packFor(10, classic.take(4) + custom))
         val pack = DailyLevels.packFor(10, classic + custom)!!
@@ -173,7 +194,8 @@ class CoverageExtraDomainTest {
     }
 
     @Test fun packJsonExplicitAdjacencyAndRenderPositions() {
-        val json = """
+        val json =
+            """
             {"name":"Explicit","shape":"square","levels":[{
               "id":"e1","rows":2,"cols":2,
               "cells":[[0,0],[0,1],[1,0],[1,1]],
@@ -188,9 +210,11 @@ class CoverageExtraDomainTest {
               "id":"h1","rows":2,"cols":2,"grid":"hex",
               "endpoints":[{"cells":[[0,0],[1,1]]}],"optimalMoves":1
             }]}
-        """.trimIndent()
-        val method = Class.forName("com.vayunmathur.games.pipes.data.PipeModelsKt")
-            .getDeclaredMethod("packFromJson", String::class.java)
+            """.trimIndent()
+        val method =
+            Class
+                .forName("com.vayunmathur.games.pipes.data.PipeModelsKt")
+                .getDeclaredMethod("packFromJson", String::class.java)
         method.isAccessible = true
         val pack = method.invoke(null, json) as LevelPack
         assertEquals("Explicit", pack.name)

@@ -14,12 +14,17 @@ import kotlinx.serialization.json.jsonPrimitive
  * level_stats, whose size feeds the achievements) and capped to the [MAX_LEVELS] most
  * recently saved levels; a won or restarted level drops its entry.
  */
-class ProgressRepository(context: Context) {
+class ProgressRepository(
+    context: Context,
+) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun load(levelId: String): String? = prefs.getString(key(levelId), null)
 
-    fun save(levelId: String, encoded: String) {
+    fun save(
+        levelId: String,
+        encoded: String,
+    ) {
         val order = (recent() - levelId) + levelId
         prefs.edit {
             putString(key(levelId), encoded)
@@ -36,9 +41,10 @@ class ProgressRepository(context: Context) {
         }
     }
 
-    private fun recent(): List<String> = runCatching {
-        Json.parseToJsonElement(prefs.getString(ORDER_KEY, null) ?: "[]").jsonArray.map { it.jsonPrimitive.content }
-    }.getOrDefault(emptyList())
+    private fun recent(): List<String> =
+        runCatching {
+            Json.parseToJsonElement(prefs.getString(ORDER_KEY, null) ?: "[]").jsonArray.map { it.jsonPrimitive.content }
+        }.getOrDefault(emptyList())
 
     private fun encodeOrder(ids: List<String>) = JsonArray(ids.map { JsonPrimitive(it) }).toString()
 

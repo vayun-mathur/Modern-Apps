@@ -10,18 +10,32 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class StrokeRulesTest {
-    private fun p(r: Int, c: Int) = CellPos(r, c)
+    private fun p(
+        r: Int,
+        c: Int,
+    ) = CellPos(r, c)
+
     private val cells = buildSet { for (r in 0 until 5) for (c in 0 until 5) add(p(r, c)) }
 
     /** Red 0: (0,0)-(4,4). Blue 1: (0,4)-(4,0). */
-    private val level = LevelData(
-        "s", 5, 5, cells, computeAdjacency(cells), null,
-        listOf(EndpointPair(0, listOf(p(0, 0), p(4, 4))), EndpointPair(1, listOf(p(0, 4), p(4, 0)))),
-        emptySet(), 2,
-    )
+    private val level =
+        LevelData(
+            "s",
+            5,
+            5,
+            cells,
+            computeAdjacency(cells),
+            null,
+            listOf(EndpointPair(0, listOf(p(0, 0), p(4, 4))), EndpointPair(1, listOf(p(0, 4), p(4, 0)))),
+            emptySet(),
+            2,
+        )
 
-    private fun ext(path: List<CellPos>, cell: CellPos, owners: Map<CellPos, Int> = emptyMap()) =
-        StrokeRules.extend(level, owners, 0, path, cell)
+    private fun ext(
+        path: List<CellPos>,
+        cell: CellPos,
+        owners: Map<CellPos, Int> = emptyMap(),
+    ) = StrokeRules.extend(level, owners, 0, path, cell)
 
     @Test fun adjacentStepAppends() {
         assertEquals(listOf(p(0, 0), p(0, 1)), ext(listOf(p(0, 0)), p(0, 1)))

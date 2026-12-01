@@ -8,7 +8,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DailyLevelsTest {
-
     private val day = 20_300L
     private val pool = PackFixtures.allLevels()
 
@@ -78,7 +77,7 @@ class DailyLevelsTest {
 
     @Test
     fun noPackBeforeTheShippedLevelsAreLoaded() {
-        // LevelPack.PACKS is empty until MainActivity calls LevelPack.init, and a day with four
+        // LevelPack.packs is empty until MainActivity calls LevelPack.init, and a day with four
         // levels in it would break the progress bookkeeping in PipesViewModel.
         assertNull(DailyLevels.packFor(day, pool.take(DailyLevels.LEVELS_PER_DAY - 1)))
     }

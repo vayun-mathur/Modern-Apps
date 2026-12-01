@@ -8,9 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -33,12 +33,23 @@ class GameBoardGestureTest {
     @get:Rule val rule = createComposeRule()
 
     private val cells = buildSet { for (r in 0 until 5) for (c in 0 until 5) add(CellPos(r, c)) }
-    private val level = LevelData(
-        "t", 5, 5, cells, computeAdjacency(cells), null,
-        listOf(EndpointPair(0, listOf(CellPos(0, 0), CellPos(4, 4)))), emptySet(), 1,
-    )
+    private val level =
+        LevelData(
+            "t",
+            5,
+            5,
+            cells,
+            computeAdjacency(cells),
+            null,
+            listOf(EndpointPair(0, listOf(CellPos(0, 0), CellPos(4, 4)))),
+            emptySet(),
+            1,
+        )
 
-    private fun tapAt(fx: Float, fy: Float) {
+    private fun tapAt(
+        fx: Float,
+        fy: Float,
+    ) {
         rule.onNodeWithTag(GAME_BOARD_TAG).performTouchInput {
             down(Offset(width * fx, height * fy))
             up()
@@ -51,9 +62,15 @@ class GameBoardGestureTest {
         var side by mutableStateOf(300.dp)
         rule.setContent {
             GameBoard(
-                level, PipesGameState(), null, emptyList(),
-                onStartDraw = { starts += it }, onExtendPath = {}, onCommitDraw = {},
-                isLevelWon = false, modifier = Modifier.size(side),
+                level,
+                PipesGameState(),
+                null,
+                emptyList(),
+                onStartDraw = { starts += it },
+                onExtendPath = {},
+                onCommitDraw = {},
+                isLevelWon = false,
+                modifier = Modifier.size(side),
             )
         }
         tapAt(0.9f, 0.1f)
@@ -75,9 +92,15 @@ class GameBoardGestureTest {
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 GameBoard(
-                    level, PipesGameState(), null, emptyList(),
-                    onStartDraw = { starts += it }, onExtendPath = {}, onCommitDraw = {},
-                    isLevelWon = false, modifier = Modifier.size(300.dp),
+                    level,
+                    PipesGameState(),
+                    null,
+                    emptyList(),
+                    onStartDraw = { starts += it },
+                    onExtendPath = {},
+                    onCommitDraw = {},
+                    isLevelWon = false,
+                    modifier = Modifier.size(300.dp),
                 )
             }
         }
@@ -92,9 +115,15 @@ class GameBoardGestureTest {
         var commits = 0
         rule.setContent {
             GameBoard(
-                level, PipesGameState(), null, emptyList(),
-                onStartDraw = { starts += it }, onExtendPath = { extends += it },
-                onCommitDraw = { commits++ }, isLevelWon = false, modifier = Modifier.size(300.dp),
+                level,
+                PipesGameState(),
+                null,
+                emptyList(),
+                onStartDraw = { starts += it },
+                onExtendPath = { extends += it },
+                onCommitDraw = { commits++ },
+                isLevelWon = false,
+                modifier = Modifier.size(300.dp),
             )
         }
         rule.onNodeWithTag(GAME_BOARD_TAG).performTouchInput {
@@ -118,9 +147,15 @@ class GameBoardGestureTest {
         rule.setContent {
             view = androidx.compose.ui.platform.LocalView.current
             GameBoard(
-                level, PipesGameState(), null, emptyList(),
-                onStartDraw = {}, onExtendPath = {}, onCommitDraw = {},
-                isLevelWon = false, modifier = Modifier.size(300.dp),
+                level,
+                PipesGameState(),
+                null,
+                emptyList(),
+                onStartDraw = {},
+                onExtendPath = {},
+                onCommitDraw = {},
+                isLevelWon = false,
+                modifier = Modifier.size(300.dp),
             )
         }
         rule.waitForIdle()
@@ -131,17 +166,31 @@ class GameBoardGestureTest {
 
     @Test fun talkBackSeesABoardSummaryAndEveryCell() {
         val paths = mapOf(0 to listOf(CellPos(0, 0), CellPos(0, 1)))
-        val state = PipesGameState(paths, com.vayunmathur.games.pipes.domain.BoardEdits.owners(level, paths))
+        val state =
+            PipesGameState(
+                paths,
+                com.vayunmathur.games.pipes.domain.BoardEdits
+                    .owners(level, paths),
+            )
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 GameBoard(
-                    level, state, null, emptyList(),
-                    onStartDraw = {}, onExtendPath = {}, onCommitDraw = {},
-                    isLevelWon = false, modifier = Modifier.size(300.dp),
+                    level,
+                    state,
+                    null,
+                    emptyList(),
+                    onStartDraw = {},
+                    onExtendPath = {},
+                    onCommitDraw = {},
+                    isLevelWon = false,
+                    modifier = Modifier.size(300.dp),
                 )
             }
         }
-        rule.onNodeWithContentDescription("Board, 5 by 5. Pairs connected: 0 of 1. Cells filled: 2 of 25.").assertExists()
+        rule
+            .onNodeWithContentDescription(
+                "Board, 5 by 5. Pairs connected: 0 of 1. Cells filled: 2 of 25.",
+            ).assertExists()
         rule.onNodeWithContentDescription("Row 1, column 1, dot A").assertExists()
         rule.onNodeWithContentDescription("Row 1, column 2, pipe A").assertExists()
         rule.onNodeWithContentDescription("Row 5, column 5, dot A").assertExists()

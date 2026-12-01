@@ -13,7 +13,9 @@ import kotlin.math.ceil
  * Computed once per level: scanning every cell for the bounding box is cheap once, but
  * the board recomposes on every drag step, so it must not run per frame.
  */
-class BoardLayout(val levelData: LevelData) {
+class BoardLayout(
+    val levelData: LevelData,
+) {
     /** Board side length in cells: the canvas is square and fits this many cells across. */
     val maxDim: Float
 
@@ -25,14 +27,15 @@ class BoardLayout(val levelData: LevelData) {
     init {
         val positions = levelData.renderPositions?.filterKeys { it in levelData.cells }?.values
         val hasPositions = levelData.renderPositions != null && levelData.cells.isNotEmpty()
-        val (contentW, contentH) = if (hasPositions && !positions.isNullOrEmpty()) {
-            (positions.maxOf { it.x } - positions.minOf { it.x } + 1f) to
-                (positions.maxOf { it.y } - positions.minOf { it.y } + 1f)
-        } else if (hasPositions) {
-            1f to 1f
-        } else {
-            levelData.cols.toFloat() to levelData.rows.toFloat()
-        }
+        val (contentW, contentH) =
+            if (hasPositions && !positions.isNullOrEmpty()) {
+                (positions.maxOf { it.x } - positions.minOf { it.x } + 1f) to
+                    (positions.maxOf { it.y } - positions.minOf { it.y } + 1f)
+            } else if (hasPositions) {
+                1f to 1f
+            } else {
+                levelData.cols.toFloat() to levelData.rows.toFloat()
+            }
         // Hex rows overlap vertically (0.866 spacing) so shrink slightly to avoid clipping.
         val hexShrink = if (levelData.grid == "hex") 0.92f else 1f
         val effectiveMaxDim = maxOf(contentW, contentH, 1f) / hexShrink
@@ -78,21 +81,30 @@ class BoardLayout(val levelData: LevelData) {
  * Every touch handler must use the geometry of the size the board is drawn at *now*:
  * rebuild this whenever [cellSizePx] changes (rotation, fold, window resize).
  */
-class BoardGeometry(val layout: BoardLayout, val cellSizePx: Float) {
+class BoardGeometry(
+    val layout: BoardLayout,
+    val cellSizePx: Float,
+) {
     val levelData: LevelData get() = layout.levelData
     val isHex: Boolean = layout.levelData.grid == "hex"
 
-    val cellRects: Map<CellPos, Rect> = layout.levelData.cells.associateWith { cell ->
-        val o = layout.origin(cell)
-        Rect(Offset(o.x * cellSizePx, o.y * cellSizePx), Size(cellSizePx, cellSizePx))
-    }
+    val cellRects: Map<CellPos, Rect> =
+        layout.levelData.cells.associateWith { cell ->
+            val o = layout.origin(cell)
+            Rect(Offset(o.x * cellSizePx, o.y * cellSizePx), Size(cellSizePx, cellSizePx))
+        }
 
-    val boardBounds: Rect = if (cellRects.isEmpty()) Rect.Zero else Rect(
-        left = cellRects.values.minOf { it.left },
-        top = cellRects.values.minOf { it.top },
-        right = cellRects.values.maxOf { it.right },
-        bottom = cellRects.values.maxOf { it.bottom },
-    )
+    val boardBounds: Rect =
+        if (cellRects.isEmpty()) {
+            Rect.Zero
+        } else {
+            Rect(
+                left = cellRects.values.minOf { it.left },
+                top = cellRects.values.minOf { it.top },
+                right = cellRects.values.maxOf { it.right },
+                bottom = cellRects.values.maxOf { it.bottom },
+            )
+        }
 
     fun hitTest(offset: Offset): CellPos? {
         if (!isHex) {
@@ -119,12 +131,13 @@ class BoardGeometry(val layout: BoardLayout, val cellSizePx: Float) {
     fun hitTestDrag(offset: Offset): CellPos? {
         hitTest(offset)?.let { return it }
         if (cellRects.isEmpty() || boardBounds.contains(offset)) return null
-        return cellRects.entries.minWithOrNull(
-            compareBy(
-                { squaredDistanceToRect(it.value, offset) },
-                { (it.value.center - offset).getDistanceSquared() },
-            )
-        )?.key
+        return cellRects.entries
+            .minWithOrNull(
+                compareBy(
+                    { squaredDistanceToRect(it.value, offset) },
+                    { (it.value.center - offset).getDistanceSquared() },
+                ),
+            )?.key
     }
 
     /**
@@ -133,7 +146,10 @@ class BoardGeometry(val layout: BoardLayout, val cellSizePx: Float) {
      * path returns to it). Touch events arrive far apart on a fast swipe; feeding only
      * their end points to the stroke skipped cells and stalled it.
      */
-    fun cellsAlong(from: Offset, to: Offset): List<CellPos> {
+    fun cellsAlong(
+        from: Offset,
+        to: Offset,
+    ): List<CellPos> {
         if (cellSizePx <= 0f) return listOfNotNull(hitTestDrag(to))
         val distance = (to - from).getDistance()
         val steps = ceil(distance / (cellSizePx * SAMPLE_FRACTION)).toInt().coerceIn(1, MAX_SAMPLES)
@@ -155,7 +171,10 @@ class BoardGeometry(val layout: BoardLayout, val cellSizePx: Float) {
     }
 }
 
-private fun squaredDistanceToRect(rect: Rect, point: Offset): Float {
+private fun squaredDistanceToRect(
+    rect: Rect,
+    point: Offset,
+): Float {
     val dx = maxOf(rect.left - point.x, 0f, point.x - rect.right)
     val dy = maxOf(rect.top - point.y, 0f, point.y - rect.bottom)
     return dx * dx + dy * dy

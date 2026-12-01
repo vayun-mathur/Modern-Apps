@@ -21,41 +21,49 @@ import com.vayunmathur.library.ui.R as UiR
 
 /** Binds [PipesViewModel] to the stateless [SettingsScreen]. */
 @Composable
-fun SettingsPage(backStack: NavBackStack<Route>, viewModel: PipesViewModel) {
+fun SettingsPage(
+    backStack: NavBackStack<Route>,
+    viewModel: PipesViewModel,
+) {
     val colorblind by viewModel.colorblind.collectAsState()
     val reminderEnabled by viewModel.reminderEnabled.collectAsState()
     val reminderMinutes by viewModel.reminderMinutesOfDay.collectAsState()
 
     // POST_NOTIFICATIONS is a String constant inlined at compile time, so referencing
     // it below API 33 is safe; it is only requested on API 33+ (see setReminderEnabled).
-    val notificationPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Manifest.permission.POST_NOTIFICATIONS
-    } else {
-        ""
-    }
+    val notificationPermission =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.POST_NOTIFICATIONS
+        } else {
+            ""
+        }
     val requestNotifications = rememberPermissionRequest(notificationPermission)
 
     SettingsScreen(
-        state = SettingsUiState(
-            colorblind = colorblind,
-            reminderEnabled = reminderEnabled,
-            reminderHour = (reminderMinutes / 60).toInt(),
-            reminderMinute = (reminderMinutes % 60).toInt(),
-        ),
-        actions = object : SettingsActions {
-            override fun setColorblind(enabled: Boolean) = viewModel.setColorblind(enabled)
+        state =
+            SettingsUiState(
+                colorblind = colorblind,
+                reminderEnabled = reminderEnabled,
+                reminderHour = (reminderMinutes / 60).toInt(),
+                reminderMinute = (reminderMinutes % 60).toInt(),
+            ),
+        actions =
+            object : SettingsActions {
+                override fun setColorblind(enabled: Boolean) = viewModel.setColorblind(enabled)
 
-            override fun setReminderEnabled(enabled: Boolean) {
-                // Asked for lazily, on opt-in only, so the screen never blocks on a prompt.
-                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    requestNotifications()
+                override fun setReminderEnabled(enabled: Boolean) {
+                    // Asked for lazily, on opt-in only, so the screen never blocks on a prompt.
+                    if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        requestNotifications()
+                    }
+                    viewModel.setReminderEnabled(enabled)
                 }
-                viewModel.setReminderEnabled(enabled)
-            }
 
-            override fun setReminderTime(hour: Int, minute: Int) =
-                viewModel.setReminderTime(hour, minute)
-        },
+                override fun setReminderTime(
+                    hour: Int,
+                    minute: Int,
+                ) = viewModel.setReminderTime(hour, minute)
+            },
         onBack = { backStack.pop() },
     )
 }
@@ -63,7 +71,11 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: PipesViewModel) {
 /** The settings screen, ViewModel-free so a preview can render it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, onBack: () -> Unit) {
+fun SettingsScreen(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    onBack: () -> Unit,
+) {
     DetailScaffold(
         title = stringResource(UiR.string.settings),
         onNavigateBack = onBack,

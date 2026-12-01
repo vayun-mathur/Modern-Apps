@@ -16,14 +16,18 @@ data class BoardState(
 
 /** Pure edits on a [BoardState]. */
 object BoardEdits {
-
     /**
      * [base] with [color]'s line replaced by [stroke] (or removed, when the stroke is shorter
      * than two cells). Any other colour's line that the stroke crosses outside a bridge is
      * cut just before the crossing, keeping the part attached to the dot it was drawn from;
      * a remnant shorter than two cells is dropped.
      */
-    fun applyStroke(level: LevelData, base: BoardState, color: Int, stroke: List<CellPos>): BoardState {
+    fun applyStroke(
+        level: LevelData,
+        base: BoardState,
+        color: Int,
+        stroke: List<CellPos>,
+    ): BoardState {
         val strokeCells = stroke.toSet()
         val paths = mutableMapOf<Int, List<CellPos>>()
         for ((c, path) in base.paths) {
@@ -56,11 +60,12 @@ object BoardEdits {
         }
         for ((cell, colors) in crossers) {
             val previous = prior[cell]
-            out[cell] = if (previous != null && previous in colors) {
-                previous
-            } else {
-                colors.firstOrNull { it != newest } ?: colors.first()
-            }
+            out[cell] =
+                if (previous != null && previous in colors) {
+                    previous
+                } else {
+                    colors.firstOrNull { it != newest } ?: colors.first()
+                }
         }
         return out
     }
@@ -69,17 +74,24 @@ object BoardEdits {
 /** Pure questions about how far a [BoardState] is from solved. */
 object BoardStatus {
     /** Every colour's line joins its dots (all of them, for triplets). */
-    fun everyPairConnected(level: LevelData, state: BoardState): Boolean =
+    fun everyPairConnected(
+        level: LevelData,
+        state: BoardState,
+    ): Boolean =
         level.endpoints.all { StrokeRules.isComplete(level, it.colorIndex, state.paths[it.colorIndex].orEmpty()) }
 
     /** Solved: every pair connected and every cell covered. */
-    fun isSolved(level: LevelData, state: BoardState): Boolean =
-        state.cellOwner.size == level.cells.size && everyPairConnected(level, state)
+    fun isSolved(
+        level: LevelData,
+        state: BoardState,
+    ): Boolean = state.cellOwner.size == level.cells.size && everyPairConnected(level, state)
 
     /**
      * Every pair is connected but some cells are still empty: the one state where the
      * board looks finished yet does not count, so the player needs telling.
      */
-    fun needsFill(level: LevelData, state: BoardState): Boolean =
-        state.cellOwner.size < level.cells.size && everyPairConnected(level, state)
+    fun needsFill(
+        level: LevelData,
+        state: BoardState,
+    ): Boolean = state.cellOwner.size < level.cells.size && everyPairConnected(level, state)
 }

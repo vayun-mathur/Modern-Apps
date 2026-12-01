@@ -4,9 +4,9 @@ import com.vayunmathur.games.pipes.data.CellPos
 import com.vayunmathur.games.pipes.data.EndpointPair
 import com.vayunmathur.games.pipes.data.LevelData
 import com.vayunmathur.games.pipes.data.computeAdjacency
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
-import java.util.Locale
 
 /**
  * Builds levels by carving a board into pipe paths and keeping only their endpoints.
@@ -19,12 +19,13 @@ import java.util.Locale
  * meet-in-the-middle construction has a far better hit rate.
  */
 object LevelGenerator {
-
-    fun rectangularCells(rows: Int, cols: Int): Set<CellPos> {
-        return buildSet {
+    fun rectangularCells(
+        rows: Int,
+        cols: Int,
+    ): Set<CellPos> =
+        buildSet {
             for (r in 0 until rows) for (c in 0 until cols) add(CellPos(r, c))
         }
-    }
 
     /**
      * Carves [cells] into pipe paths seeded by [seed], returning null if no attempt produced a
@@ -43,7 +44,7 @@ object LevelGenerator {
         bridges: Set<CellPos> = emptySet(),
         renderPositions: Map<CellPos, com.vayunmathur.games.pipes.data.RenderPos>? = null,
         portals: Map<CellPos, CellPos> = emptyMap(),
-        grid: String = "square"
+        grid: String = "square",
     ): LevelData? {
         val rows = cells.maxOf { it.row } + 1
         val cols = cells.maxOf { it.col } + 1
@@ -51,9 +52,10 @@ object LevelGenerator {
         for (attempt in 0 until 50) {
             val carved = carveCover(cells, adjacency, Random(seed + attempt), earlyStopProb) ?: continue
             val paths = splitUntilUniquelySolvable(carved, cells, maxFlows, adjacency) ?: continue
-            val endpoints = paths.mapIndexed { index, path ->
-                EndpointPair(index, listOf(path.first(), path.last()))
-            }
+            val endpoints =
+                paths.mapIndexed { index, path ->
+                    EndpointPair(index, listOf(path.first(), path.last()))
+                }
             return LevelData(
                 id = id,
                 rows = rows,
@@ -65,7 +67,7 @@ object LevelGenerator {
                 bridges = bridges,
                 optimalMoves = endpoints.size,
                 portals = portals,
-                grid = grid
+                grid = grid,
             )
         }
         return null
@@ -90,16 +92,18 @@ object LevelGenerator {
         // Custom topologies (hex degree-6, wrap long-range edges, bridges, portals) are out of
         // scope for NumberlinkSolver, which assumes the 4-neighbour grid. Only gate square boards
         // on uniqueness; variant packs are hand-authored and exempt.
-        val isSquare = adjacency.all { (cell, neighbors) ->
-            neighbors.toSet() == computeAdjacency(cells)[cell]?.toSet()
-        }
+        val isSquare =
+            adjacency.all { (cell, neighbors) ->
+                neighbors.toSet() == computeAdjacency(cells)[cell]?.toSet()
+            }
         var paths = carved
         while (paths.size <= maxFlows) {
             if (!shortPairViolation(paths)) {
                 if (!isSquare) return paths
-                val endpoints = paths.mapIndexed { index, path ->
-                    EndpointPair(index, listOf(path.first(), path.last()))
-                }
+                val endpoints =
+                    paths.mapIndexed { index, path ->
+                        EndpointPair(index, listOf(path.first(), path.last()))
+                    }
                 val verdict = NumberlinkSolver.classify(cells, endpoints)
                 if (verdict == NumberlinkSolver.Verdict.UNIQUE) return paths
                 // NONE is impossible (the carve is a solution) and UNDECIDED means the search gave
@@ -115,10 +119,11 @@ object LevelGenerator {
      * [shortPairViolation] floor.
      */
     private fun splitLongestFlow(paths: List<List<CellPos>>): List<List<CellPos>>? {
-        val index = paths.indices
-            .filter { paths[it].size >= 2 * MIN_SPLIT_LENGTH }
-            .maxByOrNull { paths[it].size }
-            ?: return null
+        val index =
+            paths.indices
+                .filter { paths[it].size >= 2 * MIN_SPLIT_LENGTH }
+                .maxByOrNull { paths[it].size }
+                ?: return null
         val path = paths[index]
         val half = path.size / 2
         return paths.subList(0, index) +
@@ -139,7 +144,7 @@ object LevelGenerator {
         cells: Set<CellPos>,
         adjacency: Map<CellPos, List<CellPos>>,
         random: Random,
-        earlyStopProb: Float
+        earlyStopProb: Float,
     ): List<List<CellPos>>? {
         var unmarked = cells.toSet()
         val paths = mutableListOf<List<CellPos>>()
@@ -155,12 +160,14 @@ object LevelGenerator {
                 remaining.remove(start)
 
                 while (remaining.isNotEmpty()) {
-                    val neighbors = (adjacency[path.last()] ?: emptyList())
-                        .filter { it in remaining }
-                        .shuffled(random)
-                    val next = neighbors.firstOrNull { candidate ->
-                        isStillConnected(remaining - candidate, adjacency)
-                    } ?: break
+                    val neighbors =
+                        (adjacency[path.last()] ?: emptyList())
+                            .filter { it in remaining }
+                            .shuffled(random)
+                    val next =
+                        neighbors.firstOrNull { candidate ->
+                            isStillConnected(remaining - candidate, adjacency)
+                        } ?: break
                     path.add(next)
                     remaining.remove(next)
                     if (path.size >= 3 && random.nextFloat() < earlyStopProb) break
@@ -181,7 +188,7 @@ object LevelGenerator {
     private fun pickStart(
         unmarked: Set<CellPos>,
         adjacency: Map<CellPos, List<CellPos>>,
-        random: Random
+        random: Random,
     ): CellPos {
         val candidates = unmarked.sortedWith(compareBy({ it.row }, { it.col })).shuffled(random)
         return candidates.firstOrNull { isStillConnected(unmarked - it, adjacency) }
@@ -200,7 +207,10 @@ object LevelGenerator {
         return false
     }
 
-    private fun isStillConnected(cells: Set<CellPos>, adjacency: Map<CellPos, List<CellPos>>): Boolean {
+    private fun isStillConnected(
+        cells: Set<CellPos>,
+        adjacency: Map<CellPos, List<CellPos>>,
+    ): Boolean {
         if (cells.size <= 1) return true
         val start = cells.first()
         val visited = mutableSetOf(start)
@@ -234,10 +244,11 @@ object LevelGenerator {
         bridges: Set<CellPos> = emptySet(),
         renderPositions: Map<CellPos, com.vayunmathur.games.pipes.data.RenderPos>? = null,
         portals: Map<CellPos, CellPos> = emptyMap(),
-        grid: String = "square"
-    ): List<LevelData> = (0 until levelCount).mapNotNull { i ->
-        val currentSeed = seed + i * 100
-        val id = "${name.replace("×", "x").replace(" ", "_")}_${String.format(Locale.ROOT, "%03d", i + 1)}"
-        generateLevel(cells, adjacency, maxFlows, currentSeed, id, 0.25f, bridges, renderPositions, portals, grid)
-    }
+        grid: String = "square",
+    ): List<LevelData> =
+        (0 until levelCount).mapNotNull { i ->
+            val currentSeed = seed + i * 100
+            val id = "${name.replace("×", "x").replace(" ", "_")}_${String.format(Locale.ROOT, "%03d", i + 1)}"
+            generateLevel(cells, adjacency, maxFlows, currentSeed, id, 0.25f, bridges, renderPositions, portals, grid)
+        }
 }

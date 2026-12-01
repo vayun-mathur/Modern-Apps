@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ShippedPacksTest {
-
     /**
      * A win needs every cell owned (`PipesViewModel.checkWin`), so a level whose pairs can also be
      * joined while leaving a cell empty is a dead end: the player connects everything and nothing

@@ -50,13 +50,7 @@ mod tests {
         // A few (ra, dec) pairs, one lst/lat.
         let lst = 1.234;
         let lat = 0.71; // ~40.7 deg N
-        let cases = [
-            (0.0, 0.0),
-            (1.0, 0.5),
-            (3.5, -0.3),
-            (5.9, 1.2),
-            (2.0, -1.0),
-        ];
+        let cases = [(0.0, 0.0), (1.0, 0.5), (3.5, -0.3), (5.9, 1.2), (2.0, -1.0)];
         let radec: Vec<f64> = cases.iter().flat_map(|&(ra, dec)| [ra, dec]).collect();
         let out = batch_radec_to_altaz(&radec, lst, lat);
         assert_eq!(out.len(), cases.len() * 2);
@@ -103,7 +97,11 @@ mod tests {
         assert!((up[1] as f64) < h / 2.0, "higher object should be above center, got y={}", up[1]);
         // Higher azimuth (toward east) -> right of center (larger x).
         let east = batch_project(&[ten, 0.0], 0.0, 0.0, 60.0, w, h, 0.0);
-        assert!((east[0] as f64) > w / 2.0, "east object should be right of center, got x={}", east[0]);
+        assert!(
+            (east[0] as f64) > w / 2.0,
+            "east object should be right of center, got x={}",
+            east[0]
+        );
         assert!((east[1] as f64 - h / 2.0).abs() < 1e-3, "east: y should stay centered");
     }
 
@@ -185,7 +183,9 @@ mod jni_bindings {
     /// `[x0,y0,...]` pixels (NaN,NaN for culled points), or null on error.
     #[no_mangle]
     #[allow(clippy::too_many_arguments)]
-    pub extern "system" fn Java_com_vayunmathur_astronomy_domain_AstronomyNative_batchProject<'l>(
+    pub extern "system" fn Java_com_vayunmathur_astronomy_domain_AstronomyNative_batchProject<
+        'l,
+    >(
         mut env: EnvUnowned<'l>,
         _class: JClass<'l>,
         altaz: JDoubleArray<'l>,

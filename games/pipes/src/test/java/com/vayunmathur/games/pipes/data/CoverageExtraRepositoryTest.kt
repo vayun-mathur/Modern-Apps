@@ -10,7 +10,6 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class CoverageExtraRepositoryTest {
@@ -40,8 +39,11 @@ class CoverageExtraRepositoryTest {
     @Test fun progressRepositorySurvivesCorruptOrder() {
         val repo = ProgressRepository(ctx)
         repo.save("keep", "value")
-        ctx.getSharedPreferences(ProgressRepository.PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().putString("order", "not json").commit()
+        ctx
+            .getSharedPreferences(ProgressRepository.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString("order", "not json")
+            .commit()
         // Corrupt recency data falls back to an empty order; the save still works.
         repo.save("after", "value2")
         assertEquals("value2", repo.load("after"))

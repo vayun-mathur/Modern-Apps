@@ -14,8 +14,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CoverageExtraGeometryTest {
-    private fun p(r: Int, c: Int) = CellPos(r, c)
-    private fun rect(rows: Int, cols: Int) = buildSet {
+    private fun p(
+        r: Int,
+        c: Int,
+    ) = CellPos(r, c)
+
+    private fun rect(
+        rows: Int,
+        cols: Int,
+    ) = buildSet {
         for (r in 0 until rows) for (c in 0 until cols) add(p(r, c))
     }
 
@@ -26,8 +33,17 @@ class CoverageExtraGeometryTest {
         renderPositions: Map<CellPos, RenderPos>? = null,
         grid: String = "square",
     ) = LevelData(
-        "g", rows, cols, cells, computeAdjacency(cells), renderPositions,
-        listOf(EndpointPair(0, listOf(p(0, 0), p(0, 1)))), emptySet(), 1, emptyMap(), grid,
+        "g",
+        rows,
+        cols,
+        cells,
+        computeAdjacency(cells),
+        renderPositions,
+        listOf(EndpointPair(0, listOf(p(0, 0), p(0, 1)))),
+        emptySet(),
+        1,
+        emptyMap(),
+        grid,
     )
 
     @Test fun emptyBoardGeometry() {
@@ -47,7 +63,8 @@ class CoverageExtraGeometryTest {
     @Test fun renderPositionLayoutsCentreAndFilter() {
         // Positions for cells off the board are ignored when sizing the board.
         val cells = rect(2, 2)
-        val positions = mapOf(p(0, 0) to RenderPos(2f, 3f), p(0, 1) to RenderPos(3f, 3f), p(9, 9) to RenderPos(99f, 99f))
+        val positions =
+            mapOf(p(0, 0) to RenderPos(2f, 3f), p(0, 1) to RenderPos(3f, 3f), p(9, 9) to RenderPos(99f, 99f))
         val layout = BoardLayout(level(cells, 2, 2, renderPositions = positions))
         // Content is 2 wide starting at x=2: the origin shifts it back towards the centre.
         assertTrue(layout.origin(p(0, 0)).x < 2f)
@@ -83,12 +100,22 @@ class CoverageExtraGeometryTest {
 
     @Test fun hexHitTestFallsBackToContainingRect() {
         val cells = rect(3, 3)
-        val hexLevel = LevelData(
-            "h", 3, 3, cells,
-            com.vayunmathur.games.pipes.data.computeHexAdjacency(cells),
-            com.vayunmathur.games.pipes.data.hexRenderPositions(cells),
-            listOf(EndpointPair(0, listOf(p(0, 0), p(2, 2)))), emptySet(), 1, emptyMap(), "hex",
-        )
+        val hexLevel =
+            LevelData(
+                "h",
+                3,
+                3,
+                cells,
+                com.vayunmathur.games.pipes.data
+                    .computeHexAdjacency(cells),
+                com.vayunmathur.games.pipes.data
+                    .hexRenderPositions(cells),
+                listOf(EndpointPair(0, listOf(p(0, 0), p(2, 2)))),
+                emptySet(),
+                1,
+                emptyMap(),
+                "hex",
+            )
         val geo = BoardGeometry(BoardLayout(hexLevel), 40f)
         assertTrue(geo.isHex)
         // A point inside a cell rect but far from every centre still resolves to that cell.
@@ -101,8 +128,9 @@ class CoverageExtraGeometryTest {
         val geo = BoardGeometry(BoardLayout(level(rect(3, 3), 3, 3)), 10f)
         assertEquals(emptyList(), geo.cellsAlong(Offset(5f, 5f), Offset(6f, 6f)))
         // Out and back: the start cell is reported again when the path returns to it.
-        val outAndBack = geo.cellsAlong(Offset(5f, 5f), Offset(25f, 5f)) +
-            geo.cellsAlong(Offset(25f, 5f), Offset(5f, 5f))
+        val outAndBack =
+            geo.cellsAlong(Offset(5f, 5f), Offset(25f, 5f)) +
+                geo.cellsAlong(Offset(25f, 5f), Offset(5f, 5f))
         assertEquals(listOf(p(0, 1), p(0, 2), p(0, 1), p(0, 0)), outAndBack)
     }
 

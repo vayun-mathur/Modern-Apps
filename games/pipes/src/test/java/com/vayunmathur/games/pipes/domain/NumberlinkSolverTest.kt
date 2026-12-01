@@ -6,15 +6,19 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class NumberlinkSolverTest {
-
-    private fun rectangle(rows: Int, cols: Int) =
-        buildSet { for (r in 0 until rows) for (c in 0 until cols) add(CellPos(r, c)) }
+    private fun rectangle(
+        rows: Int,
+        cols: Int,
+    ) = buildSet { for (r in 0 until rows) for (c in 0 until cols) add(CellPos(r, c)) }
 
     private fun pairs(vararg ends: Pair<CellPos, CellPos>) =
         ends.mapIndexed { i, (a, b) -> EndpointPair(i, listOf(a, b)) }
 
-    private fun verdict(rows: Int, cols: Int, vararg ends: Pair<CellPos, CellPos>) =
-        NumberlinkSolver.classify(rectangle(rows, cols), pairs(*ends))
+    private fun verdict(
+        rows: Int,
+        cols: Int,
+        vararg ends: Pair<CellPos, CellPos>,
+    ) = NumberlinkSolver.classify(rectangle(rows, cols), pairs(*ends))
 
     @Test
     fun oneFlowDownEachColumnOfATwoByTwoIsUnique() {
@@ -22,7 +26,8 @@ class NumberlinkSolverTest {
         assertEquals(
             NumberlinkSolver.Verdict.UNIQUE,
             verdict(
-                2, 2,
+                2,
+                2,
                 CellPos(0, 0) to CellPos(1, 0),
                 CellPos(0, 1) to CellPos(1, 1),
             ),
@@ -44,7 +49,8 @@ class NumberlinkSolverTest {
         assertEquals(
             NumberlinkSolver.Verdict.NONE,
             verdict(
-                3, 2,
+                3,
+                2,
                 CellPos(1, 0) to CellPos(1, 1),
                 CellPos(0, 0) to CellPos(2, 0),
             ),
@@ -59,7 +65,8 @@ class NumberlinkSolverTest {
         assertEquals(
             NumberlinkSolver.Verdict.MULTIPLE,
             verdict(
-                3, 2,
+                3,
+                2,
                 CellPos(0, 0) to CellPos(0, 1),
                 CellPos(1, 0) to CellPos(1, 1),
             ),
@@ -85,29 +92,30 @@ class NumberlinkSolverTest {
      */
     @Test
     fun agreesWithExhaustiveEnumerationOnSmallBoards() {
-        val boards = listOf(
-            // The worked example in the header of scripts/pipes/numberlink_solver.cpp.
-            Triple(
-                3 to 4,
-                pairs(
-                    CellPos(0, 0) to CellPos(1, 2),
-                    CellPos(0, 3) to CellPos(2, 1),
-                    CellPos(1, 1) to CellPos(2, 0),
+        val boards =
+            listOf(
+                // The worked example in the header of scripts/pipes/numberlink_solver.cpp.
+                Triple(
+                    3 to 4,
+                    pairs(
+                        CellPos(0, 0) to CellPos(1, 2),
+                        CellPos(0, 3) to CellPos(2, 1),
+                        CellPos(1, 1) to CellPos(2, 0),
+                    ),
+                    NumberlinkSolver.Verdict.UNIQUE,
                 ),
-                NumberlinkSolver.Verdict.UNIQUE,
-            ),
-            Triple(2 to 2, pairs(CellPos(0, 0) to CellPos(1, 1)), NumberlinkSolver.Verdict.MULTIPLE),
-            Triple(2 to 3, pairs(CellPos(0, 0) to CellPos(1, 2)), NumberlinkSolver.Verdict.MULTIPLE),
-            Triple(
-                3 to 3,
-                pairs(
-                    CellPos(0, 0) to CellPos(2, 0),
-                    CellPos(0, 2) to CellPos(2, 2),
+                Triple(2 to 2, pairs(CellPos(0, 0) to CellPos(1, 1)), NumberlinkSolver.Verdict.MULTIPLE),
+                Triple(2 to 3, pairs(CellPos(0, 0) to CellPos(1, 2)), NumberlinkSolver.Verdict.MULTIPLE),
+                Triple(
+                    3 to 3,
+                    pairs(
+                        CellPos(0, 0) to CellPos(2, 0),
+                        CellPos(0, 2) to CellPos(2, 2),
+                    ),
+                    NumberlinkSolver.Verdict.MULTIPLE,
                 ),
-                NumberlinkSolver.Verdict.MULTIPLE,
-            ),
-            Triple(1 to 4, pairs(CellPos(0, 0) to CellPos(0, 3)), NumberlinkSolver.Verdict.UNIQUE),
-        )
+                Triple(1 to 4, pairs(CellPos(0, 0) to CellPos(0, 3)), NumberlinkSolver.Verdict.UNIQUE),
+            )
         for ((dims, endpoints, expected) in boards) {
             val (rows, cols) = dims
             val label = "${rows}x$cols"
@@ -125,14 +133,19 @@ class NumberlinkSolverTest {
         }
     }
 
-    private fun verdictOf(count: Int) = when {
-        count == 0 -> NumberlinkSolver.Verdict.NONE
-        count == 1 -> NumberlinkSolver.Verdict.UNIQUE
-        else -> NumberlinkSolver.Verdict.MULTIPLE
-    }
+    private fun verdictOf(count: Int) =
+        when {
+            count == 0 -> NumberlinkSolver.Verdict.NONE
+            count == 1 -> NumberlinkSolver.Verdict.UNIQUE
+            else -> NumberlinkSolver.Verdict.MULTIPLE
+        }
 
     /** Counts legal edge subsets: degree <= 2, endpoints degree 1, blanks 0 or 2, no stray loops. */
-    private fun countByEnumeration(rows: Int, cols: Int, endpoints: List<EndpointPair>): Int {
+    private fun countByEnumeration(
+        rows: Int,
+        cols: Int,
+        endpoints: List<EndpointPair>,
+    ): Int {
         val colorOf = HashMap<CellPos, Int>()
         endpoints.forEachIndexed { i, ep -> ep.cells.forEach { colorOf[it] = i } }
         val edges = gridEdges(rows, cols)
@@ -146,7 +159,10 @@ class NumberlinkSolverTest {
         return count
     }
 
-    private fun gridEdges(rows: Int, cols: Int): List<Pair<CellPos, CellPos>> {
+    private fun gridEdges(
+        rows: Int,
+        cols: Int,
+    ): List<Pair<CellPos, CellPos>> {
         val edges = mutableListOf<Pair<CellPos, CellPos>>()
         for (r in 0 until rows) {
             for (c in 0 until cols) {
@@ -186,7 +202,10 @@ class NumberlinkSolverTest {
         return true
     }
 
-    private fun isLegalDegree(isEndpoint: Boolean, degree: Int): Boolean {
+    private fun isLegalDegree(
+        isEndpoint: Boolean,
+        degree: Int,
+    ): Boolean {
         if (degree > MAX_PATH_DEGREE) return false
         if (isEndpoint) return degree == ENDPOINT_DEGREE
         return degree != DANGLING_DEGREE

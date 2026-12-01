@@ -100,10 +100,7 @@ impl Projector {
         let sin_r = self.rotation_rad.sin();
         let xr = x * cos_r - y * sin_r;
         let yr = x * sin_r + y * cos_r;
-        (
-            (self.screen_w / 2.0 + xr) as f32,
-            (self.screen_h / 2.0 + yr) as f32,
-        )
+        ((self.screen_w / 2.0 + xr) as f32, (self.screen_h / 2.0 + yr) as f32)
     }
 
     /// Mirrors `StereographicProjection.project`: returns `None` when culled.
@@ -128,14 +125,8 @@ pub fn batch_project(
     screen_h: f64,
     rotation_rad: f64,
 ) -> Vec<f32> {
-    let p = Projector::new(
-        center_az_rad,
-        center_alt_rad,
-        fov_deg,
-        screen_w,
-        screen_h,
-        rotation_rad,
-    );
+    let p =
+        Projector::new(center_az_rad, center_alt_rad, fov_deg, screen_w, screen_h, rotation_rad);
     let n = altaz.len() / 2;
     let mut out = Vec::with_capacity(n * 2);
     for i in 0..n {

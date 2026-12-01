@@ -9,10 +9,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class LevelGeneratorExtraTest {
-
     @Test fun rectangularCellsAndFlowCeiling() {
         assertEquals(1, LevelGenerator.rectangularCells(1, 1).size)
-        assertEquals(setOf(CellPos(0, 0), CellPos(0, 1), CellPos(1, 0), CellPos(1, 1)), LevelGenerator.rectangularCells(2, 2))
+        assertEquals(
+            setOf(CellPos(0, 0), CellPos(0, 1), CellPos(1, 0), CellPos(1, 1)),
+            LevelGenerator.rectangularCells(2, 2),
+        )
         assertTrue(LevelGenerator.rectangularCells(0, 5).isEmpty())
         // floor of 4, then roughly one flow per five cells
         assertEquals(4, LevelGenerator.flowCeiling(LevelGenerator.rectangularCells(3, 3)))
@@ -24,10 +26,15 @@ class LevelGeneratorExtraTest {
         val cells = LevelGenerator.rectangularCells(5, 5)
         var pack = emptyList<com.vayunmathur.games.pipes.data.LevelData>()
         for (base in listOf(4_000L, 12_345L, 777L, 99_991L, 5_555L)) {
-            pack = LevelGenerator.generatePack(
-                name = "Test×Pack A", cells = cells, adjacency = computeAdjacency(cells),
-                levelCount = 2, maxFlows = LevelGenerator.flowCeiling(cells), seed = base,
-            )
+            pack =
+                LevelGenerator.generatePack(
+                    name = "Test×Pack A",
+                    cells = cells,
+                    adjacency = computeAdjacency(cells),
+                    levelCount = 2,
+                    maxFlows = LevelGenerator.flowCeiling(cells),
+                    seed = base,
+                )
             if (pack.isNotEmpty()) break
         }
         assertTrue(pack.isNotEmpty(), "pack was empty for every seed")
@@ -38,10 +45,16 @@ class LevelGeneratorExtraTest {
 
     @Test fun generateLevelOnHexTopologySkipsSquareUniquenessGate() {
         val cells = LevelGenerator.rectangularCells(4, 4)
-        val level = LevelGenerator.generateLevel(
-            cells = cells, adjacency = computeHexAdjacency(cells),
-            maxFlows = 6, seed = 123L, id = "hex_gen", earlyStopProb = 0.3f, grid = "hex",
-        )
+        val level =
+            LevelGenerator.generateLevel(
+                cells = cells,
+                adjacency = computeHexAdjacency(cells),
+                maxFlows = 6,
+                seed = 123L,
+                id = "hex_gen",
+                earlyStopProb = 0.3f,
+                grid = "hex",
+            )
         assertNotNull(level)
         assertEquals("hex", level.grid)
         assertEquals("hex_gen", level.id)
@@ -56,11 +69,16 @@ class LevelGeneratorExtraTest {
         val portals = mapOf(CellPos(0, 0) to CellPos(4, 4), CellPos(4, 4) to CellPos(0, 0))
         var produced = 0
         for (seed in 0 until 6) {
-            val level = LevelGenerator.generateLevel(
-                cells = cells, adjacency = computeAdjacency(cells),
-                maxFlows = LevelGenerator.flowCeiling(cells), seed = 4_000L + seed * 131L,
-                id = "meta_$seed", bridges = setOf(bridge), portals = portals,
-            ) ?: continue
+            val level =
+                LevelGenerator.generateLevel(
+                    cells = cells,
+                    adjacency = computeAdjacency(cells),
+                    maxFlows = LevelGenerator.flowCeiling(cells),
+                    seed = 4_000L + seed * 131L,
+                    id = "meta_$seed",
+                    bridges = setOf(bridge),
+                    portals = portals,
+                ) ?: continue
             produced++
             assertEquals(setOf(bridge), level.bridges)
             assertEquals(portals, level.portals)

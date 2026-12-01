@@ -28,21 +28,44 @@ class PipesStrokeTest {
         Dispatchers.setMain(Dispatchers.Unconfined)
         LevelPack.init(app)
         try {
-            androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build())
-        } catch (_: IllegalStateException) { /* already initialised in this sandbox */ }
-        app.getSharedPreferences("pipes_progress", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+            androidx.work.WorkManager.initialize(
+                app,
+                androidx.work.Configuration
+                    .Builder()
+                    .build(),
+            )
+        } catch (_: IllegalStateException) {
+            // already initialised in this sandbox
+        }
+        app
+            .getSharedPreferences("pipes_progress", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
     }
 
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
-    private fun vm(pack: Int = 0, level: Int = 0) = PipesViewModel(app).also { it.loadLevel(pack, level) }
+    private fun vm(
+        pack: Int = 0,
+        level: Int = 0,
+    ) = PipesViewModel(app).also { it.loadLevel(pack, level) }
+
     private val PipesViewModel.level: LevelData get() = uiState.value.levelData!!
 
     private fun LevelData.isEndpoint(c: CellPos) = endpoints.any { c in it.cells }
-    private fun LevelData.freeNeighbour(of: CellPos, not: Set<CellPos> = emptySet()) =
-        (adjacency[of] ?: emptyList()).first { !isEndpoint(it) && it !in not }
 
-    private fun draw(vm: PipesViewModel, path: List<CellPos>) {
+    private fun LevelData.freeNeighbour(
+        of: CellPos,
+        not: Set<CellPos> = emptySet(),
+    ) = (adjacency[of] ?: emptyList()).first { !isEndpoint(it) && it !in not }
+
+    private fun draw(
+        vm: PipesViewModel,
+        path: List<CellPos>,
+    ) {
         vm.startDraw(path.first())
         for (c in path.drop(1)) vm.extendPath(c)
         vm.commitDraw()
@@ -66,7 +89,10 @@ class PipesStrokeTest {
         assertEquals(listOf(b.cells[0], bNext), vm.uiState.value.gameState.paths[b.colorIndex])
         assertEquals(1, vm.getCurrentMoves())
         vm.onUndo()
-        assertTrue(vm.uiState.value.gameState.paths.isEmpty())
+        assertTrue(
+            vm.uiState.value.gameState.paths
+                .isEmpty(),
+        )
     }
 
     @Test fun skippedAndBacktrackedCellsAreHandledInOneEvent() {
@@ -97,8 +123,14 @@ class PipesStrokeTest {
         assertEquals(green, vm.uiState.value.gameState.paths[2])
         // Red climbs column 4 into green's line at (1,4).
         vm.startDraw(CellPos(4, 4))
-        vm.extendPath(CellPos(3, 4)); vm.extendPath(CellPos(2, 4)); vm.extendPath(CellPos(1, 4))
-        assertEquals(CellPos(1, 4), vm.uiState.value.activePath.last())
+        vm.extendPath(CellPos(3, 4))
+        vm.extendPath(CellPos(2, 4))
+        vm.extendPath(CellPos(1, 4))
+        assertEquals(
+            CellPos(1, 4),
+            vm.uiState.value.activePath
+                .last(),
+        )
         // The preview already shows green cut just before the crossing...
         assertEquals(green.take(2), vm.uiState.value.gameState.paths[2])
         // ...and backing out restores it while the stroke is still open.
@@ -124,7 +156,10 @@ class PipesStrokeTest {
         val board = vm.uiState.value.gameState
         // Level arrows: switch away and back in the same ViewModel.
         vm.loadLevel(0, 1)
-        assertTrue(vm.uiState.value.gameState.paths.isEmpty())
+        assertTrue(
+            vm.uiState.value.gameState.paths
+                .isEmpty(),
+        )
         vm.loadLevel(0, 0)
         assertEquals(board, vm.uiState.value.gameState)
         assertEquals(2, vm.getCurrentMoves())
@@ -136,7 +171,10 @@ class PipesStrokeTest {
         assertEquals(mapOf(2 to green), restored.uiState.value.gameState.paths)
         // Undoing back to an empty board forgets the save.
         restored.onUndo()
-        assertNull(vm(0, 0).uiState.value.gameState.paths[2])
+        assertNull(
+            vm(0, 0)
+                .uiState.value.gameState.paths[2],
+        )
         assertEquals(0, vm(0, 0).getCurrentMoves())
     }
 
@@ -144,6 +182,10 @@ class PipesStrokeTest {
         val vm = vm()
         draw(vm, listOf(CellPos(1, 2), CellPos(1, 3)))
         vm.onRestart()
-        assertTrue(vm(0, 0).uiState.value.gameState.paths.isEmpty())
+        assertTrue(
+            vm(0, 0)
+                .uiState.value.gameState.paths
+                .isEmpty(),
+        )
     }
 }

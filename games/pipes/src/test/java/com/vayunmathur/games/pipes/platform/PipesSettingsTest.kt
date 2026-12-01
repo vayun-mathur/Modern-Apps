@@ -32,12 +32,25 @@ class PipesSettingsTest {
         Dispatchers.setMain(Dispatchers.Unconfined)
         LevelPack.init(app)
         try {
-            androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build())
-        } catch (_: IllegalStateException) { /* already initialised in this sandbox */ }
+            androidx.work.WorkManager.initialize(
+                app,
+                androidx.work.Configuration
+                    .Builder()
+                    .build(),
+            )
+        } catch (_: IllegalStateException) {
+            // already initialised in this sandbox
+        }
     }
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
 
-    private fun waitForValue(deadlineMs: Long = 20_000, condition: () -> Boolean) {
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun waitForValue(
+        deadlineMs: Long = 20_000,
+        condition: () -> Boolean,
+    ) {
         val end = System.currentTimeMillis() + deadlineMs
         while (!condition() && System.currentTimeMillis() < end) Thread.sleep(25)
     }
@@ -53,19 +66,22 @@ class PipesSettingsTest {
         assertFalse(vm.colorblind.value)
         // Reminder flows are WhileSubscribed, so observe them through a real collector
         kotlinx.coroutines.runBlocking {
-            val minutes = async(Dispatchers.Default) {
-                kotlinx.coroutines.withTimeout(20_000) { vm.reminderMinutesOfDay.first { it == 570L } }
-            }
+            val minutes =
+                async(Dispatchers.Default) {
+                    kotlinx.coroutines.withTimeout(20_000) { vm.reminderMinutesOfDay.first { it == 570L } }
+                }
             vm.setReminderTime(9, 30)
             assertTrue(minutes.await() == 570L)
-            val enabled = async(Dispatchers.Default) {
-                kotlinx.coroutines.withTimeout(20_000) { vm.reminderEnabled.first { it } }
-            }
+            val enabled =
+                async(Dispatchers.Default) {
+                    kotlinx.coroutines.withTimeout(20_000) { vm.reminderEnabled.first { it } }
+                }
             vm.setReminderEnabled(true)
             assertTrue(enabled.await())
-            val disabled = async(Dispatchers.Default) {
-                kotlinx.coroutines.withTimeout(20_000) { vm.reminderEnabled.first { !it } }
-            }
+            val disabled =
+                async(Dispatchers.Default) {
+                    kotlinx.coroutines.withTimeout(20_000) { vm.reminderEnabled.first { !it } }
+                }
             vm.setReminderEnabled(false)
             assertFalse(disabled.await())
         }

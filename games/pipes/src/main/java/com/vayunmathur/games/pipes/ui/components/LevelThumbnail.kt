@@ -9,7 +9,10 @@ import com.vayunmathur.games.pipes.data.LevelData
 import com.vayunmathur.library.ui.MaterialTheme
 
 @Composable
-fun LevelThumbnail(levelData: LevelData, modifier: Modifier = Modifier) {
+fun LevelThumbnail(
+    levelData: LevelData,
+    modifier: Modifier = Modifier,
+) {
     val color = MaterialTheme.colorScheme.primary
     Canvas(modifier) {
         if (levelData.cells.isEmpty()) return@Canvas
@@ -28,7 +31,15 @@ fun LevelThumbnail(levelData: LevelData, modifier: Modifier = Modifier) {
             val offY = (size.height - spanY * cell) / 2f - minY * cell
             for (c in levelData.cells) {
                 val p = positions[c] ?: continue
-                drawRect(color = color, topLeft = Offset(offX + p.x * cell, offY + p.y * cell), size = Size(cell * 0.85f, cell * 0.85f))
+                drawRect(
+                    color = color,
+                    topLeft = Offset(offX + p.x * cell, offY + p.y * cell),
+                    size =
+                        Size(
+                            cell * 0.85f,
+                            cell * 0.85f,
+                        ),
+                )
             }
             return@Canvas
         }
@@ -41,6 +52,16 @@ fun LevelThumbnail(levelData: LevelData, modifier: Modifier = Modifier) {
         val usedCols = levelData.cells.maxOf { it.col } - minCol + 1
         val offX = (size.width - usedCols * cell) / 2f - minCol * cell
         val offY = (size.height - usedRows * cell) / 2f - minRow * cell
-        for (c in levelData.cells) { drawRect(color = color, topLeft = Offset(offX + c.col * cell, offY + c.row * cell), size = Size(cell * 0.85f, cell * 0.85f)) }
+        for (c in levelData.cells) {
+            drawRect(
+                color = color,
+                topLeft = Offset(offX + c.col * cell, offY + c.row * cell),
+                size =
+                    Size(
+                        cell * 0.85f,
+                        cell * 0.85f,
+                    ),
+            )
+        }
     }
 }

@@ -19,7 +19,6 @@ import java.io.File
  * manager, which a JVM unit test has no way to provide.
  */
 object PackFixtures {
-
     private val packsDir = File("src/main/assets/packs")
 
     fun packNames(): List<String> = packsDir.listFiles()!!.map { it.name }.sorted()
@@ -63,32 +62,38 @@ object PackFixtures {
         json: kotlinx.serialization.json.JsonObject,
         rows: Int,
         cols: Int,
-    ): Set<CellPos> = json["cells"]?.jsonArray?.map { cellFrom(it) }?.toSet()
-        ?: buildSet { for (r in 0 until rows) for (c in 0 until cols) add(CellPos(r, c)) }
+    ): Set<CellPos> =
+        json["cells"]?.jsonArray?.map { cellFrom(it) }?.toSet()
+            ?: buildSet { for (r in 0 until rows) for (c in 0 until cols) add(CellPos(r, c)) }
 
     /** Declared adjacency, or the grid-derived adjacency when omitted. */
     private fun adjacencyFrom(
         json: kotlinx.serialization.json.JsonObject,
         cells: Set<CellPos>,
         grid: String,
-    ): Map<CellPos, List<CellPos>> = json["adjacency"]?.jsonObject?.map { (key, value) ->
-        val parts = key.split(",")
-        val cell = CellPos(parts[0].toInt(), parts[1].toInt())
-        cell to value.jsonArray.map { cellFrom(it) }
-    }?.toMap() ?: if (grid == "hex") {
-        com.vayunmathur.games.pipes.data.computeHexAdjacency(cells)
-    } else {
-        computeAdjacency(cells)
-    }
+    ): Map<CellPos, List<CellPos>> =
+        json["adjacency"]
+            ?.jsonObject
+            ?.map { (key, value) ->
+                val parts = key.split(",")
+                val cell = CellPos(parts[0].toInt(), parts[1].toInt())
+                cell to value.jsonArray.map { cellFrom(it) }
+            }?.toMap() ?: if (grid == "hex") {
+            com.vayunmathur.games.pipes.data
+                .computeHexAdjacency(cells)
+        } else {
+            computeAdjacency(cells)
+        }
 
     /** Bidirectional cell pairs declared under [key] ("portals" / "extraEdges"). */
     private fun pairsFrom(
         json: kotlinx.serialization.json.JsonObject,
         key: String,
-    ): List<Pair<CellPos, CellPos>> = json[key]?.jsonArray?.flatMap { pair ->
-        val ends = pair.jsonArray.map { cellFrom(it) }
-        if (ends.size == 2) listOf(ends[0] to ends[1], ends[1] to ends[0]) else emptyList()
-    } ?: emptyList()
+    ): List<Pair<CellPos, CellPos>> =
+        json[key]?.jsonArray?.flatMap { pair ->
+            val ends = pair.jsonArray.map { cellFrom(it) }
+            if (ends.size == 2) listOf(ends[0] to ends[1], ends[1] to ends[0]) else emptyList()
+        } ?: emptyList()
 
     /** Base adjacency unioned with portals and extra edges. */
     private fun mergedAdjacency(
@@ -110,16 +115,20 @@ object PackFixtures {
         json: kotlinx.serialization.json.JsonObject,
         cells: Set<CellPos>,
         grid: String,
-    ): Map<CellPos, RenderPos>? = json["renderPositions"]?.jsonObject?.map { (key, value) ->
-        val parts = key.split(",")
-        val cell = CellPos(parts[0].toInt(), parts[1].toInt())
-        val posObj = value.jsonObject
-        cell to RenderPos(posObj["x"]!!.jsonPrimitive.float, posObj["y"]!!.jsonPrimitive.float)
-    }?.toMap() ?: if (grid == "hex") {
-        com.vayunmathur.games.pipes.data.hexRenderPositions(cells)
-    } else {
-        null
-    }
+    ): Map<CellPos, RenderPos>? =
+        json["renderPositions"]
+            ?.jsonObject
+            ?.map { (key, value) ->
+                val parts = key.split(",")
+                val cell = CellPos(parts[0].toInt(), parts[1].toInt())
+                val posObj = value.jsonObject
+                cell to RenderPos(posObj["x"]!!.jsonPrimitive.float, posObj["y"]!!.jsonPrimitive.float)
+            }?.toMap() ?: if (grid == "hex") {
+            com.vayunmathur.games.pipes.data
+                .hexRenderPositions(cells)
+        } else {
+            null
+        }
 
     /** Endpoint pairs, colour defaulting to declaration order. */
     private fun endpointsFrom(json: kotlinx.serialization.json.JsonObject): List<EndpointPair> =
