@@ -360,7 +360,19 @@ fn apply_chunk_data(state: &mut EngineState, cx: i32, cz: i32, data: &[u8]) {
     let mut ok = false;
     if let Some(chunk) = state.chunks.get_mut(cp) {
         ok = crate::world::save::decode_chunk(data, chunk).is_ok();
-        if ok { chunk.mesh_dirty = true; }
+        if ok {
+            chunk.mesh_dirty = true;
+            // `decode_chunk` clears `dirty` (a payload it just read is by
+            // definition in sync with its source), but a chunk applied from
+            // the network is a player edit as far as this peer's disk is
+            // concerned. Without these marks `save_dirty` skips it and
+            // `unload_beyond` drops it instead of parking it in `pending`,
+            // so a host would silently revert a client's shipped edits on
+            // the next save/reload. Local edits get both marks from
+            // `ChunkMap::set_block_meta_world`; applied chunks must too.
+            chunk.dirty = true;
+            chunk.edited = true;
+        }
     }
     if ok { dirty_chunk_and_neighbors(state, cx, cz); }
 }
