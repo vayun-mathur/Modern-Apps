@@ -13,7 +13,7 @@ _Install: ./install translate (dev by default)._
 ## Overview
 **Purpose:** Fully offline translator (NLLB-200, 202 languages) with camera OCR overlay, speech input, TTS output, and selection-menu translation from any app. Internet only for one-time SHA-256-verified model downloads.
 **Key features:**
-- Text translation over the on-device NLLB engine (`NllbTranslator` + `NllbModel`); language catalog + recents in `domain/`
+- Text translation over the on-device NLLB engine (`NllbTranslator` + `NllbModel`); language catalog, recents, and Auto source-language detection (`detectLanguageCode`, English fallback when it finds no trusted evidence) in `domain/`
 - Camera mode: `CameraPreviewLayer` + `CameraOverlay` over `:library:ocr`; speech in via `SpeechRecognizerEngine`, spoken output via `TtsSpeaker`
 - History + persistent settings (`data/TranslateSettings`); translation available from the system selection menu
 **Architecture / data-flow:** `ui/` text/camera/language pages → `platform/TranslateViewModel` (+ `TranslateUiContract`) → `domain/TranslationEngine` → `platform/NllbTranslator` on the `:library:ml` runtime; models fetched once via `:library:downloadservice` and hash-verified before first use. Translator loading is a terminal state machine (`platform/TranslatorLoader` + `TranslatorLoadState`): the ViewModel is created before the download gate passes, so the text/camera/image pages re-attempt the load on entry, and every attempt ends in Ready or a Failed error with retry (Retry action / scaffold pull-to-refresh) — never an endless loading state.
@@ -32,6 +32,7 @@ _Install: ./install translate (dev by default)._
 - com/vayunmathur/translate/data/TranslateSettings.kt
 - com/vayunmathur/translate/domain/TranslationEngine.kt
 - com/vayunmathur/translate/domain/TranslationChunks.kt
+- com/vayunmathur/translate/domain/LanguageDetection.kt
 - com/vayunmathur/translate/domain/Languages.kt
 - com/vayunmathur/translate/domain/RecentLanguages.kt
 ### platform/ — ViewModel, NLLB, speech, TTS

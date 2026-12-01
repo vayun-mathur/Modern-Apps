@@ -5,6 +5,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ml.NllbHandle
 import com.vayunmathur.translate.domain.Languages
 import com.vayunmathur.translate.domain.TranslationEngine
+import com.vayunmathur.translate.domain.detectLanguageCode
 import com.vayunmathur.translate.domain.translateInChunks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -17,14 +18,15 @@ import kotlinx.coroutines.withContext
  *
  * The model is loaded lazily from [NllbModel.modelDir] the first time it is needed, and only
  * if the two files have been downloaded; until then [isAvailable] is false and the UI shows
- * a download prompt. Language detection is unnecessary - the UI's source picker names the
- * source - so [detectLanguage] returns null.
+ * a download prompt.
  *
  * NLLB needs BOTH the source and the target language: the source token leads the encoder
- * input and the target token forced-BOSes the decoder. A null [from] (the UI's Auto
- * sentinel) falls back to the [AUTO_FALLBACK] source rather than running in the wrong
- * language: native cannot detect, and guessing any other language would mistranslate
- * instead of failing.
+ * input and the target token forced-BOSes the decoder. Native cannot detect the source
+ * language, so a null [from] (the UI's Auto sentinel) is detected here by
+ * [detectLanguageCode] — a French text under Auto gets the French source token, not the
+ * English one. Only when the detector finds no evidence it trusts does the
+ * [AUTO_FALLBACK] source apply: English, because it is the highest-resource
+ * training pair and the least surprising fallback.
  *
  * Long input is translated in sentence-sized chunks
  * ([com.vayunmathur.translate.domain.translateInChunks]) under the same lock:
@@ -49,7 +51,7 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
         lock.withLock { ensure() != null }
     }
 
-    override suspend fun detectLanguage(text: String): String? = null
+    override suspend fun detectLanguage(text: String): String? = detectLanguageCode(text)
 
     // Broad catch is deliberate: the native translator throws undocumented
     // RuntimeExceptions on bad input, which read as "untranslatable".
@@ -57,7 +59,10 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
     override suspend fun translate(text: String, from: String?, to: String): String? =
         withContext(Dispatchers.Default) {
             if (text.isBlank()) return@withContext ""
-            val source = NllbModel.tokenId(Languages.byCode(from ?: AUTO_FALLBACK).flores)
+            // Auto means detect first; the English token is only the fallback.
+            val requested = from?.takeIf { it.isNotBlank() && it != Languages.AUTO.code }
+            val sourceCode = requested ?: detectLanguageCode(text) ?: AUTO_FALLBACK
+            val source = NllbModel.tokenId(Languages.byCode(sourceCode).flores)
                 ?: return@withContext null
             val target = NllbModel.tokenId(Languages.byCode(to).flores)
                 ?: return@withContext null
@@ -142,8 +147,9 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
         private const val TAG = "NllbTranslator"
 
         /**
-         * The source used when the UI's source is Auto. English, because it is the
-         * highest-resource training pair and the least surprising mistranslation - and
+         * The source used when the UI's source is Auto and [detectLanguageCode]
+         * found no evidence it trusts. English, because it is the
+         * highest-resource training pair and the least surprising fallback - and
          * because [com.vayunmathur.translate.domain.Languages.AUTO] mirrors it, so the
          * two cannot drift apart without the compiler noticing only one changed.
          */

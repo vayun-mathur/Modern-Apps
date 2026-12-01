@@ -22,7 +22,8 @@ object Languages {
     /**
      * Sentinel source option: let the engine detect the language. NLLB always needs
      * an explicit source token, so [com.vayunmathur.translate.platform.NllbTranslator]
-     * falls back to English (`eng_Latn`, mirrored here) when the source is [AUTO].
+     * detects the source with [detectLanguageCode] and only falls back to English
+     * (`eng_Latn`, mirrored here) when detection finds no evidence it trusts.
      */
     val AUTO = Language("auto", "Auto (detect)", "Auto", "eng_Latn")
 

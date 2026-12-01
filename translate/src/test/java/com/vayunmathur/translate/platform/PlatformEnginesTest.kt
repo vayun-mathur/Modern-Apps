@@ -28,7 +28,13 @@ class PlatformEnginesTest {
     fun `nllb translator without downloads is unavailable and fails closed`() = runBlocking {
         val translator = NllbTranslator(context)
         assertFalse(translator.isAvailable())
-        assertNull(translator.detectLanguage("hello"))
+        // Auto detection (regression): this French sample used to come back
+        // undetected and was then translated with the English source token.
+        assertEquals(
+            "fr",
+            translator.detectLanguage("Bonjour le monde, je suis heureux et je voudrais un café avec vous."),
+        )
+        assertEquals("en", translator.detectLanguage("hello"))
         assertEquals("", translator.translate("", null, "es"))
         assertEquals("", translator.translate("   ", "en", "es"))
         assertNull(translator.translate("hello", null, "es"))
