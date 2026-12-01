@@ -72,8 +72,9 @@ class PopulatedLibraryTreeTest {
             assertEquals(2, tree.children(MusicLibraryTree.TAB_ARTISTS).size)
             assertEquals(listOf("Road Mix"),
                 tree.children(MusicLibraryTree.TAB_PLAYLISTS).map { it.mediaMetadata.title.toString() })
-            // Playlist songs follow library order filtered by membership (ids 1 and 3)
-            assertEquals(listOf("1", "3"),
+            // Playlist songs follow stored membership order (3 added before 1),
+            // not library title order: see PlaylistOrderTest.
+            assertEquals(listOf("3", "1"),
                 tree.children("playlist_$playlistId").map { it.mediaId })
             // Album songs sorted disc/track: Beta disc1 track2, Alpha disc2 track5
             assertEquals(listOf("1", "2"), tree.children("album_21").map { it.mediaId })
@@ -104,7 +105,7 @@ class PopulatedLibraryTreeTest {
             assertEquals(listOf("2"), tree.searchPlayableSongs("alpha").map { it.mediaId })
             assertEquals(listOf("1", "2"), tree.searchPlayableSongs("Album One").map { it.mediaId })
             assertEquals(listOf("2", "1"), tree.searchPlayableSongs("Artist One").map { it.mediaId })
-            assertEquals(listOf("1", "3"), tree.searchPlayableSongs("Road Mix").map { it.mediaId })
+            assertEquals(listOf("3", "1"), tree.searchPlayableSongs("Road Mix").map { it.mediaId })
             assertEquals(emptyList(), tree.searchPlayableSongs("no such thing"))
             val results = tree.searchResults("song")
             assertEquals(3, results.size)

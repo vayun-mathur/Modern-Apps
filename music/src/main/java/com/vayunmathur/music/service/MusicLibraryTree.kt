@@ -16,6 +16,7 @@ import com.vayunmathur.music.data.Music
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.data.Playlist
 import com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST
+import com.vayunmathur.music.platform.playlistSongsInOrder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -265,8 +266,7 @@ class MusicLibraryTree(context: Context) {
         val ids = matchings
             .filter { it.type == TYPE_MUSIC_PLAYLIST && it.rightID == playlistId }
             .map { it.leftID }
-            .toSet()
-        return songs.filter { it.id in ids }
+        return playlistSongsInOrder(songs, ids)
     }
 
     private fun songsSortedForAlbum(items: List<Music>): List<Music> =

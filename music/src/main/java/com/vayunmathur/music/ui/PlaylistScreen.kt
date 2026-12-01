@@ -19,6 +19,7 @@ import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.music.platform.AlbumArt
 import com.vayunmathur.music.platform.MusicViewModel
+import com.vayunmathur.music.platform.playlistSongsInOrder
 import com.vayunmathur.music.R
 import com.vayunmathur.music.Route
 import com.vayunmathur.music.data.Playlist
@@ -46,7 +47,7 @@ fun PlaylistsTabContent(backStack: NavBackStack<Route>, musicViewModel: MusicVie
     }, leadingContent = { playlist ->
         val songIds by musicViewModel.matchedMusicForPlaylist(playlist.id)
         val allMusic by musicViewModel.music.collectAsState()
-        val musicUris = allMusic.filter { it.id in songIds }.map { it.uri.toUri() }
+        val musicUris = playlistSongsInOrder(allMusic, songIds).map { it.uri.toUri() }
         AlbumArt(musicUris, Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).sharedContainer("music-playlist-art-${playlist.id}"))
     }, searchEnabled = true, fab = {
         NewPlaylistFab(musicViewModel)

@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
  * `MusicLibraryTree`, which cannot be imported here because both files also
  * own thumbnails, cursors and service state. The rules pinned are the ones a
  * reader checks: unmatched songs drop, pairs dedupe, album tracks sort by
- * disc then track then title, playlists keep library order.
+ * disc then track then title, playlists keep stored membership order.
  */
 class LibraryGroupingTest {
 
@@ -40,8 +40,10 @@ class LibraryGroupingTest {
     }
 
     private fun songsInPlaylist(songs: List<Song>, matchings: List<Matching>, playlistId: Long): List<Song> {
-        val ids = matchings.filter { it.type == 300 && it.rightId == playlistId }.map { it.leftId }.toSet()
-        return songs.filter { it.id in ids }
+        // Mirror of playlistSongsInOrder in MusicLibraryTree.
+        val byId = songs.associateBy { it.id }
+        return matchings.filter { it.type == 300 && it.rightId == playlistId }
+            .map { it.leftId }.distinct().mapNotNull { byId[it] }
     }
 
     @Test
@@ -86,10 +88,10 @@ class LibraryGroupingTest {
     }
 
     @Test
-    fun playlistKeepsLibraryOrderAndIgnoresOtherLists() {
+    fun playlistKeepsStoredOrderAndIgnoresOtherLists() {
         val songs = listOf(Song(1, 10, 100), Song(2, 10, 100), Song(3, 10, 100))
         val matchings = listOf(Matching(3, 7, 300), Matching(1, 7, 300), Matching(2, 8, 300))
-        assertEquals(listOf(1L, 3L), songsInPlaylist(songs, matchings, 7).map { it.id })
+        assertEquals(listOf(3L, 1L), songsInPlaylist(songs, matchings, 7).map { it.id })
         assertTrue(songsInPlaylist(songs, matchings, 999).isEmpty())
     }
 }

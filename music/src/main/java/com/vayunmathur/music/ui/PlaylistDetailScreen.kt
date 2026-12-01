@@ -52,6 +52,7 @@ import com.vayunmathur.music.ui.components.PlayingBottomBar
 import com.vayunmathur.music.ui.components.TrackListItem
 import com.vayunmathur.music.platform.AlbumArt
 import com.vayunmathur.music.platform.MusicViewModel
+import com.vayunmathur.music.platform.playlistSongsInOrder
 import com.vayunmathur.music.R
 import com.vayunmathur.music.Route
 import com.vayunmathur.music.data.Playlist
@@ -68,8 +69,7 @@ fun PlaylistDetailScreen(backStack: NavBackStack<Route>, musicViewModel: MusicVi
     val allMusic by musicViewModel.music.collectAsState()
     val matchedIds by musicViewModel.matchedMusicForPlaylist(playlistId)
     val musicInPlaylist = remember(allMusic, matchedIds) {
-        val idSet = matchedIds.toSet()
-        allMusic.filter { it.id in idSet }
+        playlistSongsInOrder(allMusic, matchedIds)
     }
 
     val currentMediaItem by musicViewModel.currentMediaItem.collectAsState()

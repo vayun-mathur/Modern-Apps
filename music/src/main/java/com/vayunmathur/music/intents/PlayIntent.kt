@@ -6,6 +6,7 @@ import com.vayunmathur.music.data.Music
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST
 import com.vayunmathur.music.platform.PlaybackManager
+import com.vayunmathur.music.platform.playlistSongsInOrder
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.serializer
 
@@ -51,9 +52,6 @@ internal fun orderForPlayback(
     "album" -> allMusic.filter { it.albumId == id }
         .sortedWith(compareBy({ it.discNumber }, { it.trackNumber }, { it.title.lowercase() }))
     "artist" -> allMusic.filter { it.artistId == id }
-    "playlist" -> {
-        val byId = allMusic.associateBy { it.id }
-        playlistIds.mapNotNull { byId[it] }
-    }
+    "playlist" -> playlistSongsInOrder(allMusic, playlistIds)
     else -> emptyList()
 }

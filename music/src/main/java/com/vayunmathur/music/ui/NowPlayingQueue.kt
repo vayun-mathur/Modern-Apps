@@ -24,6 +24,7 @@ import com.vayunmathur.music.R
 import com.vayunmathur.music.data.Music
 import com.vayunmathur.music.platform.MusicViewModel
 import com.vayunmathur.music.platform.PlaybackSource
+import com.vayunmathur.music.platform.playlistSongsInOrder
 
 /**
  * The upcoming-songs queue for the Expanded Now Playing side panel.
@@ -50,7 +51,7 @@ fun NowPlayingQueue(
     val playlistId = (PlaybackSource.parse(state.sourceId) as? PlaybackSource.Playlist)?.playlistId
     val matchedIds by musicViewModel.matchedMusicForPlaylist(playlistId ?: -1L)
     val origin = remember(allMusic, matchedIds, state.sourceId, state.songId) {
-        queueOriginSongs(allMusic, matchedIds.toSet(), state.sourceId, state.songId)
+        queueOriginSongs(allMusic, matchedIds, state.sourceId, state.songId)
     }
     QueueList(
         songs = origin.songs,
@@ -76,7 +77,7 @@ private data class QueueOrigin(
  */
 private fun queueOriginSongs(
     allMusic: List<Music>,
-    playlistMemberIds: Set<Long>,
+    playlistMemberIds: List<Long>,
     sourceId: String?,
     currentSongId: Long?,
 ): QueueOrigin {
@@ -84,7 +85,7 @@ private fun queueOriginSongs(
         is PlaybackSource.Album -> allMusic
             .filter { it.albumId == source.albumId }
             .sortedWith(compareBy({ it.discNumber }, { it.trackNumber }))
-        is PlaybackSource.Playlist -> allMusic.filter { it.id in playlistMemberIds }
+        is PlaybackSource.Playlist -> playlistSongsInOrder(allMusic, playlistMemberIds)
         is PlaybackSource.Artist -> allMusic.filter { it.artistId == source.artistId }
         else -> allMusic.sortedBy { it.title }
     }
