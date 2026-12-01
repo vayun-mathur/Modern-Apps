@@ -28,7 +28,7 @@ class FrameAssembler(private val maxPending: Int = MAX_PENDING_FRAMES) {
      *
      * Starts null, so the very first packet's 8-bit id is taken literally: a sender always begins a
      * session at [FrameId.First], but a receiver that came up a few frames late would otherwise
-     * expand 250 to -6.
+     * expand 250 to -6. [reset] seeds it rather than clearing it - see there for why.
      */
     private var reference: FrameId? = null
 
@@ -104,10 +104,21 @@ class FrameAssembler(private val maxPending: Int = MAX_PENDING_FRAMES) {
         return out
     }
 
-    fun reset() {
+    /**
+     * Forget every partial frame and start assembly again from [reference].
+     *
+     * The reference is *kept*, seeded by the caller with the highest frame already delivered:
+     * past frame 255 the 8-bit wire id only means anything relative to it, so clearing it would
+     * expand the next key frame onto the wrong lap - at or below the delivered floor, where
+     * [add] drops it, and a lap lower than the sender's once the counter wraps, where the id
+     * the frame is delivered under is not the id it was encrypted under and it decrypts to
+     * noise. A fresh assembler is the only state with no reference, because a session that
+     * has delivered nothing has no lap to preserve.
+     */
+    fun reset(reference: FrameId) {
         pending.clear()
-        reference = null
-        highest = FrameId.First
+        this.reference = reference
+        highest = reference
     }
 
     private fun expand(truncated: Int): FrameId {

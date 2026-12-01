@@ -316,6 +316,35 @@ class MediaRoundTripTest {
         assertTrue(assertNotNull(afterResume).pictureLoss, "resuming must ask again")
     }
 
+    @Test
+    fun `resynchronising after the eight-bit wrap still delivers and decrypts`() {
+        // requestKeyFrame() is the recovery path: a stalled or decoder-refused session clears
+        // its assembler and waits for the next key frame. Frame ids only exist on the wire
+        // truncated to 8 bits, so past frame 255 the expansion reference IS the frame counter:
+        // clearing it makes the next key frame expand onto the wrong lap, where the delivered
+        // checkpoint floor drops it - and once the counter wraps again it is accepted under an
+        // id 256 lower than the sender used, so the IV derived from it decrypts to noise.
+        val receiver = ReceiverSession(videoStream())
+        val packetizer = packetizer()
+        for (id in 0L..300L) {
+            val original = frame(id, size = 400, isKeyFrame = id % 30 == 0L)
+            for (packet in packetizer.packetize(original)) receiver.onPacket(packet)
+        }
+        assertEquals(FrameId(300), receiver.checkpoint)
+
+        receiver.requestKeyFrame()
+
+        val key = frame(301, size = 400, isKeyFrame = true)
+        val releasedKey = packetizer.packetize(key).flatMap { receiver.onPacket(it) }
+        assertEquals(listOf(FrameId(301)), releasedKey.map { it.frameId })
+        assertContentEquals(plaintextOf(301, 400), releasedKey.single().payload)
+
+        val delta = frame(302, size = 400, isKeyFrame = false)
+        val releasedDelta = packetizer.packetize(delta).flatMap { receiver.onPacket(it) }
+        assertEquals(listOf(FrameId(302)), releasedDelta.map { it.frameId })
+        assertContentEquals(plaintextOf(302, 400), releasedDelta.single().payload)
+    }
+
     private fun videoStream() = NegotiatedStream(
         kind = StreamKind.Video,
         senderSsrc = SENDER_SSRC,

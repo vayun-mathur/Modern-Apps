@@ -167,7 +167,12 @@ class ReceiverSession(
     fun requestKeyFrame() {
         synchronised = false
         ready.clear()
-        assembler.reset()
+        // The checkpoint is the expansion reference: it is the highest frame delivered, so the
+        // next key frame expands onto the lap the sender is actually on. Resetting it to
+        // nothing would put that frame at or below the floor [onPacket] enforces and drop the
+        // very frame this asks for - for good once the 8-bit counter wraps, because from there
+        // every id is a lap behind the one it was encrypted under.
+        assembler.reset(checkpoint)
         stalledRounds = 0
         starvedRounds = 0
     }
