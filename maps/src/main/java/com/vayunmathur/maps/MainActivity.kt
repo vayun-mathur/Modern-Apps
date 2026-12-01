@@ -209,6 +209,17 @@ class MainActivity : MaActivity() {
         val lng = link.lng
         val query = link.query
         when {
+            // A /maps/search/ link: the query is a search, the coordinates only
+            // the area it was run from. Run the search biased to that area and
+            // select the first real hit — never pin a place named after the
+            // search term at the camera centre.
+            link.isSearch && !query.isNullOrBlank() -> {
+                val near = if (lat != null && lng != null) GeoPoint(lng, lat) else biasPosition()
+                searchVm.searchAndSelectFirst(query, near.latitude, near.longitude) { first ->
+                    if (first != null) selectedVm.selectAndFocus(searchVm.toFeature(first), link.zoom)
+                    else Log.status(TAG, "openPlace: no search result for \"$query\"")
+                }
+            }
             // A point with a name/label → drop it straight in (no network).
             lat != null && lng != null && !query.isNullOrBlank() -> {
                 selectedVm.selectAndFocus(genericPlace(query, lat, lng), link.zoom)

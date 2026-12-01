@@ -12,6 +12,12 @@ import java.net.URLDecoder
  * when it carried one. [navigate] is true for `google.navigation:` and Google
  * `/maps/dir/` links, which should START guidance rather than just open a place;
  * [mode] is the requested travel mode when the link specified one.
+ *
+ * [isSearch] distinguishes a search the user ran (`/maps/search/coffee/@…`)
+ * from a named place (`/maps/place/Pier 39/@…`): both carry a query string plus
+ * camera coordinates, but a search's coordinates are only the area the search
+ * was run from — pinning a place literally named after the search term at the
+ * camera centre is never what the link means.
  */
 data class MapLink(
     val query: String? = null,
@@ -20,6 +26,7 @@ data class MapLink(
     val zoom: Double? = null,
     val navigate: Boolean = false,
     val mode: RouteService.TravelMode? = null,
+    val isSearch: Boolean = false,
 ) {
     val hasTarget: Boolean get() = !query.isNullOrBlank() || (lat != null && lng != null)
 }
@@ -166,7 +173,10 @@ object MapLinkParser {
                 zoom = zoom,
             )
         }
-        return MapLink(query = query, lat = lat, lng = lng, zoom = zoom)
+        // Only a /search/ segment makes this a search: a /place/ name (or a
+        // bare ?q=) with camera coords is a named place at those coords.
+        val isSearch = place == null && search != null
+        return MapLink(query = query, lat = lat, lng = lng, zoom = zoom, isSearch = isSearch)
     }
 
     /** One @-coordinate group from the URL, or null. */

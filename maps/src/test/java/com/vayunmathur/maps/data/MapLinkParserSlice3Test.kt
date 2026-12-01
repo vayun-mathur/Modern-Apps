@@ -120,6 +120,37 @@ class MapLinkParserSlice3Test {
     }
 
     @Test
+    fun `web search link with camera is a search not a named place`() {
+        // The canonical copied-from-search Google URL: pinning a place named
+        // "coffee near me" at the camera centre was the bug; the coordinates
+        // are the search's bias area, retained for the consumer's search.
+        val link = MapLinkParser.parse(
+            "https://www.google.com/maps/search/coffee+near+me/@37.7749,-122.4194,15z",
+        )
+        assertEquals("coffee near me", link?.query)
+        assertEquals(37.7749, link?.lat)
+        assertEquals(-122.4194, link?.lng)
+        assertEquals(15.0, link?.zoom)
+        assertTrue(link!!.isSearch)
+        assertFalse(link.navigate)
+    }
+
+    @Test
+    fun `web place link with camera is not a search`() {
+        val link = MapLinkParser.parse("https://www.google.com/maps/place/Pier+39/@37.7749,-122.4194,15z")
+        assertEquals("Pier 39", link?.query)
+        assertFalse(link!!.isSearch)
+    }
+
+    @Test
+    fun `web search link for coordinates is still a point`() {
+        val link = MapLinkParser.parse("https://www.google.com/maps/search/37.7749,-122.4194")
+        assertNull(link?.query)
+        assertEquals(37.7749, link?.lat)
+        assertFalse(link!!.isSearch)
+    }
+
+    @Test
     fun `web search with q param and coordinate query becomes a point`() {
         val link = MapLinkParser.parse("https://maps.google.com/maps?q=37.7749,-122.4194")
         assertEquals(37.7749, link?.lat)
