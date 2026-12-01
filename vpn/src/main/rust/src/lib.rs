@@ -11,6 +11,7 @@ pub mod x25519 {
 use jni::objects::{JByteArray, JClass, JString};
 use jni::sys::{jbyteArray, jlong, jstring};
 use jni::{Env, EnvUnowned};
+use jni_bridge::jni_fn;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -87,73 +88,47 @@ pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_init<'l>(
 ) {
 }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_generatePrivateKey<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        let secret = x25519_dalek::StaticSecret::random_from_rng(&mut crate::os_rng());
-        Ok(rs_to_js(env, &b64e(secret.as_bytes())))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_generatePrivateKey -> jstring; (_class: JClass<'l>) |env| {
+    let secret = x25519_dalek::StaticSecret::random_from_rng(&mut crate::os_rng());
+    Ok(rs_to_js(env, &b64e(secret.as_bytes())))
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_derivePublicKey<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    priv_j: JString<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        let ps = js_to_rs(env, &priv_j);
-        let Some(pb) = decode_key(&ps) else {
-            return Ok(std::ptr::null_mut());
-        };
-        let secret = x25519_dalek::StaticSecret::from(pb);
-        Ok(rs_to_js(env, &b64e(x25519_dalek::PublicKey::from(&secret).as_bytes())))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_derivePublicKey -> jstring; (_class: JClass<'l>, priv_j: JString<'l>) |env| {
+    let ps = js_to_rs(env, &priv_j);
+    let Some(pb) = decode_key(&ps) else {
+        return Ok(std::ptr::null_mut());
+    };
+    let secret = x25519_dalek::StaticSecret::from(pb);
+    Ok(rs_to_js(env, &b64e(x25519_dalek::PublicKey::from(&secret).as_bytes())))
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_newTunnel<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    priv_j: JString<'l>,
-    peer_j: JString<'l>,
-    psk_j: JString<'l>,
-    keepalive: i32,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        let priv_s = js_to_rs(env, &priv_j);
-        let peer_s = js_to_rs(env, &peer_j);
-        let psk_s = js_to_rs(env, &psk_j);
-        let Some(priv_b) = decode_key(&priv_s) else {
-            return Ok(-1);
-        };
-        let Some(peer_b) = decode_key(&peer_s) else {
-            return Ok(-2);
-        };
-        let psk = match parse_psk(&psk_s) {
-            Ok(p) => p,
-            Err(()) => return Ok(-3),
-        };
-        let ka = if keepalive <= 0 { None } else { Some(keepalive as u16) };
-        let sec = x25519_dalek::StaticSecret::from(priv_b);
-        let pubk = x25519_dalek::PublicKey::from(peer_b);
-        let table = noise::index_table::IndexTable::from_os_rng();
-        let rl = Arc::new(noise::rate_limiter::RateLimiter::new(
-            &x25519_dalek::PublicKey::from(&sec),
-            100,
-        ));
-        let tunn = noise::Tunn::new(sec, pubk, psk, ka, table.clone(), rl.clone());
-        let h = NEXT.fetch_add(1, Ordering::Relaxed);
-        reg().lock().unwrap().insert(h, Entry { tunn, _table: table, _rl: rl });
-        Ok(h as jlong)
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_newTunnel -> jlong; (_class: JClass<'l>, priv_j: JString<'l>, peer_j: JString<'l>, psk_j: JString<'l>, keepalive: i32) |env| {
+    let priv_s = js_to_rs(env, &priv_j);
+    let peer_s = js_to_rs(env, &peer_j);
+    let psk_s = js_to_rs(env, &psk_j);
+    let Some(priv_b) = decode_key(&priv_s) else {
+        return Ok(-1);
+    };
+    let Some(peer_b) = decode_key(&peer_s) else {
+        return Ok(-2);
+    };
+    let psk = match parse_psk(&psk_s) {
+        Ok(p) => p,
+        Err(()) => return Ok(-3),
+    };
+    let ka = if keepalive <= 0 { None } else { Some(keepalive as u16) };
+    let sec = x25519_dalek::StaticSecret::from(priv_b);
+    let pubk = x25519_dalek::PublicKey::from(peer_b);
+    let table = noise::index_table::IndexTable::from_os_rng();
+    let rl = Arc::new(noise::rate_limiter::RateLimiter::new(
+        &x25519_dalek::PublicKey::from(&sec),
+        100,
+    ));
+    let tunn = noise::Tunn::new(sec, pubk, psk, ka, table.clone(), rl.clone());
+    let h = NEXT.fetch_add(1, Ordering::Relaxed);
+    reg().lock().unwrap().insert(h, Entry { tunn, _table: table, _rl: rl });
+    Ok(h as jlong)
+} }
 
 #[no_mangle]
 pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_freeTunnel<'l>(
@@ -164,154 +139,112 @@ pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_freeTunnel<'l>(
     reg().lock().unwrap().remove(&(handle as u64));
 }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_formatHandshakeInit<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jbyteArray {
-    env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-        let null = std::ptr::null_mut();
-        let mut guard = reg().lock().unwrap();
-        let e = match guard.get_mut(&(handle as u64)) {
-            Some(x) => x,
-            None => return Ok(null),
-        };
-        let pkt = match e.tunn.format_handshake_initiation(false) {
-            Some(p) => p,
-            None => return Ok(null),
-        };
-        Ok(env.byte_array_from_slice(pkt.as_bytes()).map(|a| a.into_raw()).unwrap_or(null))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_formatHandshakeInit -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
+    let null = std::ptr::null_mut();
+    let mut guard = reg().lock().unwrap();
+    let e = match guard.get_mut(&(handle as u64)) {
+        Some(x) => x,
+        None => return Ok(null),
+    };
+    let pkt = match e.tunn.format_handshake_initiation(false) {
+        Some(p) => p,
+        None => return Ok(null),
+    };
+    Ok(env.byte_array_from_slice(pkt.as_bytes()).map(|a| a.into_raw()).unwrap_or(null))
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_consumeIncomingPacketDetailed<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    bytes: JByteArray<'l>,
-) -> jbyteArray {
-    env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-        let null = std::ptr::null_mut();
-        let slice = match env.convert_byte_array(&bytes) {
-            Ok(b) => b,
-            Err(_) => return Ok(null),
-        };
-        let mut guard = reg().lock().unwrap();
-        let e = match guard.get_mut(&(handle as u64)) {
-            Some(x) => x,
-            None => return Ok(null),
-        };
-        let pkt = packet::Packet::from_bytes(bytes::BytesMut::from(&slice[..]));
-        let wg = match pkt.try_into_wg() {
-            Ok(p) => p,
-            Err(_) => return Ok(null),
-        };
-        let res = e.tunn.handle_incoming_packet(wg);
-        let (tag, payload) = match res {
-            noise::TunnResult::WriteToNetwork(p) => {
-                let o: packet::Packet = p.into();
-                (1u8, o.as_bytes().to_vec())
+jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_consumeIncomingPacketDetailed -> jbyteArray; (_class: JClass<'l>, handle: jlong, bytes: JByteArray<'l>) |env| {
+    let null = std::ptr::null_mut();
+    let slice = match env.convert_byte_array(&bytes) {
+        Ok(b) => b,
+        Err(_) => return Ok(null),
+    };
+    let mut guard = reg().lock().unwrap();
+    let e = match guard.get_mut(&(handle as u64)) {
+        Some(x) => x,
+        None => return Ok(null),
+    };
+    let pkt = packet::Packet::from_bytes(bytes::BytesMut::from(&slice[..]));
+    let wg = match pkt.try_into_wg() {
+        Ok(p) => p,
+        Err(_) => return Ok(null),
+    };
+    let res = e.tunn.handle_incoming_packet(wg);
+    let (tag, payload) = match res {
+        noise::TunnResult::WriteToNetwork(p) => {
+            let o: packet::Packet = p.into();
+            (1u8, o.as_bytes().to_vec())
+        }
+        noise::TunnResult::WriteToTunnel(p) => {
+            if p.is_empty() {
+                (3u8, Vec::new())
+            } else {
+                (2u8, p.as_bytes().to_vec())
             }
-            noise::TunnResult::WriteToTunnel(p) => {
-                if p.is_empty() {
-                    (3u8, Vec::new())
-                } else {
-                    (2u8, p.as_bytes().to_vec())
-                }
-            }
-            _ => return Ok(null),
-        };
-        let mut out = Vec::with_capacity(1 + payload.len());
-        out.push(tag);
-        out.extend_from_slice(&payload);
-        Ok(env.byte_array_from_slice(&out).map(|a| a.into_raw()).unwrap_or(null))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+        }
+        _ => return Ok(null),
+    };
+    let mut out = Vec::with_capacity(1 + payload.len());
+    out.push(tag);
+    out.extend_from_slice(&payload);
+    Ok(env.byte_array_from_slice(&out).map(|a| a.into_raw()).unwrap_or(null))
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_encapsulate<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    ip_bytes: JByteArray<'l>,
-) -> jbyteArray {
-    env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-        let null = std::ptr::null_mut();
-        let slice = match env.convert_byte_array(&ip_bytes) {
-            Ok(b) => b,
-            Err(_) => return Ok(null),
-        };
-        let mut guard = reg().lock().unwrap();
-        let e = match guard.get_mut(&(handle as u64)) {
-            Some(x) => x,
-            None => return Ok(null),
-        };
-        let pkt = packet::Packet::from_bytes(bytes::BytesMut::from(&slice[..]));
-        let mut mtu = tun::MtuWatcher::new(1280);
-        let Some(kind) = e.tunn.handle_outgoing_packet(pkt, Some(&mut mtu)) else {
-            return Ok(null);
-        };
-        let out: packet::Packet = kind.into();
-        Ok(env.byte_array_from_slice(out.as_bytes()).map(|a| a.into_raw()).unwrap_or(null))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_encapsulate -> jbyteArray; (_class: JClass<'l>, handle: jlong, ip_bytes: JByteArray<'l>) |env| {
+    let null = std::ptr::null_mut();
+    let slice = match env.convert_byte_array(&ip_bytes) {
+        Ok(b) => b,
+        Err(_) => return Ok(null),
+    };
+    let mut guard = reg().lock().unwrap();
+    let e = match guard.get_mut(&(handle as u64)) {
+        Some(x) => x,
+        None => return Ok(null),
+    };
+    let pkt = packet::Packet::from_bytes(bytes::BytesMut::from(&slice[..]));
+    let mut mtu = tun::MtuWatcher::new(1280);
+    let Some(kind) = e.tunn.handle_outgoing_packet(pkt, Some(&mut mtu)) else {
+        return Ok(null);
+    };
+    let out: packet::Packet = kind.into();
+    Ok(env.byte_array_from_slice(out.as_bytes()).map(|a| a.into_raw()).unwrap_or(null))
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_tickTimersDetailed<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jbyteArray {
-    env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-        let null = std::ptr::null_mut();
-        let mut guard = reg().lock().unwrap();
-        let e = match guard.get_mut(&(handle as u64)) {
-            Some(x) => x,
-            None => return Ok(null),
-        };
-        Ok(match e.tunn.update_timers() {
-            Ok(Some(kind)) => {
-                let out: packet::Packet = kind.into();
-                let mut buf = vec![1u8];
-                buf.extend_from_slice(out.as_bytes());
-                env.byte_array_from_slice(&buf).map(|a| a.into_raw()).unwrap_or(null)
-            }
-            _ => null,
-        })
+jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_tickTimersDetailed -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
+    let null = std::ptr::null_mut();
+    let mut guard = reg().lock().unwrap();
+    let e = match guard.get_mut(&(handle as u64)) {
+        Some(x) => x,
+        None => return Ok(null),
+    };
+    Ok(match e.tunn.update_timers() {
+        Ok(Some(kind)) => {
+            let out: packet::Packet = kind.into();
+            let mut buf = vec![1u8];
+            buf.extend_from_slice(out.as_bytes());
+            env.byte_array_from_slice(&buf).map(|a| a.into_raw()).unwrap_or(null)
+        }
+        _ => null,
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_getStats<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        let guard = reg().lock().unwrap();
-        let e = match guard.get(&(handle as u64)) {
-            Some(x) => x,
-            None => return Ok(std::ptr::null_mut()),
-        };
-        let (time, tx, rx, loss, rtt) = e.tunn.stats();
-        let s = format!(
-            "{{\"handshakeMs\":{},\"tx\":{},\"rx\":{},\"loss\":{},\"rtt\":{}}}",
-            time.map(|d| d.as_millis() as u64).unwrap_or(0),
-            tx,
-            rx,
-            loss,
-            rtt.unwrap_or(0)
-        );
-        Ok(rs_to_js(env, &s))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_getStats -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
+    let guard = reg().lock().unwrap();
+    let e = match guard.get(&(handle as u64)) {
+        Some(x) => x,
+        None => return Ok(std::ptr::null_mut()),
+    };
+    let (time, tx, rx, loss, rtt) = e.tunn.stats();
+    let s = format!(
+        "{{\"handshakeMs\":{},\"tx\":{},\"rx\":{},\"loss\":{},\"rtt\":{}}}",
+        time.map(|d| d.as_millis() as u64).unwrap_or(0),
+        tx,
+        rx,
+        loss,
+        rtt.unwrap_or(0)
+    );
+    Ok(rs_to_js(env, &s))
+} }
 
 #[cfg(test)]
 mod tests {

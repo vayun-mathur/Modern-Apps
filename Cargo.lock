@@ -6390,6 +6390,7 @@ dependencies = [
  "hex",
  "hmac 0.13.0",
  "jni",
+ "jni_bridge",
  "libc",
  "parking_lot",
  "rand 0.10.4",
