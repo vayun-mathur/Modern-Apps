@@ -99,6 +99,41 @@ class MimeParserRobolectricTest {
     }
 
     @Test
+    fun `decodeAttachmentBytes decodes base64 instead of saving encoding text`() {
+        // Exact failing input for the download path: the file the sender
+        // sent is bytes 00 01 02 03, carried on the wire (and returned by
+        // BODY[2]) as the base64 text "AAECAw==", with the part's MIME
+        // header naming base64. Only the decoded bytes are the file; the
+        // stored Attachment.size (4, from parseMessage) proves it.
+        val raw = "From: a@b\r\nSubject: Bin\r\nContent-Type: multipart/mixed; boundary=m\r\n\r\n" +
+            "--m\r\nContent-Type: text/plain\r\n\r\nBody text\r\n" +
+            "--m\r\nContent-Type: application/octet-stream; name=\"a.bin\"\r\n" +
+            "Content-Disposition: attachment; filename=\"a.bin\"\r\n" +
+            "Content-Transfer-Encoding: base64\r\n\r\nAAECAw==\r\n--m--\r\n"
+        val messageBytes = raw.toByteArray(Charsets.UTF_8)
+        val attachment = MimeParser.parseMessage(messageBytes, 9L, "me@x.com", "INBOX").third.single()
+        assertEquals("a.bin", attachment.fileName)
+        assertEquals(4L, attachment.size)
+        val mimeHeader = "Content-Type: application/octet-stream; name=\"a.bin\"\r\n" +
+            "Content-Transfer-Encoding: base64\r\n\r\n"
+        val decoded = MimeParser.decodeAttachmentBytes("AAECAw==".toByteArray(Charsets.US_ASCII), mimeHeader.toByteArray(Charsets.UTF_8))
+        assertTrue(decoded.contentEquals(byteArrayOf(0, 1, 2, 3)), "expected decoded file bytes, got ${decoded.toList()}")
+        assertEquals(attachment.size, decoded.size.toLong())
+    }
+
+    @Test
+    fun `decodeAttachmentBytes decodes quoted printable and passes 7bit through`() {
+        val qpHeader = "Content-Type: text/csv\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"
+        val decoded = MimeParser.decodeAttachmentBytes(
+            "hello=20world".toByteArray(Charsets.US_ASCII),
+            qpHeader.toByteArray(Charsets.UTF_8),
+        )
+        assertEquals("hello world", String(decoded, Charsets.UTF_8))
+        val plain = "already plain".toByteArray(Charsets.US_ASCII)
+        assertTrue(MimeParser.decodeAttachmentBytes(plain, null).contentEquals(plain))
+    }
+
+    @Test
     fun `extractCidMap reconciles meta files on second call`() {
         val png = b64("XYZ")
         val raw = "Content-Type: image/png\r\nContent-Id: <c1>\r\nContent-Disposition: inline; filename=\"c.png\"\r\nContent-Transfer-Encoding: base64\r\n\r\n$png"

@@ -298,6 +298,20 @@ object MimeParser {
         return extractCidMapInternal(context, root, uid)
     }
 
+    /**
+     * Transfer-decode one fetched attachment part. An IMAP `BODY[section]`
+     * fetch returns the part still encoded (base64 / quoted-printable), so
+     * writing those octets straight to a file saves the encoding text
+     * instead of the file the sender sent; [mimeHeaderBytes] is that
+     * part's `BODY[section.MIME]` header block, which carries its
+     * Content-Transfer-Encoding. A missing header means 7bit identity.
+     */
+    fun decodeAttachmentBytes(partBytes: ByteArray, mimeHeaderBytes: ByteArray?): ByteArray {
+        val headers = mimeHeaderBytes?.let { parseHeaderBlockBytes(it) } ?: emptyMap()
+        val cte = (headers["content-transfer-encoding"] ?: "7bit").lowercase().trim()
+        return decodeCte(partBytes, cte)
+    }
+
     private fun extractCidMapInternal(context: Context, root: ParsedPart, uid: Long): Map<String, File> {
         val dir = File(context.cacheDir, "cid/$uid").also { it.mkdirs() }
         val collector = CidCollector(dir)

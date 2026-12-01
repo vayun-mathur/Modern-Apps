@@ -408,8 +408,19 @@ object ImapClient {
     ): String = withConnection(server, user, auth) { conn ->
         conn.select(folderName)
         val section = partIdToSection(partId)
-        val bytes = conn.fetch.uidFetchPartBytes(uid, section)
+        val encoded = conn.fetch.uidFetchPartBytes(uid, section)
             ?: throw IllegalStateException("Part $partId ($section) not found UID $uid")
+        // BODY[section] returns the part still transfer-encoded, so fetch
+        // the part's MIME header too and decode before saving: writing the
+        // wire octets saved base64/QP text instead of the sender's file.
+        // A single-part message (blank partId) carries its encoding in the
+        // message header block rather than a section.MIME part header.
+        val mimeHeader = if (partId.isBlank()) {
+            conn.fetch.uidFetchPartBytes(uid, "HEADER")
+        } else {
+            conn.fetch.uidFetchPartBytes(uid, "$section.MIME")
+        }
+        val bytes = MimeParser.decodeAttachmentBytes(encoded, mimeHeader)
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
