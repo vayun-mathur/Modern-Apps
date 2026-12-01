@@ -29,8 +29,8 @@ fn bitmap(edge_count: u64, present: &[u64]) -> Vec<u8> {
         bytes[(i / 8) as usize] |= 1 << (i % 8);
     }
     let mut run = 0u64;
-    for b in 0..blocks as usize {
-        rank[b] = run;
+    for (b, slot) in rank.iter_mut().enumerate().take(blocks as usize) {
+        *slot = run;
         let (lo, hi) =
             (b * RANK_BLOCK_BYTES as usize, ((b + 1) * RANK_BLOCK_BYTES as usize).min(bytes.len()));
         run += bytes[lo..hi].iter().map(|x| u64::from(x.count_ones())).sum::<u64>();
@@ -377,12 +377,12 @@ fn zsec_regions_round_trip_reads_and_cstrings() {
     assert!(z2.is_some() && raw_len == raw.len());
     assert!(matches!(ZsecRegion::v9_names(std::ptr::null(), 0, true), Some((None, 0))));
     let table = tilecodec::zsec::write_zsec(&8u32.to_le_bytes().repeat(2), 1024, 3);
-    assert!(ZsecRegion::v9_name_offsets(&table, 0, 2, true).map_or(false, |z| z.is_some()));
+    assert!(ZsecRegion::v9_name_offsets(&table, 0, 2, true).is_some_and(|z| z.is_some()));
     assert!(
         ZsecRegion::v9_name_offsets(&table, 0, 3, true).is_none(),
         "raw length must match named*4"
     );
-    assert!(ZsecRegion::v9_name_offsets(&[0u8; 8], 0, 2, false).map_or(false, |z| z.is_none()));
+    assert!(ZsecRegion::v9_name_offsets(&[0u8; 8], 0, 2, false).is_some_and(|z| z.is_none()));
     assert!(ZsecRegion::v9_name_offsets(&[0u8; 7], 0, 2, false).is_none());
 }
 
