@@ -87,6 +87,16 @@ internal object PooledHttpEngine {
     @Volatile
     private var builtSystemTrust = false
 
+    /** The trust state [noRedirectClient] was built for; a mismatch rebuilds it (see [clientFor]). */
+    @Volatile
+    private var builtNoRedirectFactory: SSLSocketFactory? = null
+
+    @Volatile
+    private var builtNoRedirectManager: X509TrustManager? = null
+
+    @Volatile
+    private var builtNoRedirectSystemTrust = false
+
     /**
      * Whether this engine can serve a call with [explicitFactory]: only when it is null (use the
      * client's trust) — a bare factory without its manager cannot join the pool.
@@ -198,7 +208,7 @@ internal object PooledHttpEngine {
      * client-level setting in OkHttp, so the suppressing caller gets its own shared instance
      * rather than a per-call build.
      */
-    private fun clientFor(useSystemTrust: Boolean, followRedirects: Boolean): OkHttpClient {
+    internal fun clientFor(useSystemTrust: Boolean, followRedirects: Boolean): OkHttpClient {
         val factory = if (useSystemTrust) null else NetworkClient.defaultSslSocketFactory
         val manager = if (useSystemTrust) null else NetworkClient.defaultTrustManager
         synchronized(lock) {
@@ -216,9 +226,18 @@ internal object PooledHttpEngine {
                 builtSystemTrust = useSystemTrust
                 return built
             }
-            noRedirectClient?.let { return it }
+            val currentNoRedirect = noRedirectClient
+            val noRedirectTrustMatches = factory === builtNoRedirectFactory &&
+                manager === builtNoRedirectManager &&
+                useSystemTrust == builtNoRedirectSystemTrust
+            if (currentNoRedirect != null && noRedirectTrustMatches) {
+                return currentNoRedirect
+            }
             val built = buildClient(factory, manager, false)
             noRedirectClient = built
+            builtNoRedirectFactory = factory
+            builtNoRedirectManager = manager
+            builtNoRedirectSystemTrust = useSystemTrust
             return built
         }
     }
@@ -257,6 +276,9 @@ internal object PooledHttpEngine {
             builtFactory = null
             builtManager = null
             builtSystemTrust = false
+            builtNoRedirectFactory = null
+            builtNoRedirectManager = null
+            builtNoRedirectSystemTrust = false
             lastUsedPooled = false
         }
     }
