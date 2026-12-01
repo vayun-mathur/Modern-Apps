@@ -112,12 +112,14 @@ class WearCommunicateStore private constructor(private val context: Context) {
 
     /** Applies a phone verdict: success drops the op, failure keeps it pending. */
     fun applyOpResult(result: WearOpResult) {
+        // Resolve the call to dismiss against the pre-verdict pending list:
+        // only the DeclineCall op that targeted the shown call clears it.
+        _incomingCall.value = incomingCallAfterResult(_incomingCall.value, _pendingOps.value, result)
         val updated = pendingAfterResult(_pendingOps.value, result)
         if (updated != _pendingOps.value) {
             _pendingOps.value = updated
             persistPending()
         }
-        if (result.kind == WearOpKind.DeclineCall && result.success) _incomingCall.value = null
     }
 
     fun queueReply(thread: WearThread, body: String): WearCommOp? {
@@ -196,4 +198,22 @@ class WearCommunicateStore private constructor(private val context: Context) {
         runCatching { file.writeText(text) }
             .onFailure { Log.status(TAG, "persist ${file.name} failed: ${it.message}") }
     }
+}
+
+/**
+ * Incoming call after a phone [result]: only a success verdict for the
+ * pending DeclineCall op that targets the currently shown call clears it.
+ * A verdict for an earlier call (or an unknown/mismatched op) must not
+ * dismiss a newer incoming call that arrived while the verdict was in
+ * flight; the pending op — not the verdict's kind alone — names the call.
+ */
+internal fun incomingCallAfterResult(
+    current: WearIncomingCall?,
+    pending: List<WearCommOp>,
+    result: WearOpResult,
+): WearIncomingCall? {
+    if (current == null || !result.success || result.kind != WearOpKind.DeclineCall) return current
+    val op = pending.firstOrNull { it.opId == result.opId } ?: return current
+    if (op.kind != WearOpKind.DeclineCall) return current
+    return if (op.targetKey == current.callKey) null else current
 }
