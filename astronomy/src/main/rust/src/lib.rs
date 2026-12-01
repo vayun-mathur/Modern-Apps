@@ -142,22 +142,12 @@ mod jni_bindings {
     use super::*;
     use jni::objects::{JClass, JDoubleArray};
     use jni::sys::{jdouble, jdoubleArray, jfloatArray};
-    use jni::EnvUnowned;
+    use jni_bridge::jni_fn;
 
-    /// `batchRaDecToAltAz(radec, lstRad, latRad)`. `radec` interleaved
-    /// `[ra0,dec0,...]` radians; returns interleaved `[az0,alt0,...]` radians,
-    /// or null on error.
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_astronomy_domain_AstronomyNative_batchRaDecToAltAz<
-        'l,
-    >(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        radec: JDoubleArray<'l>,
-        lst_rad: jdouble,
-        lat_rad: jdouble,
-    ) -> jdoubleArray {
-        env.with_env(|env| -> jni::errors::Result<jdoubleArray> {
+    // `batchRaDecToAltAz(radec, lstRad, latRad)`. `radec` interleaved
+    // `[ra0,dec0,...]` radians; returns interleaved `[az0,alt0,...]` radians,
+    // or null on error.
+    jni_fn! { Java_com_vayunmathur_astronomy_domain_AstronomyNative_batchRaDecToAltAz -> jdoubleArray; (_class: JClass<'l>, radec: JDoubleArray<'l>, lst_rad: jdouble, lat_rad: jdouble) |env| {
             let null = std::ptr::null_mut();
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let len = env.get_array_length(&radec).unwrap_or(0) as usize;
@@ -181,29 +171,12 @@ mod jni_bindings {
                 return Ok(null);
             }
             Ok(out.into_raw())
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    } }
 
-    /// `batchProject(altaz, centerAzRad, centerAltRad, fovDeg, screenW, screenH,
-    /// rotationRad)`. `altaz` interleaved `[az0,alt0,...]`; returns interleaved
-    /// `[x0,y0,...]` pixels (NaN,NaN for culled points), or null on error.
-    #[no_mangle]
-    #[allow(clippy::too_many_arguments)]
-    pub extern "system" fn Java_com_vayunmathur_astronomy_domain_AstronomyNative_batchProject<
-        'l,
-    >(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        altaz: JDoubleArray<'l>,
-        center_az_rad: jdouble,
-        center_alt_rad: jdouble,
-        fov_deg: jdouble,
-        screen_w: jdouble,
-        screen_h: jdouble,
-        rotation_rad: jdouble,
-    ) -> jfloatArray {
-        env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+    // `batchProject(altaz, centerAzRad, centerAltRad, fovDeg, screenW, screenH,
+    // rotationRad)`. `altaz` interleaved `[az0,alt0,...]`; returns interleaved
+    // `[x0,y0,...]` pixels (NaN,NaN for culled points), or null on error.
+    jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_astronomy_domain_AstronomyNative_batchProject -> jfloatArray; (_class: JClass<'l>, altaz: JDoubleArray<'l>, center_az_rad: jdouble, center_alt_rad: jdouble, fov_deg: jdouble, screen_w: jdouble, screen_h: jdouble, rotation_rad: jdouble) |env| {
             let null = std::ptr::null_mut();
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let len = env.get_array_length(&altaz).unwrap_or(0) as usize;
@@ -235,7 +208,5 @@ mod jni_bindings {
                 return Ok(null);
             }
             Ok(out.into_raw())
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    } }
 }
