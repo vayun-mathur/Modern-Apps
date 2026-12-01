@@ -42,6 +42,7 @@ class PhotosFavoritesSyncTest {
         var all: List<Photo> = emptyList()
         val deletedBatches = mutableListOf<List<Long>>()
         val upsertedBatches = mutableListOf<List<Photo>>()
+        val syncUpdatedBatches = mutableListOf<List<Photo>>()
         val favoriteWrites = mutableListOf<Pair<List<Long>, Boolean>>()
         override suspend fun getAll(): List<Photo> = all
         override suspend fun getAllForSync(): List<Photo> = all
@@ -51,10 +52,12 @@ class PhotosFavoritesSyncTest {
         override suspend fun upsertAll(photos: List<Photo>) {
             upsertedBatches += photos
         }
-        // Known-row sync writes are column-targeted in production; record
-        // them with the inserts so assertions see every row the sync wrote.
+        // Known-row sync writes are column-targeted in production, never
+        // whole-row upserts (an upsert would null the row's OCR/CLIP
+        // payloads). Record them separately from inserts so assertions can
+        // verify each row took the right route, not just that it was written.
         override suspend fun updateSyncFields(photos: List<Photo>) {
-            upsertedBatches += photos
+            syncUpdatedBatches += photos
         }
         override suspend fun setFavorite(ids: List<Long>, value: Boolean) {
             favoriteWrites += ids to value
@@ -147,6 +150,7 @@ class PhotosFavoritesSyncTest {
 
         // No row rebuild (which would drop the CLIP embedding); one targeted write each way.
         assertTrue(repository.upsertedBatches.isEmpty(), repository.upsertedBatches.toString())
+        assertTrue(repository.syncUpdatedBatches.isEmpty(), repository.syncUpdatedBatches.toString())
         assertEquals(
             setOf(listOf(1L) to true, listOf(2L) to false),
             repository.favoriteWrites.toSet(),
@@ -165,7 +169,14 @@ class PhotosFavoritesSyncTest {
 
         syncPhotos(context, repository, null, 0L)
 
-        val upserted = repository.upsertedBatches.single().associateBy { it.id }
+        // Exactly one batch per write route: new rows (3, 5) inserted whole,
+        // the already-known changed row (1) written by column only, so its
+        // OCR/CLIP payloads survive (see SyncWorker's partition).
+        val inserted = repository.upsertedBatches.single()
+        val updated = repository.syncUpdatedBatches.single()
+        assertEquals(setOf(3L, 5L), inserted.map { it.id }.toSet())
+        assertEquals(setOf(1L), updated.map { it.id }.toSet())
+        val upserted = (inserted + updated).associateBy { it.id }
         assertEquals(setOf(1L, 3L, 5L), upserted.keys)
         // Videos are favourited the same way as photos.
         assertTrue(upserted.values.all { it.isFavorite })
@@ -180,6 +191,7 @@ class PhotosFavoritesSyncTest {
         syncPhotos(context, repository, null, 0L)
 
         assertTrue(repository.upsertedBatches.isEmpty())
+        assertTrue(repository.syncUpdatedBatches.isEmpty())
         assertTrue(repository.favoriteWrites.isEmpty())
     }
 
