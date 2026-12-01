@@ -266,6 +266,50 @@ class MirrorClientTest {
     }
 
     @Test
+    fun `configure stream hands ready through awaitEnd when the watch is already running`() = runBlocking {
+        val tv = FakeTv()
+        try {
+            val client = pairedClient(tv)
+            val watcher = async(kotlinx.coroutines.Dispatchers.IO) { client.awaitEnd() }
+            Thread.sleep(200) // let awaitEnd become the socket reader
+            // A second session on the same channel (cast again after stopping, without
+            // disconnecting) negotiates while awaitEnd owns the read position: the reply
+            // has to be handed over, not raced for or dropped by the watcher's else branch.
+            val ready = client.configureStream(
+                1280, 720, 30f, 4_000_000, VideoCodec.Hevc, audio = true, video = true,
+            ) as HandshakeOutcome.Ready
+            assertEquals(45_678, ready.negotiation.udpPort)
+            client.sayGoodbye("bye-now")
+            tv.close()
+            assertEquals(null, watcher.await())
+            Unit
+        } finally {
+            tv.close()
+        }
+    }
+
+    @Test
+    fun `content session hands ready through awaitEnd when the watch is already running`() = runBlocking {
+        val tv = FakeTv()
+        try {
+            val client = pairedClient(tv)
+            val watcher = async(kotlinx.coroutines.Dispatchers.IO) { client.awaitEnd() }
+            Thread.sleep(200) // let awaitEnd become the socket reader
+            val content = client.openContentSession(
+                host = "127.0.0.1", port = 8443,
+                certificateFingerprint = ByteArray(32) { 1 }, token = "tok", video = false, appLabel = "Music",
+            )
+            assertEquals(ContentOutcome.Accepted, content)
+            client.sayGoodbye("bye-now")
+            tv.close()
+            assertEquals(null, watcher.await())
+            Unit
+        } finally {
+            tv.close()
+        }
+    }
+
+    @Test
     fun `reconfigure hands stream ready through awaitEnd`() = runBlocking {
         val tv = FakeTv()
         try {

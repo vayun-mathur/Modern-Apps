@@ -57,6 +57,20 @@ object CastController {
     internal var client: MirrorClient? = null
     internal var watchJob: Job? = null
 
+    /** The client [watchJob] is reading for, so a restarted session does not spawn a second reader. */
+    internal var watchClient: MirrorClient? = null
+
+    /** Device/codec of the latest `startWatch`, read by the surviving watcher when it ends. */
+    internal var watchDevice: CastDevice? = null
+    internal var watchCodec: VideoCodec? = null
+
+    /**
+     * Whether the running watch forwards transport commands/state, updated by every
+     * `startWatch` call. Read at dispatch time, because the single surviving watcher may
+     * have been launched by a session with a different answer than the current one.
+     */
+    internal var watchTransportControls: Boolean = false
+
     /**
      * The keep-alive on a served session's control channel.
      *
@@ -327,6 +341,10 @@ object CastController {
         socket?.close()
         mutex.withLock {
             watchJob = null
+            watchClient = null
+            watchDevice = null
+            watchCodec = null
+            watchTransportControls = false
             socket = null
             client = null
             isConnectingMutable.value = false

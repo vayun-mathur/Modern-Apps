@@ -49,20 +49,28 @@ internal fun CastController.startWatch(
      */
     keepAlive: Boolean = false,
 ) {
+    // Recorded even when the watcher below is reused: a session restarted on this channel
+    // may differ from the one that launched the watcher in codec and in transport gating.
+    watchTransportControls = transportControls
+    watchCodec = codec
+    watchDevice = device
     if (keepAlive) startKeepAlive(activeClient)
+    // One reader per socket, ever. A session restarted after `stopMirroring` kept this
+    // channel deliberately, so its watch is still parked in `awaitEnd`; launching a second
+    // one would put two readers on one framed stream and replies would go to whichever
+    // happened to read them. The survivor reads the fields above at dispatch time.
+    if (watchJob?.isActive == true && watchClient == activeClient) return
+    watchClient = activeClient
     watchJob = scope.launch {
         // Read late rather than captured: `ContentCastService` registers its callback only after
         // `startContentSession` returns, which is after this job has already started - the same
-        // ordering `onContentSessionEnded` has.
-        val dispatch: ((PlaybackCommand) -> Unit)? = if (transportControls) {
-            { command -> onPlaybackCommand?.invoke(command) }
-        } else {
-            null
+        // ordering `onContentSessionEnded` has. The transport gate is read the same way, in
+        // case this watcher outlived the session that launched it into a restarted one.
+        val dispatch: (PlaybackCommand) -> Unit = { command ->
+            if (watchTransportControls) onPlaybackCommand?.invoke(command)
         }
-        val states: ((PlaybackState) -> Unit)? = if (transportControls) {
-            { state -> onTvPlaybackState?.invoke(state) }
-        } else {
-            null
+        val states: (PlaybackState) -> Unit = { state ->
+            if (watchTransportControls) onTvPlaybackState?.invoke(state)
         }
         val reason = activeClient.awaitEnd(dispatch, states)
         // **Another path may already own this teardown.** Closing the socket is what unblocks the
@@ -71,19 +79,22 @@ internal fun CastController.startWatch(
         // publishing its own failure, and a second teardown here would clear it.
         if (!isActive) return@launch
         Log.status(TAG, "the control channel closed")
-        val receiverId = activeClient.receiverId ?: device.id
+        val endedDevice = watchDevice ?: device
+        val endedCodec = watchCodec ?: codec
+        val receiverId = activeClient.receiverId ?: endedDevice.id
         // Read before the teardown clears it, so a failure already on screen survives a socket that
         // then closed without a reason of its own - otherwise the message a user has to read would
         // be replaced by a blank idle state.
         val standing = failureMutable.value
         // Cleared first: teardown cancels watchJob, and this coroutine *is* watchJob.
         watchJob = null
+        watchClient = null
         teardown()
         // Published *after* the teardown, which resets the phase and clears the failure - the
         // order matters, and setting either first would only have it wiped.
-        val message = if (reason == ByeReason.MISSING_CODEC_CONFIG && codec != null) {
-            Log.status(TAG, "'${device.friendlyName}' never got ${codec.label}'s codec config")
-            MirrorPreferences.demoteCodec(appContext, receiverId, codec)
+        val message = if (reason == ByeReason.MISSING_CODEC_CONFIG && endedCodec != null) {
+            Log.status(TAG, "'${endedDevice.friendlyName}' never got ${endedCodec.label}'s codec config")
+            MirrorPreferences.demoteCodec(appContext, receiverId, endedCodec)
             appContext.getString(R.string.cast_mirror_codec_config_failed)
         } else {
             standing
@@ -106,10 +117,9 @@ internal fun CastController.startWatch(
  * down a minute in while a track was still being encoded.
  *
  * **Stopped when the session is, even though `ContentEnded` hands the channel back rather than
- * closing it.** Keeping it running would hold that channel open indefinitely - and a second
- * content session on a channel whose [watchJob] is still parked in a blocking read has two readers
- * of one socket, so the reply to its `CONTENT_SESSION` goes to the wrong one. Letting the idle
- * channel lapse at the read timeout is what bounds that window to a minute rather than for ever.
+ * closing it.** Keeping it running would hold that channel open indefinitely. A second session
+ * on this channel is safe regardless: negotiations hand their replies through the still-parked
+ * [MirrorClient.awaitEnd] (see `MirrorClient`) and [startWatch] never launches a second reader.
  *
  * Under [CastController.mutex] like every other writer, because this is one more thread writing
  * one socket.
