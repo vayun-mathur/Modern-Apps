@@ -86,15 +86,21 @@ class LauncherDrawerUiTest {
 
     @Test fun loadingReadsLoadingApps() {
         show(state = DrawerUiState(apps = emptyList(), loading = true))
-        // Loading now renders the canonical indicator, not a text label:
-        // the indicator is on screen and neither text state is.
+        // The drawer is an overlay over the home screen, not a scaffold screen
+        // (see the SCAFFOLD SEARCH EXCEPTION in DrawerContent), so its loading
+        // state is the scaffold-consistent local affordance the root AGENTS.md
+        // prescribes for non-scaffold surfaces — progress text in the empty-state
+        // slot — never a standalone progress indicator (fatal ScaffoldLoading
+        // lint; the indicator was removed from DrawerContent by the scaffold
+        // pull-to-refresh wave). Assert that text, and that neither the empty
+        // state nor any progress indicator is shown instead.
+        rule.onNodeWithText("Loading…").assertIsDisplayed()
+        rule.onNodeWithText("No apps found").assertDoesNotExist()
         rule.onNode(
             androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
                 androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo,
             ),
-        ).assertExists()
-        rule.onNodeWithText("Loading apps").assertDoesNotExist()
-        rule.onNodeWithText("No apps found").assertDoesNotExist()
+        ).assertDoesNotExist()
     }
 
     @Test fun listLayoutRendersRows() {

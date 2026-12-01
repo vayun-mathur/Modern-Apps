@@ -27,6 +27,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
@@ -65,6 +66,12 @@ class LauncherViewModelOpsTest {
                 .getDeclaredMethod("onCleared").apply { isAccessible = true }
             cleared.invoke(vm)
         }
+        // Invoking onCleared reflectively does not cancel viewModelScope (only
+        // ViewModelStore clearing does that), so without this the old VM's
+        // coroutines — the workspace collector, and any seed coroutine still
+        // suspended in its seeded-flag DataStore write — leak into the next
+        // test, which shares the repository singleton and the DataStore.
+        vm.viewModelScope.cancel()
         shadowOf(Looper.getMainLooper()).idle()
         // Deliberately NOT holder.close(): this database is also the
         // LauncherRepository singleton's db (swapped in setUp), and other
@@ -78,15 +85,27 @@ class LauncherViewModelOpsTest {
      */
     private fun resetSeededFlag() {
         vm.viewModelScope.launch { vm.ds.setBoolean(KEY_SEEDED, false) }
-        flushDataStoreWrites()
+        awaitSeededFlag(false)
     }
 
-    /** Gives queued DataStore writes time to land (idle turns plus sleeps). */
-    private fun flushDataStoreWrites() {
+    /**
+     * Waits until the persisted seeded flag actually reads [expected], rather
+     * than sleeping a fixed budget and hoping the asynchronous DataStore write
+     * landed inside it. Under full-suite load the blind sleep raced both ways:
+     * a reset that had not landed made the next seed a no-op (seeded-rows
+     * timeout), and a seed's flag write that had not landed made a deliberate
+     * clear look like a first run (reseeded rows).
+     */
+    private fun awaitSeededFlag(expected: Boolean) {
         repeat(300) {
             shadowOf(Looper.getMainLooper()).idle()
+            val actual = kotlinx.coroutines.runBlocking {
+                vm.ds.getBooleanAwait(KEY_SEEDED, false)
+            }
+            if (actual == expected) return
             Thread.sleep(10)
         }
+        fail("seeded flag never became $expected")
     }
 
     private fun await(description: String, cond: () -> Boolean) {
@@ -554,7 +573,9 @@ class LauncherViewModelOpsTest {
         setMonitorApps((0 until 7).map { appEntry("com.example.s$it", label = "Seed$it") })
         vm.seedIfEmptyImpl()
         await("seeded rows") { all().isNotEmpty() }
-        flushDataStoreWrites()
+        // Rows land before the seed coroutine's flag write does; the clear
+        // below is only meaningful once that write has actually landed.
+        awaitSeededFlag(true)
         // The user removes every item: the table is empty again, which is
         // exactly the state a first run starts in. Empty alone cannot tell
         // the two apart.
@@ -583,9 +604,9 @@ class LauncherViewModelOpsTest {
         )
         await("manual row added") { all().isNotEmpty() }
         vm.seedIfEmptyImpl()
-        // The recording write is asynchronous; give it time to land before
+        // The recording write is asynchronous; it must actually land before
         // the clear below, or the second call could still read it as unset.
-        flushDataStoreWrites()
+        awaitSeededFlag(true)
         all().map { it.id }.forEach { vm.remove(it) }
         await("home cleared") { all().isEmpty() }
         vm.seedIfEmptyImpl()
