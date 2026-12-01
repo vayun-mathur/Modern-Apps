@@ -11,6 +11,8 @@ import com.vayunmathur.camera.domain.LensType
 import com.vayunmathur.camera.domain.PhysicalLens
 import com.vayunmathur.camera.platform.CameraViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.sqrt
 
 /** Maps the pure [LensFacing] to the platform lens-facing constant (CameraMetadata values). */
@@ -244,11 +246,24 @@ fun CameraViewModel.seedStartupLens() {
     )
 }
 
+/**
+ * Serializes startup-lens persists: facing and id are two separate
+ * suspending DataStore edits, so without this lock back-to-back persists
+ * (a zoom scrub landing on two stops in quick succession, a startup-seed
+ * persist racing a lens tap) can interleave and resume out of order,
+ * leaving the stale lens's id — or a torn facing/id pair from two
+ * different lenses — as the persisted startup lens. Process-wide because
+ * the underlying DataStore is a process-wide singleton.
+ */
+private val startupLensPersistMutex = Mutex()
+
 /** Persists [lens] as the startup fast-path lens for the next launch. */
 fun CameraViewModel.persistStartupLens(lens: PhysicalLens) {
     viewModelScope.launch {
-        ds.setString(LAST_LENS_FACING_KEY, lens.facing.name)
-        ds.setString(LAST_LENS_ID_KEY, lens.logicalCameraId)
+        startupLensPersistMutex.withLock {
+            ds.setString(LAST_LENS_FACING_KEY, lens.facing.name)
+            ds.setString(LAST_LENS_ID_KEY, lens.logicalCameraId)
+        }
     }
 }
 

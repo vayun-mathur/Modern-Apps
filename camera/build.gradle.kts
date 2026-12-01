@@ -121,6 +121,7 @@ rustNativeTests {
             "com.vayunmathur.camera.platform.SessionLaddersExtraTest",
             "com.vayunmathur.camera.platform.SingleCaptureNightTest",
             "com.vayunmathur.camera.platform.SloMoLogicExtraTest",
+            "com.vayunmathur.camera.platform.ZoomStopLensSyncTest",
             "com.vayunmathur.camera.platform.ZslGatingTest",
             "com.vayunmathur.camera.ui.BottomControlsComposeExtraTest",
             "com.vayunmathur.camera.ui.CameraBindFailedComposeTest",
