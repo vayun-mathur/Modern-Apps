@@ -29,6 +29,7 @@ import com.vayunmathur.games.nonogram.data.MarkMode
 import com.vayunmathur.games.nonogram.data.NonogramGameState
 import com.vayunmathur.games.nonogram.data.NonogramPuzzle
 import com.vayunmathur.games.nonogram.data.STARTING_HEARTS
+import com.vayunmathur.games.nonogram.domain.NonogramClues
 import com.vayunmathur.games.nonogram.platform.NonogramGameActions
 import com.vayunmathur.games.nonogram.platform.NonogramUiState
 import com.vayunmathur.games.nonogram.platform.SettingsActions
@@ -143,6 +144,29 @@ class NonogramScreensTest {
         rule.onNodeWithText(str(R.string.mode_cross)).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf(MarkMode.CROSS), a.modes)
         rule.onNodeWithText(str(UiR.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, a.restarts, "untouched board restarts without confirmation")
+    }
+
+    @Test fun freshBoardWithOnlyAutoCrossesShowsHintAndRestartsWithoutConfirm() {
+        // A puzzle with a zero-clue line: the middle row and right column need
+        // no fills, so the load-time derivation (as the ViewModel applies it)
+        // starts the untouched board with auto-crosses already on it. Real
+        // levels 2 and 5 generate exactly this shape.
+        val striped = NonogramPuzzle.from(3, listOf(true, true, false, false, false, false, true, true, false))
+        val fresh = NonogramClues.withAutoCrosses(
+            NonogramGameState(striped, emptySet(), emptySet(), emptySet(), STARTING_HEARTS, GameMode.CASUAL, 2)
+        )
+        assertTrue(fresh.autoCrossed.isNotEmpty(), "setup: the zero-clue lines auto-cross from the start")
+        assertTrue(fresh.filled.isEmpty() && fresh.crossed.isEmpty() && fresh.revealedBlanks.isEmpty(),
+            "setup: the player has placed nothing")
+        val a = Recording()
+        rule.setContent { NonogramGameScreen(NonogramUiState(game = fresh, level = 2, markMode = MarkMode.FILL), a, {}, {}) }
+        // The how-to-play hint must not be hidden by crosses the game placed.
+        rule.onNodeWithText(str(R.string.how_to_play_fill)).assertExists()
+        // And restart must not ask to confirm clearing marks the player never
+        // made: a restart re-derives the same auto-crosses on the fresh board.
+        rule.onNodeWithText(str(UiR.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(str(R.string.confirm_restart_title)).assertDoesNotExist()
         assertEquals(1, a.restarts, "untouched board restarts without confirmation")
     }
 

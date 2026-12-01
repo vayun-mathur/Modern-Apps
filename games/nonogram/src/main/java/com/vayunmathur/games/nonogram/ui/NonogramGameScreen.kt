@@ -263,9 +263,13 @@ private fun NonogramControls(
     val daily = state.mode == GameMode.DAILY
     var confirmRestart by remember { mutableStateOf(false) }
     // Restart clears every mark, so only ask when there is something to lose:
-    // an untouched board restarts into itself.
+    // an untouched board restarts into itself. Auto-crosses don't count: they
+    // are re-derived from the fills, so a line completed by fills is already
+    // progress through those fills, and the only auto-crosses a board with no
+    // fills can carry come from zero-clue lines — which a restart re-derives
+    // identically on the fresh board.
     val hasProgress = game.filled.isNotEmpty() || game.crossed.isNotEmpty() ||
-        game.autoCrossed.isNotEmpty() || game.revealedBlanks.isNotEmpty()
+        game.revealedBlanks.isNotEmpty()
     when {
         game.isWon -> {
             Text(
@@ -303,8 +307,11 @@ private fun NonogramControls(
 
         else -> {
             MarkModeToggle(state.markMode, actions::setMarkMode)
+            // Fresh means the player has placed nothing of their own; the
+            // auto-crosses a zero-clue line starts with (see hasProgress)
+            // must not hide the how-to-play hint on an untouched board.
             if (game.filled.isEmpty() && game.crossed.isEmpty() &&
-                game.autoCrossed.isEmpty() && game.revealedBlanks.isEmpty()
+                game.revealedBlanks.isEmpty()
             ) {
                 Text(
                     // Follows the toggle: in Cross mode a tap crosses and a long press fills.
