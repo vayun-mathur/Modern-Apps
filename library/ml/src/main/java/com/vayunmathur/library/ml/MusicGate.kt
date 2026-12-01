@@ -39,11 +39,7 @@ package com.vayunmathur.library.ml
  * it. Treat the probabilities as a well-founded signal to tune against, not as ground
  * truth. See `detector/ARCHITECTURE.md` section 3.
  */
-class MusicGate private constructor() : AutoCloseable {
-    private var handle: Long = 0L
-
-    /** False when the native library is missing. Every other member is then inert. */
-    val isAvailable: Boolean get() = handle != 0L
+class MusicGate private constructor() : MlHandle(MlNative::destroyMusicGate) {
 
     /**
      * Feed [count] samples from the front of [pcm] and collect one probability in `0f..1f`
@@ -61,13 +57,6 @@ class MusicGate private constructor() : AutoCloseable {
     /** Discard the streaming state so the next [push] starts a fresh session. */
     fun reset() {
         if (handle != 0L) MlNative.resetMusicGate(handle)
-    }
-
-    /** Free the gate. Idempotent. */
-    override fun close() {
-        val live = handle
-        handle = 0L
-        if (live != 0L) MlNative.destroyMusicGate(live)
     }
 
     override fun toString(): String = "Now Playing music gate (CPU)"

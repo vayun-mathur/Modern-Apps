@@ -1,8 +1,6 @@
 package com.vayunmathur.library.ml
 
 import android.content.res.AssetManager
-import android.os.ParcelFileDescriptor
-import com.vayunmathur.library.log.Log
 
 /**
  * On-device human-move prediction for chess: Maia3-5M on the Vulkan compute runtime.
@@ -57,11 +55,7 @@ import com.vayunmathur.library.log.Log
  *
  * Not thread-safe. A caller must hold a lock across [logits] and [close].
  */
-class MaiaHandle private constructor(private val source: String) : AutoCloseable {
-    private var handle: Long = 0L
-
-    /** True if the graph came up and is the file this runtime was built against. */
-    val isAvailable: Boolean get() = handle != 0L
+class MaiaHandle private constructor(private val source: String) : MlHandle(MlNative::destroyMaia) {
 
     /**
      * The [MOVES] move logits for a board, or null on failure.
@@ -82,13 +76,6 @@ class MaiaHandle private constructor(private val source: String) : AutoCloseable
         if (handle == 0L) return null
         if (planes.size != PLANE_COUNT * SQUARES) return null
         return MlNative.maiaLogits(handle, planes, selfElo, oppoElo)
-    }
-
-    /** Free the network and close the weights file. Idempotent. */
-    override fun close() {
-        val live = handle
-        handle = 0L
-        if (live != 0L) MlNative.destroyMaia(live)
     }
 
     override fun toString(): String = "Maia3-5M from $source"
@@ -120,52 +107,10 @@ class MaiaHandle private constructor(private val source: String) : AutoCloseable
          */
         fun inAssets(assets: AssetManager, path: String = GRAPH): MaiaHandle {
             val instance = MaiaHandle("the APK's $path")
-            instance.handle = if (!MlNative.isAvailable) {
-                0L
-            } else {
-                try {
-                    create(assets, path)
-                } catch (expected: Exception) {
-                    Log.error(TAG, "cannot open $path", expected)
-                    0L
-                }
+            instance.handle = load(TAG, path) {
+                createFromAsset(assets, path) { fd, off, len -> MlNative.createMaia(fd, off, len) }
             }
             return instance
-        }
-
-        /**
-         * Open the asset and hand the descriptor over.
-         *
-         * `use` rather than a bare `close`, and it is load-bearing in both directions — the
-         * same argument [ClipHandle]'s asset path makes. On the happy path the descriptor has
-         * already been detached and `AssetFileDescriptor.close` only releases the wrapper; if
-         * `detachFd` throws instead, the close is the real one, and a leaked descriptor onto
-         * the APK would last the life of the process.
-         *
-         * The inner `finally` covers the remaining window: after the descriptor has been given
-         * up but before native has adopted it.
-         */
-        private fun create(assets: AssetManager, path: String): Long =
-            assets.openFd(path).use { afd ->
-                val fd = afd.parcelFileDescriptor.detachFd()
-                var handed = false
-                try {
-                    val handle = MlNative.createMaia(fd, afd.startOffset, afd.length)
-                    handed = true
-                    handle
-                } finally {
-                    if (!handed) closeFd(fd)
-                }
-            }
-
-        /**
-         * Close a bare descriptor.
-         *
-         * Adopting it into a [ParcelFileDescriptor] is the only way to reach `close(2)` from
-         * Kotlin. Failures are swallowed because the caller is already on an error path.
-         */
-        private fun closeFd(fd: Int) {
-            runCatching { ParcelFileDescriptor.adoptFd(fd).close() }
         }
     }
 }

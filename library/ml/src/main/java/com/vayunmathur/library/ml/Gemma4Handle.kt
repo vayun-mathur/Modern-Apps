@@ -1,6 +1,5 @@
 package com.vayunmathur.library.ml
 
-import android.os.ParcelFileDescriptor
 import com.vayunmathur.library.log.Log
 import java.io.File
 import java.text.Normalizer
@@ -37,9 +36,11 @@ import java.text.Normalizer
  * position, so two concurrent turns would interleave their tokens into the same conversation.
  * The caller must hold a lock across a whole turn, not merely across a call.
  */
-class Gemma4Handle private constructor(internal val directory: File) : AutoCloseable {
+class Gemma4Handle private constructor(internal val directory: File) : MlHandle(MlNative::destroyGemma4) {
 
-    internal var handle: Long = if (MlNative.isAvailable) create(directory) else 0L
+    init {
+        handle = if (MlNative.isAvailable) create(directory) else 0L
+    }
 
     /**
      * Why the last construction failed, for the error the user sees.
@@ -68,10 +69,6 @@ class Gemma4Handle private constructor(internal val directory: File) : AutoClose
 
     // benchmark() and loadPrefix() live in Gemma4Prefix.kt and delegate back here.
     fun benchmark() = runBenchmark()
-
-    /** Whether the model came up. False leaves the assistant off rather than crashing. */
-    val isAvailable: Boolean
-        get() = handle != 0L
 
     /**
      * Load the baked cache for [prefix], if it is present and matches. Returns whether it did.
@@ -517,12 +514,6 @@ class Gemma4Handle private constructor(internal val directory: File) : AutoClose
             }
             return parts
         }
-    }
-
-    override fun close() {
-        val live = handle
-        handle = 0L
-        if (live != 0L) MlNative.destroyGemma4(live)
     }
 
     override fun toString(): String = "Gemma 4 E2B in $directory"

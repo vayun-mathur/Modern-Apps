@@ -60,27 +60,14 @@ import java.text.Normalizer
 class SupertonicSynthesizer private constructor(
     private val bundle: Bundle,
     voice: String,
-) : AutoCloseable {
-    private var handle: Long = 0L
+) : MlHandle(MlNative::destroySupertonic) {
 
     /** Supertonic's output rate, fixed by the vocoder rather than by the voice. */
     val sampleRate: Int = SAMPLE_RATE
 
     init {
-        handle = if (!MlNative.isAvailable) {
-            0L
-        } else {
-            try {
-                create(bundle, voice)
-            } catch (expected: Exception) {
-                Log.error(TAG, "cannot open the Supertonic bundle in $bundle", expected)
-                0L
-            }
-        }
+        handle = load(TAG, "the Supertonic bundle in $bundle") { create(bundle, voice) }
     }
-
-    /** True if all four networks came up, the codepoint table is the right size and a voice read. */
-    val isAvailable: Boolean get() = handle != 0L
 
     /**
      * Switch to another voice, returning false if it could not be read.
@@ -120,13 +107,6 @@ class SupertonicSynthesizer private constructor(
         return MlNative.synthesizeSupertonic(handle, decomposed, language) ?: FloatArray(0)
     }
 
-    /** Free all four networks. Idempotent. */
-    override fun close() {
-        val live = handle
-        handle = 0L
-        if (live != 0L) MlNative.destroySupertonic(live)
-    }
-
     /**
      * Where a bundle's six files are, abstracted over the APK and the filesystem.
      *
@@ -163,7 +143,7 @@ class SupertonicSynthesizer private constructor(
         override fun close() {
             if (!owned) return
             owned = false
-            closeFd(fd)
+            MlHandle.closeFd(fd)
         }
     }
 
@@ -271,22 +251,12 @@ class SupertonicSynthesizer private constructor(
                     handed = true
                     return handle
                 } finally {
-                    if (!handed) fds.forEach { closeFd(it) }
+                    if (!handed) fds.forEach { MlHandle.closeFd(it) }
                 }
             } finally {
                 pieces.forEach { it.close() }
             }
         }
 
-        /**
-         * Close a bare descriptor.
-         *
-         * Adopting it into a [ParcelFileDescriptor] is the only way to reach `close(2)` from Kotlin.
-         * Failures are swallowed because every caller is already on an error path and there is
-         * nothing useful to do about a descriptor that will not close.
-         */
-        private fun closeFd(fd: Int) {
-            runCatching { ParcelFileDescriptor.adoptFd(fd).close() }
-        }
     }
 }

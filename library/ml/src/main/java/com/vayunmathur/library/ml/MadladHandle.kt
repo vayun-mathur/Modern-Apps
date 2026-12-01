@@ -1,7 +1,5 @@
 package com.vayunmathur.library.ml
 
-import android.os.ParcelFileDescriptor
-import com.vayunmathur.library.log.Log
 import java.io.File
 
 /**
@@ -49,24 +47,11 @@ import java.io.File
  * the network once per decoded token, so two concurrent calls would interleave recordings
  * of the same command buffer. A caller must hold a lock across [translate] and [close].
  */
-class MadladHandle private constructor(private val directory: File) : AutoCloseable {
-    private var handle: Long = 0L
+class MadladHandle private constructor(private val directory: File) : MlHandle(MlNative::destroyMadlad) {
 
     init {
-        handle = if (!MlNative.isAvailable) {
-            0L
-        } else {
-            try {
-                create(directory)
-            } catch (expected: Exception) {
-                Log.error(TAG, "cannot open the MADLAD model in $directory", expected)
-                0L
-            }
-        }
+        handle = load(TAG, "the MADLAD model in $directory") { create(directory) }
     }
-
-    /** True if the graph came up and the tokenizer table is the vocabulary the model was built on. */
-    val isAvailable: Boolean get() = handle != 0L
 
     /**
      * Translate [text] into the language [targetTag] names (e.g. `"<2en>"`),
@@ -86,13 +71,6 @@ class MadladHandle private constructor(private val directory: File) : AutoClosea
         // Identity normaliser: no NFKC. Only collapse space runs, as HF's T5 tokeniser does.
         val normalised = text.replace(Regex(" {2,}"), " ")
         return MlNative.translateMadlad(handle, normalised, targetTag)
-    }
-
-    /** Free the network and close the weights file. Idempotent. */
-    override fun close() {
-        val live = handle
-        handle = 0L
-        if (live != 0L) MlNative.destroyMadlad(live)
     }
 
     override fun toString(): String = "MADLAD400-3B-MT in $directory"
@@ -118,43 +96,9 @@ class MadladHandle private constructor(private val directory: File) : AutoClosea
          */
         fun inDirectory(directory: File): MadladHandle = MadladHandle(directory)
 
-        /**
-         * Open the graph, read the tokenizer table, and hand the descriptor over.
-         *
-         * The two `finally`s are what make the descriptor safe rather than usually safe. A raw
-         * descriptor has no destructor, so every path out of here has to close what it opened:
-         * the outer one covers a missing or unreadable file, and the inner one covers the
-         * window after the descriptor has been given up but before native has adopted it.
-         */
-        private fun create(directory: File): Long {
-            val graph = File(directory, GRAPH)
-            require(graph.isFile) { "$GRAPH is missing from $directory" }
-            val tokenizer = File(directory, TOKENIZER)
-            require(tokenizer.isFile) { "$TOKENIZER is missing from $directory" }
-
-            // Offset 0 and the whole file: only an asset needs a range, because only an asset
-            // shares its descriptor with the rest of the APK.
-            val fd = ParcelFileDescriptor.open(graph, ParcelFileDescriptor.MODE_READ_ONLY)
-                .use { it.detachFd() }
-            var handed = false
-            try {
-                val handle =
-                    MlNative.createMadlad(fd, 0L, graph.length(), tokenizer.readBytes())
-                handed = true
-                return handle
-            } finally {
-                if (!handed) closeFd(fd)
+        private fun create(directory: File): Long =
+            createFromFiles(File(directory, GRAPH), File(directory, TOKENIZER)) { fd, len, bytes ->
+                MlNative.createMadlad(fd, 0L, len, bytes)
             }
-        }
-
-        /**
-         * Close a bare descriptor.
-         *
-         * Adopting it into a [ParcelFileDescriptor] is the only way to reach `close(2)` from
-         * Kotlin. Failures are swallowed because the caller is already on an error path.
-         */
-        private fun closeFd(fd: Int) {
-            runCatching { ParcelFileDescriptor.adoptFd(fd).close() }
-        }
     }
 }

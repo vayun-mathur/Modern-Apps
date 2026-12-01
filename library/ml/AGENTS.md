@@ -22,6 +22,7 @@
 - com/vayunmathur/library/ml/VulkanSessions.kt
 - com/vayunmathur/library/ml/VulkanBridge.kt
 - com/vayunmathur/library/ml/VulkanWire.kt
+- com/vayunmathur/library/ml/MlHandle.kt — shared native-handle lifetime (`handle`/`isAvailable`/idempotent `close`) plus the asset/file descriptor factories every `*Handle` and `SupertonicSynthesizer`/`MusicGate` build on
 - com/vayunmathur/library/ml/WhisperHandle.kt
 - com/vayunmathur/library/ml/NllbHandle.kt
 - com/vayunmathur/library/ml/GemmaTypes.kt

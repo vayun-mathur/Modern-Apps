@@ -1,8 +1,6 @@
 package com.vayunmathur.library.ml
 
 import android.content.res.AssetManager
-import android.os.ParcelFileDescriptor
-import com.vayunmathur.library.log.Log
 
 /**
  * On-device audio fingerprinting: the Now Playing embedding network on the Vulkan compute
@@ -66,11 +64,7 @@ import com.vayunmathur.library.log.Log
  *
  * Not thread-safe. A caller must hold a lock across [embed] and [close].
  */
-class NnfpHandle private constructor(private val source: String) : AutoCloseable {
-    private var handle: Long = 0L
-
-    /** True if the graph came up and is the file this runtime was built against. */
-    val isAvailable: Boolean get() = handle != 0L
+class NnfpHandle private constructor(private val source: String) : MlHandle(MlNative::destroyNnfp) {
 
     /**
      * The [EMBEDDING] fingerprint values for one window, or null on failure.
@@ -87,13 +81,6 @@ class NnfpHandle private constructor(private val source: String) : AutoCloseable
         if (handle == 0L) return null
         if (pcm.size != WINDOW_SAMPLES) return null
         return MlNative.nnfpEmbed(handle, pcm)
-    }
-
-    /** Free the network. Idempotent. */
-    override fun close() {
-        val live = handle
-        handle = 0L
-        if (live != 0L) MlNative.destroyNnfp(live)
     }
 
     override fun toString(): String = "Now Playing fingerprinter from $source"
@@ -137,52 +124,10 @@ class NnfpHandle private constructor(private val source: String) : AutoCloseable
          */
         fun inAssets(assets: AssetManager, path: String = GRAPH): NnfpHandle {
             val instance = NnfpHandle("the APK's $path")
-            instance.handle = if (!MlNative.isAvailable) {
-                0L
-            } else {
-                try {
-                    create(assets, path)
-                } catch (expected: Exception) {
-                    Log.error(TAG, "cannot open $path", expected)
-                    0L
-                }
+            instance.handle = load(TAG, path) {
+                createFromAsset(assets, path) { fd, off, len -> MlNative.createNnfp(fd, off, len) }
             }
             return instance
-        }
-
-        /**
-         * Open the asset and hand the descriptor over.
-         *
-         * `use` rather than a bare `close`, and it is load-bearing in both directions — the
-         * same argument [MaiaHandle]'s asset path makes. On the happy path the descriptor has
-         * already been detached and `AssetFileDescriptor.close` only releases the wrapper; if
-         * `detachFd` throws instead, the close is the real one, and a leaked descriptor onto
-         * the APK would last the life of the process.
-         *
-         * The inner `finally` covers the remaining window: after the descriptor has been given
-         * up but before native has adopted it.
-         */
-        private fun create(assets: AssetManager, path: String): Long =
-            assets.openFd(path).use { afd ->
-                val fd = afd.parcelFileDescriptor.detachFd()
-                var handed = false
-                try {
-                    val handle = MlNative.createNnfp(fd, afd.startOffset, afd.length)
-                    handed = true
-                    handle
-                } finally {
-                    if (!handed) closeFd(fd)
-                }
-            }
-
-        /**
-         * Close a bare descriptor.
-         *
-         * Adopting it into a [ParcelFileDescriptor] is the only way to reach `close(2)` from
-         * Kotlin. Failures are swallowed because the caller is already on an error path.
-         */
-        private fun closeFd(fd: Int) {
-            runCatching { ParcelFileDescriptor.adoptFd(fd).close() }
         }
     }
 }

@@ -193,7 +193,7 @@ private fun createGemma4Native(
     val textFd = openModelFd(text, Gemma4Handle.TEXT, onFailure = { headLease.close() })
         ?: return 0L
     val embedFd = openModelFd(embed, Gemma4Handle.EMBED, onFailure = {
-        closeGemma4Fd(textFd)
+        MlHandle.closeFd(textFd)
         headLease.close()
     }) ?: return 0L
     var handed = false
@@ -209,8 +209,8 @@ private fun createGemma4Native(
         return live
     } finally {
         if (!handed) {
-            closeGemma4Fd(textFd)
-            closeGemma4Fd(embedFd)
+            MlHandle.closeFd(textFd)
+            MlHandle.closeFd(embedFd)
             headLease.close()
         }
     }
@@ -219,7 +219,7 @@ private fun createGemma4Native(
 /** Open file descriptor lease for the optional GPU head, or null (with a log) on failure. */
 private class HeadLease(val fd: Int, val length: Long) : AutoCloseable {
     override fun close() {
-        if (fd >= 0) closeGemma4Fd(fd)
+        if (fd >= 0) MlHandle.closeFd(fd)
     }
 }
 
@@ -277,16 +277,6 @@ private fun openModelFd(file: File, name: String, onFailure: () -> Unit): Int? {
         Log.status(Gemma4Handle.TAG, "cannot open $name: $it")
         null
     }
-}
-
-/**
- * Close a bare descriptor.
- *
- * Adopting it into a [ParcelFileDescriptor] is the only way to reach `close(2)` from
- * Kotlin. Failures are swallowed because the caller is already on an error path.
- */
-private fun closeGemma4Fd(fd: Int) {
-    runCatching { ParcelFileDescriptor.adoptFd(fd).close() }
 }
 
 /**

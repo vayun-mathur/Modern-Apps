@@ -1,6 +1,5 @@
 package com.vayunmathur.library.ml
 
-import android.os.ParcelFileDescriptor
 import com.vayunmathur.library.log.Log
 import java.io.File
 
@@ -40,13 +39,11 @@ import java.io.File
  * Not thread-safe. A new clip length re-records the plan, so two concurrent encodes would race on
  * the recording.
  */
-class Gemma4AudioHandle private constructor(private val file: File) : AutoCloseable {
+class Gemma4AudioHandle private constructor(private val file: File) : MlHandle(MlNative::destroyGemma4Audio) {
 
-    private var handle: Long = if (MlNative.isAvailable) create(file) else 0L
-
-    /** Whether the tower came up. False leaves the assistant without audio rather than crashing. */
-    val isAvailable: Boolean
-        get() = handle != 0L
+    init {
+        handle = if (MlNative.isAvailable) create(file) else 0L
+    }
 
     /**
      * Soft tokens for [samples] as one flat `n * 1536` array, or null.
@@ -66,12 +63,6 @@ class Gemma4AudioHandle private constructor(private val file: File) : AutoClosea
             return null
         }
         return MlNative.encodeAudioGemma4(handle, samples)
-    }
-
-    override fun close() {
-        val live = handle
-        handle = 0L
-        if (live != 0L) MlNative.destroyGemma4Audio(live)
     }
 
     override fun toString(): String = "Gemma 4 audio tower at $file"
@@ -153,32 +144,7 @@ class Gemma4AudioHandle private constructor(private val file: File) : AutoClosea
         fun inDirectory(directory: File): Gemma4AudioHandle =
             Gemma4AudioHandle(File(directory, AUDIO))
 
-        /**
-         * Open the graph and hand the descriptor over.
-         *
-         * Native adopts it and closes it on every path including failure, so [handed] guards only
-         * the window between detaching and the call being made.
-         */
-        private fun create(file: File): Long {
-            if (!file.isFile) {
-                Log.status(TAG, "${file.name} is missing")
-                return 0L
-            }
-            val fd = runCatching {
-                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-                    .use { it.detachFd() }
-            }.getOrElse {
-                Log.status(TAG, "cannot open ${file.name}: $it")
-                return 0L
-            }
-            var handed = false
-            try {
-                val live = MlNative.createGemma4Audio(fd, 0L, file.length())
-                handed = true
-                return live
-            } finally {
-                if (!handed) runCatching { ParcelFileDescriptor.adoptFd(fd).close() }
-            }
-        }
+        private fun create(file: File): Long =
+            createFromFile(file, TAG) { fd, len -> MlNative.createGemma4Audio(fd, 0L, len) }
     }
 }
