@@ -10,7 +10,6 @@
 
 use super::*;
 use base64::engine::general_purpose::STANDARD;
-use base64::Engine as _;
 use ed25519_dalek::{Signer, SigningKey};
 
 /// The algorithm id real signify writes for ed25519.
@@ -92,7 +91,7 @@ fn header_fields_are_extracted_and_short_blobs_rejected() {
     assert_eq!(algo_id(&key_blob), Some(ALGO));
     assert_eq!(key_num(&key_blob), Some(KEY_NUM));
     assert_eq!(algo_id(&[]), None);
-    assert_eq!(algo_id(&[b'E']), None);
+    assert_eq!(algo_id(b"E"), None);
     assert_eq!(key_num(&key_blob[..HEADER_LEN - 1]), None);
     assert_eq!(key_num(&[]), None);
     let real = STANDARD.decode(PUBKEY_B64).unwrap();
@@ -204,7 +203,7 @@ fn malformed_base64_is_rejected() {
     let short = STANDARD.encode(blob(ALGO, KEY_NUM, &[0u8; 8]));
     assert_eq!(decode_pubkey(&short), None);
     assert_eq!(decode_signature(&short), None);
-    let almost_key = STANDARD.encode(&blob(ALGO, KEY_NUM, &[0u8; 31]));
+    let almost_key = STANDARD.encode(blob(ALGO, KEY_NUM, &[0u8; 31]));
     assert_eq!(decode_pubkey(&almost_key), None);
 }
 
@@ -216,7 +215,7 @@ fn sig_file_comment_and_line_variants() {
     let variants = [
         sig_file.clone(),
         format!("{blob_line}\n"),
-        format!("{blob_line}"),
+        blob_line.to_string(),
         format!("untrusted comment: verify with fixture.pub\n{blob_line}"),
         format!("  untrusted comment: indented comment  \n  {blob_line}  \n\n"),
         format!("\n\nuntrusted comment: x\n\n{blob_line}\n\n\n"),

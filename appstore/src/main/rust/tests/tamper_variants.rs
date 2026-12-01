@@ -28,8 +28,7 @@ fn signature() -> Vec<u8> {
     let blob = SIG_FILE
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with("untrusted comment:"))
-        .last()
+        .rfind(|l| !l.is_empty() && !l.starts_with("untrusted comment:"))
         .unwrap();
     STANDARD.decode(blob).unwrap()[10..74].to_vec()
 }

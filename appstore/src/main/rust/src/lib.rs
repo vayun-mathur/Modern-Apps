@@ -146,8 +146,7 @@ pub fn sig_file_signature(text: &str) -> Option<[u8; SIG_LEN]> {
     let blob = text
         .lines()
         .map(str::trim)
-        .filter(|line| !line.is_empty() && !line.starts_with(UNTRUSTED_COMMENT))
-        .last()?;
+        .rfind(|line| !line.is_empty() && !line.starts_with(UNTRUSTED_COMMENT))?;
     decode_signature(blob)
 }
 

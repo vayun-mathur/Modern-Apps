@@ -11,7 +11,6 @@
 
 use super::*;
 use base64::engine::general_purpose::STANDARD;
-use base64::Engine as _;
 
 /// The exact bytes that were signed.
 const REPODATA: &[u8] = include_bytes!("../testvectors/repodata.1.json");
@@ -32,8 +31,7 @@ fn signature() -> Vec<u8> {
     let blob = SIG_FILE
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with("untrusted comment:"))
-        .last()
+        .rfind(|l| !l.is_empty() && !l.starts_with("untrusted comment:"))
         .unwrap();
     STANDARD.decode(blob).unwrap()[10..74].to_vec()
 }
