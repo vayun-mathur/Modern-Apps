@@ -1,0 +1,67 @@
+package com.vayunmathur.watch.wear.ui
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material.ListHeader
+import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.Text
+import com.vayunmathur.library.wearlink.conduit.ConduitSnapshot
+import com.vayunmathur.watch.wear.R
+
+/** Pure rendering of a conduit snapshot (also the screenshot fixture surface). */
+@Composable
+fun WatchWearStatusContent(snapshot: ConduitSnapshot) {
+    Scaffold {
+        ScalingLazyColumn(
+            state = rememberScalingLazyListState(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            item {
+                ListHeader {
+                    Text(stringResource(R.string.app_name), textAlign = TextAlign.Center)
+                }
+            }
+            item {
+                Text(
+                    stringResource(R.string.link_state, snapshot.linkState),
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            item {
+                Text(
+                    stringResource(R.string.registered_apps),
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            if (snapshot.registeredApps.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.no_apps),
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+            } else {
+                snapshot.registeredApps.sorted().forEach { appId ->
+                    item {
+                        val counters = snapshot.counters[appId]
+                        Text(
+                            if (counters == null) appId else stringResource(
+                                R.string.app_traffic, appId,
+                                counters.messagesOut + counters.messagesIn,
+                                counters.dataOut + counters.dataIn,
+                            ),
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
