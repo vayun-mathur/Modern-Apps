@@ -39,6 +39,36 @@ class RelayMergeFoldTest {
             "deletes=${plan.localDeletes} upserts=${plan.localUpserts}")
     }
 
+    @Test fun outOfOrderNewerEnvelopeWinsDespiteEarlierLogPosition() {
+        // Two devices edit the same record while offline; the newer edit
+        // (t=200) reconnects and appends first, the stale edit (t=100, slow
+        // clock) appends last. Log position must not shadow the LWW winner.
+        val v1 = todo("a", "Original", 100)
+        val newer = todo("a", "Newer edit", 200)
+        val stale = todo("a", "Stale edit", 100)
+        val plan = RelayMerge.merge(TodoKind, listOf(v1), listOf(newer, stale), mapOf("a" to base(v1)), 1_000)
+        assertEquals(1, plan.pulled)
+        assertEquals(listOf(newer), plan.localUpserts)
+        assertEquals(0, plan.pushed)
+    }
+
+    @Test fun outOfOrderTombstoneNotShadowedByOlderLiveEnvelope() {
+        val live = todo("a", "Original", 100)
+        val tomb = todo("a", "Original", 200, deleted = true)
+        val plan = RelayMerge.merge(TodoKind, listOf(live), listOf(tomb, live), mapOf("a" to base(live)), 1_000)
+        assertTrue(plan.localDeletes.any { it.uid == "a" } || plan.localUpserts.any { it.deleted },
+            "deletes=${plan.localDeletes} upserts=${plan.localUpserts}")
+    }
+
+    @Test fun equalStampFoldKeepsDeterministicWinnerNotLastInLog() {
+        val a = todo("a", "Alpha", 100)
+        val b = todo("a", "Beta", 100)
+        val high = maxOf(a, b, compareBy { TodoKind.contentHash(it) })
+        val low = if (high == a) b else a
+        val plan = RelayMerge.merge(TodoKind, emptyList(), listOf(high, low), emptyMap(), 1_000)
+        assertEquals(listOf(high), plan.localUpserts)
+    }
+
     @Test fun identicalDuplicatesStillMergeOnce() {
         val a = todo("x", "One", 100)
         val plan = RelayMerge.merge(TodoKind, emptyList(), listOf(a, a.copy()), emptyMap(), 1_000)

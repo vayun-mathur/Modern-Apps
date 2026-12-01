@@ -243,19 +243,33 @@ object RelayMerge {
         for (entity in remoteEntities) {
             val id = kind.syncId(entity).takeIf { it.isNotBlank() }
             if (id != null) {
-                // The relay log is append-only: a later envelope for the same
-                // id is the newer state of that record, so the fold is
-                // latest-wins. (First-wins would shadow every edit and
-                // tombstone behind the original append, and route the newer
-                // envelope into the blank-id adoption path, duplicating the
-                // record under a fresh random id.)
-                remote[id] = entity
+                // The relay log is append-only, but log position is not write
+                // order: two devices editing the same record while offline
+                // append in whichever order they reconnect, and the device
+                // with the slower clock can append last. The fold therefore
+                // keeps the envelope that wins the merge's own LWW rule
+                // (updatedAt, tombstone on an equal stamp, then contentHash)
+                // instead of the last one in the log — otherwise the winning
+                // edit or tombstone is shadowed by a stale envelope on every
+                // cycle and never reaches the local side.
+                val current = remote[id]
+                if (current == null || foldWins(kind, entity, current)) remote[id] = entity
             } else {
                 unidentified += entity
             }
         }
         adoptUnidentified(kind, local, remote, unidentified, accumulator)
         return remote
+    }
+
+    /** True when [candidate] beats [current] for the same id under the merge LWW rule. */
+    private fun <T> foldWins(kind: EntityKind<T>, candidate: T, current: T): Boolean {
+        val candidateStamp = kind.updatedAt(candidate)
+        val currentStamp = kind.updatedAt(current)
+        if (candidateStamp != currentStamp) return candidateStamp > currentStamp
+        val candidateDeleted = kind.isDeleted(candidate)
+        if (candidateDeleted != kind.isDeleted(current)) return candidateDeleted
+        return kind.contentHash(candidate) >= kind.contentHash(current)
     }
 
     private fun <T> adoptUnidentified(
