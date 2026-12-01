@@ -236,6 +236,38 @@ class FilesListingTest {
     }
 
     @Test
+    fun `atomic move fallback does not delete contents behind a symlink in the source`() {
+        val outside = tempDir("move-link-outside")
+        val precious = File(outside, "precious.txt").apply { writeText("precious") }
+        val srcParent = tempDir("move-link-src")
+        val src = File(srcParent, "srcdir").apply { mkdirs() }
+        File(src, "good.txt").writeText("good")
+        // A link inside the moved folder that points at a folder outside it.
+        // The copy fallback may copy what it points at, but deleting the
+        // source afterwards must remove the link only, never the target.
+        java.nio.file.Files.createSymbolicLink(File(src, "link").toPath(), outside.toPath())
+        val destParent = tempDir("move-link-dest")
+        val dest = File(destParent, "destdir")
+        // Force the NIO atomic move onto the copy fallback: renaming a directory
+        // out of a read-only parent fails, so the fallback copy runs instead.
+        srcParent.setWritable(false)
+        try {
+            // Running as root ignores permission bits, leaving no way to force
+            // the fallback; skip rather than assert a move that went another way.
+            if (srcParent.canWrite()) return
+            src.atomicMoveTo(dest)
+            assertTrue(precious.isFile, "move must not delete the symlink target outside the source")
+            assertEquals("precious", precious.readText())
+            assertEquals("good", File(dest, "good.txt").readText())
+        } finally {
+            srcParent.setWritable(true)
+            srcParent.deleteRecursively()
+            destParent.deleteRecursively()
+            outside.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `sanitized file name drops any directory part`() {
         assertEquals("report.txt", sanitizedFileName("report.txt"))
         assertEquals("evil.txt", sanitizedFileName("../../evil.txt"))

@@ -336,7 +336,7 @@ private fun File.copyMoveTo(target: File) {
     } catch (e: IOException) {
         // A failed copy must not leave a partial destination behind to
         // block a retry with "already exists".
-        target.deleteRecursively()
+        target.deleteTreeWithoutFollowingLinks()
         throw e
     }
 }
@@ -346,7 +346,9 @@ private fun File.copySourceTo(target: File) {
         if (!copyRecursively(target, overwrite = false)) {
             throw IOException("Could not move $absolutePath to ${target.absolutePath}")
         }
-        deleteRecursively()
+        // Not deleteRecursively(): that follows a symlink inside the tree and
+        // would delete the link target's contents outside the moved folder.
+        deleteTreeWithoutFollowingLinks()
     } else {
         copyTo(target, overwrite = false)
         delete()
