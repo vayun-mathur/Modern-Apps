@@ -112,6 +112,25 @@ class WearLinkProtocolTest {
     }
 
     @Test
+    fun `data reassembler ignores stale generation that would displace newer pending`() {
+        val newer = ByteArray(40_000) { (it % 251).toByte() }
+        val stale = ByteArray(40_000) { ((it + 7) % 251).toByte() }
+        val newerFrames = DataItemCodec.chunk("/calendar/snapshot", 8L, newer)
+        val staleFrames = DataItemCodec.chunk("/calendar/snapshot", 7L, stale)
+        val reassembler = DataReassembler()
+        // Newer generation starts first; the stale generation must change nothing.
+        assertNull(reassembler.onFrame(newerFrames[0]))
+        for (frame in staleFrames) assertNull(reassembler.onFrame(frame))
+        var completed: ByteArray? = null
+        for (frame in newerFrames.drop(1)) reassembler.onFrame(frame)?.let { completed = it }
+        assertNotNull(completed)
+        assertTrue(newer.contentEquals(completed))
+        // Replaying the already-applied generation must not deliver it a second time.
+        val replay = DataItemCodec.chunk("/calendar/snapshot", 8L, newer)
+        for (frame in replay) assertNull(reassembler.onFrame(frame))
+    }
+
+    @Test
     fun `stream receiver verifies hash and sender resumes from ack offset`() {
         val data = ByteArray(50_000) { (it % 241).toByte() }
         val header = StreamHeader(data.size.toLong(), Sha256.hex(data))

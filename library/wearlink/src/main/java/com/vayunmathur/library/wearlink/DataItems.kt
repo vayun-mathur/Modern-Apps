@@ -105,9 +105,10 @@ class DataReassembler {
         val chunk = DataChunk.decodeBody(frame.body) ?: return null
         if (chunk.count <= 0 || chunk.index !in 0 until chunk.count) return null
         if (chunk.totalSize < 0 || chunk.totalSize > WearLinkProtocol.MAX_DATA_ITEM_BYTES) return null
-        val last = appliedGeneration[frame.path] ?: Long.MIN_VALUE
-        if (chunk.generation < last) return null
+        val last = appliedGeneration[frame.path]
+        if (last != null && chunk.generation <= last) return null
         val current = pending[frame.path]
+        if (current != null && chunk.generation < current.generation) return null
         val state = if (current == null || current.generation != chunk.generation) {
             Pending(chunk.generation, chunk.count, chunk.totalSize, chunk.sha256)
                 .also { pending[frame.path] = it }
