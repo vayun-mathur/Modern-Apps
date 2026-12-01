@@ -10,14 +10,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.maps.wear.domain.WearLineKind
-import com.vayunmathur.maps.wear.domain.WearManeuver
-import com.vayunmathur.maps.wear.domain.WearMapLine
-import com.vayunmathur.maps.wear.domain.WearMapPoint
-import com.vayunmathur.maps.wear.domain.WearMapSnapshot
-import com.vayunmathur.maps.wear.domain.WearPosition
-import com.vayunmathur.maps.wear.domain.WearRouteState
-import com.vayunmathur.maps.wear.domain.WearSavedPlace
+import com.vayunmathur.library.wearlink.maps.WearLineKind
+import com.vayunmathur.library.wearlink.maps.WearManeuver
+import com.vayunmathur.library.wearlink.maps.WearMapLine
+import com.vayunmathur.library.wearlink.maps.WearMapPoint
+import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
+import com.vayunmathur.library.wearlink.maps.WearPosition
+import com.vayunmathur.library.wearlink.maps.WearRouteState
+import com.vayunmathur.library.wearlink.maps.WearSavedPlace
 
 /** Round watch, 454x454px class (227dp at 320dpi). */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"

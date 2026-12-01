@@ -24,8 +24,7 @@ android {
 }
 
 dependencies {
-    // Watch side of the Wear OS sync (see domain/WearSyncProtocol.kt, the
-    // byte-identical copy of the phone protocol it must stay in step with).
+    // Watch side of the Wear OS sync (protocol in :library:wearlink).
     implementation(libs.kotlinx.coroutines.android)
     implementation(project(":library:wearlink"))
     testImplementation(libs.kotlin.test)

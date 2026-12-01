@@ -144,15 +144,15 @@ internal fun AppWearSection(
                 else -> {
                     Text(
                         when (state.wearState) {
-                            com.vayunmathur.appstore.domain.PhoneWearState.SENDING ->
+                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.SENDING ->
                                 stringResource(R.string.wear_sending)
-                            com.vayunmathur.appstore.domain.PhoneWearState.ON_WATCH ->
+                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.ON_WATCH ->
                                 stringResource(R.string.wear_on_watch)
-                            com.vayunmathur.appstore.domain.PhoneWearState.INSTALL_REQUESTED ->
+                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.INSTALL_REQUESTED ->
                                 stringResource(R.string.wear_install_requested)
-                            com.vayunmathur.appstore.domain.PhoneWearState.INSTALLED ->
+                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.INSTALLED ->
                                 stringResource(R.string.wear_installed)
-                            com.vayunmathur.appstore.domain.PhoneWearState.FAILED ->
+                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.FAILED ->
                                 stringResource(
                                     R.string.wear_failed,
                                     state.wearMessage ?: "",
@@ -162,11 +162,11 @@ internal fun AppWearSection(
                         style = MaterialTheme.typography.bodySmall,
                     )
                     when (state.wearState) {
-                        com.vayunmathur.appstore.domain.PhoneWearState.ON_WATCH ->
+                        com.vayunmathur.library.wearlink.appstore.PhoneWearState.ON_WATCH ->
                             FilledTonalButton(
                                 onClick = { actions.requestWatchInstall(app.packageName) },
                             ) { Text(stringResource(R.string.wear_request_install)) }
-                        com.vayunmathur.appstore.domain.PhoneWearState.SENDING -> Unit
+                        com.vayunmathur.library.wearlink.appstore.PhoneWearState.SENDING -> Unit
                         else -> FilledTonalButton(
                             onClick = { actions.sendToWatch(app) },
                         ) { Text(stringResource(R.string.wear_send)) }

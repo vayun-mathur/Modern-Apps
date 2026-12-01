@@ -2,9 +2,9 @@ package com.vayunmathur.contacts.wear.sync
 
 import android.content.Context
 import com.vayunmathur.contacts.wear.data.WearContactsStore
-import com.vayunmathur.contacts.wear.domain.WearContactsChunk
-import com.vayunmathur.contacts.wear.domain.WearContactsManifest
-import com.vayunmathur.contacts.wear.domain.WearContactsProtocol
+import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
+import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
+import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode

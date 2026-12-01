@@ -1,4 +1,4 @@
-package com.vayunmathur.contacts.wear.domain
+package com.vayunmathur.library.wearlink.contacts
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -6,12 +6,9 @@ import kotlinx.serialization.json.Json
 /**
  * Phone <-> watch contacts protocol.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let
- * one application module depend on another, so `:contacts-wear`
- * (applicationId `com.vayunmathur.contacts`, same debug/release signing as the
- * phone app) carries a byte-identical copy under
- * `com.vayunmathur.contacts.wear.domain`. Change both copies together; each
- * side's tests pin the same golden JSON.
+ * Shared by the phone (`:contacts`) and the watch (`:contacts-wear`)
+ * through `:library:wearlink`; neither app module depends on the other.
+ * Each side's tests pin the same golden JSON against this code.
  *
  * Large-address-book honesty: the watch does NOT get the whole book verbatim.
  * [WearSnapshotBuilder] caps the snapshot at [WearContactsProtocol.MAX_CONTACTS]

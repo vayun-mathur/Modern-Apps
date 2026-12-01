@@ -6,10 +6,10 @@ import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.maps.wear.data.WearMapsStore
-import com.vayunmathur.maps.wear.domain.WearMapSnapshot
-import com.vayunmathur.maps.wear.domain.WearMapsProtocol
-import com.vayunmathur.maps.wear.domain.WearPosition
-import com.vayunmathur.maps.wear.domain.WearRouteState
+import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
+import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
+import com.vayunmathur.library.wearlink.maps.WearPosition
+import com.vayunmathur.library.wearlink.maps.WearRouteState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

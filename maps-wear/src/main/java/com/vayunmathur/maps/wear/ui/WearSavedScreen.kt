@@ -37,7 +37,7 @@ fun WearSavedScreen(
 
 /** Stateless saved places behind [WearSavedScreen]: snapshot/position are parameters for previews. */
 @Composable
-internal fun WearSavedContent(snapshot: com.vayunmathur.maps.wear.domain.WearMapSnapshot?, position: com.vayunmathur.maps.wear.domain.WearPosition?, onBack: () -> Unit) {
+internal fun WearSavedContent(snapshot: com.vayunmathur.library.wearlink.maps.WearMapSnapshot?, position: com.vayunmathur.library.wearlink.maps.WearPosition?, onBack: () -> Unit) {
     val listState = rememberScalingLazyListState()
     ScalingLazyColumn(state = listState) {
         item {

@@ -1,15 +1,15 @@
 package com.vayunmathur.appstore.wear.data
 
 import android.content.Context
-import com.vayunmathur.appstore.wear.domain.ApkOffer
-import com.vayunmathur.appstore.wear.domain.WatchAppEntry
-import com.vayunmathur.appstore.wear.domain.WatchAppMachine
-import com.vayunmathur.appstore.wear.domain.WatchAppEvent
-import com.vayunmathur.appstore.wear.domain.WatchAppPhase
-import com.vayunmathur.appstore.wear.domain.WatchState
-import com.vayunmathur.appstore.wear.domain.WearCatalog
-import com.vayunmathur.appstore.wear.domain.WearCatalogApp
-import com.vayunmathur.appstore.wear.domain.WearSyncProtocol
+import com.vayunmathur.library.wearlink.appstore.ApkOffer
+import com.vayunmathur.library.wearlink.appstore.WatchAppEntry
+import com.vayunmathur.library.wearlink.appstore.WatchAppMachine
+import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
+import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
+import com.vayunmathur.library.wearlink.appstore.WatchState
+import com.vayunmathur.library.wearlink.appstore.WearCatalog
+import com.vayunmathur.library.wearlink.appstore.WearCatalogApp
+import com.vayunmathur.library.wearlink.appstore.WearSyncProtocol
 import com.vayunmathur.appstore.wear.sync.WearLinkBridge
 import com.vayunmathur.library.log.Log
 import java.io.File

@@ -108,8 +108,8 @@ data class AppDetailUiState(
     /** True when a watch running the Wear OS App Store is connected. */
     val watchConnected: Boolean = false,
     /** This app's sync state on the watch; NOT_DOWNLOADED when unknown/absent. */
-    val wearState: com.vayunmathur.appstore.domain.PhoneWearState =
-        com.vayunmathur.appstore.domain.PhoneWearState.NOT_DOWNLOADED,
+    val wearState: com.vayunmathur.library.wearlink.appstore.PhoneWearState =
+        com.vayunmathur.library.wearlink.appstore.PhoneWearState.NOT_DOWNLOADED,
     /** Why this app cannot be sent to the watch, or null when it can. */
     val wearIneligibleReason: String? = null,
     /** Plain-language detail for the last wear send/install result, where any. */

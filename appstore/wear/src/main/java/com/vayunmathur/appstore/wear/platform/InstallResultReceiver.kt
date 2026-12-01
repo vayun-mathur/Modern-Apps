@@ -6,8 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import com.vayunmathur.appstore.wear.data.WearStore
-import com.vayunmathur.appstore.wear.domain.InstallResult
-import com.vayunmathur.appstore.wear.domain.WatchAppEvent
+import com.vayunmathur.library.wearlink.appstore.InstallResult
+import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
 import com.vayunmathur.library.log.Log
 
 /**

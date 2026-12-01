@@ -31,7 +31,7 @@ fun WearRouteDetailScreen(
 
 /** Stateless route detail behind [WearRouteDetailScreen]: route is a parameter for previews. */
 @Composable
-internal fun WearRouteDetailContent(route: com.vayunmathur.maps.wear.domain.WearRouteState?, onBack: () -> Unit) {
+internal fun WearRouteDetailContent(route: com.vayunmathur.library.wearlink.maps.WearRouteState?, onBack: () -> Unit) {
     val listState = rememberScalingLazyListState()
     ScalingLazyColumn(state = listState) {
         item {

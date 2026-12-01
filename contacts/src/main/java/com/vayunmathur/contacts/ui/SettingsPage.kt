@@ -245,7 +245,7 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                 val wearPresence by wearSync.presence.collectAsStateWithLifecycle()
                 val wearState by wearSync.watchState.collectAsStateWithLifecycle()
                 SettingsRow(
-                    title = com.vayunmathur.contacts.domain.WearPresencePolicy.statusText(wearPresence, wearState),
+                    title = com.vayunmathur.library.wearlink.contacts.WearPresencePolicy.statusText(wearPresence, wearState),
                     supportingText = "Up to 1,000 contacts (favourites first) are kept on the watch for offline use.",
                     trailingContent = {
                         Button(onClick = { wearSync.publish(allContactsForExport) }) {

@@ -1,10 +1,10 @@
 package com.vayunmathur.contacts.wear.data
 
 import android.content.Context
-import com.vayunmathur.contacts.wear.domain.WearContact
-import com.vayunmathur.contacts.wear.domain.WearContactsChunk
-import com.vayunmathur.contacts.wear.domain.WearContactsManifest
-import com.vayunmathur.contacts.wear.domain.WearContactsProtocol
+import com.vayunmathur.library.wearlink.contacts.WearContact
+import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
+import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
+import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

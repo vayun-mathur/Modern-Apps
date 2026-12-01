@@ -11,7 +11,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.contacts.wear.data.WearSnapshot
-import com.vayunmathur.contacts.wear.domain.WearContact
+import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.contacts.wear.platform.WearDeviceCapabilities
 
 /** Round watch, 454x454px class (227dp at 320dpi). */

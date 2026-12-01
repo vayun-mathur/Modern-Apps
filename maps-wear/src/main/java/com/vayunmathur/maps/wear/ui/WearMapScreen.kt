@@ -52,9 +52,9 @@ fun WearMapScreen(
 /** Stateless map behind [WearMapScreen]: snapshot/route/position are parameters for previews. */
 @Composable
 internal fun WearMapContent(
-    snapshot: com.vayunmathur.maps.wear.domain.WearMapSnapshot?,
-    route: com.vayunmathur.maps.wear.domain.WearRouteState?,
-    position: com.vayunmathur.maps.wear.domain.WearPosition?,
+    snapshot: com.vayunmathur.library.wearlink.maps.WearMapSnapshot?,
+    route: com.vayunmathur.library.wearlink.maps.WearRouteState?,
+    position: com.vayunmathur.library.wearlink.maps.WearPosition?,
     connected: Boolean,
     nowMillis: Long,
     onOpenRoute: () -> Unit,

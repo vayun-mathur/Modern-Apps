@@ -4,6 +4,15 @@ import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.map.MapGeometryFeature
 import com.vayunmathur.library.map.MapGeometryKind
 import com.vayunmathur.library.map.MapGeometryResult
+import com.vayunmathur.library.wearlink.maps.WearLineKind
+import com.vayunmathur.library.wearlink.maps.WearManeuver
+import com.vayunmathur.library.wearlink.maps.WearMapLine
+import com.vayunmathur.library.wearlink.maps.WearMapPoint
+import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
+import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
+import com.vayunmathur.library.wearlink.maps.WearRouteState
+import com.vayunmathur.library.wearlink.maps.wearDequantize
+import com.vayunmathur.library.wearlink.maps.wearQuantize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

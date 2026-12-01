@@ -2,11 +2,11 @@ package com.vayunmathur.maps.wear.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.maps.wear.domain.WearMapSnapshot
-import com.vayunmathur.maps.wear.domain.WearMapsProtocol
-import com.vayunmathur.maps.wear.domain.WearPosition
-import com.vayunmathur.maps.wear.domain.WearRouteState
-import com.vayunmathur.maps.wear.domain.WearWatchState
+import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
+import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
+import com.vayunmathur.library.wearlink.maps.WearPosition
+import com.vayunmathur.library.wearlink.maps.WearRouteState
+import com.vayunmathur.library.wearlink.maps.WearWatchState
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

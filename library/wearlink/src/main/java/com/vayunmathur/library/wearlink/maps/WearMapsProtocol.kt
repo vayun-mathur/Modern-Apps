@@ -1,4 +1,4 @@
-package com.vayunmathur.maps.wear.domain
+package com.vayunmathur.library.wearlink.maps
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -7,11 +7,9 @@ import kotlin.math.cos
 /**
  * Phone <-> watch protocol for the Wear OS Maps companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module (`:maps:wear`,
- * applicationId `com.vayunmathur.maps`) carries a copy of this file under
- * `com.vayunmathur.maps.wear.domain`. Change both copies together; each
- * side's unit tests pin the same golden JSON so a one-sided edit fails.
+ * Shared by the phone (`:maps`) and the watch (`:maps:wear`) through
+ * `:library:wearlink`; neither app module depends on the other. Each
+ * side's unit tests pin the same golden JSON against this code.
  *
  * Transport (WearLink, :library:wearlink — RFCOMM, no Play services):
  * - Presence is a completed handshake for [CAPABILITY] (the appId).

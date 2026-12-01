@@ -39,7 +39,7 @@ import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.appstore.data.searchCandidate
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.VerificationResult
-import com.vayunmathur.appstore.domain.PhoneWearState
+import com.vayunmathur.library.wearlink.appstore.PhoneWearState
 import com.vayunmathur.appstore.domain.SearchRanking
 import com.vayunmathur.appstore.sync.WearSyncManager
 import com.vayunmathur.library.util.AppMessages

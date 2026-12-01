@@ -11,8 +11,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.appstore.wear.data.WearRow
-import com.vayunmathur.appstore.wear.domain.WatchAppPhase
-import com.vayunmathur.appstore.wear.domain.WearCatalogApp
+import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
+import com.vayunmathur.library.wearlink.appstore.WearCatalogApp
 
 /** Round watch, 454x454px class (227dp at 320dpi). */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"

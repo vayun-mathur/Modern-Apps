@@ -1,9 +1,9 @@
 package com.vayunmathur.contacts.wear.data
 
 
-import com.vayunmathur.contacts.wear.domain.WearContact
-import com.vayunmathur.contacts.wear.domain.WearContactsChunk
-import com.vayunmathur.contacts.wear.domain.WearContactsManifest
+import com.vayunmathur.library.wearlink.contacts.WearContact
+import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
+import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

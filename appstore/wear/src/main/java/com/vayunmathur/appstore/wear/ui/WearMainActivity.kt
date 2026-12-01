@@ -21,7 +21,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.appstore.wear.R
 import com.vayunmathur.appstore.wear.data.WearStore
-import com.vayunmathur.appstore.wear.domain.WatchAppPhase
+import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
 import com.vayunmathur.appstore.wear.platform.WearInstaller
 
 /**

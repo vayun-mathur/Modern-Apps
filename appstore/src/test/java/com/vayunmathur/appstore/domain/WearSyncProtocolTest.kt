@@ -1,5 +1,19 @@
 package com.vayunmathur.appstore.domain
 
+import com.vayunmathur.library.wearlink.appstore.ApkHash
+import com.vayunmathur.library.wearlink.appstore.ApkOffer
+import com.vayunmathur.library.wearlink.appstore.InstallResult
+import com.vayunmathur.library.wearlink.appstore.PhoneWearEvent
+import com.vayunmathur.library.wearlink.appstore.PhoneWearMachine
+import com.vayunmathur.library.wearlink.appstore.PhoneWearState
+import com.vayunmathur.library.wearlink.appstore.WatchAppEntry
+import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
+import com.vayunmathur.library.wearlink.appstore.WatchAppMachine
+import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
+import com.vayunmathur.library.wearlink.appstore.WearCatalog
+import com.vayunmathur.library.wearlink.appstore.WearCatalogApp
+import com.vayunmathur.library.wearlink.appstore.WearSyncProtocol
+import com.vayunmathur.library.wearlink.appstore.watchSendEligibility
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -2,9 +2,9 @@ package com.vayunmathur.contacts.wear.sync
 
 import android.content.Context
 import com.vayunmathur.contacts.wear.data.WearSnapshot
-import com.vayunmathur.contacts.wear.domain.WearContactsProtocol
-import com.vayunmathur.contacts.wear.domain.WearHandoffRequest
-import com.vayunmathur.contacts.wear.domain.WearWatchState
+import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
+import com.vayunmathur.library.wearlink.contacts.WearHandoffRequest
+import com.vayunmathur.library.wearlink.contacts.WearWatchState
 import com.vayunmathur.library.log.Log
 import kotlinx.serialization.encodeToString
 

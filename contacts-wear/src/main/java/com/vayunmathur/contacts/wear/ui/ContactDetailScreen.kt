@@ -21,10 +21,10 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
-import com.vayunmathur.contacts.wear.domain.WearAction
-import com.vayunmathur.contacts.wear.domain.WearActionPolicy
-import com.vayunmathur.contacts.wear.domain.WearContact
-import com.vayunmathur.contacts.wear.domain.WearHandoffRequest
+import com.vayunmathur.library.wearlink.contacts.WearAction
+import com.vayunmathur.library.wearlink.contacts.WearActionPolicy
+import com.vayunmathur.library.wearlink.contacts.WearContact
+import com.vayunmathur.library.wearlink.contacts.WearHandoffRequest
 import com.vayunmathur.contacts.wear.platform.WearDeviceCapabilities
 import com.vayunmathur.contacts.wear.sync.WearWatchStatePublisher
 import kotlinx.coroutines.launch

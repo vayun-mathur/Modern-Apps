@@ -20,8 +20,8 @@ import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import com.vayunmathur.contacts.wear.data.WearSnapshot
-import com.vayunmathur.contacts.wear.domain.WearContact
-import com.vayunmathur.contacts.wear.domain.WearContactSearch
+import com.vayunmathur.library.wearlink.contacts.WearContact
+import com.vayunmathur.library.wearlink.contacts.WearContactSearch
 
 /**
  * Round-screen contact list over the locally synced copy: works fully offline.
@@ -49,8 +49,6 @@ fun ContactListScreen(
                 )
             }
             item {
-                // SCAFFOLD SEARCH EXCEPTION: Wear Compose Material Scaffold has no
-                // search slot; this is the watch's only (round-screen) search field.
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,

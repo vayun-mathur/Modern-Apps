@@ -3,6 +3,17 @@ package com.vayunmathur.maps.domain
 import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.map.MapGeometryKind
 import com.vayunmathur.library.map.MapGeometryResult
+import com.vayunmathur.library.wearlink.maps.WearLineKind
+import com.vayunmathur.library.wearlink.maps.WearManeuver
+import com.vayunmathur.library.wearlink.maps.WearMapLine
+import com.vayunmathur.library.wearlink.maps.WearMapPoint
+import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
+import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
+import com.vayunmathur.library.wearlink.maps.WearRouteState
+import com.vayunmathur.library.wearlink.maps.WearSavedPlace
+import com.vayunmathur.library.wearlink.maps.wearMetersEast
+import com.vayunmathur.library.wearlink.maps.wearMetersNorth
+import com.vayunmathur.library.wearlink.maps.wearQuantize
 import kotlinx.serialization.encodeToString
 import kotlin.math.abs
 import kotlin.math.hypot

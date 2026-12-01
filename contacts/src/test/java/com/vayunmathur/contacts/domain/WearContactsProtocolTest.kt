@@ -1,5 +1,15 @@
 package com.vayunmathur.contacts.domain
 
+import com.vayunmathur.library.wearlink.contacts.WearAction
+import com.vayunmathur.library.wearlink.contacts.WearActionPolicy
+import com.vayunmathur.library.wearlink.contacts.WearContact
+import com.vayunmathur.library.wearlink.contacts.WearContactSearch
+import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
+import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
+import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
+import com.vayunmathur.library.wearlink.contacts.WearPresence
+import com.vayunmathur.library.wearlink.contacts.WearPresencePolicy
+import com.vayunmathur.library.wearlink.contacts.WearSnapshotBuilder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

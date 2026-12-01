@@ -1,5 +1,14 @@
 package com.vayunmathur.maps.wear.domain
 
+import com.vayunmathur.library.wearlink.maps.WearLineKind
+import com.vayunmathur.library.wearlink.maps.WearMapLine
+import com.vayunmathur.library.wearlink.maps.WearMapPoint
+import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
+import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
+import com.vayunmathur.library.wearlink.maps.WearRouteState
+import com.vayunmathur.library.wearlink.maps.WearSavedPlace
+import com.vayunmathur.library.wearlink.maps.wearDequantize
+import com.vayunmathur.library.wearlink.maps.wearQuantize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
