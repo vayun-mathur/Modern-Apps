@@ -55,6 +55,16 @@ class LanguageDetectionTest {
     }
 
     @Test
+    fun `japanese with more kanji than kana is not read as chinese`() {
+        // Kana never occurs in Chinese, so its presence settles Japanese
+        // even when kanji (counted as Han) outnumber or merely tie kana:
+        // both samples were returned as zh-Hant / zh-Hans before the fix,
+        // so Auto source used the Chinese token for Japanese text.
+        assertEquals("ja", detectLanguageCode("日本語を勉強します"))
+        assertEquals("ja", detectLanguageCode("私は学生です"))
+    }
+
+    @Test
     fun `chinese script variants are distinguished`() {
         assertEquals("zh-Hans", detectLanguageCode("我们在这里学习中文。"))
         assertEquals("zh-Hant", detectLanguageCode("我們在這裡學習中文。"))

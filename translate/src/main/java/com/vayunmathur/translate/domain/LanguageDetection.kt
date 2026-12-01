@@ -107,6 +107,17 @@ object LanguageDetection {
                 else -> if (ch.isLetter()) latin++
             }
         }
+        // Kana never occurs in Chinese, so any kana settles Japanese even
+        // when the kanji around it (counted as Han) outnumber the kana —
+        // picking only the single strongest script read kanji-heavy
+        // Japanese as Chinese. The Han characters count toward the
+        // Japanese total here: they are part of the same text, and the
+        // Latin guard below still applies to that combined total.
+        val kana = counts["ja"] ?: 0
+        if (kana > 0) {
+            if (kana + (counts["han"] ?: 0) < latin) return null
+            return "ja"
+        }
         val strongest = counts.maxByOrNull { it.value } ?: return null
         // A script quoted inside a mostly Latin text does not make the text
         // that language; the script must at least match the Latin letters.
