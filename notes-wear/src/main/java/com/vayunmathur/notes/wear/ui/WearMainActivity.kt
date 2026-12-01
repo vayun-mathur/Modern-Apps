@@ -1,13 +1,7 @@
 package com.vayunmathur.notes.wear.ui
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.wear.compose.material.MaterialTheme
+import androidx.compose.runtime.Composable
+import com.vayunmathur.library.wearlink.WearShellActivity
 import com.vayunmathur.notes.wear.data.WearNotesStore
 import com.vayunmathur.notes.wear.sync.WearLinkBridge
 
@@ -17,41 +11,37 @@ import com.vayunmathur.notes.wear.sync.WearLinkBridge
  * (phone absent, cold start). Watch-originated changes queue in the
  * store and flow back over WearLink; nothing here claims a phone write.
  */
-class WearMainActivity : ComponentActivity() {
+class WearMainActivity : WearShellActivity<WearRoute, WearNotesStore>(WearRoute.NoteList) {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
-        val store = WearNotesStore.get(this)
+    override fun createStore() = WearNotesStore.get(this).also {
         WearLinkBridge.get(this)
         WearLinkBridge.publishWatchState(this)
-        setContent {
-            MaterialTheme {
-                var route by remember { mutableStateOf<WearRoute>(WearRoute.NoteList) }
-                when (val current = route) {
-                    WearRoute.NoteList -> WearNotesListScreen(
-                        store = store,
-                        onOpenNote = { route = WearRoute.NoteView(it) },
-                        onCreateNote = { route = WearRoute.CreateNote },
-                    )
-                    is WearRoute.NoteView -> WearNoteScreen(
-                        store = store,
-                        syncId = current.syncId,
-                        onEdit = { route = WearRoute.EditNote(it) },
-                        onBack = { route = WearRoute.NoteList },
-                    )
-                    WearRoute.CreateNote -> WearNoteEditorScreen(
-                        store = store,
-                        syncId = null,
-                        onDone = { route = WearRoute.NoteList },
-                    )
-                    is WearRoute.EditNote -> WearNoteEditorScreen(
-                        store = store,
-                        syncId = current.syncId,
-                        onDone = { route = WearRoute.NoteView(current.syncId) },
-                    )
-                }
-            }
+    }
+
+    @Composable
+    override fun Screen(route: WearRoute, navigate: (WearRoute) -> Unit) {
+        when (val current = route) {
+            WearRoute.NoteList -> WearNotesListScreen(
+                store = store,
+                onOpenNote = { navigate(WearRoute.NoteView(it)) },
+                onCreateNote = { navigate(WearRoute.CreateNote) },
+            )
+            is WearRoute.NoteView -> WearNoteScreen(
+                store = store,
+                syncId = current.syncId,
+                onEdit = { navigate(WearRoute.EditNote(it)) },
+                onBack = { navigate(WearRoute.NoteList) },
+            )
+            WearRoute.CreateNote -> WearNoteEditorScreen(
+                store = store,
+                syncId = null,
+                onDone = { navigate(WearRoute.NoteList) },
+            )
+            is WearRoute.EditNote -> WearNoteEditorScreen(
+                store = store,
+                syncId = current.syncId,
+                onDone = { navigate(WearRoute.NoteView(current.syncId)) },
+            )
         }
     }
 }

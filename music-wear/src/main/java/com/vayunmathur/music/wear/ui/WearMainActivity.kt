@@ -1,13 +1,7 @@
 package com.vayunmathur.music.wear.ui
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.wear.compose.material.MaterialTheme
+import androidx.compose.runtime.Composable
+import com.vayunmathur.library.wearlink.WearShellActivity
 import com.vayunmathur.music.wear.data.WearMusicStore
 import com.vayunmathur.music.wear.sync.WearLinkBridge
 
@@ -17,19 +11,15 @@ import com.vayunmathur.music.wear.sync.WearLinkBridge
  * playback state, so visited pages work offline. Playback itself always
  * happens on the phone; this UI only sends ops and reflects state.
  */
-class WearMainActivity : ComponentActivity() {
+class WearMainActivity : WearShellActivity<WearRoute, WearMusicStore>(WearRoute.Home) {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
-        val store = WearMusicStore.get(this)
+    override fun createStore() = WearMusicStore.get(this).also {
         WearLinkBridge.get(this)
-        store.publishWatchState()
-        setContent {
-            MaterialTheme {
-                var route by remember { mutableStateOf<WearRoute>(WearRoute.Home) }
-                WearMusicRoot(store = store, route = route, onRoute = { route = it })
-            }
-        }
+        it.publishWatchState()
+    }
+
+    @Composable
+    override fun Screen(route: WearRoute, navigate: (WearRoute) -> Unit) {
+        WearMusicRoot(store = store, route = route, onRoute = navigate)
     }
 }

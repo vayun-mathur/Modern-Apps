@@ -1,13 +1,7 @@
 package com.vayunmathur.todo.wear.ui
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.wear.compose.material.MaterialTheme
+import androidx.compose.runtime.Composable
+import com.vayunmathur.library.wearlink.WearShellActivity
 import com.vayunmathur.todo.wear.data.WearTodoStore
 import com.vayunmathur.todo.wear.sync.WearLinkBridge
 
@@ -17,64 +11,60 @@ import com.vayunmathur.todo.wear.sync.WearLinkBridge
  * it works standalone. Watch-originated changes queue in the store and
  * flow back over WearLink; nothing here claims a phone write.
  */
-class WearMainActivity : ComponentActivity() {
+class WearMainActivity : WearShellActivity<WearRoute, WearTodoStore>(WearRoute.Home) {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
-        val store = WearTodoStore.get(this)
+    override fun createStore() = WearTodoStore.get(this).also {
         WearLinkBridge.get(this)
         WearLinkBridge.publishWatchState(this)
-        setContent {
-            MaterialTheme {
-                var route by remember { mutableStateOf<WearRoute>(WearRoute.Home) }
-                when (val current = route) {
-                    WearRoute.Home -> WearTodoHomeScreen(
-                        store = store,
-                        onOpenPage = { route = WearRoute.Page(it) },
-                        onQuickAdd = {
-                            route = WearRoute.QuickAdd(store.catalog.value.defaultViewKey)
-                        },
-                    )
-                    is WearRoute.Page -> WearTodoPageScreen(
-                        store = store,
-                        pageKey = current.pageKey,
-                        onOpenTask = { route = WearRoute.TaskDetail(it, current.pageKey) },
-                        onQuickAdd = { route = WearRoute.QuickAdd(current.pageKey) },
-                        onBack = { route = WearRoute.Home },
-                    )
-                    is WearRoute.TaskDetail -> WearTodoTaskScreen(
-                        store = store,
-                        syncId = current.syncId,
-                        pageKey = current.pageKey,
-                        onEdit = { route = WearRoute.EditTask(it, current.pageKey) },
-                        onConfirmDelete = {
-                            route = WearRoute.ConfirmDelete(it, current.pageKey)
-                        },
-                        onBack = { route = WearRoute.Page(current.pageKey) },
-                    )
-                    is WearRoute.QuickAdd -> WearTodoQuickAddScreen(
-                        store = store,
-                        pageKey = current.pageKey,
-                        onDone = { route = WearRoute.Page(current.pageKey) },
-                    )
-                    is WearRoute.EditTask -> WearTodoEditScreen(
-                        store = store,
-                        syncId = current.syncId,
-                        onDone = {
-                            route = WearRoute.TaskDetail(current.syncId, current.pageKey)
-                        },
-                    )
-                    is WearRoute.ConfirmDelete -> WearTodoConfirmDeleteScreen(
-                        store = store,
-                        syncId = current.syncId,
-                        onDone = { route = WearRoute.Page(current.pageKey) },
-                        onCancel = {
-                            route = WearRoute.TaskDetail(current.syncId, current.pageKey)
-                        },
-                    )
-                }
-            }
+    }
+
+    @Composable
+    override fun Screen(route: WearRoute, navigate: (WearRoute) -> Unit) {
+        when (val current = route) {
+            WearRoute.Home -> WearTodoHomeScreen(
+                store = store,
+                onOpenPage = { navigate(WearRoute.Page(it)) },
+                onQuickAdd = {
+                    navigate(WearRoute.QuickAdd(store.catalog.value.defaultViewKey))
+                },
+            )
+            is WearRoute.Page -> WearTodoPageScreen(
+                store = store,
+                pageKey = current.pageKey,
+                onOpenTask = { navigate(WearRoute.TaskDetail(it, current.pageKey)) },
+                onQuickAdd = { navigate(WearRoute.QuickAdd(current.pageKey)) },
+                onBack = { navigate(WearRoute.Home) },
+            )
+            is WearRoute.TaskDetail -> WearTodoTaskScreen(
+                store = store,
+                syncId = current.syncId,
+                pageKey = current.pageKey,
+                onEdit = { navigate(WearRoute.EditTask(it, current.pageKey)) },
+                onConfirmDelete = {
+                    navigate(WearRoute.ConfirmDelete(it, current.pageKey))
+                },
+                onBack = { navigate(WearRoute.Page(current.pageKey)) },
+            )
+            is WearRoute.QuickAdd -> WearTodoQuickAddScreen(
+                store = store,
+                pageKey = current.pageKey,
+                onDone = { navigate(WearRoute.Page(current.pageKey)) },
+            )
+            is WearRoute.EditTask -> WearTodoEditScreen(
+                store = store,
+                syncId = current.syncId,
+                onDone = {
+                    navigate(WearRoute.TaskDetail(current.syncId, current.pageKey))
+                },
+            )
+            is WearRoute.ConfirmDelete -> WearTodoConfirmDeleteScreen(
+                store = store,
+                syncId = current.syncId,
+                onDone = { navigate(WearRoute.Page(current.pageKey)) },
+                onCancel = {
+                    navigate(WearRoute.TaskDetail(current.syncId, current.pageKey))
+                },
+            )
         }
     }
 }

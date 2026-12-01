@@ -1,8 +1,5 @@
 package com.vayunmathur.appstore.wear.ui
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -23,6 +20,7 @@ import com.vayunmathur.appstore.wear.R
 import com.vayunmathur.appstore.wear.data.WearStore
 import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
 import com.vayunmathur.appstore.wear.platform.WearInstaller
+import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**
  * The whole watch store: what the phone offered, what is already downloaded
@@ -32,19 +30,16 @@ import com.vayunmathur.appstore.wear.platform.WearInstaller
  * watch's own persisted state, so it works standalone (phone absent, app
  * cold-started) with whatever has already been downloaded.
  */
-class WearMainActivity : ComponentActivity() {
+class WearMainActivity : WearShellActivity<Unit, WearStore>(Unit) {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
-        val store = WearStore.get(this)
+    override fun createStore() = WearStore.get(this).also {
         com.vayunmathur.appstore.wear.sync.WearLinkBridge.get(this)
-        store.publishWatchState()
-        setContent {
-            MaterialTheme {
-                WearStoreScreen(store)
-            }
-        }
+        it.publishWatchState()
+    }
+
+    @Composable
+    override fun Screen(route: Unit, navigate: (Unit) -> Unit) {
+        WearStoreScreen(store)
     }
 
     override fun onResume() {

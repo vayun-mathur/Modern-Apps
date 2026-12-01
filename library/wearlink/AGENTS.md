@@ -6,6 +6,11 @@
 - Package: `com.vayunmathur.library.wearlink` for the transport, plus one
   per-app protocol subpackage (e.g. `com.vayunmathur.library.wearlink.clock`)
 - Entry: `WearLinkNode.kt` (Android), `WearLinkProtocol.kt` (pure wire)
+- Wear entry shell: `WearShellActivity.kt` — every wear companion's main
+  activity extends `WearShellActivity<route, store>` (permission request,
+  `createStore()` warm-up, Wear Material theme + route state held in the
+  shell); each wear module keeps its concrete activity name, route type
+  and screen `when`.
 
 ## Purpose
 First-party replacement for the proprietary Play-services Wearable Data

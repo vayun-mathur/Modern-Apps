@@ -1,8 +1,6 @@
 package com.vayunmathur.contacts.wear
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,33 +11,34 @@ import com.vayunmathur.contacts.wear.platform.WearDeviceCapabilities
 import com.vayunmathur.contacts.wear.platform.WearDeviceCapabilitiesProbe
 import com.vayunmathur.contacts.wear.sync.WearWatchStatePublisher
 import com.vayunmathur.contacts.wear.ui.WearContactsApp
+import com.vayunmathur.library.wearlink.WearShellActivity
 import kotlinx.coroutines.launch
 
 /**
  * Wear Contacts entry: renders the locally synced copy (offline-capable) and,
  * on an empty first launch, asks the phone to republish its snapshot.
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : WearShellActivity<Unit, WearContactsStore>(Unit) {
 
-    private lateinit var store: WearContactsStore
     private var capabilities by mutableStateOf(WearDeviceCapabilities())
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
-        store = com.vayunmathur.contacts.wear.sync.WearLinkBridge.store(applicationContext)
+    override fun createStore(): WearContactsStore {
+        val created = com.vayunmathur.contacts.wear.sync.WearLinkBridge.store(applicationContext)
         com.vayunmathur.contacts.wear.sync.WearLinkBridge.get(applicationContext)
         capabilities = WearDeviceCapabilitiesProbe.probeHandlers(this)
-        setContent {
-            val snapshot by store.snapshot.collectAsState()
-            WearContactsApp(snapshot, capabilities)
-        }
         lifecycleScope.launch {
             capabilities = WearDeviceCapabilitiesProbe.probe(this@MainActivity)
-            if (store.snapshot.value.contacts.isEmpty()) {
+            if (created.snapshot.value.contacts.isEmpty()) {
                 WearWatchStatePublisher.requestSnapshot(applicationContext)
             }
         }
+        return created
+    }
+
+    @Composable
+    override fun Screen(route: Unit, navigate: (Unit) -> Unit) {
+        val snapshot by store.snapshot.collectAsState()
+        WearContactsApp(snapshot, capabilities)
     }
 
     override fun onResume() {

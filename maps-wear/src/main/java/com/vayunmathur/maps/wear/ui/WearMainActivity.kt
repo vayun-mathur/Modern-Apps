@@ -1,13 +1,7 @@
 package com.vayunmathur.maps.wear.ui
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.wear.compose.material.MaterialTheme
+import androidx.compose.runtime.Composable
+import com.vayunmathur.library.wearlink.WearShellActivity
 import com.vayunmathur.maps.wear.data.WearMapsStore
 import com.vayunmathur.maps.wear.sync.WearLinkBridge
 
@@ -16,33 +10,29 @@ import com.vayunmathur.maps.wear.sync.WearLinkBridge
  * all from the locally stored snapshot so they work standalone (phone
  * absent, cold start) with stale/offline honesty.
  */
-class WearMainActivity : ComponentActivity() {
+class WearMainActivity : WearShellActivity<WearRoute, WearMapsStore>(WearRoute.Map) {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
-        val store = WearMapsStore.get(this)
+    override fun createStore() = WearMapsStore.get(this).also {
         WearLinkBridge.get(this)
         WearLinkBridge.publishWatchState(this)
-        setContent {
-            MaterialTheme {
-                var route by remember { mutableStateOf<WearRoute>(WearRoute.Map) }
-                when (route) {
-                    WearRoute.Map -> WearMapScreen(
-                        store = store,
-                        onOpenRoute = { route = WearRoute.RouteDetail },
-                        onOpenSaved = { route = WearRoute.Saved },
-                    )
-                    WearRoute.RouteDetail -> WearRouteDetailScreen(
-                        store = store,
-                        onBack = { route = WearRoute.Map },
-                    )
-                    WearRoute.Saved -> WearSavedScreen(
-                        store = store,
-                        onBack = { route = WearRoute.Map },
-                    )
-                }
-            }
+    }
+
+    @Composable
+    override fun Screen(route: WearRoute, navigate: (WearRoute) -> Unit) {
+        when (route) {
+            WearRoute.Map -> WearMapScreen(
+                store = store,
+                onOpenRoute = { navigate(WearRoute.RouteDetail) },
+                onOpenSaved = { navigate(WearRoute.Saved) },
+            )
+            WearRoute.RouteDetail -> WearRouteDetailScreen(
+                store = store,
+                onBack = { navigate(WearRoute.Map) },
+            )
+            WearRoute.Saved -> WearSavedScreen(
+                store = store,
+                onBack = { navigate(WearRoute.Map) },
+            )
         }
     }
 }
