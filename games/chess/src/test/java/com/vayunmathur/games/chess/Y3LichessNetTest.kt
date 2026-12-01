@@ -4,9 +4,9 @@ import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.games.chess.auth.LichessAuthBridge
-import com.vayunmathur.games.chess.auth.LichessAuthManager
-import com.vayunmathur.games.chess.auth.LichessTokenStore
+import com.vayunmathur.games.chess.platform.LichessAuthBridge
+import com.vayunmathur.games.chess.platform.LichessAuthManager
+import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.games.chess.network.LichessApi
 import com.vayunmathur.games.chess.network.LichessTimeControl
 import com.vayunmathur.library.network.NetworkClient

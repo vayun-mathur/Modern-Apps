@@ -16,7 +16,7 @@ import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.parentalcontrols.R
 import com.vayunmathur.parentalcontrols.Route
-import com.vayunmathur.parentalcontrols.auth.ParentPin
+import com.vayunmathur.parentalcontrols.data.ParentPin
 import com.vayunmathur.parentalcontrols.domain.PinGateTarget
 import com.vayunmathur.parentalcontrols.platform.SupervisionViewModel
 import kotlinx.coroutines.CoroutineScope

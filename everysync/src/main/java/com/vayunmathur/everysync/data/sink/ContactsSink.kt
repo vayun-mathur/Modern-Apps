@@ -13,7 +13,7 @@ import android.provider.ContactsContract.CommonDataKinds.StructuredName
 import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
 import com.vayunmathur.library.log.Log
 import androidx.core.database.getStringOrNull
-import com.vayunmathur.everysync.auth.AccountStore
+import com.vayunmathur.everysync.data.AccountStore
 import com.vayunmathur.everysync.data.RemoteContact
 import com.vayunmathur.everysync.data.TypedValue
 

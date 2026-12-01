@@ -4,7 +4,7 @@
 
 _Install: ./install games/chess (dev by default)._
 - Gradle: :games:chess / dir: games/chess/
-- Package roots present: data
+- Package roots present: data, network, platform
 - Entry files: MainActivity.kt, Route.kt (screens live at module root, not ui/)
 - Deps: :sdk:games, :library:ml
 - Metadata: metadata_data/games-chess.md (present)
@@ -25,10 +25,15 @@ _Install: ./install games/chess (dev by default)._
 - com/vayunmathur/games/chess/ChessGameScreens.kt
 - com/vayunmathur/games/chess/ChessLearnScreens.kt
 - com/vayunmathur/games/chess/ChessPuzzleScreens.kt
-### data/ — models, lessons, puzzles
+### data/ — models, lessons, puzzles, Lichess token persistence
+- com/vayunmathur/games/chess/data/LichessTokenStore.kt
 - com/vayunmathur/games/chess/data/ChessModel.kt
 - com/vayunmathur/games/chess/data/Learn.kt
 - com/vayunmathur/games/chess/data/Puzzle.kt
+### platform/ — Lichess sign-in flow, token sealing, online ViewModel
+- com/vayunmathur/games/chess/platform/LichessAuthManager.kt
+- com/vayunmathur/games/chess/platform/TokenSealer.kt
+- com/vayunmathur/games/chess/platform/OnlineChessViewModel.kt
 ### util/ — ViewModels + Maia AI
 - com/vayunmathur/games/chess/util/ChessViewModel.kt
 - com/vayunmathur/games/chess/util/LearnViewModel.kt

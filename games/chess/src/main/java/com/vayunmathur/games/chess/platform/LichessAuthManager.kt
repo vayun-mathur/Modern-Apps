@@ -1,4 +1,4 @@
-package com.vayunmathur.games.chess.auth
+package com.vayunmathur.games.chess.platform
 
 import android.content.Context
 import android.content.Intent
@@ -6,6 +6,7 @@ import android.net.Uri
 import android.util.Base64
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
+import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.library.network.NetworkClient
 import java.net.URLEncoder
 import java.security.MessageDigest

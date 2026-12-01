@@ -1,6 +1,6 @@
 package com.vayunmathur.games.chess.network
 
-import com.vayunmathur.games.chess.auth.LichessTokenStore
+import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.NetworkDataStream
 import com.vayunmathur.library.network.SimpleResponse

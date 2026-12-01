@@ -9,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.parentalcontrols.auth.ParentPin
+import com.vayunmathur.parentalcontrols.data.ParentPin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 

@@ -1,4 +1,4 @@
-package com.vayunmathur.everysync.auth
+package com.vayunmathur.everysync.data
 
 import com.vayunmathur.everysync.provider.DataType
 import kotlinx.serialization.decodeFromString

@@ -6,7 +6,7 @@ import android.net.Uri
 import android.provider.CalendarContract
 import com.vayunmathur.library.log.Log
 import androidx.core.database.getStringOrNull
-import com.vayunmathur.everysync.auth.AccountStore
+import com.vayunmathur.everysync.data.AccountStore
 import com.vayunmathur.everysync.data.RemoteEvent
 
 /** A locally-edited event detected via the platform DIRTY/DELETED flags. */

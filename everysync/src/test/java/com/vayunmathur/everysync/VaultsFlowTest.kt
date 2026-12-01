@@ -2,7 +2,7 @@ package com.vayunmathur.everysync
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.everysync.auth.TokenStore
+import com.vayunmathur.everysync.data.TokenStore
 import com.vayunmathur.everysync.data.sink.NoteSink
 import com.vayunmathur.everysync.data.sink.PasswordSink
 import com.vayunmathur.everysync.data.sink.TodoIpcSink

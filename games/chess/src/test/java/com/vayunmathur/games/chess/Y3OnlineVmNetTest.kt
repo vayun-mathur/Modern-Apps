@@ -2,7 +2,7 @@ package com.vayunmathur.games.chess
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.games.chess.auth.LichessTokenStore
+import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.games.chess.data.Board
 import com.vayunmathur.games.chess.data.PieceColor
 import com.vayunmathur.games.chess.data.Position

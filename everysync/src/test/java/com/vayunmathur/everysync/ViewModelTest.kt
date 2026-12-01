@@ -3,8 +3,8 @@ package com.vayunmathur.everysync
 import android.app.Application
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.everysync.auth.AccountConfig
-import com.vayunmathur.everysync.auth.AccountStore
+import com.vayunmathur.everysync.data.AccountConfig
+import com.vayunmathur.everysync.data.AccountStore
 import com.vayunmathur.everysync.provider.DataType
 import com.vayunmathur.everysync.sync.SnapshotStore
 import kotlinx.coroutines.runBlocking

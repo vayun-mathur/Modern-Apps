@@ -1,7 +1,7 @@
 package com.vayunmathur.everysync.sync
 
 import android.content.Context
-import com.vayunmathur.everysync.auth.AccountStore
+import com.vayunmathur.everysync.data.AccountStore
 import com.vayunmathur.everysync.data.VaultStore
 import com.vayunmathur.everysync.data.sink.CalendarSink
 import com.vayunmathur.everysync.data.sink.ContactsSink

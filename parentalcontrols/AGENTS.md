@@ -4,14 +4,14 @@
 
 _Install: ./install parentalcontrols (dev by default)._
 - Gradle: :parentalcontrols / dir: parentalcontrols/
-- Package roots present: ui, data, domain, platform, service, notifications, auth
+- Package roots present: ui, data, domain, platform, service, notifications
 - Entry files: MainActivity.kt + Route.kt + Navigation.kt (single host) + ui/SetupActivity.kt and ui/PinActivities.kt (PinGateActivity, kept for lock-screen activity-result) + ui/LockActivities.kt (kept OS lock surfaces)
 - Deps: :library:room, :library:aosp-stubs
 - Metadata: metadata_data/parentalcontrols.md (present)
 - Rust: no / screenshotTest: no
 
 ## Overview
-**Purpose:** On-device parental controls over Android's supervision APIs — screen-time/bedtime/app-limits, web filters, install restrictions, all PIN-gated (`auth/ParentPin`). No account, nothing uploaded.
+**Purpose:** On-device parental controls over Android's supervision APIs — screen-time/bedtime/app-limits, web filters, install restrictions, all PIN-gated (`data/ParentPin`). No account, nothing uploaded.
 **Key features:** `platform/SupervisionMaster` + `SupervisionPolicies`/`Apis`/`Caller` enforce `data/` rules + `domain/TimeWindow`; `platform/Enforcer` + `AppLimits` + `BedtimeScheduler` apply limits; `service/` supervision messengers bridge the system.
 **Entry points:** `MainActivity.kt` → `Navigation.kt` (`Route.Dashboard/DailyLimit/AppLimits/Bedtime/Downtime/SchoolTime/WebFilters/PinSetup/PinGate`) → `platform/SupervisionViewModel.kt`; `ui/SetupActivity.kt` hands off to the host's PinSetup route then the platform setup flow → `platform/SupervisionMaster.kt` → `data/Rules.kt`.
 **Gotchas:**
@@ -20,8 +20,8 @@ _Install: ./install parentalcontrols (dev by default)._
 - Screenshot tests are off (`screenshotTest: no`) — verify lock/PIN flows on device
 
 ## Key files
-### auth/ + data/ + domain/ — PIN, rules, windows
-- com/vayunmathur/parentalcontrols/auth/ParentPin.kt
+### data/ + domain/ — PIN, rules, windows
+- com/vayunmathur/parentalcontrols/data/ParentPin.kt
 - com/vayunmathur/parentalcontrols/data/ParentalControlsDatabase.kt
 - com/vayunmathur/parentalcontrols/data/Rules.kt
 - com/vayunmathur/parentalcontrols/data/SupervisionRules.kt

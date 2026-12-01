@@ -2,8 +2,8 @@ package com.vayunmathur.everysync.provider
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import com.vayunmathur.everysync.auth.AccountConfig
-import com.vayunmathur.everysync.auth.TokenStore
+import com.vayunmathur.everysync.data.AccountConfig
+import com.vayunmathur.everysync.data.TokenStore
 import com.vayunmathur.everysync.data.RemoteContact
 import com.vayunmathur.everysync.data.RemoteEvent
 import com.vayunmathur.everysync.data.RemoteNote

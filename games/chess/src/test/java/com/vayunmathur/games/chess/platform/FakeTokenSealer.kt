@@ -1,4 +1,4 @@
-package com.vayunmathur.games.chess.auth
+package com.vayunmathur.games.chess.platform
 
 /**
  * Host-test [TokenSealer]: Robolectric has no AndroidKeyStore, so tests seal with a

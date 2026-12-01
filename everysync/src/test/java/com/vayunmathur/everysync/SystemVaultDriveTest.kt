@@ -10,9 +10,9 @@ import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.everysync.auth.AccountConfig
-import com.vayunmathur.everysync.auth.AccountStore
-import com.vayunmathur.everysync.auth.TokenStore
+import com.vayunmathur.everysync.data.AccountConfig
+import com.vayunmathur.everysync.data.AccountStore
+import com.vayunmathur.everysync.data.TokenStore
 import com.vayunmathur.everysync.data.RemoteContact
 import com.vayunmathur.everysync.data.RemoteEvent
 import com.vayunmathur.everysync.data.RemotePassword

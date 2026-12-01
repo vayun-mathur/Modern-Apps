@@ -1,11 +1,10 @@
-package com.vayunmathur.games.chess.auth
+package com.vayunmathur.games.chess.platform
 
 import android.app.Application
 import android.content.Intent
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.games.chess.platform.OnlineAuth
-import com.vayunmathur.games.chess.platform.OnlineChessViewModel
+import com.vayunmathur.games.chess.data.LichessTokenStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.update

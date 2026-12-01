@@ -130,7 +130,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
 
         private val ALLOWED_ROOTS = setOf(
             "ui", "data", "domain", "platform", "network", "intents",
-            "service", "provider", "widget", "notifications", "auth", "sync", "telephony"
+            "service", "provider", "widget", "notifications", "sync", "telephony"
         )
 
         // Shared with OneComposablePerFileDetector via [LintPackageExclusions] so
@@ -593,7 +593,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
             explanation = """
                 Each app's `src/main/java/com/vayunmathur/<app>/` may only contain the closed \
                 set of roots: [ui, data, domain, platform, network, intents, service, provider, \
-                widget, notifications, auth, sync, telephony]. Any other top-level segment is a \
+                widget, notifications, sync, telephony]. Any other top-level segment is a \
                 violation. Descendant segments must name a responsibility, feature, provider, \
                 or protocol; generic buckets and synonyms (`util`, `common`, `helper`, \
                 `manager`, `api`, `viewmodel`, `widgets`, …) are violations. `widget` is \

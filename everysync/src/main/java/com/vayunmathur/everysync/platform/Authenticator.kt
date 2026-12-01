@@ -1,4 +1,4 @@
-package com.vayunmathur.everysync.auth
+package com.vayunmathur.everysync.platform
 
 import android.accounts.AbstractAccountAuthenticator
 import android.accounts.Account
@@ -14,7 +14,7 @@ import android.os.IBinder
  * appear to the system (contacts/calendar rows are owned by the account).
  * Account creation happens in-app (personal vaults), not via the system
  * "Add account" flow, so all methods are no-ops — mirrors
- * `contacts/.../auth/Authenticator.kt`.
+ * `contacts/.../platform/Authenticator.kt`.
  */
 class Authenticator(context: Context) : AbstractAccountAuthenticator(context) {
     override fun editProperties(

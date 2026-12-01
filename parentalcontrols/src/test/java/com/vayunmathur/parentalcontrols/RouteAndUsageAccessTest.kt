@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.databases
-import com.vayunmathur.parentalcontrols.auth.ParentPin
+import com.vayunmathur.parentalcontrols.data.ParentPin
 import com.vayunmathur.parentalcontrols.data.ParentalControlsDatabase
 import com.vayunmathur.parentalcontrols.platform.FakeAndroidKeyStore
 import com.vayunmathur.parentalcontrols.platform.SupervisionMaster

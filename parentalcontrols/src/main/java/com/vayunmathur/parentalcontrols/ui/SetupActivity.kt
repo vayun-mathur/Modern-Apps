@@ -6,7 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.parentalcontrols.MainActivity
-import com.vayunmathur.parentalcontrols.auth.ParentPin
+import com.vayunmathur.parentalcontrols.data.ParentPin
 
 private const val TAG = "ParentalControlsSetup"
 

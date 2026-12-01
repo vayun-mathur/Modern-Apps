@@ -2,9 +2,9 @@ package com.vayunmathur.everysync
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.everysync.auth.AccountConfig
-import com.vayunmathur.everysync.auth.AccountStore
-import com.vayunmathur.everysync.auth.TokenStore
+import com.vayunmathur.everysync.data.AccountConfig
+import com.vayunmathur.everysync.data.AccountStore
+import com.vayunmathur.everysync.data.TokenStore
 import com.vayunmathur.everysync.data.RemoteNote
 import com.vayunmathur.everysync.data.VaultMeta
 import com.vayunmathur.everysync.data.VaultStore

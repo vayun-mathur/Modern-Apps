@@ -1,4 +1,4 @@
-package com.vayunmathur.everysync.auth
+package com.vayunmathur.everysync.data
 
 import android.accounts.Account
 import android.accounts.AccountManager

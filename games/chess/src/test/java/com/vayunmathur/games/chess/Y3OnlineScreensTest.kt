@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.games.chess.auth.LichessTokenStore
+import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.games.chess.data.PieceColor
 import com.vayunmathur.games.chess.network.LichessTimeControl
 import com.vayunmathur.games.chess.platform.OnlineAuth

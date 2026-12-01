@@ -2,7 +2,7 @@ package com.vayunmathur.everysync.provider
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import com.vayunmathur.everysync.auth.AccountConfig
+import com.vayunmathur.everysync.data.AccountConfig
 
 /**
  * An E2EE vault source EverySync can sync into the on-device stores.

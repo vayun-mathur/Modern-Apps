@@ -1,4 +1,4 @@
-package com.vayunmathur.games.chess.auth
+package com.vayunmathur.games.chess.platform
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties

@@ -1,6 +1,8 @@
-package com.vayunmathur.games.chess.auth
+package com.vayunmathur.games.chess.data
 
 import android.content.Context
+import com.vayunmathur.games.chess.platform.KeystoreTokenSealer
+import com.vayunmathur.games.chess.platform.TokenSealer
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CoroutineScope

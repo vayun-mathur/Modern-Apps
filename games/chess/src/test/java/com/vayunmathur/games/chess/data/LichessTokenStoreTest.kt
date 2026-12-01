@@ -1,7 +1,9 @@
-package com.vayunmathur.games.chess.auth
+package com.vayunmathur.games.chess.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.games.chess.platform.FakeTokenSealer
+import com.vayunmathur.games.chess.platform.KeystoreTokenSealer
 import com.vayunmathur.library.util.DataStoreUtils
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.flow.first

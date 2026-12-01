@@ -62,7 +62,7 @@
         </activity>
 
         <service
-            android:name=".auth.AuthenticatorService"
+            android:name=".platform.AuthenticatorService"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.accounts.AccountAuthenticator" />

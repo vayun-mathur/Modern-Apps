@@ -30,7 +30,7 @@ generic dumping-ground packages.
 Game packages under `com.vayunmathur.games.<game>` are not silently exempt
 from architecture review. They use the same responsibility vocabulary
 (`ui`, `data`, `domain`, `platform`, `network`, `intents`, `service`,
-`provider`, `widget`, `notifications`, `auth`, `sync`, `telephony`) below
+`provider`, `widget`, `notifications`, `sync`, `telephony`) below
 the game segment. A game may keep an existing game-specific layout only as
 migration debt; it must not add a new top-level game root or a generic
 package segment.
@@ -82,7 +82,6 @@ An app may use only these roots:
 | `provider` | Android `ContentProvider` implementations. |
 | `widget` | All home-screen widget code, flat: Glance widgets, legacy widget providers, receivers, actions, and widget state. |
 | `notifications` | Notification channels, builders, actions, and presentation. |
-| `auth` | Sign-in, credentials, account/session state, and authentication flows. |
 | `sync` | Sync adapters, sync workers, and reconciliation. |
 | `telephony` | Carrier, SIM, telephony, and messaging-transport adapters. |
 
@@ -200,15 +199,13 @@ No other declaration may live in the app-root package.
   validated result.
 - Cross-app IPC payload types live here, not in `ui` or `platform`.
 
-### 4.7 `service`, `provider`, `notifications`, `auth`, `sync`, `telephony`
+### 4.7 `service`, `provider`, `notifications`, `sync`, `telephony`
 
 - `service` contains Android Service implementations; a Service’s parsing
   and business rules belong in `intents`, `domain`, or `data` as above.
 - `provider` contains ContentProvider implementations and stays flat.
 - `notifications` owns notification construction; it does not own the work
   that produces the notified event.
-- `auth` owns authentication and session state; credential persistence goes
-  through the single `data` preferences/database owner.
 - `sync` owns sync orchestration and reconciliation; remote calls go
   through `network.Networking`.
 - `telephony` owns carrier/SIM/telephony adapters; message business rules

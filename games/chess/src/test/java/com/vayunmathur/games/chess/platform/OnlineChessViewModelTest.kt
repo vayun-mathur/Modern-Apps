@@ -4,8 +4,8 @@ import android.app.Application
 import android.content.Intent
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.games.chess.auth.LichessAuthManager
-import com.vayunmathur.games.chess.auth.LichessTokenStore
+import com.vayunmathur.games.chess.platform.LichessAuthManager
+import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.games.chess.data.PieceType
 import com.vayunmathur.games.chess.data.Position
 import kotlinx.coroutines.Dispatchers

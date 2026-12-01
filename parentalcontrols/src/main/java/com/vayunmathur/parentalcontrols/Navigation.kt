@@ -7,7 +7,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.parentalcontrols.auth.ParentPin
+import com.vayunmathur.parentalcontrols.data.ParentPin
 import com.vayunmathur.parentalcontrols.domain.PinGateTarget
 import com.vayunmathur.parentalcontrols.platform.SupervisionViewModel
 import com.vayunmathur.parentalcontrols.ui.ExternalRouteEffect

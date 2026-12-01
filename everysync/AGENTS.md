@@ -4,7 +4,7 @@
 
 _Install: ./install everysync (dev by default)._
 - Gradle: :everysync / dir: everysync/
-- Package roots present: ui, data, domain, platform, network, provider, auth, sync
+- Package roots present: ui, data, domain, platform, network, provider, sync
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt, EverySyncApplication.kt
 - Deps: :library:network, :library:e2ee-p2p (verified in build.gradle.kts)
 - Metadata: metadata_data/everysync.md (present but stale — omits vaults/E2EE relay)
@@ -20,7 +20,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - E2EE vaults + `everysync://join/<vaultId>?owner=&type=` sharing links (sealed join requests, public ids only)
 - Five sink types: Calendar / Contacts / Note / Password / Todo (incl. IPC sinks into sibling apps)
 - WorkManager periodic sync + daily snapshots, rescheduled on boot/update via `BootReceiver`
-**Architecture / data-flow:** `auth/` (accounts/tokens) → `provider/` registry + `SyncProvider` impls (incl. `E2eeProvider`) → `sync/` engine/scheduler/worker + relay blob store/merge + vault keys/roster/owner-transfer → `data/sink/` writers + `domain/format/` iCal/VCard. `EverySyncApplication.onCreate`: `NetworkClient.init(FIRST_PARTY)` → schedule periodic + daily snapshot → one-time Keystore key migration. `MainActivity`: join-link parse → `requestToJoin` + snackbar confirm.
+**Architecture / data-flow:** `data/` (accounts/tokens) + `platform/` (account authenticator) → `provider/` registry + `SyncProvider` impls (incl. `E2eeProvider`) → `sync/` engine/scheduler/worker + relay blob store/merge + vault keys/roster/owner-transfer → `data/sink/` writers + `domain/format/` iCal/VCard. `EverySyncApplication.onCreate`: `NetworkClient.init(FIRST_PARTY)` → schedule periodic + daily snapshot → one-time Keystore key migration. `MainActivity`: join-link parse → `requestToJoin` + snackbar confirm.
 **Entry points + reading order:** `EverySyncApplication.kt` → `MainActivity.kt` (`parseJoinLink`/`handleJoinLink`) → `Route` (`Accounts` / `AddAccount` / `AccountDetail` / `Settings`) → `sync/SyncEngine.kt` → `provider/ProviderRegistry.kt`.
 **Gotchas:**
 - KEEP `EverySyncApplication` — it does real work (network init, scheduler, key migration), not boilerplate; do NOT delete it as a "shared-base" cleanup. Manifest `android:name` must stay.
@@ -33,11 +33,10 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - com/vayunmathur/everysync/MainActivity.kt — join-link entry
 - com/vayunmathur/everysync/Navigation.kt
 - com/vayunmathur/everysync/Route.kt
-### auth/ — accounts, OAuth PKCE, token storage
-- com/vayunmathur/everysync/auth/AccountConfig.kt
-- com/vayunmathur/everysync/auth/AccountStore.kt
-- com/vayunmathur/everysync/auth/Authenticator.kt
-- com/vayunmathur/everysync/auth/TokenStore.kt — encrypted
+### data/ — accounts, token storage (see also platform authenticator below)
+- com/vayunmathur/everysync/data/AccountConfig.kt
+- com/vayunmathur/everysync/data/AccountStore.kt
+- com/vayunmathur/everysync/data/TokenStore.kt — encrypted
 ### provider/ — sync-provider registry + impls
 - com/vayunmathur/everysync/provider/ProviderRegistry.kt
 - com/vayunmathur/everysync/provider/SyncProvider.kt
@@ -75,6 +74,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - com/vayunmathur/everysync/network/remote/RelaySync.kt
 - com/vayunmathur/everysync/network/remote/RelayCursorStore.kt
 - com/vayunmathur/everysync/platform/BootReceiver.kt — reschedule on boot/update
+- com/vayunmathur/everysync/platform/Authenticator.kt — account authenticator + service
 - com/vayunmathur/everysync/platform/EverySyncViewModel.kt
 - com/vayunmathur/everysync/platform/EverySyncVaults.kt
 - com/vayunmathur/everysync/platform/EverySyncUiContract.kt

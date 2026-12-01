@@ -197,7 +197,7 @@
 
         <!-- WearLink delivery is app-lifecycle-bound; no system listener service. -->
 
-        <service android:name=".auth.AuthenticatorService" android:exported="false">
+        <service android:name=".platform.AuthenticatorService" android:exported="false">
             <intent-filter>
                 <action android:name="android.accounts.AccountAuthenticator" />
             </intent-filter>

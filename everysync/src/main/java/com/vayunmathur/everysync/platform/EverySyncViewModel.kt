@@ -5,8 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.everysync.data.Settings
 import com.vayunmathur.everysync.R
-import com.vayunmathur.everysync.auth.AccountConfig
-import com.vayunmathur.everysync.auth.AccountStore
+import com.vayunmathur.everysync.data.AccountConfig
+import com.vayunmathur.everysync.data.AccountStore
 import com.vayunmathur.everysync.data.VaultStore
 import com.vayunmathur.everysync.data.sink.CalendarSink
 import com.vayunmathur.everysync.data.sink.ContactsSink

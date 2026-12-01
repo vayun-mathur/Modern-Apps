@@ -1,4 +1,4 @@
-package com.vayunmathur.contacts.auth
+package com.vayunmathur.contacts.platform
 
 import android.accounts.AbstractAccountAuthenticator
 import android.accounts.Account

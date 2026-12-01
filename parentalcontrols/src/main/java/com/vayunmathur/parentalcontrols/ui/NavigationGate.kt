@@ -10,7 +10,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.parentalcontrols.Route
-import com.vayunmathur.parentalcontrols.auth.ParentPin
+import com.vayunmathur.parentalcontrols.data.ParentPin
 import com.vayunmathur.parentalcontrols.domain.PinGateTarget
 
 /** The stack a cold start lands on: a gated route starts at its gate (or setup). */

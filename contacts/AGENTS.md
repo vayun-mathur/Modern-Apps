@@ -4,7 +4,7 @@
 
 _Install: ./install contacts (dev by default)._
 - Gradle: :contacts / dir: contacts/
-- Package roots present: ui, data, intents, auth
+- Package roots present: ui, data, intents, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: (none — contacts provider + account framework only)
 - Metadata: metadata_data/contacts.md (present)
@@ -13,7 +13,7 @@ _Install: ./install contacts (dev by default)._
 ## Overview
 **Purpose:** Offline system contacts app — Google Contacts replacement minus cloud sync; handles system pick/view/edit/create intents, vCard import/export, SIM contacts, groups.
 **Key features:**
-- List/detail/edit with groups, favorites, photo crop, birthdays/dates, per-account storage via `auth/Authenticator`
+- List/detail/edit with groups, favorites, photo crop, birthdays/dates, per-account storage via `platform/Authenticator`
 - vCard import/export + SIM import; quick actions into WhatsApp/Telegram; assistant read/add via `intents/`
 - Optional calendar birthday sync (`CalendarSyncHelper` + `CalendarWorker`); everysync is the sync story, not this app
 **Architecture / data-flow:** `ui/` list/detail/edit pages (+ `ui/dialogs/`) → `util/ContactViewModel` (+ split `Accounts`/`Draft` helpers, `ContactsUiContract`) → `data/` models over the system contacts provider (`Contact`/`ContactGroup`, `ContactPrefill`, `SimContacts`); persistence is the provider, not Room — there is no database here.
@@ -21,13 +21,13 @@ _Install: ./install contacts (dev by default)._
 **Gotchas:**
 - Contact load is per-source isolated (`data/ContactSourceLoader`): device and SIM contacts publish independently under a per-source timeout, the loaded flag flips as soon as the contacts land, and the one-time migrations plus provider-accounts/default-account refresh run after that under the same timeout — a throwing or never-answering SIM/provider source reads as empty for that source only and never blanks the list or holds the loading state
 - `util/` is NOT a closed package root — don't add more files there
-- Write paths go through the contacts provider + account (`auth/`), not a local DB — account picker dialogs matter
+- Write paths go through the contacts provider + account (`platform/`), not a local DB — account picker dialogs matter
 - `ImportActivity` + `ImportVcfScreen` handle VIEW intents; `ContactListPick`/`ContactItemPick` serve picker callers
 
 ## Key files
-### Root + auth/ — entry and account framework
+### Root + platform/ — entry and account framework
 - com/vayunmathur/contacts/MainActivity.kt
-- com/vayunmathur/contacts/auth/Authenticator.kt
+- com/vayunmathur/contacts/platform/Authenticator.kt
 ### data/ — provider-backed models (no Room)
 - com/vayunmathur/contacts/data/Contact.kt
 - com/vayunmathur/contacts/data/ContactGroup.kt

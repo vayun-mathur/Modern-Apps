@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.vayunmathur.games.chess.auth.LichessAuthBridge
+import com.vayunmathur.games.chess.platform.LichessAuthBridge
 import com.vayunmathur.games.chess.platform.OnlineChessViewModel
 import com.vayunmathur.games.chess.util.ChessViewModel
 import com.vayunmathur.games.chess.util.LearnViewModel

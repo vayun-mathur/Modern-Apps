@@ -3,9 +3,9 @@ package com.vayunmathur.games.chess.platform
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.vayunmathur.games.chess.auth.LichessAuthBridge
-import com.vayunmathur.games.chess.auth.LichessAuthManager
-import com.vayunmathur.games.chess.auth.LichessTokenStore
+import com.vayunmathur.games.chess.platform.LichessAuthBridge
+import com.vayunmathur.games.chess.platform.LichessAuthManager
+import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.games.chess.data.Board
 import com.vayunmathur.games.chess.data.PieceColor
 import com.vayunmathur.games.chess.data.PieceType

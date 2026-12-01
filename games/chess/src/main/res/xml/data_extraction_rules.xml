@@ -4,7 +4,7 @@
   filesDir/datastore_default.preferences_pb (DataStoreUtils) — Learn-mode stars,
   achievements, game settings, and the Lichess sign-in (username/user id plus the
   OAuth access token). The token is stored Keystore-sealed (AES-GCM,
-  auth/LichessTokenStore): only ciphertext ever reaches this file, and the
+  data/LichessTokenStore): only ciphertext ever reaches this file, and the
   non-exportable Keystore key never leaves the device, so a token carried away
   by backup or device transfer is undecryptable on the destination and simply
   reads as signed-out there. No Room database, no files written to filesDir
