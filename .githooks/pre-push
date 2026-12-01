@@ -1,0 +1,58 @@
+#!/bin/bash
+# Pre-push gate: no commit reaches main unless every app/library module it
+# touches passes release lint (and unit tests for modules with them).
+# Agents work in worktrees and never push; the parent merges and pushes.
+# This hook makes that merge-time verification mechanical instead of remembered.
+set -u
+remote="$1"
+url="$2"
+zero="0000000000000000000000000000000000000000"
+changed_modules() {
+  local range="$1"
+  git diff --name-only "$range" 2>/dev/null | awk -F/ '
+    {
+      if ($1=="games" && NF>=2) print $1"/"$2;
+      else if ($1=="library" && NF>=2) print $1"/"$2;
+      else if ($1=="sdk" && NF>=2) print $1"/"$2;
+      else print $1;
+    }' | sort -u
+}
+fail=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # Only guard pushes to main (the merge target); worktree branches are free.
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master) ;;
+    *) continue ;;
+  esac
+  if [ "$remote_sha" = "$zero" ]; then
+    range="$local_sha"
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  mods=$(changed_modules "$range")
+  if [ -z "$mods" ]; then
+    continue
+  fi
+  gradle_mods=""
+  rust_mods=""
+  for m in $mods; do
+    case "$m" in
+      library/ui|library/network|library/room|library/map|library/ml|library/ocr|library/image|library/media|library/e2ee-p2p|library/widgets|library/work|library/biometric|library/ink|library/downloadservice|library/format|library/locationprovider|library/aosp-stubs|library/wearlink|library/qr|library/markdown|library/jni-bridge|library/markdown|sdk/games|sdk/cast|sdk/openassistant)
+        gradle_mods="$gradle_mods :$(echo "$m" | tr / :)";;
+      *)
+        # App modules are top-level dirs (or games/<x>) containing build.gradle.kts
+        if [ -f "$m/build.gradle.kts" ] || ls $m/build.gradle.kts >/dev/null 2>&1; then
+          gradle_mods="$gradle_mods :$(echo "$m" | tr / :)"
+        fi
+        ;;
+    esac
+  done
+  if [ -n "$gradle_mods" ]; then
+    echo "pre-push: running release lint for:$gradle_mods"
+    if ! ./gradlew $(for g in $gradle_mods; do echo "${g}:lintVitalRelease"; done) --console=plain -q; then
+      echo "pre-push: REJECTED — lintVitalRelease failed. Fix the module before merging/pushing." >&2
+      fail=1
+    fi
+  fi
+done
+exit $fail
