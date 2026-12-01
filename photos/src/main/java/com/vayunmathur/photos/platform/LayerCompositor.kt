@@ -63,15 +63,19 @@ class LayerCompositor {
         val (w, h) = targetSize(document, maxDimension)
         val layers = document.layers
 
+        val active = document.activeLayerIndex.coerceIn(0, layers.size)
+
         // Groups composite as contiguous runs, so the below/rest split (which can
         // fall inside a run) would be wrong — render the whole stack instead.
-        if (document.groups.isNotEmpty()) {
+        // The same applies when the first layer of the "rest" segment is clipped:
+        // its clip base lies in the "below" segment, which renderOneLayer would
+        // not see (it only searches the list it is handed), so the layer would
+        // render unclipped in preview but clipped in the full composite.
+        if (document.groups.isNotEmpty() || layers.getOrNull(active)?.clipped == true) {
             val backdrop = IntArray(w * h)
             renderLayersInto(backdrop, layers, document, w, h)
             return applyDocumentTransforms(bitmapFromInts(backdrop, w, h), document)
         }
-
-        val active = document.activeLayerIndex.coerceIn(0, layers.size)
 
         val below = if (active > 0) layers.subList(0, active) else emptyList()
         val key = cacheKey(below, w, h)
