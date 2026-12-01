@@ -74,7 +74,7 @@ fn solid(w: usize, h: usize, c: [u8; 4]) -> Rgba {
 fn align_and_merge_degenerate_inputs() {
     assert!(align_and_merge(&[]).is_none());
     let one = solid(6, 4, [12, 34, 56, 255]);
-    let out = align_and_merge(&[one.clone()]).expect("single frame passes through");
+    let out = align_and_merge(std::slice::from_ref(&one)).expect("single frame passes through");
     assert_eq!(out.px, one.px);
 }
 

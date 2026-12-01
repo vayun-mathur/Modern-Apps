@@ -28,7 +28,7 @@ fn box_blur_preserves_constant_plane_including_borders() {
         out[4 * 9 + 4]
     );
     // A radius larger than the image and a non-square plane too.
-    let out2 = box_blur(&vec![3.5f32; 20], 5, 4, 3);
+    let out2 = box_blur(&[3.5f32; 20], 5, 4, 3);
     assert!(out2.iter().all(|v| approx(*v, 3.5)), "small plane preserved: {out2:?}");
 }
 
@@ -56,7 +56,7 @@ fn reflect_101_mirrors_without_repeating_border() {
     assert_eq!(reflect_101(-3, 5), 3);
     // Degenerate widths collapse to 0 instead of looping forever.
     assert_eq!(reflect_101(7, 1), 0);
-    assert_eq!(reflect_101(-7, 0 + 1), 0);
+    assert_eq!(reflect_101(-7, 1), 0);
 }
 
 #[test]
@@ -137,9 +137,7 @@ fn content_rect_prefers_wide_short_over_narrow_tall_on_area() {
     // rectangle by area is the 5x1 row (area 5) vs 1x3 column (area 3) vs
     // any 2-wide sub-rectangle (area <= 4).
     let mut valid = vec![false; 25];
-    for x in 0..5 {
-        valid[x] = true;
-    }
+    valid[..5].fill(true);
     for y in 0..3 {
         valid[y * 5] = true;
     }

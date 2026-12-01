@@ -196,8 +196,8 @@ pub fn demosaic(frame: &RawFrame) -> LinearRgb {
                     + at(x + 1, y + 1).0)
                     * 0.25;
             }
-            for c in 0..3 {
-                rgb[c] *= frame.meta.gains[c];
+            for (v, g) in rgb.iter_mut().zip(&frame.meta.gains) {
+                *v *= g;
             }
             px[y as usize * w + x as usize] = rgb;
         }
@@ -300,10 +300,10 @@ fn sample_linear_rgb(img: &LinearRgb, fx: f32, fy: f32) -> Option<[f32; 3]> {
     let y1 = (y0 + 1).min(img.h - 1);
     let (ax, ay) = (fx - x0 as f32, fy - y0 as f32);
     let mut out = [0f32; 3];
-    for c in 0..3 {
+    for (c, o) in out.iter_mut().enumerate() {
         let top = img.px[y0 * img.w + x0][c] * (1.0 - ax) + img.px[y0 * img.w + x1][c] * ax;
         let bot = img.px[y1 * img.w + x0][c] * (1.0 - ax) + img.px[y1 * img.w + x1][c] * ax;
-        out[c] = top * (1.0 - ay) + bot * ay;
+        *o = top * (1.0 - ay) + bot * ay;
     }
     Some(out)
 }
@@ -351,17 +351,17 @@ pub fn merge_raw_linear(frames: &[RawFrame]) -> Option<LinearRgb> {
                 let (sx, sy) = apply_h(&warp, x as f64, y as f64);
                 let Some(mut c) = sample_linear_rgb(f, sx as f32, sy as f32) else { continue };
                 let norm = ref_scale / frames[i].meta.exposure_scale.max(1e-6);
-                for ch in 0..3 {
-                    c[ch] *= norm;
+                for v in &mut c {
+                    *v *= norm;
                 }
                 let diff = (c[0] - rp[0]).abs() + (c[1] - rp[1]).abs() + (c[2] - rp[2]).abs();
                 if diff > LINEAR_GHOST_THRESH {
                     continue;
                 }
-                for ch in 0..3 {
-                    sum[ch] += c[ch];
-                    min[ch] = min[ch].min(c[ch]);
-                    max[ch] = max[ch].max(c[ch]);
+                for (((s, mn), mx), v) in sum.iter_mut().zip(&mut min).zip(&mut max).zip(&c) {
+                    *s += *v;
+                    *mn = (*mn).min(*v);
+                    *mx = (*mx).max(*v);
                 }
                 count += 1;
             }
@@ -382,12 +382,12 @@ pub fn tone_map(img: &LinearRgb, exposure_gain: f32) -> Rgba {
     let mut out = Rgba::new(img.w, img.h);
     for i in 0..img.w * img.h {
         let mut px = [0u8; 4];
-        for c in 0..3 {
+        for (c, out_c) in px.iter_mut().take(3).enumerate() {
             let mut v = (img.px[i][c] * exposure_gain).max(0.0);
             if v > 0.8 {
                 v = 0.8 + (v - 0.8) / (1.0 + (v - 0.8));
             }
-            px[c] = (v.powf(1.0 / 2.2).clamp(0.0, 1.0) * 255.0).round() as u8;
+            *out_c = (v.powf(1.0 / 2.2).clamp(0.0, 1.0) * 255.0).round() as u8;
         }
         px[3] = 255;
         out.px[i * 4..i * 4 + 4].copy_from_slice(&px);

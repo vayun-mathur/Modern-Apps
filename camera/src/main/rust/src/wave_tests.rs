@@ -72,7 +72,7 @@ fn wave_correct_applies_one_common_rotation_to_all() {
     }
     for (i, rel) in rel_before.iter().enumerate() {
         let after = cams[i].r.transpose() * cams[i + 1].r;
-        assert!(approx(mdiff(&(after), &(rel)), 0.0, 1e-9), "relative rotation {i} changed");
+        assert!(approx(mdiff(&after, rel), 0.0, 1e-9), "relative rotation {i} changed");
     }
 }
 
@@ -85,7 +85,7 @@ fn wave_correct_is_idempotent_up_to_tolerance() {
     let once: Vec<Matrix3<f64>> = cams.iter().map(|c| c.r).collect();
     wave_correct_horizontal(&mut cams);
     for (c, before) in cams.iter().zip(once.iter()) {
-        assert!(mdiff(&(c.r), &(before)) < 1e-6, "second pass moved cameras");
+        assert!(mdiff(&c.r, before) < 1e-6, "second pass moved cameras");
         assert_rotation(&c.r);
     }
 }
