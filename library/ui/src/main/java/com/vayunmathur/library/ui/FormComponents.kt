@@ -95,6 +95,7 @@ fun LabeledTextField(
             keyboardActions = keyboardActions,
             visualTransformation = visualTransformation,
             isError = isError,
+            supportingText = supportingText,
             placeholder = placeholder,
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,
@@ -149,15 +150,22 @@ private fun SharedTextLabeledField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation,
     isError: Boolean,
+    supportingText: String? = null,
     placeholder: String?,
     leadingIcon: (@Composable () -> Unit)?,
     trailingIcon: (@Composable () -> Unit)?,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val fieldModifier =
+        if (isError && supportingText != null) {
+            modifier.semantics { error(supportingText) }
+        } else {
+            modifier
+        }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = fieldModifier,
         enabled = enabled,
         readOnly = readOnly,
         textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -182,6 +190,7 @@ private fun SharedTextLabeledField(
             placeholder = placeholder?.let { { Text(it) } },
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,
+            supportingText = supportingText?.let { { Text(it) } },
         )
     }
 }
