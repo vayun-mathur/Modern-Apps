@@ -16,8 +16,8 @@ _Install: ./install keyboard (dev by default)._
 - Full IME (`KeyboardService`) with letters/symbols/function rows, key popups, adjustable height, suggestion strip
 - CJK + Indic composition: Han (Pinyin), Kana, Hangul, Ethiopic composers over `TextBeforeCursor`
 - Emoji pages + search, clipboard strip/page, voice-input strip (gated by a permission activity)
-**Architecture / data-flow:** System binds `ime/KeyboardService` → `ime/KeyboardState` + `Composer` routespre-edit composition → `ui/` rows/pages render keys; `util/` holds layouts (Latin/Cyrillic/Other), dictionaries (incl. Pinyin), prefs, clipboard store. `MainActivity` is only the setup/settings UI, not the keyboard.
-**Entry points + reading order:** `ime/KeyboardService.kt` → `ime/KeyboardState.kt` → `ime/Composer.kt` → `ui/KeyboardScreen.kt` → `util/KeyboardLayouts*.kt`.
+**Architecture / data-flow:** System binds `ime/KeyboardService` → `ime/KeyboardState` + `Composer` routespre-edit composition → `ui/` rows/pages render keys; `domain/` holds the layout catalogue, `data/` holds dictionaries (incl. Pinyin), prefs and the clipboard store. `MainActivity` is only the setup/settings UI, not the keyboard.
+**Entry points + reading order:** `ime/KeyboardService.kt` → `ime/KeyboardState.kt` → `ime/Composer.kt` → `ui/KeyboardScreen.kt` → `domain/KeyboardLayouts.kt` (+ the `KeyboardLayouts*.kt` data).
 **Gotchas:**
 - `ime/` and `util/` are NOT closed package roots — don't add more files there
 - No-network is a guarantee, not an accident — never add a network dep or permission here
@@ -52,18 +52,19 @@ _Install: ./install keyboard (dev by default)._
 - com/vayunmathur/keyboard/ui/ClipboardStrip.kt
 - com/vayunmathur/keyboard/ui/VoiceStrip.kt
 - com/vayunmathur/keyboard/ui/SetupScreen.kt
-### util/ — layouts, dictionaries, prefs
-- com/vayunmathur/keyboard/util/KeyboardLayout.kt
-- com/vayunmathur/keyboard/util/KeyboardLayouts.kt
-- com/vayunmathur/keyboard/util/KeyboardLayoutsLatin.kt
-- com/vayunmathur/keyboard/util/KeyboardLayoutsCyrillic.kt
-- com/vayunmathur/keyboard/util/KeyboardLayoutsOther.kt
-- com/vayunmathur/keyboard/util/Layouts.kt
-- com/vayunmathur/keyboard/util/Dictionary.kt
-- com/vayunmathur/keyboard/util/PinyinDictionary.kt
-- com/vayunmathur/keyboard/util/Emojis.kt
-- com/vayunmathur/keyboard/util/Clipboard.kt
-- com/vayunmathur/keyboard/util/KeyboardPrefs.kt
+### domain/ + data/ — layouts, dictionaries, prefs
+- com/vayunmathur/keyboard/domain/KeyboardLayout.kt
+- com/vayunmathur/keyboard/domain/KeyboardLayouts.kt — catalogue + `parseLayouts` for the
+  one-layout-per-line data format documented there (fields, row/alternate encoding, modes)
+- com/vayunmathur/keyboard/domain/KeyboardLayoutsLatin.kt — layout data, Latin family
+- com/vayunmathur/keyboard/domain/KeyboardLayoutsCyrillic.kt — layout data, Cyrillic family
+- com/vayunmathur/keyboard/domain/KeyboardLayoutsOther.kt — layout data, remaining scripts
+- com/vayunmathur/keyboard/domain/Layouts.kt
+- com/vayunmathur/keyboard/data/Dictionary.kt
+- com/vayunmathur/keyboard/data/PinyinDictionary.kt
+- com/vayunmathur/keyboard/data/Emojis.kt
+- com/vayunmathur/keyboard/data/Clipboard.kt
+- com/vayunmathur/keyboard/data/KeyboardPrefs.kt
 
 ## Verify (this module only)
 ```

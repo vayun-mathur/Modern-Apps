@@ -1,97 +1,20 @@
 package com.vayunmathur.keyboard.domain
 
-/** Cyrillic-family layouts, in picker order after Latin. */
-internal val cyrillicKeyboardLayouts: List<KeyboardLayout> by lazy {
-    listOf(
-        KeyboardLayout(
-            id = "ru",
-            name = "Русский",
-            description = "Russian · ЙЦУКЕН",
-            rows = listOf("йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"),
-            alternates = mapOf('е' to "ё", 'ь' to "ъ", 'и' to "й"),
-        ),
-        KeyboardLayout(
-            id = "uk",
-            name = "Українська",
-            description = "Ukrainian · ЙЦУКЕН",
-            rows = listOf("йцукенгшщзхї", "фівапролджє", "ячсмитьбю"),
-            alternates = mapOf('г' to "ґ", 'і' to "ї", 'е' to "є", 'ь' to "'"),
-        ),
-        KeyboardLayout(
-            id = "be",
-            name = "Беларуская",
-            description = "Belarusian · ЙЦУКЕН",
-            rows = listOf("йцукенгшўзх'", "фывапролджэ", "ячсмітьбю"),
-            alternates = mapOf('е' to "ё", 'у' to "ў", 'і' to "'"),
-        ),
-        KeyboardLayout(
-            id = "bg",
-            name = "Български",
-            description = "Bulgarian · phonetic",
-            rows = listOf("явертъуиопч", "асдфгхйклшщ", "зьцжбнмю"),
-        ),
-        KeyboardLayout(
-            id = "sr",
-            name = "Српски",
-            description = "Serbian (Cyrillic) · ЈЦУКЕН",
-            rows = listOf("љњертзуиопшђ", "асдфгхјклчћж", "џцвбнм"),
-        ),
-        KeyboardLayout(
-            id = "mk",
-            name = "Македонски",
-            description = "Macedonian · ЈЦУКЕН",
-            rows = listOf("љњертѕуиопшѓ", "асдфгхјклчќж", "зџцвбнм"),
-        ),
-        KeyboardLayout(
-            id = "kk",
-            name = "Қазақша",
-            description = "Kazakh · ЙЦУКЕН",
-            // Kazakh's nine extra letters live on the digit row of the physical layout,
-            // so this is a four-row layout and gives up the keyboard's own digit row.
-            rows = listOf("әіңғүұқөһ", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"),
-            alternates = mapOf('е' to "ё", 'и' to "й"),
-        ),
-        KeyboardLayout(
-            id = "tg",
-            name = "Тоҷикӣ",
-            description = "Tajik · ЙЦУКЕН",
-            rows = listOf("ғқӣӯҳҷ", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"),
-            alternates = mapOf('е' to "ё"),
-        ),
-        KeyboardLayout(
-            id = "ky",
-            name = "Кыргызча",
-            description = "Kyrgyz · ЙЦУКЕН",
-            rows = listOf("ңөү", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"),
-            alternates = mapOf('е' to "ё"),
-        ),
-        KeyboardLayout(
-            id = "tt",
-            name = "Татарча",
-            description = "Tatar · ЙЦУКЕН",
-            rows = listOf("әөүҗңһ", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"),
-            alternates = mapOf('е' to "ё"),
-        ),
-        KeyboardLayout(
-            id = "ba",
-            name = "Башҡортса",
-            description = "Bashkir · ЙЦУКЕН",
-            rows = listOf("әөүғҙҫңһҡ", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"),
-            alternates = mapOf('е' to "ё"),
-        ),
-        KeyboardLayout(
-            id = "mn",
-            name = "Монгол",
-            description = "Mongolian · ЙЦУКЕН",
-            rows = listOf("өү", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"),
-            alternates = mapOf('е' to "ё"),
-        ),
-        KeyboardLayout(
-            id = "cv",
-            name = "Чӑвашла",
-            description = "Chuvash · ЙЦУКЕН",
-            rows = listOf("ӑӗҫӳ", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"),
-            alternates = mapOf('е' to "ё"),
-        ),
-    )
-}
+/** Cyrillic-family layouts, after Latin. One layout per line of [CYRILLIC_LAYOUT_DATA]. */
+internal val cyrillicKeyboardLayouts: List<KeyboardLayout> by lazy { parseLayouts(CYRILLIC_LAYOUT_DATA) }
+
+private const val CYRILLIC_LAYOUT_DATA = """
+ru|Русский|Russian · ЙЦУКЕН|йцукенгшщзхъ~фывапролджэ~ячсмитьбю||е=ё~ь=ъ~и=й|P
+uk|Українська|Ukrainian · ЙЦУКЕН|йцукенгшщзхї~фівапролджє~ячсмитьбю||г=ґ~і=ї~е=є~ь='|P
+be|Беларуская|Belarusian · ЙЦУКЕН|йцукенгшўзх'~фывапролджэ~ячсмітьбю||е=ё~у=ў~і='|P
+bg|Български|Bulgarian · phonetic|явертъуиопч~асдфгхйклшщ~зьцжбнмю
+sr|Српски|Serbian (Cyrillic) · ЈЦУКЕН|љњертзуиопшђ~асдфгхјклчћж~џцвбнм
+mk|Македонски|Macedonian · ЈЦУКЕН|љњертѕуиопшѓ~асдфгхјклчќж~зџцвбнм
+kk|Қазақша|Kazakh · ЙЦУКЕН|әіңғүұқөһ~йцукенгшщзхъ~фывапролджэ~ячсмитьбю||е=ё~и=й|P
+tg|Тоҷикӣ|Tajik · ЙЦУКЕН|ғқӣӯҳҷ~йцукенгшщзхъ~фывапролджэ~ячсмитьбю||е=ё|P
+ky|Кыргызча|Kyrgyz · ЙЦУКЕН|ңөү~йцукенгшщзхъ~фывапролджэ~ячсмитьбю||е=ё|P
+tt|Татарча|Tatar · ЙЦУКЕН|әөүҗңһ~йцукенгшщзхъ~фывапролджэ~ячсмитьбю||е=ё|P
+ba|Башҡортса|Bashkir · ЙЦУКЕН|әөүғҙҫңһҡ~йцукенгшщзхъ~фывапролджэ~ячсмитьбю||е=ё|P
+mn|Монгол|Mongolian · ЙЦУКЕН|өү~йцукенгшщзхъ~фывапролджэ~ячсмитьбю||е=ё|P
+cv|Чӑвашла|Chuvash · ЙЦУКЕН|ӑӗҫӳ~йцукенгшщзхъ~фывапролджэ~ячсмитьбю||е=ё|P
+"""
