@@ -38,7 +38,7 @@ _Install: dev by default (library, no launcher)._
 - com/vayunmathur/library/avatar/components/YuuAvatar3D.kt
 - com/vayunmathur/library/avatar/yuu/YuuPose.kt
 ### Rust — engine crate (see src/main/rust/AGENTS.md for the skeleton contract)
-- src/main/rust/src/avatar.rs — joints, traits, poses, FK
+- src/main/rust/src/avatar.rs — joints, traits, poses, FK (tests in `avatar_tests.rs` / `avatar_tests_extra.rs`, same `avatar::tests` / `avatar::tests_extra` modules via `#[path]`)
 - src/main/rust/src/engine.rs — per-surface lifecycle + camera
 - src/main/rust/src/mesh.rs — procedural fallback + glTF loader
 - src/main/rust/src/lib.rs — JNI entry points
