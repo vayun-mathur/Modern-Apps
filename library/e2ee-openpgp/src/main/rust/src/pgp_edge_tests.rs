@@ -150,7 +150,7 @@ fn encrypt_to_key_without_encryption_subkey_fails() {
     use pgp::crypto::sym::SymmetricKeyAlgorithm;
     use rand08::rngs::OsRng;
     // Constructible: signing-only primary, no subkeys at all.
-    let mut rng = OsRng;
+    let rng = OsRng;
     let mut params = SecretKeyParamsBuilder::default();
     params
         .key_type(KeyType::Ed25519)

@@ -23,7 +23,7 @@ use rand08::rngs::OsRng;
 /// Generate an Ed25519 primary + X25519 encryption subkey for `user_id`.
 /// Returns (armoredSecret, armoredPublic, fingerprintHex).
 pub fn pgp_generate(user_id: &str, passphrase: &str) -> Option<(String, String, String)> {
-    let mut rng = OsRng;
+    let rng = OsRng;
     let mut params = SecretKeyParamsBuilder::default();
     params
         .key_type(KeyType::Ed25519)
@@ -40,9 +40,9 @@ pub fn pgp_generate(user_id: &str, passphrase: &str) -> Option<(String, String, 
             .passphrase(Some(passphrase.to_string()))
             .build()
             .ok()?]);
-    let secret = params.build().ok()?.generate(&mut rng).ok()?;
+    let secret = params.build().ok()?.generate(rng).ok()?;
     let public = secret.to_public_key();
-    let fingerprint = hex_upper(&secret.fingerprint().as_bytes());
+    let fingerprint = hex_upper(secret.fingerprint().as_bytes());
     Some((
         secret.to_armored_string(ArmorOptions::default()).ok()?,
         public.to_armored_string(ArmorOptions::default()).ok()?,
@@ -53,7 +53,7 @@ pub fn pgp_generate(user_id: &str, passphrase: &str) -> Option<(String, String, 
 /// Fingerprint (uppercase hex, no spaces) of an armored public key.
 pub fn pgp_fingerprint(armored_public: &str) -> Option<String> {
     let (key, _) = SignedPublicKey::from_string(armored_public).ok()?;
-    Some(hex_upper(&key.fingerprint().as_bytes()))
+    Some(hex_upper(key.fingerprint().as_bytes()))
 }
 
 /// Normalize a public key (binary WKD record or armor) to canonical armor.
@@ -106,7 +106,7 @@ pub fn pgp_encrypt_signed(
         builder.sign(&key.primary_key, Password::from(passphrase), HashAlgorithm::Sha512);
     }
     builder.encrypt_to_key(&mut rng, subkey).ok()?;
-    builder.to_vec(&mut rng).ok()
+    builder.to_vec(rng).ok()
 }
 
 /// Decrypt raw PGP bytes with an armored secret key + passphrase. Returns the
@@ -151,7 +151,7 @@ pub fn pgp_decrypt_verify(
             let mut matched: Option<String> = None;
             for key in candidates {
                 if decrypted.verify(key).is_ok() {
-                    matched = Some(hex_upper(&key.fingerprint().as_bytes()));
+                    matched = Some(hex_upper(key.fingerprint().as_bytes()));
                     break;
                 }
             }
