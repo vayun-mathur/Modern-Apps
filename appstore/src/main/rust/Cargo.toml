@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 base64.workspace = true
 ed25519-dalek.workspace = true
 jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 [dev-dependencies]
 # Test-only: the checked-in vectors are the real signify files, so the tests do
 # the same base64 + offset extraction the Kotlin caller does.
