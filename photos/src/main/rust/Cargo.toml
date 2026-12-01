@@ -12,5 +12,6 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # jni local fork – no walkdir/windows build deps (saves 11 crates)
 jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 # rayon removed – was 6 crates (crossbeam-deque/epoch/utils, either, rayon-core + rayon)
 # Replaced by std::thread::scope in blur.rs / stylize.rs preserving parallelism

@@ -4433,6 +4433,7 @@ name = "photos_fx"
 version = "0.1.0"
 dependencies = [
  "jni",
+ "jni_bridge",
 ]
 
 [[package]]

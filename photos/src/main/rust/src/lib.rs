@@ -33,7 +33,8 @@ mod jni_bindings {
     use crate::{blur, inpaint, liquify, sharpen, stylize};
     use jni::objects::{JClass, JFloatArray, JIntArray};
     use jni::sys::{jint, jintArray};
-    use jni::{Env, EnvUnowned};
+    use jni::Env;
+    use jni_bridge::jni_fn;
 
     /// Read a Java `int[]` into a `Vec<i32>`; `None` on error.
     fn read_ints(env: &Env, arr: &JIntArray) -> Option<Vec<i32>> {
@@ -67,16 +68,7 @@ mod jni_bindings {
         out.into_raw()
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_photos_platform_PhotosNative_stylize<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        pixels: JIntArray<'l>,
-        w: jint,
-        h: jint,
-        mode: jint,
-    ) -> jintArray {
-        env.with_env(|env| -> jni::errors::Result<jintArray> {
+    jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_stylize -> jintArray; (_class: JClass<'l>, pixels: JIntArray<'l>, w: jint, h: jint, mode: jint) |env| {
             let null = std::ptr::null_mut();
             if w <= 0 || h <= 0 {
                 return Ok(null);
@@ -92,22 +84,9 @@ mod jni_bindings {
                 Err(_) => return Ok(null),
             };
             Ok(write_ints(env, &result))
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_photos_platform_PhotosNative_unsharp<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        pixels: JIntArray<'l>,
-        w: jint,
-        h: jint,
-        amount: jni::sys::jfloat,
-        radius: jni::sys::jfloat,
-        threshold: jint,
-    ) -> jintArray {
-        env.with_env(|env| -> jni::errors::Result<jintArray> {
+    jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_unsharp -> jintArray; (_class: JClass<'l>, pixels: JIntArray<'l>, w: jint, h: jint, amount: jni::sys::jfloat, radius: jni::sys::jfloat, threshold: jint) |env| {
             let null = std::ptr::null_mut();
             if w <= 0 || h <= 0 {
                 return Ok(null);
@@ -123,21 +102,9 @@ mod jni_bindings {
                 Err(_) => return Ok(null),
             };
             Ok(write_ints(env, &result))
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_photos_platform_PhotosNative_liquify<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        pixels: JIntArray<'l>,
-        w: jint,
-        h: jint,
-        tools: JIntArray<'l>,
-        params: JFloatArray<'l>,
-    ) -> jintArray {
-        env.with_env(|env| -> jni::errors::Result<jintArray> {
+    jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_liquify -> jintArray; (_class: JClass<'l>, pixels: JIntArray<'l>, w: jint, h: jint, tools: JIntArray<'l>, params: JFloatArray<'l>) |env| {
             let null = std::ptr::null_mut();
             if w <= 0 || h <= 0 {
                 return Ok(null);
@@ -161,26 +128,9 @@ mod jni_bindings {
                 Err(_) => return Ok(null),
             };
             Ok(write_ints(env, &result))
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_photos_platform_PhotosNative_blurParams<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        pixels: JIntArray<'l>,
-        w: jint,
-        h: jint,
-        mode: jint,
-        center_x: jni::sys::jfloat,
-        center_y: jni::sys::jfloat,
-        radius: jni::sys::jfloat,
-        intensity: jni::sys::jfloat,
-        feather: jni::sys::jfloat,
-        angle: jni::sys::jfloat,
-    ) -> jintArray {
-        env.with_env(|env| -> jni::errors::Result<jintArray> {
+    jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_blurParams -> jintArray; (_class: JClass<'l>, pixels: JIntArray<'l>, w: jint, h: jint, mode: jint, center_x: jni::sys::jfloat, center_y: jni::sys::jfloat, radius: jni::sys::jfloat, intensity: jni::sys::jfloat, feather: jni::sys::jfloat, angle: jni::sys::jfloat) |env| {
             let null = std::ptr::null_mut();
             if w <= 0 || h <= 0 {
                 return Ok(null);
@@ -199,24 +149,9 @@ mod jni_bindings {
                 Err(_) => return Ok(null),
             };
             Ok(write_ints(env, &result))
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_photos_platform_PhotosNative_filterBlur<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        pixels: JIntArray<'l>,
-        w: jint,
-        h: jint,
-        mode: jint,
-        amount: jni::sys::jfloat,
-        angle: jni::sys::jfloat,
-        center_x: jni::sys::jfloat,
-        center_y: jni::sys::jfloat,
-    ) -> jintArray {
-        env.with_env(|env| -> jni::errors::Result<jintArray> {
+    jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_filterBlur -> jintArray; (_class: JClass<'l>, pixels: JIntArray<'l>, w: jint, h: jint, mode: jint, amount: jni::sys::jfloat, angle: jni::sys::jfloat, center_x: jni::sys::jfloat, center_y: jni::sys::jfloat) |env| {
             let null = std::ptr::null_mut();
             if w <= 0 || h <= 0 {
                 return Ok(null);
@@ -234,23 +169,9 @@ mod jni_bindings {
                 Err(_) => return Ok(null),
             };
             Ok(write_ints(env, &result))
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    } }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_photos_platform_PhotosNative_inpaint<'l>(
-        mut env: EnvUnowned<'l>,
-        _class: JClass<'l>,
-        pixels: JIntArray<'l>,
-        w: jint,
-        h: jint,
-        hole_mask: JFloatArray<'l>,
-        mask_w: jint,
-        mask_h: jint,
-        passes: jint,
-    ) -> jintArray {
-        env.with_env(|env| -> jni::errors::Result<jintArray> {
+    jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_inpaint -> jintArray; (_class: JClass<'l>, pixels: JIntArray<'l>, w: jint, h: jint, hole_mask: JFloatArray<'l>, mask_w: jint, mask_h: jint, passes: jint) |env| {
             let null = std::ptr::null_mut();
             if w <= 0 || h <= 0 || mask_w <= 0 || mask_h <= 0 {
                 return Ok(null);
@@ -278,9 +199,7 @@ mod jni_bindings {
                 Err(_) => return Ok(null),
             };
             Ok(write_ints(env, &result))
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
+    } }
 }
 
 #[cfg(test)]
