@@ -38,8 +38,8 @@ private const val UTF8_CONTINUATION_BITS = 0x80
  * Export-only: the stored JSON blocks stay the source of truth; this never
  * touches storage. Reads image files, so call it off the main thread.
  */
-fun exportNoteMarkdown(context: Context, note: Note): String =
-    note.body().blocks
+fun exportNoteMarkdown(context: Context, note: Note): String {
+    val joined = note.body().blocks
         .map { block ->
             when (block) {
                 is NoteBlock.Text -> block.markdown
@@ -49,7 +49,12 @@ fun exportNoteMarkdown(context: Context, note: Note): String =
         }
         .filter { it.isNotBlank() }
         .joinToString("\n\n")
-        .trim() + "\n"
+    // Verbatim, not trimmed: trimming the joined document strips the leading
+    // indentation of a first indented code block (and any intentional leading
+    // blank lines), turning code into a plain paragraph on a round trip. Only
+    // guarantee the file ends with a newline.
+    return if (joined.endsWith("\n")) joined else "$joined\n"
+}
 
 /**
  * Writes [markdown] to `cacheDir/shared_notes/<title>.md` and returns a shareable

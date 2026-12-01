@@ -121,6 +121,20 @@ class NoteStoresTest {
         assertTrue(svg.contains("height=\"222\""), svg)
     }
 
+    @Test fun exportPreservesLeadingIndentedCodeBlock() {
+        // Regression: text blocks are documented as emitted verbatim, but the
+        // export trimmed the whole document. An imported markdown file whose
+        // first line is an indented code block (four leading spaces) came back
+        // out as a plain paragraph, losing the code block.
+        val markdown = "    val x = 1\n    val y = 2"
+        val imported = Note(title = "code", content = markdown)
+        assertEquals("$markdown\n", exportNoteMarkdown(context, imported))
+        val blocked = Note(title = "code", content = "").withBody(
+            NoteBody(listOf(NoteBlock.Text(markdown, id = "t1"))),
+        )
+        assertEquals("$markdown\n", exportNoteMarkdown(context, blocked))
+    }
+
     @Test fun exportInlinesRealImageWithWidthPercent() {
         writeImageFile("real.jpg", 60, 30)
         val note = Note(title = "Img", content = "").withBody(NoteBody(listOf(
