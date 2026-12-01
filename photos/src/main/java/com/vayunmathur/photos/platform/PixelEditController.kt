@@ -23,12 +23,19 @@ class PixelEditController(private val vm: PhotoEditViewModel) {
     /**
      * Applies [transform] to the active pixel layer's bitmap on a background thread.
      * If a [selection] is present, the result is constrained to the selected area.
+     * A present-but-empty selection (e.g. a full selection combined with
+     * itself under Subtract, or inverted) constrains the edit to nothing, so
+     * it is a no-op: falling through to the unblended [transform] result
+     * would apply it to the whole layer — for the Delete-area transform,
+     * whose result is a blank bitmap meant only to be blended back inside
+     * the selection, that erases the entire layer.
      */
     fun applyToActivePixelLayer(transform: (Bitmap) -> Bitmap) {
         val doc = vm.document.value
         val index = doc.activeLayerIndex
         val layer = doc.layers.getOrNull(index) as? PixelLayer ?: return
         val sel = vm.selection.value
+        if (sel != null && sel.isEmpty()) return
         vm.editScope.launch(Dispatchers.Default) {
             val src = layer.bitmapRef.bitmap
             val edited = transform(src)

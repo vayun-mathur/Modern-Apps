@@ -13,8 +13,10 @@ import com.vayunmathur.photos.data.PerspectiveCorners
 import com.vayunmathur.photos.data.PhotosRepository
 import com.vayunmathur.photos.data.PixelLayer
 import com.vayunmathur.photos.data.Selection
+import com.vayunmathur.photos.data.SelectionCombine
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -109,6 +111,38 @@ class PhotosCovC2PixelTest {
             Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.GREEN) }
         }
         awaitVm { activeBitmap(vm).getPixel(0, 0) == Color.GREEN }
+    }
+
+    @Test fun emptySelectionDeleteTransformLeavesLayerUntouched() {
+        val vm = vmWithLayer()
+        // Exact UI state: a full selection combined with itself under
+        // Subtract (or an inverted full selection) is non-null but empty.
+        // SelectionPanel enables "Delete area" for any non-null selection,
+        // and its transform returns a blank bitmap meant only to be blended
+        // back inside the selection.
+        val full = Selection.rectangle(16, 16, 0f, 0f, 1f, 1f)
+        val emptied = full.combine(full, SelectionCombine.Subtract)
+        assertTrue(emptied.isEmpty())
+        vm.setSelection(emptied)
+        val before = (vm.document.value.activeLayer as PixelLayer).bitmapRef
+
+        vm.pixel.applyToActivePixelLayer {
+            Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+        }
+        // Give the controller's background launch ample time to land (it
+        // must not): pump the main looper while wall time passes.
+        val deadline = System.currentTimeMillis() + 1_500
+        while (System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(100, java.util.concurrent.TimeUnit.MILLISECONDS)
+            Thread.sleep(50)
+        }
+
+        val after = (vm.document.value.activeLayer as PixelLayer).bitmapRef
+        assertEquals(before.id, after.id)
+        assertEquals(Color.RED, activeBitmap(vm).getPixel(0, 0))
+        assertEquals(Color.BLUE, activeBitmap(vm).getPixel(15, 0))
+        assertFalse(vm.canUndo.value)
     }
 
     @Test fun applyWithSelectionBlendsAndContentAwareFill() {
