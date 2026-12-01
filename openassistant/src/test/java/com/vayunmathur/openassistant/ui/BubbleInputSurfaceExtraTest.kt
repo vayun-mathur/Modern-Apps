@@ -25,8 +25,8 @@ import com.vayunmathur.openassistant.data.Conversation
 import com.vayunmathur.openassistant.data.Message
 import com.vayunmathur.openassistant.data.OpenAssistantRepository
 import com.vayunmathur.openassistant.platform.A2uiController
-import com.vayunmathur.openassistant.platform.FakeAndroidKeyStore
 import com.vayunmathur.openassistant.platform.AssistantViewModel
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

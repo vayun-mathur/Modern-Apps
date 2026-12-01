@@ -28,7 +28,7 @@ class MainActivityAndDeviceToolsTest {
     }
 
     @Test fun mainActivityLaunchesAndReadsAssistContext() {
-        com.vayunmathur.openassistant.platform.FakeAndroidKeyStore.install()
+        com.vayunmathur.testsupport.FakeAndroidKeyStore.install()
         // create() only: resuming would compose the download gate, which
         // needs WorkManager (not initialized under Robolectric).
         val controller = Robolectric.buildActivity(MainActivity::class.java).create()

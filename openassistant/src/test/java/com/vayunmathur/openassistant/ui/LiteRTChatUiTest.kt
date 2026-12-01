@@ -18,9 +18,9 @@ import com.vayunmathur.openassistant.Route
 import com.vayunmathur.openassistant.data.Conversation
 import com.vayunmathur.openassistant.data.Message
 import com.vayunmathur.openassistant.data.OpenAssistantRepository
-import com.vayunmathur.openassistant.platform.FakeAndroidKeyStore
 import com.vayunmathur.openassistant.platform.AssistantViewModel
 import com.vayunmathur.openassistant.util.InferenceService
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule

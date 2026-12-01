@@ -16,9 +16,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.openassistant.Route
-import com.vayunmathur.openassistant.platform.FakeAndroidKeyStore
 import com.vayunmathur.openassistant.ui.SettingsPage
 import com.vayunmathur.openassistant.platform.AssistantViewModel
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
