@@ -31,6 +31,9 @@ import androidx.compose.ui.Modifier
  * The gesture is only wired when [refreshEnabled] is true and [onRefresh] is
  * non-null; in every other case the box still reflects a programmatic
  * [isRefreshing] with the same top indicator, it just cannot be pulled.
+ * The box is composed unconditionally with only its `enabled` flag changing,
+ * so toggling the gesture (or a refresh callback arriving) never restarts
+ * the content and loses its remembered state.
  *
  * [padding] is the scaffold's content padding: it is forwarded to [content]
  * untouched (screens keep owning how they apply it) and only its top inset
@@ -44,48 +47,28 @@ internal fun ScaffoldRefreshBox(
     padding: PaddingValues,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    if (refreshEnabled && onRefresh != null) {
-        val state = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
-        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize(),
-            state = state,
-            indicator = {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .padding(top = padding.calculateTopPadding()),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator(
-                        state = state,
-                        isRefreshing = isRefreshing,
-                    )
-                }
-            },
-        ) {
-            content(padding)
-        }
-    } else {
-        Box(Modifier.fillMaxSize()) {
-            content(padding)
-            if (isRefreshing) {
-                val state = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .padding(top = padding.calculateTopPadding()),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator(
-                        state = state,
-                        isRefreshing = true,
-                    )
-                }
+    val state = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh ?: {},
+        modifier = Modifier.fillMaxSize(),
+        state = state,
+        enabled = refreshEnabled && onRefresh != null,
+        indicator = {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(top = padding.calculateTopPadding()),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator(
+                    state = state,
+                    isRefreshing = isRefreshing,
+                )
             }
-        }
+        },
+    ) {
+        content(padding)
     }
 }
