@@ -4,8 +4,12 @@ import com.vayunmathur.library.log.Log
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
 
 /** Singleton holding json schema validator state and operations. */
 object JsonSchemaValidator {
@@ -104,7 +108,36 @@ object JsonSchemaValidator {
         if (expectedType == "array" && data !is JsonArray) {
             return "${pathPrefix}Expected an array but got ${data::class.simpleName}"
         }
+        // Primitive types are enforced too: without this, {"name": 123}
+        // satisfied {"name": {"type": "string"}} and the extraction gate
+        // handed caller apps wrongly-typed JSON as a successful result.
+        val primitiveOk = when (expectedType) {
+            "string" -> (data as? JsonPrimitive)?.isString == true
+            "boolean" -> (data as? JsonPrimitive)?.let { !it.isString && it.booleanOrNull != null } == true
+            "number" -> (data as? JsonPrimitive)?.let { !it.isString && it.doubleOrNull != null } == true
+            "integer" -> (data as? JsonPrimitive)?.let { prim ->
+                !prim.isString && (prim.longOrNull != null ||
+                    prim.doubleOrNull?.let { it % 1.0 == 0.0 } == true)
+            } == true
+            "null" -> data is JsonNull
+            else -> return null
+        }
+        if (!primitiveOk) {
+            return "${pathPrefix}Expected $expectedType but got ${jsonKind(data)}"
+        }
         return null
+    }
+
+    /** JSON Schema kind name of [data], for type-mismatch messages. */
+    private fun jsonKind(data: JsonElement): String = when (data) {
+        is JsonObject -> "object"
+        is JsonArray -> "array"
+        is JsonNull -> "null"
+        is JsonPrimitive -> when {
+            data.isString -> "string"
+            data.booleanOrNull != null -> "boolean"
+            else -> "number"
+        }
     }
 
     private fun validateObject(data: JsonObject, schema: JsonObject, path: String): String? {

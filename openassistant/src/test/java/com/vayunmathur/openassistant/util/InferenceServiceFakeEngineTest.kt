@@ -300,6 +300,21 @@ class InferenceServiceFakeEngineTest {
         assertEquals(0, code); assertEquals("""{"name":"Ada"}""", data?.getString("json_result"))
     }
 
+    @Test fun intentInferenceRejectsWronglyTypedFields() {
+        // The schema says "name" is a string; a numeric name must not be
+        // delivered to the caller as a successful extraction.
+        val receiver = CapturingReceiver()
+        val schema = """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}"""
+        val fake = FakeEngine(extractBehavior = { _, onText -> onText("""{"name":123}"""); """{"name":123}""" })
+        val service = startService(fake)
+        val intent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "extract"); putExtra("schema", schema); putExtra("RECEIVER", receiver)
+        }
+        service.onStartCommand(intent, 0, 1)
+        assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "receiver should get an error result")
+        assertEquals(-1, synchronized(receiver.results) { receiver.results.first().first })
+    }
+
     @Test fun intentInferenceSchemaMismatchAndNullReplyError() {
         val receiver = CapturingReceiver()
         val schema = """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}"""

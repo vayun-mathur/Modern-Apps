@@ -41,6 +41,36 @@ class JsonValidationTest {
         assertTrue(nested!!.contains("at outer.inner"), nested)
     }
 
+    @Test fun primitiveTypesAreEnforced() {
+        // A property declared as a string must not accept a number: the
+        // extraction gate is the only check before a caller app is handed
+        // the JSON as a successful result.
+        val nameSchema = """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}"""
+        assertNull(validate("""{"name":"Ada"}""", nameSchema))
+        val numName = validate("""{"name":123}""", nameSchema)
+        assertTrue(numName!!.contains("name"), numName)
+        assertTrue(numName.contains("string"), numName)
+
+        // Top-level primitive types are checked too, not just properties.
+        assertNull(validate(""" "hello" """, """{"type":"string"}"""))
+        assertNotNull(validate("""123""", """{"type":"string"}"""))
+        assertNotNull(validate("""{"a":1}""", """{"type":"string"}"""))
+
+        // Numbers: a quoted digit string is not a number, a boolean is not
+        // a number, and only integral numbers satisfy "integer".
+        val countSchema = """{"type":"object","properties":{"count":{"type":"integer"},"score":{"type":"number"}}}"""
+        assertNull(validate("""{"count":3,"score":1.5}""", countSchema))
+        assertNotNull(validate("""{"count":3.5,"score":1.5}""", countSchema))
+        assertNotNull(validate("""{"count":"3","score":1.5}""", countSchema))
+        assertNotNull(validate("""{"count":3,"score":true}""", countSchema))
+
+        // Booleans and null.
+        val flagSchema = """{"type":"object","properties":{"ok":{"type":"boolean"},"note":{"type":"null"}}}"""
+        assertNull(validate("""{"ok":true,"note":null}""", flagSchema))
+        assertNotNull(validate("""{"ok":"true","note":null}""", flagSchema))
+        assertNotNull(validate("""{"ok":false,"note":"x"}""", flagSchema))
+    }
+
     @Test fun unknownAndRequiredFields() {
         val schema = """{"type":"object","properties":{"name":{}},"required":["name","id"]}"""
         assertTrue(validate("""{"name":"x","extra":1,"id":2}""", schema)!!.contains("Unexpected field found: 'extra'"))
