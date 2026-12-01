@@ -73,6 +73,8 @@
 - com/vayunmathur/library/ui/ScaffoldSearch.kt — scaffold `search` parameter value (screen-level search is declared here, never by placing CommonSearchBar in app content; fatal `ScaffoldSearch` lint)
 - com/vayunmathur/library/ui/OverflowMenu.kt
 - com/vayunmathur/library/ui/ConfirmDialog.kt
+- com/vayunmathur/library/ui/SingleChoiceDialog.kt
+- com/vayunmathur/library/ui/TextInputDialog.kt
 - com/vayunmathur/library/ui/AddToListDialog.kt
 - com/vayunmathur/library/ui/BannerVisibility.kt
 - com/vayunmathur/library/ui/ExpandVisibility.kt
@@ -87,6 +89,9 @@
 - com/vayunmathur/library/ui/FormComponents.kt
 - com/vayunmathur/library/ui/FormSection.kt
 - com/vayunmathur/library/ui/SettingsComponents.kt
+- com/vayunmathur/library/ui/SettingsSliderRow.kt
+- com/vayunmathur/library/ui/SettingsRadioRow.kt
+- com/vayunmathur/library/ui/SettingsFooter.kt
 - com/vayunmathur/library/ui/DailyReminderSettingsSection.kt
 - com/vayunmathur/library/ui/MultiCategoryPicker.kt
 - com/vayunmathur/library/ui/RingtonePicker.kt

@@ -27,6 +27,7 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsDivider
 import com.vayunmathur.library.ui.SettingsSection
+import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSelectRow
 import com.vayunmathur.library.ui.Text
 
@@ -236,37 +237,31 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 }
 
                 item {
-                    ListItem(
-                        content = { Text(stringResource(R.string.holiday_calendars)) },
-                        supportingContent = { Text(stringResource(R.string.add_public_holidays_for_countries)) },
-                        modifier = Modifier.clickable { actions.openHolidayCalendars() },
-                        trailingContent = {
-                            IconArrowDropDown()
-                        },
+                    SettingsRow(
+                        title = stringResource(R.string.holiday_calendars),
+                        supportingText = stringResource(R.string.add_public_holidays_for_countries),
+                        onClick = { actions.openHolidayCalendars() },
+                        trailingContent = { IconArrowDropDown() },
                     )
                     HorizontalDivider()
                 }
 
                 item {
-                    ListItem(
-                        content = { Text(stringResource(R.string.import_ics_file)) },
-                        supportingContent = { Text(stringResource(R.string.import_events_from_ics_files)) },
-                        modifier = Modifier.clickable { actions.importIcs() },
-                        trailingContent = {
-                            IconArrowDropDown()
-                        },
+                    SettingsRow(
+                        title = stringResource(R.string.import_ics_file),
+                        supportingText = stringResource(R.string.import_events_from_ics_files),
+                        onClick = { actions.importIcs() },
+                        trailingContent = { IconArrowDropDown() },
                     )
                     HorizontalDivider()
                 }
 
                 item {
-                    ListItem(
-                        content = { Text(stringResource(R.string.export_ics_file)) },
-                        supportingContent = { Text(stringResource(R.string.export_events_to_ics_file)) },
-                        modifier = Modifier.clickable { actions.exportIcs() },
-                        trailingContent = {
-                            IconArrowDropDown()
-                        },
+                    SettingsRow(
+                        title = stringResource(R.string.export_ics_file),
+                        supportingText = stringResource(R.string.export_events_to_ics_file),
+                        onClick = { actions.exportIcs() },
+                        trailingContent = { IconArrowDropDown() },
                     )
                     HorizontalDivider()
                 }
@@ -326,13 +321,11 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                             )
                         else -> stringResource(R.string.wear_watch_connected)
                     }
-                    ListItem(
-                        content = { Text(stringResource(R.string.wear_watch)) },
-                        supportingContent = { Text(wearSupporting) },
-                        modifier = Modifier.clickable { actions.syncWearNow() },
-                        trailingContent = {
-                            IconArrowDropDown()
-                        },
+                    SettingsRow(
+                        title = stringResource(R.string.wear_watch),
+                        supportingText = wearSupporting,
+                        onClick = { actions.syncWearNow() },
+                        trailingContent = { IconArrowDropDown() },
                     )
                     HorizontalDivider()
                 }

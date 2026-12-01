@@ -1,9 +1,7 @@
 package com.vayunmathur.calendar.ui.dialogs
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -26,26 +24,17 @@ fun SettingsDeleteCalendarDialog(viewModel: CalendarViewModel, backStack: NavBac
         return
     }
 
-    AlertDialog(
-        onDismissRequest = { backStack.pop() },
-        title = { Text(stringResource(R.string.delete_calendar)) },
-        text = {
-            Text(
-                if (cal.displayName.isBlank()) {
-                    stringResource(R.string.delete_calendar_confirm)
-                } else {
-                    stringResource(R.string.delete_calendar_name_confirm, cal.displayName)
-                }
-            )
+    ConfirmDialog(
+        title = stringResource(R.string.delete_calendar),
+        message = if (cal.displayName.isBlank()) {
+            stringResource(R.string.delete_calendar_confirm)
+        } else {
+            stringResource(R.string.delete_calendar_name_confirm, cal.displayName)
         },
-        confirmButton = {
-            Button(onClick = {
-                viewModel.deleteCalendar(calendarId)
-                backStack.pop()
-            }) { Text(stringResource(UiR.string.delete)) }
-        },
-        dismissButton = {
-            Button(onClick = { backStack.pop() }) { Text(stringResource(UiR.string.cancel)) }
-        }
+        confirmLabel = stringResource(UiR.string.delete),
+        dismissLabel = stringResource(UiR.string.cancel),
+        destructive = true,
+        onConfirm = { viewModel.deleteCalendar(calendarId) },
+        onDismiss = { backStack.pop() },
     )
 }

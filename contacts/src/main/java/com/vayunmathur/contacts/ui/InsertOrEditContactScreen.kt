@@ -33,6 +33,7 @@ import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.addPhoneNumberToContact
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Text
@@ -111,33 +112,24 @@ fun InsertOrEditContactScreen(
                     Box(Modifier.fillMaxSize())
                 }
                 contacts.isEmpty() && searchQuery.isEmpty() -> {
-                    Column(
-                        Modifier.fillMaxSize().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(stringResource(R.string.no_contacts_yet), style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(8.dp))
-                        Button(onClick = {
-                            backStack.setLast(
-                                Route.EditContact(
-                                    contactId = null,
-                                    prefill = insertOrEditRoute.prefill
+                    EmptyState(
+                        title = stringResource(R.string.no_contacts_yet),
+                        action = {
+                            Button(onClick = {
+                                backStack.setLast(
+                                    Route.EditContact(
+                                        contactId = null,
+                                        prefill = insertOrEditRoute.prefill
+                                    )
                                 )
-                            )
-                        }) {
-                            Text(stringResource(R.string.create_new_contact))
-                        }
-                    }
+                            }) {
+                                Text(stringResource(R.string.create_new_contact))
+                            }
+                        },
+                    )
                 }
                 contacts.isEmpty() && searchQuery.isNotEmpty() -> {
-                    Column(
-                        Modifier.fillMaxSize().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(stringResource(R.string.no_contacts_found))
-                    }
+                    EmptyState(title = stringResource(R.string.no_contacts_found))
                 }
                 else -> {
                     val grouped = remember(contacts) {

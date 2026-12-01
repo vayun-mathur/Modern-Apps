@@ -29,6 +29,7 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedCard
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.SettingsFooter
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.travel.Route
@@ -72,11 +73,7 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: TravelViewModel) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.frequent_flyer_numbers), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.ff_numbers_explained),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SettingsFooter(stringResource(R.string.ff_numbers_explained))
 
             if (frequentFlyers.isEmpty()) {
                 Text(
@@ -99,11 +96,7 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: TravelViewModel) {
             HorizontalDivider()
 
             Text(stringResource(R.string.booking_profiles), style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.profiles_explained),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            SettingsFooter(stringResource(R.string.profiles_explained))
 
             if (customers.isEmpty()) {
                 Text(

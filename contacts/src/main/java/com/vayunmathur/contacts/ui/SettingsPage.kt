@@ -37,6 +37,8 @@ import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OverflowMenu
+import com.vayunmathur.library.ui.SettingsRow
+import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isCompactHeight
@@ -74,9 +76,6 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-
-    var renameTarget by remember { mutableStateOf<ContactAccount?>(null) }
-    var deleteTarget by remember { mutableStateOf<ContactAccount?>(null) }
 
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -186,14 +185,10 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
                 val showAccountLabels by viewModel.showAccountLabels.collectAsStateWithLifecycle()
-                ListItem(
-                    content = { Text(stringResource(R.string.show_account_labels)) },
-                    trailingContent = {
-                        Switch(
-                            checked = showAccountLabels,
-                            onCheckedChange = { viewModel.setShowAccountLabels(it) }
-                        )
-                    }
+                SettingsSwitchRow(
+                    title = stringResource(R.string.show_account_labels),
+                    checked = showAccountLabels,
+                    onCheckedChange = { viewModel.setShowAccountLabels(it) },
                 )
                 HorizontalDivider()
             }
@@ -206,19 +201,19 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                ListItem(
-                    content = { Text(stringResource(R.string.export_contacts)) },
+                SettingsRow(
+                    title = stringResource(R.string.export_contacts),
                     trailingContent = {
                         IconButton(onClick = { exportLauncher.launch("contacts.vcf") }) {
                             IconDownload()
                         }
-                    }
+                    },
                 )
                 HorizontalDivider()
-                ListItem(
-                    content = { Text(stringResource(R.string.import_vcf_file)) },
-                    supportingContent = { Text(stringResource(R.string.import_contacts_from_vcf_files)) },
-                    modifier = Modifier.clickable {
+                SettingsRow(
+                    title = stringResource(R.string.import_vcf_file),
+                    supportingText = stringResource(R.string.import_contacts_from_vcf_files),
+                    onClick = {
                         importLauncher.launch(arrayOf(
                             "text/vcard",
                             "text/x-vcard",
@@ -228,9 +223,7 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                             "*/*"
                         ))
                     },
-                    trailingContent = {
-                        IconArrowDropDown()
-                    }
+                    trailingContent = { IconArrowDropDown() },
                 )
                 HorizontalDivider()
             }
@@ -251,16 +244,14 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                 androidx.compose.runtime.LaunchedEffect(wearSync) { wearSync.start() }
                 val wearPresence by wearSync.presence.collectAsStateWithLifecycle()
                 val wearState by wearSync.watchState.collectAsStateWithLifecycle()
-                ListItem(
-                    content = { Text(com.vayunmathur.contacts.domain.WearPresencePolicy.statusText(wearPresence, wearState)) },
-                    supportingContent = {
-                        Text("Up to 1,000 contacts (favourites first) are kept on the watch for offline use.")
-                    },
+                SettingsRow(
+                    title = com.vayunmathur.contacts.domain.WearPresencePolicy.statusText(wearPresence, wearState),
+                    supportingText = "Up to 1,000 contacts (favourites first) are kept on the watch for offline use.",
                     trailingContent = {
                         Button(onClick = { wearSync.publish(allContactsForExport) }) {
                             Text(stringResource(R.string.sync_to_watch_now))
                         }
-                    }
+                    },
                 )
                 HorizontalDivider()
             }
@@ -282,15 +273,11 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                 val onDevice = stringResource(R.string.on_device)
                 val simLabel = simLabels[key]
                 val displayName = simLabel ?: account.name.ifEmpty { onDevice }
-                ListItem(
-                    content = { Text(displayName) },
-                    // The on-device account has no type string: emitting a blank supporting
-                    // line leaves a gap and pushes the checkbox out of alignment (#800).
-                    supportingContent = if (account.type.isNotBlank()) {
-                        { Text(account.type) }
-                    } else {
-                        null
-                    },
+                // The on-device account has no type string: emitting a blank supporting
+                // line leaves a gap and pushes the checkbox out of alignment (#800).
+                SettingsRow(
+                    title = displayName,
+                    supportingText = account.type.ifBlank { null },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (isLocalAccountType(account.type) &&
@@ -300,12 +287,12 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                                     Item(
                                         text = stringResource(UiR.string.rename),
                                         leadingIcon = { IconEdit() },
-                                        onClick = { renameTarget = account }
+                                        onClick = { backStack.add(Route.RenameAccountDialog(account.name, account.type)) }
                                     )
                                     Item(
                                         text = stringResource(UiR.string.delete),
                                         leadingIcon = { IconDelete() },
-                                        onClick = { deleteTarget = account }
+                                        onClick = { backStack.add(Route.DeleteAccountDialog(account.name, account.type)) }
                                     )
                                 }
                             }
@@ -325,19 +312,4 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
             }
     }
 
-        renameTarget?.let { target ->
-            RenameAccountDialog(
-                viewModel = viewModel,
-                target = target,
-                onDismiss = { renameTarget = null }
-            )
-        }
-
-        deleteTarget?.let { target ->
-            DeleteAccountDialog(
-                viewModel = viewModel,
-                target = target,
-                onDismiss = { deleteTarget = null }
-            )
-        }
 }

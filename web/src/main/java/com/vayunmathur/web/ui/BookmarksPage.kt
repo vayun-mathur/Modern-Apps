@@ -42,6 +42,7 @@ import com.vayunmathur.library.ui.IconFolder
 import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.TextInputDialog
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -100,7 +101,6 @@ internal fun BookmarksScreen(
 ) {
     var selectedFolder by remember { mutableStateOf<Long?>(null) }
     var showNewFolderDialog by remember { mutableStateOf(false) }
-    var newFolderName by remember { mutableStateOf("") }
     var showDeleteDialog by remember { mutableStateOf<Bookmark?>(null) }
     var showFolderDeleteDialog by remember { mutableStateOf<BookmarkFolder?>(null) }
 
@@ -212,53 +212,26 @@ internal fun BookmarksScreen(
     }
 
     if (showNewFolderDialog) {
-        AlertDialog(
-            onDismissRequest = { showNewFolderDialog = false },
-            title = { Text(stringResource(R.string.new_folder)) },
-            text = {
-                OutlinedTextField(
-                    value = newFolderName,
-                    onValueChange = { newFolderName = it },
-                    placeholder = { Text(stringResource(R.string.folder_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (newFolderName.isNotBlank()) {
-                            onCreateFolder(newFolderName.trim())
-                        }
-                        newFolderName = ""
-                        showNewFolderDialog = false
-                    },
-                    enabled = newFolderName.isNotBlank()
-                ) { Text(stringResource(UiR.string.create)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    newFolderName = ""
-                    showNewFolderDialog = false
-                }) { Text(stringResource(UiR.string.cancel)) }
-            }
+        TextInputDialog(
+            title = stringResource(R.string.new_folder),
+            placeholder = stringResource(R.string.folder_name),
+            confirmLabel = stringResource(UiR.string.create),
+            dismissLabel = stringResource(UiR.string.cancel),
+            confirmEnabled = { it.isNotBlank() },
+            onConfirm = { onCreateFolder(it.trim()) },
+            onDismiss = { showNewFolderDialog = false },
         )
     }
 
     showDeleteDialog?.let { bm ->
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = null },
-            title = { Text(stringResource(R.string.delete_bookmark)) },
-            text = { Text(bm.title.ifBlank { bm.url }) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onDelete(bm)
-                    showDeleteDialog = null
-                }) { Text(stringResource(UiR.string.delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = null }) { Text(stringResource(UiR.string.cancel)) }
-            }
+        ConfirmDialog(
+            title = stringResource(R.string.delete_bookmark),
+            message = bm.title.ifBlank { bm.url },
+            confirmLabel = stringResource(UiR.string.delete),
+            dismissLabel = stringResource(UiR.string.cancel),
+            destructive = true,
+            onConfirm = { onDelete(bm) },
+            onDismiss = { showDeleteDialog = null },
         )
     }
 
