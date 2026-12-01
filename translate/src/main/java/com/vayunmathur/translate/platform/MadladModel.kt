@@ -26,23 +26,25 @@ object MadladModel {
     private const val BASE = "https://data.maproj.org/models/madlad400/"
     const val DIR = "madlad400"
 
-    /** The 2 runtime files, SHA-256 pinned. Names and order come from [MadladHandle.FILES]. */
+    /** The 2 runtime files, SHA-256 and size pinned. Names and order come from [MadladHandle.FILES]. */
     val FILES: List<ModelDownloadItem> = listOf(
         item(
             MadladHandle.GRAPH,
-            // 1,015,713,728 bytes, the Q2_K port (`madlad400-q2k` graph, same graph id 25).
+            // The Q2_K port (`madlad400-q2k` graph, same graph id 25).
             // Verified against build/madlad400-q2k/madlad400.maml, uploaded to the mirror.
             "76991c58c3b8fd5bce8e5963dcba7f0d371afc65385ecd9bdd7701a789bd407b",
+            1_015_713_728L,
         ),
         item(
             MadladHandle.TOKENIZER,
-            // 3,638,800 bytes, verified against build/madlad400-q2k/tokenizer.bin.
+            // Verified against build/madlad400-q2k/tokenizer.bin.
             "477abfdd0e236a20c4c960b6768ed965ce44fa250e22f2b504f2beafac6a2c5d",
+            3_638_800L,
         ),
     )
 
-    private fun item(name: String, sha256: String?) =
-        ModelDownloadItem("$BASE$name", "$DIR/$name", "MADLAD400 $name", sha256)
+    private fun item(name: String, sha256: String?, expectedBytes: Long) =
+        ModelDownloadItem("$BASE$name", "$DIR/$name", "MADLAD400 $name", sha256, expectedBytes)
 
     /** Directory [MadladHandle.inDirectory] loads from. */
     fun modelDir(context: Context): File = File(context.getExternalFilesDir(null), DIR)

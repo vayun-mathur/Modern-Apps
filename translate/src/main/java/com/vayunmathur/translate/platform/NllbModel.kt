@@ -26,17 +26,19 @@ object NllbModel {
     private const val BASE = "https://data.maproj.org/models/nllb600/"
     const val DIR = "nllb600"
 
-    /** The 2 runtime files, SHA-256 pinned. Names and order come from [NllbHandle.FILES]. */
+    /** The 2 runtime files, SHA-256 and size pinned. Names and order come from [NllbHandle.FILES]. */
     val FILES: List<ModelDownloadItem> = listOf(
         item(
             NllbHandle.GRAPH,
-            // 617,059,520 bytes, verified against build/nllb600/nllb600.maml.
+            // Verified against build/nllb600/nllb600.maml.
             "1f08cebe3cb6e629fc40fbc93c71c82c4e23cd379fe0da798ebc817cc769553c",
+            617_059_520L,
         ),
         item(
             NllbHandle.TOKENIZER,
-            // 3,849,114 bytes, verified against build/nllb600/tokenizer.bin.
+            // Verified against build/nllb600/tokenizer.bin.
             "36a6bed003d4a66cb9a513d1056355fe4bc1c73518cff82477671811fd482b57",
+            3_849_114L,
         ),
     )
 
@@ -62,8 +64,8 @@ object NllbModel {
         "pos_weights.f32.bin",
     )
 
-    private fun item(name: String, sha256: String?) =
-        ModelDownloadItem("$BASE$name", "$DIR/$name", "NLLB-200 $name", sha256)
+    private fun item(name: String, sha256: String?, expectedBytes: Long) =
+        ModelDownloadItem("$BASE$name", "$DIR/$name", "NLLB-200 $name", sha256, expectedBytes)
 
     /** Directory [NllbHandle.inDirectory] loads from. */
     fun modelDir(context: Context): File = File(context.getExternalFilesDir(null), DIR)
