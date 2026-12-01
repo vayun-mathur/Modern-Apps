@@ -4,7 +4,7 @@
 
 - Gradle: :library:ui / dir: library/ui/
 - Package roots present: ui
-- Entry files: MaActivity.kt, AppScaffold.kt, Icons.kt (no app MainActivity/Route — this is the shared shell)
+- Entry files: MaActivity.kt, AppScaffold.kt, Icons.kt + icons.tsv (no app MainActivity/Route — this is the shared shell)
 - Deps: :library
 - Network: none — offline-banner connectivity UI lives in `:library:network`
   (`util/ConnectivityCompose.kt`); network apps depend on it directly
@@ -15,7 +15,7 @@
 **Purpose:** All shared Compose chrome for every app — activity shells, scaffolds, theme, icons, messenger, editors, motion. If it renders in more than one app, it lives here.
 **How to use (must-rules, enforced by lint):**
 - Activities extend `MaActivity` (or `MaFragmentActivity` for biometric-gated apps) — override `Content()` + `onCreateBeforeContent()`, never repeat the edge-to-edge/theme shell
-- Screens use the `AppScaffold` family (never raw `Scaffold`); icons via `IconXxx()` in `Icons.kt` (never `Icon()`/`painterResource()`/`material.icons.*` in apps); messages via `rememberMessenger()`/`AppMessages` (never `Toast`); motion via the `Motion*` helpers (never raw `animation` at call sites)
+- Screens use the `AppScaffold` family (never raw `Scaffold`); icons via the generated `IconXxx()` wrappers (manifest `icons.tsv`, generated at build time by `GenerateIconsTask`; never `Icon()`/`painterResource()`/`material.icons.*` in apps, never hand-edit the generated file — add one manifest line and rebuild); messages via `rememberMessenger()`/`AppMessages` (never `Toast`); motion via the `Motion*` helpers (never raw `animation` at call sites)
 **Areas:** activity shells (`MaActivity.kt`) · scaffolds (`AppScaffold`, `Detail`/`LazyList`/`TabbedPager`/`Setup`, `ListPage`) · theme + tokens (`DynamicTheme`, `Material*`, `Spacing`, `Modifier`, `Motion*`) · `Icons.kt` · messenger (`Messages.kt`) · editors (Html/Markdown/Odf + controllers) · pickers + dialogs (`dialog/`) · game chrome (`game/`) · ODF/doc export (`odf/`) · panorama · permissions + special-access · adaptive/wide layouts (`AdaptiveGrid`, `DesktopMaxWidth`, `PaneMargins`) · connectivity banner (`util/ConnectivityCompose.kt`).
 **Entry points + reading order:** `MaActivity.kt` → `AppScaffold.kt` → `Icons.kt` → `Messages.kt` → `DynamicTheme.kt`, then the area you need.
 **Gotchas:**
@@ -35,7 +35,9 @@
 - com/vayunmathur/library/ui/ListPage.kt
 ### Theme + tokens
 - com/vayunmathur/library/ui/DynamicTheme.kt
-- com/vayunmathur/library/ui/Icons.kt — ONLY place allowed `Icon()`/`painterResource()`
+- com/vayunmathur/library/ui/Icons.kt — hand-written `AppIcon` + `IconNavigation` back buttons; ONLY place (with the generated wrappers) allowed `Icon()`/`painterResource()`
+- com/vayunmathur/library/ui/icons.tsv — icon manifest, the source of truth for every generated `IconXxx()` wrapper (name, kind, Material/drawable/vector source, content description, KDoc)
+- com/vayunmathur/library/ui/IconsCustom.kt — hand-authored `ImageVector`s (`Book2`, lane-guidance vectors, `HelpOutlineVector`) the manifest references as `vector:<name>`
 - com/vayunmathur/library/ui/Messages.kt — messenger + `AppMessages`
 - com/vayunmathur/library/ui/MaterialAliases.kt
 - com/vayunmathur/library/ui/MaterialComponents.kt
@@ -170,4 +172,5 @@
 ```
 ./gradlew :library:ui:compileDevKotlin
 ./gradlew :library:ui:lint
+python3 scripts/check_icons_parity.py <old Icons.kt> library/ui/src/main/java/com/vayunmathur/library/ui/Icons.kt library/ui/build/generated/kotlin/generateDebugIcons/IconsGenerated.kt
 ```

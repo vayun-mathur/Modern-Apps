@@ -1,0 +1,342 @@
+# Icons manifest — source of truth for the generated IconXxx() wrappers.
+# One line per wrapper, in the order the wrappers appear in the generated file.
+# Format (tab-separated): WrapperName <TAB> Kind <TAB> Source <TAB> Description <TAB> KDoc (optional, single line)
+#   Kind S: fun IconX(modifier, tint) with the literal Description.
+#   Kind T: fun IconX(modifier, tint, contentDescription = Description) — caller-overridable label.
+#   Kind F: fun IconX(contentDescription, modifier, tint) — caller-supplied label, no default.
+#   Source: Filled.<Icon> | Outlined.<Icon> | AutoMirrored.Filled.<Icon> | AutoMirrored.Outlined.<Icon>
+#           | drawable:<resource_name> | vector:<local ImageVector in IconsCustom.kt>
+# Add an icon = add one line here and rebuild; a name not listed here does not exist (compile error at call sites).
+# IconNavigation (the two back-button overloads) and AppIcon stay hand-written in Icons.kt — not listed here.
+IconAdd	S	Filled.Add	Add	
+IconSave	S	Filled.Save	Save	
+IconEdit	S	Filled.Edit	Edit	
+IconDelete	S	Filled.Delete	Delete	
+IconVerify	S	Filled.VerifiedUser	Verify security code	
+IconShare	S	Filled.Share	Share	
+IconClose	S	Filled.Close	Close	
+IconSettings	S	Filled.Settings	Settings	
+IconVisible	S	Filled.Visibility	Visible	
+IconSearch	S	Filled.Search	Search	
+IconCopy	S	Filled.ContentCopy	Copy	
+IconPaste	S	Filled.ContentPaste	Paste	
+IconCrop	S	Filled.Crop	Crop	
+IconRotateLeft	S	AutoMirrored.Filled.RotateLeft	Rotate Left	
+IconRotateRight	S	AutoMirrored.Filled.RotateRight	Rotate Right	
+IconZoomIn	S	Filled.ZoomIn	Increase size	
+IconZoomOut	S	Filled.ZoomOut	Decrease size	
+IconUnfoldMore	S	Filled.UnfoldMore	Increase spacing	
+IconUnfoldLess	S	Filled.UnfoldLess	Decrease spacing	
+IconArrowUpward	S	Filled.ArrowUpward	Move up	
+IconArrowDownward	S	Filled.ArrowDownward	Move down	
+IconHeight	S	Filled.Height	Height	
+IconContentCut	S	Filled.ContentCut	Trim	
+IconFlip	S	Filled.Flip	Flip	
+IconTune	S	Filled.Tune	Adjustments	
+IconVolumeOff	S	Filled.VolumeOff	Mute	
+IconVolumeUp	S	Filled.VolumeUp	Audio on	
+IconCast	S	Filled.Cast	Cast	
+IconCastConnected	S	Filled.CastConnected	Casting	
+IconSpeaker	S	Filled.Speaker	Speaker	
+IconTv	S	Filled.Tv	TV	
+IconScreenShare	S	Filled.ScreenShare	Share screen	
+IconCheck	S	Filled.Check	Check	
+IconStar	S	Filled.Star	Star	
+IconPlay	S	Filled.PlayArrow	Play	
+IconPause	S	Filled.Pause	Pause	
+IconStop	S	Filled.Stop	Stop	
+IconMenu	S	Filled.Menu	Menu	
+IconUpload	S	Filled.Upload	Upload	
+IconUnarchive	S	Filled.Unarchive	Unarchive	
+IconArchive	S	Filled.Archive	Archive	
+IconChevronRight	S	Filled.ChevronRight	Chevron	
+IconUndo	S	AutoMirrored.Filled.Undo	Undo	
+IconForward	S	AutoMirrored.Filled.Forward	Forward	
+IconDraw	S	Filled.Draw	Draw	
+IconBrush	S	Filled.Brush	Brush	
+IconEraser	S	AutoMirrored.Filled.Backspace	Eraser	
+IconCamera	S	Filled.CameraAlt	Camera	
+IconCameraOff	S	Filled.NoPhotography	Camera off	
+IconBackup	S	Filled.Backup	Backup	
+IconRestore	S	Filled.SettingsBackupRestore	Restore	
+IconMarkRead	S	Filled.Check	Mark Read	
+IconMarkUnread	S	Outlined.MailOutline	Mark Unread	
+IconFavorite	T	Filled.Favorite	Favorite	A filled heart. [contentDescription] defaults to "Favorite"; pass the control's own label.
+IconFavoriteBorder	T	Filled.FavoriteBorder	Favorite	An outlined heart, the "not a favourite" state of [IconFavorite].
+IconFire	S	Filled.Whatshot	Fire	
+IconInbox	S	Outlined.Inbox	Inbox	
+IconSend	S	AutoMirrored.Filled.Send	Send	
+IconAttachment	S	Filled.Attachment	Attachment	
+IconMail	S	Outlined.MailOutline	Mail	
+IconDownload	S	Filled.Download	Download	
+IconNavigationArrow	S	Filled.Navigation	Navigation arrow	
+IconBack	S	AutoMirrored.Filled.ArrowBack	Back	
+IconRefresh	S	Filled.Refresh	Refresh	
+IconHome	S	Filled.Home	Home	
+IconWork	S	Filled.Work	Work	
+IconApartment	S	Filled.Apartment	Apartment	
+IconReceipt	S	Filled.Receipt	Receipt	
+IconImage	S	Filled.Image	Image	
+IconKeyboardArrowUp	S	Filled.KeyboardArrowUp	Up	
+IconKeyboardArrowDown	S	Filled.KeyboardArrowDown	Down	
+IconKeyboardArrowLeft	S	AutoMirrored.Filled.KeyboardArrowLeft	Previous	Previous (month/page); mirrors in RTL.
+IconKeyboardArrowRight	S	AutoMirrored.Filled.KeyboardArrowRight	Next	Next (month/page); mirrors in RTL.
+IconDragHandle	S	Filled.DragHandle	Reorder	
+IconEmojiEvents	S	Filled.EmojiEvents	Badges	
+IconHighlightAlt	S	Outlined.HighlightAlt	Select	
+IconArrowDropDown	S	Filled.ArrowDropDown	Dropdown	
+IconArrowForward	S	AutoMirrored.Filled.ArrowForward	Forward	
+IconSchedule	S	Filled.Schedule	Schedule	
+IconGlobe	S	Filled.Public	Website	
+IconDescription	S	Filled.Description	Details	
+IconSunny	S	Filled.WbSunny	Sunny	
+IconContrast	S	Filled.Contrast	Contrast	
+IconBlur	S	Filled.BlurOn	Blur	
+IconFlashlight	S	Filled.FlashlightOn	Flashlight	
+IconFlashOn	S	Filled.FlashOn	Flash on	
+IconFlashOff	S	Filled.FlashOff	Flash off	
+IconFlashAuto	S	Filled.FlashAuto	Flash auto	
+IconGrid	S	Filled.GridOn	Grid	
+IconTimer	S	Filled.Timer	Timer	
+IconMic	S	Filled.Mic	Mic	
+IconMicOff	S	Filled.MicOff	Mic off	
+IconBedtime	S	Filled.Bedtime	Sleep	
+IconPhotoLibrary	S	Filled.PhotoLibrary	Photos	
+IconFlipCamera	S	Filled.FlipCameraAndroid	Flip camera	
+IconVideoCamera	S	Filled.Videocam	Video	
+IconRestartAlt	S	Filled.RestartAlt	Restart	
+IconAlarm	S	Filled.Alarm	Alarm	
+IconAccessTime	S	Filled.AccessTime	Clock	
+IconHourglass	S	Filled.HourglassBottom	Timer	
+IconPerson	S	Filled.Person	Person	
+IconPersonAdd	S	Filled.PersonAdd	Add contact	
+IconPoll	S	Filled.Poll	Poll	
+IconGroup	S	Filled.Group	Group	
+IconStarBorder	S	Filled.StarBorder	Star	
+IconCall	S	Filled.Call	Call	
+IconVoicemail	S	Filled.Voicemail	Voicemail	
+IconCallEnd	S	Filled.CallEnd	End call	
+IconDialpad	S	Filled.Dialpad	Keypad	
+IconChat	S	AutoMirrored.Filled.Chat	Chat	
+IconLocationOn	S	Filled.LocationOn	Location	
+IconDirections	S	Filled.Directions	Directions	
+IconCake	S	Filled.Cake	Birthday	
+IconEvent	S	Filled.Event	Event	
+IconSms	S	Filled.Sms	Message	
+IconRemoveCircle	S	Filled.RemoveCircleOutline	Remove	
+IconAddPhoto	S	Filled.AddPhotoAlternate	Add photo	
+IconFolder	S	Filled.Folder	Folder	
+IconFile	S	AutoMirrored.Filled.InsertDriveFile	File	
+IconLink	S	Filled.Link	Link	
+IconLinkOff	S	Filled.LinkOff	Unlink	
+IconDirectionsWalk	S	AutoMirrored.Filled.DirectionsWalk	Walk	
+IconMenuBook	S	AutoMirrored.Filled.MenuBook	Menu	
+IconBook	T	vector:Book2	Book	A closed book. [contentDescription] defaults to "Book"; pass the control's own label.
+IconFuelPrice	S	Filled.LocalGasStation	Fuel price	
+IconShuffle	S	Filled.Shuffle	Shuffle	
+IconLibraryMusic	S	Filled.LibraryMusic	Music	
+IconAlbum	S	Filled.Album	Album	
+IconMoreVert	S	Filled.MoreVert	More	
+IconRepeat	S	Filled.Repeat	Repeat	
+IconRepeatOne	S	Filled.RepeatOne	Repeat one	
+IconSkipPrevious	S	Filled.SkipPrevious	Previous	
+IconSkipNext	S	Filled.SkipNext	Next	
+IconFormatAlignLeft	S	AutoMirrored.Filled.FormatAlignLeft	Align left	
+IconFormatAlignCenter	S	Filled.FormatAlignCenter	Align center	
+IconFormatAlignRight	S	AutoMirrored.Filled.FormatAlignRight	Align right	
+IconFormatAlignJustify	S	Filled.FormatAlignJustify	Justify	
+IconFormatColorText	S	Filled.FormatColorText	Text color	
+IconFormatIndentIncrease	S	AutoMirrored.Filled.FormatIndentIncrease	Indent	
+IconFormatIndentDecrease	S	AutoMirrored.Filled.FormatIndentDecrease	Outdent	
+IconFormatListBulleted	S	AutoMirrored.Filled.FormatListBulleted	Bulleted list	
+IconFormatListNumbered	S	Filled.FormatListNumbered	Numbered list	
+IconCheckBox	S	Filled.CheckBox	Checkbox	
+IconRedo	S	AutoMirrored.Filled.Redo	Redo	
+IconVisibilityOff	S	Filled.VisibilityOff	Hide	
+IconKey	S	Filled.Key	Key	
+IconLock	S	Filled.Lock	Lock	
+IconLockOpen	S	Filled.GppBad	Not PQC	
+IconPlayCircle	S	Filled.PlayCircle	Play	
+IconMap	S	Filled.Map	Map	
+IconMyLocation	S	Filled.MyLocation	My location	
+IconCalendar	S	Filled.CalendarMonth	Calendar	
+IconToday	S	Filled.Today	Today	
+IconCloudy	S	Filled.Cloud	Cloudy	
+IconRain	S	Filled.WaterDrop	Rain	
+IconDrizzle	S	Filled.Grain	Drizzle	
+IconWind	S	Filled.Air	Wind	
+IconGrass	S	Filled.Grass	Pollen	
+IconClearNight	S	Filled.DarkMode	Clear night	
+IconThumbUp	S	Filled.ThumbUp	Like	
+IconThumbDown	S	Filled.ThumbDown	Dislike	
+IconFullscreen	S	Filled.Fullscreen	Fullscreen	
+IconFullscreenExit	S	Filled.FullscreenExit	Exit fullscreen	
+IconList	S	AutoMirrored.Filled.List	List	
+IconSubscriptions	S	Filled.Subscriptions	Subscriptions	
+IconHistory	S	Filled.History	History	
+IconIso	S	Filled.Iso	ISO	
+IconInfo	S	Filled.Info	Info	
+IconWarning	S	Filled.Warning	Warning	
+IconAccessibility	S	Filled.Accessibility	Accessibility	
+IconSwipe	S	Filled.Swipe	Swipe	
+IconNote	S	AutoMirrored.Filled.Note	Note	
+IconLightbulb	S	Filled.Lightbulb	Warmth	
+IconBodySystem	S	drawable:body_system_24px	Body	
+IconToolsLevel	S	drawable:tools_level_24px	Level	
+IconProvider	S	Filled.CloudSync	Provider	
+IconSnow	S	Filled.AcUnit	Snow	
+IconThunder	S	Filled.Thunderstorm	Thunderstorm	
+IconFog	S	Filled.Dehaze	Fog	
+IconPressure	S	Filled.Compress	Pressure	
+IconPartlyCloudyDay	S	Filled.WbCloudy	Partly cloudy	
+IconPartlyCloudyNight	S	Filled.NightsStay	Partly cloudy	
+IconTurnLeft	S	Filled.TurnLeft	Turn left	
+IconTurnRight	S	Filled.TurnRight	Turn right	
+IconTurnSlightLeft	S	Filled.TurnSlightLeft	Slight left	
+IconTurnSlightRight	S	Filled.TurnSlightRight	Slight right	
+IconTurnSharpLeft	S	Filled.TurnSharpLeft	Sharp left	
+IconTurnSharpRight	S	Filled.TurnSharpRight	Sharp right	
+IconUTurn	S	Filled.UTurnLeft	U-turn	
+IconUTurnRight	S	Filled.UTurnRight	U-turn right	
+IconStraight	S	Filled.Straight	Straight	
+IconMerge	S	Filled.Merge	Merge	
+IconForkLeft	S	Filled.ForkLeft	Fork left	
+IconForkRight	S	Filled.ForkRight	Fork right	
+IconRampLeft	S	Filled.RampLeft	Ramp left	
+IconRampRight	S	Filled.RampRight	Ramp right	
+IconRoundaboutLeft	S	Filled.RoundaboutLeft	Roundabout	
+IconRoundaboutRight	S	Filled.RoundaboutRight	Roundabout	
+IconLaneThroughLeft	S	vector:LaneThroughLeft	Straight or left lane	
+IconLaneThroughRight	S	vector:LaneThroughRight	Straight or right lane	
+IconLaneThroughSlightLeft	S	vector:LaneThroughSlightLeft	Straight or slight left lane	
+IconLaneThroughSlightRight	S	vector:LaneThroughSlightRight	Straight or slight right lane	
+IconLaneLeftRight	S	vector:LaneLeftRight	Left or right lane	
+IconLaneThroughLeftRight	S	vector:LaneThroughLeftRight	Straight, left or right lane	
+IconSelect	S	Filled.NearMe	Select	
+IconTextTool	S	Filled.TextFields	Text	
+IconHighlight	S	Filled.Highlight	Highlight	
+IconLine	S	Filled.HorizontalRule	Line	
+IconPolyline	S	Filled.Polyline	Polyline	
+IconBezier	S	AutoMirrored.Filled.ShowChart	Bézier curve	
+IconCallout	S	Filled.ChatBubbleOutline	Callout	
+IconRedact	S	Filled.HideSource	Redact	
+IconStyle	S	Filled.Style	Style	
+IconSignature	S	Filled.Gesture	Signature	
+IconFormatUnderlined	S	Filled.FormatUnderlined	Underline	
+IconStrikethrough	S	Filled.StrikethroughS	Strikeout	
+IconSquiggly	S	Filled.Waves	Squiggly	
+IconShapeRectFill	S	Filled.Rectangle	Rectangle	
+IconShapeRectOutline	S	Outlined.Rectangle	Rectangle outline	
+IconShapeRoundRectFill	S	Filled.Square	Rounded rectangle	
+IconShapeRoundRectOutline	S	Outlined.Square	Rounded rectangle outline	
+IconShapeOvalFill	S	Filled.Circle	Oval	
+IconShapeOvalOutline	S	Outlined.Circle	Oval outline	
+IconShapeTriangleFill	S	Filled.ChangeHistory	Triangle	
+IconShapeTriangleOutline	S	Outlined.ChangeHistory	Triangle outline	
+IconShapeDiamondFill	S	Filled.Diamond	Diamond	
+IconShapeDiamondOutline	S	Outlined.Diamond	Diamond outline	
+IconShapePentagonFill	S	Filled.Pentagon	Pentagon	
+IconShapePentagonOutline	S	Outlined.Pentagon	Pentagon outline	
+IconShapeHexagonFill	S	Filled.Hexagon	Hexagon	
+IconShapeHexagonOutline	S	Outlined.Hexagon	Hexagon outline	
+IconShapeStarFill	S	Filled.Star	Star	
+IconShapeStarOutline	S	Filled.StarOutline	Star outline	
+IconShapeArrowFill	S	AutoMirrored.Filled.ArrowRightAlt	Arrow	
+IconShapeArrowOutline	S	AutoMirrored.Outlined.ArrowRightAlt	Arrow outline	
+IconWallpaper	S	Filled.Wallpaper	Wallpaper	
+IconApps	S	Filled.Apps	Apps	
+IconWidgets	S	Filled.Widgets	Widgets	
+IconBluetooth	S	Filled.Bluetooth	Bluetooth	
+IconUninstall	S	Filled.DeleteForever	Uninstall	Removing the app itself, as opposed to [IconDelete], which only takes it off a screen.
+IconDeleteForever	S	Filled.DeleteForever	Delete forever	Permanently deleting a trashed file, as opposed to [IconDelete], which moves it to trash.
+IconFormatQuote	S	Filled.FormatQuote	Blockquote	
+IconFormatCode	S	Filled.Code	Code	
+IconFormatHorizontalRule	S	Filled.HorizontalRule	Horizontal rule	
+IconFormatTitle	S	Filled.Title	Heading	
+IconFormatClear	S	Filled.FormatClear	Clear formatting	
+IconFormatColorFill	S	Filled.FormatColorFill	Highlight	
+IconFormatSize	S	Filled.FormatSize	Font size	
+IconCheckCircle	S	Filled.CheckCircle	Check circle	
+IconContacts	S	Filled.Contacts	Contacts	
+IconCar	S	Filled.DirectionsCar	Car	
+IconFlight	S	Filled.Flight	Flight	
+IconHotel	S	Filled.Hotel	Hotel	
+IconRemove	S	Filled.Remove	Remove	
+IconDashboard	S	Filled.Dashboard	Dashboard	
+IconSportsEsports	S	Filled.SportsEsports	Games	
+IconTranslate	S	Filled.Translate	Translate	
+IconSwapLanguages	S	Filled.SwapHoriz	Swap languages	
+IconSpeak	S	AutoMirrored.Filled.VolumeUp	Speak	
+IconMove	S	Filled.SwapHoriz	Move	
+IconCalculate	S	Filled.Calculate	Calculator	
+IconFunctions	S	Filled.Functions	Graph	
+IconBackspace	S	AutoMirrored.Filled.Backspace	Backspace	
+IconCode	S	Filled.Code	Code	
+IconFolderOpen	S	Filled.FolderOpen	Open folder	
+IconNewFile	S	AutoMirrored.Filled.NoteAdd	New file	
+IconNewFolder	S	Filled.CreateNewFolder	New folder	
+IconFindReplace	S	Filled.FindReplace	Find and replace	
+IconTerminal	S	Filled.Terminal	Terminal	
+IconWrapText	S	AutoMirrored.Filled.WrapText	Wrap lines	
+IconKeyboard	S	Filled.Keyboard	Keyboard	
+IconEmoji	S	Filled.Mood	Emoji	
+IconLanguage	S	Filled.Language	Language	
+IconSpaceBar	S	Filled.SpaceBar	Space	
+IconShift	S	Filled.ArrowUpward	Shift	
+IconReturn	S	AutoMirrored.Filled.KeyboardReturn	Return	
+IconShoppingCart	S	Filled.ShoppingCart	Cart	
+IconLocalOffer	S	Filled.LocalOffer	Deals	
+IconPackage	S	Filled.Inventory2	Orders	
+IconRestaurant	S	Filled.Restaurant	Restaurant	Fork and knife — a restaurant/pickup location.
+IconDeliveryDining	S	Filled.DeliveryDining	Courier	Scooter with a delivery box — a courier in transit.
+IconCompass	S	Filled.Explore	Compass	Compass rose — the compass tool.
+IconRuler	S	Filled.Straighten	Ruler	Ruler — the on-screen ruler tool.
+IconArea	S	Filled.SquareFoot	Area	Corner with dimension marks — area and perimeter measurement.
+IconHealth	S	Filled.HealthAndSafety	Health	Shield with a cross — health and medical apps.
+IconShield	S	Filled.Shield	Shields	Plain shield — browser content blocking and tracking protection.
+IconMedicalServices	S	Filled.MedicalServices	Medical	Medical bag — the Medical tab.
+IconMedication	S	Filled.Medication	Medication	Pill bottle — prescriptions and pharmacy.
+IconVaccine	S	Filled.Vaccines	Vaccine	Syringe — immunisations and the vaccination log.
+IconScience	S	Filled.Science	Lab result	Conical flask — laboratory results.
+IconMemory	S	Filled.Memory	Chip	
+IconPregnancy	S	Filled.PregnantWoman	Pregnancy	Pregnancy status.
+IconSmoking	S	Filled.SmokingRooms	Smoking	Smoking status. Named for the question it answers, not for the glyph.
+IconMonitorHeart	S	Filled.MonitorHeart	Medical records	Heart on a monitor trace — medical records and vitals.
+IconFlag	S	Filled.Flag	Flag	Flag planted on a cell — marking a suspected mine in Minesweeper.
+IconMine	S	Filled.Brightness7	Mine	A mine — the spiked disc the classic Minesweeper glyph uses. Material has no bomb, and `Brightness7` is a filled circle with eight rays, which is exactly that shape. Named for what it means here rather than what it is called upstream, as `IconFire` (Whatshot) and `IconEraser` (Backspace) already are.
+IconKart	S	Filled.SportsEsports	Kart	A checkered flag — the kart racer. Material has no kart or checkered flag; `SportsEsports` (the gamepad) is the closest glyph that reads as a game rather than a sport. Named for what it means here rather than what it is called upstream, as `IconMine` (Brightness7) already is.
+IconMusicNote	S	Filled.MusicNote	Music	A single quaver - music is playing.
+IconSim	S	Filled.SimCard	SIM	A SIM card - an eSIM profile, or the eUICC itself.
+IconQrCode	S	Filled.QrCodeScanner	QR code	A QR code in a viewfinder - scan an eSIM activation code.
+IconSignalFull	S	Filled.SignalCellular4Bar	Signal	Full signal bars - the phone's cell signal level.
+IconSignalNone	S	Filled.SignalCellular0Bar	No signal	No signal - the phone has no cell service.
+IconBatteryFull	S	Filled.BatteryFull	Battery	Full battery - the phone's charge level.
+IconBatteryLow	S	Filled.Battery1Bar	Low battery	Low battery - the phone needs charging.
+IconBatteryCharging	S	Filled.BatteryChargingFull	Charging	Charging battery - the phone is plugged in.
+IconDoNotDisturb	S	Filled.DoNotDisturbOn	Do not disturb	Do-not-disturb - the phone is silenced.
+IconOnline	S	Filled.Public	Online play	Globe - online (Lichess) play in the chess app's Online Play tab. Named for what it means here rather than what it is called upstream, as `IconMine` (Brightness7) and `IconKart` (SportsEsports) already are.
+IconClock	S	Filled.AccessTime	Clock	Clock face - the game clocks in the chess app's online game screen. Named for what it means here rather than what it is called upstream, as `IconMine` (Brightness7) and `IconKart` (SportsEsports) already are.
+IconHdmi	S	Filled.SettingsInputHdmi	HDMI	An HDMI port — an HDMI input tile on the TV home screen.
+IconEthernet	S	Filled.SettingsEthernet	Ethernet	A wired network link — the TV is on Ethernet.
+IconWifiFull	S	Filled.SignalWifi4Bar	Wi-Fi	Full Wi-Fi signal — the TV is online over Wi-Fi.
+IconWifiOff	S	Filled.WifiOff	Offline	No Wi-Fi — the TV is offline.
+IconMovie	S	Filled.Movie	Movies	
+IconStore	S	Filled.Store	Store	
+IconClosedCaption	S	Filled.ClosedCaption	Captions	
+IconSort	S	AutoMirrored.Filled.Sort	Sort	Sort order menu - list sorting in todo.
+IconFilterList	S	Filled.FilterList	Filter	
+IconChecklist	S	Filled.Checklist	Subtasks	Checklist - subtasks of a task.
+IconSnooze	S	Filled.Snooze	Snooze	
+IconTag	T	AutoMirrored.Outlined.Label	Tag	A label - note tags in notes. [contentDescription] defaults to "Tag"; pass null when decorative.
+IconClear	T	Filled.Close	Clear	Small "x" that clears or removes one item, e.g. the remove affordance on an input chip. [contentDescription] defaults to "Clear"; pass the control's own label (or null when the enclosing control already carries one).
+IconGameCenterTrophy	F	Filled.EmojiEvents		The achievements (game center) trophy, the same glyph as [IconEmojiEvents] but labelled by the caller, so an app-bar button can pass a localised label instead of the hard-coded English one.
+IconHelp	T	vector:HelpOutlineVector	Help	Help: a "?" in a circle (Material help_outline, auto-mirrored) - e.g. a hint button. [contentDescription] defaults to "Help"; pass the control's own label.
+IconShuffle	F	Filled.Shuffle		[IconShuffle] labelled with the caller's own (localized) [contentDescription].
+IconBackspace	F	AutoMirrored.Filled.Backspace		[IconBackspace] labelled with the caller's own (localized) [contentDescription].
+IconReturn	F	AutoMirrored.Filled.KeyboardReturn		[IconReturn] labelled with the caller's own (localized) [contentDescription], e.g. "Submit".
+IconBugReport	S	Filled.BugReport	Bug report	
+IconInstall	S	Filled.SystemUpdateAlt	Install	
+IconBookmark	S	Filled.Bookmark	Saved	
+IconBookmarkBorder	S	Filled.BookmarkBorder	Save for later	
+IconNewspaper	S	Filled.Newspaper	News	
+IconOpenInNew	S	Filled.OpenInNew	Open in browser	

@@ -2,6 +2,28 @@ plugins {
     id("common-conventions-library")
 }
 
+// Icons codegen: the IconXxx() wrappers are generated at build time from the
+// checked-in manifest icons.tsv (see GenerateIconsTask in build-logic), so no
+// hand-written wrapper source exists. The generated dir lands under build/,
+// which keeps it out of the structure line ratchet, ktlint (its filter already
+// excludes **/generated/**) and lint's src/** scans. Hand-written icon code is
+// only Icons.kt (AppIcon + the IconNavigation back buttons) and
+// IconsCustom.kt (the local ImageVectors the manifest references as vector:).
+extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension> {
+    onVariants { variant ->
+        val generateIcons = tasks.register(
+            "generate${variant.name.replaceFirstChar { it.uppercase() }}Icons",
+            GenerateIconsTask::class.java,
+        ) {
+            manifest.set(layout.projectDirectory.file("icons.tsv"))
+        }
+        variant.sources.kotlin?.addGeneratedSourceDirectory(
+            generateIcons,
+            GenerateIconsTask::outputDir,
+        )
+    }
+}
+
 dependencies {
     implementation(project(":library"))
 
