@@ -3,12 +3,12 @@ package com.vayunmathur.backup.platform
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.backup.FakeAndroidKeyStore
 import com.vayunmathur.backup.data.BackendType
 import com.vayunmathur.backup.data.BackupConfig
 import com.vayunmathur.backup.data.BackupSettings
 import com.vayunmathur.backup.domain.crypto.Bip39
 import com.vayunmathur.backup.platform.crypto.KeyManager
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -144,7 +144,7 @@ class BackupViewModelTest {
         assertTrue(vm.state.hasKey)
         assertTrue(
             KeyManager(ctx).hasMasterKey(),
-            "key not persisted: aliases=${com.vayunmathur.backup.FakeAndroidKeyStore.aliases()} " +
+            "key not persisted: aliases=${com.vayunmathur.testsupport.FakeAndroidKeyStore.aliases()} " +
                 "prefs=${ctx.getSharedPreferences("backup_secure_prefs", android.content.Context.MODE_PRIVATE).all.keys} msg=${vm.state.message}",
         )
         assertTrue(vm.state.generatedCode.isEmpty())

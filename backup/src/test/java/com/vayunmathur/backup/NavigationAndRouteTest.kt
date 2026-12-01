@@ -10,6 +10,7 @@ import com.vayunmathur.backup.data.BackupConfig
 import com.vayunmathur.backup.platform.BackupViewModel
 import com.vayunmathur.backup.platform.crypto.KeyManager
 import android.os.Looper
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -6,11 +6,11 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.backup.FakeAndroidKeyStore
 import com.vayunmathur.backup.FakeDocumentsProvider
 import com.vayunmathur.backup.data.BackupConfig
 import com.vayunmathur.backup.platform.crypto.KeyManager
 import com.vayunmathur.backup.domain.crypto.Bip39
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.runner.RunWith

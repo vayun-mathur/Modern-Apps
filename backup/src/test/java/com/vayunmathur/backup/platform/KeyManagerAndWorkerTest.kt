@@ -4,10 +4,10 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
-import com.vayunmathur.backup.FakeAndroidKeyStore
 import com.vayunmathur.backup.data.BackupConfig
 import com.vayunmathur.backup.domain.crypto.Bip39
 import com.vayunmathur.backup.platform.crypto.KeyManager
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
