@@ -16,6 +16,7 @@ keepass.workspace = true
 # 0.9 line stays in the lock even if the default pin ever moves off it.
 aes09.workspace = true
 jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 # serde_json now kept only for keepass internal serde, but passwords own flat map JSON was rewritten to std-only
 # (to_json_std/from_json_std) – single-function usage per "just write it ourselves" + "prefer stdlib".
 # serde is kept as feature dependency of keepass, not new crates. Removing serde_json direct would break keepass? Keepass deps serde alone?
