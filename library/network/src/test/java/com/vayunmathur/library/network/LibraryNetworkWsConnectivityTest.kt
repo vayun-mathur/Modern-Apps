@@ -9,11 +9,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** WebSocket frame model defaults and connectivity monitor entry points. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LibraryNetworkWsConnectivityTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()

@@ -17,11 +17,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Trust bundles, bundled CA factory, response helpers, data stream, offline UI. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LibraryNetworkTrustTest {
 
     @get:Rule

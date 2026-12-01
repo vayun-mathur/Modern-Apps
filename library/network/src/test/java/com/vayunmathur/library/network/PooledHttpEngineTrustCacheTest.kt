@@ -8,7 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression: the no-redirect pooled client must rebuild when trust changes.
@@ -18,7 +17,6 @@ import org.robolectric.annotation.Config
  * reject kept validating, and chains it should accept kept failing.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PooledHttpEngineTrustCacheTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()

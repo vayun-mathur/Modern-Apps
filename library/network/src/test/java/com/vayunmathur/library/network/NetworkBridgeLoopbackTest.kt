@@ -13,11 +13,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** NativeHttpBridge wire format + NetworkClient init/JSON-empty paths over loopback. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class NetworkBridgeLoopbackTest {
 
     private fun packPairs(vararg pairs: Pair<String, String>): ByteArray {

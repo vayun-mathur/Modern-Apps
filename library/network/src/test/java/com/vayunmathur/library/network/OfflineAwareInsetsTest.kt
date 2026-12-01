@@ -20,7 +20,6 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Regression test for the doubled status-bar gap under the offline banner.
@@ -33,7 +32,6 @@ import org.robolectric.annotation.Config
  * which is 8px at Robolectric's density of 1).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class OfflineAwareInsetsTest {
 
     @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
