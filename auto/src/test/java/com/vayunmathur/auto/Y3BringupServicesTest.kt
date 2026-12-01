@@ -15,12 +15,10 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y3BringupServicesTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 

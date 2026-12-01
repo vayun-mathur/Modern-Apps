@@ -12,12 +12,10 @@ import com.vayunmathur.auto.protocol.NavSnapshot
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class Y3CarDisplayShowTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 

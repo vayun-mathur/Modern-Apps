@@ -13,14 +13,12 @@ import com.vayunmathur.auto.platform.NowPlayingInfo
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @androidx.car.app.annotations.ExperimentalCarApi
 class Y3AutoDiscoveryTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
