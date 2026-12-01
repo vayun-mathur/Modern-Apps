@@ -203,6 +203,24 @@ class NativeCheckoutStateTest {
         assertEquals(1, gateway.intents.size)
     }
 
+    @Test fun duplicateMerchantLineItemsDoNotMaskMissingVariant() = runBlocking {
+        val twoLines = listOf(
+            CartLine(variantId = "variant-1", productTitle = "One", platformId = "generic", shopDomain = "shop.example", quantity = 1),
+            CartLine(variantId = "variant-2", productTitle = "Two", platformId = "generic", shopDomain = "shop.example", quantity = 1),
+        )
+        val gateway = FakeGateway().apply {
+            response = Result.success(
+                NativeCheckoutFixtures.checkout(
+                    submitted = listOf(SubmittedLine("variant-1", 1), SubmittedLine("variant-1", 1)),
+                ),
+            )
+        }
+        val coordinator = coordinator(gateway)
+        coordinator.submit("generic", "shop.example", twoLines, sink)
+        assertEquals(CheckoutPhase.BrowserRequired, coordinator.snapshot.single().phase)
+        assertEquals(twoLines, stored.single().lines)
+    }
+
     @Test fun invalidInputsNeverReachGateway() = runBlocking {
         val gateway = FakeGateway()
         val coordinator = coordinator(gateway)

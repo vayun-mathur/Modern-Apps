@@ -135,14 +135,22 @@ internal class NativeCheckoutCoordinator(
     } ?: (now() - (createdAt[key] ?: now()) !in 0 until 6 * 60 * 60 * 1000L)
 
 
-    /** True when [submitted] lines match [lines] by variant and quantity. */
+    /**
+     * True when [submitted] lines match [lines] by variant and quantity.
+     * Compared as variant→total-quantity maps: a size+any-match check would
+     * let duplicate merchant lines for one variant mask a missing variant,
+     * and split merchant lines for one variant must sum to the cart quantity.
+     */
     private fun cartMatches(
         submitted: List<SubmittedLine>,
         lines: List<CartLine>,
-    ): Boolean = submitted.size == lines.size &&
-        submitted.all { sub ->
-            lines.any { it.variantId == sub.variantId && it.quantity == sub.quantity }
-        }
+    ): Boolean {
+        val submittedByVariant = mutableMapOf<String, Int>()
+        submitted.forEach { submittedByVariant[it.variantId] = (submittedByVariant[it.variantId] ?: 0) + it.quantity }
+        val cartByVariant = mutableMapOf<String, Int>()
+        lines.forEach { cartByVariant[it.variantId] = (cartByVariant[it.variantId] ?: 0) + it.quantity }
+        return submittedByVariant == cartByVariant
+    }
 
     /** Guards a submit; publishes the refusal reason and returns true when blocked. */
     private fun submitBlocked(
