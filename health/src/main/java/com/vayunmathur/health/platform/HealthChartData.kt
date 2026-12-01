@@ -156,14 +156,44 @@ internal object HealthChartData {
         } else {
             null
         }
+        // Every other tab fills its slots too, for the same reason: mapping
+        // only the buckets that have records collapses the series left, so
+        // each value would land in an earlier slot than its own. Missing
+        // slots become null, which the bar chart renders as zero and the
+        // line chart as a gap.
+        val slotKeys: List<Long>? = when (selectedTab) {
+            0 -> (0 until HOURS_PER_DAY).map {
+                startDate.toEpochDays() * HOURS_PER_DAY + it
+            }
+            2 -> {
+                val monthStart = LocalDate(startDate.year, startDate.month, 1)
+                (0 until daysInMonth(monthStart)).map {
+                    monthStart.plus(it, DateTimeUnit.DAY).toEpochDays()
+                }
+            }
+            3 -> (0 until 12).map {
+                LocalDate(startDate.year, 1, 1)
+                    .plus(it, DateTimeUnit.MONTH).toEpochDays()
+            }
+            else -> null
+        }
+        val byKey = rawPairs.associate { it.first to (it.second to it.third) }
+        val filled: List<Triple<Long, Double?, Double?>>? = slotKeys?.map { key ->
+            val pair = byKey[key]
+            Triple(key, pair?.first, pair?.second)
+        }
         val mappedChart: List<Pair<String, Double?>> = weekSeries?.map { (date, value, _) ->
             labelFor(selectedTab, date.toEpochDays().toLong(), use24Hour) to value
+        } ?: filled?.map { (key, value, _) ->
+            labelFor(selectedTab, key, use24Hour) to value
         } ?: rawPairs.map { p ->
             labelFor(selectedTab, p.first, use24Hour) to p.second
         }
         val mappedSecondaryChart: List<Pair<String, Double?>>? = if (config.isDualSeries) {
             weekSeries?.map { (date, _, secondary) ->
                 labelFor(selectedTab, date.toEpochDays().toLong(), use24Hour) to secondary
+            } ?: filled?.map { (key, _, secondary) ->
+                labelFor(selectedTab, key, use24Hour) to secondary
             } ?: rawPairs.map { p -> labelFor(selectedTab, p.first, use24Hour) to p.third }
         } else {
             null
@@ -363,9 +393,10 @@ internal object HealthChartData {
             chartData = mappedChart,
             secondaryChartData = mappedSecondaryChart,
             historyItems = history,
-            // Fixed 7 for the week tab: spacing math must divide by all 7
-            // slots even when only some days have data.
-            totalBarCount = if (selectedTab == 1) DAYS_PER_WEEK else rawPairs.size,
+            // Spacing math must divide by every slot the tab shows (24
+            // hours, 7 days, the days in the month, 12 months), even when
+            // only some slots have data: that is the filled chart's size.
+            totalBarCount = mappedChart.size,
             primaryRange = chartRange(mappedChart),
         )
     }

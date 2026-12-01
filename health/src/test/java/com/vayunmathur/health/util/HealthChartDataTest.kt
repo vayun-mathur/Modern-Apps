@@ -117,25 +117,29 @@ class HealthChartDataTest {
 
     @Test
     fun `non-week tabs map pairs in order`() {
+        val day = LocalDate(2026, 3, 4)
+        val base = day.toEpochDays() * 24L
         val pairs = listOf(
-            Tuple3(0L, 100.0, 0.0),
-            Tuple3(6L, 200.0, 0.0),
+            Tuple3(base, 100.0, 0.0),
+            Tuple3(base + 6, 200.0, 0.0),
         )
         val (mapped, secondary) = HealthChartData.mapChartSeries(
-            HealthMetricConfig.STEPS, 0, LocalDate(2026, 3, 4), pairs, use24Hour = true,
+            HealthMetricConfig.STEPS, 0, day, pairs, use24Hour = true,
         )
-        assertEquals(2, mapped.size)
+        // Day tab fills all 24 hour slots; each value keeps its own hour.
+        assertEquals(24, mapped.size)
         assertEquals(100.0, mapped[0].second)
-        assertEquals(200.0, mapped[1].second)
+        assertEquals(200.0, mapped[6].second)
         // Steps is not dual-series: no secondary chart.
         assertNull(secondary)
     }
 
     @Test
     fun `dual series maps the secondary values`() {
-        val pairs = listOf(Tuple3(0L, 120.0, 80.0))
+        val day = LocalDate(2026, 3, 4)
+        val pairs = listOf(Tuple3(day.toEpochDays() * 24L, 120.0, 80.0))
         val (_, secondary) = HealthChartData.mapChartSeries(
-            HealthMetricConfig.BLOOD_PRESSURE, 0, LocalDate(2026, 3, 4), pairs, use24Hour = true,
+            HealthMetricConfig.BLOOD_PRESSURE, 0, day, pairs, use24Hour = true,
         )
         assertNotNull(secondary)
         assertEquals(80.0, secondary.first().second)
@@ -148,7 +152,8 @@ class HealthChartDataTest {
             HistoryItem("Tue", 200.0, null, "steps", false, false),
         )
         val data = HealthChartData.buildDashboardData(
-            HealthMetricConfig.STEPS, 1, emptyList(), emptyList(), null, history,
+            HealthMetricConfig.STEPS, 1, emptyList(),
+            List(7) { "d$it" to null }, null, history,
         )
         assertEquals(300.0, data.totalValue)
         assertEquals(150.0, data.dailyAverage)
