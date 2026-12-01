@@ -29,8 +29,10 @@ depend on another app module). Change both copies together; each side's
 - **Synced from the phone (snapshot):** world clocks (display only by
   nature) and the alarm list. A synced alarm rings on the watch only
   because `platform/WatchAlarmScheduler` arms it with the watch's own
-  AlarmManager on snapshot arrival / boot. The UI calls it armed only
-  from persisted `ArmedAlarmRecord` proof (`domain/WearAlarmState.kt`);
+  AlarmManager on snapshot arrival / boot / timezone or wall-clock change
+  (the armed instant is recomputed in the zone then in force). The UI
+  calls it armed only from persisted `ArmedAlarmRecord` proof
+  (`domain/WearAlarmState.kt`);
   enabled-but-unarmed alarms are labelled display-only with the reason.
 - **Watch-native (never synced):** timers (`platform/WatchTimerScheduler`
   + `WatchTimerReceiver`, presets in `domain/WatchTimerState.kt`) and the

@@ -23,6 +23,9 @@ android {
         // convention) requires 31, so the watch floor is 31.
         minSdk = 31
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -32,4 +35,6 @@ dependencies {
     implementation(project(":library:wearlink"))
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

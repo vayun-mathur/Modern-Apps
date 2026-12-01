@@ -12,9 +12,24 @@ import com.vayunmathur.clock.wear.domain.watchTimerRemainingMillis
  * from the persisted snapshot and the watch-native timers from their
  * persisted anchors. A timer that expired while the watch was off is
  * marked finished and rung immediately rather than silently lost.
+ *
+ * A timezone or wall-clock change leaves the schedules in place but makes
+ * them mean a different local time: each synced alarm is armed as an
+ * absolute epoch instant computed in the zone in force when it was armed,
+ * so a 07:00 alarm armed in one zone would otherwise ring at 09:00 local
+ * after moving two zones east. Re-arm the alarms (only) from the persisted
+ * snapshot in the new zone, exactly as the phone's receiver does. Timers
+ * are durations armed on the monotonic base (or, after a reboot, for an
+ * epoch end the zone does not move), so they are left untouched.
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_TIMEZONE_CHANGED ||
+            intent.action == Intent.ACTION_TIME_CHANGED
+        ) {
+            rearmAlarms(context)
+            return
+        }
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val store = WearClockStore.get(context)
         val persisted = store.state.value
@@ -37,5 +52,18 @@ class BootReceiver : BroadcastReceiver() {
                 WatchTimerScheduler.schedule(context, reanchored)
             }
         }
+    }
+
+    /** Recompute every synced alarm's trigger in the now-current zone and re-arm it. */
+    private fun rearmAlarms(context: Context) {
+        val store = WearClockStore.get(context)
+        val persisted = store.state.value
+        val (armed, failures) = WatchAlarmScheduler.reconcile(
+            context,
+            persisted.snapshot,
+            persisted.armedRecords.map { it.alarmId },
+            System.currentTimeMillis(),
+        )
+        store.setArming(armed, failures)
     }
 }
