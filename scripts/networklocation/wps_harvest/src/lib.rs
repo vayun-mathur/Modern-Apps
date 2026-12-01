@@ -40,6 +40,35 @@ pub mod v1;
 
 use std::io::{self, BufRead, BufReader};
 use std::path::Path;
+use std::process::ExitCode;
+
+/// Shared `main` for the harvest binaries: parse, report usage on a parse
+/// error (exit success only for an explicit `help` request), then run and map
+/// the result onto the process exit code.
+pub fn run_main<A>(
+    parse_args: impl Fn(&[String]) -> Result<A, String>,
+    usage: &str,
+    run: impl Fn(&A) -> io::Result<()>,
+) -> ExitCode {
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let args = match parse_args(&argv) {
+        Ok(a) => a,
+        Err(e) => {
+            if e != "help" {
+                eprintln!("error: {e}");
+            }
+            eprintln!("{usage}");
+            return if e == "help" { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+        }
+    };
+    match run(&args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("error: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
 
 /// Open a path for buffered reading, or stdin when it is `-`.
 ///

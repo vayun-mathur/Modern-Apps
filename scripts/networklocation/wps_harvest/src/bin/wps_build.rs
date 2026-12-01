@@ -231,22 +231,5 @@ fn stream_shard(path: &Path) -> std::io::Result<impl Iterator<Item = std::io::Re
 }
 
 fn main() -> ExitCode {
-    let argv: Vec<String> = std::env::args().skip(1).collect();
-    let args = match parse_args(&argv) {
-        Ok(a) => a,
-        Err(e) => {
-            if e != "help" {
-                eprintln!("error: {e}");
-            }
-            eprintln!("{USAGE}");
-            return if e == "help" { ExitCode::SUCCESS } else { ExitCode::FAILURE };
-        }
-    };
-    match run(&args) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("error: {e}");
-            ExitCode::FAILURE
-        }
-    }
+    wps_harvest::run_main(parse_args, USAGE, run)
 }
