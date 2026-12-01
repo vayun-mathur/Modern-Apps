@@ -75,6 +75,23 @@ class RemindersTest {
     }
 
     @Test
+    fun `an unchecked yearly leap-day task reminds on Feb 29 again in the next leap year`() {
+        // The stored due date is a clamped occurrence (Feb 28); only the
+        // pinned anchor in the rule can bring the reminder back to Feb 29.
+        val due = DueDates.at(LocalDate(2029, 2, 28), LocalTime(9, 0), zone)
+        val todo = Todo(
+            dueAt = due,
+            dueAllDay = false,
+            reminderAt = due - 3_600_000L,
+            recurrence = "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",
+        )
+        assertEquals(
+            DueDates.at(LocalDate(2032, 2, 29), LocalTime(8, 0), zone),
+            Reminders.nextFire(todo, now = DueDates.at(LocalDate(2031, 3, 1), LocalTime(10, 0), zone), zone = zone),
+        )
+    }
+
+    @Test
     fun `done and after-completion tasks have no next reminder`() {
         val base = Todo(dueAt = at(10, 8), dueAllDay = false, reminderAt = at(10, 8), recurrence = "FREQ=DAILY")
         assertNull(Reminders.nextFire(base.copy(done = true), now = at(9, 0), zone = zone))

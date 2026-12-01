@@ -3,6 +3,7 @@ package com.vayunmathur.todo.domain
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
@@ -26,8 +27,15 @@ sealed interface Recurrence {
     /** [dayOfMonth] null means "the due date's day", [LAST_DAY] the last day of the month. */
     data class Monthly(override val interval: Int = 1, val dayOfMonth: Int? = null) : Recurrence
 
-    /** Repeats every interval years on the due date. */
-    data class Yearly(override val interval: Int = 1) : Recurrence
+    /**
+     * Repeats every interval years on the due date. [month]/[dayOfMonth] pin the anchor
+     * when it can clamp (Feb 29); null means "the due date's month and day".
+     */
+    data class Yearly(
+        override val interval: Int = 1,
+        val month: Month? = null,
+        val dayOfMonth: Int? = null,
+    ) : Recurrence
 
     /** Due [interval] days after the task is completed, whenever that is. */
     data class AfterCompletion(override val interval: Int = 1) : Recurrence
@@ -42,9 +50,7 @@ sealed interface Recurrence {
             is Daily -> due.plus(stepsPast(due.daysUntil(base), interval) * interval, DateTimeUnit.DAY)
             is Weekly -> nextWeekly(due, base)
             is Monthly -> nextMonthly(due, base)
-            is Yearly -> generateSequence(1) { it + 1 }
-                .map { due.plus(it * interval, DateTimeUnit.YEAR) }
-                .first { it > base }
+            is Yearly -> nextYearly(due, base)
             is AfterCompletion -> today.plus(interval, DateTimeUnit.DAY)
         }
     }
@@ -57,6 +63,18 @@ sealed interface Recurrence {
                 null -> true
                 LAST_DAY -> today.day == lengthOfMonth(LocalDate(today.year, today.month.number, 1))
                 else -> today.day == dayOfMonth
+            }
+            is Yearly -> {
+                val anchorMonth = month
+                val anchorDay = dayOfMonth
+                if (anchorMonth == null || anchorDay == null) {
+                    true
+                } else {
+                    today.month == anchorMonth &&
+                        today.day == anchorDay.coerceAtMost(
+                            lengthOfMonth(LocalDate(today.year, anchorMonth.number, 1)),
+                        )
+                }
             }
             else -> true
         }
@@ -76,6 +94,10 @@ sealed interface Recurrence {
             parts += "BYDAY=" + days.sortedBy { it.isoDayNumber }.joinToString(",") { DAY_CODES.getValue(it) }
         }
         if (this is Monthly && dayOfMonth != null) parts += "BYMONTHDAY=$dayOfMonth"
+        if (this is Yearly && month != null && dayOfMonth != null) {
+            parts += "BYMONTH=${month.number}"
+            parts += "BYMONTHDAY=$dayOfMonth"
+        }
         if (this is AfterCompletion) parts += "$X_FROM=COMPLETION"
         return parts.joinToString(";")
     }
@@ -99,7 +121,8 @@ sealed interface Recurrence {
      *  - yearly Feb-29 anchor: `BYMONTH=2;BYMONTHDAY=29,-1` lands on Feb 28 in
      *    non-leap years.
      * [due] is the task's due date; it supplies the anchor day for a [Monthly]
-     * with no explicit [Monthly.dayOfMonth] and detects a Feb-29 [Yearly].
+     * with no explicit [Monthly.dayOfMonth] and for a bare [Yearly] (a pinned
+     * [Yearly] anchor supplies itself, so it survives a clamped due date).
      */
     fun toRRule(due: LocalDate? = null): String? {
         if (this is AfterCompletion) return null
@@ -113,9 +136,16 @@ sealed interface Recurrence {
                     if (anchor < LAST_POSSIBLE_DAY) parts += "BYSETPOS=1"
                 }
             }
-            is Yearly -> if (due != null && due.month.number == 2 && due.day == 29) {
-                parts += "BYMONTH=2"
-                parts += "BYMONTHDAY=29,-1"
+            is Yearly -> {
+                // The stored anchor survives a clamped roll (due Feb 28); a bare
+                // rule still detects Feb 29 from the due date itself.
+                val anchorMonth = month ?: due?.month
+                val anchorDay = dayOfMonth ?: due?.day
+                if (anchorMonth == Month.FEBRUARY && anchorDay == FEB_29) {
+                    parts.removeAll { it.startsWith("BYMONTH=") || it.startsWith("BYMONTHDAY=") }
+                    parts += "BYMONTH=2"
+                    parts += "BYMONTHDAY=29,-1"
+                }
             }
             else -> Unit
         }
@@ -131,6 +161,7 @@ sealed interface Recurrence {
         private const val X_FROM = "X-FROM"
         private const val MAX_INTERVAL = 999
         private const val MAX_DAY = 31
+        private const val FEB_29 = 29
 
         private val DAY_CODES = mapOf(
             DayOfWeek.MONDAY to "MO", DayOfWeek.TUESDAY to "TU", DayOfWeek.WEDNESDAY to "WE",
@@ -150,7 +181,19 @@ sealed interface Recurrence {
                 "DAILY" -> if (parts[X_FROM].equals("COMPLETION", true)) AfterCompletion(interval) else Daily(interval)
                 "WEEKLY" -> Weekly(interval, parseDays(parts["BYDAY"]))
                 "MONTHLY" -> Monthly(interval, parseMonthDay(parts["BYMONTHDAY"]))
-                "YEARLY" -> Yearly(interval)
+                "YEARLY" -> {
+                    val anchorMonth = parts["BYMONTH"]?.toIntOrNull()
+                        ?.let { n -> Month.entries.firstOrNull { it.number == n } }
+                    // A mirror-style "29,-1" list still pins day 29; its clamp is
+                    // re-encoded by toRRule, never stored.
+                    val anchorDay = parseMonthDay(parts["BYMONTHDAY"]?.substringBefore(','))
+                        ?.takeIf { it != LAST_DAY }
+                    if (anchorMonth != null && anchorDay != null) {
+                        Yearly(interval, anchorMonth, anchorDay)
+                    } else {
+                        Yearly(interval)
+                    }
+                }
                 else -> null
             }
         }
@@ -175,6 +218,22 @@ private fun Recurrence.Weekly.nextWeekly(due: LocalDate, base: LocalDate): Local
         val weeks = anchorWeek.daysUntil(weekStart) / DAYS_PER_WEEK
         if (candidate.dayOfWeek in wanted && weeks % interval == 0) return candidate
         candidate = candidate.plus(1, DateTimeUnit.DAY)
+    }
+}
+
+private fun Recurrence.Yearly.nextYearly(due: LocalDate, base: LocalDate): LocalDate {
+    // A pinned anchor (Feb 29) outlives a clamped occurrence (Feb 28): each
+    // candidate is built from the anchor, clamped to that year's month, so a
+    // leap day returns in the next leap year instead of drifting to Feb 28.
+    val anchorMonth = month ?: due.month
+    val anchorDay = dayOfMonth ?: due.day
+    var year = due.year
+    while (true) {
+        val last = lengthOfMonth(LocalDate(year, anchorMonth.number, 1))
+        val day = if (anchorDay == Recurrence.LAST_DAY) last else anchorDay.coerceAtMost(last)
+        val candidate = LocalDate(year, anchorMonth.number, day)
+        if (candidate > base) return candidate
+        year += interval
     }
 }
 

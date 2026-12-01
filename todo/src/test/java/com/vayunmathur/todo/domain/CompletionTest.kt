@@ -72,6 +72,32 @@ class CompletionTest {
     }
 
     @Test
+    fun `yearly leap-day task keeps its anchor day across sequential completions`() {
+        // Regression: rolling Feb 29 forward clamps to Feb 28; completing that
+        // occurrence must eventually return to Feb 29, not stay on Feb 28
+        // through the next leap year (2032).
+        var todo = Todo(title = "x", dueAt = day(2028, 2, 29), recurrence = "FREQ=YEARLY")
+        todo = Completion.complete(todo, now = day(2028, 2, 29), zone = zone)
+        assertEquals(day(2029, 2, 28), todo.dueAt)
+        assertEquals("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29", todo.recurrence)
+        todo = Completion.complete(todo, now = day(2029, 2, 28), zone = zone)
+        assertEquals(day(2030, 2, 28), todo.dueAt)
+        assertEquals("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29", todo.recurrence)
+        todo = Completion.complete(todo, now = day(2030, 2, 28), zone = zone)
+        assertEquals(day(2031, 2, 28), todo.dueAt)
+        todo = Completion.complete(todo, now = day(2031, 2, 28), zone = zone)
+        assertEquals(day(2032, 2, 29), todo.dueAt)
+    }
+
+    @Test
+    fun `yearly task on an ordinary date keeps its implicit recurrence`() {
+        val todo = Todo(title = "x", dueAt = day(2026, 3, 15), recurrence = "FREQ=YEARLY")
+        val next = Completion.complete(todo, now = day(2026, 3, 15), zone = zone)
+        assertEquals(day(2027, 3, 15), next.dueAt)
+        assertEquals("FREQ=YEARLY", next.recurrence)
+    }
+
+    @Test
     fun `monthly task on a day present in every month keeps its implicit recurrence`() {
         val todo = Todo(title = "x", dueAt = day(2026, 1, 15), recurrence = "FREQ=MONTHLY")
         val next = Completion.complete(todo, now = day(2026, 1, 15), zone = zone)

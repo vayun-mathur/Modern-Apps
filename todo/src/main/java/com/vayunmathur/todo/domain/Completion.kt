@@ -1,12 +1,14 @@
 package com.vayunmathur.todo.domain
 
 import com.vayunmathur.todo.data.Todo
+import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 
 /** Checking a task off. A repeating task rolls forward to its next occurrence instead. */
 object Completion {
     /** Last day of February in a non-leap year: month days up to this never clamp. */
     private const val LAST_UNCLAMPED_DAY = 28
+    private const val LEAP_DAY = 29
 
     fun complete(todo: Todo, now: Long, zone: TimeZone): Todo {
         val recurrence = Recurrence.parse(todo.recurrence)
@@ -29,12 +31,18 @@ object Completion {
         // occurrence (Feb 28 -> Mar 28, not Mar 31), so pin the original
         // anchor day into the stored rule on the first such roll. Days that
         // exist in every month never clamp, so they keep the implicit form.
-        val rolledRecurrence = if (
-            recurrence is Recurrence.Monthly && recurrence.dayOfMonth == null && dueDate.day > LAST_UNCLAMPED_DAY
-        ) {
-            recurrence.copy(dayOfMonth = dueDate.day).serialize()
-        } else {
-            todo.recurrence
+        // The yearly leap-day case is the same loss one level up: Feb 29
+        // clamps to Feb 28 in non-leap years, and a bare FREQ=YEARLY stored
+        // rule has nowhere to keep the 29th, so pin it (BYMONTH/BYMONTHDAY)
+        // on the first roll or it would stay on Feb 28 through later leap
+        // years. Every other yearly date exists in every year.
+        val rolledRecurrence = when {
+            recurrence is Recurrence.Monthly && recurrence.dayOfMonth == null && dueDate.day > LAST_UNCLAMPED_DAY ->
+                recurrence.copy(dayOfMonth = dueDate.day).serialize()
+            recurrence is Recurrence.Yearly && recurrence.dayOfMonth == null &&
+                dueDate.month == Month.FEBRUARY && dueDate.day == LEAP_DAY ->
+                recurrence.copy(month = Month.FEBRUARY, dayOfMonth = LEAP_DAY).serialize()
+            else -> todo.recurrence
         }
         return todo.copy(
             done = false,

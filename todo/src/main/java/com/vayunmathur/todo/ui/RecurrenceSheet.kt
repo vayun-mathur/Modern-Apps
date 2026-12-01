@@ -143,7 +143,10 @@ private fun CustomRecurrence(current: Recurrence?, onSet: (Recurrence) -> Unit) 
                         n,
                         if (lastDay) Recurrence.LAST_DAY else (current as? Recurrence.Monthly)?.dayOfMonth,
                     )
-                    else -> Recurrence.Yearly(n)
+                    // Likewise preserve a pinned yearly anchor (Feb 29): this
+                    // form has no month/day picker, so re-saving must not drop it.
+                    else -> (current as? Recurrence.Yearly)?.let { Recurrence.Yearly(n, it.month, it.dayOfMonth) }
+                        ?: Recurrence.Yearly(n)
                 },
             )
         }) { Text(stringResource(R.string.done_action)) }

@@ -3,6 +3,7 @@ package com.vayunmathur.todo.domain
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
@@ -69,6 +70,34 @@ class RecurrenceTest {
     }
 
     @Test
+    fun `pinned yearly leap day returns in the next leap year instead of drifting to Feb 28`() {
+        // Regression: a bare yearly rule rolled from Feb 29 lands on Feb 28;
+        // without a pinned anchor every later occurrence stayed on Feb 28.
+        val r = Recurrence.Yearly(1, Month.FEBRUARY, 29)
+        assertEquals(d(2029, 2, 28), r.nextDate(due = d(2028, 2, 29), today = d(2028, 2, 29)))
+        assertEquals(d(2030, 2, 28), r.nextDate(due = d(2029, 2, 28), today = d(2029, 2, 28)))
+        assertEquals(d(2032, 2, 29), r.nextDate(due = d(2031, 2, 28), today = d(2031, 2, 28)))
+        // Long overdue: the anchor, not the clamped due date, drives the jump.
+        assertEquals(d(2032, 2, 29), r.nextDate(due = d(2028, 2, 29), today = d(2031, 3, 1)))
+        // Interval cadence is kept from the anchor year.
+        assertEquals(d(2030, 2, 28), Recurrence.Yearly(2, Month.FEBRUARY, 29).nextDate(d(2028, 2, 29), d(2028, 2, 29)))
+        assertEquals(d(2032, 2, 29), Recurrence.Yearly(2, Month.FEBRUARY, 29).nextDate(d(2030, 2, 28), d(2030, 2, 28)))
+    }
+
+    @Test
+    fun `pinned yearly anchor round trips and the mirror rule still clamps from a clamped due date`() {
+        val r = Recurrence.Yearly(1, Month.FEBRUARY, 29)
+        assertEquals("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29", r.serialize())
+        assertEquals(r, Recurrence.parse(r.serialize()))
+        assertEquals(r, Recurrence.parse("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29,-1"))
+        assertEquals(Recurrence.Yearly(), Recurrence.parse("FREQ=YEARLY"))
+        // Due date is the clamped Feb 28 here; the stored anchor must still encode the clamp.
+        assertEquals("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29,-1", r.toRRule(d(2029, 2, 28)))
+        assertEquals(d(2029, 2, 28), r.firstOnOrAfter(d(2029, 2, 28)))
+        assertEquals(d(2030, 2, 28), r.firstOnOrAfter(d(2029, 3, 1)))
+    }
+
+    @Test
     fun `after completion counts from today`() {
         val r = Recurrence.AfterCompletion(10)
         assertEquals(d(2026, 3, 14), r.nextDate(due = d(2026, 1, 1), today = d(2026, 3, 4)))
@@ -83,6 +112,7 @@ class RecurrenceTest {
             Recurrence.Monthly(1, 15),
             Recurrence.Monthly(3, Recurrence.LAST_DAY),
             Recurrence.Yearly(),
+            Recurrence.Yearly(2, Month.FEBRUARY, 29),
             Recurrence.AfterCompletion(7),
         )
         for (r in all) assertEquals(r, Recurrence.parse(r.serialize()), r.serialize())
