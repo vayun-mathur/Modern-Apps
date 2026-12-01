@@ -91,7 +91,7 @@ class HostSession(
     private var connection: ServiceConnection? = null
 
     /** Host-side mirror of the app's 5-template task stack (SPEC §2.2). */
-    private val taskStack = HostTaskStack()
+    internal val taskStack = HostTaskStack()
 
     /** The component this session hosts. */
     fun componentName(): ComponentName = component
@@ -257,6 +257,10 @@ class HostSession(
         val app = carApp
         carApp = null
         handshakeDone = false
+        // The app's own stack dies with the binding, so the host's quota
+        // mirror must too: a rebind (resetApp) starts from the app's root,
+        // not from wherever the dead stack left the count.
+        taskStack.reset()
         if (app != null) {
             runCatching { app.onAppPause(doneCallback()) }
             runCatching { app.onAppStop(doneCallback()) }

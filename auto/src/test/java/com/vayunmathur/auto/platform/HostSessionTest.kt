@@ -67,6 +67,23 @@ class HostSessionTest {
         assertTrue(stack.isAllowed(HostTemplate.Grid()))
     }
 
+    @Test fun `unbind clears the task quota so a rebind starts from the app root`() {
+        val session = HostSession(ctx, component, "nav", "Maps")
+        // Drive the mirror past the 5-template quota with distinct kinds.
+        session.taskStack.record(HostTemplate.Pane(title = "a"))
+        session.taskStack.record(HostTemplate.Grid())
+        session.taskStack.record(HostTemplate.PlaceList())
+        session.taskStack.record(HostTemplate.Search())
+        session.taskStack.record(HostTemplate.Tabs())
+        session.taskStack.record(HostTemplate.SignIn())
+        assertFalse(session.taskStack.isAllowed(HostTemplate.Grid()))
+        // resetApp is unbind() then bind() on this same session object; the
+        // dead app's stack is gone, so the mirror must be too or the fresh
+        // root is judged against the dead depth and stuck on the error pane.
+        session.unbind()
+        assertTrue(session.taskStack.isAllowed(HostTemplate.Grid()))
+    }
+
     @Test fun `display lifecycle steps to resumed then destroyed`() {
         val lifecycle = CarDisplayLifecycle()
         lifecycle.moveToResumed()
