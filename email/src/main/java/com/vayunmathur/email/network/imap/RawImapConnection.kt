@@ -218,7 +218,7 @@ class RawImapConnection(
 
     fun select(mailbox: String): ImapSelectResult {
         val tag = nextTag()
-        sendLine("$tag SELECT ${escapeString(mailbox)}")
+        sendLine("$tag SELECT ${escapeString(ImapParser.encodeModifiedUtf7(mailbox))}")
         return mailboxOps.collectSelect(tag, mailbox, "SELECT")
     }
 
@@ -241,7 +241,10 @@ class RawImapConnection(
     ) {
         fun list(ref: String, pattern: String): List<ImapListEntry> {
             val tag = nextTag()
-            sendLine("$tag LIST ${escapeString(ref)} ${escapeString(pattern)}")
+            sendLine(
+                "$tag LIST ${escapeString(ImapParser.encodeModifiedUtf7(ref))} " +
+                    escapeString(ImapParser.encodeModifiedUtf7(pattern)),
+            )
             return collectList(tag)
         }
 
@@ -294,7 +297,7 @@ class RawImapConnection(
 
         fun examine(mailbox: String): ImapSelectResult {
             val tag = nextTag()
-            sendLine("$tag EXAMINE ${escapeString(mailbox)}")
+            sendLine("$tag EXAMINE ${escapeString(ImapParser.encodeModifiedUtf7(mailbox))}")
             var exists = 0
             var finalLine = ""
             var done = false
