@@ -247,7 +247,9 @@ fun wearRegionFor(people: List<WearPerson>): WearRegion {
  * Builds the all-people snapshot: most-recently-updated first, field caps
  * applied, then — only to fit [WearFindFamilyProtocol.MAX_JSON_BYTES] —
  * tighter summarising, and only then dropping least-recent people with
- * `truncated`/`droppedCount` set. Normal circles lose nobody.
+ * `truncated`/`droppedCount` set. Normal circles lose nobody. Alerts are
+ * kept only for people present in the snapshot (an alert the watch cannot
+ * attribute to a named person is dropped, not rendered nameless).
  */
 fun buildWearSnapshot(
     candidates: List<WearPerson>,
@@ -263,16 +265,25 @@ fun buildWearSnapshot(
             placeLabel = it.placeLabel.take(WearFindFamilyProtocol.MAX_PLACE_CHARS),
         )
     }
-    fun snap(people: List<WearPerson>, dropped: Int) = WearFindFamilySnapshot(
-        generatedAtMillis = generatedAtMillis,
-        people = people,
-        alerts = alerts,
-        sharingEnabled = sharingEnabled,
-        region = wearRegionFor(people),
-        truncated = dropped > 0,
-        droppedCount = dropped,
-        totalPeople = sorted.size,
-    )
+    fun snap(people: List<WearPerson>, dropped: Int): WearFindFamilySnapshot {
+        val keptIds = people.mapTo(HashSet()) { it.id }
+        return WearFindFamilySnapshot(
+            generatedAtMillis = generatedAtMillis,
+            people = people,
+            // An alert is only meaningful beside its person: drop alerts
+            // whose person was capped out (or was never a candidate), so
+            // the watch never renders an alert it cannot attribute, and
+            // shrinking people also shrinks the payload toward the cap.
+            alerts = alerts.filter { it.personId in keptIds }.map {
+                it.copy(placeLabel = it.placeLabel.take(WearFindFamilyProtocol.MAX_PLACE_CHARS))
+            },
+            sharingEnabled = sharingEnabled,
+            region = wearRegionFor(people),
+            truncated = dropped > 0,
+            droppedCount = dropped,
+            totalPeople = sorted.size,
+        )
+    }
     var kept = sorted
     var snapshot = snap(kept, 0)
     if (WearFindFamilyProtocol.json.encodeToString(snapshot).encodeToByteArray().size <=

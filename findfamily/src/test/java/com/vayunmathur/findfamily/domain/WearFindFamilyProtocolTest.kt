@@ -75,6 +75,42 @@ class WearFindFamilyProtocolTest {
     }
 
     @Test
+    fun hardCapDropsAlertsForDroppedPeople() {
+        val candidates = (1L..2_000L).map {
+            person(it, it, name = "N".repeat(100), place = "P".repeat(120))
+        }
+        // The phone attaches one AT_PLACE alert per located person; the
+        // oldest person also has a fired no-show. The byte cap drops the
+        // oldest people, so their alerts must go with them: the watch
+        // must never render an alert it cannot attribute to a person.
+        val alerts = candidates.map {
+            WearAlert(WearAlertKind.AT_PLACE, it.id, it.placeLabel, it.placeSinceMillis)
+        } + WearAlert(WearAlertKind.NOSHOW, 1L, "School", 42L, fired = true)
+        val snapshot = buildWearSnapshot(candidates, alerts = alerts, generatedAtMillis = 0L)
+        assertTrue(snapshot.truncated)
+        val keptIds = snapshot.people.map { it.id }.toSet()
+        assertTrue(snapshot.alerts.isNotEmpty())
+        assertTrue(snapshot.alerts.all { it.personId in keptIds })
+        assertTrue(snapshot.alerts.none { it.kind == WearAlertKind.NOSHOW })
+        val bytes = WearFindFamilyProtocol.json.encodeToString(snapshot).encodeToByteArray().size
+        assertTrue(bytes <= WearFindFamilyProtocol.MAX_JSON_BYTES, "snapshot $bytes over cap")
+    }
+
+    @Test
+    fun alertsForUnknownPeopleAreDropped() {
+        val snapshot = buildWearSnapshot(
+            listOf(person(1L, 10L), person(2L, 20L)),
+            alerts = listOf(
+                WearAlert(WearAlertKind.AT_PLACE, 1L, "Home", 5L),
+                WearAlert(WearAlertKind.NOSHOW, 999L, "School", 6L, fired = true),
+            ),
+            generatedAtMillis = 0L,
+        )
+        assertFalse(snapshot.truncated)
+        assertEquals(listOf(1L), snapshot.alerts.map { it.personId })
+    }
+
+    @Test
     fun stalenessAndRelativeMath() {
         val fresh = person(1L, 1_000_000L)
         val now = 1_000_000L + WearFindFamilyProtocol.STALE_AFTER_MS
