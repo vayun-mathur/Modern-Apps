@@ -52,6 +52,48 @@ class SitemapParserTest {
     }
 
     @Test
+    fun rdfRssItemsWithRdfAboutAttributeParse() {
+        // RSS 1.0/RDF (e.g. tagesschau's newsticker.rdf, in the catalog):
+        // every <item> carries an rdf:about attribute, and the channel
+        // carries an <items> table of contents that is not an item.
+        val xml = """
+            <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+                     xmlns:dc="http://purl.org/dc/elements/1.1/">
+              <channel rdf:about="https://example.com/"><title>Example</title>
+                <items><rdf:Seq><rdf:li rdf:resource="https://example.com/a"/></rdf:Seq></items>
+              </channel>
+              <item rdf:about="https://example.com/a"><title>Story A</title>
+                <link>https://example.com/a</link><dc:date>2026-11-23T10:00:00Z</dc:date></item>
+              <item rdf:about="https://example.com/b"><title>Story B</title>
+                <link>https://example.com/b</link><dc:date>2026-11-23T09:00:00Z</dc:date></item>
+            </rdf:RDF>
+        """.trimIndent()
+        val parsed = SitemapParser.parse(xml, "tagesschau")
+        assertEquals(listOf("Story A", "Story B"), parsed.articles.map { it.title })
+        assertEquals(
+            listOf("https://example.com/a", "https://example.com/b"),
+            parsed.articles.map { it.url },
+        )
+        assertTrue(parsed.articles.all { it.publishedAtMillis > 0L })
+    }
+
+    @Test
+    fun atomEntriesWithAttributesParse() {
+        val xml = """
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <entry xml:lang="en"><title>Atom Story</title>
+                <link href="https://example.com/atom-a"/>
+                <published>2026-11-23T10:00:00Z</published></entry>
+            </feed>
+        """.trimIndent()
+        val parsed = SitemapParser.parse(xml, "ex")
+        assertEquals(1, parsed.articles.size)
+        assertEquals("Atom Story", parsed.articles[0].title)
+        assertEquals("https://example.com/atom-a", parsed.articles[0].url)
+        assertTrue(parsed.articles[0].publishedAtMillis > 0L)
+    }
+
+    @Test
     fun bbcSizeUrlsetParsesWithinBound() {
         // Regression for the 2026-11-23 ANR: the old whole-document regex
         // findAll burned 22s of main-thread CPU on a sitemap this size.

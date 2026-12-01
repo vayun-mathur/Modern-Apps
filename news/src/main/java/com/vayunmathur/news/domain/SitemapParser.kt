@@ -8,7 +8,7 @@ data class ParsedFeed(
 
 /**
  * Pure parser for Google News sitemaps (urlset + news extension), plain
- * urlsets, sitemap indexes, RSS 2.0 and Atom.
+ * urlsets, sitemap indexes, RSS (2.0 and RDF/RSS 1.0) and Atom.
  *
  * Linear scan only: entries are located with [String.indexOf] and each
  * entry block is scanned in isolation. There is deliberately no
@@ -104,14 +104,32 @@ object SitemapParser {
 
     /**
      * Visits each `<open>…</close>` block in order, in one forward pass.
-     * Unterminated trailing blocks are ignored.
+     * The opening tag may carry attributes (`<item rdf:about="…">` in
+     * RDF/RSS 1.0 feeds, `<entry xml:lang="…">` in Atom): only the tag
+     * name must match, and a longer tag name with the same prefix
+     * (`<urlset>` for `<url>`) is not a match. Self-closing and
+     * unterminated trailing blocks are ignored.
      */
     private inline fun forEachBlock(doc: String, open: String, close: String, visit: (String) -> Unit) {
+        val prefix = open.removeSuffix(">")
         var from = 0
         while (true) {
-            val start = doc.indexOf(open, from)
+            val start = doc.indexOf(prefix, from)
             if (start < 0) return
-            val contentStart = start + open.length
+            val afterName = start + prefix.length
+            if (afterName >= doc.length) return
+            val boundary = doc[afterName]
+            if (boundary != '>' && !boundary.isWhitespace()) {
+                from = afterName
+                continue
+            }
+            val tagEnd = doc.indexOf('>', afterName)
+            if (tagEnd < 0) return
+            if (doc[tagEnd - 1] == '/') {
+                from = tagEnd + 1
+                continue
+            }
+            val contentStart = tagEnd + 1
             val end = doc.indexOf(close, contentStart)
             if (end < 0) return
             visit(doc.substring(contentStart, end))
