@@ -56,6 +56,11 @@ fun rememberGalleryActions(
                 galleryViewModel.clearSelection()
                 galleryViewModel.runSync()
             }
+        } else {
+            // Denied/cancelled: any pending album move dies with its request, so a
+            // later grant on this shared launcher cannot execute it (see
+            // GalleryViewModel.abandonPendingMove).
+            galleryViewModel.abandonPendingMove()
         }
     }
 

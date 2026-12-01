@@ -191,6 +191,35 @@ class GalleryViewModelRealRepoTest {
         Unit
     }
 
+    @Test fun deniedAlbumMoveIsAbandonedAndCannotHijackLaterGrant() = runBlocking {
+        // Provider whose update always succeeds, so a wrongly-consumed move
+        // would visibly land in Room (the pre-fix failure mode).
+        val provider = UpdateProvider()
+        provider.attachInfo(app, android.content.pm.ProviderInfo().apply {
+            authority = "media"
+            packageName = app.packageName
+        })
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal("media", provider)
+        val repo = installed.photos
+        repo.upsertAll(listOf(photo("stay", 100L)))
+        val row = repo.getAll().single()
+        val vm = viewModel()
+        // User denied the album-move write request: the launcher's non-OK
+        // path abandons the pending move.
+        vm.requestAlbumMove(listOf(row), "Holidays")
+        vm.abandonPendingMove()
+        // A later RESULT_OK on the shared launcher (e.g. an approved trash)
+        // must find nothing to consume and must not relocate the photo.
+        assertFalse(vm.consumePendingMove())
+        assertEquals(null, repo.getAll().single().album)
+        // Abandoning does not poison the state machine: a fresh, granted
+        // move still consumes and applies.
+        vm.requestAlbumMove(listOf(row), "Holidays")
+        assertTrue(vm.consumePendingMove())
+        await("granted move applied") { repo.getAll().single().album == "Holidays" }
+        Unit
+    }
+
     @Test fun pendingAlbumMoveBookkeeping() = runBlocking {
         val repo = installed.photos
         repo.upsertAll(listOf(photo("a", 100L)))

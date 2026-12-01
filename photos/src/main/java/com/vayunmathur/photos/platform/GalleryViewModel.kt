@@ -640,6 +640,21 @@ class GalleryViewModel(
     }
 
     /**
+     * Drop the move recorded by [requestAlbumMove] without performing it.
+     *
+     * The launchers that run the write-consent request must call this when
+     * that request ends without RESULT_OK (user denied/cancelled): the move
+     * was never granted, so nothing may perform it later. Leaving it in
+     * place lets the next RESULT_OK delivered to a shared launcher (a trash,
+     * delete or secure-folder grant) consume the stale move and relocate
+     * photos the user explicitly refused to move, while also swallowing
+     * that action's own clear-selection/resync.
+     */
+    fun abandonPendingMove() {
+        pendingMove = null
+    }
+
+    /**
      * Persist the RELATIVE_PATH move for [photos] into [album] (null = move back
      * to the media root), then reflect the new bucket locally and resync. Write
      * access must already be granted (see [requestAlbumMove]).

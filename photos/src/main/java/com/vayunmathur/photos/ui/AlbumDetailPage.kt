@@ -68,6 +68,10 @@ fun AlbumDetailPage(
             }
         } else {
             pendingPop = false
+            // Denied/cancelled: the pending move dies with its request, so a
+            // later grant elsewhere cannot execute it (see
+            // GalleryViewModel.abandonPendingMove).
+            galleryViewModel.abandonPendingMove()
         }
     }
 
