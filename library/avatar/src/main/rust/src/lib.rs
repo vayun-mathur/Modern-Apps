@@ -18,6 +18,7 @@ pub mod vulkan;
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jlong, jstring};
 use jni::{Env, EnvUnowned};
+use jni_bridge::{jni_direct, jni_fn};
 
 #[cfg(target_os = "android")]
 use std::os::raw::c_void as CVoid;
@@ -119,56 +120,25 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
     }
 }
 
-/// Surface resized: recreate the swapchain at the new size.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceChanged<
-    'l,
->(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    surface_id: jint,
-    width: jint,
-    height: jint,
-) {
+jni_direct! { /// Surface resized: recreate the swapchain at the new size.
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceChanged; (_class: JClass<'l>, surface_id: jint, width: jint, height: jint) {
     engine::resize_renderer(surface_id, width, height);
-}
+} }
 
-/// Surface gone: destroy that surface's renderer, stop its thread.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceDestroyed<
-    'l,
->(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    surface_id: jint,
-) {
+jni_direct! { /// Surface gone: destroy that surface's renderer, stop its thread.
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceDestroyed; (_class: JClass<'l>, surface_id: jint) {
     engine::destroy_renderer(surface_id);
-}
+} }
 
-/// Pause or resume drawing (keeps the renderer alive).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetPaused<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    surface_id: jint,
-    paused: jboolean,
-) {
+jni_direct! { /// Pause or resume drawing (keeps the renderer alive).
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetPaused; (_class: JClass<'l>, surface_id: jint, paused: jboolean) {
     engine::set_paused(surface_id, paused != jni::sys::JNI_FALSE);
-}
+} }
 
-/// Bundled mesh handoff: read `length` bytes at `offset` from the detached
+jni_direct! { /// Bundled mesh handoff: read `length` bytes at `offset` from the detached
 /// APK fd and store them for the next surface creation. The fd is adopted
 /// (owned) here — always closed exactly once, on every path.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetBundledMesh<
-    'l,
->(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    fd: jint,
-    offset: jlong,
-    length: jlong,
-) {
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetBundledMesh; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
     let bytes = read_fd(fd, offset, length);
     // Adopt-then-close: the fd is ours now regardless of read outcome.
     close_fd(fd);
@@ -177,7 +147,7 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
             engine::set_bundled_mesh(bytes);
         }
     }
-}
+} }
 
 #[cfg(target_os = "android")]
 fn read_fd(fd: jint, offset: jlong, length: jlong) -> Option<Vec<u8>> {
@@ -223,61 +193,30 @@ fn poses_json() -> String {
 #[cfg(test)]
 mod lib_tests;
 
-/// Pose preset ids as JSON (`["idle","wave",...]`) for the gallery.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeGetPosesJson<
-    'l,
->(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) -> jstring {
-    let json = poses_json();
-    env.with_env(|env| -> jni::errors::Result<jstring> {
+jni_fn! { /// Pose preset ids as JSON (`["idle","wave",...]`) for the gallery.
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeGetPosesJson -> jstring; (_class: JClass<'l>) |env| {
         let null = std::ptr::null_mut();
         match env.new_string(json) {
             Ok(s) => Ok(s.into_raw()),
             Err(_) => Ok(null),
         }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    } }
 
-/// User drag-rotate delta for a surface (radians). Accumulates into the
+jni_direct! { /// User drag-rotate delta for a surface (radians). Accumulates into the
 /// surface's yaw/pitch; pitch clamps native-side.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeOnRotateInput<
-    'l,
->(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    surface_id: jint,
-    yaw_delta: jfloat,
-    pitch_delta: jfloat,
-) {
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeOnRotateInput; (_class: JClass<'l>, surface_id: jint, yaw_delta: jfloat, pitch_delta: jfloat) {
     engine::on_rotate_input(surface_id, yaw_delta, pitch_delta);
-}
+} }
 
-/// Set whether a surface auto-orbits (editor disables on creation).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetAutoRotate<
-    'l,
->(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    surface_id: jint,
-    auto_rotate: jboolean,
-) {
+jni_direct! { /// Set whether a surface auto-orbits (editor disables on creation).
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetAutoRotate; (_class: JClass<'l>, surface_id: jint, auto_rotate: jboolean) {
     engine::set_auto_rotate(surface_id, auto_rotate != jni::sys::JNI_FALSE);
-}
+} }
 
-/// Activity gone: destroy everything.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeOnDestroy<'l>(
-    _env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-) {
+jni_direct! { /// Activity gone: destroy everything.
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeOnDestroy; (_class: JClass<'l>) {
     engine::destroy_engine();
-}
+} }
 
 #[cfg(test)]
 mod tests {

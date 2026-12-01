@@ -6907,6 +6907,7 @@ dependencies = [
  "glow",
  "gltf",
  "jni",
+ "jni_bridge",
  "khronos-egl",
  "serde",
  "serde_json",
