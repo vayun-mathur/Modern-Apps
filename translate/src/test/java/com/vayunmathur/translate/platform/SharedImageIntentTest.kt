@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Looper
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.translate.MainActivity
 import com.vayunmathur.translate.data.SharedImageCache
 import org.junit.BeforeClass
@@ -30,12 +31,7 @@ class SharedImageIntentTest {
     companion object {
         @BeforeClass
         @JvmStatic
-        fun installFakeKeyStore() {
-            if (java.security.Security.getProvider("AndroidKeyStore") !is FakeAndroidKeyStoreProvider) {
-                runCatching { java.security.Security.removeProvider("AndroidKeyStore") }
-                java.security.Security.insertProviderAt(FakeAndroidKeyStoreProvider(), 1)
-            }
-        }
+        fun installFakeKeyStore() = FakeAndroidKeyStore.install()
 
         private val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(100)
     }

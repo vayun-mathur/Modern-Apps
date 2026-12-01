@@ -11,9 +11,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.translate.MainActivity
 import com.vayunmathur.translate.Route
-import com.vayunmathur.translate.platform.FakeAndroidKeyStoreProvider
 import com.vayunmathur.translate.platform.TranslateViewModel
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -36,12 +36,7 @@ class ImageAndActivityTest {
     companion object {
         @BeforeClass
         @JvmStatic
-        fun installFakeKeyStore() {
-            if (java.security.Security.getProvider("AndroidKeyStore") !is FakeAndroidKeyStoreProvider) {
-                runCatching { java.security.Security.removeProvider("AndroidKeyStore") }
-                java.security.Security.insertProviderAt(FakeAndroidKeyStoreProvider(), 1)
-            }
-        }
+        fun installFakeKeyStore() = FakeAndroidKeyStore.install()
     }
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()

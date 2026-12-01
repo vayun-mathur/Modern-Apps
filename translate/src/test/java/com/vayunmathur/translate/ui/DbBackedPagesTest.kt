@@ -12,13 +12,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.translate.Navigation
 import com.vayunmathur.translate.data.PlainSqlCipherDriverShadow
 import com.vayunmathur.translate.data.SharedImageCache
 import com.vayunmathur.translate.data.TranslateRepository
 import com.vayunmathur.translate.data.TranslationRecord
 import com.vayunmathur.translate.domain.Languages
-import com.vayunmathur.translate.platform.FakeAndroidKeyStoreProvider
 import com.vayunmathur.translate.platform.SharedImageArrival
 import com.vayunmathur.translate.platform.TranslateViewModel
 import kotlinx.coroutines.flow.first
@@ -51,12 +51,7 @@ class DbBackedPagesTest {
     companion object {
         @BeforeClass
         @JvmStatic
-        fun installFakeKeyStore() {
-            if (java.security.Security.getProvider("AndroidKeyStore") !is FakeAndroidKeyStoreProvider) {
-                runCatching { java.security.Security.removeProvider("AndroidKeyStore") }
-                java.security.Security.insertProviderAt(FakeAndroidKeyStoreProvider(), 1)
-            }
-        }
+        fun installFakeKeyStore() = FakeAndroidKeyStore.install()
     }
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

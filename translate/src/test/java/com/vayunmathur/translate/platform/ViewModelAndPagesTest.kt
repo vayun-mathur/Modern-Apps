@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.translate.data.TranslationRecord
 import com.vayunmathur.translate.domain.Languages
 import com.vayunmathur.translate.ui.HistoryPage
@@ -26,66 +27,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 
-/** In-memory AndroidKeyStore stand-in: Robolectric has no KeyStore provider,
- *  and TranslateViewModel's repository opens its SQLCipher key from it at
- *  construction. The AES key itself is a plain SunJCE key; only the KeyStore
- *  and KeyGenerator services are faked - Cipher/Base64 stay real. */
-class FakeAndroidKeyStoreProvider : java.security.Provider("AndroidKeyStore", 1.0, "test fake") {
-    init {
-        put("KeyStore.AndroidKeyStore", FakeKeyStoreSpi::class.java.name)
-        put("KeyGenerator.AES", FakeKeyGeneratorSpi::class.java.name)
-    }
-}
-
-class FakeKeyStoreSpi : java.security.KeyStoreSpi() {
-    companion object { val keys = java.util.concurrent.ConcurrentHashMap<String, java.security.Key>() }
-    override fun engineGetKey(alias: String, password: CharArray?): java.security.Key? = keys[alias]
-    override fun engineGetCertificateChain(alias: String): Array<java.security.cert.Certificate>? = null
-    override fun engineGetCertificate(alias: String): java.security.cert.Certificate? = null
-    override fun engineGetCreationDate(alias: String): java.util.Date = java.util.Date()
-    override fun engineSetKeyEntry(alias: String, key: java.security.Key, password: CharArray?, chain: Array<out java.security.cert.Certificate>?) { keys[alias] = key }
-    override fun engineSetKeyEntry(alias: String, key: ByteArray, chain: Array<out java.security.cert.Certificate>?) {}
-    override fun engineSetCertificateEntry(alias: String, cert: java.security.cert.Certificate?) {}
-    override fun engineDeleteEntry(alias: String) { keys.remove(alias) }
-    override fun engineAliases(): java.util.Enumeration<String> = java.util.Collections.enumeration(keys.keys)
-    override fun engineContainsAlias(alias: String): Boolean = keys.containsKey(alias)
-    override fun engineSize(): Int = keys.size
-    override fun engineIsKeyEntry(alias: String): Boolean = keys.containsKey(alias)
-    override fun engineIsCertificateEntry(alias: String): Boolean = false
-    override fun engineGetCertificateAlias(cert: java.security.cert.Certificate): String? = null
-    override fun engineStore(stream: java.io.OutputStream?, password: CharArray?) {}
-    override fun engineLoad(stream: java.io.InputStream?, password: CharArray?) {}
-}
-
-class FakeKeyGeneratorSpi : javax.crypto.KeyGeneratorSpi() {
-    private var alias: String = "db_no_auth_key"
-    override fun engineInit(random: java.security.SecureRandom?) {}
-    override fun engineInit(params: java.security.spec.AlgorithmParameterSpec?, random: java.security.SecureRandom?) {
-        if (params is android.security.keystore.KeyGenParameterSpec) alias = params.keystoreAlias
-    }
-    override fun engineInit(keysize: Int, random: java.security.SecureRandom?) {}
-    override fun engineGenerateKey(): javax.crypto.SecretKey {
-        val raw = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
-        val key = javax.crypto.spec.SecretKeySpec(raw, "AES")
-        FakeKeyStoreSpi.keys[alias] = key
-        return key
-    }
-}
-
 @RunWith(RobolectricTestRunner::class)
 class ViewModelAndPagesTest {
 
     companion object {
         @org.junit.BeforeClass
         @JvmStatic
-        fun installFakeKeyStore() {
-            if (java.security.Security.getProvider("AndroidKeyStore")?.name != "AndroidKeyStore" ||
-                java.security.Security.getProvider("AndroidKeyStore") !is FakeAndroidKeyStoreProvider
-            ) {
-                runCatching { java.security.Security.removeProvider("AndroidKeyStore") }
-                java.security.Security.insertProviderAt(FakeAndroidKeyStoreProvider(), 1)
-            }
-        }
+        fun installFakeKeyStore() = FakeAndroidKeyStore.install()
     }
 
 

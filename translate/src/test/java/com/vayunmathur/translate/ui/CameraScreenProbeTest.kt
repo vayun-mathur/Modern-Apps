@@ -6,7 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.translate.platform.FakeAndroidKeyStoreProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.translate.platform.TranslateViewModel
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -25,12 +25,7 @@ class CameraScreenProbeTest {
     companion object {
         @BeforeClass
         @JvmStatic
-        fun installFakeKeyStore() {
-            if (java.security.Security.getProvider("AndroidKeyStore") !is FakeAndroidKeyStoreProvider) {
-                runCatching { java.security.Security.removeProvider("AndroidKeyStore") }
-                java.security.Security.insertProviderAt(FakeAndroidKeyStoreProvider(), 1)
-            }
-        }
+        fun installFakeKeyStore() = FakeAndroidKeyStore.install()
     }
 
     private fun vm(): TranslateViewModel =

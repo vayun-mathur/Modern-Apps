@@ -2,7 +2,7 @@ package com.vayunmathur.translate.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.translate.platform.FakeAndroidKeyStoreProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.flow.first
 import org.junit.BeforeClass
 import org.junit.runner.RunWith
@@ -26,12 +26,7 @@ class DbBackedRepositoryTest {
     companion object {
         @BeforeClass
         @JvmStatic
-        fun installFakeKeyStore() {
-            if (java.security.Security.getProvider("AndroidKeyStore") !is FakeAndroidKeyStoreProvider) {
-                runCatching { java.security.Security.removeProvider("AndroidKeyStore") }
-                java.security.Security.insertProviderAt(FakeAndroidKeyStoreProvider(), 1)
-            }
-        }
+        fun installFakeKeyStore() = FakeAndroidKeyStore.install()
     }
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
