@@ -34,8 +34,12 @@ fun WebViewModel.updateStorageFootprint(
     hasLocalStorage: Boolean,
     hasIndexedDb: Boolean,
     hasServiceWorker: Boolean,
-    estBytes: Long
+    estBytes: Long,
+    isPrivateTab: Boolean = false
 ) {
+    // Persisted site-data rows are visible outside the private tab (site-data
+    // screen, settings count); a private visit must not create or refresh one.
+    if (isPrivateTab || incognito) return
     scope.launch {
         val existing = repository.storage.byOrigin(origin)
         val info = if (existing != null) {
@@ -108,7 +112,17 @@ fun WebViewModel.clearAllSiteData() {
 
 // ---- Downloads ----
 
-fun WebViewModel.addDownload(url: String, fileName: String, mime: String?, length: Long) {
+fun WebViewModel.addDownload(
+    url: String,
+    fileName: String,
+    mime: String?,
+    length: Long,
+    isPrivateTab: Boolean = false
+) {
+    // The file itself still downloads (the user asked for it); only the
+    // persisted record — URL + file name in the shared downloads list — is
+    // suppressed for a private tab, mirroring recordHistoryVisit.
+    if (isPrivateTab || incognito) return
     scope.launch {
         val entry = DownloadEntry(url = url, fileName = fileName, mimeType = mime, contentLength = length)
         repository.downloads.upsert(entry)

@@ -132,7 +132,12 @@ internal fun applyWebViewSettings(webView: WebView, viewModel: WebViewModel) {
     applySafeBrowsing(settings)
 }
 
-internal fun WebView.evalJsForStorageInfo(origin: String, cookieCount: Int, vm: WebViewModel) {
+internal fun WebView.evalJsForStorageInfo(
+    origin: String,
+    cookieCount: Int,
+    vm: WebViewModel,
+    isPrivateTab: Boolean = false
+) {
     evaluateJavascript(
         """(function(){
             try{
@@ -155,7 +160,7 @@ internal fun WebView.evalJsForStorageInfo(origin: String, cookieCount: Int, vm: 
             val hasIDB = s.contains("\"hasIDB\":true")
             val hasSW = s.contains("\"hasSW\":true")
             val est = Regex("\"est\":(\\d+)").find(s)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
-            vm.updateStorageFootprint(origin, cookieCount, hasLS, hasIDB, hasSW, est)
+            vm.updateStorageFootprint(origin, cookieCount, hasLS, hasIDB, hasSW, est, isPrivateTab)
         } catch (_: Exception) {}
     }
 }

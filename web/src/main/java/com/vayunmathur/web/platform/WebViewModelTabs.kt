@@ -26,7 +26,12 @@ fun WebViewModel.onTabUrlChange(tabId: String, url: String) {
         // A native search tab shows its query, not its search:// pseudo-URL.
         omniboxText = displayTextForUrl(url)
     }
-    if (BrowserUtils.isWebUrl(url)) {
+    // Site-data bookkeeping is persisted and shown in the normal site-data UI, so a
+    // private tab must not write it — same gate as history (recordHistoryVisit),
+    // favicons and thumbnails. Use the owning tab's flag, not the active tab's:
+    // background tabs change URL while another tab is active.
+    val isPrivateTab = incognito || tabs.find { it.id == tabId }?.isPrivate == true
+    if (!isPrivateTab && BrowserUtils.isWebUrl(url)) {
         val origin = BrowserUtils.originFromUrl(url)
         val host = BrowserUtils.hostFromUrl(url)
         scope.launch {

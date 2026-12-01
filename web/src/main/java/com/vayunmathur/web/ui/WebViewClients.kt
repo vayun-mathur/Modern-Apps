@@ -122,7 +122,7 @@ internal fun createBrowserWebViewClient(
                     val origin = BrowserUtils.originFromUrl(u)
                     val cookies = CookieManager.getInstance().getCookie(u)
                     val cookieCount = cookies?.split(";")?.count { it.isNotBlank() } ?: 0
-                    view.evalJsForStorageInfo(origin, cookieCount, viewModel)
+                    view.evalJsForStorageInfo(origin, cookieCount, viewModel, isPrivateTab)
                 }.onFailure { e ->
                     Log.status(WEB_VIEW_BROWSER_TAG, "storage snapshot failed", e)
                 }
