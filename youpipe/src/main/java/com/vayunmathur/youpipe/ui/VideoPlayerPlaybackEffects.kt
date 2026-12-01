@@ -241,6 +241,18 @@ internal fun VideoPlayerHistoryPersist(
     }
 }
 
+/**
+ * Where a (re)built media item starts. The first build for a video starts at the
+ * stored resume point ([resumePositionMs]); every later rebuild (quality or
+ * language change re-runs the media-item effect) keeps the live playhead
+ * ([currentPositionMs]) instead. Pure so it is unit-testable.
+ */
+internal fun mediaItemStartPositionMs(
+    started: Boolean,
+    resumePositionMs: Long,
+    currentPositionMs: Long,
+): Long = if (started) currentPositionMs.coerceAtLeast(0L) else resumePositionMs.coerceAtLeast(0L)
+
 /** Builds the media item (audio URI in metadata extras, subtitle configs) and prepares it. */
 @Composable
 internal fun VideoPlayerMediaItemEffect(
@@ -250,6 +262,7 @@ internal fun VideoPlayerMediaItemEffect(
     videoInfo: VideoInfo,
     subtitles: List<SubtitleTrack>,
     timeWatched: Long,
+    startedState: MutableState<Boolean>,
 ) {
     // 3. Updated LaunchedEffect to pass audio URI through Metadata Extras
     LaunchedEffect(controller, currentVideoStream, currentAudioStream, videoInfo.name, videoInfo.author, subtitles) {
@@ -288,9 +301,17 @@ internal fun VideoPlayerMediaItemEffect(
             .setMediaMetadata(metadataBuilder.build())
             .build()
 
-        player.setMediaItem(mediaItem, timeWatched)
+        // Only the first build may start at the stored resume point: timeWatched is
+        // the persisted history progress, which lags the live playhead (history is
+        // written every 5 s and only while playing), so reusing it on a quality or
+        // language rebuild seeks backwards — furthest after a seek made while paused,
+        // which is never persisted until playback resumes. The TV media-item effect
+        // keeps the current position on reloads for exactly this reason.
+        val startAt = mediaItemStartPositionMs(startedState.value, timeWatched, player.currentPosition)
+        startedState.value = true
+        player.setMediaItem(mediaItem, startAt)
         player.prepare()
-        CastPlayback.update { it.copy(positionMs = timeWatched) }
+        CastPlayback.update { it.copy(positionMs = startAt) }
     }
 }
 

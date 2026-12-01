@@ -227,7 +227,15 @@ internal fun rememberVideoPlayerPlaybackState(
     val historyVideo by historyFlow.collectAsState(initial = null)
     val timeWatched = historyVideo?.progress ?: 0
 
-    VideoPlayerMediaItemEffect(controller, currentVideoStream, currentAudioStream, videoInfo, subtitles, timeWatched)
+    // Whether the media item for this video has been built once: the first build
+    // resumes from history, later rebuilds (quality/language) keep the playhead.
+    // Keyed on the video so navigating to another video resumes it afresh.
+    val mediaItemStartedState = remember(videoInfo.videoID) { mutableStateOf(false) }
+
+    VideoPlayerMediaItemEffect(
+        controller, currentVideoStream, currentAudioStream, videoInfo, subtitles, timeWatched,
+        mediaItemStartedState,
+    )
     VideoPlayerSubtitleEffect(controller, selectedSubtitle)
     VideoPlayerTempoEffect(controller, playbackSpeed, playbackPitch)
 
