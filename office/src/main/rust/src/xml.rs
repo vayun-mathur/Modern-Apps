@@ -20,7 +20,7 @@
 
 use quick_xml::events::attributes::Attribute;
 use quick_xml::events::Event as QEvent;
-use quick_xml::name::{LocalName, QName, ResolveResult};
+use quick_xml::name::{QName, ResolveResult};
 use quick_xml::NsReader;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -268,12 +268,6 @@ fn local_name_of(qname: QName) -> String {
         Some((_, local)) => local.to_string(),
         None => name.to_owned(),
     }
-}
-
-/// Local name from a resolved [`LocalName`].
-fn local_name_of_resolved(local: LocalName) -> String {
-    let name: &str = local.as_ref();
-    name.to_owned()
 }
 
 /// OOXML toggle attribute: absent means on; otherwise `1`/`true`/`on`.

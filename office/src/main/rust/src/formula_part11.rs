@@ -122,7 +122,7 @@ fn parse_a1_coords(token: &str) -> Option<(i32, i32)> {
         return None;
     }
     let row = digits.parse::<i32>().ok()? - 1;
-    if row < 0 || row >= 1048576 {
+    if !(0..1048576).contains(&row) {
         return None;
     }
     Some((row, col_to_index(&letters)))

@@ -39,7 +39,7 @@ impl<'a> Evaluator<'a> {
             return Err(ferr("#VALUE!"));
         }
         let desc = order == -1;
-        vals.sort_by(|x, y| cmp_values(x, y));
+        vals.sort_by(cmp_values);
         if desc {
             vals.reverse();
         }
@@ -57,7 +57,7 @@ impl<'a> Evaluator<'a> {
             return Err(ferr("#VALUE!"));
         }
         let mut paired: Vec<(Value, Value)> =
-            keys.into_iter().zip(vals.into_iter()).collect();
+            keys.into_iter().zip(vals).collect();
         paired.sort_by(|x, y| cmp_values(&x.0, &y.0));
         if order == -1 {
             paired.reverse();
