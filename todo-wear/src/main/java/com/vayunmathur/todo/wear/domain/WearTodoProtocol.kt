@@ -197,6 +197,31 @@ data class WearTodoOp(
     val priority: Int? = null,
 )
 
+/**
+ * Pending ops that a republished [page] does NOT yet reflect, in queue order.
+ *
+ * A page reflects SET_DONE/EDIT/QUICK_ADD by carrying the target task (for
+ * QUICK_ADD, the task the phone created carries the op's [WearTodoOp.syncId]);
+ * it reflects DELETE by no longer carrying the task. SNOOZE ops carry no
+ * page-visible target value, so a page can never prove them reflected and
+ * they stay queued.
+ */
+fun pendingOpsNotReflectedBy(
+    pendingOps: List<WearTodoOp>,
+    page: WearTodoPage,
+): List<WearTodoOp> {
+    if (pendingOps.isEmpty()) return pendingOps
+    val ids = page.tasks.flatMap { listOf(it.syncId) + it.subtasks.map { s -> s.syncId } }.toSet()
+    return pendingOps.filter { op ->
+        when (op.kind) {
+            WearTodoOpKind.SET_DONE, WearTodoOpKind.EDIT,
+            WearTodoOpKind.QUICK_ADD -> op.syncId !in ids
+            WearTodoOpKind.DELETE -> op.syncId in ids
+            WearTodoOpKind.SNOOZE_HOUR, WearTodoOpKind.SNOOZE_TOMORROW -> true
+        }
+    }
+}
+
 /** Builds a bounded catalog: view caps then the byte cap (last entries drop first). */
 fun buildWearCatalog(
     views: List<WearTodoViewEntry>,

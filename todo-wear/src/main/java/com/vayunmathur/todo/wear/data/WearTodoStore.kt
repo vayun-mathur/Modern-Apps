@@ -7,6 +7,7 @@ import com.vayunmathur.todo.wear.domain.WearTodoOp
 import com.vayunmathur.todo.wear.domain.WearTodoOpKind
 import com.vayunmathur.todo.wear.domain.WearTodoPage
 import com.vayunmathur.todo.wear.domain.WearTodoProtocol
+import com.vayunmathur.todo.wear.domain.pendingOpsNotReflectedBy
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,17 +133,7 @@ class WearTodoStore private constructor(private val context: Context) {
 
     private fun dropReflected(page: WearTodoPage) {
         if (_pendingOps.value.isEmpty()) return
-        val ids = page.tasks.flatMap { listOf(it.syncId) + it.subtasks.map { s -> s.syncId } }.toSet()
-        val kept = _pendingOps.value.filter { op ->
-            when (op.kind) {
-                // A republished page decides these: present tasks carry the
-                // phone's post-op state; a delete is reflected by absence
-                // once its page is republished (checked by caller pages too).
-                WearTodoOpKind.SET_DONE, WearTodoOpKind.EDIT -> op.syncId !in ids
-                WearTodoOpKind.DELETE -> op.syncId in ids
-                else -> true
-            }
-        }
+        val kept = pendingOpsNotReflectedBy(_pendingOps.value, page)
         if (kept.size != _pendingOps.value.size) {
             _pendingOps.value = kept
             persist(pendingFile, WearTodoProtocol.json.encodeToString(kept))

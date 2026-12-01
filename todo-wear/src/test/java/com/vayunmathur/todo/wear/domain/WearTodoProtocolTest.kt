@@ -9,6 +9,7 @@ import com.vayunmathur.todo.wear.domain.WearTodoTask
 import com.vayunmathur.todo.wear.domain.WearTodoViewEntry
 import com.vayunmathur.todo.wear.domain.buildWearPage
 import com.vayunmathur.todo.wear.domain.overlayPendingTasks
+import com.vayunmathur.todo.wear.domain.pendingOpsNotReflectedBy
 import kotlinx.serialization.encodeToString
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -101,6 +102,53 @@ class WearTodoProtocolTest {
         )
         val bytes = WearTodoProtocol.json.encodeToString(page).encodeToByteArray().size
         assertTrue(bytes <= WearTodoProtocol.MAX_JSON_BYTES, "page $bytes bytes over cap")
+    }
+
+    @Test
+    fun quickAddDroppedOncePageCarriesTheCreatedTask() {
+        // Regression: QUICK_ADD fell into the keep-forever branch, so a
+        // reflected quick-add stayed pending and was resent on every
+        // reconnect (WearLinkBridge.flushPending) for the same opId/syncId.
+        val quickAdd = WearTodoOp(
+            WearTodoOpKind.QUICK_ADD, opId = "o2", syncId = "n1",
+            text = "Buy milk tomorrow", pageKey = "today",
+        )
+        val reflectedPage = WearTodoPage(
+            pageKey = "today", generatedAtMillis = 2_000L,
+            tasks = listOf(task("n1", "Buy milk tomorrow")),
+        )
+        assertEquals(emptyList(), pendingOpsNotReflectedBy(listOf(quickAdd), reflectedPage))
+    }
+
+    @Test
+    fun quickAddKeptWhilePageDoesNotCarryTheCreatedTask() {
+        val quickAdd = WearTodoOp(
+            WearTodoOpKind.QUICK_ADD, opId = "o2", syncId = "n1",
+            text = "Buy milk tomorrow", pageKey = "today",
+        )
+        val otherPage = WearTodoPage(
+            pageKey = "today", generatedAtMillis = 2_000L,
+            tasks = listOf(task("a")),
+        )
+        assertEquals(listOf(quickAdd), pendingOpsNotReflectedBy(listOf(quickAdd), otherPage))
+    }
+
+    @Test
+    fun reflectedPageKeepsExistingDoneEditDeleteAndSnoozeSemantics() {
+        val setDone = WearTodoOp(WearTodoOpKind.SET_DONE, syncId = "a", done = true)
+        val edit = WearTodoOp(WearTodoOpKind.EDIT, syncId = "b", title = "Edited")
+        val delete = WearTodoOp(WearTodoOpKind.DELETE, syncId = "c")
+        val snooze = WearTodoOp(WearTodoOpKind.SNOOZE_HOUR, syncId = "a")
+        val page = WearTodoPage(
+            pageKey = "today", generatedAtMillis = 2_000L,
+            tasks = listOf(task("a"), task("b")),
+        )
+        // a/b present -> done/edit reflected; c absent -> delete reflected;
+        // snooze has no page-visible proof, so it stays queued.
+        assertEquals(
+            listOf(snooze),
+            pendingOpsNotReflectedBy(listOf(setDone, edit, delete, snooze), page),
+        )
     }
 
     @Test
