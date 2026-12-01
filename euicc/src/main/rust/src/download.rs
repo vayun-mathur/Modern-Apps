@@ -31,7 +31,7 @@ fn check_ci_key(info: &es10::EuiccInfo1, field: &[u8]) -> Result<(), String> {
     if !info.ci_pkid_verification.is_empty() && !ci_key_known(&info.ci_pkid_verification, field) {
         return Err(format!(
             "server uses CI key {} unknown to this eUICC (eUICC trusts: {})",
-            es10::hex(&pkid_value(field)),
+            es10::hex(pkid_value(field)),
             info.ci_pkid_verification.join(", "),
         ));
     }

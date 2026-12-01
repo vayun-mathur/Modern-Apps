@@ -106,7 +106,7 @@ fn download_helpers_json_and_options() {
     assert!(nickname_request(&failed, Some("x")).is_none());
     let no_iccid = es10b::InstallResult { installed_iccid: String::new(), ..ok.clone() };
     assert!(nickname_request(&no_iccid, Some("x")).is_none());
-    assert!(progress_decision(Some(false)) == false);
+    assert!(!progress_decision(Some(false)));
     assert!(progress_decision(Some(true)));
     assert!(progress_decision(None));
 }

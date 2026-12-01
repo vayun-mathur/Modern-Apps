@@ -375,7 +375,7 @@ impl download::ProgressCallback for JniProgress {
             )
             .and_then(|v| v.z());
         // Clear a pending Kotlin exception so later JNI calls stay valid.
-        let _ = env.exception_clear();
+        env.exception_clear();
         progress_decision(result.ok())
     }
 }

@@ -168,7 +168,7 @@ fn handle_response(
     body: &[u8],
     expect_body: bool,
 ) -> Result<Value, String> {
-    if status < 200 || status >= 300 {
+    if !(200..300).contains(&status) {
         return Err(format!("SM-DP+ HTTP {} at {url}", status));
     }
     if body.is_empty() {

@@ -100,7 +100,7 @@ fn segment_bpp_full_shape_and_errors() {
     assert!(segs[0].starts_with(&bpp[..bpp.len() - body.len()])); // BF36 header verbatim
     assert!(segs[0].ends_with(&isc));
     assert_eq!(segs[1], a0);
-    assert_eq!(segs[2], asn1::header(TAG_BPP_SEQ_88, a1v.len() as usize));
+    assert_eq!(segs[2], asn1::header(TAG_BPP_SEQ_88, a1v.len()));
     assert_eq!(segs[3], tlv(0x88, &[0x01]));
     assert_eq!(segs[5], a2);
     // Without optional A2 there are 7 segments.

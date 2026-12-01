@@ -37,7 +37,7 @@ fn transmit_apdu(env: &mut Env, apdu: &[u8]) -> Result<Vec<u8>, String> {
         )
         .map_err(|e| {
             // A pending exception poisons the next JNI call on this thread.
-            let _ = env.exception_clear();
+            env.exception_clear();
             format!("transmitApdu call failed: {e}")
         })?;
     let object = result.l().map_err(|e| format!("bad return: {e}"))?;
