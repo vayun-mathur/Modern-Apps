@@ -11,7 +11,6 @@ import com.vayunmathur.pdf.platform.SafePdfPage
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -34,7 +33,6 @@ import kotlin.test.assertTrue
  * live in [DrawSafePageTest].
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DrawSafePageStrokeTest {
 
