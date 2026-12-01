@@ -137,6 +137,51 @@ class MamlChatEngineFakeModelTest {
         e.close()
     }
 
+    @Test fun haltedTurnDiscardsRenderedUiSoNextReplyHasNoStaleCard() = runBlocking {
+        var calls = 0
+        val uiJson = """{"components":[{"id":"root","component":"Text","text":"Pick one"}]}"""
+        val quoted = "<|\"|>" + uiJson + "<|\"|>"
+        val fake = FakeTextModel(script = { _, onToken ->
+            calls++
+            if (calls == 1) {
+                "<|tool_call>call:render_ui{components_json:$quoted}<tool_call|>"
+            } else {
+                onToken("here you go"); "here you go"
+            }
+        })
+        val e = engine(fake)
+        val toolSet = tools()
+        val halted = e.chat(ChatRequest("sys", emptyList(), "show a card"), toolSet) { false }
+        assertTrue(halted is ChatResult.Reply && halted.halted, "$halted")
+        assertEquals(null, toolSet.pendingRenderUi)
+        fake.script = { _, onToken -> onToken("plain answer"); "plain answer" }
+        val next = e.chat(ChatRequest("sys", emptyList(), "thanks"), toolSet) { true }
+        assertEquals(ChatResult.Reply("plain answer", halted = false), next)
+        e.close()
+    }
+
+    @Test fun pendingConfirmationDiscardsRenderedUiSoFollowUpHasNoStaleCard() = runBlocking {
+        var calls = 0
+        val quoted = { s: String -> "<|\"|>" + s + "<|\"|>" }
+        val fake = FakeTextModel(script = { _, onToken ->
+            calls++
+            when (calls) {
+                1 -> "<|tool_call>call:draft_message{address:${quoted("+15551234")},line:${quoted("Sim")},body:${quoted("Running late")}}<tool_call|>"
+                2 -> "<|tool_call>call:send_message_v2{address:${quoted("+15551234")},line:${quoted("Sim")},body:${quoted("Running late")}}<tool_call|>"
+                else -> { onToken("ok"); "ok" }
+            }
+        })
+        val e = engine(fake)
+        val toolSet = tools()
+        val result = e.chat(ChatRequest("sys", emptyList(), "text Ann I'm late"), toolSet) { true }
+        assertTrue(result is ChatResult.Pending, "$result")
+        assertEquals(null, toolSet.pendingRenderUi)
+        fake.script = { _, onToken -> onToken("sent"); "sent" }
+        val next = e.chat(ChatRequest("sys", emptyList(), "thanks"), toolSet) { true }
+        assertEquals(ChatResult.Reply("sent", halted = false), next)
+        e.close()
+    }
+
     @Test fun sendMessageScriptGatesAndCancelNeverExecutes() = runBlocking {
         var calls = 0
         val quoted = { s: String -> "<|\"|>" + s + "<|\"|>" }

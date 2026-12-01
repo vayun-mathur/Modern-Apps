@@ -158,7 +158,15 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
 
     open suspend fun chat(request: ChatRequest, tools: AssistantTools, onText: (String) -> Boolean): ChatResult =
         mutex.withLock {
-            val model = withContext(engineThread) { model() } ?: return@withLock ChatResult.Unavailable
+            // A stashed render_ui card belongs to the turn that produced it: the loop
+            // below either consumes it into that turn's reply (Finished) or discards it
+            // on every other outcome. Discarding here too keeps a card stashed outside
+            // a finishing turn (e.g. by a confirmed tool whose follow-up turn then
+            // cannot run) from being attached to an unrelated later reply.
+            val model = withContext(engineThread) { model() } ?: run {
+                tools.consumePendingRenderUi()
+                return@withLock ChatResult.Unavailable
+            }
             val declarations = tools.declarations
             // History turns are built on the engine thread too: encoding a
             // kept photo runs the vision tower, which is not thread-safe.
@@ -172,7 +180,10 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                 fitConversation(history, current, { it.role == Gemma4Handle.Role.USER }) {
                     model.positionsFor(it, request.system, declarations, CHAT_REPLY_LIMIT) <= ceiling
                 }
-            } ?: return@withLock ChatResult.TooLong
+            } ?: run {
+                tools.consumePendingRenderUi()
+                return@withLock ChatResult.TooLong
+            }
             if (conversation.size < history.size + 1) {
                 Log.status(TAG, "dropped ${history.size + 1 - conversation.size} oldest turns to fit")
             }
@@ -214,13 +225,24 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                     val text = if (pendingUi != null) withA2uiBlock(outcome.text, pendingUi) else outcome.text
                     ChatResult.Reply(text, halted = false)
                 }
-                is ToolLoopOutcome.Halted -> ChatResult.Reply(outcome.text, halted = true)
-                is ToolLoopOutcome.Failed -> ChatResult.Unavailable
-                is ToolLoopOutcome.PendingConfirmation -> ChatResult.Pending(
-                    pendingId = outcome.pendingId,
-                    summary = tools.pendingById(outcome.pendingId)?.summary ?: outcome.callName,
-                    text = outcome.text,
-                )
+                is ToolLoopOutcome.Halted -> {
+                    tools.consumePendingRenderUi()
+                    ChatResult.Reply(outcome.text, halted = true)
+                }
+                is ToolLoopOutcome.Failed -> {
+                    tools.consumePendingRenderUi()
+                    ChatResult.Unavailable
+                }
+                is ToolLoopOutcome.PendingConfirmation -> {
+                    // The confirmation card replaces any card this turn rendered;
+                    // keeping the stash would attach it to the follow-up reply.
+                    tools.consumePendingRenderUi()
+                    ChatResult.Pending(
+                        pendingId = outcome.pendingId,
+                        summary = tools.pendingById(outcome.pendingId)?.summary ?: outcome.callName,
+                        text = outcome.text,
+                    )
+                }
             }
         }
 
