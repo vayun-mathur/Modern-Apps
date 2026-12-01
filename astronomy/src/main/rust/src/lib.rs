@@ -150,9 +150,9 @@ mod jni_bindings {
     jni_fn! { Java_com_vayunmathur_astronomy_domain_AstronomyNative_batchRaDecToAltAz -> jdoubleArray; (_class: JClass<'l>, radec: JDoubleArray<'l>, lst_rad: jdouble, lat_rad: jdouble) |env| {
             let null = std::ptr::null_mut();
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let len = env.get_array_length(&radec).unwrap_or(0) as usize;
+                let len = radec.len(env).unwrap_or(0);
                 let mut buf = vec![0f64; len];
-                if env.get_double_array_region(&radec, 0, &mut buf).is_err() {
+                if radec.get_region(env, 0, &mut buf).is_err() {
                     return None;
                 }
                 Some(batch_radec_to_altaz(&buf, lst_rad, lat_rad))
@@ -167,7 +167,7 @@ mod jni_bindings {
                 Ok(a) => a,
                 Err(_) => return Ok(null),
             };
-            if env.set_double_array_region(&out, 0, &result).is_err() {
+            if out.set_region(env, 0, &result).is_err() {
                 return Ok(null);
             }
             Ok(out.into_raw())
@@ -179,9 +179,9 @@ mod jni_bindings {
     jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_astronomy_domain_AstronomyNative_batchProject -> jfloatArray; (_class: JClass<'l>, altaz: JDoubleArray<'l>, center_az_rad: jdouble, center_alt_rad: jdouble, fov_deg: jdouble, screen_w: jdouble, screen_h: jdouble, rotation_rad: jdouble) |env| {
             let null = std::ptr::null_mut();
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let len = env.get_array_length(&altaz).unwrap_or(0) as usize;
+                let len = altaz.len(env).unwrap_or(0);
                 let mut buf = vec![0f64; len];
-                if env.get_double_array_region(&altaz, 0, &mut buf).is_err() {
+                if altaz.get_region(env, 0, &mut buf).is_err() {
                     return None;
                 }
                 Some(batch_project(
@@ -204,7 +204,7 @@ mod jni_bindings {
                 Ok(a) => a,
                 Err(_) => return Ok(null),
             };
-            if env.set_float_array_region(&out, 0, &result).is_err() {
+            if out.set_region(env, 0, &result).is_err() {
                 return Ok(null);
             }
             Ok(out.into_raw())
