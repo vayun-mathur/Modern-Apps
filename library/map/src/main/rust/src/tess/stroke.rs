@@ -34,6 +34,8 @@
 //! drawn over it. Both bands come out of one call, distinguished only by their
 //! `offset_mul`, so a casing costs one draw rather than two.
 
+use crate::tess::ribbon::joins::{dedupe, direction, segment_length};
+
 /// Floats per vertex: `x, y, nx, ny, offset_mul, width_mul, distance, z`.
 ///
 /// `z` is the draped ground height in the same tile-local unit as `x`/`y` — `0.0`
@@ -146,40 +148,6 @@ fn band(
         let a = base + (i as u32) * 2;
         indices.extend_from_slice(&[a, a + 1, a + 2, a + 1, a + 3, a + 2]);
     }
-}
-
-/// Unit direction from point `i` to point `j`.
-fn direction(points: &[i32], i: usize, j: usize) -> (f32, f32) {
-    let dx = (points[j * 2] - points[i * 2]) as f32;
-    let dy = (points[j * 2 + 1] - points[i * 2 + 1]) as f32;
-    let len = (dx * dx + dy * dy).sqrt();
-    (dx / len, dy / len)
-}
-
-fn segment_length(points: &[i32], i: usize, j: usize) -> f32 {
-    let dx = (points[j * 2] - points[i * 2]) as f32;
-    let dy = (points[j * 2 + 1] - points[i * 2 + 1]) as f32;
-    (dx * dx + dy * dy).sqrt()
-}
-
-/// Drop consecutive duplicate vertices.
-///
-/// Simplified tile geometry contains them, and a zero-length segment has no direction
-/// — which would put a NaN in the normal and take the whole triangle strip off screen,
-/// not just that segment.
-fn dedupe(coords: &[i32]) -> Vec<i32> {
-    let mut out: Vec<i32> = Vec::with_capacity(coords.len());
-    let mut i = 0;
-    while i + 1 < coords.len() {
-        let (x, y) = (coords[i], coords[i + 1]);
-        let len = out.len();
-        if len == 0 || out[len - 2] != x || out[len - 1] != y {
-            out.push(x);
-            out.push(y);
-        }
-        i += 2;
-    }
-    out
 }
 
 #[cfg(test)]

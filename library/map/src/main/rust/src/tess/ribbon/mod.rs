@@ -63,7 +63,7 @@
 //! is also what holds `t = ±1` on the kerb around a bend — with a unit normal the road
 //! narrows into the turn and every divider slides sideways with it.
 
-mod joins;
+pub(crate) mod joins;
 mod taper;
 
 #[cfg(test)]

@@ -34,7 +34,7 @@ pub(crate) fn join_normal(points: &[i32], n: usize, i: usize) -> (f32, f32) {
 }
 
 /// Unit direction from point `i` to point `j`.
-fn direction(points: &[i32], i: usize, j: usize) -> (f32, f32) {
+pub(crate) fn direction(points: &[i32], i: usize, j: usize) -> (f32, f32) {
     let dx = (points[j * 2] - points[i * 2]) as f32;
     let dy = (points[j * 2 + 1] - points[i * 2 + 1]) as f32;
     let len = (dx * dx + dy * dy).sqrt();
