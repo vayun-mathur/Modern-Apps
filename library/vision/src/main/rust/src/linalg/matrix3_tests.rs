@@ -62,6 +62,10 @@ fn multiply_hand_computed() {
     mat_close(&(a * Matrix3::identity()), &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]);
     mat_close(&(Matrix3::zeros() * a), &[0.0; 9]);
 }
+// The borrows are the subject of this test: the `Mul` impls for
+// `&Matrix3` operands (matrix3.rs) must agree with the owned impl, so
+// `needless_borrow`/`op_ref` are false positives here.
+#[allow(clippy::needless_borrow, clippy::op_ref)]
 #[test]
 fn multiply_ref_variants_match_owned() {
     let a = Matrix3::new(1.0, 0.0, 2.0, 0.0, 1.0, 0.0, 3.0, 0.0, 1.0);
@@ -110,6 +114,9 @@ fn multiply_ref_variants_match_owned() {
         ],
     );
 }
+// `&m * Vector3` exercises the `Mul<Vector3> for &Matrix3` impl on
+// purpose; see `multiply_ref_variants_match_owned`.
+#[allow(clippy::needless_borrow, clippy::op_ref)]
 #[test]
 fn matrix_times_vector() {
     let m = Matrix3::new(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0);
