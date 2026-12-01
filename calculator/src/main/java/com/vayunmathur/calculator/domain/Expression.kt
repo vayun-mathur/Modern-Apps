@@ -87,11 +87,12 @@ class Expression private constructor(private val root: Node) {
 
     /**
      * Evaluate for a given free-variable value, [angle] mode and [ans], returning the numeric
-     * magnitude only. Preserves the graphing path and every dimensionless caller: for a
+     * magnitude only ([Quantity.baseValue], so an absolute temperature is its kelvin).
+     * Preserves the graphing path and every dimensionless caller: for a
      * dimensionless expression this is exactly the number, so nothing downstream changes.
      */
     fun eval(variable: Double = 0.0, angle: AngleMode = AngleMode.RADIANS, ans: Double = 0.0): Double =
-        evalQuantity(variable, angle, ans).value
+        evalQuantity(variable, angle, ans).baseValue
 
     /** Evaluate to a full [Quantity], carrying units through the calculation. */
     fun evalQuantity(variable: Double = 0.0, angle: AngleMode = AngleMode.RADIANS, ans: Double = 0.0): Quantity =

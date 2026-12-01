@@ -72,6 +72,38 @@ class HistoryMemoryTest {
     }
 
     @Test
+    fun ansAfterAnAbsoluteTemperatureIsItsKelvinValueWhateverUnitWasTyped() {
+        // Regression: the result displays as 373.15 K for all three spellings,
+        // but `ans` stored the raw Quantity.value — 100 for Celsius and
+        // 117.77… for Fahrenheit (212 × 5/9, offset dropped) — so a following
+        // `ans` calculation silently used a number that was the answer in
+        // no unit at all.
+        for (src in listOf("100degC", "212degF", "373.15K")) {
+            val tab = CalculatorTab()
+            tab.updateInput(src)
+            tab.evaluate()
+            assertEquals("373.15\u202FK", tab.history[0].result, "display for $src")
+            assertEquals(373.15, tab.lastAnswer, 1e-9, "ans after $src")
+            tab.clear()
+            tab.updateInput("ans-273.15")
+            tab.evaluate()
+            assertEquals(100.0, tab.lastAnswer, 1e-9, "ans-273.15 after $src")
+        }
+    }
+
+    @Test
+    fun memoryAfterAnAbsoluteTemperatureIsItsKelvinValueWhateverUnitWasTyped() {
+        // Same stored-scalar bug through M+: the register folded the preview
+        // via eval(), so it too must see the kelvin magnitude.
+        for (src in listOf("100degC", "212degF", "373.15K")) {
+            val tab = CalculatorTab()
+            tab.updateInput(src)
+            tab.memoryAdd()
+            assertEquals(373.15, tab.memory, 1e-9, "memory after $src")
+        }
+    }
+
+    @Test
     fun fractionalPowerEvaluatesAndRecords() {
         val tab = CalculatorTab()
         tab.updateInput("4^0.5")

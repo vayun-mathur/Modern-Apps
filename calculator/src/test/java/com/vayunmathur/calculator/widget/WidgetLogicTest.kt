@@ -35,6 +35,13 @@ class WidgetLogicTest {
         assertTrue(length?.display?.startsWith("2000") == true)
     }
 
+    @Test fun evaluateForWidgetStoresKelvinForAbsoluteTemperatures() {
+        // The widget stores this value as its `ans`; it must be the kelvin
+        // magnitude (373.15), not the raw degree-size (117.77… for 212degF).
+        assertEquals(373.15, evaluateForWidget("212degF", 0.0)?.value ?: Double.NaN, 1e-9)
+        assertEquals(373.15, evaluateForWidget("100degC", 0.0)?.value ?: Double.NaN, 1e-9)
+    }
+
     @Test fun appendWidgetInputCapsLength() {
         assertEquals("abc", appendWidgetInput("ab", "c"))
         val long = "x".repeat(MAX_WIDGET_INPUT_LENGTH)

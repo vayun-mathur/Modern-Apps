@@ -97,7 +97,7 @@ class CalculatorTab {
         // Non-finite results (NaN, 1/0 = ∞) have no re-parsable token form:
         // recording one would replace the input with "∞"/"Undefined" and
         // strand it there. Like NaN, they stay a live preview only.
-        if (!quantity.value.isFinite()) return
+        if (!quantity.baseValue.isFinite()) return
         val isInstant = quantity.instant
         val unit = if (quantity.isDimensionless || isInstant) {
             null
@@ -108,7 +108,9 @@ class CalculatorTab {
         // The token form re-parses, so the result can seed the next calculation.
         val token = formatQuantity(quantity, unit, useToken = true)
         history.add(0, HistoryEntry(input, display, token))
-        lastAnswer = quantity.value
+        // baseValue, not value: for an absolute temperature value is only the
+        // degree-size, so `ans` after `212degF` was 117.77… instead of 373.15.
+        lastAnswer = quantity.baseValue
         if (unit != null) selectedUnit = unit
         updateInput(token)
     }

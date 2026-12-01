@@ -182,6 +182,18 @@ class UnitsTest {
     }
 
     @Test
+    fun absoluteTemperatureBaseValueIsKelvinWhateverUnitWasTyped() {
+        // The scalar magnitude of an absolute temperature is its kelvin
+        // value; Quantity.value alone is only the degree-size (212degF
+        // would give 117.77…), which no caller may store as the result.
+        assertClose(373.15, q("100degC").baseValue)
+        assertClose(373.15, q("212degF").baseValue)
+        assertClose(373.15, q("373.15K").baseValue)
+        assertClose(373.15, Expression.parse("212degF").eval())
+        assertClose(273.15, Expression.parse("0degC").eval())
+    }
+
+    @Test
     fun addingTwoCelsiusValuesAddsDegreeSizes() {
         val r = q("5c + 3c")
         assertClose(8.0, displayValueIn(r, unit("degC")))

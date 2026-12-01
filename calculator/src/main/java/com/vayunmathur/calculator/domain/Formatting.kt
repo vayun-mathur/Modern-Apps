@@ -51,7 +51,7 @@ fun formatResultToken(value: Double): String =
 /** The magnitude of [q] expressed in [unit] (handling affine temperature and deltas). */
 fun displayValueIn(q: Quantity, unit: UnitDef): Double =
     if (q.dimension == Dimension.TEMPERATURE) {
-        if (q.tempOffsetK != null) unit.fromBase(q.value + q.tempOffsetK) // absolute
+        if (q.tempOffsetK != null) unit.fromBase(q.baseValue) // absolute
         else q.value / unit.factorToBase // delta: degree-size only, no offset
     } else {
         unit.fromBase(q.value)

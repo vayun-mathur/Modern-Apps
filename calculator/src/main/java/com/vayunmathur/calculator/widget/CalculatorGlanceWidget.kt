@@ -265,7 +265,7 @@ internal fun evaluateForWidget(input: String, ans: Double): WidgetResult? {
     }
     // Non-finite results have no re-parsable token form; storing "∞" as
     // the widget input would strand it (the app's evaluate() does the same).
-    if (!quantity.value.isFinite()) return null
+    if (!quantity.baseValue.isFinite()) return null
     val unit = if (quantity.isDimensionless || quantity.instant) {
         null
     } else {
@@ -274,7 +274,9 @@ internal fun evaluateForWidget(input: String, ans: Double): WidgetResult? {
     return WidgetResult(
         display = formatQuantity(quantity, unit),
         token = formatQuantity(quantity, unit, useToken = true),
-        value = quantity.value,
+        // Stored as the widget's `ans`, so it must be the base magnitude
+        // (absolute kelvin for a temperature), not the raw degree-size.
+        value = quantity.baseValue,
     )
 }
 
