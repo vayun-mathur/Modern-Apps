@@ -1,5 +1,6 @@
 package com.vayunmathur.weather.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -111,6 +112,35 @@ class ComposeBlocksTest {
         }
         rule.onNodeWithText("Good", substring = true).assertDoesNotExist()
         rule.onNodeWithText("12").assertIsDisplayed()
+    }
+
+    // Regression: a pack with no pollen species at all (every non-Europe
+    // bundle, whose `aq` carries AQI but null pollen, or a bundle with no
+    // `aq` section) must read as no-data, not as a measured "0/4 None" —
+    // the same em-dash the AirQuality/UV blocks use for missing data. A
+    // species genuinely present at 0.0 keeps the real "0/4 None".
+    @Test fun pollenBlockMissingSpeciesShowsNoData() {
+        rule.setContent {
+            PollenBlock(AirQualityCurrent(time = "2026-07-15T14:00", usAqi = 42))
+        }
+        rule.onNodeWithText("0/4").assertDoesNotExist()
+        rule.onNodeWithText("None", substring = true).assertDoesNotExist()
+        rule.onAllNodesWithText("—").assertCountEquals(2)
+    }
+
+    @Test fun pollenBlockNullAirShowsNoData() {
+        rule.setContent { PollenBlock(null) }
+        rule.onNodeWithText("0/4").assertDoesNotExist()
+        rule.onAllNodesWithText("—").assertCountEquals(2)
+    }
+
+    @Test fun pollenBlockGenuineZeroStillShowsNone() {
+        rule.setContent {
+            PollenBlock(
+                AirQualityCurrent(time = "2026-07-15T14:00", usAqi = 42, grassPollen = 0.0),
+            )
+        }
+        rule.onNodeWithText("0/4").assertIsDisplayed()
     }
 
     @Test fun sunMoonPrecipBlocks() {

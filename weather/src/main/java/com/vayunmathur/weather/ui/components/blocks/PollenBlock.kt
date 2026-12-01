@@ -22,6 +22,11 @@ import com.vayunmathur.weather.network.AirQualityCurrent
  */
 @Composable
 fun PollenBlock(air: AirQualityCurrent?) {
+    // Null only when the pack carries no pollen species at all (outside
+    // CAMS-Europe coverage, or no `aq` section): that is no data, not a
+    // measured zero, so it renders the same em-dash as the AirQuality/UV
+    // blocks instead of fabricating a "0/4 None" level. A species present
+    // at 0.0 is a genuine zero and keeps "0/4 None".
     val worst = listOfNotNull(
         air?.grassPollen,
         air?.alderPollen,
@@ -29,28 +34,33 @@ fun PollenBlock(air: AirQualityCurrent?) {
         air?.olivePollen,
         air?.ragweedPollen,
         air?.mugwortPollen,
-    ).maxOrNull() ?: 0.0
-    val level = when {
-        worst <= 0.0 -> 0
-        worst < 10 -> 1
-        worst < 50 -> 2
-        worst < 200 -> 3
-        else -> 4
+    ).maxOrNull()
+    val level = worst?.let {
+        when {
+            it <= 0.0 -> 0
+            it < 10 -> 1
+            it < 50 -> 2
+            it < 200 -> 3
+            else -> 4
+        }
     }
-    val labelRes = when (level) {
-        0 -> UiR.string.none
-        1 -> R.string.level_low
-        2 -> UiR.string.medium
-        3 -> R.string.level_high
-        else -> R.string.level_severe
-    }
-    val label = stringResource(labelRes)
+    val label = level?.let {
+        stringResource(
+            when (it) {
+                0 -> UiR.string.none
+                1 -> R.string.level_low
+                2 -> UiR.string.medium
+                3 -> R.string.level_high
+                else -> R.string.level_severe
+            },
+        )
+    } ?: "—"
     SquareBlock {
         Box(Modifier.align(Alignment.TopStart)) {
             BlockHeader(icon = { m, c -> IconGrass(m, c) }, title = stringResource(R.string.block_pollen))
         }
         Text(
-            text = "$level/4",
+            text = level?.let { "$it/4" } ?: "—",
             style = MaterialTheme.typography.displayMediumEmphasized,
             modifier = Modifier.align(Alignment.Center).offset(y = 4.dp),
             color = MaterialTheme.colorScheme.onSurface,
