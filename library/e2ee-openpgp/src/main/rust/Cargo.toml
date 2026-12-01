@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni.workspace = true
+jni_bridge = { path = "../../../../../library/jni-bridge/src/main/rust" }
 # OpenPGP packet engine for SecureMail (generate/armor/encrypt/decrypt).
 # Same crate as the relay server would use; the JNI surface below exposes only
 # what the app needs (no WKD/SMTP — those stay in Kotlin via library:network).

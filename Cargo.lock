@@ -1667,6 +1667,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "jni",
+ "jni_bridge",
  "pgp",
  "rand 0.8.6",
  "smallvec",
