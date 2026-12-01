@@ -22,7 +22,12 @@ data class CrosswordData(
             letterPositions[it]?.flatten().orEmpty()
         }
         return (solutionWords - foundWords).all { word ->
-            letterPositions[word]?.all { foundPositions.containsAll(it) } ?: true
+            // A word is a string, not one of its occurrences: tracing it once reveals
+            // every occurrence on the board (see CrosswordBoard), and incidentalWords
+            // likewise credits it when any single occurrence is filled in by crossing
+            // words. Requiring every occurrence to be covered would leave a word that
+            // occurs twice unwinnable-by-coverage even when one occurrence is complete.
+            letterPositions[word]?.any { foundPositions.containsAll(it) } ?: true
         }
     }
 
