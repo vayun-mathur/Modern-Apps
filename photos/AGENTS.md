@@ -25,6 +25,7 @@ _Install: ./install photos (dev by default)._
 - `MaFragmentActivity` (not `MaActivity`) — biometric + fragment-hosting requirement
 - Widget code is flat in `widget/` (widget + receiver in one file); ViewModels/ML/compositing live in `platform/`, pure helpers in `domain/`
 - MediaStore sync writes already-known rows by column (`PhotoDao.updateSyncFields`), never as rebuilt-row upserts: the sync projection excludes the OCR/CLIP payload columns, so an upsert of a changed row would null its OCR text/geometry and CLIP embedding while leaving the scanned flags set
+- Upgrades from app versions before v2.6.0 start with a fresh local database (supported upgrade floor: Photo DB v12 and Vault DB v1; Photo DB versions 1–11 open destructively, v12 onward migrates normally; Vault DB has no pre-floor versions)
 
 ## Key files
 ### Root — entry + inline navigation

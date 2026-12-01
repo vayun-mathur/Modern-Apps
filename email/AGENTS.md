@@ -25,6 +25,7 @@ _Install: ./install email (dev by default)._
 - IDLE push is foreground-gated via `AppLifecycleTracker` — background delivery goes through the hourly worker + notifications, not the socket
 - Startup background work never crashes the first screen: every `MainActivity.onCreateBeforeContent` step runs in isolation via `platform/StartupGuard` (catches `Throwable`, rethrows only cancellation), the backfills and IDLE start guard their own database access, and `EmailViewModel.accounts` degrades to an empty list (the Add Account gate) when the database will not open on the device
 - `network/imap/TrustAll.kt` exists for debug only; never widen its use
+- Upgrades from app versions before v2.6.0 start with a fresh local database (supported upgrade floor: Email DB v17; DB versions 1–16 open destructively, v17 onward migrates normally)
 
 ## Key files
 ### Root — entry + navigation

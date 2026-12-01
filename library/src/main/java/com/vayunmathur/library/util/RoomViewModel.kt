@@ -101,6 +101,13 @@ inline fun <reified T : RoomDatabase> closeCachedDatabase() {
  */
 interface DatabaseMigrations {
     val migrations: List<Migration>
+
+    /**
+     * Database versions with no supported upgrade path: opening a database
+     * at one of these versions destroys and recreates it instead of failing.
+     * Empty (the default) means every version needs a migration.
+     */
+    val destructiveMigrationFrom: Set<Int> get() = emptySet()
 }
 
 /** Room type converters for instants, durations and JSON-encoded lists. */

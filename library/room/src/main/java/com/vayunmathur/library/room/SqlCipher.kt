@@ -96,15 +96,18 @@ private fun <T : RoomDatabase> Context.openRoomDatabase(
 
     // Resolve migrations: explicit arg wins; otherwise read from the
     // database's companion object if it implements [DatabaseMigrations].
-    val resolvedMigrations: List<Migration> = migrations ?: run {
-        val companionField = try {
-            dbClass.getDeclaredField("Companion").apply { isAccessible = true }
-        } catch (_: NoSuchFieldException) {
-            null
-        }
-        val companionInstance = companionField?.get(null)
-        (companionInstance as? DatabaseMigrations)?.migrations ?: emptyList()
+    val companionInstance = try {
+        dbClass.getDeclaredField("Companion").apply { isAccessible = true }.get(null)
+    } catch (_: NoSuchFieldException) {
+        null
+    } catch (_: IllegalAccessException) {
+        null
     }
+    val resolvedMigrations: List<Migration> = migrations
+        ?: (companionInstance as? DatabaseMigrations)?.migrations
+        ?: emptyList()
+    val destructiveFrom: Set<Int> =
+        (companionInstance as? DatabaseMigrations)?.destructiveMigrationFrom ?: emptySet()
 
     val targetContext = if (useDeviceProtectedStorage) {
         val deviceContext = this.createDeviceProtectedStorageContext()
@@ -142,6 +145,9 @@ private fun <T : RoomDatabase> Context.openRoomDatabase(
         dbClass,
         dbName
     ).addMigrations(*resolvedMigrations.toTypedArray())
+    if (destructiveFrom.isNotEmpty()) {
+        builder.fallbackToDestructiveMigrationFrom(true, *destructiveFrom.toIntArray())
+    }
 
     builder.setDriver(SQLCipherDriver(password.toByteArray(Charsets.UTF_8), null, null))
 

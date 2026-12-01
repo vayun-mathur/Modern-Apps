@@ -449,10 +449,10 @@ abstract class PhotoDatabase : RoomDatabase() {
 
     /** Shared constants and helpers for PhotoDatabase. */
     companion object : com.vayunmathur.library.util.DatabaseMigrations {
+        override val destructiveMigrationFrom: Set<Int> = (1..11).toSet()
+
         override val migrations: List<Migration> = listOf(
-            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
-            MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
+            MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
             MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
             MIGRATION_21_22, MIGRATION_22_23,
         )
@@ -476,7 +476,7 @@ val MIGRATION_21_22 = Migration(21, 22) {
 }
 
 val MIGRATION_20_21 = Migration(20, 21) {
-    // Restore full-text search (dropped by MIGRATION_8_9 for plain LIKE):
+    // Restore full-text search (OCR text lives on the Photo row):
     // an FTS4 virtual table over OCR text and file name, backed by Photo
     // as its content table (unicode61, diacritics removed). Room generates
     // and maintains the room_fts_content_sync_* triggers itself, so this
@@ -488,68 +488,6 @@ val MIGRATION_20_21 = Migration(20, 21) {
             "tokenize=unicode61 `remove_diacritics=1`, content=`Photo`)"
     )
     it.execSQL("INSERT INTO `PhotoFts`(`PhotoFts`) VALUES('rebuild')")
-}
-
-val MIGRATION_1_2 = Migration(1, 2) {
-    it.execSQL("CREATE INDEX IF NOT EXISTS `index_Photo_date` ON `Photo` (`date`)")
-}
-
-val MIGRATION_2_3 = Migration(2, 3) {
-    it.execSQL("ALTER TABLE Photo ADD COLUMN dateModified INTEGER NOT NULL DEFAULT 0")
-}
-
-val MIGRATION_3_4 = Migration(3, 4) {
-    it.execSQL("ALTER TABLE Photo ADD COLUMN isTrashed INTEGER NOT NULL DEFAULT 0")
-}
-
-val MIGRATION_4_5 = Migration(4, 5) {
-    it.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `PhotoOCR` USING FTS4(`ocrText` TEXT)")
-}
-
-val MIGRATION_5_6 = Migration(5, 6) {
-    // Recreate FTS table with new schema including description field
-    it.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `PhotoOCR_new` USING FTS4(`ocrText` TEXT, `description` TEXT)")
-    it.execSQL("INSERT INTO PhotoOCR_new(rowid, ocrText, description) SELECT rowid, ocrText, '' FROM PhotoOCR")
-    it.execSQL("DROP TABLE PhotoOCR")
-    it.execSQL("ALTER TABLE PhotoOCR_new RENAME TO PhotoOCR")
-}
-
-val MIGRATION_6_7 = Migration(6, 7) {
-    // Optional on-device face recognition: track scanned photos and store face
-    // templates for contacts and library photos. SQL mirrors Room's generated
-    // schema exactly so schema validation passes.
-    it.execSQL("ALTER TABLE Photo ADD COLUMN faceScanned INTEGER NOT NULL DEFAULT 0")
-    it.execSQL(
-        "CREATE TABLE IF NOT EXISTS `ContactFace` (`contactKey` TEXT NOT NULL, `name` TEXT NOT NULL, " +
-            "`embedding` BLOB NOT NULL, `photoUri` TEXT NOT NULL, PRIMARY KEY(`contactKey`))"
-    )
-    it.execSQL(
-        "CREATE TABLE IF NOT EXISTS `PhotoFace` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-            "`photoId` INTEGER NOT NULL, `embedding` BLOB NOT NULL, `contactKey` TEXT, `contactName` TEXT)"
-    )
-    it.execSQL("CREATE INDEX IF NOT EXISTS `index_PhotoFace_photoId` ON `PhotoFace` (`photoId`)")
-}
-
-val MIGRATION_7_8 = Migration(7, 8) {
-    // Move from contact-matched faces to unsupervised, unnamed face clustering.
-    // Drop the contact table and the old face rows (which carried contact
-    // columns), recreate Person (clusters) + PhotoFace (with clusterId), and
-    // reset faceScanned so existing photos get re-detected and clustered.
-    // Photo data itself is untouched. SQL mirrors Room's generated schema.
-    it.execSQL("DROP TABLE IF EXISTS ContactFace")
-    it.execSQL("DROP TABLE IF EXISTS PhotoFace")
-    it.execSQL(
-        "CREATE TABLE IF NOT EXISTS `Person` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-            "`centroid` BLOB NOT NULL, `faceCount` INTEGER NOT NULL, `repPhotoId` INTEGER NOT NULL, " +
-            "`repLeft` REAL NOT NULL, `repTop` REAL NOT NULL, `repRight` REAL NOT NULL, `repBottom` REAL NOT NULL)"
-    )
-    it.execSQL(
-        "CREATE TABLE IF NOT EXISTS `PhotoFace` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-            "`photoId` INTEGER NOT NULL, `clusterId` INTEGER NOT NULL, `embedding` BLOB NOT NULL)"
-    )
-    it.execSQL("CREATE INDEX IF NOT EXISTS `index_PhotoFace_photoId` ON `PhotoFace` (`photoId`)")
-    it.execSQL("CREATE INDEX IF NOT EXISTS `index_PhotoFace_clusterId` ON `PhotoFace` (`clusterId`)")
-    it.execSQL("UPDATE Photo SET faceScanned = 0")
 }
 
 val MIGRATION_16_17 = Migration(16, 17) {
@@ -601,50 +539,6 @@ val MIGRATION_19_20 = Migration(19, 20) {
     it.execSQL("ALTER TABLE Photo ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
 }
 
-val MIGRATION_8_9 = Migration(8, 9) {
-    // Move OCR text off the FTS side-table and onto the Photo row so search is a
-    // plain case-insensitive LIKE (no external inference service). ocrScanned
-    // mirrors faceScanned so the OCR worker only processes new photos. Photo data
-    // itself is untouched. SQL mirrors Room's generated schema exactly.
-    it.execSQL("ALTER TABLE Photo ADD COLUMN ocrText TEXT")
-    it.execSQL("ALTER TABLE Photo ADD COLUMN ocrScanned INTEGER NOT NULL DEFAULT 0")
-    it.execSQL("DROP TABLE IF EXISTS PhotoOCR")
-}
-
-val MIGRATION_9_10 = Migration(9, 10) {
-    // Add semantic-search columns: store each photo's L2-normalised image
-    // embedding (BLOB) plus a clipScanned flag that mirrors ocrScanned so the
-    // worker only embeds new photos. OCR text and faces are untouched.
-    // SQL mirrors Room's generated schema exactly so schema validation passes.
-    it.execSQL("ALTER TABLE Photo ADD COLUMN clipEmbedding BLOB")
-    it.execSQL("ALTER TABLE Photo ADD COLUMN clipScanned INTEGER NOT NULL DEFAULT 0")
-}
-
-val MIGRATION_10_11 = Migration(10, 11) {
-    // Add GPano panorama geometry columns (@Embedded PanoData, all nullable).
-    // Reset exifSet so existing photos get re-scanned for GPano XMP on next
-    // sync (follows the faceScanned reset precedent in MIGRATION_7_8). Column
-    // names mirror Room's generated schema for the embedded fields exactly.
-    it.execSQL("ALTER TABLE Photo ADD COLUMN fullWidth INTEGER")
-    it.execSQL("ALTER TABLE Photo ADD COLUMN fullHeight INTEGER")
-    it.execSQL("ALTER TABLE Photo ADD COLUMN croppedWidth INTEGER")
-    it.execSQL("ALTER TABLE Photo ADD COLUMN croppedHeight INTEGER")
-    it.execSQL("ALTER TABLE Photo ADD COLUMN croppedLeft INTEGER")
-    it.execSQL("ALTER TABLE Photo ADD COLUMN croppedTop INTEGER")
-    it.execSQL("UPDATE Photo SET exifSet = 0")
-}
-
-val MIGRATION_11_12 = Migration(11, 12) {
-    // Add the PanoData.projectionType column so flat (cylindrical) panoramas can
-    // be told apart from equirectangular 360 spheres. Existing pano rows (v11
-    // only accepted equirectangular) are back-filled as such. Reset exifSet so
-    // photos are re-scanned — cylindrical panoramas were previously rejected by
-    // the parser and now need to be picked up.
-    it.execSQL("ALTER TABLE Photo ADD COLUMN projectionType TEXT")
-    it.execSQL("UPDATE Photo SET projectionType = 'equirectangular' WHERE fullWidth IS NOT NULL")
-    it.execSQL("UPDATE Photo SET exifSet = 0")
-}
-
 val MIGRATION_12_13 = Migration(12, 13) {
     // Add MediaStore's MIME_TYPE, which tells animated GIFs apart from stills.
     // Existing rows stay NULL until the next sync backfills them; see
@@ -678,7 +572,7 @@ val MIGRATION_15_16 = Migration(15, 16) {
     // Person drops its single representative face and gains a user-chosen name.
     // Existing face rows have no geometry to backfill, so both tables are
     // dropped, recreated and re-derived by the background indexer — the same
-    // drop-recreate-reset MIGRATION_7_8 did, for the same reason. Photo, OCR and
+    // drop-recreate-reset an earlier face rebuild did, for the same reason. Photo, OCR and
     // CLIP data are untouched. Nothing is lost: no names exist before this.
     //
     // Names live on the cluster row, so a future FaceRecognizer.EMBEDDER_VERSION

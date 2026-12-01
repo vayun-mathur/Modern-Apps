@@ -13,8 +13,6 @@ import androidx.work.Configuration
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
-import com.vayunmathur.photos.data.MIGRATION_10_11
-import com.vayunmathur.photos.data.MIGRATION_11_12
 import com.vayunmathur.photos.data.MIGRATION_12_13
 import com.vayunmathur.photos.data.MIGRATION_13_14
 import com.vayunmathur.photos.data.MIGRATION_14_15
@@ -26,15 +24,6 @@ import com.vayunmathur.photos.data.MIGRATION_19_20
 import com.vayunmathur.photos.data.MIGRATION_20_21
 import com.vayunmathur.photos.data.MIGRATION_21_22
 import com.vayunmathur.photos.data.MIGRATION_22_23
-import com.vayunmathur.photos.data.MIGRATION_1_2
-import com.vayunmathur.photos.data.MIGRATION_2_3
-import com.vayunmathur.photos.data.MIGRATION_3_4
-import com.vayunmathur.photos.data.MIGRATION_4_5
-import com.vayunmathur.photos.data.MIGRATION_5_6
-import com.vayunmathur.photos.data.MIGRATION_6_7
-import com.vayunmathur.photos.data.MIGRATION_7_8
-import com.vayunmathur.photos.data.MIGRATION_8_9
-import com.vayunmathur.photos.data.MIGRATION_9_10
 import com.vayunmathur.photos.data.PhotoDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,28 +67,33 @@ class PhotosSlice1WorkersTest {
         throw AssertionError("no work enqueued under $name")
     }
 
-    // ---- Migration chain v1 -> v21 ----
+    // ---- Migration chain v12 -> v23 (supported floor) ----
 
     @Test
-    fun fullMigrationChainUpgradesV1Schema() = runBlocking<Unit> {
+    fun fullMigrationChainUpgradesV12Schema() = runBlocking<Unit> {
         val connection = androidx.sqlite.driver.bundled.BundledSQLiteDriver()
             .open(":memory:")
         try {
-            // Minimal v1 Photo table: the columns the early migrations index
-            // or update, before any ALTER ran.
+            // Minimal v12 Photo table: every column the v12-onward migrations
+            // alter, index or read, before any of them ran.
             connection.execSQL(
                 "CREATE TABLE Photo (id INTEGER PRIMARY KEY NOT NULL, name TEXT NOT NULL DEFAULT '', uri TEXT NOT NULL DEFAULT '', " +
-                    "date INTEGER NOT NULL, exifSet INTEGER NOT NULL DEFAULT 0, duration INTEGER)",
+                    "date INTEGER NOT NULL, width INTEGER NOT NULL DEFAULT 0, height INTEGER NOT NULL DEFAULT 0, " +
+                    "dateModified INTEGER NOT NULL DEFAULT 0, exifSet INTEGER NOT NULL DEFAULT 0, lat REAL, `long` REAL, duration INTEGER, " +
+                    "fullWidth INTEGER, fullHeight INTEGER, croppedWidth INTEGER, croppedHeight INTEGER, croppedLeft INTEGER, croppedTop INTEGER, " +
+                    "projectionType TEXT, isTrashed INTEGER NOT NULL DEFAULT 0, faceScanned INTEGER NOT NULL DEFAULT 0, " +
+                    "ocrText TEXT, ocrScanned INTEGER NOT NULL DEFAULT 0, clipEmbedding BLOB, clipScanned INTEGER NOT NULL DEFAULT 0)",
             )
-            connection.execSQL("INSERT INTO Photo (id, date) VALUES (1, 1000), (2, 2000)")
+            connection.execSQL("CREATE TABLE Person (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, centroid BLOB NOT NULL, faceCount INTEGER NOT NULL, repPhotoId INTEGER NOT NULL, repLeft REAL NOT NULL, repTop REAL NOT NULL, repRight REAL NOT NULL, repBottom REAL NOT NULL)")
+            connection.execSQL("CREATE TABLE PhotoFace (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, photoId INTEGER NOT NULL, clusterId INTEGER NOT NULL, embedding BLOB NOT NULL)")
+            connection.execSQL("INSERT INTO Photo (id, date, name, ocrText) VALUES (1, 1000, 'a', 'hello'), (2, 2000, 'b', NULL)")
             val migrations = listOf(
-                MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-                MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
-                MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
+                MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
                 MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
                 MIGRATION_21_22, MIGRATION_22_23,
             )
-            assertEquals(22, PhotoDatabase.migrations.size)
+            assertEquals(11, PhotoDatabase.migrations.size)
+            assertEquals((1..11).toSet(), PhotoDatabase.destructiveMigrationFrom)
             for (migration in migrations) migration.migrate(connection)
 
             fun queryStrings(sql: String): List<String> = connection.prepare(sql).use { statement ->
@@ -149,9 +143,32 @@ class PhotosSlice1WorkersTest {
     }
 
     @Test
-    fun migrationListIsContiguousFrom1To23() {
+    fun migrationListIsContiguousFrom12To23() {
         val versions = PhotoDatabase.migrations.map { it.startVersion to it.endVersion }
-        assertEquals((1..22).map { it to it + 1 }, versions)
+        assertEquals((12..22).map { it to it + 1 }, versions)
+    }
+
+    @Test
+    fun preFloorDatabaseOpensDestructivelyWithoutCrashing() = runBlocking<Unit> {
+        val file = java.io.File(context.cacheDir, "photos-prefloor-test.db")
+        file.delete(); java.io.File(file.path + "-wal").delete(); java.io.File(file.path + "-shm").delete()
+        androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(file.absolutePath).use { conn ->
+            conn.execSQL("CREATE TABLE Photo (id INTEGER PRIMARY KEY, name TEXT)")
+            conn.execSQL("INSERT INTO Photo (id, name) VALUES (1, 'old')")
+            conn.execSQL("PRAGMA user_version = 11")
+        }
+        val db = androidx.room3.Room.databaseBuilder(context, PhotoDatabase::class.java, file.absolutePath)
+            .setDriver(androidx.sqlite.driver.bundled.BundledSQLiteDriver())
+            .addMigrations(*PhotoDatabase.migrations.toTypedArray())
+            .fallbackToDestructiveMigrationFrom(true, *PhotoDatabase.destructiveMigrationFrom.toIntArray())
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertEquals(emptyList(), db.photoDao().getAll())
+        } finally {
+            db.close()
+            file.delete()
+        }
     }
 
     // ---- Worker scheduling ----

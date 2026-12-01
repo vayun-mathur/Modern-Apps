@@ -146,14 +146,13 @@ data class EmailAccount(
      * account-picker UIs.
      *
      * `@ColumnInfo(defaultValue = ...)` is required so the schema generated
-     * from this entity matches `MIGRATION_6_7`, which `ALTER TABLE`s these
-     * columns in with a SQL default. Without it Room would throw
-     * `IllegalStateException: Migration didn't properly handle: EmailAccount`
-     * at startup for users upgrading from v6.
+     * from this entity matches the migrated schema, whose columns carry SQL
+     * defaults. Without it Room throws `IllegalStateException: Migration
+     * didn't properly handle: EmailAccount` at startup on upgrade.
      */
     @ColumnInfo(defaultValue = "gmail")
     val provider: String = "gmail",
-    /** IMAP hostname this account fetches from. Hard-coded to Gmail's pre-multi-provider migration. */
+    /** IMAP hostname this account fetches from; Gmail's host is the default. */
     @ColumnInfo(defaultValue = "imap.gmail.com")
     val imapHost: String = "imap.gmail.com",
     @ColumnInfo(defaultValue = "993")
