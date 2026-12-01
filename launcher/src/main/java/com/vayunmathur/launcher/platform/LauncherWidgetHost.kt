@@ -66,6 +66,26 @@ class WidgetBindFlow(
     private val appWidgetManager: AppWidgetManager,
 ) {
 
+    /**
+     * Ids allocated by [add] that no orphan sweep has yet seen a row for.
+     *
+     * Between allocation and the caller persisting its row there is nothing
+     * referencing the id — the consent and configure screens can sit in front
+     * of the user for minutes, and even after [onBound][WidgetBindFlow.add]
+     * the persist itself is asynchronous — so a sweep that only consulted
+     * the rows would mistake a widget being added for a leaked one, release
+     * it, and the row persisted moments later would point at an id the host
+     * has forgotten (and the next reconciliation would then delete). The
+     * guard therefore lifts only when a sweep observes the id in use (or
+     * the flow abandons / the id is explicitly released), rather than when
+     * the flow merely finishes. Guarded here, where the flow's lifetime is
+     * known, rather than by delaying the sweep.
+     */
+    private val inFlightWidgetIds = mutableSetOf<Int>()
+
+    /** Ids whose bind/configure flow is still running; see [inFlightWidgetIds]. */
+    internal fun inFlightIds(): Set<Int> = inFlightWidgetIds.toSet()
+
     /** Widget providers across every profile, grouped for the picker. */
     fun providers(user: UserHandle?): List<AppWidgetProviderInfo> = runCatching {
         if (user == null) {
@@ -91,22 +111,31 @@ class WidgetBindFlow(
         onCancelled: () -> Unit = {},
     ) {
         val appWidgetId = host.allocateAppWidgetId()
+        inFlightWidgetIds += appWidgetId
 
         fun abandon() {
+            inFlightWidgetIds -= appWidgetId
             host.deleteAppWidgetId(appWidgetId)
             onCancelled()
         }
 
+        fun persist() {
+            // The guard stays up past this call: persisting the row is the
+            // caller's asynchronous step, and releaseOrphans lifts the guard
+            // when it first sees the id among the used ids.
+            onBound(appWidgetId)
+        }
+
         fun configureThenPersist() {
             if (provider.configure == null) {
-                onBound(appWidgetId)
+                persist()
                 return
             }
             bridge.startWidgetConfigure(appWidgetId) { configured ->
                 // A provider that returns RESULT_CANCELED after actually configuring loses
                 // its widget here. Launcher3 carries per-provider leniency for the known
                 // offenders; taking the result at its word is the honest reading.
-                if (configured) onBound(appWidgetId) else abandon()
+                if (configured) persist() else abandon()
             }
         }
 
@@ -125,6 +154,7 @@ class WidgetBindFlow(
 
     /** Releases an id. Called on removal, and on the ids reconciliation orphaned. */
     fun release(appWidgetId: Int) {
+        inFlightWidgetIds -= appWidgetId
         runCatching { host.deleteAppWidgetId(appWidgetId) }
     }
 
@@ -132,10 +162,15 @@ class WidgetBindFlow(
      * Frees ids the host holds that no row references.
      *
      * These accumulate from crashes and from cancellations that never got to run their
-     * cleanup, and each one is a provider still being updated for nothing.
+     * cleanup, and each one is a provider still being updated for nothing. Ids still
+     * in flight (see [inFlightWidgetIds]) are not orphans: they have no row yet
+     * because the flow that will persist one is still running or its persist
+     * has not landed. An id drops out of the guard once a sweep sees it among
+     * [usedIds] — by then the row, not the guard, is what protects it.
      */
     fun releaseOrphans(usedIds: Set<Int>) {
-        (host.boundIds() - usedIds).forEach(::release)
+        inFlightWidgetIds.removeAll(usedIds)
+        (host.boundIds() - usedIds - inFlightWidgetIds).forEach(::release)
     }
 
     fun createView(appWidgetId: Int, provider: AppWidgetProviderInfo): AppWidgetHostView =

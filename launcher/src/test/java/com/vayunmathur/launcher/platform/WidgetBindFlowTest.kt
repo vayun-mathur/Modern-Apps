@@ -55,6 +55,37 @@ class WidgetBindFlowTest {
         override fun launchAnimationOptions(left: Int, top: Int, right: Int, bottom: Int): Bundle? = null
     }
 
+    private class DeferredConfigureBridge : ActivityBridge {
+        val configureRequests = mutableListOf<Int>()
+        private var pendingResult: ((Boolean) -> Unit)? = null
+
+        override fun requestBindWidget(
+            appWidgetId: Int,
+            provider: ComponentName,
+            profileSerial: Long,
+            onResult: (Boolean) -> Unit,
+        ) = onResult(true)
+
+        override fun startWidgetConfigure(appWidgetId: Int, onResult: (Boolean) -> Unit) {
+            configureRequests += appWidgetId
+            pendingResult = onResult
+        }
+
+        fun completeConfigure(configured: Boolean) = pendingResult?.invoke(configured)
+
+        override fun pickWallpaper() {}
+        override fun requestHomeRole() {}
+        override fun isDefaultHome(): Boolean = false
+        override fun requestUninstall(packageName: String) {}
+        override fun setWallpaperBlurRadius(radiusPx: Int) {}
+        override fun launchAnimationOptions(
+            left: Int,
+            top: Int,
+            right: Int,
+            bottom: Int,
+        ): Bundle? = null
+    }
+
     private fun flow(): WidgetBindFlow {
         val host = LauncherWidgetHost(context)
         return WidgetBindFlow(context, host, AppWidgetManager.getInstance(context))
@@ -153,6 +184,64 @@ class WidgetBindFlowTest {
         assertNull(boundId2)
         assertEquals(1, cancelled)
         assertEquals(1, refusedBridge.bindRequests.size)
+    }
+
+    @Test
+    fun `releaseOrphans does not release a widget whose configure is still in flight`() {
+        val widgetManager = AppWidgetManager.getInstance(context)
+        shadowOf(widgetManager).setAllowedToBindAppWidgets(true)
+        val host = LauncherWidgetHost(context)
+        val flow = WidgetBindFlow(context, host, widgetManager)
+        val bridge = DeferredConfigureBridge()
+        var boundId: Int? = null
+        flow.add(
+            info(configure = ComponentName("com.example", "com.example.Configure")),
+            bridge, profileSerial = 0L, onBound = { boundId = it },
+        )
+        val pendingId = bridge.configureRequests.single()
+        // Reconciliation runs while the configure screen is up: the id is
+        // bound on the host but has no persisted row yet, so it must not be
+        // mistaken for an orphan. Robolectric's host shadow does not track
+        // allocated ids, so the in-flight set — the state releaseOrphans
+        // consults — is the assertion surface here.
+        assertTrue(pendingId in flow.inFlightIds())
+        flow.releaseOrphans(emptySet())
+        assertTrue(
+            pendingId in flow.inFlightIds(),
+            "in-flight widget was released as an orphan during configure",
+        )
+        bridge.completeConfigure(true)
+        assertEquals(pendingId, boundId)
+        // The guard outlives the callback: the row's persist is asynchronous,
+        // so only a sweep that observes the id in use may lift it.
+        assertTrue(pendingId in flow.inFlightIds())
+        flow.releaseOrphans(emptySet())
+        assertTrue(pendingId in flow.inFlightIds())
+        flow.releaseOrphans(setOf(pendingId))
+        assertTrue(flow.inFlightIds().isEmpty())
+    }
+
+    @Test
+    fun `a cancelled configure clears the in-flight guard`() {
+        val widgetManager = AppWidgetManager.getInstance(context)
+        shadowOf(widgetManager).setAllowedToBindAppWidgets(true)
+        val host = LauncherWidgetHost(context)
+        val flow = WidgetBindFlow(context, host, widgetManager)
+        val bridge = DeferredConfigureBridge()
+        var boundId: Int? = null
+        var cancelled = 0
+        flow.add(
+            info(configure = ComponentName("com.example", "com.example.Configure")),
+            bridge, profileSerial = 0L, onBound = { boundId = it },
+            onCancelled = { cancelled++ },
+        )
+        val pendingId = bridge.configureRequests.single()
+        flow.releaseOrphans(emptySet())
+        assertTrue(pendingId in flow.inFlightIds())
+        bridge.completeConfigure(false)
+        assertNull(boundId)
+        assertEquals(1, cancelled)
+        assertTrue(flow.inFlightIds().isEmpty())
     }
 
     @Test
