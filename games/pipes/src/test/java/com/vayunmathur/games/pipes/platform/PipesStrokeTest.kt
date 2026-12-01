@@ -148,6 +148,23 @@ class PipesStrokeTest {
         assertNull(vm.uiState.value.gameState.paths[0])
     }
 
+    @Test fun redrawingALineFromItsOtherEndpointIsNotAMove() {
+        // 5x5_001 colour 2: (1,2)-(0,4). The same line traced back from the other dot
+        // covers exactly the same cells, so it must not add a move or an undo step.
+        val vm = vm()
+        val green = listOf(CellPos(1, 2), CellPos(1, 3), CellPos(1, 4), CellPos(0, 4))
+        draw(vm, green)
+        assertEquals(1, vm.getCurrentMoves())
+        draw(vm, green.reversed())
+        assertEquals(green, vm.uiState.value.gameState.paths[2])
+        assertEquals(1, vm.getCurrentMoves())
+        vm.onUndo()
+        assertTrue(
+            vm.uiState.value.gameState.paths
+                .isEmpty(),
+        )
+    }
+
     @Test fun progressSurvivesLeavingTheLevelAndANewViewModel() {
         val vm = vm()
         val green = listOf(CellPos(1, 2), CellPos(1, 3), CellPos(1, 4), CellPos(0, 4))

@@ -36,7 +36,13 @@ object BoardEdits {
             val kept = if (cut < 0) path else path.subList(0, cut).toList()
             if (kept.size >= 2) paths[c] = kept
         }
-        if (stroke.size >= 2) paths[color] = stroke
+        if (stroke.size >= 2) {
+            // The same line traced from its other dot is the same line: keep the stored
+            // direction so the board compares equal and it is not counted as a new move.
+            val existing = base.paths[color]
+            paths[color] =
+                if (existing != null && stroke == existing.reversed()) existing else stroke
+        }
         return BoardState(paths, owners(level, paths, base.cellOwner, color))
     }
 

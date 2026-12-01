@@ -60,6 +60,13 @@ class BoardEditsTest {
         assertEquals(1, out.cellOwner[p(2, 2)])
     }
 
+    @Test fun redrawingALineFromItsOtherEndpointIsAnIdentity() {
+        val level = level()
+        val line = listOf(p(2, 4), p(2, 3), p(2, 2), p(2, 1), p(2, 0))
+        val base = BoardState(mapOf(1 to line), BoardEdits.owners(level, mapOf(1 to line)))
+        assertEquals(base, BoardEdits.applyStroke(level, base, 1, line.reversed()))
+    }
+
     @Test fun shortStrokeRemovesTheColourAndBaseIsUntouched() {
         val level = level()
         val base = board(level)
