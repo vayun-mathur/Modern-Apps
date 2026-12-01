@@ -58,6 +58,7 @@ class TransportWithRepoTest {
         KeyManager(ctx).storeSeed(Bip39.mnemonicToSeed(Bip39.generate()))
         val treeUri = DocumentsContract.buildTreeDocumentUri(FakeDocumentsProvider.AUTHORITY, FakeDocumentsProvider.ROOT_ID)
         config.setSafBackend(treeUri.toString())
+        config.setAppBackupEnabled(true)
         transport = ConfigurableBackupTransport(ctx)
     }
 
@@ -109,6 +110,57 @@ class TransportWithRepoTest {
         assertEquals(BackupTransport.TRANSPORT_ERROR, transport.sendBackupData(10))
         transport.cancelFullBackup()
         pipe[0].close()
+    }
+
+    @Test fun disabledAppBackupDoesNotStoreNewKvOrFullData() {
+        runBlocking { BackupConfig(ctx).setAppBackupEnabled(false) }
+        assertEquals(
+            BackupTransport.TRANSPORT_NOT_INITIALIZED,
+            kvBackup("com.example.app", mapOf("k1" to "v1".toByteArray())),
+        )
+        val fullPipe = ParcelFileDescriptor.createPipe()
+        assertEquals(
+            BackupTransport.TRANSPORT_NOT_INITIALIZED,
+            transport.performFullBackup(pkg("com.example.app"), fullPipe[0]),
+        )
+        fullPipe[0].close(); fullPipe[1].close()
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.example.app"))))
+        assertEquals(RestoreDescription.NO_MORE_PACKAGES, transport.nextRestorePackage())
+        transport.finishRestore()
+    }
+
+    @Test fun disabledAppBackupPreservesAndRestoresExistingData() {
+        assertEquals(
+            BackupTransport.TRANSPORT_OK,
+            kvBackup("com.example.app", mapOf("k1" to "v1".toByteArray())),
+        )
+        runBlocking { BackupConfig(ctx).setAppBackupEnabled(false) }
+        // Neither a fresh backup pass nor a device init may touch the set
+        // the user already has while app-data backup is switched off.
+        assertEquals(BackupTransport.TRANSPORT_NOT_INITIALIZED, transport.initializeDevice())
+        assertEquals(
+            BackupTransport.TRANSPORT_NOT_INITIALIZED,
+            kvBackup("com.example.app", mapOf("k2" to "v2".toByteArray())),
+        )
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.example.app"))))
+        val desc = transport.nextRestorePackage()
+        assertEquals("com.example.app", desc.packageName)
+        assertEquals(RestoreDescription.TYPE_KEY_VALUE, desc.dataType)
+        val pipe = ParcelFileDescriptor.createPipe()
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.getRestoreData(pipe[1]))
+        pipe[1].close()
+        val reader = dataInput(pipe[0].fileDescriptor)
+        val restored = mutableMapOf<String, String>()
+        while (reader.readNextHeader()) {
+            val size = reader.dataSize
+            val data = ByteArray(size); var off = 0
+            while (off < size) { val n = reader.readEntityData(data, off, size - off); check(n > 0) { "short entity data" }; off += n }
+            restored[reader.key] = data.decodeToString()
+        }
+        pipe[0].close()
+        assertEquals(mapOf("k1" to "v1"), restored)
+        assertEquals(RestoreDescription.NO_MORE_PACKAGES, transport.nextRestorePackage())
+        transport.finishRestore()
     }
 
     @Test fun kvAndFullBackupRestoreCycle() {

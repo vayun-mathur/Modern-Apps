@@ -96,7 +96,7 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
     override fun getBackupQuota(packageName: String, isFullBackup: Boolean): Long = Long.MAX_VALUE
 
     override fun initializeDevice(): Int = tryOp {
-        val repo = repoOrNull() ?: return@tryOp TRANSPORT_NOT_INITIALIZED
+        val repo = repoOrNull(forBackup = true) ?: return@tryOp TRANSPORT_NOT_INITIALIZED
         runBlocking {
             // Wipe any previous backup set so the device starts clean.
             for (pkg in repo.list(BackupRepository.KV_DIR)) repo.delete(BackupRepository.kvPackageDir(pkg))
@@ -111,7 +111,7 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
         performBackup(packageInfo, inFd, 0)
 
     override fun performBackup(packageInfo: PackageInfo, inFd: ParcelFileDescriptor, flags: Int): Int = tryOp {
-        val repo = repoOrNull() ?: return@tryOp TRANSPORT_NOT_INITIALIZED
+        val repo = repoOrNull(forBackup = true) ?: return@tryOp TRANSPORT_NOT_INITIALIZED
         val pkg = packageInfo.packageName
         val reader = backupDataInput(inFd.fileDescriptor)
         runBlocking {
@@ -163,7 +163,7 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
             fullBackupTempOut?.flush()
             fullBackupTempOut?.close()
             fullBackupInput?.close()
-            val repo = repoOrNull() ?: return@tryOp TRANSPORT_NOT_INITIALIZED
+            val repo = repoOrNull(forBackup = true) ?: return@tryOp TRANSPORT_NOT_INITIALIZED
             if (temp != null && temp.exists()) {
                 runBlocking {
                     FileInputStream(temp).use { repo.writeEncrypted(BackupRepository.fullPath(pkg), it) }
@@ -185,7 +185,7 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
 
     override fun performFullBackup(targetPackage: PackageInfo, socket: ParcelFileDescriptor, flags: Int): Int =
         tryOp {
-            if (repoOrNull() == null) return@tryOp TRANSPORT_NOT_INITIALIZED
+            if (repoOrNull(forBackup = true) == null) return@tryOp TRANSPORT_NOT_INITIALIZED
             resetFullBackup()
             val pkg = targetPackage.packageName
             val temp = File.createTempFile("full-backup", ".tmp", context.cacheDir)
@@ -326,9 +326,15 @@ class ConfigurableBackupTransport(private val context: Context) : BackupTranspor
 
     // --- Internals ---
 
-    private fun repoOrNull(): BackupRepository? {
+    private fun repoOrNull(forBackup: Boolean = false): BackupRepository? {
         return try {
             val settings = runBlocking { config.settings.first() }
+            // The dashboard's app-data toggle gates only acquiring new backups:
+            // with it off (the default) the transport must neither write nor
+            // wipe app data. Restore deliberately stays available so a set
+            // backed up earlier — or on another device, where the toggle is
+            // still at its default — can always be brought back.
+            if (forBackup && !settings.appBackupEnabled) return null
             val backend = BackendFactory.create(context, settings) ?: return null
             if (!keyManager.hasMasterKey()) return null
             BackupRepository(backend, Crypto(keyManager.getMasterKey()))
