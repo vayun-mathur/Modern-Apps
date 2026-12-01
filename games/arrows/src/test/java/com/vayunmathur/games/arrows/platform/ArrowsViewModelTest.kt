@@ -5,8 +5,14 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
+import com.vayunmathur.games.arrows.data.ArrowsDataStore
+import com.vayunmathur.games.arrows.data.DAILY_ARROWS
+import com.vayunmathur.games.arrows.data.DAILY_BOARD
+import com.vayunmathur.games.arrows.data.DAILY_MIRRORS
 import com.vayunmathur.games.arrows.data.GameMode
+import com.vayunmathur.games.arrows.domain.ArrowsGenerator
 import com.vayunmathur.games.arrows.domain.ArrowsRules
+import com.vayunmathur.library.util.DailyChallengeStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -280,6 +286,51 @@ class ArrowsViewModelTest {
             "reloading an already-won board must not count it again",
         )
         blocking { second.dataStore.resetBoard(daily = false) }
+    }
+
+    @Test
+    fun dailyWinBankedBeforeItsStreakWasRecordedStillRecordsTheDailyOnRelaunch() {
+        // The aftermath of a process death mid-clear: the lifetime banking edit committed
+        // (so the board can never be counted again), but the coroutine died before the
+        // daily store recorded the completion. The won board is still persisted, so the
+        // next launch replays it — and that replay is the only chance left to record the
+        // daily. Banking must gate the count, not the day's completion.
+        val dailyStore = DailyChallengeStore(app, ArrowsViewModel.DAILY_KEY_PREFIX)
+        val day = dailyStore.todayEpochDay()
+        val (cols, rows) = DAILY_BOARD
+        val puzzle = assertNotNull(
+            ArrowsGenerator.generateSeeded(
+                cols = cols,
+                rows = rows,
+                targetPieces = DAILY_ARROWS,
+                mirrorCount = DAILY_MIRRORS,
+                seed = 1_300_000_000L + day,
+            ),
+            "no daily board for today",
+        )
+        val store = ArrowsDataStore(app)
+        blocking {
+            // Yesterday was the last recorded completion, and today's board sits won
+            // with its clear already banked — exactly the interrupted state above.
+            dailyStore.recordDayCompleted(day - 1)
+            store.setGameMode(GameMode.DAILY)
+            store.ensureDailyDay(day)
+            store.saveProgress(puzzle.pieces.map { it.id }.toSet(), 3, daily = true)
+            store.recordClearedOnce(day)
+        }
+        val vm = tracked(ArrowsViewModel(app))
+        try {
+            await("relaunch loads the won daily board") {
+                vm.uiState.value.mode == GameMode.DAILY && vm.uiState.value.game?.isWon == true
+            }
+            await("replayed win records the daily completion") { vm.uiState.value.dailyDone }
+        } finally {
+            vm.setGameMode(GameMode.CASUAL)
+            await("back to casual") {
+                vm.uiState.value.mode == GameMode.CASUAL && vm.uiState.value.game != null
+            }
+            blocking { store.resetBoard(daily = true) }
+        }
     }
 
     @Test

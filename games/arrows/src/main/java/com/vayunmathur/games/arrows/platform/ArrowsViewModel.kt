@@ -430,14 +430,24 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
      * replays onto the still-persisted won board. The banked key in [ArrowsDataStore] makes the
      * count exactly-once across all of those: the check and the bump are one atomic edit, which
      * an in-memory guard could never be.
+     *
+     * The bank gates only that count (and the lifetime progress fed by it). Everything else a
+     * clear records — the unlocks, and for a daily the day's completion and streak — is
+     * idempotent under replay and runs every time: the banked edit and the daily store are
+     * separate writes, so a first recording can die between them (the bank commits, the process
+     * goes before the day is recorded), and a replay that skipped the rest on the bank's say-so
+     * would leave that clear's daily permanently unrecorded even though its board still sits
+     * won. Re-running them costs nothing: unlocks latch, and recording the same day again
+     * yields the same streak.
      */
     private fun onCleared(game: ArrowsGameState, daily: Boolean, day: Long) {
         // Daily clears are keyed by day and casual ones by negated level, which cannot collide.
         val key = if (daily) day else -game.level.toLong()
 
         viewModelScope.launch(storeWrites) {
-            // Null means this board was already banked — a replayed win, not a new clear.
-            val total = dataStore.recordClearedOnce(key) ?: return@launch
+            // Null means this board was already banked — a replayed win, not a new clear — so
+            // only the lifetime count and its progress skip; the rest below still runs.
+            val total = dataStore.recordClearedOnce(key)
             val manager = achievementsManager
             manager.onAchievementUnlocked("first_board")
             if (game.hearts == STARTING_HEARTS) manager.onAchievementUnlocked("flawless")
@@ -446,8 +456,10 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
                 // Clearing a board with redirectors shows they are understood; stop explaining.
                 dataStore.markRedirectorHintSeen()
             }
-            manager.onProgressUpdated("boards_10", total)
-            manager.onProgressUpdated("boards_50", total)
+            if (total != null) {
+                manager.onProgressUpdated("boards_10", total)
+                manager.onProgressUpdated("boards_50", total)
+            }
 
             if (daily) {
                 manager.onAchievementUnlocked("first_daily")
