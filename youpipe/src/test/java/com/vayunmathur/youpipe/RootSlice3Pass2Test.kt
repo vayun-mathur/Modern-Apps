@@ -27,7 +27,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import com.vayunmathur.youpipe.ui.findActivity
 import com.vayunmathur.youpipe.ui.rememberIsInPipMode
 
@@ -37,7 +36,6 @@ import com.vayunmathur.youpipe.ui.rememberIsInPipMode
  * and [MainActivity] launch routing for every intent shape.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RootSlice3Pass2Test {
 
     @get:Rule

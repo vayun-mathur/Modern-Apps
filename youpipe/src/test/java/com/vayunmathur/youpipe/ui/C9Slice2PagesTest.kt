@@ -22,7 +22,6 @@ import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice 2 (A-L) page bodies against the real ViewModel: the cached database
@@ -30,7 +29,6 @@ import org.robolectric.annotation.Config
  * AndroidKeyStore is touched, exactly as the slice-3 tests do.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class C9Slice2PagesTest {
 
     @get:Rule val rule = createComposeRule()

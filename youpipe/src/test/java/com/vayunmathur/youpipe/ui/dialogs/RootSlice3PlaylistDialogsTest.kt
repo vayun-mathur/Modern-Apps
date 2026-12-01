@@ -31,7 +31,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Slice-3 tests for the playlist dialogs ([CreatePlaylist] validation +
@@ -48,7 +47,6 @@ import org.robolectric.annotation.Config
  * no-op against the test driver.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class RootSlice3PlaylistDialogsTest {
 
     @get:Rule

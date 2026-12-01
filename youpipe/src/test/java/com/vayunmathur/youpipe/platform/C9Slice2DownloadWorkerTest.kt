@@ -11,11 +11,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** DownloadWorker dispatch: missing input fails, unreachable URLs fail (no network). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class C9Slice2DownloadWorkerTest {
 
     private fun ctx(): Context = ApplicationProvider.getApplicationContext()

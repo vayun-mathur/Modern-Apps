@@ -10,11 +10,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** DownloadWorker full-input dispatch paths (progressive unreachable, SABR, malformed). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class DownloadWorkerDeepTest {
     private fun ctx(): Context = ApplicationProvider.getApplicationContext()
     @Test fun progressiveFullInput_unreachable_returnsResult() = runTest {

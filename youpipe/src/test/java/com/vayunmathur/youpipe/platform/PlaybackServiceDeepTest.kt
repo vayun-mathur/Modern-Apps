@@ -6,11 +6,9 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** PlaybackService lifecycle under Robolectric (session service, no playback). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class PlaybackServiceDeepTest {
     @Test fun service_createAndDestroy() {
         val controller = Robolectric.buildService(PlaybackService::class.java)
