@@ -18,7 +18,7 @@ pub mod vulkan;
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jlong, jstring};
 use jni::{Env, EnvUnowned};
-use jni_bridge::{jni_direct, jni_fn};
+use jni_bridge::jni_direct;
 
 #[cfg(target_os = "android")]
 use std::os::raw::c_void as CVoid;
@@ -193,14 +193,24 @@ fn poses_json() -> String {
 #[cfg(test)]
 mod lib_tests;
 
-jni_fn! { /// Pose preset ids as JSON (`["idle","wave",...]`) for the gallery.
-Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeGetPosesJson -> jstring; (_class: JClass<'l>) |env| {
+/// Pose preset ids as JSON (`["idle","wave",...]`) for the gallery.
+#[no_mangle]
+pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeGetPosesJson<
+    'l,
+>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+) -> jstring {
+    let json = poses_json();
+    env.with_env(|env| -> jni::errors::Result<jstring> {
         let null = std::ptr::null_mut();
         match env.new_string(json) {
             Ok(s) => Ok(s.into_raw()),
             Err(_) => Ok(null),
         }
-    } }
+    })
+    .resolve::<jni::errors::LogErrorAndDefault>()
+}
 
 jni_direct! { /// User drag-rotate delta for a surface (radians). Accumulates into the
 /// surface's yaw/pitch; pitch clamps native-side.
