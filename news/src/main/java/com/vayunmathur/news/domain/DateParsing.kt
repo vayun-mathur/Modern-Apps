@@ -1,6 +1,7 @@
 package com.vayunmathur.news.domain
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -22,6 +23,12 @@ object DateParsing {
             val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH)
             LocalDateTime.parse(it, fmt).toInstant(ZoneOffset.UTC).toEpochMilli()
         },
+        // Offset-less ISO forms (W3C Datetime permits both): a floating
+        // date-time and a date-only <lastmod> read as UTC. Without these,
+        // plain-urlset articles landed at epoch 0 — sorted last by the
+        // merger/ranking and pruned first.
+        { LocalDateTime.parse(it).toInstant(ZoneOffset.UTC).toEpochMilli() },
+        { LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() },
     )
 
     fun parseMillis(raw: String?): Long? {
