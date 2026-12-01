@@ -1,4 +1,6 @@
 package com.vayunmathur.clock.ui.dialogs
+
+// SCAFFOLD SEARCH EXCEPTION: dialog-local city filter inside a DialogPage with no scaffold host
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -67,7 +69,36 @@ fun SelectTimeZonesDialog(backStack: NavBackStack<Route>, ds: DataStoreUtils, cl
             pinned + rest
         }
     }
-    Dialog({ backStack.pop() }) {
+    SelectTimeZonesDialogContent(
+        options = filteredOptions.map { (city, id, _) -> city to id },
+        selectedCities = selectedCities.orEmpty().toSet(),
+        searchQuery = searchQuery,
+        onSearchChange = { searchQuery = it },
+        onToggle = { city -> scope.launch { WorldClockCities.toggle(ds, city) } },
+        onDismiss = { backStack.pop() },
+    )
+}
+
+/**
+ * The city-picker dialog itself, stateless: the already-filtered [options]
+ * (city name to time-zone ID, selected cities pinned first by the caller),
+ * the [selectedCities] set and the search query are passed in, and toggles are
+ * reported through a callback, so the dialog renders identically from the
+ * ViewModel/DataStore (in [SelectTimeZonesDialog]) or from literal fixtures
+ * (the `src/screenshotTest` capture for `Route.SelectTimeZonesDialog`).
+ * Loading the city map, filtering it off the main thread and persisting
+ * toggles stay in [SelectTimeZonesDialog]; this composable only lays out rows.
+ */
+@Composable
+internal fun SelectTimeZonesDialogContent(
+    options: List<Pair<String, String>>,
+    selectedCities: Set<String>,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    onToggle: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismiss) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -79,7 +110,7 @@ fun SelectTimeZonesDialog(backStack: NavBackStack<Route>, ds: DataStoreUtils, cl
 
                 OutlinedTextField(
                     value = searchQuery,
-                    onValueChange = { searchQuery = it },
+                    onValueChange = onSearchChange,
                     label = { Text(stringResource(R.string.search_city_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -88,16 +119,15 @@ fun SelectTimeZonesDialog(backStack: NavBackStack<Route>, ds: DataStoreUtils, cl
                 Spacer(Modifier.height(8.dp))
 
                 LazyColumn(Modifier.weight(1f)) {
-                    items(filteredOptions, key = { (city, _) -> city }) { (city, id) ->
-                        val isSelected = city in selectedCities.orEmpty()
-                        val toggle = { scope.launch { WorldClockCities.toggle(ds, city) } }
+                    items(options, key = { (city, _) -> city }) { (city, id) ->
+                        val isSelected = city in selectedCities
                         ListItem(
                             content = { Text(city) },
                             supportingContent = { Text(id, style = MaterialTheme.typography.labelSmall) },
                             trailingContent = {
-                                Checkbox(checked = isSelected, onCheckedChange = { toggle() })
+                                Checkbox(checked = isSelected, onCheckedChange = { onToggle(city) })
                             },
-                            modifier = Modifier.clickable { toggle() },
+                            modifier = Modifier.clickable { onToggle(city) },
                             colors = ListItemDefaults.colors(Color.Transparent)
                         )
                     }

@@ -37,7 +37,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewAlarmDialog(
     backStack: NavBackStack<Route>,
@@ -47,17 +46,59 @@ fun NewAlarmDialog(
     initialMessage: String?,
     initialDays: ArrayList<Int>?,
 ) {
-    var nameState by remember { mutableStateOf(TextFieldValue(initialMessage ?: "")) }
     val context = LocalContext.current
     val nowTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).time
-    val timePickerState = rememberTimePickerState(
+    NewAlarmDialogContent(
         initialHour = initialHour ?: nowTime.hour,
         initialMinute = initialMinutes ?: nowTime.minute,
+        initialMessage = initialMessage,
         is24Hour = DateFormat.is24HourFormat(context),
+        onDismiss = { backStack.pop() },
+        onConfirm = { name, time ->
+            var daysMask = 0
+            // Only Calendar.SUNDAY..SATURDAY (1..7) are weekdays;
+            // other values arriving via the SET_ALARM intent are ignored.
+            initialDays?.forEach { day ->
+                if (day in 1..7) daysMask = daysMask or (1 shl (day - 1))
+            }
+            val newAlarm = clockViewModel.buildDefaultAlarm(time, name, daysMask)
+            clockViewModel.upsert(newAlarm) { id ->
+                AlarmScheduler.schedule(context, newAlarm.copy(id = id))
+            }
+            backStack.pop()
+        },
+    )
+}
+
+/**
+ * The new-alarm dialog itself, stateless apart from the label field
+ * (dialog-local input, like a rename field): the initial time, label and
+ * 24-hour mode are passed in and the confirmed label plus picked time are
+ * reported through a callback, so the dialog renders identically from the
+ * route entry (in [NewAlarmDialog], which supplies the current time when the
+ * route carries none) or from literal fixtures (the `src/screenshotTest`
+ * capture for `Route.NewAlarmDialog`). Building, persisting and scheduling
+ * the alarm stay in [NewAlarmDialog].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NewAlarmDialogContent(
+    initialHour: Int,
+    initialMinute: Int,
+    initialMessage: String?,
+    is24Hour: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, time: LocalTime) -> Unit,
+) {
+    var nameState by remember { mutableStateOf(TextFieldValue(initialMessage ?: "")) }
+    val timePickerState = rememberTimePickerState(
+        initialHour = initialHour,
+        initialMinute = initialMinute,
+        is24Hour = is24Hour,
     )
 
     AlertDialog(
-        onDismissRequest = { backStack.pop() },
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.label_alarm)) },
         text = {
             Column(
@@ -85,25 +126,14 @@ fun NewAlarmDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val time = LocalTime(timePickerState.hour, timePickerState.minute)
-                    var daysMask = 0
-                    // Only Calendar.SUNDAY..SATURDAY (1..7) are weekdays;
-                    // other values arriving via the SET_ALARM intent are ignored.
-                    initialDays?.forEach { day ->
-                        if (day in 1..7) daysMask = daysMask or (1 shl (day - 1))
-                    }
-                    val newAlarm = clockViewModel.buildDefaultAlarm(time, nameState.text, daysMask)
-                    clockViewModel.upsert(newAlarm) { id ->
-                        AlarmScheduler.schedule(context, newAlarm.copy(id = id))
-                    }
-                    backStack.pop()
+                    onConfirm(nameState.text, LocalTime(timePickerState.hour, timePickerState.minute))
                 },
             ) {
                 Text(stringResource(UiR.string.save))
             }
         },
         dismissButton = {
-            TextButton(onClick = { backStack.pop() }) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(UiR.string.cancel))
             }
         },

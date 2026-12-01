@@ -45,9 +45,60 @@ fun AlarmSettingsPage(backStack: NavBackStack<Route>, ds: DataStoreUtils) {
         }
     }
 
+    AlarmSettingsContent(
+        ringtoneUri = ringtone,
+        vibrate = vibrate,
+        snoozeMinutes = snooze,
+        gradualVolumeSeconds = gradual,
+        onNavigateBack = { backStack.pop() },
+        onRingtoneClick = {
+            ringtoneLauncher.launch(
+                ringtonePickerIntent(
+                    ringtone,
+                    RingtoneManager.TYPE_ALARM,
+                    soundTitle,
+                )
+            )
+        },
+        onVibrateChange = {
+            vibrate = it
+            scope.launch { ds.setBoolean(ClockViewModel.KEY_DEFAULT_VIBRATE, it) }
+        },
+        onSnoozeChange = {
+            snooze = it
+            scope.launch { ds.setLong(ClockViewModel.KEY_DEFAULT_SNOOZE, it.toLong()) }
+        },
+        onGradualChange = {
+            gradual = it
+            scope.launch { ds.setLong(ClockViewModel.KEY_DEFAULT_GRADUAL, it.toLong()) }
+        },
+    )
+}
+
+/**
+ * The alarm-settings form itself, stateless: every value is passed in and every
+ * change is reported through a callback, so the screen renders identically
+ * from DataStore (in [AlarmSettingsPage]) or from literal fixtures (the
+ * `src/screenshotTest` capture for `Route.AlarmSettings`). The DataStore reads,
+ * the ringtone-picker launcher and the persistence writes stay in
+ * [AlarmSettingsPage]; this composable only lays out the rows.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AlarmSettingsContent(
+    ringtoneUri: String?,
+    vibrate: Boolean,
+    snoozeMinutes: Int,
+    gradualVolumeSeconds: Int,
+    onNavigateBack: () -> Unit,
+    onRingtoneClick: () -> Unit,
+    onVibrateChange: (Boolean) -> Unit,
+    onSnoozeChange: (Int) -> Unit,
+    onGradualChange: (Int) -> Unit,
+) {
     DetailScaffold(
         title = stringResource(R.string.alarm_settings),
-        onNavigateBack = { backStack.pop() },
+        onNavigateBack = onNavigateBack,
     ) {
         Text(
             stringResource(R.string.defaults_for_new_alarms),
@@ -55,31 +106,14 @@ fun AlarmSettingsPage(backStack: NavBackStack<Route>, ds: DataStoreUtils) {
             color = MaterialTheme.colorScheme.primary,
         )
         AlarmOptionControls(
-            ringtoneUri = ringtone,
+            ringtoneUri = ringtoneUri,
             vibrate = vibrate,
-            snoozeMinutes = snooze,
-            gradualVolumeSeconds = gradual,
-            onRingtoneClick = {
-                ringtoneLauncher.launch(
-                    ringtonePickerIntent(
-                        ringtone,
-                        RingtoneManager.TYPE_ALARM,
-                        soundTitle,
-                    )
-                )
-            },
-            onVibrateChange = {
-                vibrate = it
-                scope.launch { ds.setBoolean(ClockViewModel.KEY_DEFAULT_VIBRATE, it) }
-            },
-            onSnoozeChange = {
-                snooze = it
-                scope.launch { ds.setLong(ClockViewModel.KEY_DEFAULT_SNOOZE, it.toLong()) }
-            },
-            onGradualChange = {
-                gradual = it
-                scope.launch { ds.setLong(ClockViewModel.KEY_DEFAULT_GRADUAL, it.toLong()) }
-            },
+            snoozeMinutes = snoozeMinutes,
+            gradualVolumeSeconds = gradualVolumeSeconds,
+            onRingtoneClick = onRingtoneClick,
+            onVibrateChange = onVibrateChange,
+            onSnoozeChange = onSnoozeChange,
+            onGradualChange = onGradualChange,
         )
     }
 }

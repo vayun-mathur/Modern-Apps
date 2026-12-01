@@ -16,7 +16,11 @@ import com.vayunmathur.clock.platform.StopwatchUiState
 import com.vayunmathur.clock.platform.TimerActions
 import com.vayunmathur.clock.platform.TimerUiState
 import com.vayunmathur.clock.platform.WorldClock
+import com.vayunmathur.clock.ui.dialogs.NewAlarmDialogContent
+import com.vayunmathur.clock.ui.dialogs.NewTimerDialogContent
+import com.vayunmathur.clock.ui.dialogs.SelectTimeZonesDialogContent
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.dialog.TimePickerDialogContent
 import com.vayunmathur.library.ui.IconAccessTime
 import com.vayunmathur.library.ui.IconAlarm
 import com.vayunmathur.library.ui.IconHourglass
@@ -62,6 +66,13 @@ private val MORNING = Instant.parse("2026-02-13T17:41:09Z")
  * Previews render through [ChromePreview] — the real [TabbedPagerScaffold] with the
  * app's real tabs — not bare screens, so the bottom bar users see is in the shot.
  * Only the selected tab is literal.
+ *
+ * Coverage beyond the four tabs: `AlarmSettings` from its stateless
+ * [AlarmSettingsContent] slice, and the four dialog routes
+ * (`SelectTimeZonesDialog`, `NewTimerDialog`, `NewAlarmDialog`,
+ * `AlarmSetTimeDialog`) from their stateless dialog contents, all on phone.
+ * The alarm-set-time dialog is the shared library time picker, rendered with
+ * a fixed time and a throwaway nav-result registry like [AlarmContent].
  */
 class MetadataPreviews {
 
@@ -91,6 +102,95 @@ class MetadataPreviews {
     @Composable
     fun Preview4Stopwatch() {
         ChromePreview(selectedTab = 3)
+    }
+
+    @PreviewTest
+    @Preview(name = "5-alarm-settings", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5AlarmSettings() {
+        DynamicTheme(darkTheme = true) {
+            AlarmSettingsContent(
+                ringtoneUri = null,
+                vibrate = true,
+                snoozeMinutes = 5,
+                gradualVolumeSeconds = 0,
+                onNavigateBack = {},
+                onRingtoneClick = {},
+                onVibrateChange = {},
+                onSnoozeChange = {},
+                onGradualChange = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-select-time-zones-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6SelectTimeZonesDialog() {
+        DynamicTheme(darkTheme = true) {
+            SelectTimeZonesDialogContent(
+                options = listOf(
+                    "London" to "Europe/London",
+                    "Tokyo" to "Asia/Tokyo",
+                    "New York" to "America/New_York",
+                    "Paris" to "Europe/Paris",
+                    "San Francisco" to "America/Los_Angeles",
+                    "Sydney" to "Australia/Sydney",
+                ),
+                selectedCities = setOf("London", "Tokyo"),
+                searchQuery = "",
+                onSearchChange = {},
+                onToggle = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-new-timer-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7NewTimerDialog() {
+        DynamicTheme(darkTheme = true) {
+            NewTimerDialogContent(
+                initialName = "Tea",
+                initialLengthSeconds = 300,
+                onDismiss = {},
+                onConfirm = { _, _, _, _ -> },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-new-alarm-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8NewAlarmDialog() {
+        DynamicTheme(darkTheme = true) {
+            NewAlarmDialogContent(
+                initialHour = 7,
+                initialMinute = 30,
+                initialMessage = "Wake up",
+                is24Hour = false,
+                onDismiss = {},
+                onConfirm = { _, _ -> },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-alarm-set-time-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9AlarmSetTimeDialog() {
+        DynamicTheme(darkTheme = true) {
+            // The shared time picker dispatches through LocalNavResultRegistry,
+            // so hand it a throwaway one like AlarmContent — no preview confirms.
+            CompositionLocalProvider(LocalNavResultRegistry provides remember { NavResultRegistry() }) {
+                TimePickerDialogContent(
+                    backStack = rememberNavBackStack<Route>(Route.Alarm, Route.AlarmSetTimeDialog(1L, LocalTime(6, 30))),
+                    resultKey = "alarm_set_time_1",
+                    initialTime = LocalTime(6, 30),
+                )
+            }
+        }
     }
 }
 

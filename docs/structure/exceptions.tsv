@@ -27,6 +27,7 @@ RAW_SCAFFOLD	music/src/main/java/com/vayunmathur/music/ui/NowPlayingScreen.kt	ne
 SCAFFOLD_SEARCH	astronomy/src/main/java/com/vayunmathur/astronomy/ui/SearchScreen.kt	full-bleed sky-map screen with TopAppBarOverlay chrome; no scaffold host for the catalog search field	1
 SCAFFOLD_SEARCH	calendar/src/main/java/com/vayunmathur/calendar/ui/HolidayCalendarsScreen.kt	language-picker dialog-local search filter in this file; the screen's country search uses the scaffold search parameter	1
 SCAFFOLD_SEARCH	calendar/src/main/java/com/vayunmathur/calendar/ui/dialogs/TimezonePickerDialog.kt	dialog-local timezone filter inside a picker dialog; no scaffold host	1
+SCAFFOLD_SEARCH	clock/src/main/java/com/vayunmathur/clock/ui/dialogs/SelectTimeZonesDialog.kt	dialog-local city filter inside a DialogPage with no scaffold host	1
 SCAFFOLD_SEARCH	communicate/src/main/java/com/vayunmathur/communicate/ui/NewMessagePicker.kt	dialog-local contact filter inside the NewMessage dialog route, no scaffold host	1
 SCAFFOLD_SEARCH	health/src/main/java/com/vayunmathur/health/ui/IngredientSearchDialog.kt	dialog-local ingredient search inside an AlertDialog; no scaffold host	1
 SCAFFOLD_SEARCH	launcher/src/main/java/com/vayunmathur/launcher/ui/DrawerContent.kt	app-drawer overlay over the home screen (not a scaffold screen); apps must stay draggable into the home gesture root	1

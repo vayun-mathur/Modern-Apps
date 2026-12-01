@@ -46,8 +46,40 @@ fun NewTimerDialog(
     initialLengthSeconds: Int? = null,
     initialMessage: String? = null
 ) {
-    var name by remember { mutableStateOf(initialMessage ?: "") }
-    
+    val context = LocalContext.current
+    NewTimerDialogContent(
+        initialName = initialMessage ?: "",
+        initialLengthSeconds = initialLengthSeconds,
+        onDismiss = { backStack.pop() },
+        onConfirm = { name, h, m, s ->
+            val duration = h.hours + m.minutes + s.seconds
+            val timer = Timer(true, name, Clock.System.now(), duration, duration, remainingStartElapsedRealtime = com.vayunmathur.clock.platform.DualTimeBase.elapsedRealtimeMs())
+            clockViewModel.upsert(timer) {
+                sendTimerNotification(context, timer.copy(id = it), true)
+            }
+            backStack.pop()
+        },
+    )
+}
+
+/**
+ * The new-timer dialog itself, stateless apart from the label and duration
+ * fields (dialog-local input, like a rename field): the initial values are
+ * passed in and the confirmed label plus hours/minutes/seconds are reported
+ * through a callback, so the dialog renders identically from the route entry
+ * (in [NewTimerDialog]) or from literal fixtures (the `src/screenshotTest`
+ * capture for `Route.NewTimerDialog`). Creating and persisting the timer and
+ * posting its notification stay in [NewTimerDialog].
+ */
+@Composable
+internal fun NewTimerDialogContent(
+    initialName: String,
+    initialLengthSeconds: Int?,
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, hours: Int, minutes: Int, seconds: Int) -> Unit,
+) {
+    var name by remember { mutableStateOf(initialName) }
+
     // Internal state is just the raw digits (up to 6)
     var timeInput by remember {
         mutableStateOf(
@@ -59,11 +91,9 @@ fun NewTimerDialog(
             } ?: ""
         )
     }
-    
-    val context = LocalContext.current
 
     AlertDialog(
-        onDismissRequest = { backStack.pop() },
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.label_new_timer)) },
         text = {
             Column(
@@ -115,14 +145,9 @@ fun NewTimerDialog(
                     val h = padded.substring(0, 2).toIntOrNull() ?: 0
                     val m = padded.substring(2, 4).toIntOrNull() ?: 0
                     val s = padded.substring(4, 6).toIntOrNull() ?: 0
-                    
+
                     if (h > 0 || m > 0 || s > 0) {
-                        val duration = h.hours + m.minutes + s.seconds
-                        val timer = Timer(true, name, Clock.System.now(), duration, duration, remainingStartElapsedRealtime = com.vayunmathur.clock.platform.DualTimeBase.elapsedRealtimeMs())
-                        clockViewModel.upsert(timer) {
-                            sendTimerNotification(context, timer.copy(id = it), true)
-                        }
-                        backStack.pop()
+                        onConfirm(name, h, m, s)
                     }
                 },
                 enabled = timeInput.isNotEmpty() && timeInput.any { it != '0' }
@@ -131,7 +156,7 @@ fun NewTimerDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = { backStack.pop() }) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(UiR.string.cancel))
             }
         }
