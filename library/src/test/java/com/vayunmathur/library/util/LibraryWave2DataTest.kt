@@ -48,11 +48,9 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Wave2: default-arg entry points, DTO property reads, backup/intent branches skipped by wave1. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LibraryWave2DataTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()

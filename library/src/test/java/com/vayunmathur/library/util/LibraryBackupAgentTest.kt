@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.BackupDataEntity
 import org.robolectric.shadows.BackupDataInputBuilder
 import org.robolectric.shadows.BackupDataOutputFactory
@@ -21,7 +20,6 @@ import org.robolectric.shadows.BackupDataOutputFactory
  * carried through the shadow factories the way the backup manager does).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LibraryBackupAgentTest {
 
     class TestAgent : BaseBackupAgent() {

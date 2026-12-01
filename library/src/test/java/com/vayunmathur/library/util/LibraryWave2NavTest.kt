@@ -16,7 +16,6 @@ import kotlinx.serialization.Serializable
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -24,7 +23,6 @@ import kotlin.test.assertTrue
 
 /** Wave2: rememberNavBackStack, per-motion MainNavigation transitions, shared-element modifiers, GameHub hooks. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LibraryWave2NavTest {
 
     @get:Rule val rule = createComposeRule()

@@ -8,14 +8,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /** Unlocks that land together are shown one after another, oldest first, and none is dropped. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class AchievementsQueueTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()

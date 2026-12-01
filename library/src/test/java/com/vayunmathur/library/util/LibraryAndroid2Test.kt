@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.test.Test
@@ -34,7 +33,6 @@ import kotlin.test.assertTrue
 
 /** Notifications, IntentHelper, DataStore companion/flows, orientation state, intents IPC. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LibraryAndroid2Test {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()

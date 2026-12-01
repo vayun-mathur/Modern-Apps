@@ -13,7 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * GameHubReporter/GameHubSessionReporter/DailyStreakReporter against a real
@@ -21,7 +20,6 @@ import org.robolectric.annotation.Config
  * behaviour games rely on, and the legacy->hub mapping still runs.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class LibraryGameHubTest {
 
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
