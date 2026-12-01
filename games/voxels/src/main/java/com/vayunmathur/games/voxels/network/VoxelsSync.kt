@@ -23,6 +23,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
@@ -164,15 +165,41 @@ object VoxelsSync {
         val requests = mutableListOf<JoinRequest>()
         for (b in p.actions) {
             val plain = runCatching { identity.decrypt(Base64.decode(b)) }.getOrNull() ?: continue
-            val text = plain.decodeToString()
-            val kind = runCatching { json.decodeFromString<InboxEnvelope>(text).kind }.getOrNull().orEmpty()
-            if (kind == "req") {
-                runCatching { json.decodeFromString<JoinRequest>(text) }.getOrNull()?.let { requests.add(it) }
-            } else {
-                runCatching { json.decodeFromString<Invite>(text) }.getOrNull()?.let { invites.add(it) }
+            when (val item = parseInboxItem(plain.decodeToString())) {
+                is InboxItem.InviteItem -> invites.add(item.invite)
+                is InboxItem.RequestItem -> requests.add(item.request)
+                null -> Unit
             }
         }
         return InboxResult(invites, requests, p.seq)
+    }
+
+    /** One decrypted inbox blob, sorted into an invite or a join request. */
+    internal sealed interface InboxItem {
+        /** A sealed world invite. */
+        data class InviteItem(val invite: Invite) : InboxItem
+
+        /** A sealed request to join a world. */
+        data class RequestItem(val request: JoinRequest) : InboxItem
+    }
+
+    /**
+     * Sorts one decrypted inbox text into an invite or a join request; null for anything else.
+     * A request is recognised by its `kind:"req"` discriminator, or — for blobs sealed by
+     * builds that omitted the default-valued `kind` from the wire — by its `requesterId`,
+     * which invites never carry. The inbox is always pulled from 0, so those legacy blobs
+     * would otherwise be misread as invites and dropped on every refresh.
+     */
+    internal fun parseInboxItem(text: String): InboxItem? {
+        val envelope = runCatching { json.decodeFromString<InboxEnvelope>(text) }.getOrNull()
+        val isRequest = envelope?.kind == "req" || !envelope?.requesterId.isNullOrBlank()
+        return if (isRequest) {
+            runCatching { json.decodeFromString<JoinRequest>(text) }.getOrNull()
+                ?.let { InboxItem.RequestItem(it) }
+        } else {
+            runCatching { json.decodeFromString<Invite>(text) }.getOrNull()
+                ?.let { InboxItem.InviteItem(it) }
+        }
     }
 
     // --- Owner-signed roster on the (world-key-encrypted) members channel ---
@@ -359,14 +386,16 @@ object VoxelsSync {
 
     /** A request to join a world, sealed to the owner. Public ids only — no key. */
     @Serializable data class JoinRequest(
-        val kind: String = "req",
+        // Always written: the inbox sorts on this discriminator, and a default-valued
+        // property would otherwise be omitted from the wire (see parseInboxItem).
+        @EncodeDefault val kind: String = "req",
         val worldId: String,
         val requesterId: String,
         val name: String = "",
     )
 
     /** Peeks the discriminator on an inbox blob so invites and requests can share the channel. */
-    @Serializable private data class InboxEnvelope(val kind: String = "")
+    @Serializable private data class InboxEnvelope(val kind: String = "", val requesterId: String = "")
 
     /** An author-signed op/snapshot batch: author id, signature over [ops], and the ops JSON. */
     @Serializable data class SignedOp(val author: String, val sig: String, val ops: String)
