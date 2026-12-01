@@ -29,9 +29,12 @@ for m in $mods; do
   g="$(echo "$m" | tr / :)"
   # settings.gradle.kts Gradle keys: wear apps nest as :clock:wear, not :clock-wear
   case "$m" in *-wear) g="${g%-wear}:wear" ;; esac
-  # Apps have a release variant; pure library modules do not.
-  if grep -q 'common-conventions-app\|android.application\|application' "$m/build.gradle.kts" 2>/dev/null; then
-    tasks="$tasks :${g}:lintVitalRelease"
+  # Non-app modules: gate on :lint if the module has one, else skip (pure
+  # infra like lint-rules/build-logic carries no lint task at all).
+  if [ "$g" = "lint-rules" ] || [ "$g" = "build-logic" ]; then
+    continue
+  elif grep -Eq 'common-conventions-library|java-library|kotlin\("jvm"\)|org.jetbrains.kotlin.jvm' "$m/build.gradle.kts" 2>/dev/null; then
+    tasks="$tasks :${g}:lint"
   else
     tasks="$tasks :${g}:lintVitalRelease"
   fi

@@ -31,7 +31,14 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   tasks=""
   for m in $mods; do
     [ -f "$m/build.gradle.kts" ] || continue
-    tasks="$tasks :$(echo "$m" | tr / :):lintVitalRelease"
+    g="$(echo "$m" | tr / :)"
+    case "$m" in *-wear) g="${g%-wear}:wear" ;; esac
+    # Pure-JVM/library modules have no release variant — gate on :lint.
+    if grep -Eq 'common-conventions-library|java-library|kotlin\("jvm"\)|org.jetbrains.kotlin.jvm' "$m/build.gradle.kts" 2>/dev/null; then
+      tasks="$tasks :${g}:lint"
+    else
+      tasks="$tasks :${g}:lintVitalRelease"
+    fi
   done
   if [ -n "$tasks" ]; then
     echo "pre-push: release lint backstop for:$tasks"

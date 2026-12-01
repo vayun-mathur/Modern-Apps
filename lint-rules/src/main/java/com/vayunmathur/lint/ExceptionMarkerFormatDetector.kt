@@ -37,6 +37,14 @@ import java.io.File
  *    (see [ScaffoldLoadingDetector])
  *  - `// SCAFFOLD SEARCH EXCEPTION: <reason>` with colon and non-empty reason
  *    (see [ScaffoldSearchDetector])
+ *  - `// SCREENSHOT COVERAGE EXCEPTION: <Leaf>: <reason>` naming the exempt
+ *    route leaf and a non-empty reason (see [RouteScreenshotCoverageDetector])
+ *  - `// DIALOG LOCAL EXCEPTION: <reason>` with colon and non-empty reason
+ *    (see [DialogAsRouteDetector])
+ *  - `// FIXTURE RELATIVE-TIME EXCEPTION: <reason>` with colon and non-empty
+ *    reason (see [FixtureDeterminismDetector])
+ *  - `// DEAD CLICK EXCEPTION: <reason>` with colon and non-empty reason
+ *    (see [NoDeadClickDetector])
  *
  * A reason may continue on immediately following `//` lines, which the shared
  * scaffold/animation markers use for multi-line justifications.
@@ -161,6 +169,74 @@ class ExceptionMarkerFormatDetector : Detector(), SourceCodeScanner {
             return
         }
 
+        if (text.contains(SCREENSHOT_KEYWORD)) {
+            if (!text.contains(SCREENSHOT_PREFIX)) {
+                report(context, node, file, source, base + text.indexOf(SCREENSHOT_KEYWORD), SCREENSHOT_KEYWORD.length,
+                    "Malformed Screenshot Coverage exception marker: the colon is required and a marker " +
+                        "without it does NOT opt the route out. Use " +
+                        "`// SCREENSHOT COVERAGE EXCEPTION: <Leaf>: <reason>`.")
+                return
+            }
+            val rest = text.substring(text.indexOf(SCREENSHOT_PREFIX) + SCREENSHOT_PREFIX.length)
+            val leaf = rest.substringBefore(':').trim()
+            val reason = rest.substringAfter(':', "").trim()
+            if (leaf.isEmpty() || reason.isEmpty()) {
+                report(context, node, file, source, base + text.indexOf(SCREENSHOT_PREFIX), SCREENSHOT_PREFIX.length,
+                    "Screenshot Coverage exception marker without a route or a reason. Use " +
+                        "`// SCREENSHOT COVERAGE EXCEPTION: <Leaf>: <reason>` so the opt-out names " +
+                        "the route it exempts and stays reviewable.")
+            }
+            return
+        }
+
+        if (text.contains(DIALOG_KEYWORD)) {
+            if (!text.contains(DIALOG_PREFIX)) {
+                report(context, node, file, source, base + text.indexOf(DIALOG_KEYWORD), DIALOG_KEYWORD.length,
+                    "Malformed Dialog Local exception marker: the colon is required and a marker without " +
+                        "it does NOT opt the file out. Use `// DIALOG LOCAL EXCEPTION: <reason>`.")
+                return
+            }
+            val reason = reasonAfter(text, DIALOG_PREFIX)
+            if (!hasReason(source, comments, index, reason)) {
+                report(context, node, file, source, base + text.indexOf(DIALOG_PREFIX), DIALOG_PREFIX.length,
+                    "Exception marker without a reason. Append `: <reason>` to " +
+                        "`// DIALOG LOCAL EXCEPTION:` so the opt-out stays reviewable.")
+            }
+            return
+        }
+
+        if (text.contains(FIXTURE_KEYWORD)) {
+            if (!text.contains(FIXTURE_PREFIX)) {
+                report(context, node, file, source, base + text.indexOf(FIXTURE_KEYWORD), FIXTURE_KEYWORD.length,
+                    "Malformed Fixture Relative-Time exception marker: the colon is required and a marker without " +
+                        "it does NOT opt the file out. Use `// FIXTURE RELATIVE-TIME EXCEPTION: <reason>`.")
+                return
+            }
+            val reason = reasonAfter(text, FIXTURE_PREFIX)
+            if (!hasReason(source, comments, index, reason)) {
+                report(context, node, file, source, base + text.indexOf(FIXTURE_PREFIX), FIXTURE_PREFIX.length,
+                    "Exception marker without a reason. Append `: <reason>` to " +
+                        "`// FIXTURE RELATIVE-TIME EXCEPTION:` so the opt-out stays reviewable.")
+            }
+            return
+        }
+
+        if (text.contains(DEAD_CLICK_KEYWORD)) {
+            if (!text.contains(DEAD_CLICK_PREFIX)) {
+                report(context, node, file, source, base + text.indexOf(DEAD_CLICK_KEYWORD), DEAD_CLICK_KEYWORD.length,
+                    "Malformed Dead Click exception marker: the colon is required and a marker without " +
+                        "it does NOT opt the file out. Use `// DEAD CLICK EXCEPTION: <reason>`.")
+                return
+            }
+            val reason = reasonAfter(text, DEAD_CLICK_PREFIX)
+            if (!hasReason(source, comments, index, reason)) {
+                report(context, node, file, source, base + text.indexOf(DEAD_CLICK_PREFIX), DEAD_CLICK_PREFIX.length,
+                    "Exception marker without a reason. Append `: <reason>` to " +
+                        "`// DEAD CLICK EXCEPTION:` so the opt-out stays reviewable.")
+            }
+            return
+        }
+
         if (text.contains(ANIMATION_KEYWORD)) {
             if (!text.contains(ANIMATION_PREFIX)) {
                 report(context, node, file, source, base + text.indexOf(ANIMATION_KEYWORD), ANIMATION_KEYWORD.length,
@@ -245,6 +321,14 @@ class ExceptionMarkerFormatDetector : Detector(), SourceCodeScanner {
         private const val TOAST_PREFIX = "// TOAST EXCEPTION:"
         private const val ANIMATION_KEYWORD = "RAW ANIMATION EXCEPTION"
         private const val ANIMATION_PREFIX = "// RAW ANIMATION EXCEPTION:"
+        private const val SCREENSHOT_KEYWORD = "SCREENSHOT COVERAGE EXCEPTION"
+        private const val SCREENSHOT_PREFIX = "// SCREENSHOT COVERAGE EXCEPTION:"
+        private const val DIALOG_KEYWORD = "DIALOG LOCAL EXCEPTION"
+        private const val DIALOG_PREFIX = "// DIALOG LOCAL EXCEPTION:"
+        private const val FIXTURE_KEYWORD = "FIXTURE RELATIVE-TIME EXCEPTION"
+        private const val FIXTURE_PREFIX = "// FIXTURE RELATIVE-TIME EXCEPTION:"
+        private const val DEAD_CLICK_KEYWORD = "DEAD CLICK EXCEPTION"
+        private const val DEAD_CLICK_PREFIX = "// DEAD CLICK EXCEPTION:"
 
         /** Adjacent `//` line: only whitespace and exactly one line break between comments. */
         private val ADJACENT_LINE = Regex("^\\h*\\R\\h*$")

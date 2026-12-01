@@ -24,6 +24,10 @@ class ModernAppsIssueRegistry : IssueRegistry() {
         ExceptionMarkerFormatDetector.ISSUE,
         TodoEvasionDetector.ISSUE,
         CommentedOutCodeDetector.ISSUE,
+        RouteScreenshotCoverageDetector.ISSUE,
+        DialogAsRouteDetector.ISSUE,
+        FixtureDeterminismDetector.ISSUE,
+        NoDeadClickDetector.ISSUE,
     )
 
     override val api: Int = CURRENT_API
