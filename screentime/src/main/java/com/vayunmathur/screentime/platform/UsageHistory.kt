@@ -110,7 +110,14 @@ class UsageHistory(private val context: Context) {
             // yesterday, paused today) is seen; buildIntervals clips it to
             // [dayStart, end).
             val queryStart = anchor.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-            for ((pkg, from, to) in foregroundIntervals(usage, queryStart, dayStart, end)) {
+            // One package can hold several activities in the foreground at once
+            // (multi-window, picture-in-picture), so its per-class intervals
+            // overlap; union them per package before bucketing or the overlap
+            // is summed twice and an hour bar can exceed the hour itself.
+            val intervals = unionForegroundByPackage(
+                foregroundIntervals(usage, queryStart, dayStart, end),
+            )
+            for ((pkg, from, to) in intervals) {
                 if (forPackage != null && pkg != forPackage) continue
                 HourBuckets.addInterval(hours, dayStart, dayEnd, from, to)
             }
@@ -231,4 +238,42 @@ internal fun buildIntervals(
     }
     open.forEach { (key, from) -> intervals.add(Triple(key.first, from, end)) }
     return intervals
+}
+
+/**
+ * Merges overlapping intervals of the same package into their union.
+ *
+ * [buildIntervals] deliberately keeps one interval per activity class (see its
+ * doc), so a package with two activities foreground at once (multi-window,
+ * picture-in-picture) yields overlapping intervals. Consumers summing them
+ * would count the overlap twice; the union counts each wall-clock instant
+ * once, matching the platform's per-package foreground total. Intervals of
+ * different packages are never merged: two apps on screen together each
+ * accrue their own time.
+ */
+internal fun unionForegroundByPackage(
+    intervals: List<Triple<String, Long, Long>>,
+): List<Triple<String, Long, Long>> {
+    val merged = ArrayList<Triple<String, Long, Long>>(intervals.size)
+    for ((pkg, spans) in intervals.groupBy { it.first }) {
+        var spanStart: Long? = null
+        var spanEnd = Long.MIN_VALUE
+        for ((_, from, to) in spans.sortedBy { it.second }) {
+            val open = spanStart
+            when {
+                open == null -> {
+                    spanStart = from
+                    spanEnd = to
+                }
+                from <= spanEnd -> spanEnd = maxOf(spanEnd, to)
+                else -> {
+                    merged.add(Triple(pkg, open, spanEnd))
+                    spanStart = from
+                    spanEnd = to
+                }
+            }
+        }
+        spanStart?.let { merged.add(Triple(pkg, it, spanEnd)) }
+    }
+    return merged
 }
