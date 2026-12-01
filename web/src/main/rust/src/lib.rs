@@ -24,6 +24,7 @@ use adblock::Engine;
 use jni::objects::{JByteArray, JClass, JString};
 use jni::sys::{jbyteArray, jlong, jstring};
 use jni::{Env, EnvUnowned};
+use jni_bridge::jni_fn;
 use serde_json::{json, Value};
 use std::collections::HashSet;
 
@@ -234,122 +235,61 @@ pub(crate) fn destroy_handle(handle: jlong) {
     }
 }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_web_shields_ShieldsNative_nativeCreate<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    filters: JString<'l>,
-    resources_json: JString<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        Ok(create_handle(jstr(env, &filters), jstr(env, &resources_json)))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+jni_fn! { Java_com_vayunmathur_web_shields_ShieldsNative_nativeCreate -> jlong; (_class: JClass<'l>, filters: JString<'l>, resources_json: JString<'l>) |env| {
+    Ok(create_handle(jstr(env, &filters), jstr(env, &resources_json)))
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_web_shields_ShieldsNative_nativeCreateFromCache<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    cache: JByteArray<'l>,
-    resources_json: JString<'l>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        match env.convert_byte_array(&cache) {
-            Ok(bytes) => Ok(create_cache_handle(bytes, jstr(env, &resources_json))),
-            Err(_) => Ok(0),
-        }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+jni_fn! { Java_com_vayunmathur_web_shields_ShieldsNative_nativeCreateFromCache -> jlong; (_class: JClass<'l>, cache: JByteArray<'l>, resources_json: JString<'l>) |env| {
+    match env.convert_byte_array(&cache) {
+        Ok(bytes) => Ok(create_cache_handle(bytes, jstr(env, &resources_json))),
+        Err(_) => Ok(0),
+    }
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_web_shields_ShieldsNative_nativeSerialize<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-) -> jbyteArray {
-    env.with_env(|env| -> jni::errors::Result<jbyteArray> {
-        match serialize_handle(handle) {
-            Some(bytes) => match env.byte_array_from_slice(&bytes) {
-                Ok(a) => Ok(a.into_raw()),
-                Err(_) => Ok(std::ptr::null_mut()),
-            },
-            None => Ok(std::ptr::null_mut()),
-        }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+jni_fn! { Java_com_vayunmathur_web_shields_ShieldsNative_nativeSerialize -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
+    match serialize_handle(handle) {
+        Some(bytes) => match env.byte_array_from_slice(&bytes) {
+            Ok(a) => Ok(a.into_raw()),
+            Err(_) => Ok(std::ptr::null_mut()),
+        },
+        None => Ok(std::ptr::null_mut()),
+    }
+} }
 
-/// `{"blocked":bool,"important":bool,"exception":bool,"redirect":str?,"rewritten":str?}`
-///
-/// `redirect` carries the body of the uBO resource named by a `$redirect` rule, already
-/// resolved by the engine. `rewritten` is the `$removeparam`-cleaned URL, which applies
-/// only when the request is not blocked.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_web_shields_ShieldsNative_nativeCheck<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    url: JString<'l>,
-    source_url: JString<'l>,
-    request_type: JString<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        match check_handle(
-            handle,
-            jstr(env, &url),
-            jstr(env, &source_url),
-            jstr(env, &request_type),
-        ) {
-            Some(s) => Ok(out(env, s)),
-            None => Ok(std::ptr::null_mut()),
-        }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+// `{"blocked":bool,"important":bool,"exception":bool,"redirect":str?,"rewritten":str?}`
+//
+// `redirect` carries the body of the uBO resource named by a `$redirect` rule, already
+// resolved by the engine. `rewritten` is the `$removeparam`-cleaned URL, which applies
+// only when the request is not blocked.
+jni_fn! { Java_com_vayunmathur_web_shields_ShieldsNative_nativeCheck -> jstring; (_class: JClass<'l>, handle: jlong, url: JString<'l>, source_url: JString<'l>, request_type: JString<'l>) |env| {
+    match check_handle(
+        handle,
+        jstr(env, &url),
+        jstr(env, &source_url),
+        jstr(env, &request_type),
+    ) {
+        Some(s) => Ok(out(env, s)),
+        None => Ok(std::ptr::null_mut()),
+    }
+} }
 
-/// `{"hide":[sel],"procedural":[json],"exceptions":[sel],"script":str,"generichide":bool}`
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_web_shields_ShieldsNative_nativeCosmeticResources<
-    'l,
->(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    url: JString<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        match cosmetic_handle(handle, jstr(env, &url)) {
-            Some(s) => Ok(out(env, s)),
-            None => Ok(std::ptr::null_mut()),
-        }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+// `{"hide":[sel],"procedural":[json],"exceptions":[sel],"script":str,"generichide":bool}`
+jni_fn! { Java_com_vayunmathur_web_shields_ShieldsNative_nativeCosmeticResources -> jstring; (_class: JClass<'l>, handle: jlong, url: JString<'l>) |env| {
+    match cosmetic_handle(handle, jstr(env, &url)) {
+        Some(s) => Ok(out(env, s)),
+        None => Ok(std::ptr::null_mut()),
+    }
+} }
 
-/// Second cosmetic pass: classes and ids discovered by the page's `MutationObserver`
-/// are mapped to any generic hide rules that reference them. All three arguments are
-/// JSON string arrays; the result is a JSON array of CSS selectors.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_web_shields_ShieldsNative_nativeHiddenClassIdSelectors<
-    'l,
->(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    handle: jlong,
-    classes: JString<'l>,
-    ids: JString<'l>,
-    exceptions: JString<'l>,
-) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        match hidden_handle(handle, jstr(env, &classes), jstr(env, &ids), jstr(env, &exceptions)) {
-            Some(s) => Ok(out(env, s)),
-            None => Ok(std::ptr::null_mut()),
-        }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+// Second cosmetic pass: classes and ids discovered by the page's `MutationObserver`
+// are mapped to any generic hide rules that reference them. All three arguments are
+// JSON string arrays; the result is a JSON array of CSS selectors.
+jni_fn! { Java_com_vayunmathur_web_shields_ShieldsNative_nativeHiddenClassIdSelectors -> jstring; (_class: JClass<'l>, handle: jlong, classes: JString<'l>, ids: JString<'l>, exceptions: JString<'l>) |env| {
+    match hidden_handle(handle, jstr(env, &classes), jstr(env, &ids), jstr(env, &exceptions)) {
+        Some(s) => Ok(out(env, s)),
+        None => Ok(std::ptr::null_mut()),
+    }
+} }
 
 /// # Safety
 /// `handle` must not be used again after this call.

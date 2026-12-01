@@ -6496,6 +6496,7 @@ version = "0.1.0"
 dependencies = [
  "adblock",
  "jni",
+ "jni_bridge",
  "serde_json",
 ]
 

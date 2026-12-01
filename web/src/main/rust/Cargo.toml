@@ -15,4 +15,5 @@ crate-type = ["cdylib", "rlib"]
 # the render thread (shouldInterceptRequest) and the UI thread.
 adblock.workspace = true
 jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 serde_json.workspace = true
