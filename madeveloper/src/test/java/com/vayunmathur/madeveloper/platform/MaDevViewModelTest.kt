@@ -68,6 +68,40 @@ class FakeGitHost {
     }
 }
 
+/**
+ * Git-host fake whose commits pages are labelled by the `branch=` query value,
+ * and whose page for one chosen request shape is held back until [gate] opens.
+ * This makes an in-flight page arrive strictly after a later request settled:
+ * the ordering a slow network gives branch switching in production.
+ */
+class BranchGatedGitHost(
+    private val gatedBranch: String,
+    private val gateLoadMore: Boolean,
+) {
+    val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+    val requested = mutableListOf<String>()
+
+    private fun commitsJson(branch: String, start: Int, count: Int): String =
+        (start until start + count).joinToString(",", "[", "]") { i ->
+            """{"sha":"$branch-sha-$i-${"x".repeat(24)}","author":"vayun","time":"2026-11-16T00:00:00Z","subject":"on $branch $i","body":""}"""
+        }
+
+    val fetcher: suspend (String) -> String = { url ->
+        synchronized(requested) { requested += url }
+        when {
+            url.contains("/commits") -> {
+                val branch = url.substringAfter("branch=").substringBefore("&")
+                val loadMore = url.contains("after=")
+                if (branch == gatedBranch && loadMore == gateLoadMore) gate.await()
+                if (loadMore) commitsJson(branch, 30, 2) else commitsJson(branch, 0, 30)
+            }
+            url.endsWith("/api/repos/Modern-Apps") ->
+                """{"name":"Modern-Apps","defaultBranch":"main","branches":[{"name":"main","sha":"11111111aaaa"},{"name":"dev","sha":"22222222bbbb"}],"recentCommits":[{"sha":"recent0001aaaa","author":"vayun","time":"2026-11-15T01:00:00Z","subject":"recent work","body":""}]}"""
+            else -> throw IOException("unexpected url: $url")
+        }
+    }
+}
+
 /** In-memory push socket: the test emits server messages and reads replies. */
 class FakeTransport : DevSocketTransport {
     val incoming = MutableSharedFlow<DevMessage>(extraBufferCapacity = 16)
@@ -195,6 +229,60 @@ class MaDevViewModelTest {
         viewModel.selectBranch("nope", "dev")
         viewModel.navigateTree("nope", "src")
         viewModel.loadCommits("nope", loadMore = false)
+    }
+
+    @Test fun branchSwitchDropsStaleFirstPageResponse() {
+        // The dev page is held back; the user switches dev -> main before it lands.
+        val gated = BranchGatedGitHost(gatedBranch = "dev", gateLoadMore = false)
+        val viewModel = MaDevViewModel(app)
+        viewModel.repo = GitHostRepository(gated.fetcher)
+        viewModel.loadRepo("Modern-Apps")
+        await("browser open") { viewModel.browser("Modern-Apps") != null }
+
+        viewModel.selectBranch("Modern-Apps", "dev")
+        viewModel.selectBranch("Modern-Apps", "main")
+        await("main page loaded") {
+            viewModel.browser("Modern-Apps")!!.commits.firstOrNull()?.subject == "on main 0"
+        }
+        gated.gate.complete(Unit)
+        // Give the stale dev response every chance to land.
+        Thread.sleep(750)
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        val browser = viewModel.browser("Modern-Apps")!!
+        assertEquals("main", browser.branch)
+        assertTrue(
+            browser.commits.all { it.subject.startsWith("on main") },
+            "commits of the previous branch leaked onto main: ${browser.commits.map { it.subject }}",
+        )
+    }
+
+    @Test fun branchSwitchDropsStaleLoadMoreResponse() {
+        // The main load-more page is held back; the user switches to dev before it lands.
+        val gated = BranchGatedGitHost(gatedBranch = "main", gateLoadMore = true)
+        val viewModel = MaDevViewModel(app)
+        viewModel.repo = GitHostRepository(gated.fetcher)
+        viewModel.loadRepo("Modern-Apps")
+        await("browser open") { viewModel.browser("Modern-Apps") != null }
+        viewModel.loadCommits("Modern-Apps", loadMore = false)
+        await("first page") { viewModel.browser("Modern-Apps")!!.commits.size == 30 }
+
+        viewModel.loadCommits("Modern-Apps", loadMore = true)
+        viewModel.selectBranch("Modern-Apps", "dev")
+        await("dev page loaded") {
+            viewModel.browser("Modern-Apps")!!.commits.firstOrNull()?.subject == "on dev 0"
+        }
+        gated.gate.complete(Unit)
+        Thread.sleep(750)
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        val browser = viewModel.browser("Modern-Apps")!!
+        assertEquals("dev", browser.branch)
+        assertEquals(30, browser.commits.size)
+        assertTrue(
+            browser.commits.all { it.subject.startsWith("on dev") },
+            "stale main page was appended onto dev: ${browser.commits.map { it.subject }}",
+        )
     }
 
     @Test fun repoLoadFailureSetsRepoError() {

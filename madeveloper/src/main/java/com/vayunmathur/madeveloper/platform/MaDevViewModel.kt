@@ -107,6 +107,9 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
     private var transport: DevSocketTransport? = null
     private var reconnectAttempt = 0
 
+    /** Newest commits-request generation per repo; see [loadCommits]. */
+    private var commitsGenerations: Map<String, Int> = emptyMap()
+
     // Paired stays false until the socket actually connects: holding a token
     // only proves registration, not that the owner approved this device.
     var state by mutableStateOf(MaDevUiState(pairingCode = pairing.pairingCode() ?: ""))
@@ -226,17 +229,34 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
         updateBrowser(RepoBrowser.navigateTo(current, path))
     }
 
-    /** Loads the first commits page, or appends the next when [loadMore]. */
+    /**
+     * Loads the first commits page, or appends the next when [loadMore].
+     *
+     * The page is fetched for the branch (and cursor) captured here; several
+     * requests for one repo can be in flight at once (a branch switch starts
+     * a fresh load while a slow earlier page — or a load-more — is still
+     * out). Each request takes the next per-repo generation, and a result is
+     * applied only while it is still the newest request for that repo and
+     * the browser is still on the branch it was fetched for: a late page for
+     * a previous branch must never land in the current branch's list, and a
+     * superseded failure must not flag the repo the user has moved to.
+     */
     fun loadCommits(name: String, loadMore: Boolean) {
         val browser = state.browsers[name] ?: return
         if (loadMore && browser.commitsExhausted) return
+        val requestedBranch = browser.branch
+        val generation = (commitsGenerations[name] ?: 0) + 1
+        commitsGenerations = commitsGenerations + (name to generation)
         viewModelScope.launch {
             try {
                 val page = repo.commits(
-                    name, browser.branch, GitHostRepository.COMMITS_PAGE_SIZE,
+                    name, requestedBranch, GitHostRepository.COMMITS_PAGE_SIZE,
                     if (loadMore) browser.nextCommitCursor else null,
                 )
                 val current = state.browsers[name] ?: return@launch
+                if (commitsGenerations[name] != generation || current.branch != requestedBranch) {
+                    return@launch
+                }
                 updateBrowser(
                     if (loadMore) {
                         RepoBrowser.commitsAppended(current, page, GitHostRepository.COMMITS_PAGE_SIZE)
@@ -245,7 +265,11 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
                     },
                 )
             } catch (e: java.io.IOException) {
-                state = state.copy(repoError = getApplication<Application>().friendlyError(e))
+                if (commitsGenerations[name] == generation &&
+                    state.browsers[name]?.branch == requestedBranch
+                ) {
+                    state = state.copy(repoError = getApplication<Application>().friendlyError(e))
+                }
             }
         }
     }
