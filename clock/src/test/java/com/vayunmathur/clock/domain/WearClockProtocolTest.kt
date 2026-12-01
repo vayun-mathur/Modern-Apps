@@ -110,6 +110,18 @@ class WearClockProtocolTest {
     }
 
     @Test
+    fun nextTriggerDuringSecondFallBackOccurrenceFiresToday() {
+        // 2026-11-01 fall-back in New York: at 06:15Z the wall clock reads
+        // 01:15 EST (second pass through 01:00-02:00), so a 01:30 alarm
+        // fires at 06:30Z today, not tomorrow (one-shot) or next Sunday.
+        val newYork = TimeZone.of("America/New_York")
+        val now = kotlin.time.Instant.parse("2026-11-01T06:15:00Z").toEpochMilliseconds()
+        val expected = kotlin.time.Instant.parse("2026-11-01T06:30:00Z").toEpochMilliseconds()
+        assertEquals(expected, nextWearAlarmTriggerMillis(1, 30, 0, now, newYork))
+        assertEquals(expected, nextWearAlarmTriggerMillis(1, 30, 1 shl 0, now, newYork))
+    }
+
+    @Test
     fun nextTriggerRecurringUsesSundayBitZero() {
         val mondayAfter = utcMillis(LocalDateTime(2026, 1, 5, 8, 0))
         // Mondays only (bit 1): next is a week later.

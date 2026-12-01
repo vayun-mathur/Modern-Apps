@@ -1,5 +1,7 @@
 package com.vayunmathur.clock.platform
 
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+
 import android.app.AlarmManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -104,6 +106,39 @@ class AlarmSchedulerTest {
         val local = kotlin.time.Instant.fromEpochMilliseconds(trigger).toLocalDateTime(newYork)
         assertEquals(LocalDate(2026, 3, 8), local.date)
         assertEquals(LocalTime(3, 30), local.time)
+    }
+
+    @Test
+    fun oneShotDuringSecondFallBackOccurrenceFiresAtSecondOccurrenceToday() {
+        // 2026-11-01 fall-back in New York: 01:00-02:00 happens twice
+        // (EDT then EST). At 06:15Z the wall clock reads 01:15 EST (the
+        // second pass), so a 01:30 alarm is 15 minutes away, not tomorrow.
+        val now = kotlin.time.Instant.parse("2026-11-01T06:15:00Z")
+        val trigger = AlarmScheduler.calculateNextTriggerMillis(alarm(days = 0, hour = 1, minute = 30), now, newYork)
+        assertEquals(kotlin.time.Instant.parse("2026-11-01T06:30:00Z").toEpochMilliseconds(), trigger)
+        val local = kotlin.time.Instant.fromEpochMilliseconds(trigger).toLocalDateTime(newYork)
+        assertEquals(LocalDate(2026, 11, 1), local.date)
+        assertEquals(LocalTime(1, 30), local.time)
+    }
+
+    @Test
+    fun recurringDuringSecondFallBackOccurrenceFiresAtSecondOccurrenceToday() {
+        // Same instant as above; 2026-11-01 is a Sunday (bit 0). A
+        // Sundays-only 01:30 alarm must fire at today's second 01:30,
+        // not skip a whole week to the next Sunday.
+        val sundayBit = 1 shl 0
+        val now = kotlin.time.Instant.parse("2026-11-01T06:15:00Z")
+        val trigger = AlarmScheduler.calculateNextTriggerMillis(alarm(days = sundayBit, hour = 1, minute = 30), now, newYork)
+        assertEquals(kotlin.time.Instant.parse("2026-11-01T06:30:00Z").toEpochMilliseconds(), trigger)
+    }
+
+    @Test
+    fun oneShotBeforeFallBackOverlapStillFiresAtFirstOccurrence() {
+        // 04:15Z is 00:15 EDT, before the overlap: the next 01:30 is the
+        // first (EDT) occurrence at 05:30Z, not the second one.
+        val now = kotlin.time.Instant.parse("2026-11-01T04:15:00Z")
+        val trigger = AlarmScheduler.calculateNextTriggerMillis(alarm(days = 0, hour = 1, minute = 30), now, newYork)
+        assertEquals(kotlin.time.Instant.parse("2026-11-01T05:30:00Z").toEpochMilliseconds(), trigger)
     }
 
     @Test

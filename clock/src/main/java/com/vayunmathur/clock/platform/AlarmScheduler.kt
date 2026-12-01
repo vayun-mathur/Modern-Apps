@@ -11,10 +11,12 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.offsetAt
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -233,47 +235,60 @@ object AlarmScheduler {
      * the autumn one, and also shifts the weekday the repeat mask is tested
      * against near midnight. [LocalDateTime.toInstant] resolves a wall time
      * inside a DST gap forward and an overlap to the earlier offset.
+     *
+     * The overlap needs the second pass as well: on the fall-back day a
+     * wall time happens twice, so when "now" is already inside the second
+     * pass (the earlier-offset instant is past but the later-offset one is
+     * still ahead) the alarm fires at that second occurrence today, not
+     * tomorrow or on its next repeat day.
      */
     internal fun calculateNextTriggerMillis(alarm: Alarm, now: Instant, timeZone: TimeZone): Long {
         val today = now.toLocalDateTime(timeZone).date
 
-        // 1. Create a LocalDateTime for today at the alarm time
-        var candidate = LocalDateTime(today, alarm.time)
+        // Scan today through a week out (8 dates: a weekday-only alarm whose
+        // time already passed today legitimately fires 7 days from today).
+        for (dayOffset in 0..DAYS_IN_WEEK) {
+            val candidate = LocalDateTime(today.plus(dayOffset, DateTimeUnit.DAY), alarm.time)
 
-        // 2. Initial check: if the time has already passed today,
-        // we must start looking from tomorrow
-        if (candidate.toInstant(timeZone) <= now) {
-            candidate = candidate.nextDay(alarm)
-        }
-
-        // 3. Scenario A: No days selected (One-shot alarm)
-        if (alarm.days == 0) {
-            return candidate.toInstant(timeZone).toEpochMilliseconds()
-        }
-
-        // 4. Scenario B: Recurring days (Find the next matching day)
-        // We check up to 7 days in the future
-        repeat(DAYS_IN_WEEK) {
-            val dayOfWeek = candidate.dayOfWeek // kotlinx.datetime.DayOfWeek
-
-            // Map kotlinx DayOfWeek (Mon=1...Sun=7) to your bitmask (Sun=0...Sat=6)
-            val bit = if (dayOfWeek == DayOfWeek.SUNDAY) 0 else dayOfWeek.isoDayNumber
-
-            if ((alarm.days and (1 shl bit)) != 0) {
-                return candidate.toInstant(timeZone).toEpochMilliseconds()
+            if (alarm.days != 0) {
+                // Map kotlinx DayOfWeek (Mon=1...Sun=7) to the bitmask (Sun=0...Sat=6)
+                val dayOfWeek = candidate.dayOfWeek
+                val bit = if (dayOfWeek == DayOfWeek.SUNDAY) 0 else dayOfWeek.isoDayNumber
+                if ((alarm.days and (1 shl bit)) == 0) continue
             }
 
-            // Move to the next day and check again
-            candidate = candidate.nextDay(alarm)
+            for (occurrence in candidate.occurrences(timeZone)) {
+                if (occurrence > now) return occurrence.toEpochMilliseconds()
+            }
         }
 
-        // Fallback (should be unreachable if bits are set)
-        return candidate.toInstant(timeZone).toEpochMilliseconds()
+        // Fallback (unreachable for masks with any of bits 0..6 set)
+        return LocalDateTime(today.plus(DAYS_IN_WEEK + 1, DateTimeUnit.DAY), alarm.time)
+            .toInstant(timeZone).toEpochMilliseconds()
     }
 
-    /** Same wall-clock time on the next calendar date. */
-    private fun LocalDateTime.nextDay(alarm: Alarm): LocalDateTime =
-        LocalDateTime(date.plus(1, DateTimeUnit.DAY), alarm.time)
+    /**
+     * The instant(s) this wall time occurs on its date in [timeZone]: one,
+     * except on a fall-back overlap day where it occurs twice — the
+     * earlier-offset instant [LocalDateTime.toInstant] resolves to, plus
+     * the same wall time under the later offset when that is genuinely a
+     * second occurrence of this local time.
+     */
+    private fun LocalDateTime.occurrences(timeZone: TimeZone): List<Instant> {
+        val first = toInstant(timeZone)
+        // The offset in force a day later is the post-transition one on an
+        // overlap day (transitions do not recur within a day), so it names
+        // the second pass. The local-time round-trip rejects lookalikes:
+        // gap resolutions, and dates whose next day merely has a new offset.
+        val laterOffset = timeZone.offsetAt(first.plus(1.days))
+        if (laterOffset == timeZone.offsetAt(first)) return listOf(first)
+        val second = toInstant(laterOffset)
+        return if (second > first && second.toLocalDateTime(timeZone) == this) {
+            listOf(first, second)
+        } else {
+            listOf(first)
+        }
+    }
 
     private const val DAYS_IN_WEEK = 7
     private const val TAG = "AlarmScheduler"
