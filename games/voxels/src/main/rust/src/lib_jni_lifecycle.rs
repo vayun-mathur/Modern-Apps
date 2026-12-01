@@ -1,21 +1,12 @@
-/// JNI bridge for `VoxelsNative#nativeInit`: starts loading the world (save directory + seed) on
-/// the engine thread and returns immediately; poll `nativeLoadState` for progress.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_nativeInit<'l>(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    files_dir: JString<'l>,
-    seed: jint,
-) -> jboolean {
-    env.with_env(|env| -> jni::errors::Result<jboolean> {
-        let dir = match get_string(env, &files_dir) {
-            Some(d) => d,
-            None => return Ok(false),
-        };
-        Ok(engine::init_engine_async(dir, seed as u32))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+// JNI bridge for `VoxelsNative#nativeInit`: starts loading the world (save directory + seed) on
+// the engine thread and returns immediately; poll `nativeLoadState` for progress.
+jni_fn! { Java_com_vayunmathur_games_voxels_util_VoxelsNative_nativeInit -> jboolean; (_class: JClass<'l>, files_dir: JString<'l>, seed: jint) |env| {
+    let dir = match get_string(env, &files_dir) {
+        Some(d) => d,
+        None => return Ok(false),
+    };
+    Ok(engine::init_engine_async(dir, seed as u32))
+} }
 
 /// JNI bridge for `VoxelsNative#nativeLoadState`: 0 idle, 1 generating, 2 meshing, 3 ready.
 #[no_mangle]

@@ -6366,6 +6366,7 @@ dependencies = [
  "glam",
  "hashbrown 0.14.5",
  "jni",
+ "jni_bridge",
  "serde",
  "serde_json",
 ]

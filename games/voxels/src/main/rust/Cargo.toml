@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni.workspace = true
+jni_bridge = { path = "../../../../../library/jni-bridge/src/main/rust" }
 ash = { workspace = true, default-features = false, features = ["loaded"] }
 hashbrown.workspace = true
 # noise removed – replaced by src/world/perlin.rs (exact-math Perlin), which also

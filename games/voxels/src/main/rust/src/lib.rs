@@ -18,6 +18,7 @@ pub mod world;
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jstring};
 use jni::{Env, EnvUnowned};
+use jni_bridge::jni_fn;
 
 #[cfg(target_os = "android")]
 use std::os::raw::c_void as CVoid;
