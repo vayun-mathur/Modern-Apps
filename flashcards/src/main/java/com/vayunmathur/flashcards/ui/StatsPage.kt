@@ -68,8 +68,7 @@ fun StatsPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewModel) {
     }
 
     val today = LocalDate.now().toEpochDay()
-    var streak = 0
-    while (byDay.containsKey(today - streak)) streak++
+    val streak = currentStreakDays(byDay.keys, today)
 
     val deckCards = if (selectedDeckId == null) cards else cards.filter { it.deckId == selectedDeckId }
 
@@ -120,4 +119,23 @@ fun StatsPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewModel) {
             override fun selectDeck(id: Long?) { selectedDeckId = id }
         },
     )
+}
+
+/**
+ * Current review streak in days, given the set of local epoch-days that have
+ * at least one review and [today]'s epoch-day. The streak is the run of
+ * consecutive reviewed days ending today, or ending yesterday when today has
+ * no review yet: the current day is still in progress, so a streak earned
+ * through yesterday has not broken until a whole day passes with no review.
+ * A run that ended the day before yesterday (or earlier) is over and counts 0.
+ */
+internal fun currentStreakDays(reviewDays: Set<Long>, today: Long): Int {
+    val anchor = when {
+        today in reviewDays -> today
+        today - 1 in reviewDays -> today - 1
+        else -> return 0
+    }
+    var streak = 0
+    while ((anchor - streak) in reviewDays) streak++
+    return streak
 }
