@@ -187,9 +187,12 @@ fun reflectedOps(snapshot: WearNotesSnapshot, pendingOps: List<WearNoteOp>): Lis
     pendingOps.filter { op ->
         val remote = snapshot.notes.firstOrNull { it.syncId == op.note.syncId }
         when {
-            // A delete is reflected when the note is gone from the live snapshot
-            // at a stamp that cannot beat it, or simply absent entirely.
-            op.kind == WearOpKind.DELETE -> remote == null
+            // A delete is reflected when the note is gone from a complete live
+            // snapshot. Absence from a truncated snapshot proves nothing: the
+            // count/byte caps may have dropped the still-live note, so the
+            // delete stays pending (and is resent) until a complete snapshot
+            // confirms the phone no longer holds it.
+            op.kind == WearOpKind.DELETE -> remote == null && !snapshot.truncated
             remote == null -> false
             else -> !wearNoteWins(op.note, remote)
         }
