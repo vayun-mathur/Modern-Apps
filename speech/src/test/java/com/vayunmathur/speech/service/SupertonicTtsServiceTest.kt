@@ -378,6 +378,43 @@ class SupertonicTtsServiceTest {
     }
 
     @Test
+    fun synthesizeUnsupportedVoiceNameErrorsEvenWhenLanguageIsValid() {
+        val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
+        assertEquals(TextToSpeech.SUCCESS, s.loadVoice("de-DE-x-M3"))
+        fake.voicesSeen.clear()
+        val cb = RecordingCallback()
+        // onIsValidVoiceName("th-TH-x-F1") is ERROR (Thai is not bundled), so a
+        // synthesis request naming that voice must not fall through to its
+        // valid language field and speak English in the loaded voice.
+        s.synthesize(
+            requestWith("Hello.", language = "en", country = "US", voiceName = "th-TH-x-F1"),
+            cb,
+        )
+        assertEquals(1, cb.errorCalls); assertEquals(0, cb.doneCalls)
+        assertTrue(cb.startCalls.isEmpty())
+        assertTrue(fake.synthCalls.isEmpty(), "synthCalls=${fake.synthCalls}")
+        assertTrue(fake.voicesSeen.isEmpty(), "voicesSeen=${fake.voicesSeen}")
+        assertEquals(arrayOf("deu", "DEU", "").toList(), s.language().toList())
+    }
+
+    @Test
+    fun synthesizeUnsupportedLanguageErrorsEvenWhenVoiceNameIsValid() {
+        val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
+        assertEquals(TextToSpeech.LANG_COUNTRY_AVAILABLE, s.loadLanguage("de", "DE", null))
+        val cb = RecordingCallback()
+        // The mirror image: a valid voice name must not mask a language field
+        // naming a language this bundle does not have.
+        s.synthesize(
+            requestWith("Sawasdee", language = "th", country = "TH", voiceName = "en-US-x-F1"),
+            cb,
+        )
+        assertEquals(1, cb.errorCalls); assertEquals(0, cb.doneCalls)
+        assertTrue(cb.startCalls.isEmpty())
+        assertTrue(fake.synthCalls.isEmpty(), "synthCalls=${fake.synthCalls}")
+        assertEquals(arrayOf("deu", "DEU", "").toList(), s.language().toList())
+    }
+
+    @Test
     fun synthesizeRequestLanguageOverridesLoadedLanguage() {
         val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
         assertEquals(TextToSpeech.LANG_COUNTRY_AVAILABLE, s.loadLanguage("de", "DE", null))

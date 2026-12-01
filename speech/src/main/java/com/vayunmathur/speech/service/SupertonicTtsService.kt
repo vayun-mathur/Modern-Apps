@@ -178,11 +178,22 @@ open class SupertonicTtsService : TextToSpeechService() {
             voiceName = request.voiceName,
         )
         val requestedStyle = SupertonicVoices.styleIn(request.voiceName)
-        val namesUnsupportedLanguage = requested == null &&
-            (!request.language.isNullOrEmpty() || !request.voiceName.isNullOrEmpty())
+        // Each named field is validated on its own, not only through the
+        // combined resolve above: resolve falls through from an unresolvable
+        // voice name to a valid language (and vice versa), so the combined
+        // result alone would mask a request naming, say, a Thai voice
+        // alongside an English language field and speak it in English.
+        val namesUnsupportedLanguage = !request.language.isNullOrEmpty() &&
+            SupertonicVoices.resolve(
+                lang = request.language,
+                country = request.country,
+                variant = request.variant,
+            ) == null
+        val namesUnsupportedVoice = !request.voiceName.isNullOrEmpty() &&
+            SupertonicVoices.resolve(voiceName = request.voiceName) == null
         val namesUnsupportedStyle = requestedStyle == null &&
             SupertonicVoices.namesAStyle(request.voiceName)
-        if (namesUnsupportedLanguage || namesUnsupportedStyle) {
+        if (namesUnsupportedLanguage || namesUnsupportedVoice || namesUnsupportedStyle) {
             callback.error()
             return
         }
