@@ -6,6 +6,7 @@ import com.vayunmathur.games.pipes.data.LevelData
 import com.vayunmathur.games.pipes.data.computeAdjacency
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -81,6 +82,43 @@ class ProgressCodecTest {
             """{"v":1,"s":{"p":{},"o":{}},"h":[{"p":{"0":[0,0,0,1,1,1,1,2,0,2,0,3],""" +
                 """"1":[2,0,1,0,1,1,2,1,2,2,1,2,1,3,2,3]},"o":{}}]}"""
         assertNull(ProgressCodec.decode(inHistory, level34))
+    }
+
+    @Test fun aLineCorneringOnABridgeIsDropped() {
+        // 3x4, bridge at (1,1). Colour 0 runs (0,1) down through the bridge and out
+        // east to (1,3): a corner on the crossing, which StrokeRules forbids in play
+        // (a pipe may only run straight through a bridge). Colours 1 and 2 fill the
+        // rest, so every pair is joined and all 12 cells are covered — restored
+        // unchecked, the board satisfied isSolved despite being undrawable.
+        val cells34 = buildSet { for (r in 0 until 3) for (c in 0 until 4) add(p(r, c)) }
+        val bridged =
+            LevelData(
+                "bridge-corner",
+                3,
+                4,
+                cells34,
+                computeAdjacency(cells34),
+                null,
+                listOf(
+                    EndpointPair(0, listOf(p(0, 1), p(1, 3))),
+                    EndpointPair(1, listOf(p(0, 0), p(2, 3))),
+                    EndpointPair(2, listOf(p(0, 2), p(0, 3))),
+                ),
+                setOf(p(1, 1)),
+                3,
+            )
+        assertFalse(StrokeRules.isValidStep(bridged, 0, listOf(p(0, 1), p(1, 1)), p(1, 2)))
+        val paths =
+            mapOf(
+                0 to listOf(p(0, 1), p(1, 1), p(1, 2), p(1, 3)),
+                1 to listOf(p(0, 0), p(1, 0), p(2, 0), p(2, 1), p(2, 2), p(2, 3)),
+                2 to listOf(p(0, 2), p(0, 3)),
+            )
+        assertTrue(BoardStatus.isSolved(bridged, BoardState(paths, BoardEdits.owners(bridged, paths))))
+        val json =
+            """{"v":1,"s":{"p":{"0":[0,1,1,1,1,2,1,3],""" +
+                """"1":[0,0,1,0,2,0,2,1,2,2,2,3],"2":[0,2,0,3]},"o":{}},"h":[]}"""
+        assertNull(ProgressCodec.decode(json, bridged))
     }
 
     @Test fun progressThatDoesNotFitTheLevelIsDropped() {
