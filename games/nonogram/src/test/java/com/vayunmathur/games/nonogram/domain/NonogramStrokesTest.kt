@@ -131,6 +131,36 @@ class NonogramStrokesTest {
         assertTrue(idx(1, 2) !in s.game.filled)
     }
 
+    @Test fun fillStrokeStepsOverBlanksOfARowItCompletesMidDrag() {
+        // Row 0 is "###..": filling its third cell completes the row, so
+        // the two trailing blanks are auto-crossable from that moment on.
+        // A single fast swipe that walks them in the same extend must step
+        // over them exactly like a slow cell-by-cell drag whose commits
+        // derive the auto-crosses between pointer events: no heart, no
+        // reveal, and the outcome cannot depend on pointer sampling.
+        val topRow = NonogramPuzzle.from(
+            5,
+            listOf(
+                "###..",
+                ".....",
+                ".....",
+                ".....",
+                "....#",
+            ).joinToString("").map { it == '#' },
+        )
+        val start = NonogramGameState(
+            topRow, emptySet(), emptySet(), emptySet(), STARTING_HEARTS, GameMode.CASUAL, 1,
+        )
+        val swiped = stroke(start, MarkMode.FILL, idx(0, 0), idx(0, 4))
+        assertEquals(setOf(idx(0, 0), idx(0, 1), idx(0, 2)), swiped.game.filled)
+        assertEquals(emptySet(), swiped.game.revealedBlanks)
+        assertEquals(STARTING_HEARTS, swiped.game.hearts, "a blank the completed row proves empty must not cost a heart")
+        val stepped = stroke(start, MarkMode.FILL, idx(0, 0), idx(0, 1), idx(0, 2), idx(0, 3), idx(0, 4))
+        assertEquals(swiped.game.filled, stepped.game.filled)
+        assertEquals(swiped.game.revealedBlanks, stepped.game.revealedBlanks)
+        assertEquals(swiped.game.hearts, stepped.game.hearts)
+    }
+
     @Test fun nothingHappensOnceTheGameIsOver() {
         val over = game(hearts = 0)
         val s = stroke(over, MarkMode.FILL, idx(1, 0), idx(1, 4))

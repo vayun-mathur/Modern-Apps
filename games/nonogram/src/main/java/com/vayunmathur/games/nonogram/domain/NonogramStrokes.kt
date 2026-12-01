@@ -58,7 +58,10 @@ data class StrokeStep(val game: NonogramGameState, val stroke: Stroke)
  *  - Every cell between the last position and the new one is walked, so a fast swipe that skips
  *    cells between two pointer events still marks them, and each cell is handled at most once.
  *  - Fill strokes only paint blank cells after the first: an X the player placed protects its cell
- *    from a sweep (tapping an X in fill mode still attempts it, as before).
+ *    from a sweep (tapping an X in fill mode still attempts it, as before). A cell that an earlier
+ *    cell of this same stroke has just auto-crossed — by completing its row or column — is protected
+ *    the same way, so a fast swipe that walks several cells in one move cannot guess a blank the
+ *    board already proves empty, and a drag's outcome never depends on pointer sampling.
  *  - A wrong fill reveals that cell, costs one heart and stops the stroke, so one stroke can never
  *    cost more than one heart.
  */
@@ -119,8 +122,17 @@ object NonogramStrokes {
 
     private fun apply(game: NonogramGameState, action: StrokeAction, index: Int, deciding: Boolean) =
         when (action) {
-            StrokeAction.FILL ->
-                if (deciding || game.markAt(index) == CellMark.BLANK) NonogramMoves.guess(game, index) else game
+            StrokeAction.FILL -> when {
+                deciding -> NonogramMoves.guess(game, index)
+                game.markAt(index) != CellMark.BLANK -> game
+                // An earlier fill in this stroke may have completed this
+                // cell's row or column: the ViewModel only re-derives
+                // auto-crosses when the stroke step commits, which is
+                // after a multi-cell walk, so the walk itself must not
+                // guess a cell that is already provably blank.
+                index in NonogramClues.autoCrossedCells(game) -> game
+                else -> NonogramMoves.guess(game, index)
+            }
             StrokeAction.CROSS -> when {
                 game.markAt(index) == CellMark.BLANK -> NonogramMoves.setNote(game, index, true)
                 // Already crossed, but only automatically: this stroke's note promotes it.
