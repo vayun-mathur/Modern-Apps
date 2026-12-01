@@ -23,10 +23,13 @@ import com.vayunmathur.maps.domain.spatialFromE7
  *     those boxes yield too little — against a window of survivors nearest the bias point
  *     in Morton (= file) order. Coordinates are read only for rows that are actually
  *     near.
- *  4. **Fallbacks only when short of results:** a name scan of the few thousand records
+ *  4. **Categories.** A purely categorical query ("coffee", "gas station") also
+ *     collects the nearest places of the matching POI types over the same grid
+ *     rings, at category tier — their names need not contain the words.
+ *  5. **Fallbacks only when short of results:** a name scan of the few thousand records
  *     closest to the bias point (mid-word substrings, typos, punctuation), then the
  *     index-wide typo lookup.
- *  5. **Rank and decode** at most [SHORTLIST] names ([rankCandidates]: one blended score of
+ *  6. **Rank and decode** at most [SHORTLIST] names ([rankCandidates]: one blended score of
  *     text match and distance).
  *
  * Every scan polls the caller's cancel token, so a superseded keystroke stops promptly.
@@ -94,6 +97,7 @@ internal fun searchByWordIndex(
     if (tokens.isEmpty()) return emptyList()
     val search = CandidateSearch(m, query, tokens, bias, cancelled)
     search.collectIndexed()
+    search.collectCategory()
     if (search.size < bias.limit) search.collectNearbyNames(acceptLoose = true)
     if (search.size < bias.limit / 2) search.collectIndexTypos()
     if (cancelled()) return emptyList()
@@ -111,6 +115,7 @@ internal class CandidateSearch(
     private val found = LinkedHashMap<Int, Candidate>()
     private val queryNorm = PoiSearch.normalize(query)
     private val queryWords = PoiSearch.tokens(query)
+    private val categoryTypes: Set<Int> = categoryTypesForQuery(queryWords)
     private val cosLat = Math.cos(Math.toRadians(bias.lat)).coerceAtLeast(MIN_COS_LAT)
 
     /** The rarest token long enough to drive the scan, or null when none is. */
@@ -146,6 +151,33 @@ internal class CandidateSearch(
             tokens[driver].size == 0 -> Unit
             tokens[driver].size <= MATERIALIZE_CAP -> collectMaterialized(driver)
             else -> collectStreaming(driver)
+        }
+    }
+
+    /**
+     * Category candidates: when every query word is a category term
+     * ("coffee", "gas station"), places of the matching POI types are
+     * candidates at [PoiSearch.TIER_CATEGORY] even though their names do
+     * not contain the words — a cafe called "Starbucks" is what the
+     * coffee chip is asking for. Collected over the same growing grid
+     * rings as the indexed join, nearest first, and capped at a page of
+     * new candidates: farther same-tier places cannot outrank the
+     * nearest ones this already found. A name match already collected
+     * keeps its (better) tier.
+     */
+    fun collectCategory() {
+        if (categoryTypes.isEmpty()) return
+        var added = 0
+        for (half in RING_HALF_KM) {
+            if (cancelled()) return
+            forEachOrdinalNear(half) { o ->
+                if (o !in found && m.type(o) in categoryTypes) {
+                    add(o, PoiSearch.TIER_CATEGORY)
+                    added++
+                }
+                true
+            }
+            if (added >= bias.limit) return
         }
     }
 
@@ -325,6 +357,27 @@ internal class CandidateSearch(
             toE7(bias.lat - dLat), toE7(bias.lat + dLat), toE7(bias.lon - dLon), toE7(bias.lon + dLon), visit,
         )
     }
+}
+
+/**
+ * The POI types a query asks for by category, or empty when it is not a
+ * purely categorical query. Every word must be a category term, and a
+ * type must satisfy *every* word: "gas station" is fuel (its label and
+ * synonym cover both words), not every station; "coffee shop" names no
+ * single category and stays a name query. Words are singularised first
+ * ("restaurants" -> "restaurant"), as [PoiCategories.typesForTerm]
+ * expects.
+ */
+internal fun categoryTypesForQuery(queryWords: List<String>): Set<Int> {
+    if (queryWords.isEmpty()) return emptySet()
+    var types: Set<Int>? = null
+    for (word in queryWords) {
+        val found = PoiCategories.typesForTerm(PoiSearch.singular(word))
+        if (found.isEmpty()) return emptySet()
+        types = types?.intersect(found) ?: found
+        if (types.isEmpty()) return emptySet()
+    }
+    return types.orEmpty()
 }
 
 private fun toE7(deg: Double): Int = (deg * E7_PER_DEGREE).toInt()

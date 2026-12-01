@@ -284,8 +284,11 @@ class PoiIndexSmartTest {
         )
         fun names(q: String) = PoiIndex.searchByName(q, 37.7749, -122.4194).map { it.name }.toSet()
         assertEquals(setOf("McDonald's"), names("mcdonalds"))
-        assertEquals(setOf("Café Rito", "Cafe Mason"), names("cafe"))
-        assertEquals(setOf("Café Rito", "Cafe Mason"), names("café"))
+        // "cafe" is also a category query (type 1), so Joes Diner — a cafe
+        // by type whose name contains no "cafe" — surfaces alongside the
+        // two name matches.
+        assertEquals(setOf("Café Rito", "Cafe Mason", "Joes Diner"), names("cafe"))
+        assertEquals(setOf("Café Rito", "Cafe Mason", "Joes Diner"), names("café"))
         assertEquals(setOf("École du Louvre"), names("ecole"))
         assertEquals(setOf("Joes Diner"), names("joe's"))
     }

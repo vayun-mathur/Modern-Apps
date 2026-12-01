@@ -237,14 +237,18 @@ internal fun searchByScan(
     val tokens = splitTokens(q)
 
     // Pass 1: walk the name pool once, recording matching offsets and their
-    // rank (0 = phrase prefix, 1 = every token a substring, 2 = every token a
-    // substring or a one-edit typo of a word). Decoding each unique name once
-    // is the dedup win the side-file layout is designed for.
+    // rank (0 = phrase prefix, 1 = every token a substring, 2 = category
+    // type, 3 = every token a substring or a one-edit typo of a word).
+    // Decoding each unique name once is the dedup win the side-file layout
+    // is designed for.
     val matchRank = matchNamePool(m, q, tokens)
-    if (matchRank.isEmpty()) return emptyList()
+    val categoryTypes = categoryTypesForQuery(PoiSearch.tokens(query))
+    if (matchRank.isEmpty() && categoryTypes.isEmpty()) return emptyList()
 
-    // Pass 2: scan records, keeping those whose name offset matched.
-    val out = collectScanMatches(m, matchRank, nearLat, nearLon, boost)
+    // Pass 2: scan records, keeping those whose name offset matched, plus
+    // — for a purely categorical query — records of the matching types,
+    // whose names need not contain the words (see PoiSearchEngine).
+    val out = collectScanMatches(m, matchRank, categoryTypes, nearLat, nearLon, boost)
     out.sortWith(compareBy<Ranked> { it.rank }.thenByDescending { it.boost }.thenBy { it.distSq })
     return out.take(limit).map { it.record }
 }
@@ -263,12 +267,17 @@ private fun matchNamePool(m: PoiIndex.Mapped, q: String, tokens: List<String>): 
     return matchRank
 }
 
+/** Rank of a record whose type matches a purely categorical query. */
+private const val SCAN_CATEGORY_RANK = 2
+
 /**
  * Rank of [name] against the query (0 = phrase prefix, 1 = every token a
- * substring, 2 = every token a substring or a one-edit typo of a word), or
- * null. Single-token queries behave exactly as before; multi-token queries
- * used to require the whole spaced string as one substring, so "ferry
- * building" matched nothing — now each word only has to appear.
+ * substring, 3 = every token a substring or a one-edit typo of a word), or
+ * null. Rank 2 is the category-type match (see [SCAN_CATEGORY_RANK]),
+ * between substring and typo, mirroring the indexed tiers. Single-token
+ * queries behave exactly as before; multi-token queries used to require
+ * the whole spaced string as one substring, so "ferry building" matched
+ * nothing — now each word only has to appear.
  */
 private fun rankName(name: String?, q: String, tokens: List<String>): Int? {
     if (name == null) return null
@@ -277,7 +286,7 @@ private fun rankName(name: String?, q: String, tokens: List<String>): Int? {
     if (tokens.all { lower.contains(it) }) return 1
     if (tokens.size > 1 || (tokens.size == 1 && tokens[0].length >= MIN_TYPO_TOKEN_LEN)) {
         val words = splitTokens(lower)
-        if (tokens.all { token -> tokenMatchesWord(token, lower, words) }) return 2
+        if (tokens.all { token -> tokenMatchesWord(token, lower, words) }) return 3
     }
     return null
 }
@@ -294,6 +303,7 @@ private fun tokenMatchesWord(token: String, lowerName: String, words: List<Strin
 private fun collectScanMatches(
     m: PoiIndex.Mapped,
     matchRank: Map<Int, Int>,
+    categoryTypes: Set<Int>,
     nearLat: Double,
     nearLon: Double,
     boost: Map<String, Double>,
@@ -301,7 +311,7 @@ private fun collectScanMatches(
     val out = ArrayList<Ranked>(minOf(PoiIndex.CANDIDATE_CAP, m.count))
     var i = 0
     while (i < m.count && out.size < PoiIndex.CANDIDATE_CAP) {
-        scanMatchAt(m, i, matchRank, nearLat, nearLon, boost)?.let { out.add(it) }
+        scanMatchAt(m, i, matchRank, categoryTypes, nearLat, nearLon, boost)?.let { out.add(it) }
         i++
     }
     return out
@@ -311,12 +321,15 @@ private fun scanMatchAt(
     m: PoiIndex.Mapped,
     i: Int,
     matchRank: Map<Int, Int>,
+    categoryTypes: Set<Int>,
     nearLat: Double,
     nearLon: Double,
     boost: Map<String, Double>,
 ): Ranked? {
     val off = m.nameOff(i)
-    val rank = matchRank[off] ?: return null
+    // A name match outranks the category match for the same record.
+    val rank = matchRank[off]
+        ?: if (m.type(i) in categoryTypes) SCAN_CATEGORY_RANK else return null
     val latE7 = m.latE7(i)
     val lonE7 = m.lonE7(i)
     val name = m.nameAt(off) ?: ""

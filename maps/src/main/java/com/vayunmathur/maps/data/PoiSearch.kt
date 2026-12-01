@@ -52,8 +52,14 @@ object PoiSearch {
         normalize(text).split(' ').filter { it.isNotEmpty() }
 
     /** Singular form of a token for category matching ("restaurants" -> "restaurant"). */
-    fun singular(token: String): String =
-        if (token.length > MIN_PLURAL_LEN && token.endsWith('s')) token.dropLast(1) else token
+    fun singular(token: String): String = when {
+        // "-ies" plurals singularise to "-y" ("groceries" -> "grocery",
+        // "pharmacies" -> "pharmacy"); dropping only the "s" left "grocerie",
+        // which matches no category label.
+        token.length > MIN_PLURAL_LEN && token.endsWith("ies") -> token.dropLast(3) + "y"
+        token.length > MIN_PLURAL_LEN && token.endsWith('s') -> token.dropLast(1)
+        else -> token
+    }
 
     /**
      * Tier at which the normalised [name] matches the normalised query

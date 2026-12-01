@@ -421,6 +421,50 @@ class PoiIndexTest {
     }
 
     @Test
+    fun `category queries surface nearby places by type, not only by name`() = bothPaths { sideFiles ->
+        // Types are PoiCategories numbering: 0 restaurant, 1 cafe, 5 grocery,
+        // 6 fuel, 50 station. None of the names contain the category words.
+        load(
+            listOf(
+                Poi(377_749_000, -1_224_194_000, 1, "Starbucks"),
+                Poi(377_750_000, -1_224_194_000, 6, "Shell"),
+                Poi(377_751_000, -1_224_194_000, 0, "Luigi"),
+                Poi(377_752_000, -1_224_194_000, 5, "Safeway"),
+                Poi(377_753_000, -1_224_194_000, 50, "Central"),
+            ),
+            sideFiles = sideFiles,
+        )
+        assertEquals(
+            listOf("Starbucks"),
+            PoiIndex.searchByName("coffee", 37.7749, -122.4194).map { it.name },
+        )
+        assertEquals(
+            listOf("Shell"),
+            PoiIndex.searchByName("gas station", 37.7749, -122.4194).map { it.name },
+            "a station (type 50) must not surface for a fuel query",
+        )
+        assertEquals(
+            listOf("Luigi"),
+            PoiIndex.searchByName("restaurants", 37.7749, -122.4194).map { it.name },
+        )
+        assertEquals(
+            listOf("Safeway"),
+            PoiIndex.searchByName("groceries", 37.7749, -122.4194).map { it.name },
+        )
+        // One word only: "station" is ambiguous in the category vocabulary
+        // (the "Gas station" label contains it too), so Shell legitimately
+        // follows Central here — the two-word query above is what narrows
+        // it to fuel.
+        // (As a set: the two search paths rank by design — blended score
+        // on the indexed path, rank-then-distance on the scan path — so
+        // their relative order legitimately differs.)
+        assertEquals(
+            setOf("Central", "Shell"),
+            PoiIndex.searchByName("station", 37.7749, -122.4194).map { it.name }.toSet(),
+        )
+    }
+
+    @Test
     fun `attributesNear joins on name as well as distance`() {
         // Two POIs a metre apart, as a cafe inside a mall is. Attaching the cafe's phone number
         // to the mall is the kind of wrong that looks right, so the name has to decide.
