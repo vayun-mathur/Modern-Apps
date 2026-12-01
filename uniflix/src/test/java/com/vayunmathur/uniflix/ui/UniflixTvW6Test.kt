@@ -7,11 +7,11 @@ import androidx.compose.ui.test.performClick
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.data.UniflixDatabase
 import com.vayunmathur.uniflix.data.UniflixRepository
 import com.vayunmathur.uniflix.data.fakeHttpResponse
 import com.vayunmathur.uniflix.data.uniflixTransport
-import com.vayunmathur.uniflix.platform.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.ui.tv.TvDetailPage
 import com.vayunmathur.uniflix.ui.tv.TvRoute
 import com.vayunmathur.uniflix.ui.tv.TvWatchPage
@@ -25,7 +25,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: TV watch/detail with a resolved stream source — overlay toggles,
@@ -34,7 +33,6 @@ import org.robolectric.annotation.Config
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class UniflixTvW6Test {
 
     @get:Rule val rule = createComposeRule()

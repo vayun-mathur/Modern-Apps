@@ -15,14 +15,12 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: WatchScreen with a playable source — controls overlay, subtitle /
  * server / quality menus — the branches the no-source panels never reach.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class UniflixWatchW6Test {
 
     @get:Rule val rule = createComposeRule()

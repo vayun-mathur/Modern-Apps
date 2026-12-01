@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.data.UniflixDatabase
 import com.vayunmathur.uniflix.data.UniflixRepository
 import com.vayunmathur.uniflix.data.fakeHttpResponse
@@ -16,7 +17,6 @@ import com.vayunmathur.uniflix.domain.MediaDetail
 import com.vayunmathur.uniflix.domain.MediaType
 import com.vayunmathur.uniflix.domain.SeasonSummary
 import com.vayunmathur.uniflix.platform.DetailUiState
-import com.vayunmathur.uniflix.platform.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.ui.tv.TvDetailPage
 import com.vayunmathur.uniflix.ui.tv.TvRoute
 import com.vayunmathur.uniflix.ui.tv.TvWatchPage
@@ -30,12 +30,10 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Detail success bodies: phone DetailScreen from state, TV detail/watch via fake TMDB. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class C9DetailSuccessComposeTest {
 
     @get:Rule val rule = createComposeRule()

@@ -5,10 +5,10 @@ import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.data.UniflixDatabase
 import com.vayunmathur.uniflix.data.UniflixRepository
 import com.vayunmathur.uniflix.data.uniflixTransport
-import com.vayunmathur.uniflix.platform.FakeAndroidKeyStore
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

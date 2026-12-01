@@ -2,6 +2,7 @@ package com.vayunmathur.uniflix.platform
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.data.AddonEntity
 import kotlin.test.BeforeTest
 import kotlin.test.Test

@@ -4,10 +4,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.data.UniflixDatabase
 import com.vayunmathur.uniflix.data.UniflixRepository
 import com.vayunmathur.uniflix.domain.MediaType
-import com.vayunmathur.uniflix.platform.FakeAndroidKeyStore
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlinx.coroutines.Dispatchers
@@ -17,12 +17,10 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** TV pages that need the database/ViewModels: navigation, detail, grids, watch, browse, search. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class C9TvPagesTest {
 
     @get:Rule val rule = createComposeRule()

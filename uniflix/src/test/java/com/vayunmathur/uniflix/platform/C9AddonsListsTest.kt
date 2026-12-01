@@ -3,6 +3,7 @@ package com.vayunmathur.uniflix.platform
 import android.app.Application
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.data.AddonEntity
 import com.vayunmathur.uniflix.data.UniflixDatabase
 import com.vayunmathur.uniflix.data.UniflixRepository
@@ -22,13 +23,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /** AddonsViewModel install/refresh/test/order flows and ListsViewModel CRUD via fake transport + seeded DB. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class C9AddonsListsTest {
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()

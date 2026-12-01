@@ -8,10 +8,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.data.AddonEntity
 import com.vayunmathur.uniflix.data.UniflixDatabase
 import com.vayunmathur.uniflix.data.UniflixRepository
-import com.vayunmathur.uniflix.platform.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.ui.tv.TvAddonDetailPage
 import com.vayunmathur.uniflix.ui.tv.TvAddonsTab
 import com.vayunmathur.uniflix.ui.tv.TvHomeTab
@@ -27,7 +27,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * DB-backed screens (addons, lists, continue-watching, TV tabs) with the
@@ -36,7 +35,6 @@ import org.robolectric.annotation.Config
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class C9DbScreensTest {
 
     @get:Rule val rule = createComposeRule()

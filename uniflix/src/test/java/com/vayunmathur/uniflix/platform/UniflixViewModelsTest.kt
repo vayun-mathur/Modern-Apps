@@ -2,6 +2,7 @@ package com.vayunmathur.uniflix.platform
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.uniflix.data.TmdbApi
 import com.vayunmathur.uniflix.data.uniflixTransport
 import com.vayunmathur.uniflix.domain.MediaType
