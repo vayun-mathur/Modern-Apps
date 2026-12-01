@@ -420,8 +420,9 @@ object RelaySync {
     /**
      * One decrypted record-log pull. [rawCount] is the envelope count on the
      * relay; [undecryptable] is how many failed to decrypt under the vault key.
-     * When most records fail to decrypt the key/epoch is suspect — the caller
-     * must treat that as a failure (abort), not as an empty vault.
+     * When ANY record fails to decrypt the key/epoch is suspect and the fold
+     * is unprovable as full state — record-log callers must treat that as a
+     * failure (abort), not as a vault holding only the decrypted subset.
      */
     class RecordsResult(
         val items: List<String>,

@@ -113,7 +113,7 @@ object RelayBlobStore {
         val since = RelayCursorStore.get(context, "notes", vaultId, channel)
         val result = RelaySync.pullRecords(channel, vaultKey, since) ?: return emptyList()
         if (result.items.isEmpty()) {
-            if (result.fullyUndecryptable) {
+            if (result.undecryptable > 0) {
                 // Records exist but none decrypt: a key/epoch problem, not an
                 // empty blob log. Do NOT advance the cursor; retry next cycle.
                 Log.status(TAG, "pull $channel: ${result.rawCount} records, none decryptable; skipping")
@@ -127,7 +127,20 @@ object RelayBlobStore {
         for (env in latest.values) {
             if (applyPulledBlob(context, vaultId, env)) changed += env
         }
-        RelayCursorStore.advance(context, "notes", vaultId, channel, result.seq)
+        // Advance past this batch only when every envelope decrypted: the
+        // cursor is a `since`, so advancing past an undecryptable envelope
+        // would skip it forever even after the correct epoch key arrives.
+        // Decryptable envelopes still apply above (blob folds are per-name,
+        // so a partial apply cannot misread absence as deletion).
+        if (result.undecryptable == 0) {
+            RelayCursorStore.advance(context, "notes", vaultId, channel, result.seq)
+        } else {
+            Log.status(
+                TAG,
+                "pull $channel: ${result.undecryptable} of ${result.rawCount} envelopes " +
+                    "undecryptable; cursor held at $since",
+            )
+        }
         return changed
     }
 

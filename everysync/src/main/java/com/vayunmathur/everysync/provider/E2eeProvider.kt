@@ -267,9 +267,14 @@ class E2eeProvider : SyncProvider {
         // would delete every baseline-present row (see RelayMerge).
         val pulled = RelaySync.pullRecords(channel, vaultKey, 0)
             ?: throw VaultSyncAbort(CH_PULL_TRANSPORT, channelType)
-        if (pulled.fullyUndecryptable) {
-            // Records exist but none decrypt under this epoch key: re-key or
-            // epoch fetch is needed, not a merge of an "empty" vault.
+        if (pulled.undecryptable > 0) {
+            // ANY undecryptable record makes this fold unprovable as full
+            // state: the hidden envelopes may hold newer edits, new records
+            // or tombstones for ids the decrypted subset still shows, and
+            // merging the subset would let local rows win by default and be
+            // re-appended under the wrong key (silently lost once this
+            // device reaches the current epoch). Re-key / epoch fetch is
+            // needed, not a merge of a partial vault.
             throw VaultSyncAbort(CH_UNDECRYPTABLE_LOG, channelType)
         }
         return pulled
