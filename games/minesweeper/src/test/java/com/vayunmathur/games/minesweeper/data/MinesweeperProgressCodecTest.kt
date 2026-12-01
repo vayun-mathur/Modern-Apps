@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -93,6 +94,21 @@ class MinesweeperProgressCodecTest {
                 flagged = List(saved.game.cellCount) { false },
             ),
         )
+        assertNull(MinesweeperProgressCodec.decode(MinesweeperProgressCodec.encode(tampered), config))
+    }
+
+    @Test
+    fun saveWithAFlagButNoPlacedFlagIsDropped() {
+        // The fixture has a flag on the mine at index 20. The only way a flag
+        // appears during play is ViewModel.toggleFlag, which records that a
+        // flag was placed before the field is ever saved, so a save carrying a
+        // flag while claiming none was placed cannot come from play. Restoring
+        // it would clear the field with that flag on the board yet still earn
+        // "clear a field without placing a single flag".
+        val saved = midGame()
+        assertTrue(saved.game.flagged[20])
+        assertTrue(saved.placedAnyFlag)
+        val tampered = saved.copy(placedAnyFlag = false)
         assertNull(MinesweeperProgressCodec.decode(MinesweeperProgressCodec.encode(tampered), config))
     }
 

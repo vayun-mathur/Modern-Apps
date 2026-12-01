@@ -64,6 +64,12 @@ object MinesweeperProgressCodec {
         // the opening tap land on a laid mine.
         if (started && revealed.none { it }) return null
         if (revealed.indices.any { revealed[it] && flagged[it] }) return null
+        val placedAnyFlag = root.getValue("placedFlag").jsonPrimitive.content.toBooleanStrict()
+        // A flag can only appear through the ViewModel, which records the
+        // placement before the field can be saved. A board carrying a flag
+        // while claiming none was placed is inconsistent: restoring it would
+        // let the flagged field be cleared as though no flag had been used.
+        if (!placedAnyFlag && flagged.any { it }) return null
         val elapsed = root.getValue("elapsed").jsonPrimitive.int
         if (elapsed < 0) return null
         val game = MinesweeperGameState(
@@ -89,7 +95,7 @@ object MinesweeperProgressCodec {
             game = game,
             elapsedSeconds = elapsed,
             tapMode = TapMode.valueOf(root.getValue("tapMode").jsonPrimitive.content),
-            placedAnyFlag = root.getValue("placedFlag").jsonPrimitive.content.toBooleanStrict(),
+            placedAnyFlag = placedAnyFlag,
         )
     }.getOrNull()
 

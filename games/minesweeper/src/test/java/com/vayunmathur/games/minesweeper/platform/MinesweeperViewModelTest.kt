@@ -226,6 +226,46 @@ class MinesweeperViewModelTest {
     }
 
     @Test
+    fun ensureGameDropsAFlaggedSaveThatClaimsNoFlagWasPlacedAndDealsFresh() {
+        // Same mine layout as the codec fixture, with a flag on mine 20, but
+        // placedFlag=false. A flag can only be placed through the ViewModel,
+        // which records the placement before any save, so this cannot be a
+        // played field; restoring it would let the flagged board be cleared
+        // while the restored flag history still claims none was ever placed.
+        val config = GameConfig(BoardSize.SMALL, Difficulty.EASY)
+        val blank = MinesweeperGameState.empty(config)
+        val cells = blank.cellCount
+        val mines = List(cells) { it in setOf(20, 21, 30, 40, 50, 60, 70, 79) }
+        val counts = List(cells) { index ->
+            if (mines[index]) 0 else neighbourIndices(blank.cols, blank.rows, index).count { mines[it] }
+        }
+        val tampered = SavedMinesweeperGame(
+            game = blank.copy(
+                mines = mines,
+                neighbourCounts = counts,
+                revealed = List(cells) { it == 0 || it == 1 },
+                flagged = List(cells) { it == 20 },
+                started = true,
+            ),
+            elapsedSeconds = 42,
+            tapMode = TapMode.DIG,
+            placedAnyFlag = false,
+        )
+        val store = InProgressField(app)
+        store.clear(config.variant)
+        store.save(config, tampered)
+
+        val vm = vm()
+        vm.ensureGame(config)
+        val game = vm.uiState.value.game!!
+        assertFalse(game.started, "the inconsistent flag save must not be restored")
+        assertTrue(game.mines.none { it }, "a fresh blank field is dealt instead")
+        assertEquals(0, game.flagsPlaced)
+        assertEquals(0, vm.elapsedSeconds.value)
+        store.clear(config.variant)
+    }
+
+    @Test
     fun giveUpClearsGameTimerStopsWhenOverOrUnstarted() {
         val vm = vm()
         vm.newGame(GameConfig())
