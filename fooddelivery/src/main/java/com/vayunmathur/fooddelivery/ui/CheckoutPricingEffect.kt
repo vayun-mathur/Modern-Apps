@@ -35,7 +35,14 @@ fun CheckoutPricingEffect(
     onFetchingPricesChange: (Boolean) -> Unit,
     onLastOrderUuidChange: (String?) -> Unit,
 ) {
-    LaunchedEffect(isPickup, tipCents, selectedAddress?.id, promoCode, customer?.uuid, selectedDealId) {
+    // Every input baked into the request below must be a key: deliveryInstructions
+    // is not a pricing input, but this effect is the only place the checkout (and
+    // its draft order / PaymentIntent) is created, so without it as a key, typing
+    // instructions after the first pricing pass silently never reaches the server.
+    LaunchedEffect(
+        isPickup, tipCents, selectedAddress?.id, promoCode, customer?.uuid, selectedDealId,
+        deliveryInstructions,
+    ) {
         if (!canFetch || orderSuccess) return@LaunchedEffect
         AppInit.awaitReady()
         onCheckoutResponseChange(null)
