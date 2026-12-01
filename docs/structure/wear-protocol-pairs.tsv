@@ -9,13 +9,13 @@
 # listed): clock (com.vayunmathur.library.wearlink.clock), launcher
 # (com.vayunmathur.library.wearlink.launcher), calendar
 # (com.vayunmathur.library.wearlink.calendar), weather
-# (com.vayunmathur.library.wearlink.weather).
+# (com.vayunmathur.library.wearlink.weather), music
+# (com.vayunmathur.library.wearlink.music), notes
+# (com.vayunmathur.library.wearlink.notes).
 appstore	appstore/src/main/java/com/vayunmathur/appstore/domain/WearSyncProtocol.kt	appstore/wear/src/main/java/com/vayunmathur/appstore/wear/domain/WearSyncProtocol.kt
 camera	camera/src/main/java/com/vayunmathur/camera/domain/WearCameraProtocol.kt	camera-wear/src/main/java/com/vayunmathur/camera/wear/domain/WearCameraProtocol.kt
 communicate	communicate/src/main/java/com/vayunmathur/communicate/domain/WearCommunicateProtocol.kt	communicate-wear/src/main/java/com/vayunmathur/communicate/wear/domain/WearCommunicateProtocol.kt
 contacts	contacts/src/main/java/com/vayunmathur/contacts/domain/WearContactsProtocol.kt	contacts-wear/src/main/java/com/vayunmathur/contacts/wear/domain/WearContactsProtocol.kt
 findfamily	findfamily/src/main/java/com/vayunmathur/findfamily/domain/WearFindFamilyProtocol.kt	findfamily-wear/src/main/java/com/vayunmathur/findfamily/wear/domain/WearFindFamilyProtocol.kt
 maps	maps/src/main/java/com/vayunmathur/maps/domain/WearMapsProtocol.kt	maps-wear/src/main/java/com/vayunmathur/maps/wear/domain/WearMapsProtocol.kt
-music	music/src/main/java/com/vayunmathur/music/domain/WearMusicProtocol.kt	music-wear/src/main/java/com/vayunmathur/music/wear/domain/WearMusicProtocol.kt
-notes	notes/src/main/java/com/vayunmathur/notes/domain/WearNotesProtocol.kt	notes-wear/src/main/java/com/vayunmathur/notes/wear/domain/WearNotesProtocol.kt
 todo	todo/src/main/java/com/vayunmathur/todo/domain/WearTodoProtocol.kt	todo-wear/src/main/java/com/vayunmathur/todo/wear/domain/WearTodoProtocol.kt

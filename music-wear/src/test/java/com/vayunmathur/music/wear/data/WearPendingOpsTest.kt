@@ -1,12 +1,12 @@
 package com.vayunmathur.music.wear.data
 
-import com.vayunmathur.music.wear.domain.WearMusicOp
-import com.vayunmathur.music.wear.domain.WearOpKind
-import com.vayunmathur.music.wear.domain.WearPageId
-import com.vayunmathur.music.wear.domain.WearPageKey
-import com.vayunmathur.music.wear.domain.WearPageSnapshot
-import com.vayunmathur.music.wear.domain.WearPlaylist
-import com.vayunmathur.music.wear.domain.WearTrack
+import com.vayunmathur.library.wearlink.music.WearMusicOp
+import com.vayunmathur.library.wearlink.music.WearOpKind
+import com.vayunmathur.library.wearlink.music.WearPageId
+import com.vayunmathur.library.wearlink.music.WearPageKey
+import com.vayunmathur.library.wearlink.music.WearPageSnapshot
+import com.vayunmathur.library.wearlink.music.WearPlaylist
+import com.vayunmathur.library.wearlink.music.WearTrack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

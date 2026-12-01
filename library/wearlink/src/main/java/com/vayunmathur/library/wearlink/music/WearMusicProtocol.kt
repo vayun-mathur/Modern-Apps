@@ -1,4 +1,4 @@
-package com.vayunmathur.music.domain
+package com.vayunmathur.library.wearlink.music
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -6,11 +6,10 @@ import kotlinx.serialization.json.Json
 /**
  * Phone <-> watch protocol for the Wear OS Music companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module (`:music:wear`,
- * applicationId `com.vayunmathur.music`) carries a copy under
- * `com.vayunmathur.music.wear.domain`. Change both copies together; each
- * side's `WearMusicProtocolTest` pins the same golden JSON.
+ * Shared by the phone (`:music`) and the watch (`:music:wear`)
+ * through `:library:wearlink`; neither app module depends on the other.
+ * Each side's `WearMusicProtocolTest` pins the same golden JSON against
+ * this code.
  *
  * Design (owner direction): the phone owns the catalog and ALL audio
  * playback. The watch never stores music files and never warehouses the

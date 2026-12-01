@@ -16,9 +16,11 @@ changing either breaks phone<->watch sync. Bootstrap is a one-time ADB
 sideload of this APK onto the watch.
 
 ## Protocol
-`domain/WearMusicProtocol.kt` is a copy of the phone's file (Gradle cannot
-depend on another app module). Change both copies together; each side's
-`WearMusicProtocolTest` pins the same golden JSON.
+The wire protocol lives in `:library:wearlink` at
+`com.vayunmathur.library.wearlink.music.WearMusicProtocol` (shared by
+`:music` and `:music:wear`; neither app module depends on the other).
+Each side's `WearMusicProtocolTest` pins the same golden JSON against
+that shared code.
 
 - Page snapshots: WearLink data item (`/music/page`, phone -> watch),
   requested by message (`/music/page-request`, watch -> phone)

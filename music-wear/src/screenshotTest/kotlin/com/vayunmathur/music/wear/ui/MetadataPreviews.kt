@@ -10,14 +10,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.music.wear.domain.WearPageId
-import com.vayunmathur.music.wear.domain.WearPageKey
-import com.vayunmathur.music.wear.domain.WearPageSnapshot
-import com.vayunmathur.music.wear.domain.WearPlaybackState
-import com.vayunmathur.music.wear.domain.WearTrack
-import com.vayunmathur.music.wear.domain.WearAlbum
-import com.vayunmathur.music.wear.domain.WearArtist
-import com.vayunmathur.music.wear.domain.WearPlaylist
+import com.vayunmathur.library.wearlink.music.WearPageId
+import com.vayunmathur.library.wearlink.music.WearPageKey
+import com.vayunmathur.library.wearlink.music.WearPageSnapshot
+import com.vayunmathur.library.wearlink.music.WearPlaybackState
+import com.vayunmathur.library.wearlink.music.WearTrack
+import com.vayunmathur.library.wearlink.music.WearAlbum
+import com.vayunmathur.library.wearlink.music.WearArtist
+import com.vayunmathur.library.wearlink.music.WearPlaylist
 
 /** Round watch, 454x454px class (227dp at 320dpi) — Pixel Watch / Galaxy Watch size. */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"

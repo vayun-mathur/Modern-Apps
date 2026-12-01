@@ -21,13 +21,13 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.music.wear.R
 import com.vayunmathur.music.wear.data.WearMusicStore
-import com.vayunmathur.music.wear.domain.WearMusicOp
-import com.vayunmathur.music.wear.domain.WearOpKind
-import com.vayunmathur.music.wear.domain.WearPageId
-import com.vayunmathur.music.wear.domain.WearPageKey
-import com.vayunmathur.music.wear.domain.WearPageRequest
-import com.vayunmathur.music.wear.domain.WearPageSnapshot
-import com.vayunmathur.music.wear.domain.WearPlaybackState
+import com.vayunmathur.library.wearlink.music.WearMusicOp
+import com.vayunmathur.library.wearlink.music.WearOpKind
+import com.vayunmathur.library.wearlink.music.WearPageId
+import com.vayunmathur.library.wearlink.music.WearPageKey
+import com.vayunmathur.library.wearlink.music.WearPageRequest
+import com.vayunmathur.library.wearlink.music.WearPageSnapshot
+import com.vayunmathur.library.wearlink.music.WearPlaybackState
 import com.vayunmathur.music.wear.sync.WearLinkBridge
 
 /** Root switch over [WearRoute]: every phone page has exactly one watch screen here. */

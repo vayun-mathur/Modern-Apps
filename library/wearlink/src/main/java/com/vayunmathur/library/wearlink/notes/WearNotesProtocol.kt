@@ -1,4 +1,4 @@
-package com.vayunmathur.notes.domain
+package com.vayunmathur.library.wearlink.notes
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -7,11 +7,10 @@ import kotlinx.serialization.json.Json
 /**
  * Phone <-> watch sync protocol for the Wear OS Notes companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module (`:notes-wear`,
- * applicationId `com.vayunmathur.notes`) carries a copy of this file under
- * `com.vayunmathur.notes.wear.domain`. Change both copies together; each
- * side's unit tests pin the same golden JSON so a one-sided edit fails loudly.
+ * Shared by the phone (`:notes`) and the watch (`:notes-wear`)
+ * through `:library:wearlink`; neither app module depends on the other.
+ * Each side's unit tests pin the same golden JSON against this code so a
+ * one-sided edit fails loudly.
  *
  * Transport (WearLink, :library:wearlink — RFCOMM, no Play services):
  * - Presence is a completed handshake for [CAPABILITY] (the appId).

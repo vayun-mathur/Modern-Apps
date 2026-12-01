@@ -6,10 +6,10 @@ import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.notes.wear.data.WearNotesStore
-import com.vayunmathur.notes.wear.domain.WearNoteOp
-import com.vayunmathur.notes.wear.domain.WearNotesProtocol
-import com.vayunmathur.notes.wear.domain.WearNotesSnapshot
-import com.vayunmathur.notes.wear.domain.WearWatchState
+import com.vayunmathur.library.wearlink.notes.WearNoteOp
+import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
+import com.vayunmathur.library.wearlink.notes.WearNotesSnapshot
+import com.vayunmathur.library.wearlink.notes.WearWatchState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

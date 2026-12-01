@@ -2,14 +2,14 @@ package com.vayunmathur.music.wear.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.music.wear.domain.WearMusicOp
-import com.vayunmathur.music.wear.domain.WearMusicProtocol
-import com.vayunmathur.music.wear.domain.WearOpKind
-import com.vayunmathur.music.wear.domain.WearPageId
-import com.vayunmathur.music.wear.domain.WearPageKey
-import com.vayunmathur.music.wear.domain.WearPageSnapshot
-import com.vayunmathur.music.wear.domain.WearPlaybackState
-import com.vayunmathur.music.wear.domain.WearWatchState
+import com.vayunmathur.library.wearlink.music.WearMusicOp
+import com.vayunmathur.library.wearlink.music.WearMusicProtocol
+import com.vayunmathur.library.wearlink.music.WearOpKind
+import com.vayunmathur.library.wearlink.music.WearPageId
+import com.vayunmathur.library.wearlink.music.WearPageKey
+import com.vayunmathur.library.wearlink.music.WearPageSnapshot
+import com.vayunmathur.library.wearlink.music.WearPlaybackState
+import com.vayunmathur.library.wearlink.music.WearWatchState
 import com.vayunmathur.music.wear.sync.WearLinkBridge
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow

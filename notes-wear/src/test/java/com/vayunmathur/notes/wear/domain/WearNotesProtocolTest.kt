@@ -1,4 +1,13 @@
 package com.vayunmathur.notes.wear.domain
+import com.vayunmathur.library.wearlink.notes.WearNote
+import com.vayunmathur.library.wearlink.notes.WearNoteOp
+import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
+import com.vayunmathur.library.wearlink.notes.WearNotesSnapshot
+import com.vayunmathur.library.wearlink.notes.WearOpKind
+import com.vayunmathur.library.wearlink.notes.buildWearSnapshot
+import com.vayunmathur.library.wearlink.notes.mergeWearSnapshot
+import com.vayunmathur.library.wearlink.notes.reflectedOps
+import com.vayunmathur.library.wearlink.notes.wearNoteWins
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

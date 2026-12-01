@@ -16,9 +16,11 @@ changing either breaks phone<->watch sync. Bootstrap is a one-time ADB
 sideload of this APK onto the watch.
 
 ## Protocol
-`domain/WearNotesProtocol.kt` is a copy of the phone's file (Gradle cannot
-depend on another app module). Change both copies together; each side's
-`WearNotesProtocolTest` pins the same golden JSON.
+The wire protocol lives in `:library:wearlink` at
+`com.vayunmathur.library.wearlink.notes.WearNotesProtocol` (shared by
+`:notes` and `:notes-wear`; neither app module depends on the other).
+Each side's `WearNotesProtocolTest` pins the same golden JSON against
+that shared code.
 
 - Snapshot + watch-state sync: WearLink data items (`/notes/snapshot`, `/notes/watch-state`)
 - Watch-originated ops: WearLink message (`/notes/op`, create/edit/delete)

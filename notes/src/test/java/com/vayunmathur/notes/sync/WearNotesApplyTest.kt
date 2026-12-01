@@ -7,10 +7,10 @@ import com.vayunmathur.notes.data.NoteBlock
 import com.vayunmathur.notes.data.NoteBody
 import com.vayunmathur.notes.data.NotesRepository
 import com.vayunmathur.notes.data.withBody
-import com.vayunmathur.notes.domain.WearNote
-import com.vayunmathur.notes.domain.WearNoteOp
-import com.vayunmathur.notes.domain.WearNotesProtocol
-import com.vayunmathur.notes.domain.WearOpKind
+import com.vayunmathur.library.wearlink.notes.WearNote
+import com.vayunmathur.library.wearlink.notes.WearNoteOp
+import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
+import com.vayunmathur.library.wearlink.notes.WearOpKind
 import com.vayunmathur.notes.seedNotesDb
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith

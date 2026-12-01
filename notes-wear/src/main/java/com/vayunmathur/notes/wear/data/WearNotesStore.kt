@@ -2,13 +2,13 @@ package com.vayunmathur.notes.wear.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.notes.wear.domain.WearNote
-import com.vayunmathur.notes.wear.domain.WearNoteOp
-import com.vayunmathur.notes.wear.domain.WearNotesProtocol
-import com.vayunmathur.notes.wear.domain.WearNotesSnapshot
-import com.vayunmathur.notes.wear.domain.WearOpKind
-import com.vayunmathur.notes.wear.domain.mergeWearSnapshot
-import com.vayunmathur.notes.wear.domain.reflectedOps
+import com.vayunmathur.library.wearlink.notes.WearNote
+import com.vayunmathur.library.wearlink.notes.WearNoteOp
+import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
+import com.vayunmathur.library.wearlink.notes.WearNotesSnapshot
+import com.vayunmathur.library.wearlink.notes.WearOpKind
+import com.vayunmathur.library.wearlink.notes.mergeWearSnapshot
+import com.vayunmathur.library.wearlink.notes.reflectedOps
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
