@@ -17,7 +17,6 @@ import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * A held reading must not be presented as a live one.
@@ -29,7 +28,6 @@ import org.robolectric.annotation.Config
  * whole hold, indistinguishable from a string still sounding at 440.0 Hz.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class StaleReadoutTest {
 
     @get:Rule

@@ -10,11 +10,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** ViewModel state lifecycle without a real microphone. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TunerViewModelTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()

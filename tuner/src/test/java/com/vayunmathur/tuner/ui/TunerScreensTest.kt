@@ -22,11 +22,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Note/chord screens, meter, keyboard, fret diagram and instrument menu. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TunerScreensTest {
 
     @get:Rule
