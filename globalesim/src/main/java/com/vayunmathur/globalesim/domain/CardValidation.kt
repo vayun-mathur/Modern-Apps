@@ -93,6 +93,10 @@ object CardValidation {
         if (numberError(numberRaw) != null) return null
         if (expiryError(expiryRaw) != null) return null
         if (cvcError(cvcRaw) != null) return null
+        // cvcError is null for a blank field by design (untouched shows no
+        // inline error), so gate validity on the CVC itself: number/expiry
+        // blanks are caught by the parse re-checks below, a blank CVC was not.
+        if (cvcRaw.length !in 3..4 || !DIGITS.matches(cvcRaw)) return null
         val number = cleanNumber(numberRaw) ?: return null
         val (month, year) = parseExpiry(expiryRaw) ?: return null
         return ValidCard(number, month, year, cvcRaw)

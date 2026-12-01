@@ -61,6 +61,22 @@ class CardValidationTest {
     }
 
     @Test
+    fun validCardRejectsBlankCvc() {
+        // Regression: cvcError("") is null by design (an untouched field
+        // shows no inline error), but validCard must not treat a blank CVC
+        // as valid — the sheet enables Pay on validCard != null, so an
+        // empty/whitespace CVC used to reach Stripe's confirm and fail
+        // there instead of being gated locally. Number and expiry blanks
+        // were already caught by their parse re-checks; CVC had none.
+        val now = Calendar.getInstance()
+        val futureYear = (now.get(Calendar.YEAR) + 2) % 100
+        val expiry = "08/%02d".format(futureYear)
+        assertNull(CardValidation.validCard("4242 4242 4242 4242", expiry, ""))
+        assertNull(CardValidation.validCard("4242 4242 4242 4242", expiry, "   "))
+        assertNotNull(CardValidation.validCard("4242 4242 4242 4242", expiry, "123"))
+    }
+
+    @Test
     fun validCardRoundTrip() {
         val now = Calendar.getInstance()
         val futureYear = (now.get(Calendar.YEAR) + 2) % 100
