@@ -371,7 +371,12 @@ impl Pipelines {
         device.destroy_shader_module(moon_vert, None);
         device.destroy_shader_module(moon_frag, None);
 
-        match (
+        super::pipelines_finish::finish(
+            device,
+            layout,
+            symbol_layout,
+            moon_layout,
+            moon_ds_layout,
             fill,
             line,
             ribbon,
@@ -390,102 +395,7 @@ impl Pipelines {
             symbol_globe,
             icon_globe,
             moon,
-        ) {
-            (
-                Ok(fill),
-                Ok(line),
-                Ok(ribbon),
-                Ok(depth),
-                Ok(building),
-                Ok(terrain),
-                Ok(symbol),
-                Ok(icon),
-                Ok(sprite),
-                Ok(puck),
-                Ok(mask),
-                Ok(scrim),
-                Ok(fill_globe),
-                Ok(line_globe),
-                Ok(ribbon_globe),
-                Ok(symbol_globe),
-                Ok(icon_globe),
-                Ok(moon),
-            ) => Ok(Pipelines {
-                layout,
-                symbol_layout,
-                moon_layout,
-                moon_ds_layout,
-                fill,
-                line,
-                ribbon,
-                depth,
-                building,
-                terrain,
-                symbol,
-                icon,
-                sprite,
-                puck,
-                mask,
-                scrim,
-                fill_globe,
-                line_globe,
-                ribbon_globe,
-                symbol_globe,
-                icon_globe,
-                moon,
-            }),
-            (
-                fill,
-                line,
-                ribbon,
-                depth,
-                building,
-                terrain,
-                symbol,
-                icon,
-                sprite,
-                puck,
-                mask,
-                scrim,
-                fill_globe,
-                line_globe,
-                ribbon_globe,
-                symbol_globe,
-                icon_globe,
-                moon,
-            ) => {
-                for created in [
-                    fill,
-                    line,
-                    ribbon,
-                    depth,
-                    building,
-                    terrain,
-                    symbol,
-                    icon,
-                    sprite,
-                    puck,
-                    mask,
-                    scrim,
-                    fill_globe,
-                    line_globe,
-                    ribbon_globe,
-                    symbol_globe,
-                    icon_globe,
-                    moon,
-                ]
-                .into_iter()
-                .flatten()
-                {
-                    device.destroy_pipeline(created, None);
-                }
-                device.destroy_pipeline_layout(symbol_layout, None);
-                device.destroy_pipeline_layout(moon_layout, None);
-                device.destroy_descriptor_set_layout(moon_ds_layout, None);
-                device.destroy_pipeline_layout(layout, None);
-                Err("pipeline creation failed".into())
-            }
-        }
+        )
     }
 
     /// # Safety

@@ -22,6 +22,7 @@ mod attributes;
 mod pipelines;
 mod pipelines_attrs;
 mod pipelines_extra;
+mod pipelines_finish;
 mod pipelines_globe;
 mod pipelines_moon;
 mod pipelines_symbols;
