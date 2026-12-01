@@ -72,6 +72,29 @@ class HealthDaoTest {
     }
 
     @Test
+    fun `replaceRecords drops samples removed from a multi-sample record`() = runTest {
+        fun sample(id: String, index: Int, value: Double, type: RecordType = RecordType.HeartRate) =
+            record(id, type = type, value = value)
+                .copy(index = index, primaryKey = "$id-$index")
+        dao.replaceRecords(
+            listOf(sample("hr", 0, 60.0), sample("hr", 1, 90.0), sample("hr", 2, 120.0))
+        )
+        // Same record updated upstream down to one sample, plus an unrelated record.
+        dao.replaceRecords(
+            listOf(sample("hr", 0, 70.0), sample("steps", 0, 500.0, RecordType.Steps))
+        )
+        val (start, end) = range()
+        assertEquals(
+            listOf(70.0),
+            dao.getAllInRange(RecordType.HeartRate, start, end).first().map { it.value },
+        )
+        assertEquals(
+            listOf(500.0),
+            dao.getAllInRange(RecordType.Steps, start, end).first().map { it.value },
+        )
+    }
+
+    @Test
     fun `getLastRecord returns the latest by start time`() = runTest {
         dao.upsert(listOf(record("old", startMillis = 1_000L), record("new", startMillis = 5_000L)))
         assertEquals("new", dao.getLastRecord(RecordType.Steps)?.id)

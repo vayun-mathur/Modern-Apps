@@ -152,6 +152,42 @@ class RepositoryPassthroughTest {
     }
 
     @Test
+    fun `record upsert fully replaces a shrunken multi-sample record`() = runTest {
+        val repo = repo()
+        fun sample(id: String, index: Int, value: Double) = Record(
+            id = id,
+            index = index,
+            type = RecordType.HeartRate,
+            startTime = at.plusSeconds(index * 60L),
+            endTime = at.plusSeconds(index * 60L),
+            value = value,
+        )
+        // A Health Connect heart-rate record first syncs with three samples.
+        repo.upsert(
+            listOf(
+                sample("repo-hr-shrink", 0, 60.0),
+                sample("repo-hr-shrink", 1, 90.0),
+                sample("repo-hr-shrink", 2, 120.0),
+                sample("repo-hr-other", 0, 55.0),
+            )
+        )
+        // The same record is then updated upstream to a single sample: the
+        // two removed samples must not survive as phantom heart rates.
+        repo.upsert(listOf(sample("repo-hr-shrink", 0, 70.0)))
+        val rows = repo.getRecordsFlow(RecordType.HeartRate).first()
+        assertEquals(
+            listOf(70.0),
+            rows.filter { it.id == "repo-hr-shrink" }.map { it.value },
+        )
+        // Other records are untouched by the replacement.
+        assertEquals(
+            listOf(55.0),
+            rows.filter { it.id == "repo-hr-other" }.map { it.value },
+        )
+        repo.deleteByIds(listOf("repo-hr-shrink", "repo-hr-other"))
+    }
+
+    @Test
     fun `ingredient recipe and serving unit passthroughs`() = runTest {
         val repo = repo()
         val ingredient = Ingredient(id = "repo-ing-1", originalName = "Repo Oats", nutritionData = NutritionData(calories = 100.0), isRecipe = true)

@@ -11,6 +11,7 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
+import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.Delete
 import androidx.room3.migration.Migration
@@ -149,6 +150,17 @@ interface HealthDao {
 
     @Query("DELETE FROM Record WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<String>)
+
+    // Full replacement per id, in one transaction: a plain upsert only replaces
+    // `"$id-$index"` rows present in the batch, so samples removed upstream from a
+    // multi-sample record (heart-rate, skin-temperature) would survive as phantoms.
+    // Every caller supplies a record's whole sample list, never a partial index.
+    @Transaction
+    suspend fun replaceRecords(records: List<Record>) {
+        if (records.isEmpty()) return
+        deleteByIds(records.map { it.id }.distinct())
+        upsert(records)
+    }
 
     @Query("SELECT * FROM Record WHERE type = :type ORDER BY startTime DESC")
     fun getRecordsFlow(type: RecordType): Flow<List<Record>>

@@ -76,7 +76,12 @@ class HealthRepository private constructor(context: Context) :
         endTime: Long,
     ): List<HealthDao.HourlySum> = dao.getHourlyAvgs(type, startTime, endTime)
 
-    suspend fun upsert(records: List<Record>) = dao.upsert(records)
+    /**
+     * Full replacement per record id (see [HealthDao.replaceRecords]): an
+     * updated multi-sample record with fewer samples must not leave its
+     * removed samples behind. All record writes go through here.
+     */
+    suspend fun upsert(records: List<Record>) = dao.replaceRecords(records)
     suspend fun deleteByIds(ids: List<String>) = dao.deleteByIds(ids)
 
     // ------------------------------------------------------------------
