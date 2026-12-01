@@ -1,6 +1,3 @@
-// RAW ANIMATION EXCEPTION: the rejection-shake is an imperative motion - a rejected word is
-// walked through a hand-written sequence of decaying offsets, which is not a state a
-// declarative animation can settle on.
 package com.vayunmathur.games.wordmaker.ui
 
 import androidx.compose.animation.core.Animatable
@@ -62,10 +59,17 @@ fun wordSubmitHandler(
             actions.addFoundWord(word)
             actions.onSolutionWordFound(word)
         }
-        // #807: only enqueue — the screen drains the bonus queue one flight at a
+        // #807: only enqueue the flight — the screen drains the bonus queue one flight at a
         // time, so a fast second word no longer steals the shared progress
-        // Animatable and cancels the first word's flight (and its addBonusWord).
-        isBonus && word !in bonusWords -> onAnimateBonus(word)
+        // Animatable and cancels the first word's flight. Credit the word now, though:
+        // recording it when the flight landed lost it whenever the level ended, the
+        // mode switched, or the board was left within the 800 ms flight (longer with
+        // bonus words queued ahead of it), exactly as solution words were lost before
+        // their credit moved to submit time.
+        isBonus && word !in bonusWords -> {
+            onAnimateBonus(word)
+            actions.addBonusWord(word)
+        }
         else -> shakeAnim(wordShakeAnim)
     }
 }

@@ -315,13 +315,6 @@ class ScreenInteractionsDeepTest {
     }
 
     @Test fun placeAnimationsHandleUnknownQueuedWordsAndMultipleFlights() {
-        var bonusAdded = mutableListOf<String>()
-        val actions = object : WordGameActions {
-            override suspend fun addBonusWord(word: String): Int {
-                bonusAdded.add(word)
-                return bonusAdded.size
-            }
-        }
         var anims: WordPlaceAnimations? = null
         var setFound: ((Set<String>) -> Unit)? = null
         rule.setContent {
@@ -329,7 +322,7 @@ class ScreenInteractionsDeepTest {
                 var found by remember { mutableStateOf(emptySet<String>()) }
                 setFound = { found = it }
                 anims = rememberWordPlaceAnimations(
-                    levelKey = "deep", crosswordData = board(), foundWords = found, actions = actions,
+                    levelKey = "deep", crosswordData = board(), foundWords = found,
                     density = Density(1f), rootOffset = Offset.Zero,
                     letterChooserPositions = mapOf(0 to Offset.Zero, 1 to Offset(10f, 0f), 2 to Offset(20f, 0f)),
                     crosswordCellPositions = mapOf(
@@ -342,14 +335,15 @@ class ScreenInteractionsDeepTest {
         rule.runOnUiThread { anims!!.enqueueSolution(WordToAnimate("ZZZ", listOf(0, 1, 2))) }
         rule.waitForIdle()
         assertTrue(anims!!.flyingSolutionWords.isEmpty())
-        // Two bonus words fly one at a time and both are recorded in order.
+        // Two bonus words fly one at a time and both flights drain in order. The
+        // flights are cosmetic: neither records the word (the submit handler
+        // credits a bonus word when it is submitted, not when it lands).
         rule.runOnUiThread {
             anims!!.enqueueBonus("ONE")
             anims!!.enqueueBonus("TWO")
         }
         rule.waitForIdle()
-        rule.waitUntil(timeoutMillis = 20000) { bonusAdded == listOf("ONE", "TWO") }
-        assertTrue(anims!!.queuedBonusWords.isEmpty())
+        rule.waitUntil(timeoutMillis = 20000) { anims!!.queuedBonusWords.isEmpty() }
         assertEquals(null, anims!!.activeBonusWord)
         // A real solution word flies and leaves the pending set once it lands; marking
         // it found in the flow (as DataStore would) also drops it from the dedup set.

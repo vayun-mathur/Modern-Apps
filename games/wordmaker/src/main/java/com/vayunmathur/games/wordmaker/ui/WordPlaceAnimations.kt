@@ -1,6 +1,3 @@
-// RAW ANIMATION EXCEPTION: the letter-flight and bonus-flight are imperative motion - letters
-// fly from the chooser to their grid cells on per-letter Animatables drained from a FIFO queue,
-// which is not a state a declarative animation can settle on.
 package com.vayunmathur.games.wordmaker.ui
 
 import androidx.compose.animation.core.Animatable
@@ -18,7 +15,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.wordmaker.data.CrosswordData
-import com.vayunmathur.games.wordmaker.platform.WordGameActions
 import com.vayunmathur.games.wordmaker.ui.components.AnimatedLetter
 import com.vayunmathur.games.wordmaker.ui.components.WordToAnimate
 import kotlinx.coroutines.joinAll
@@ -50,15 +46,14 @@ class WordPlaceAnimations(
  * to keep that file under the length limit. Every submitted word finishes its full flight:
  * a fast second word queues behind the first instead of cancelling it.
  *
- * Solution flights are purely cosmetic: the submit handler credits the word before it is
- * enqueued here. Bonus words are still recorded when their flight lands.
+ * Both flights are purely cosmetic: the submit handler credits the word before it is
+ * enqueued here, so leaving the board mid-flight cannot lose an accepted word.
  */
 @Composable
 fun rememberWordPlaceAnimations(
     levelKey: String,
     crosswordData: CrosswordData,
     foundWords: Set<String>,
-    actions: WordGameActions,
     density: Density,
     rootOffset: Offset,
     letterChooserPositions: Map<Int, Offset>,
@@ -103,13 +98,12 @@ fun rememberWordPlaceAnimations(
     }
 
     // Bonus flights share one progress Animatable, so they fly one at a time too: a fast
-    // second word used to steal it mid-flight and skip the first word's addBonusWord.
+    // second word queues behind the first instead of stealing it mid-flight.
     LaunchedEffect(bonusQueue.firstOrNull()) {
         val word = bonusQueue.firstOrNull() ?: return@LaunchedEffect
         activeBonusWord = word
         bonusProgress.snapTo(0f)
         bonusProgress.animateTo(1f, tween(BONUS_FLIGHT_MILLIS))
-        actions.addBonusWord(word)
         activeBonusWord = null
         bonusQueue = bonusQueue.drop(1)
     }

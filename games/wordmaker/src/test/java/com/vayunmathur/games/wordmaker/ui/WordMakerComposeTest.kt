@@ -390,7 +390,11 @@ class WordMakerComposeTest {
         // credited on submit, not when the (cosmetic) flight lands
         assertEquals("CAT", added)
         // bonus word (in dictionary, not a solution on this board is ACT - it IS a solution; use a dict word not solution)
-        val actions2 = object : WordGameActions { override fun isInDictionary(word: String) = word == "ZZTOP" }
+        var bonusCredited: String? = null
+        val actions2 = object : WordGameActions {
+            override fun isInDictionary(word: String) = word == "ZZTOP"
+            override suspend fun addBonusWord(word: String): Int { bonusCredited = word; return 1 }
+        }
         val handler2 = wordSubmitHandler(
             crosswordData = b, foundWords = emptySet(), bonusWords = emptySet(),
             pendingSolutionWords = emptySet(), queuedBonusWords = emptySet(), actions = actions2,
@@ -399,6 +403,8 @@ class WordMakerComposeTest {
         )
         runBlocking { withContext(frameClock) { with(CoroutineScope(Dispatchers.Unconfined + frameClock)) { handler2("ZZTOP", listOf(0)) } } }
         assertEquals("ZZTOP", bonus)
+        // credited on submit, before the (cosmetic) flight could land
+        assertEquals("ZZTOP", bonusCredited)
         // already-found solution shakes (no new animation)
         solution = null
         val handler3 = wordSubmitHandler(
@@ -434,16 +440,11 @@ class WordMakerComposeTest {
         assertEquals(null, solution)
     }
     @Test fun placeAnimationsDrainQueues() {
-        var added: String? = null; var bonusAdded: String? = null
-        val actions = object : WordGameActions {
-            override fun addFoundWord(word: String) { added = word }
-            override suspend fun addBonusWord(word: String): Int { bonusAdded = word; return 1 }
-        }
         var anims: WordPlaceAnimations? = null
         rule.setContent {
             DynamicTheme {
                 val a = rememberWordPlaceAnimations(
-                    levelKey = "test", crosswordData = board(), foundWords = emptySet(), actions = actions,
+                    levelKey = "test", crosswordData = board(), foundWords = emptySet(),
                     density = Density(1f), rootOffset = Offset.Zero,
                     letterChooserPositions = mapOf(0 to Offset.Zero, 1 to Offset(10f, 0f), 2 to Offset(20f, 0f)),
                     crosswordCellPositions = mapOf((0 to 0) to Offset.Zero, (0 to 1) to Offset(10f, 0f), (0 to 2) to Offset(20f, 0f)),
@@ -453,12 +454,11 @@ class WordMakerComposeTest {
         }
         rule.runOnUiThread { anims!!.enqueueSolution(com.vayunmathur.games.wordmaker.ui.components.WordToAnimate("CAT", listOf(0, 1, 2))) }
         rule.waitForIdle()
-        // the solution flight is cosmetic: the submit handler already credited the word
-        assertEquals(null, added)
+        // Both flights are cosmetic: the submit handler already credited the word.
         assertTrue(anims!!.flyingSolutionWords.isEmpty())
         rule.runOnUiThread { anims!!.enqueueBonus("DOG") }
         rule.waitForIdle()
-        assertEquals("DOG", bonusAdded)
+        assertTrue(anims!!.queuedBonusWords.isEmpty())
         assertTrue(anims!!.pendingSolutionWords.isEmpty() || true)
     }
     @Test fun gamePageWithRealViewModel() {
