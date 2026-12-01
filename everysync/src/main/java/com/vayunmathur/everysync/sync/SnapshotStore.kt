@@ -215,7 +215,7 @@ object SnapshotStore {
             }.getOrNull() ?: return@withContext null
             val count = writeRecords(context, snapshot.vaultId, snapshot.dataType, payload.records)
                 ?: return@withContext null
-            writeBlobs(context, snapshot.vaultId, snapshot.dataType, payload.blobs)
+            writeBlobs(context, snapshot.vaultId, snapshot.dataType, payload.blobs, snapshot.takenAtMs)
             Log.status(TAG, "restored ${snapshot.vaultId}/${snapshot.dataType} @${snapshot.dayEpochMs}: $count records")
             count
         }
@@ -319,6 +319,29 @@ object SnapshotStore {
         }?.filterValues { it.isNotEmpty() } ?: emptyMap()
     }
 
+    /**
+     * The subset of [incoming] that may be written over [current]: a local
+     * row stamped strictly after the snapshot record — a newer edit, or a
+     * newer tombstone — wins by LWW and is never force-overwritten by a
+     * restore; without this filter the restored stale row looked like the
+     * only local change to the next merge and was pushed to the relay over
+     * the newer edit. Equal stamps go to the snapshot: an explicit restore
+     * is the tiebreaker, and a tombstone stamped no newer than the snapshot
+     * (e.g. a merge garbage-collection delete) does not block resurrection.
+     */
+    private fun <T> recordsToRestore(
+        incoming: List<T>,
+        current: List<T>,
+        id: (T) -> String,
+        updatedAt: (T) -> Long,
+    ): List<T> {
+        val localById = current.associateBy(id)
+        return incoming.filter { record ->
+            val local = localById[id(record)]
+            local == null || updatedAt(record) >= updatedAt(local)
+        }
+    }
+
     private fun writeRecords(
         context: Context,
         vaultId: String,
@@ -329,24 +352,35 @@ object SnapshotStore {
             when (dataType) {
                 "passwords" -> {
                     val parsed = records.mapNotNull { PasswordKind.fromJson(it) }
-                    PasswordSink.upsertAll(context, vaultId, parsed)
-                    parsed.size
+                    val current = PasswordSink.listLocalOrThrow(context, vaultId)
+                    val toRestore = recordsToRestore(parsed, current, { it.uid }, { it.updatedAt })
+                    PasswordSink.upsertAll(context, vaultId, toRestore)
+                    toRestore.size
                 }
                 "notes" -> {
                     val parsed = records.mapNotNull { NoteKind.fromJson(it) }
-                    NoteSink.upsertAll(context, vaultId, parsed)
-                    parsed.size
+                    val current = NoteSink.listLocal(context, vaultId)
+                    check(NoteSink.lastListLocalOk) { "note provider read failed for vault $vaultId" }
+                    val toRestore = recordsToRestore(parsed, current, { it.uid }, { it.updatedAt })
+                    NoteSink.upsertAll(context, vaultId, toRestore)
+                    toRestore.size
                 }
                 "todos" -> {
                     val parsed = records.mapNotNull { TodoKind.fromJson(it) }
-                    TodoIpcSink.upsertAll(context, vaultId, parsed)
-                    parsed.size
+                    val current = TodoIpcSink.listLocal(context, vaultId)
+                    check(TodoIpcSink.lastListLocalOk) { "todo provider read failed for vault $vaultId" }
+                    val toRestore = recordsToRestore(parsed, current, { it.uid }, { it.updatedAt })
+                    TodoIpcSink.upsertAll(context, vaultId, toRestore)
+                    toRestore.size
                 }
                 "contacts" -> {
                     val account = accountForVault(context, vaultId) ?: return null
                     val parsed = records.mapNotNull { ContactKind.fromJson(it) }
-                    for (item in parsed) ContactsSink.upsert(context, account, item)
-                    parsed.size
+                    val current = ContactsSink.listLocal(context, account)
+                    check(ContactsSink.lastListLocalOk) { "contacts provider read failed for $account" }
+                    val toRestore = recordsToRestore(parsed, current, { it.uid }, { it.updatedAt })
+                    for (item in toRestore) ContactsSink.upsert(context, account, item)
+                    toRestore.size
                 }
                 "calendar" -> {
                     val account = accountForVault(context, vaultId) ?: return null
@@ -355,20 +389,39 @@ object SnapshotStore {
                     )
                     if (calendarId == -1L) return null
                     val parsed = records.mapNotNull { CalendarKind.fromJson(it) }
-                    for (item in parsed) CalendarSink.upsertEvent(context, account, calendarId, item)
-                    parsed.size
+                    val current = CalendarSink.listLocal(context, calendarId)
+                    check(CalendarSink.lastListLocalOk) { "calendar provider read failed for $calendarId" }
+                    val toRestore = recordsToRestore(
+                        parsed, current, { CalendarKind.syncId(it) }, { it.updatedAt },
+                    )
+                    for (item in toRestore) CalendarSink.upsertEvent(context, account, calendarId, item)
+                    toRestore.size
                 }
                 else -> null
             }
         }.getOrNull()
     }
 
-    private fun writeBlobs(context: Context, vaultId: String, dataType: String, blobs: Map<String, String>) {
+    private fun writeBlobs(
+        context: Context,
+        vaultId: String,
+        dataType: String,
+        blobs: Map<String, String>,
+        takenAtMs: Long = 0L,
+    ) {
         if (dataType != "notes" || blobs.isEmpty()) return
         blobs.forEach { (name, b64) ->
             if (name.isNotBlank()) {
                 runCatching { Base64.decode(b64) }.getOrNull()?.let { bytes ->
-                    RelayBlobStore.writeLocal(context, vaultId, name, bytes)
+                    // Same LWW rule as records: a blob file changed after the
+                    // snapshot was taken is newer local state, not restore input.
+                    val local = RelayBlobStore.readLocal(context, vaultId, name)
+                    val localFile = File(File(context.filesDir, "relay_blobs/$vaultId"), name)
+                    val localIsNewer = takenAtMs > 0L && local != null &&
+                        localFile.lastModified() > takenAtMs && !local.contentEquals(bytes)
+                    if (!localIsNewer) {
+                        RelayBlobStore.writeLocal(context, vaultId, name, bytes)
+                    }
                 }
             }
         }
