@@ -157,3 +157,26 @@ fn annotation_add_and_delete_roundtrip() {
     assert_eq!(duplicate_annotation(h, 0, id, 0.0, 0.0), 0, "deleted annot cannot duplicate");
     close_document(h);
 }
+
+#[test]
+fn delete_with_wrong_page_preserves_annotation() {
+    let h = create_empty_document();
+    assert_eq!(append_image_page(h, &[0xff, 0xd8], 100, 100), 1);
+    assert_eq!(append_image_page(h, &[0xff, 0xd8], 100, 100), 1);
+    let id = add_highlight(h, 0, [10.0, 10.0, 100.0, 50.0], 0xFFFF0000).expect("highlight on page 0");
+    // Deleting via the wrong page must be a no-op: it reports failure AND
+    // leaves the annotation object and its page reference intact.
+    assert!(!delete_annotation(h, 1, id), "annot is not on page 1");
+    let listed = list_annotations(h, 0).expect("page 0 still lists annotations");
+    assert!(listed.len() > 4, "annotation must survive a wrong-page delete");
+    {
+        let reg = registry().lock().unwrap();
+        let doc = reg.get(&h).expect("doc");
+        assert!(
+            doc.get_dictionary(decode_id(id)).is_ok(),
+            "annotation object must not be destroyed by a wrong-page delete"
+        );
+    }
+    assert!(delete_annotation(h, 0, id), "correct-page delete still works");
+    close_document(h);
+}

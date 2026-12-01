@@ -261,7 +261,13 @@ pub(crate) fn delete_annotation(handle: i64, page_index: i32, annot_id: i64) -> 
         None => return false,
     };
     let removed = remove_annot_ref(doc, page_id, id);
-    doc.objects.remove(&id);
+    // Only destroy the object once its reference on THIS page is gone. Removing
+    // it unconditionally turned a wrong-page (or stale-page) delete into silent
+    // data loss: the call reported failure, yet the annotation object was gone
+    // and the page that actually lists it kept a dangling reference.
+    if removed {
+        doc.objects.remove(&id);
+    }
     removed
 }
 
