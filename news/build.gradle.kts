@@ -23,5 +23,7 @@ dependencies {
     implementRoom(libs)
     implementation(project(":library:room"))
     implementation(libs.androidx.datastore.preferences)
+    // Decodes the brotli-compressed source-catalog asset (source_catalog.tsv.br).
+    implementation(libs.brotli.dec)
     testImplementation(libs.androidx.sqlite.bundled.jvm)
 }
