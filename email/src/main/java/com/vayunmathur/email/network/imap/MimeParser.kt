@@ -482,7 +482,116 @@ object MimeParser {
     private fun parseHeaderParams(paramStr: String): Map<String, String> {
         val parser = HeaderParamParser(paramStr)
         parser.parse()
-        return parser.result
+        return assembleRfc2231Params(parser.result)
+    }
+
+    /**
+     * Collapse RFC 2231 parameter forms into the plain parameter they
+     * encode. MUAs must not RFC 2047-encode parameter values, so a
+     * non-ASCII or long filename arrives as `filename*=UTF-8''%E2%82%AC.pdf`
+     * or split as `filename*0*=UTF-8''%E2%82%AC` / `filename*1*=.pdf`
+     * (plain `filename*0=`/`filename*1=` for long ASCII values). Keyed
+     * verbatim, none of those is `filename`, so the attachment was
+     * stored as "unnamed". A plain fallback parameter sent alongside
+     * an extended one is superseded by the decoded value.
+     */
+    private fun assembleRfc2231Params(raw: Map<String, String>): Map<String, String> {
+        if (raw.keys.none { it.contains('*') }) return raw
+        val result = mutableMapOf<String, String>()
+        val extended = mutableMapOf<String, String>()
+        val continuations = mutableMapOf<String, MutableMap<Int, Pair<String, Boolean>>>()
+        val segmentPattern = Regex("""^(.+)\*(\d+)(\*)?$""")
+        for ((key, value) in raw) {
+            val lower = key.lowercase()
+            val segment = segmentPattern.matchEntire(lower)
+            when {
+                segment != null -> continuations.getOrPut(segment.groupValues[1]) { mutableMapOf() }[
+                    segment.groupValues[2].toInt(),
+                ] = value to segment.groupValues[3].isNotEmpty()
+                lower.endsWith("*") -> extended[lower.dropLast(1)] = value
+                else -> result[key] = value
+            }
+        }
+        for ((base, segments) in continuations) putDecoded(result, base, decodeRfc2231Segments(segments))
+        for ((base, value) in extended) putDecoded(result, base, decodeRfc2231Value(value))
+        return result
+    }
+
+    private fun putDecoded(result: MutableMap<String, String>, base: String, decoded: String) {
+        result.keys.filter { it.equals(base, ignoreCase = true) }.forEach { result.remove(it) }
+        result[base] = decoded
+    }
+
+    private fun decodeRfc2231Value(value: String): String {
+        val (charset, encoded) = splitRfc2231Charset(value)
+        return decodeCharset(percentDecodeBytes(encoded), charset)
+    }
+
+    private fun decodeRfc2231Segments(segments: Map<Int, Pair<String, Boolean>>): String {
+        val ordered = segments.entries.sortedBy { it.key }
+        val first = ordered.firstOrNull()?.value
+        var charset = "utf-8"
+        val allEncoded = ordered.all { it.value.second }
+        val out = ByteArrayOutputStream()
+        if (allEncoded) {
+            // Concatenate before decoding: a multi-byte character may be
+            // split across the segment boundary between its %XX bytes.
+            val joined = StringBuilder()
+            ordered.forEachIndexed { idx, entry ->
+                if (idx == 0) {
+                    val (cs, encoded) = splitRfc2231Charset(entry.value.first)
+                    charset = cs
+                    joined.append(encoded)
+                } else {
+                    joined.append(entry.value.first)
+                }
+            }
+            out.write(percentDecodeBytes(joined.toString()))
+        } else {
+            ordered.forEachIndexed { idx, entry ->
+                val (value, encoded) = entry.value
+                if (idx == 0 && encoded) {
+                    val (cs, rest) = splitRfc2231Charset(value)
+                    charset = cs
+                    out.write(percentDecodeBytes(rest))
+                } else if (encoded) {
+                    out.write(percentDecodeBytes(value))
+                } else {
+                    out.write(value.toByteArray(Charsets.ISO_8859_1))
+                }
+            }
+            if (first?.second == false && charset == "utf-8") charset = "iso-8859-1"
+        }
+        return decodeCharset(out.toByteArray(), charset)
+    }
+
+    /** Split an RFC 2231 `charset'lang'value` prefix; no prefix means UTF-8 bytes. */
+    private fun splitRfc2231Charset(value: String): Pair<String, String> {
+        val firstQuote = value.indexOf('\'')
+        val secondQuote = if (firstQuote == -1) -1 else value.indexOf('\'', firstQuote + 1)
+        if (firstQuote <= 0 || secondQuote == -1) return "utf-8" to value
+        return value.substring(0, firstQuote).ifBlank { "utf-8" } to value.substring(secondQuote + 1)
+    }
+
+    private fun percentDecodeBytes(encoded: String): ByteArray {
+        val out = ByteArrayOutputStream()
+        var i = 0
+        while (i < encoded.length) {
+            val hi = if (encoded[i] == '%' && i + 2 <= encoded.lastIndex) {
+                Character.digit(encoded[i + 1], QP_HEX_RADIX)
+            } else {
+                -1
+            }
+            val lo = if (hi >= 0) Character.digit(encoded[i + 2], QP_HEX_RADIX) else -1
+            if (hi >= 0 && lo >= 0) {
+                out.write(hi * QP_HEX_RADIX + lo)
+                i += QP_HEX_PAIR_LEN
+            } else {
+                out.write(encoded[i].code and 0xFF)
+                i++
+            }
+        }
+        return out.toByteArray()
     }
 
     private class HeaderParamParser(private val paramStr: String) {
@@ -492,6 +601,8 @@ object MimeParser {
         private var valSb = StringBuilder()
         private var inKey = true
         private var inQuotes = false
+        private var quotedValue = false
+        private var afterClosingQuote = false
         private var currentKey = ""
 
         fun parse() {
@@ -501,7 +612,7 @@ object MimeParser {
                 i++
             }
             if (!inKey && currentKey.isNotBlank()) {
-                result[currentKey.trim()] = valSb.toString().trim().removeSurrounding("\"")
+                result[currentKey.trim()] = finishValue()
             }
         }
 
@@ -521,21 +632,36 @@ object MimeParser {
         private fun parseValueChar(c: Char) {
             if (!inQuotes && c == '"') {
                 inQuotes = true
+                quotedValue = true
+                afterClosingQuote = false
+                // Space between '=' and the opening quote is syntax, not value.
+                if (valSb.isBlank()) valSb = StringBuilder()
             } else if (inQuotes && c == '"') {
                 inQuotes = false
+                afterClosingQuote = true
             } else if (!inQuotes && c == ';') {
                 commitValue()
+            } else if (afterClosingQuote && (c == ' ' || c == '\t')) {
+                // Space between the closing quote and ';' is syntax too;
+                // quoted content itself (incl. edge spaces a continuation
+                // segment may end with) must survive verbatim.
             } else {
+                afterClosingQuote = false
                 valSb.append(c)
             }
         }
 
+        /** A quoted value is exact; only unquoted values carry syntax padding. */
+        private fun finishValue(): String =
+            if (quotedValue) valSb.toString() else valSb.toString().trim().removeSurrounding("\"")
+
         private fun commitValue() {
-            val v = valSb.toString().trim().removeSurrounding("\"")
-            if (currentKey.isNotBlank()) result[currentKey.trim()] = v
+            if (currentKey.isNotBlank()) result[currentKey.trim()] = finishValue()
             currentKey = ""
             keySb = StringBuilder()
             valSb = StringBuilder()
+            quotedValue = false
+            afterClosingQuote = false
             inKey = true
         }
     }
