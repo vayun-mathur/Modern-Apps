@@ -96,6 +96,26 @@ fn escape_and_decode_pdf_text() {
 }
 
 #[test]
+fn encode_pdf_text_uses_pdfdoc_or_utf16be_never_utf8() {
+    assert_eq!(encode_pdf_text_bytes("plain"), b"plain");
+    // PDFDocEncoding: é=0xE9, em dash=0x84, Euro=0xA0 (Annex D.3) — and
+    // lopdf's own spec decoder must read those bytes back as the same text.
+    let bytes = encode_pdf_text_bytes("café — €");
+    assert_eq!(bytes, vec![b'c', b'a', b'f', 0xE9, b' ', 0x84, b' ', 0xA0]);
+    let obj = Object::String(bytes.clone(), lopdf::StringFormat::Literal);
+    assert_eq!(lopdf::decode_text_string(&obj).unwrap(), "café — €");
+    assert_eq!(decode_pdf_text(&bytes), "café — €");
+    // Appearance literals are WinAnsi font codes: é \351, em dash \227, € \200.
+    assert_eq!(escape_pdf_literal("café — €"), "caf\\351 \\227 \\200");
+    assert_eq!(escape_pdf_literal("漢"), "?", "unrepresentable in WinAnsi");
+    // Beyond PDFDocEncoding: UTF-16BE with BOM, round-tripping both ways.
+    let bytes = encode_pdf_text_bytes("a漢\nb");
+    assert_eq!(&bytes[..2], &[0xFE, 0xFF]);
+    assert_eq!(decode_pdf_text(&bytes), "a漢\nb");
+    assert_eq!(lopdf::decode_text_string(&encode_pdf_text("a漢")).unwrap(), "a漢");
+}
+
+#[test]
 fn offset_flat_shifts_alternating_axes() {
     let mut arr = ints(&[0, 0, 10, 20]);
     offset_flat(&mut arr, 5.0, -5.0);

@@ -203,7 +203,7 @@ pub(crate) fn update_free_text(handle: i64, annot_id: i64, text: &str) -> bool {
     let content = free_text_content(w, h, text, argb, size);
     let ap_id = make_appearance_oriented(doc, w, h, content, helvetica_resources(), apm);
     if let Ok(dict) = doc.get_dictionary_mut(id) {
-        dict.set("Contents", Object::string_literal(text));
+        dict.set("Contents", encode_pdf_text(text));
         let mut ap = Dictionary::new();
         ap.set("N", Object::Reference(ap_id));
         dict.set("AP", Object::Dictionary(ap));

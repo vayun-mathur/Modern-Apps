@@ -70,7 +70,8 @@ pub(crate) fn set_text_field(handle: i64, widget_id: i64, value: &str) -> bool {
     // /V is a field attribute, so it belongs on the root; the widgets carry only
     // the regenerated appearance.
     let set_root = if let Ok(dict) = doc.get_dictionary_mut(root_id) {
-        dict.set("V", Object::string_literal(value));
+        // /V is a text string (§7.9.2), not UTF-8: PDFDoc or UTF-16BE.
+        dict.set("V", encode_pdf_text(value));
         true
     } else { false };
     let mut set_widget = false;
@@ -235,7 +236,7 @@ pub(crate) fn set_choice_field(handle: i64, widget_id: i64, value: &str) -> bool
     // /V and /I are field keys (§12.7.3.1) and belong on the root; only /AP is
     // per-widget.
     if let Ok(dict) = doc.get_dictionary_mut(root_id) {
-        dict.set("V", Object::string_literal(export));
+        dict.set("V", encode_pdf_text(&export));
         match opt_index {
             Some(i) => { dict.set("I", Object::Array(vec![Object::Integer(i as i64)])); }
             None => { dict.remove(b"I"); }

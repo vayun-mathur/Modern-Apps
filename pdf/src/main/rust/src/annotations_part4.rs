@@ -121,7 +121,7 @@ pub(crate) fn add_note(handle: i64, page_index: i32, x: f64, y: f64, argb: u32, 
     annot.set("Type", name_obj("Annot"));
     annot.set("Subtype", name_obj("Text"));
     annot.set("Name", name_obj("Note"));
-    annot.set("Contents", Object::string_literal(text));
+    annot.set("Contents", encode_pdf_text(text));
     annot.set("C", Object::Array(vec![cr.into(), cg.into(), cb.into()]));
     set_appearance(&mut annot, r, ap_id);
     add_annotation_object(doc, page_index, annot)
@@ -195,7 +195,7 @@ pub(crate) fn add_callout(
     annot.set("Type", name_obj("Annot"));
     annot.set("Subtype", name_obj("FreeText"));
     annot.set("IT", name_obj("FreeTextCallout"));
-    annot.set("Contents", Object::string_literal(text));
+    annot.set("Contents", encode_pdf_text(text));
     annot.set(
         "DA",
         Object::string_literal(format!("{cr:.3} {cg:.3} {cb:.3} rg /F1 {size} Tf")),

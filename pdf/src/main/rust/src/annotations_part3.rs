@@ -233,9 +233,16 @@ pub(crate) fn normalize_rect(r: [f64; 4]) -> [f64; 4] {
     ]
 }
 
-/// Escape a string for PDF literal — full escapes per spec §7.3.4.2: \n \r \t \b \f ( ) \
-/// Previous only escaped ( ) \ causing invalid streams for FreeText with newlines.
+/// Escape a string for a PDF literal in a generated appearance stream.
+/// The bytes inside `(...) Tj` are font codes, not a text string: with the
+/// WinAnsi simple font they must be single WinAnsi bytes, so a non-ASCII
+/// character goes out as an octal escape for its WinAnsi byte (é -> `\351`,
+/// € -> `\200`) and one the font cannot represent as `?`. Writing the Rust
+/// string verbatim put UTF-8 bytes in the stream, which the font then
+/// painted as two or three unrelated glyphs (`cafÃ©`).
 pub(crate) fn escape_pdf_literal(s: &str) -> String {
+    // Reverse WinAnsi map (char -> byte), built at most once per call.
+    let mut win_rev: Option<HashMap<char, u8>> = None;
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         match c {
@@ -247,14 +254,25 @@ pub(crate) fn escape_pdf_literal(s: &str) -> String {
             '\t' => out.push_str("\\t"),
             '\u{0008}' => out.push_str("\\b"),
             '\u{000C}' => out.push_str("\\f"),
-            _ => out.push(c),
+            c if c.is_ascii() && !c.is_control() => out.push(c),
+            c => {
+                let rev = win_rev.get_or_insert_with(|| {
+                    encoding::win_ansi().iter().map(|(&code, &ch)| (ch, code as u8)).collect()
+                });
+                match rev.get(&c) {
+                    Some(b) => out.push_str(&format!("\\{b:03o}")),
+                    None => out.push('?'),
+                }
+            }
         }
     }
     out
 }
 
-/// Decode PDF text string: handles BE BOM FE FF and LE BOM FF FE, else Latin-1/PDFDoc approximation.
-/// Fix: previously only BE, not LE.
+
+/// Decode PDF text string (§7.9.2): UTF-16BE with FE FF BOM (FF FE LE is
+/// also accepted, as before), otherwise PDFDocEncoding. Bytes PDFDoc leaves
+/// undefined keep their Latin-1 value, preserving prior behaviour for them.
 pub(crate) fn decode_pdf_text(bytes: &[u8]) -> String {
     if bytes.len() >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF {
         let units: Vec<u16> = bytes[2..].chunks(2).map(|c| ((c[0] as u16) << 8) | *c.get(1).unwrap_or(&0) as u16).collect();
@@ -263,11 +281,7 @@ pub(crate) fn decode_pdf_text(bytes: &[u8]) -> String {
         let units: Vec<u16> = bytes[2..].chunks(2).map(|c| (c[0] as u16) | ((*c.get(1).unwrap_or(&0) as u16) << 8)).collect();
         String::from_utf16_lossy(&units)
     } else {
-        // Not a UTF-16 string, so treat the bytes as Latin-1. PDFDocEncoding
-        // (§7.9.2.2) differs from Latin-1 only in 0x18-0x1F and 0x80-0x9F, so
-        // this is an approximation: a true PDFDocEncoding table would map those
-        // ranges, and WinAnsiEncoding would map 0x80-0x9F differently again.
-        bytes.iter().map(|&b| b as char).collect()
+        bytes.iter().map(|&b| pdfdoc_char(b).unwrap_or(b as char)).collect()
     }
 }
 
@@ -422,7 +436,7 @@ pub(crate) fn add_free_text(
     let mut annot = Dictionary::new();
     annot.set("Type", name_obj("Annot"));
     annot.set("Subtype", name_obj("FreeText"));
-    annot.set("Contents", Object::string_literal(text));
+    annot.set("Contents", encode_pdf_text(text));
     annot.set(
         "DA",
         Object::string_literal(format!("{cr:.3} {cg:.3} {cb:.3} rg /F1 {size} Tf")),

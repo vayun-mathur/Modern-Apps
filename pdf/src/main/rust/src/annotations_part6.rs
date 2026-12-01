@@ -68,3 +68,83 @@ pub(crate) fn list_annotations(handle: i64, page_index: i32) -> Option<Vec<u8>> 
     }
     Some(buf)
 }
+
+/// Encode a PDF text string (§7.9.2): PDFDocEncoding bytes when every
+/// character is representable there, otherwise UTF-16BE with its FE FF BOM.
+/// Never the Rust string's UTF-8 bytes, which no conforming reader may
+/// interpret as text-string characters.
+pub(crate) fn encode_pdf_text(s: &str) -> Object {
+    Object::String(encode_pdf_text_bytes(s), lopdf::StringFormat::Literal)
+}
+
+pub(crate) fn encode_pdf_text_bytes(s: &str) -> Vec<u8> {
+    if let Some(bytes) = pdfdoc_bytes(s) {
+        return bytes;
+    }
+    let mut out = vec![0xFE, 0xFF];
+    for unit in s.encode_utf16() {
+        out.extend_from_slice(&unit.to_be_bytes());
+    }
+    out
+}
+
+fn pdfdoc_bytes(s: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(s.len());
+    for c in s.chars() {
+        out.push(pdfdoc_byte(c)?);
+    }
+    Some(out)
+}
+
+/// PDFDocEncoding (ISO 32000 Annex D.3) byte for `c`, where defined.
+fn pdfdoc_byte(c: char) -> Option<u8> {
+    Some(match c {
+        '\u{02D8}' => 0x18, '\u{02C7}' => 0x19, '\u{02C6}' => 0x1A,
+        '\u{02D9}' => 0x1B, '\u{02DD}' => 0x1C, '\u{02DB}' => 0x1D,
+        '\u{02DA}' => 0x1E, '\u{02DC}' => 0x1F,
+        '\u{2022}' => 0x80, '\u{2020}' => 0x81, '\u{2021}' => 0x82,
+        '\u{2026}' => 0x83, '\u{2014}' => 0x84, '\u{2013}' => 0x85,
+        '\u{0192}' => 0x86, '\u{2044}' => 0x87, '\u{2039}' => 0x88,
+        '\u{203A}' => 0x89, '\u{2212}' => 0x8A, '\u{2030}' => 0x8B,
+        '\u{201E}' => 0x8C, '\u{201C}' => 0x8D, '\u{201D}' => 0x8E,
+        '\u{2018}' => 0x8F, '\u{2019}' => 0x90, '\u{201A}' => 0x91,
+        '\u{2122}' => 0x92, '\u{FB01}' => 0x93, '\u{FB02}' => 0x94,
+        '\u{0141}' => 0x95, '\u{0152}' => 0x96, '\u{0160}' => 0x97,
+        '\u{0178}' => 0x98, '\u{017D}' => 0x99, '\u{0131}' => 0x9A,
+        '\u{0142}' => 0x9B, '\u{0153}' => 0x9C, '\u{0161}' => 0x9D,
+        '\u{017E}' => 0x9E, '\u{20AC}' => 0xA0,
+        // 0xA1..=0xFF coincide with Latin-1, except 0xAD (undefined).
+        c if ('\u{20}'..='\u{7E}').contains(&c) => c as u8,
+        c if ('\u{A1}'..='\u{FF}').contains(&c) && c != '\u{AD}' => c as u8,
+        _ => return None,
+    })
+}
+
+fn pdfdoc_char(b: u8) -> Option<char> {
+    // Inverse of `pdfdoc_byte`; scanning a fixed 32-entry special table plus
+    // the two identity ranges beats carrying a second copy of the table.
+    const SPECIAL: [(char, u8); 40] = [
+        ('\u{02D8}', 0x18), ('\u{02C7}', 0x19), ('\u{02C6}', 0x1A),
+        ('\u{02D9}', 0x1B), ('\u{02DD}', 0x1C), ('\u{02DB}', 0x1D),
+        ('\u{02DA}', 0x1E), ('\u{02DC}', 0x1F), ('\u{2022}', 0x80),
+        ('\u{2020}', 0x81), ('\u{2021}', 0x82), ('\u{2026}', 0x83),
+        ('\u{2014}', 0x84), ('\u{2013}', 0x85), ('\u{0192}', 0x86),
+        ('\u{2044}', 0x87), ('\u{2039}', 0x88), ('\u{203A}', 0x89),
+        ('\u{2212}', 0x8A), ('\u{2030}', 0x8B), ('\u{201E}', 0x8C),
+        ('\u{201C}', 0x8D), ('\u{201D}', 0x8E), ('\u{2018}', 0x8F),
+        ('\u{2019}', 0x90), ('\u{201A}', 0x91), ('\u{2122}', 0x92),
+        ('\u{FB01}', 0x93), ('\u{FB02}', 0x94), ('\u{0141}', 0x95),
+        ('\u{0152}', 0x96), ('\u{0160}', 0x97), ('\u{0178}', 0x98),
+        ('\u{017D}', 0x99), ('\u{0131}', 0x9A), ('\u{0142}', 0x9B),
+        ('\u{0153}', 0x9C), ('\u{0161}', 0x9D), ('\u{017E}', 0x9E),
+        ('\u{20AC}', 0xA0),
+    ];
+    if let Some((c, _)) = SPECIAL.iter().find(|(_, code)| *code == b) {
+        return Some(*c);
+    }
+    match b {
+        0x20..=0x7E => char::from_u32(b as u32),
+        0xA1..=0xFF if b != 0xAD => char::from_u32(b as u32),
+        _ => None,
+    }
+}

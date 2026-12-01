@@ -463,11 +463,12 @@ slight shift in the darkest tones rather than missing content.
   the viewer to build its own appearance (`/NeedAppearances` set, no `/AP`)
   renders as nothing at all rather than as a box showing its value, because
   appearance generation runs only when the user edits a field, not on load.
-- **Non-ASCII text typed into a form field or text annotation is mangled in the
-  saved file**: it displays correctly inside this app, but the generated
-  appearance stream writes UTF-8 bytes into a Latin-1 encoded font, so every other
-  viewer shows `Ã©` where `é` was typed. The text is not lost, but the file is
-  wrong everywhere except here.
+- **Text beyond WinAnsi typed into a form field or text annotation shows as
+  `?` in the generated appearance**: field values and annotation contents are
+  stored losslessly (PDFDocEncoding, or UTF-16BE where PDFDoc cannot hold
+  them), but the generated appearance paints with a WinAnsi simple font, so a
+  character it has no glyph for (CJK, emoji) is substituted in the baked
+  appearance stream.
 - **Overlapping strokes in a translucent annotation darken where they cross**: a
   semi-transparent Ink or Highlight annotation whose own strokes overlap is
   composited per-stroke rather than as a single group, so intersections come out
