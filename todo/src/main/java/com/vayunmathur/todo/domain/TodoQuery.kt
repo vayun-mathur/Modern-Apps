@@ -181,6 +181,22 @@ object TodoQuery {
         }
     }
 
+    /** Open tasks counted as due today (excluding overdue) and as overdue, for the daily digest. */
+    data class DigestCounts(val today: Int, val overdue: Int)
+
+    /**
+     * Digest split of the Today view: the same open top-level tasks the Today view and the
+     * Today widget show, so blocked tasks and tasks deferred by a future start date are
+     * excluded, partitioned by [DueBuckets.isOverdue].
+     */
+    fun digestCounts(todos: List<Todo>, lists: List<TodoList>, now: Long, zone: TimeZone): DigestCounts {
+        val listsById = lists.associateBy { it.syncId }
+        val input = Input(todos, lists, TodoView.Today, now = now, zone = zone)
+        val visible = toRows(todos, listsById, now, zone).filter { !it.todo.done && inView(it, input) }
+        val overdue = visible.count { it.overdue }
+        return DigestCounts(today = visible.size - overdue, overdue = overdue)
+    }
+
     fun allTags(todos: List<Todo>): List<String> =
         todos.flatMap { it.tags }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
 }

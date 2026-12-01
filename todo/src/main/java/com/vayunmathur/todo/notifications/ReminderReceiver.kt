@@ -6,7 +6,8 @@ import android.content.Context
 import android.content.Intent
 import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.data.TodoSettings
-import com.vayunmathur.todo.domain.DueBuckets
+import com.vayunmathur.todo.data.getLists
+import com.vayunmathur.todo.domain.TodoQuery
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
@@ -46,10 +47,10 @@ class ReminderReceiver : BroadcastReceiver() {
         val settings = TodoSettings(context)
         val now = System.currentTimeMillis()
         val zone = TimeZone.currentSystemDefault()
-        val open = repo.getAll().filter { !it.done && it.parentSyncId == null }
-        val overdue = open.count { DueBuckets.isOverdue(it, now, zone) }
-        val today = open.count { DueBuckets.isDueByToday(it, now, zone) } - overdue
-        if (today + overdue > 0) ReminderNotifications.postDigest(context, today, overdue)
+        val counts = TodoQuery.digestCounts(repo.getAll(), repo.getLists(), now, zone)
+        if (counts.today + counts.overdue > 0) {
+            ReminderNotifications.postDigest(context, counts.today, counts.overdue)
+        }
         DigestScheduler.schedule(context, settings.digestEnabledNow(), settings.digestMinutesNow(), now + 1)
     }
 
