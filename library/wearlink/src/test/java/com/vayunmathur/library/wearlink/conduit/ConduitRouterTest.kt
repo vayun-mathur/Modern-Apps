@@ -7,34 +7,87 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ConduitRouterTest {
-
     private class FakeDownstream : ConduitDownstream {
         val messages = mutableListOf<Pair<String, ByteArray>>()
         val data = mutableListOf<Pair<String, ByteArray>>()
         val statuses = mutableListOf<String>()
         val streamOpens = mutableListOf<Long>()
         var acceptStreams = true
-        override fun deliverMessage(path: String, body: ByteArray) { messages.add(path to body) }
-        override fun deliverData(path: String, body: ByteArray) { data.add(path to body) }
-        override fun deliverStatus(state: String, peerLabel: String?, reason: String?) { statuses.add(state) }
-        override fun deliverStreamOpen(streamId: Long, path: String, header: StreamHeader): Boolean {
+
+        override fun deliverMessage(
+            path: String,
+            body: ByteArray,
+        ): Boolean {
+            messages.add(path to body)
+            return true
+        }
+
+        override fun deliverData(
+            path: String,
+            body: ByteArray,
+        ): Boolean {
+            data.add(path to body)
+            return true
+        }
+
+        override fun deliverStatus(
+            state: String,
+            peerLabel: String?,
+            reason: String?,
+        ): Boolean {
+            statuses.add(state)
+            return true
+        }
+
+        override fun deliverStreamOpen(
+            streamId: Long,
+            path: String,
+            header: StreamHeader,
+        ): Boolean {
             if (acceptStreams) streamOpens.add(streamId)
             return acceptStreams
         }
-        override fun deliverStreamChunk(streamId: Long, body: ByteArray) {}
-        override fun deliverStreamClose(streamId: Long, verified: Boolean) {}
+
+        override fun deliverStreamChunk(
+            streamId: Long,
+            body: ByteArray,
+        ): Boolean = true
+
+        override fun deliverStreamClose(
+            streamId: Long,
+            verified: Boolean,
+        ): Boolean = true
     }
 
     private class FakeUpstream : ConduitUpstream {
         val messages = mutableListOf<Pair<String, ByteArray>>()
         val data = mutableListOf<Pair<String, ByteArray>>()
         var streams = 0
-        override fun sendMessage(path: String, body: ByteArray, requireAck: Boolean): Boolean {
-            messages.add(path to body); return true
+
+        override fun sendMessage(
+            path: String,
+            body: ByteArray,
+            requireAck: Boolean,
+        ): Boolean {
+            messages.add(path to body)
+            return true
         }
-        override fun putData(path: String, body: ByteArray): Boolean { data.add(path to body); return true }
-        override fun sendStream(path: String, header: StreamHeader, chunks: List<ByteArray>): Boolean {
-            streams++; return true
+
+        override fun putData(
+            path: String,
+            body: ByteArray,
+        ): Boolean {
+            data.add(path to body)
+            return true
+        }
+
+        override fun sendStream(
+            path: String,
+            header: StreamHeader,
+            chunks: List<ByteArray>,
+        ): Boolean {
+            streams++
+            return true
         }
     }
 
@@ -61,7 +114,13 @@ class ConduitRouterTest {
         val fake = FakeDownstream()
         router.register("clock", fake)
         assertEquals(listOf("/clock/snapshot"), fake.data.map { it.first })
-        assertEquals("snap2", fake.data.single().second.decodeToString())
+        assertEquals(
+            "snap2",
+            fake.data
+                .single()
+                .second
+                .decodeToString(),
+        )
         assertEquals(listOf("/clock/op"), fake.messages.map { it.first })
         assertEquals(ConduitProtocol.STATUS_CONNECTED, fake.statuses.last())
     }

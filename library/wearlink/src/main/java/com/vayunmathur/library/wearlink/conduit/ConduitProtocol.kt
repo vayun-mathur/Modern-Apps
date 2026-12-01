@@ -35,6 +35,7 @@ object ConduitProtocol {
     const val PERMISSION = "com.vayunmathur.watch.permissions.CONDUIT"
 
     // client -> conduit
+
     /** Register [KEY_APP_ID]; `replyTo` is the client's callback Messenger. */
     const val MSG_REGISTER = 1
 
@@ -57,6 +58,7 @@ object ConduitProtocol {
     const val MSG_STREAM_CLOSE = 7
 
     // conduit -> client
+
     /** Inbound message: [KEY_PATH], [KEY_BODY]. */
     const val MSG_ON_MESSAGE = 101
 
@@ -77,6 +79,7 @@ object ConduitProtocol {
 
     // Bundle keys
     const val KEY_APP_ID = "appId"
+    const val KEY_CALLER_PACKAGE = "callerPackage"
     const val KEY_PATH = "path"
     const val KEY_BODY = "body"
     const val KEY_REQUIRE_ACK = "requireAck"
@@ -103,5 +106,8 @@ object ConduitProtocol {
     fun routeKey(path: String): String = path.trimStart('/').substringBefore('/')
 
     /** True when [path] is namespaced under [appId]. */
-    fun owns(appId: String, path: String): Boolean = appId.isNotEmpty() && routeKey(path) == appId
+    fun owns(
+        appId: String,
+        path: String,
+    ): Boolean = appId.isNotEmpty() && routeKey(path) == appId
 }

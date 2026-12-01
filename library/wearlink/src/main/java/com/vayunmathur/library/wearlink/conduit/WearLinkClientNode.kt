@@ -18,10 +18,10 @@ import com.vayunmathur.library.wearlink.StreamSource
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkProtocol
 import com.vayunmathur.library.wearlink.WearLinkState
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Drop-in replacement for
@@ -59,24 +59,31 @@ class WearLinkClientNode(
     private val streamIds = AtomicLong(1)
     private var thread: HandlerThread? = null
     private var incoming: Messenger? = null
+
     @Volatile private var conduit: Messenger? = null
+
     @Volatile private var bound = false
     private val inboundSinks = mutableMapOf<Long, Pair<StreamSink, Long>>()
 
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            val target = service?.let { Messenger(it) } ?: return
-            conduit = target
-            sendToConduit(ConduitProtocol.MSG_REGISTER) {
-                putString(ConduitProtocol.KEY_APP_ID, appId)
+    private val connection =
+        object : ServiceConnection {
+            override fun onServiceConnected(
+                name: ComponentName?,
+                service: IBinder?,
+            ) {
+                val target = service?.let { Messenger(it) } ?: return
+                conduit = target
+                sendToConduit(ConduitProtocol.MSG_REGISTER) {
+                    putString(ConduitProtocol.KEY_APP_ID, appId)
+                    putString(ConduitProtocol.KEY_CALLER_PACKAGE, appContext.packageName)
+                }
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {
+                conduit = null
+                if (bound) _state.value = WearLinkState.Unavailable
             }
         }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            conduit = null
-            if (bound) _state.value = WearLinkState.Unavailable
-        }
-    }
 
     fun start() {
         if (bound) return
@@ -88,11 +95,13 @@ class WearLinkClientNode(
         val worker = HandlerThread("WearLinkClient-$appId").also { it.start() }
         thread = worker
         incoming = Messenger(Handler(worker.looper) { msg -> handleConduitMessage(msg) })
-        val intent = Intent(ConduitProtocol.ACTION).apply {
-            component = ComponentName(ConduitProtocol.WATCH_PACKAGE, ConduitProtocol.SERVICE_CLASS)
-        }
-        bound = runCatching { appContext.bindService(intent, connection, Context.BIND_AUTO_CREATE) }
-            .getOrDefault(false)
+        val intent =
+            Intent(ConduitProtocol.ACTION).apply {
+                component = ComponentName(ConduitProtocol.WATCH_PACKAGE, ConduitProtocol.SERVICE_CLASS)
+            }
+        bound =
+            runCatching { appContext.bindService(intent, connection, Context.BIND_AUTO_CREATE) }
+                .getOrDefault(false)
         if (!bound) {
             _state.value = WearLinkState.Unavailable
             worker.quitSafely()
@@ -115,7 +124,11 @@ class WearLinkClientNode(
         _state.value = WearLinkState.Stopped
     }
 
-    suspend fun sendMessage(path: String, body: ByteArray, requireAck: Boolean = false): Boolean {
+    suspend fun sendMessage(
+        path: String,
+        body: ByteArray,
+        requireAck: Boolean = false,
+    ): Boolean {
         if (body.size > WearLinkProtocol.MAX_MESSAGE_BYTES) return false
         return sendToConduit(ConduitProtocol.MSG_SEND_MESSAGE) {
             putString(ConduitProtocol.KEY_APP_ID, appId)
@@ -126,9 +139,20 @@ class WearLinkClientNode(
     }
 
     /** Unsupported over the conduit (unused repo-wide); always returns null. See class KDoc. */
-    suspend fun request(path: String, body: ByteArray, timeoutMillis: Long = 10_000): ByteArray? = null
+    @Suppress("FunctionOnlyReturningConstant")
+    suspend fun request(
+        path: String,
+        body: ByteArray,
+        timeoutMillis: Long = 10_000,
+    ): ByteArray? {
+        Log.status(TAG, "request $path (${body.size} bytes, ${timeoutMillis}ms) unsupported over conduit")
+        return null
+    }
 
-    suspend fun putData(path: String, body: ByteArray): Boolean {
+    suspend fun putData(
+        path: String,
+        body: ByteArray,
+    ): Boolean {
         if (body.size > WearLinkProtocol.MAX_DATA_ITEM_BYTES) return false
         return sendToConduit(ConduitProtocol.MSG_PUT_DATA) {
             putString(ConduitProtocol.KEY_APP_ID, appId)
@@ -137,7 +161,10 @@ class WearLinkClientNode(
         }
     }
 
-    suspend fun sendStream(path: String, source: StreamSource): Boolean {
+    suspend fun sendStream(
+        path: String,
+        source: StreamSource,
+    ): Boolean {
         if (source.size > WearLinkProtocol.MAX_STREAM_BYTES) return false
         val streamId = streamIds.getAndIncrement()
         if (!sendToConduit(ConduitProtocol.MSG_STREAM_OPEN) {
@@ -147,18 +174,24 @@ class WearLinkClientNode(
                 putLong(ConduitProtocol.KEY_TOTAL_SIZE, source.size)
                 putString(ConduitProtocol.KEY_SHA256, source.sha256)
             }
-        ) return false
+        ) {
+            return false
+        }
         var offset = 0L
         while (offset < source.size) {
-            val length = minOf(
-                WearLinkProtocol.STREAM_CHUNK_BYTES.toLong(), source.size - offset,
-            ).toInt()
+            val length =
+                minOf(
+                    WearLinkProtocol.STREAM_CHUNK_BYTES.toLong(),
+                    source.size - offset,
+                ).toInt()
             val chunk = source.readAt(offset, length)
             if (!sendToConduit(ConduitProtocol.MSG_STREAM_CHUNK) {
                     putLong(ConduitProtocol.KEY_STREAM_ID, streamId)
                     putByteArray(ConduitProtocol.KEY_BODY, chunk)
                 }
-            ) return false
+            ) {
+                return false
+            }
             offset += chunk.size
         }
         return sendToConduit(ConduitProtocol.MSG_STREAM_CLOSE) {
@@ -166,12 +199,16 @@ class WearLinkClientNode(
         }
     }
 
-    private fun isWatchInstalled(): Boolean = runCatching {
-        appContext.packageManager.getPackageInfo(ConduitProtocol.WATCH_PACKAGE, 0)
-        true
-    }.getOrDefault(false)
+    private fun isWatchInstalled(): Boolean =
+        runCatching {
+            appContext.packageManager.getPackageInfo(ConduitProtocol.WATCH_PACKAGE, 0)
+            true
+        }.getOrDefault(false)
 
-    private fun sendToConduit(what: Int, fill: Bundle.() -> Unit): Boolean {
+    private fun sendToConduit(
+        what: Int,
+        fill: Bundle.() -> Unit,
+    ): Boolean {
         val target = conduit ?: return false
         val reply = incoming ?: return false
         return try {
@@ -188,19 +225,23 @@ class WearLinkClientNode(
     private fun handleConduitMessage(message: Message): Boolean {
         val data = message.data ?: return true
         when (message.what) {
-            ConduitProtocol.MSG_ON_MESSAGE -> listener.onMessage(
-                data.getString(ConduitProtocol.KEY_PATH) ?: return true,
-                data.getByteArray(ConduitProtocol.KEY_BODY) ?: ByteArray(0),
-            )
-            ConduitProtocol.MSG_ON_DATA -> listener.onData(
-                data.getString(ConduitProtocol.KEY_PATH) ?: return true,
-                data.getByteArray(ConduitProtocol.KEY_BODY) ?: ByteArray(0),
-            )
-            ConduitProtocol.MSG_ON_STATUS -> _state.value = mapStatus(
-                data.getString(ConduitProtocol.KEY_STATE),
-                data.getString(ConduitProtocol.KEY_PEER_LABEL),
-                data.getString(ConduitProtocol.KEY_REASON),
-            )
+            ConduitProtocol.MSG_ON_MESSAGE ->
+                listener.onMessage(
+                    data.getString(ConduitProtocol.KEY_PATH) ?: return true,
+                    data.getByteArray(ConduitProtocol.KEY_BODY) ?: ByteArray(0),
+                )
+            ConduitProtocol.MSG_ON_DATA ->
+                listener.onData(
+                    data.getString(ConduitProtocol.KEY_PATH) ?: return true,
+                    data.getByteArray(ConduitProtocol.KEY_BODY) ?: ByteArray(0),
+                )
+            ConduitProtocol.MSG_ON_STATUS ->
+                _state.value =
+                    mapStatus(
+                        data.getString(ConduitProtocol.KEY_STATE),
+                        data.getString(ConduitProtocol.KEY_PEER_LABEL),
+                        data.getString(ConduitProtocol.KEY_REASON),
+                    )
             ConduitProtocol.MSG_ON_STREAM_OPEN -> onStreamOpen(data)
             ConduitProtocol.MSG_ON_STREAM_CHUNK -> onStreamChunk(data)
             ConduitProtocol.MSG_ON_STREAM_CLOSE -> onStreamClose(data)
@@ -211,10 +252,11 @@ class WearLinkClientNode(
     private fun onStreamOpen(data: Bundle) {
         val streamId = data.getLong(ConduitProtocol.KEY_STREAM_ID)
         val path = data.getString(ConduitProtocol.KEY_PATH) ?: return
-        val header = StreamHeader(
-            data.getLong(ConduitProtocol.KEY_TOTAL_SIZE),
-            data.getString(ConduitProtocol.KEY_SHA256) ?: "",
-        )
+        val header =
+            StreamHeader(
+                data.getLong(ConduitProtocol.KEY_TOTAL_SIZE),
+                data.getString(ConduitProtocol.KEY_SHA256) ?: "",
+            )
         val sink = listener.onStreamOpen(path, header) ?: return
         synchronized(inboundSinks) { inboundSinks[streamId] = sink to sink.resumeOffset }
     }
@@ -240,7 +282,11 @@ class WearLinkClientNode(
         private const val TAG = "WearLinkClient"
 
         /** Map a conduit status string onto the shared link-state type. */
-        fun mapStatus(state: String?, peerLabel: String?, reason: String?): WearLinkState =
+        fun mapStatus(
+            state: String?,
+            peerLabel: String?,
+            reason: String?,
+        ): WearLinkState =
             when (state) {
                 ConduitProtocol.STATUS_CONNECTED -> WearLinkState.Connected(peerLabel ?: "")
                 ConduitProtocol.STATUS_CONNECTING -> WearLinkState.Connecting(peerLabel ?: "")

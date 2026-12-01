@@ -4,21 +4,58 @@ import com.vayunmathur.library.wearlink.StreamHeader
 
 /** Local client endpoint the router delivers inbound traffic to. Pure: no Android types. */
 interface ConduitDownstream {
-    fun deliverMessage(path: String, body: ByteArray)
-    fun deliverData(path: String, body: ByteArray)
-    fun deliverStatus(state: String, peerLabel: String?, reason: String?)
+    fun deliverMessage(
+        path: String,
+        body: ByteArray,
+    ): Boolean
+
+    fun deliverData(
+        path: String,
+        body: ByteArray,
+    ): Boolean
+
+    fun deliverStatus(
+        state: String,
+        peerLabel: String?,
+        reason: String?,
+    ): Boolean
 
     /** Accept an inbound stream; false refuses it. Chunks/close follow by stream id. */
-    fun deliverStreamOpen(streamId: Long, path: String, header: StreamHeader): Boolean
-    fun deliverStreamChunk(streamId: Long, body: ByteArray)
-    fun deliverStreamClose(streamId: Long, verified: Boolean)
+    fun deliverStreamOpen(
+        streamId: Long,
+        path: String,
+        header: StreamHeader,
+    ): Boolean
+
+    fun deliverStreamChunk(
+        streamId: Long,
+        body: ByteArray,
+    ): Boolean
+
+    fun deliverStreamClose(
+        streamId: Long,
+        verified: Boolean,
+    ): Boolean
 }
 
 /** Peer endpoint (the single WearLinkNode) the router forwards outbound traffic to. */
 interface ConduitUpstream {
-    fun sendMessage(path: String, body: ByteArray, requireAck: Boolean): Boolean
-    fun putData(path: String, body: ByteArray): Boolean
-    fun sendStream(path: String, header: StreamHeader, chunks: List<ByteArray>): Boolean
+    fun sendMessage(
+        path: String,
+        body: ByteArray,
+        requireAck: Boolean,
+    ): Boolean
+
+    fun putData(
+        path: String,
+        body: ByteArray,
+    ): Boolean
+
+    fun sendStream(
+        path: String,
+        header: StreamHeader,
+        chunks: List<ByteArray>,
+    ): Boolean
 }
 
 /** Per-app traffic counters surfaced by the Watch status UI. */
@@ -54,7 +91,10 @@ class ConduitRouter(
         const val DEFAULT_MAX_QUEUED_PER_APP = 32
     }
 
-    private data class QueuedMessage(val path: String, val body: ByteArray)
+    private data class QueuedMessage(
+        val path: String,
+        val body: ByteArray,
+    )
 
     private val clients = mutableMapOf<String, ConduitDownstream>()
     private val dataCache = mutableMapOf<Pair<String, String>, ByteArray>()
@@ -78,7 +118,10 @@ class ConduitRouter(
 
     /** Register [appId]; replays its cached data and queued messages, then current status. */
     @Synchronized
-    fun register(appId: String, downstream: ConduitDownstream) {
+    fun register(
+        appId: String,
+        downstream: ConduitDownstream,
+    ) {
         if (appId.isEmpty()) return
         clients[appId] = downstream
         counters.putIfAbsent(appId, ConduitCounters())
@@ -103,14 +146,23 @@ class ConduitRouter(
     // -- Local (client -> peer) ---------------------------------------------
 
     @Synchronized
-    fun onLocalMessage(appId: String, path: String, body: ByteArray, requireAck: Boolean): Boolean {
+    fun onLocalMessage(
+        appId: String,
+        path: String,
+        body: ByteArray,
+        requireAck: Boolean,
+    ): Boolean {
         if (!ConduitProtocol.owns(appId, path)) return false
         bump(appId) { it.copy(messagesOut = it.messagesOut + 1) }
         return upstream.sendMessage(path, body, requireAck)
     }
 
     @Synchronized
-    fun onLocalData(appId: String, path: String, body: ByteArray): Boolean {
+    fun onLocalData(
+        appId: String,
+        path: String,
+        body: ByteArray,
+    ): Boolean {
         if (!ConduitProtocol.owns(appId, path)) return false
         dataCache[appId to path] = body
         bump(appId) { it.copy(dataOut = it.dataOut + 1) }
@@ -119,7 +171,12 @@ class ConduitRouter(
 
     /** Buffer an outbound stream; forwarded whole to the peer on close (Stage A). */
     @Synchronized
-    fun onLocalStreamOpen(appId: String, streamId: Long, path: String, header: StreamHeader): Boolean {
+    fun onLocalStreamOpen(
+        appId: String,
+        streamId: Long,
+        path: String,
+        header: StreamHeader,
+    ): Boolean {
         if (!ConduitProtocol.owns(appId, path)) return false
         outboundStreams[streamId] = appId to mutableListOf()
         outboundHeaders[streamId] = path to header
@@ -127,7 +184,10 @@ class ConduitRouter(
     }
 
     @Synchronized
-    fun onLocalStreamChunk(streamId: Long, body: ByteArray) {
+    fun onLocalStreamChunk(
+        streamId: Long,
+        body: ByteArray,
+    ) {
         outboundStreams[streamId]?.second?.add(body)
     }
 
@@ -142,7 +202,10 @@ class ConduitRouter(
     // -- Peer (WearLinkNode -> local clients) --------------------------------
 
     @Synchronized
-    fun onPeerMessage(path: String, body: ByteArray) {
+    fun onPeerMessage(
+        path: String,
+        body: ByteArray,
+    ) {
         val appId = ConduitProtocol.routeKey(path)
         if (appId.isEmpty()) return
         bump(appId) { it.copy(messagesIn = it.messagesIn + 1) }
@@ -155,7 +218,10 @@ class ConduitRouter(
     }
 
     @Synchronized
-    fun onPeerData(path: String, body: ByteArray) {
+    fun onPeerData(
+        path: String,
+        body: ByteArray,
+    ) {
         val appId = ConduitProtocol.routeKey(path)
         if (appId.isEmpty()) return
         dataCache[appId to path] = body
@@ -164,7 +230,11 @@ class ConduitRouter(
     }
 
     @Synchronized
-    fun onPeerStreamOpen(streamId: Long, path: String, header: StreamHeader): Boolean {
+    fun onPeerStreamOpen(
+        streamId: Long,
+        path: String,
+        header: StreamHeader,
+    ): Boolean {
         val appId = ConduitProtocol.routeKey(path)
         if (appId.isEmpty()) return false
         val client = clients[appId] ?: return false
@@ -175,13 +245,19 @@ class ConduitRouter(
     }
 
     @Synchronized
-    fun onPeerStreamChunk(streamId: Long, body: ByteArray) {
+    fun onPeerStreamChunk(
+        streamId: Long,
+        body: ByteArray,
+    ) {
         val appId = inboundStreams[streamId] ?: return
         clients[appId]?.deliverStreamChunk(streamId, body)
     }
 
     @Synchronized
-    fun onPeerStreamClose(streamId: Long, verified: Boolean) {
+    fun onPeerStreamClose(
+        streamId: Long,
+        verified: Boolean,
+    ) {
         val appId = inboundStreams.remove(streamId) ?: return
         clients[appId]?.deliverStreamClose(streamId, verified)
     }
@@ -189,7 +265,11 @@ class ConduitRouter(
     // -- Status ---------------------------------------------------------------
 
     @Synchronized
-    fun setLinkStatus(state: String, peerLabel: String? = null, reason: String? = null) {
+    fun setLinkStatus(
+        state: String,
+        peerLabel: String? = null,
+        reason: String? = null,
+    ) {
         linkState = state
         linkPeer = peerLabel
         linkReason = reason
@@ -199,7 +279,10 @@ class ConduitRouter(
     @Synchronized
     fun linkStatus(): Triple<String, String?, String?> = Triple(linkState, linkPeer, linkReason)
 
-    private fun enqueue(appId: String, message: QueuedMessage) {
+    private fun enqueue(
+        appId: String,
+        message: QueuedMessage,
+    ) {
         val queue = queues.getOrPut(appId) { ArrayDeque() }
         queue.addLast(message)
         while (queue.size > maxQueuedPerApp) {
@@ -208,7 +291,10 @@ class ConduitRouter(
         }
     }
 
-    private fun bump(appId: String, update: (ConduitCounters) -> ConduitCounters) {
+    private fun bump(
+        appId: String,
+        update: (ConduitCounters) -> ConduitCounters,
+    ) {
         counters[appId] = update(counters[appId] ?: ConduitCounters())
     }
 }
