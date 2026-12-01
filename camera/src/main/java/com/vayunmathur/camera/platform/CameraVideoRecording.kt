@@ -10,6 +10,7 @@ import com.vayunmathur.camera.data.saveStillBytes
 import com.vayunmathur.camera.data.saveVideoStaged
 import com.vayunmathur.camera.data.scanSafDoc
 import com.vayunmathur.camera.data.setLastCaptureUri
+import com.vayunmathur.camera.data.updateLocation
 
 @android.annotation.SuppressLint("MissingPermission")
 fun CameraViewModel.toggleHighSpeedRecording() {
@@ -536,7 +537,18 @@ internal fun CameraViewModel.finishPanoramaSweep() {
         } else {
             val (jpeg, info) = result
             Log.status("CameraViewModel", "Panorama stitched ${jpeg.size} bytes, saving")
-            val uri = panoramaEngine.saveToMediaStore(jpeg, info, saveTargetMutable.value)
+            // Refresh the fix at save time and geotag like every other
+            // still; null when the setting is off (bytes stay untouched).
+            updateLocation()
+            val gpsLocation = if (locationEnabledMutable.value) lastLocation else null
+            val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                panoramaEngine.saveToMediaStore(
+                    jpeg,
+                    info,
+                    saveTargetMutable.value,
+                    gpsLocation,
+                )
+            }
             if (uri != null) {
                 Log.status("CameraViewModel", "Panorama saved uri=$uri")
                 scanSafDoc(uri)

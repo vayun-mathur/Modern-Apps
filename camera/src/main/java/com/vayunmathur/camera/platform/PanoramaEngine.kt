@@ -10,6 +10,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.location.Location
+import androidx.exifinterface.media.ExifInterface
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -614,27 +616,64 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         jpeg: ByteArray,
         info: PanoInfo,
         saveTarget: SaveTarget = SaveTarget.MediaStoreDefault,
+        gpsLocation: Location? = null,
     ): android.net.Uri? {
         val prefix = if (sphereMode) "SPHERE" else "PANO"
         val name = "${prefix}_${MediaStoreSaver.timestamp()}.jpg"
         val tagged = PanoXmp.injectXmp(jpeg, PanoXmp.buildGPanoXmp(info))
+        // Geotag exactly like every other still (see CameraCaptureProcessing):
+        // the caller passes the capture-time fix only when the location
+        // setting is on, so an off setting keeps the stitched bytes untouched.
+        val stamped = if (gpsLocation != null) stampJpegGps(tagged, gpsLocation) else tagged
         val treeUri = (saveTarget as? SaveTarget.SafTree)?.treeUri
         if (treeUri != null) {
             val doc = SafDocuments.createImageDoc(context.contentResolver, treeUri, name)
             if (doc != null) {
-                MediaStoreSaver.saveJpegBytesToUri(context.contentResolver, doc, tagged)?.let { uri ->
-                    Log.status("PanoramaEngine", "Saved $prefix to $uri ${tagged.size} bytes")
+                MediaStoreSaver.saveJpegBytesToUri(context.contentResolver, doc, stamped)?.let { uri ->
+                    Log.status("PanoramaEngine", "Saved $prefix to $uri ${stamped.size} bytes")
                     return uri
                 }
                 Log.status("PanoramaEngine", "SAF save failed for $prefix; using MediaStore")
             }
         }
         val contentValues = MediaStoreSaver.imageValues(name)
-        return MediaStoreSaver.saveJpegBytes(context.contentResolver, contentValues, tagged).also { uri ->
+        return MediaStoreSaver.saveJpegBytes(context.contentResolver, contentValues, stamped).also { uri ->
             if (uri == null) {
                 Log.error("PanoramaEngine", "MediaStore save failed for $prefix")
             } else {
-                Log.status("PanoramaEngine", "Saved $prefix to $uri ${tagged.size} bytes")
+                Log.status("PanoramaEngine", "Saved $prefix to $uri ${stamped.size} bytes")
+            }
+        }
+    }
+
+    /**
+     * Returns [jpeg] with GPS EXIF from [location] (the GPano XMP segment
+     * already injected is preserved). On any failure the original bytes are
+     * returned: a pano is never lost over a geotag. Blocking (temp-file I/O):
+     * call off the main thread.
+     */
+    internal fun stampJpegGps(
+        jpeg: ByteArray,
+        location: Location,
+    ): ByteArray {
+        var tmp: java.io.File? = null
+        return try {
+            tmp = java.io.File.createTempFile("pano_gps_", ".jpg", context.cacheDir)
+            tmp.writeBytes(jpeg)
+            val exif = ExifInterface(tmp.absolutePath)
+            exif.setGpsInfo(location)
+            exif.saveAttributes()
+            tmp.readBytes()
+        } catch (e: java.io.IOException) {
+            Log.status("PanoramaEngine", "Failed to stamp GPS on panorama", e)
+            jpeg
+        } catch (e: SecurityException) {
+            Log.status("PanoramaEngine", "Failed to stamp GPS on panorama", e)
+            jpeg
+        } finally {
+            try {
+                tmp?.delete()
+            } catch (_: Exception) {
             }
         }
     }
