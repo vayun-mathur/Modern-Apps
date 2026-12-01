@@ -30,6 +30,12 @@ object MinesweeperRules {
 
         val revealed = state.revealed.toMutableList()
         // Iterative flood fill; a recursive one overflows the stack on a large open field.
+        // `visited` is tracked apart from `revealed`: the flood must still spread
+        // through a zero an earlier dig opened, because a neighbour that was
+        // flagged at that time and has since been unflagged is reachable only
+        // through it. Treating every revealed neighbour as a dead end stranded
+        // such cells — covered, unflagged, and opened by no later cascade.
+        val visited = mutableSetOf(index)
         val queue = ArrayDeque<Int>()
         queue.addLast(index)
         revealed[index] = true
@@ -37,7 +43,8 @@ object MinesweeperRules {
             val current = queue.removeFirst()
             if (state.neighbourCounts[current] != 0) continue
             for (neighbour in state.neighbours(current)) {
-                if (revealed[neighbour] || state.flagged[neighbour]) continue
+                if (neighbour in visited || state.flagged[neighbour]) continue
+                visited.add(neighbour)
                 revealed[neighbour] = true
                 if (state.neighbourCounts[neighbour] == 0) queue.addLast(neighbour)
             }

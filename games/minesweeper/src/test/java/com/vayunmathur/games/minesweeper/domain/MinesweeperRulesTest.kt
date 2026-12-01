@@ -76,6 +76,59 @@ class MinesweeperRulesTest {
     }
 
     @Test
+    fun cascadeCarriesThroughAnOpenZeroToACellUnflaggedSince() {
+        // Mine in the far corner, so every other cell is a zero or borders one.
+        val state = field(
+            """
+            ....
+            ....
+            ....
+            ...*
+            """
+        )
+        // Flag two zeroes, then dig between them: the cascade opens the field
+        // around the flags but cannot open the flagged cells themselves.
+        val flagged = MinesweeperRules.toggleFlag(MinesweeperRules.toggleFlag(state, 0), 2)
+        val opened = MinesweeperRules.reveal(flagged, 1)
+        assertFalse(opened.revealed[0])
+        assertFalse(opened.revealed[2])
+        assertEquals(GameOutcome.PLAYING, opened.outcome)
+
+        // Both flags turn out to be wrong and come off. Digging cell 0 must now
+        // carry the flood through the already-open zero at 1 to cell 2: cell 2
+        // is reachable from 0 through open zeroes, and opening it clears the
+        // field. Before the fix the flood stopped at every already-revealed
+        // neighbour, so cell 2 stayed covered and the cleared field never won.
+        val unflagged = MinesweeperRules.toggleFlag(MinesweeperRules.toggleFlag(opened, 0), 2)
+        val next = MinesweeperRules.reveal(unflagged, 0)
+        assertTrue(next.revealed[0])
+        assertTrue(next.revealed[2], "the flood must pass through the open zero at 1 to cell 2")
+        assertEquals(GameOutcome.WON, next.outcome)
+        assertEquals(0, next.minesRemaining)
+    }
+
+    @Test
+    fun cascadeStillCannotPassAFlaggedCell() {
+        val state = field(
+            """
+            ....
+            ....
+            ....
+            ...*
+            """
+        )
+        // Same shape as above, but cell 2 keeps its flag: the flood through the
+        // open zero at 1 may reach it, yet must neither open it nor win.
+        val flagged = MinesweeperRules.toggleFlag(MinesweeperRules.toggleFlag(state, 0), 2)
+        val opened = MinesweeperRules.reveal(flagged, 1)
+        val unflaggedZeroOnly = MinesweeperRules.toggleFlag(opened, 0)
+        val next = MinesweeperRules.reveal(unflaggedZeroOnly, 0)
+        assertTrue(next.revealed[0])
+        assertFalse(next.revealed[2], "a flagged cell stays covered even when the flood reaches it")
+        assertEquals(GameOutcome.PLAYING, next.outcome)
+    }
+
+    @Test
     fun flaggingIsAToggleAndOnlyAppliesToCoveredCells() {
         val state = field(
             """
