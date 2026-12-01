@@ -53,8 +53,13 @@ data class WearNotesSyncState(
  * compare the same stamps. An UPSERT for a note whose phone body has
  * image/ink blocks is refused (the watch never offers it; this is the
  * belt-and-braces check) — a text replacement would destroy those blocks.
- * DELETE tombstones any note, matching [NotesRepository.delete] semantics
- * so the deletion also propagates over the relay sync.
+ * An UPSERT is likewise refused when the watch could only have seen a
+ * truncated copy of the note: the snapshot caps title/body (see
+ * [com.vayunmathur.notes.domain.buildWearSnapshot]), so an edit built
+ * from it carries none of the text past the cap, and applying it would
+ * silently delete that unseen tail. DELETE tombstones any note, matching
+ * [NotesRepository.delete] semantics so the deletion also propagates over
+ * the relay sync.
  */
 class WearNotesSync private constructor(context: Context) {
 
@@ -189,6 +194,19 @@ class WearNotesSync private constructor(context: Context) {
             WearOpKind.UPSERT -> {
                 if (existing != null && !existing.isTextOnly()) {
                     Log.status(TAG, "wear edit refused for non-text note ${incoming.syncId}")
+                    return false
+                }
+                // The watch edits only what the snapshot showed it. When
+                // that snapshot truncated this note (or the op itself says
+                // its body is truncated), the incoming title/body cannot
+                // contain the full phone text: replacing the body would
+                // delete everything past the cap that the watch never saw.
+                if (incoming.bodyTruncated ||
+                    (existing != null &&
+                        (existing.title.length > WearNotesProtocol.MAX_TITLE_CHARS ||
+                            existing.content.length > WearNotesProtocol.MAX_BODY_CHARS))
+                ) {
+                    Log.status(TAG, "wear edit refused for truncated note ${incoming.syncId}")
                     return false
                 }
                 val base = existing ?: Note(

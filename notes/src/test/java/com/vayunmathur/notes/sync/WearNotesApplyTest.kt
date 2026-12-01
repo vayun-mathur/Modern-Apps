@@ -9,6 +9,7 @@ import com.vayunmathur.notes.data.NotesRepository
 import com.vayunmathur.notes.data.withBody
 import com.vayunmathur.notes.domain.WearNote
 import com.vayunmathur.notes.domain.WearNoteOp
+import com.vayunmathur.notes.domain.WearNotesProtocol
 import com.vayunmathur.notes.domain.WearOpKind
 import com.vayunmathur.notes.seedNotesDb
 import kotlinx.coroutines.test.runTest
@@ -62,6 +63,58 @@ class WearNotesApplyTest {
         assertTrue(repo.getAll().isEmpty())
         // Deleting a note the phone never had changes nothing.
         assertFalse(sync.applyWearOp(op(WearOpKind.DELETE, "missing", 3_000L)))
+    }
+
+    @Test
+    fun watchEditRefusedWhenSnapshotTruncatedTheBody() = runTest {
+        // The phone publishes at most MAX_BODY_CHARS of this note, so a
+        // watch edit is built from the truncated copy alone. Applying it
+        // would replace the full body and silently lose the unseen tail.
+        val fullBody = "a".repeat(WearNotesProtocol.MAX_BODY_CHARS) + "TAIL"
+        repo.upsertRaw(Note(title = "Long", content = fullBody, syncId = "long1", updatedAt = 2_000L))
+        val truncatedEdit = op(
+            WearOpKind.UPSERT,
+            "long1",
+            3_000L,
+            title = "Long",
+            body = "edited " + "a".repeat(100),
+        )
+        assertFalse(sync.applyWearOp(truncatedEdit))
+        val note = repo.getBySyncId("long1")!!
+        assertEquals(fullBody, note.content)
+        assertEquals(2_000L, note.updatedAt)
+        // Delete remains allowed: a tombstone loses no body text.
+        assertTrue(sync.applyWearOp(op(WearOpKind.DELETE, "long1", 4_000L)))
+    }
+
+    @Test
+    fun watchEditRefusedWhenSnapshotTruncatedTheTitle() = runTest {
+        val fullTitle = "T".repeat(WearNotesProtocol.MAX_TITLE_CHARS) + "X"
+        repo.upsertRaw(Note(title = fullTitle, content = "short", syncId = "longt", updatedAt = 2_000L))
+        assertFalse(
+            sync.applyWearOp(
+                op(WearOpKind.UPSERT, "longt", 3_000L, title = fullTitle.take(WearNotesProtocol.MAX_TITLE_CHARS), body = "edited"),
+            ),
+        )
+        assertEquals(fullTitle, repo.getBySyncId("longt")!!.title)
+        assertEquals("short", repo.getBySyncId("longt")!!.content)
+    }
+
+    @Test
+    fun watchEditRefusedForExplicitlyTruncatedIncomingBody() = runTest {
+        repo.upsertRaw(Note(title = "Phone", content = "phone", syncId = "trunc1", updatedAt = 2_000L))
+        val op = WearNoteOp(
+            WearOpKind.UPSERT,
+            WearNote(
+                syncId = "trunc1",
+                title = "Phone",
+                body = "partial",
+                updatedAt = 3_000L,
+                bodyTruncated = true,
+            ),
+        )
+        assertFalse(sync.applyWearOp(op))
+        assertEquals("phone", repo.getBySyncId("trunc1")!!.content)
     }
 
     @Test
