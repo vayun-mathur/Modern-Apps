@@ -222,26 +222,40 @@ class AirDropReceiver(
     private fun extractCpio(input: InputStream, onBytes: (Long) -> Unit): List<File> {
         val reader = Cpio.Reader(input)
         val written = mutableListOf<File>()
-        while (true) {
-            val (entry, content) = reader.next() ?: break
-            if (entry.isFile) {
-                AirDropMessages.safeRelativePath(entry.name)?.let { name ->
-                    written += writeEntry(name, content, onBytes)
+        try {
+            while (true) {
+                val (entry, content) = reader.next() ?: break
+                if (entry.isFile) {
+                    AirDropMessages.safeRelativePath(entry.name)?.let { name ->
+                        written += writeEntry(name, content, onBytes)
+                    }
                 }
             }
+        } catch (e: Exception) {
+            // All-or-nothing: the caller only publishes `written` on success, so an
+            // entry completed before a truncated/corrupt tail would otherwise stay
+            // staged with no notification able to offer Share/Save for it.
+            written.forEach { it.delete() }
+            throw e
         }
         return written
     }
 
     private fun extractZip(zip: ZipInputStream, onBytes: (Long) -> Unit): List<File> {
         val written = mutableListOf<File>()
-        while (true) {
-            val entry = zip.nextEntry ?: break
-            if (!entry.isDirectory) {
-                AirDropMessages.safeRelativePath(entry.name)?.let { name ->
-                    written += writeEntry(name, zip, onBytes)
+        try {
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (!entry.isDirectory) {
+                    AirDropMessages.safeRelativePath(entry.name)?.let { name ->
+                        written += writeEntry(name, zip, onBytes)
+                    }
                 }
             }
+        } catch (e: Exception) {
+            // See extractCpio: a failed archive must not strand its earlier entries.
+            written.forEach { it.delete() }
+            throw e
         }
         return written
     }
