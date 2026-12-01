@@ -222,8 +222,14 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
     override fun onBlockMoved(newLevelData: LevelData) {
         val s = _uiState.value
         val current = s.currentLevelData ?: return
+        // A drag builds its result board when the finger goes down, so the board it reports can
+        // predate another move committed while it was in flight (a second finger's drag, a
+        // step). Installing it wholesale would silently revert that move: rebuild the reported
+        // move on the board as it stands instead. A stale result whose cell another committed
+        // move has since taken is refused, leaving the block where it is.
+        val incoming = reconcile(newLevelData, current) ?: return
         // Block moved back to its previous position — collapse with last history entry.
-        if (s.history.isNotEmpty() && s.history.last().blocks == newLevelData.blocks) {
+        if (s.history.isNotEmpty() && s.history.last().blocks == incoming.blocks) {
             _uiState.update {
                 it.copy(
                     currentLevelData = it.history.last(),
@@ -235,10 +241,10 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
         }
         if (s.isLevelWon) return
 
-        if (newLevelData.lastMovedBlockIndex != current.lastMovedBlockIndex) {
+        if (incoming.lastMovedBlockIndex != current.lastMovedBlockIndex) {
             _uiState.update {
                 it.copy(
-                    currentLevelData = newLevelData,
+                    currentLevelData = incoming,
                     history = it.history + current,
                 )
             }
@@ -249,9 +255,30 @@ class UnblockJamViewModel(application: Application) : AndroidViewModel(applicati
                 )
             }
         } else {
-            _uiState.update { it.copy(currentLevelData = newLevelData) }
+            _uiState.update { it.copy(currentLevelData = incoming) }
         }
         saveProgress()
+    }
+
+    /**
+     * [reported] as a move on [current]: only the block it says moved changes, taken from
+     * [reported]'s position for it, so a move committed in the meantime (its block sits wherever
+     * that move left it) survives the report. Null when that block's reported cell has been
+     * taken by a block moved in the meantime — the dragged block stays where it is. A report
+     * that does not name a moved block of this board is installed as reported.
+     */
+    private fun reconcile(reported: LevelData, current: LevelData): LevelData? {
+        val index = reported.lastMovedBlockIndex ?: return reported
+        if (reported.blocks.size != current.blocks.size) return reported
+        val reportedBlock = reported.blocks.getOrNull(index) ?: return reported
+        val currentBlock = current.blocks[index]
+        if (reportedBlock.position == currentBlock.position) {
+            return current.copy(lastMovedBlockIndex = index)
+        }
+        val merged = current.blocks.toMutableList()
+        merged[index] = currentBlock.copy(position = reportedBlock.position)
+        val legal = isMoveValid(merged[index], merged - merged[index], current.dimension)
+        return if (legal) current.copy(blocks = merged, lastMovedBlockIndex = index) else null
     }
 
     override fun onLevelWon() {
