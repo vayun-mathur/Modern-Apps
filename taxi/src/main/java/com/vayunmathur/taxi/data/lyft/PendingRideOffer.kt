@@ -4,6 +4,7 @@ import com.vayunmathur.taxi.data.LatLng
 import com.vayunmathur.taxi.data.Place
 import com.vayunmathur.taxi.data.Provider
 import com.vayunmathur.taxi.data.RideQuote
+import com.vayunmathur.taxi.data.RideStatusResult
 import kotlinx.serialization.Serializable
 
 /**
@@ -123,3 +124,22 @@ fun pendingRideAction(pending: PendingRideOffer, hasActiveRide: Boolean, nowMs: 
         pending.isExpired(nowMs) -> PendingRideAction.Discard
         else -> PendingRideAction.KeepPending
     }
+
+/**
+ * Reconcile decision from the raw active-ride read. Only a known-absent result
+ * ([RideStatusResult.None] / [RideStatusResult.Unsupported]) may discard an expired
+ * offer: a [RideStatusResult.Failed] read is transient (5xx, transport blip) and says
+ * nothing about whether the server created the ride, so the pending offer is kept —
+ * discarding it would remove the guard against booking (and charging) a second time.
+ */
+fun pendingRideAction(
+    result: RideStatusResult,
+    pending: PendingRideOffer,
+    nowMs: Long,
+): PendingRideAction = when (result) {
+    is RideStatusResult.Active -> PendingRideAction.RestoreTracking
+    is RideStatusResult.Failed -> PendingRideAction.KeepPending
+    RideStatusResult.None,
+    RideStatusResult.Unsupported,
+    -> pendingRideAction(pending, hasActiveRide = false, nowMs = nowMs)
+}

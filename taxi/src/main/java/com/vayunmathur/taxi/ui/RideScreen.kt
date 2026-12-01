@@ -110,8 +110,11 @@ fun RideScreen(bookingTrip: MutableState<BookingTrip?>? = null) {
         val store = LyftTokenStore(context.applicationContext)
         val pending = store.pendingRide() ?: return@LaunchedEffect
         val provider = LyftProvider(context.applicationContext)
-        val active = provider.activeRide() as? RideStatusResult.Active
-        when (pendingRideAction(pending, active != null, System.currentTimeMillis())) {
+        // Keep the raw result: collapsing Failed into "no ride" here would discard an
+        // expired pending offer even when the server already created the ride.
+        val activeResult = provider.activeRide()
+        val active = activeResult as? RideStatusResult.Active
+        when (pendingRideAction(activeResult, pending, System.currentTimeMillis())) {
             PendingRideAction.RestoreTracking -> {
                 store.clearPendingRide()
                 pickup = pending.pickup()
