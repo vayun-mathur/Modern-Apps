@@ -227,9 +227,20 @@ class ControllerClient(
     ) {
         val proof = keys.deviceProof(remembered, transcript.value())
         socket.send(ControllerPairProof(ClientBase64.encode(proof))) ?: return failed(socket)
-        val ok = socket.receive() ?: return failed(socket)
-        if (ok.message !is ControllerPairOk) return failed(socket)
-        _state.value = ClientState.PAIRED
+        val answer = socket.receive() ?: return failed(socket)
+        when (val message = answer.message) {
+            is ControllerPairOk -> _state.value = ClientState.PAIRED
+            is ControllerPairRequired -> {
+                // The TV no longer matches the remembered key and has put a code on
+                // screen instead: fall back to typing it. pendingSession() already
+                // holds this session's keys and transcript, so proveCode picks up
+                // exactly where this leaves off.
+                if (!message.code) return failed(socket)
+                pendingWantsCode = true
+                _state.value = ClientState.AWAITING_CODE
+            }
+            else -> failed(socket)
+        }
     }
 
     private fun runCodeProof(code: String) {

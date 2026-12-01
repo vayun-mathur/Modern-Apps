@@ -128,11 +128,12 @@ data class ControllerHostHello(
 data class ControllerSealedSecret(val sealed: String) : ControllerMessage
 
 /**
- * The TV's answer to `SEALED_SECRET`, and always exactly one message so the sequence has no branch
- * the phone has to guess at.
+ * The TV's answer to `SEALED_SECRET`, and again after a remembered-device proof the TV cannot
+ * verify, so a phone holding a stale device key falls back to the code on the same session instead
+ * of being refused on every reconnect.
  *
  * [code] false means the TV remembers this phone and wants only a proof of the device key it holds;
- * true means it does not, and six digits are on screen.
+ * true means it does not (or no longer matches it), and six digits are on screen.
  */
 @Serializable
 @SerialName("PAIR_REQUIRED")

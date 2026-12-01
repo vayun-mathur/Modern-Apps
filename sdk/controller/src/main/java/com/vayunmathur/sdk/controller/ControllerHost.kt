@@ -218,7 +218,7 @@ class ControllerHost(
         transcript: ControllerTranscript,
     ) {
         val remembered = loadDeviceKey(hello.senderId)
-        val wantsCode = remembered == null || !hello.paired
+        var wantsCode = remembered == null || !hello.paired
         val gate = ControllerPairingGate()
         synchronized(lock) { pairingGates[socket] = gate }
         if (wantsCode) pairingCode = gate.code
@@ -228,8 +228,26 @@ class ControllerHost(
             return
         }
         val proofBytes = receiveProof(socket) ?: return
-        val result = verifyProof(socket, gate, wantsCode, keys, transcript.value(), remembered, proofBytes)
+        var result = verifyProof(socket, gate, wantsCode, keys, transcript.value(), remembered, proofBytes)
             ?: return
+        if (result is ControllerPairResult.Wrong && !wantsCode) {
+            // The remembered-device proof failed: the phone holds a key this TV no
+            // longer matches (or vice versa). Falling back to the code on this same
+            // session is the only repair - closing here would repeat the identical
+            // failing proof on every reconnect, because neither end has a reason to
+            // drop its stored key, and the phone would be locked out for good.
+            wantsCode = true
+            pairingCode = gate.code
+            if (socket.send(ControllerPairRequired(code = true)) == null) {
+                finishPairing(socket)
+                socket.close()
+                return
+            }
+            val codeProofBytes = receiveProof(socket) ?: return
+            result = verifyProof(
+                socket, gate, wantsCode, keys, transcript.value(), remembered, codeProofBytes,
+            ) ?: return
+        }
         when (result) {
             is ControllerPairResult.Ok -> {
                 result.deviceKey?.let { saveDeviceKey(hello.senderId, it) }
