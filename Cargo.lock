@@ -2948,6 +2948,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "jni_bridge"
+version = "0.1.0"
+dependencies = [
+ "jni",
+]
+
+[[package]]
 name = "jni_http"
 version = "0.1.0"
 dependencies = [
@@ -3953,6 +3960,7 @@ name = "office_engine"
 version = "0.1.0"
 dependencies = [
  "jni",
+ "jni_bridge",
  "quick-xml",
  "serde",
  "serde_json",

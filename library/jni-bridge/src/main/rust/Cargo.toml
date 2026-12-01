@@ -1,0 +1,14 @@
+[package]
+name = "jni_bridge"
+version = "0.1.0"
+edition = "2021"
+description = "Shared jni_fn! macro for Rust JNI surfaces — one scaffold for the EnvUnowned/with_env/LogErrorAndDefault pattern every cdylib repeats"
+license = "GPL-2.0-only"
+
+[lib]
+name = "jni_bridge"
+# rlib only: this is linked into other crates' cdylibs, it is not a library of its own.
+crate-type = ["rlib"]
+
+[dependencies]
+jni.workspace = true
