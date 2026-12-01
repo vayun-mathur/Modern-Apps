@@ -151,6 +151,37 @@ class WorkersAndStorageTest {
     } }
 
     @Test
+    fun `unzip worker removes directories it created when extraction fails`() { runBlocking {
+        val dir = tempDir("unzip-dirs")
+        val zipFile = File(dir, "in.zip")
+        java.util.zip.ZipOutputStream(zipFile.outputStream()).use { out ->
+            out.putNextEntry(java.util.zip.ZipEntry("sub/world.txt")); out.write("world".toByteArray()); out.closeEntry()
+            out.putNextEntry(java.util.zip.ZipEntry("emptydir/")); out.closeEntry()
+            out.putNextEntry(java.util.zip.ZipEntry("hello.txt")); out.write("hello".toByteArray()); out.closeEntry()
+        }
+        val destDir = File(dir, "out").apply { mkdirs() }
+        // A pre-existing empty folder is not this run's output and must survive cleanup.
+        File(destDir, "keep").mkdirs()
+        val worker = TestListenableWorkerBuilder<UnzipWorker>(ctx)
+            .setInputData(
+                workDataOf(
+                    "zip_path" to zipFile.absolutePath,
+                    "dest_path" to destDir.absolutePath,
+                    // Exactly enough for sub/world.txt: hello.txt then blows the budget.
+                    "size_budget" to 5L,
+                ),
+            )
+            .build()
+        assertEquals(ListenableWorker.Result.failure(), worker.doWork())
+        assertFalse(File(destDir, "sub/world.txt").exists())
+        assertFalse(File(destDir, "sub").exists(), "failed extraction must not leave directories it created")
+        assertFalse(File(destDir, "emptydir").exists(), "failed extraction must not leave directories it created")
+        assertFalse(File(destDir, "hello.txt").exists())
+        assertTrue(File(destDir, "keep").isDirectory)
+        dir.deleteRecursively()
+    } }
+
+    @Test
     fun `unzip worker refuses to overwrite an existing file`() { runBlocking {
         val dir = tempDir("unzip-clash")
         val zipFile = File(dir, "in.zip")

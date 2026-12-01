@@ -37,17 +37,18 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
 
         // Everything this run created, so a rejected archive does not leave its partial output behind.
         val extracted = mutableListOf<File>()
+        val createdDirs = mutableListOf<File>()
 
         return try {
-            extractArchive(File(zipPathString), File(destPathString), budget, extracted)
+            extractArchive(File(zipPathString), File(destPathString), budget, extracted, createdDirs)
             Result.success()
         } catch (e: ArchiveTooLargeException) {
             Log.status(TAG_UNZIP, "archive exceeds its extraction budget", e)
-            cleanUpPartial(extracted)
+            cleanUpPartial(extracted, createdDirs)
             Result.failure()
         } catch (e: IOException) {
             Log.status(TAG_UNZIP, "failed to extract archive", e)
-            cleanUpPartial(extracted)
+            cleanUpPartial(extracted, createdDirs)
             Result.failure()
         } finally {
             cancelNotification()
@@ -58,7 +59,8 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         zipFile: File,
         destDir: File,
         budget: Long,
-        extracted: MutableList<File>
+        extracted: MutableList<File>,
+        createdDirs: MutableList<File>
     ) {
         val destDirCanonical = destDir.canonicalFile
         val zipFileSize = zipFile.length()
@@ -78,6 +80,7 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
                         entry.name,
                         entry.isDirectory,
                         extracted,
+                        createdDirs,
                         budget,
                         totalWritten
                     )
@@ -94,13 +97,14 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         entryName: String,
         isDirectory: Boolean,
         extracted: MutableList<File>,
+        createdDirs: MutableList<File>,
         budget: Long,
         totalWritten: Long
     ): Long {
         val entryFile = ArchiveLimits.resolveEntry(destDirCanonical, entryName) ?: return totalWritten
         if (isDirectory) {
             if (entryFile.isFile) throw IOException("Archive entry is an existing file: $entryName")
-            entryFile.mkdirs()
+            ensureDirectory(entryFile, createdDirs)
             return totalWritten
         }
         // Never overwrite what was already in the destination. Truncating an
@@ -111,15 +115,37 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         // every pre-existing file stays exactly as it was. This also covers
         // an archive listing the same name twice.
         if (entryFile.exists()) throw IOException("File already exists: $entryName")
-        entryFile.parentFile?.mkdirs()
+        entryFile.parentFile?.let { ensureDirectory(it, createdDirs) }
         extracted.add(entryFile)
         FileOutputStream(entryFile).use { out ->
             return totalWritten + copyBounded(zipInputStream, out, budget - totalWritten)
         }
     }
 
-    private fun cleanUpPartial(extracted: List<File>) {
+    /**
+     * Creates [dir] (and any missing ancestors), recording exactly the directories this run
+     * created in [createdDirs]. Pre-existing directories are never recorded, so cleanup can
+     * remove this run's folders without ever touching ones that were already there.
+     */
+    private fun ensureDirectory(dir: File, createdDirs: MutableList<File>) {
+        if (dir.isDirectory) return
+        val missing = mutableListOf<File>()
+        var current: File? = dir
+        while (current != null && !current.isDirectory) {
+            missing.add(current)
+            current = current.parentFile
+        }
+        dir.mkdirs()
+        missing.filter { it.isDirectory && it !in createdDirs }.forEach { createdDirs.add(it) }
+    }
+
+    private fun cleanUpPartial(extracted: List<File>, createdDirs: List<File>) {
         extracted.forEach { runCatching { it.delete() } }
+        // Deepest first; delete() only succeeds on an empty directory, so anything that
+        // somehow still holds content is left alone rather than emptied by force.
+        createdDirs
+            .sortedByDescending { it.path.count { c -> c == File.separatorChar } }
+            .forEach { runCatching { it.delete() } }
     }
 
     /**
