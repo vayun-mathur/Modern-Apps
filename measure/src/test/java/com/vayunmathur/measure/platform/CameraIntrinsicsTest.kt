@@ -69,6 +69,47 @@ class CameraIntrinsicsTest {
         assertTrue(CameraIntrinsicsResolver.timestampsAlignWithSensors(context))
     }
 
+    @Test fun factoryCalibrationIsCropAwareWhenAnalysisAspectDiffers() {
+        // Regression: the resolver applied per-axis scales (640/4000, 360/3000),
+        // as if the sensor were anamorphically stretched to the analysis size.
+        // The stream is instead centre-cropped to 16:9 (4000x2250 at top=375)
+        // and uniformly scaled by 0.16, so fy must scale by 0.16 too and cy
+        // must be offset by the crop origin. Per-axis scaling gave fy=372
+        // (25% low) and cy=192, skewing every vertical bearing.
+        addCamera {
+            activeArray(4000, 3000)
+            set(
+                CameraCharacteristics.LENS_INTRINSIC_CALIBRATION,
+                floatArrayOf(3000f, 3100f, 2100f, 1600f),
+            )
+        }
+        val intr = CameraIntrinsicsResolver.resolve(context, Size(640, 360))
+        assertNotNull(intr)
+        assertTrue(intr.calibrated)
+        assertEquals(480.0, intr.fx, 0.001)
+        assertEquals(496.0, intr.fy, 0.001)
+        assertEquals(336.0, intr.cx, 0.001)
+        assertEquals(196.0, intr.cy, 0.001)
+    }
+
+    @Test fun focalFallbackIsCropAwareWhenAnalysisAspectDiffers() {
+        // Same crop as above, through the focal-length fallback: fy in
+        // active-array pixels is 4/3.75*3000 = 3200, uniformly scaled by
+        // 0.16 to 512 — per-axis scaling gave 384.
+        addCamera {
+            activeArray(4000, 3000)
+            set(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS, floatArrayOf(4.0f))
+            set(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE, SizeF(5.0f, 3.75f))
+        }
+        val intr = CameraIntrinsicsResolver.resolve(context, Size(640, 360))
+        assertNotNull(intr)
+        assertFalse(intr.calibrated)
+        assertEquals(512.0, intr.fx, 0.001)
+        assertEquals(512.0, intr.fy, 0.001)
+        assertEquals(320.0, intr.cx, 0.001)
+        assertEquals(180.0, intr.cy, 0.001)
+    }
+
     @Test fun focalFallbackWhenNoCalibrationTag() {
         addCamera {
             activeArray(4000, 3000)

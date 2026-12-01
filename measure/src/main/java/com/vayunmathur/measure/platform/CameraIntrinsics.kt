@@ -26,7 +26,12 @@ data class Intrinsics(
  * and sensor size when the calibration tag is absent.
  *
  * The calibration is expressed against the sensor's **active array**, so it must be
- * rescaled to whatever resolution the analysis stream actually delivers.
+ * rescaled to whatever resolution the analysis stream actually delivers. The stream
+ * is centre-cropped to its own aspect ratio and then uniformly scaled, so a single
+ * scale factor (plus the crop origin offset for the principal point) maps active-array
+ * pixels to analysis pixels — per-axis scales would describe an anamorphic stretch
+ * the camera never performs, and mis-state `fy`/`cy` whenever the delivered aspect
+ * differs from the active array's.
  */
 object CameraIntrinsicsResolver {
 
@@ -44,33 +49,59 @@ object CameraIntrinsicsResolver {
         val arrayW = activeArray.width().toDouble()
         val arrayH = activeArray.height().toDouble()
         if (arrayW <= 0 || arrayH <= 0) return null
-        // The analysis stream is centre-cropped to its own aspect ratio before being
-        // scaled down, so the two axes generally do not share a scale factor.
-        val scales = Scales(
-            x = analysisSize.width / arrayW,
-            y = analysisSize.height / arrayH,
-        )
-        return calibrationIntrinsics(chars, scales)
-            ?: fallbackIntrinsics(chars, arrayW, arrayH, scales, analysisSize)
+        if (analysisSize.width <= 0 || analysisSize.height <= 0) return null
+        val crop = CropTransform.of(arrayW, arrayH, analysisSize)
+        return calibrationIntrinsics(chars, crop)
+            ?: fallbackIntrinsics(chars, arrayW, arrayH, crop, analysisSize)
     }
 
-    private data class Scales(val x: Double, val y: Double)
+    /**
+     * Active-array → analysis-stream mapping: the centred crop of the active array
+     * matching the analysis aspect ratio, and the one uniform scale from that crop
+     * to the delivered size.
+     */
+    private data class CropTransform(
+        val scale: Double,
+        val left: Double,
+        val top: Double,
+    ) {
+        companion object {
+            fun of(arrayW: Double, arrayH: Double, analysisSize: Size): CropTransform {
+                val analysisAspect = analysisSize.width.toDouble() / analysisSize.height
+                val arrayAspect = arrayW / arrayH
+                val cropW: Double
+                val cropH: Double
+                if (arrayAspect > analysisAspect) {
+                    cropH = arrayH
+                    cropW = arrayH * analysisAspect
+                } else {
+                    cropW = arrayW
+                    cropH = arrayW / analysisAspect
+                }
+                return CropTransform(
+                    scale = analysisSize.width / cropW,
+                    left = (arrayW - cropW) / 2.0,
+                    top = (arrayH - cropH) / 2.0,
+                )
+            }
+        }
+    }
 
     private fun calibrationIntrinsics(
         chars: CameraCharacteristics,
-        scales: Scales,
+        crop: CropTransform,
     ): Intrinsics? {
         val calibration = chars.get(CameraCharacteristics.LENS_INTRINSIC_CALIBRATION)
             ?: return null
         if (calibration.size < MIN_CALIBRATION_VALUES) return null
-        val fx = calibration[0].toDouble() * scales.x
-        val fy = calibration[1].toDouble() * scales.y
+        val fx = calibration[0].toDouble() * crop.scale
+        val fy = calibration[1].toDouble() * crop.scale
         if (fx <= 1.0 || fy <= 1.0) return null
         return Intrinsics(
             fx = fx,
             fy = fy,
-            cx = calibration[2].toDouble() * scales.x,
-            cy = calibration[3].toDouble() * scales.y,
+            cx = (calibration[2].toDouble() - crop.left) * crop.scale,
+            cy = (calibration[3].toDouble() - crop.top) * crop.scale,
             calibrated = true,
         )
     }
@@ -79,18 +110,20 @@ object CameraIntrinsicsResolver {
         chars: CameraCharacteristics,
         arrayW: Double,
         arrayH: Double,
-        scales: Scales,
+        crop: CropTransform,
         analysisSize: Size,
     ): Intrinsics? {
         // Fallback: focal length in millimetres against physical sensor size.
+        // The focal length in active-array pixels is unchanged by the centred
+        // crop (crop and focal share the cropped extent), then scales uniformly.
         val focalMm = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
             ?.firstOrNull()?.toDouble() ?: return null
         val physical = chars.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
             ?: return null
         if (physical.width <= 0f || physical.height <= 0f) return null
         return Intrinsics(
-            fx = focalMm / physical.width * arrayW * scales.x,
-            fy = focalMm / physical.height * arrayH * scales.y,
+            fx = focalMm / physical.width * arrayW * crop.scale,
+            fy = focalMm / physical.height * arrayH * crop.scale,
             cx = analysisSize.width / 2.0,
             cy = analysisSize.height / 2.0,
             calibrated = false,
