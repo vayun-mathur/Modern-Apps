@@ -314,10 +314,15 @@ private class VcfParser(
     }
 
     private fun applyNickname(builder: ContactBuilder, decodedValue: String) {
-        val value = unescapeV(decodedValue)
-        // NICKNAME may hold a comma-separated list; split on unescaped commas.
-        val parts = splitUnescaped(value, ',').map { it.trim() }.filter { it.isNotBlank() }
-        val names = parts.ifEmpty { listOf(value).filter { it.isNotBlank() } }
+        // NICKNAME may hold a comma-separated list; split on unescaped commas
+        // first, then unescape each part. Unescaping first would turn an
+        // escaped "\," (a literal comma inside one nickname, as the exporter
+        // writes it) into a separator and split one nickname into two.
+        val parts = splitUnescaped(decodedValue, ',')
+            .map { unescapeV(it).trim() }.filter { it.isNotBlank() }
+        val names = parts.ifEmpty {
+            listOf(unescapeV(decodedValue)).filter { it.isNotBlank() }
+        }
         for (n in names) {
             if (builder.nicknames.size == 1 && builder.nicknames[0].nickname.isBlank()) {
                 builder.nicknames.clear()
@@ -354,8 +359,12 @@ private class VcfParser(
     // during import and its failures must never crash the import.
     @Suppress("TooGenericExceptionCaught")
     private fun applyCategories(builder: ContactBuilder, decodedValue: String) {
-        val value = unescapeV(decodedValue)
-        val names = splitUnescaped(value, ',').map { it.trim() }.filter { it.isNotBlank() }
+        // Split on unescaped commas first, then unescape each name. Unescaping
+        // first would turn an escaped "\," (a literal comma inside one group
+        // name, as the exporter writes it) into a separator and split one
+        // group into two, misattributing the membership.
+        val names = splitUnescaped(decodedValue, ',')
+            .map { unescapeV(it).trim() }.filter { it.isNotBlank() }
         if (names.isEmpty()) return
         try {
             builder.groups.addAll(resolveGroups(names))

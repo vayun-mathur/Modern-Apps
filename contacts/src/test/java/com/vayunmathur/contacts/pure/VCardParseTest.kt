@@ -216,6 +216,45 @@ class VCardParseTest {
     }
 
     @Test
+    fun escapedCommaInCategoryStaysOneGroup() {
+        // The exporter escapes a comma inside a group name ("Books\, Club");
+        // unescaping before splitting turned it back into a separator and
+        // resolved two groups ("Books" + "Club") for one membership.
+        var resolvedNames: List<String> = emptyList()
+        val contacts = VcfUtils.parseContacts(
+            ByteArrayInputStream(
+                vcard(
+                    "BEGIN:VCARD", "VERSION:3.0", "FN:A",
+                    "CATEGORIES:Books\\, Club,Family",
+                    "END:VCARD",
+                ).toByteArray(Charsets.UTF_8),
+            ),
+        ) { names ->
+            resolvedNames = names
+            names.mapIndexed { index, _ ->
+                com.vayunmathur.contacts.data.GroupMembership(0, index + 1L)
+            }
+        }
+        assertEquals(listOf("Books, Club", "Family"), resolvedNames)
+        assertEquals(listOf(1L, 2L), contacts[0].details.groups.map { it.groupId })
+    }
+
+    @Test
+    fun escapedCommaInNicknameStaysOneNickname() {
+        val contacts = parse(
+            vcard(
+                "BEGIN:VCARD", "VERSION:3.0", "FN:A",
+                "NICKNAME:Doe\\, John,Johnny",
+                "END:VCARD",
+            ),
+        )
+        assertEquals(
+            listOf("Doe, John", "Johnny"),
+            contacts[0].details.nicknames.map { it.nickname },
+        )
+    }
+
+    @Test
     fun categoriesReachTheGroupResolver() {
         val contacts = VcfUtils.parseContacts(
             ByteArrayInputStream(
