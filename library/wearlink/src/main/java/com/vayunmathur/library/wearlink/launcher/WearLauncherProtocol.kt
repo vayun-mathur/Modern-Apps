@@ -1,4 +1,4 @@
-package com.vayunmathur.launcher.domain
+package com.vayunmathur.library.wearlink.launcher
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -7,12 +7,9 @@ import kotlinx.serialization.json.Json
 /**
  * Phone <-> watch sync protocol for the Wear OS Launcher companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module
- * (`:launcher:wear`, applicationId `com.vayunmathur.launcher`) carries a copy
- * of this file under `com.vayunmathur.launcher.wear.domain`. Change both
- * copies together; each side's unit tests pin the same golden JSON so a
- * one-sided edit fails loudly on the side that was not updated.
+ * Shared by the phone (`:launcher`) and the watch (`:launcher:wear`)
+ * through `:library:wearlink`; neither app module depends on the other.
+ * Each side's unit tests pin the same golden JSON against this code.
  *
  * What syncs, and what deliberately does not:
  * - Phone -> watch: only the phone hotseat (the pinned/favorites row), as

@@ -1,8 +1,8 @@
 package com.vayunmathur.weather.sync
 
-import com.vayunmathur.weather.domain.WearWeatherLocation
-import com.vayunmathur.weather.domain.WearWeatherProtocol
-import com.vayunmathur.weather.domain.buildWearWeatherSnapshot
+import com.vayunmathur.library.wearlink.weather.WearWeatherLocation
+import com.vayunmathur.library.wearlink.weather.WearWeatherProtocol
+import com.vayunmathur.library.wearlink.weather.buildWearWeatherSnapshot
 import com.vayunmathur.weather.network.Daily
 import kotlin.test.Test
 import kotlin.test.assertEquals

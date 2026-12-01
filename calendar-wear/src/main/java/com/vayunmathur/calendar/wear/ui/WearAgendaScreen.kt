@@ -23,8 +23,8 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.calendar.wear.R
 import com.vayunmathur.calendar.wear.data.WearCalendarStore
-import com.vayunmathur.calendar.wear.domain.WearCalendarEvent
-import com.vayunmathur.calendar.wear.domain.WearCalendarSnapshot
+import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
+import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
 import com.vayunmathur.calendar.wear.domain.wearAgenda
 import com.vayunmathur.calendar.wear.domain.wearEventDay
 import com.vayunmathur.calendar.wear.sync.requestWearSync

@@ -28,7 +28,7 @@ android {
 dependencies {
     implementRoom(libs)
     implementation(project(":library:room"))
-    // Phone side of the watch-launcher favorites sync (see domain/WearLauncherProtocol.kt).
+    // Phone side of the watch-launcher favorites sync (protocol in :library:wearlink).
     implementation(project(":library:wearlink"))
     implementation(libs.androidx.datastore.preferences)
     // Declared rather than relied on transitively: a launcher is mostly motion, so `Animatable`,

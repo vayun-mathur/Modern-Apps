@@ -1,4 +1,6 @@
 package com.vayunmathur.calendar.wear.domain
+import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
+import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

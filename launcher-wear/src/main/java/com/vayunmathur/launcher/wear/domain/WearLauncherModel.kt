@@ -1,4 +1,6 @@
 package com.vayunmathur.launcher.wear.domain
+import com.vayunmathur.library.wearlink.launcher.WearFavorite
+import com.vayunmathur.library.wearlink.launcher.WearFavoritesSnapshot
 
 import kotlinx.serialization.Serializable
 

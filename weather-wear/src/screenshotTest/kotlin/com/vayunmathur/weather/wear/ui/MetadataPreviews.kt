@@ -10,9 +10,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.weather.wear.domain.WearWeatherCurrent
-import com.vayunmathur.weather.wear.domain.WearWeatherLocation
-import com.vayunmathur.weather.wear.domain.WearWeatherSnapshot
+import com.vayunmathur.library.wearlink.weather.WearWeatherCurrent
+import com.vayunmathur.library.wearlink.weather.WearWeatherLocation
+import com.vayunmathur.library.wearlink.weather.WearWeatherSnapshot
 
 /** Round watch, 454x454px class (227dp at 320dpi) — Pixel Watch / Galaxy Watch size. */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"

@@ -1,8 +1,8 @@
 package com.vayunmathur.weather.wear.data
 import android.content.Context
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.weather.wear.domain.WearWeatherProtocol
-import com.vayunmathur.weather.wear.domain.WearWeatherSnapshot
+import com.vayunmathur.library.wearlink.weather.WearWeatherProtocol
+import com.vayunmathur.library.wearlink.weather.WearWeatherSnapshot
 import com.vayunmathur.weather.wear.sync.WearLinkBridge
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow

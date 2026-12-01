@@ -2,9 +2,9 @@ package com.vayunmathur.launcher.wear.data
 
 import android.content.Context
 import com.vayunmathur.launcher.wear.domain.RecentLaunch
-import com.vayunmathur.launcher.wear.domain.WearFavoritesSnapshot
-import com.vayunmathur.launcher.wear.domain.WearLauncherWatchState
-import com.vayunmathur.launcher.wear.domain.WearLauncherProtocol
+import com.vayunmathur.library.wearlink.launcher.WearFavoritesSnapshot
+import com.vayunmathur.library.wearlink.launcher.WearLauncherWatchState
+import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
 import com.vayunmathur.launcher.wear.domain.recordRecentLaunch
 import com.vayunmathur.launcher.wear.sync.WearLinkBridge
 import com.vayunmathur.library.log.Log

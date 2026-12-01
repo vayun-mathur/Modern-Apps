@@ -16,9 +16,11 @@ sides, so changing either breaks phone<->watch sync. Bootstrap is a
 one-time ADB sideload of this APK onto the watch.
 
 ## Protocol
-`domain/WearCalendarProtocol.kt` is a copy of the phone's file (Gradle cannot
-depend on another app module). Change both copies together; each side's
-`WearCalendarProtocolTest` pins the same golden JSON.
+The wire protocol lives in `:library:wearlink` at
+`com.vayunmathur.library.wearlink.calendar.WearCalendarProtocol` (shared by
+`:calendar` and `:calendar:wear`; neither app module depends on the other).
+Each side's `WearCalendarProtocolTest` pins the same golden JSON against
+that shared code.
 
 - Snapshot + watch-state sync: WearLink data items (`/calendar/snapshot`, `/calendar/watch-state`)
 - Sync request: WearLink message (`/calendar/request-sync`), watch -> phone only

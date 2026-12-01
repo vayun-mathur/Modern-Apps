@@ -33,7 +33,7 @@ import com.vayunmathur.weather.wear.platform.systemWearTemperatureUnit
  * parameter, so Compose previews (src/screenshotTest) render a literal fixture
  * with no store or phone.
  */
-@Composable internal fun WearLocationsContent(snapshot:com.vayunmathur.weather.wear.domain.WearWeatherSnapshot, onOpen:(Long)->Unit, tempUnit:WearTemperatureUnit=WearTemperatureUnit.Celsius){
+@Composable internal fun WearLocationsContent(snapshot:com.vayunmathur.library.wearlink.weather.WearWeatherSnapshot, onOpen:(Long)->Unit, tempUnit:WearTemperatureUnit=WearTemperatureUnit.Celsius){
  val s=snapshot; val st=rememberScalingLazyListState()
  ScalingLazyColumn(state=st){
   item{ Text(stringResource(R.string.app_name),style=MaterialTheme.typography.title3,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp)) }

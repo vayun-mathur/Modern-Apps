@@ -2,9 +2,9 @@ package com.vayunmathur.calendar.wear.sync
 
 import android.content.Context
 import com.vayunmathur.calendar.wear.data.WearCalendarStore
-import com.vayunmathur.calendar.wear.domain.WearCalendarProtocol
-import com.vayunmathur.calendar.wear.domain.WearCalendarSnapshot
-import com.vayunmathur.calendar.wear.domain.WearWatchState
+import com.vayunmathur.library.wearlink.calendar.WearCalendarProtocol
+import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
+import com.vayunmathur.library.wearlink.calendar.WearWatchState
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode

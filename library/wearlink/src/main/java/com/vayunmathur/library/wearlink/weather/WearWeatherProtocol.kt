@@ -1,4 +1,4 @@
-package com.vayunmathur.weather.domain
+package com.vayunmathur.library.wearlink.weather
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -6,11 +6,9 @@ import kotlinx.serialization.json.Json
 /**
  * Phone <-> watch sync protocol for the Wear OS Weather companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module
- * (`:weather:wear`, applicationId `com.vayunmathur.weather`) carries a copy
- * of this file under `com.vayunmathur.weather.wear.domain`. Change both
- * copies together; each side's unit tests pin the same golden JSON.
+ * Shared by the phone (`:weather`) and the watch (`:weather:wear`)
+ * through `:library:wearlink`; neither app module depends on the other.
+ * Each side's unit tests pin the same golden JSON against this code.
  *
  * Transport (WearLink, :library:wearlink — RFCOMM, no Play services):
  * - Presence is a completed handshake for [CAPABILITY] (the appId).

@@ -1,4 +1,13 @@
 package com.vayunmathur.weather.wear.domain
+import com.vayunmathur.library.wearlink.weather.WearWatchState
+import com.vayunmathur.library.wearlink.weather.WearWeatherCurrent
+import com.vayunmathur.library.wearlink.weather.WearWeatherDay
+import com.vayunmathur.library.wearlink.weather.WearWeatherHour
+import com.vayunmathur.library.wearlink.weather.WearWeatherLocation
+import com.vayunmathur.library.wearlink.weather.WearWeatherProtocol
+import com.vayunmathur.library.wearlink.weather.WearWeatherSnapshot
+import com.vayunmathur.library.wearlink.weather.buildWearWeatherSnapshot
+import com.vayunmathur.library.wearlink.weather.wearCompanionPresent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -13,4 +22,6 @@ class WearWeatherProtocolTest {
  @Test fun buildCapsHourlyDaily(){ val big=loc(1L,true).copy(hourly=(1..40).map{WearWeatherHour("2026-11-24T13:00",1.0,1)},daily=(1..10).map{WearWeatherDay("2026-11-24",1,2.0,1.0)}); val s=buildWearWeatherSnapshot(listOf(big),0L); assertEquals(WearWeatherProtocol.MAX_HOURLY,s.locations[0].hourly.size); assertEquals(WearWeatherProtocol.MAX_DAILY,s.locations[0].daily.size) }
  @Test fun presenceAbsent(){ assertFalse(wearCompanionPresent(emptyList())); assertTrue(wearCompanionPresent(listOf("n"))) }
  @Test fun buildCapsBytes(){ val many=(1L..4L).map{ loc(it).copy(name="x".repeat(200),hourly=(1..24).map{WearWeatherHour("2026-11-24T13:00",1.0,1)}) }; val s=buildWearWeatherSnapshot(many,0L); assertTrue(WearWeatherProtocol.json.encodeToString(s).encodeToByteArray().size<=WearWeatherProtocol.MAX_JSON_BYTES) }
+ @Test fun goldenWatchStateJson(){ assertEquals("""{"appliedGeneratedAtMillis":1000,"locationCount":2}""", WearWeatherProtocol.json.encodeToString(WearWatchState(1000L,2))) }
+ @Test fun watchStateRoundTrips(){ val s=WearWatchState(9L,3); assertEquals(s, WearWeatherProtocol.json.decodeFromString<WearWatchState>(WearWeatherProtocol.json.encodeToString(s))) }
 }

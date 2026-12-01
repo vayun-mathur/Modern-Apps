@@ -5,11 +5,11 @@ import android.content.pm.PackageManager
 import com.vayunmathur.launcher.data.LauncherRepository
 import com.vayunmathur.launcher.domain.ContainerRef
 import com.vayunmathur.launcher.domain.LauncherItemType
-import com.vayunmathur.launcher.domain.WearFavorite
-import com.vayunmathur.launcher.domain.WearLauncherProtocol
-import com.vayunmathur.launcher.domain.WearLauncherWatchState
-import com.vayunmathur.launcher.domain.buildWearFavorites
-import com.vayunmathur.launcher.domain.wearLauncherCompanionPresent
+import com.vayunmathur.library.wearlink.launcher.WearFavorite
+import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
+import com.vayunmathur.library.wearlink.launcher.WearLauncherWatchState
+import com.vayunmathur.library.wearlink.launcher.buildWearFavorites
+import com.vayunmathur.library.wearlink.launcher.wearLauncherCompanionPresent
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode

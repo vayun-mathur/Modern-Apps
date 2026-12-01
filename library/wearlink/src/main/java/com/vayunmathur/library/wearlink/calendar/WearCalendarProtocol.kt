@@ -1,4 +1,4 @@
-package com.vayunmathur.calendar.domain
+package com.vayunmathur.library.wearlink.calendar
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -6,12 +6,9 @@ import kotlinx.serialization.json.Json
 /**
  * Phone <-> watch sync protocol for the Wear OS Calendar companion.
  *
- * SINGLE SOURCE OF TRUTH, DELIBERATELY DUPLICATED: Gradle cannot let one
- * application module depend on another, so the wear module
- * (`:calendar:wear`, applicationId `com.vayunmathur.calendar`) carries a copy
- * of this file under `com.vayunmathur.calendar.wear.domain`. Change both
- * copies together; each side's unit tests pin the same golden JSON so a
- * one-sided edit fails loudly on the side that was not updated.
+ * Shared by the phone (`:calendar`) and the watch (`:calendar:wear`)
+ * through `:library:wearlink`; neither app module depends on the other.
+ * Each side's unit tests pin the same golden JSON against this code.
  *
  * Transport (WearLink, :library:wearlink — RFCOMM, no Play services):
  * - Presence is a completed handshake for [CAPABILITY] (the appId).

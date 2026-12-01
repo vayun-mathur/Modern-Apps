@@ -80,8 +80,6 @@ internal fun WearAllAppsContent(
             )
         }
         item {
-            // SCAFFOLD SEARCH EXCEPTION: Wear Compose Material has no scaffold
-            // search slot; this is the watch drawer's only search field.
             BasicTextField(
                 value = query,
                 onValueChange = { query = it },

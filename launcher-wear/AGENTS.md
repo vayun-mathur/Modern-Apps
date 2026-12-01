@@ -40,9 +40,11 @@ a one-time ADB sideload of this APK onto the watch.
   the OS build, never in this app module.
 
 ## Protocol
-`domain/WearLauncherProtocol.kt` is a copy of the phone's file (Gradle
-cannot depend on another app module). Change both copies together; each
-side's `WearLauncherProtocolTest` pins the same golden JSON.
+The wire protocol lives in `:library:wearlink` at
+`com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol` (shared by
+`:launcher` and `:launcher:wear`; neither app module depends on the other).
+Each side's `WearLauncherProtocolTest` pins the same golden JSON against
+that shared code.
 
 - Favorites + watch-state sync: WearLink data items
   (`/launcher/favorites`, `/launcher/watch-state`)

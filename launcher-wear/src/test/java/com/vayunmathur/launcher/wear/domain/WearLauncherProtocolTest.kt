@@ -1,4 +1,9 @@
 package com.vayunmathur.launcher.wear.domain
+import com.vayunmathur.library.wearlink.launcher.WearFavorite
+import com.vayunmathur.library.wearlink.launcher.WearFavoritesSnapshot
+import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
+import com.vayunmathur.library.wearlink.launcher.buildWearFavorites
+import com.vayunmathur.library.wearlink.launcher.wearLauncherCompanionPresent
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
