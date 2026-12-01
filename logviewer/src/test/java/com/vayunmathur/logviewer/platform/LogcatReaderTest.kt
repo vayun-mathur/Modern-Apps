@@ -70,6 +70,27 @@ class LogcatReaderTest {
     }
 
     @Test
+    fun `assert level filters as fatal, the only priority-7 letter logcat accepts`() {
+        var captured: List<String>? = null
+        LogcatReader.executeCommand = { command ->
+            captured = command
+            listOf("fatal line").asSequence()
+        }
+        val doc = loaded(
+            LogcatReader.read(
+                context,
+                LogcatReader.Request(null, LogcatReader.DEFAULT_BUFFERS, LogLevel.Assert, ""),
+            )
+        )
+        // `*:A` makes the real logcat exit non-zero ("Invalid filter expression"), which
+        // read() maps to a silent Unavailable; `*:F` is priority 7 (ANDROID_LOG_FATAL).
+        assertEquals("*:F", captured!!.last())
+        assertEquals(listOf("fatal line"), doc.bodyLines)
+        assertTrue(doc.headerLines.contains("level: assert"))
+        assertEquals("System log | A+", doc.title)
+    }
+
+    @Test
     fun `default buffers and verbose level leave the plain system title`() {
         LogcatReader.executeCommand = { emptySequence() }
         val doc = loaded(

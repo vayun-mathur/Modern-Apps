@@ -104,7 +104,7 @@ internal object LogcatReader {
         command += "--format=" + format.joinToString(",")
 
         if (request.filterRegex.isNotEmpty()) command += "--regex=" + request.filterRegex
-        command += "*:${request.level.letter}"
+        command += "*:${request.level.filterLetter}"
 
         var targetAppInfo: ApplicationInfo? = null
         if (request.targetPackage != null) {
