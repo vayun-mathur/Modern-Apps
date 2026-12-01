@@ -218,6 +218,27 @@ class HubProviderTest {
     }
 
     @Test
+    fun bulkSessionInsertCountsDuplicateSessionOnlyOnce() = runBlocking {
+        // The per-item session insert dedups on sessionId (a game-side retry
+        // must not count one play twice); the by-game collection insert must
+        // follow the same rule.
+        val gameId = "bulksessiongame"
+        val bulkUri = Uri.parse("content://${GameHubContract.AUTHORITY}/sessions/$gameId")
+        repeat(2) {
+            provider.insert(
+                bulkUri,
+                values {
+                    put(GameHubContract.Sessions.SESSION_ID, "bulk-sess-1")
+                    put(GameHubContract.Sessions.START_TIME, 2_000_000L)
+                },
+            )
+        }
+        assertNotNull(repo.sessions.getSessionById("bulk-sess-1"))
+        assertEquals(1, repo.games.getGame(gameId)?.totalSessions)
+        assertEquals(2_000_000L, repo.games.getGame(gameId)?.lastPlayedAt)
+    }
+
+    @Test
     fun sessionsAndStreaksIngestWithPlaytimeAndBestProtection() = runBlocking {
         val sessionUri = GameHubContract.buildSessionItemUri("chess", "sess-1")
         provider.insert(

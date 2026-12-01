@@ -131,7 +131,11 @@ internal suspend fun GamesHubProvider.insertSession(
 ): Uri? {
     val session = valuesToSession(v, uri)
     ensureGameExists(session.gameId, repo)
-    database.gameDao().markPlayed(session.gameId, session.startTime)
+    // Same dedup as the per-item insert: a retried session start must not
+    // count one play twice in totalSessions (or rewind lastPlayedAt).
+    if (repo.sessions.getSessionById(session.sessionId) == null) {
+        database.gameDao().markPlayed(session.gameId, session.startTime)
+    }
     repo.sessions.upsertSession(session)
     return uri
 }
