@@ -647,16 +647,42 @@ object FDroidRepository {
         val splitSetCodes = candidates
             .filter { it.requiredSplitTypes.isNotEmpty() }
             .mapTo(mutableSetOf()) { it.versionCode }
-        return candidates
+        val installable = candidates
             .filter { it.requiredSplitTypes.isNotEmpty() || it.versionCode !in splitSetCodes }
+        val runnable = installable
             .mapNotNull { candidate -> abiRank(candidate.nativeCode, deviceAbis)?.let { candidate to it } }
+        if (runnable.isEmpty()) return null
+
+        // ABI fitness decides only *within* a release. Per-ABI builds of one
+        // release share a versionName but carry different versionCodes (per-ABI
+        // offsets), so the specific build may carry the lower code — that is
+        // why fitness outranks versionCode inside a release. Across releases
+        // it must not: a newer universal (or secondary-ABI) release runs on
+        // this device, and letting an older specific build outrank it would
+        // advertise the old release forever and never offer the update.
+        // Releases are therefore ranked first, by the highest versionCode any
+        // of their builds carries (so a re-indexed older release, whose
+        // `added` is newer, cannot shadow the latest), then by `added`; only
+        // a release with a runnable build competes, so a newest release with
+        // no build for this device still falls back to an older runnable one.
+        // A missing versionName names no release, so all such builds form one
+        // group and keep the previous within-group ordering.
+        fun releaseKey(candidate: VersionCandidate): String =
+            candidate.versionName?.trim().orEmpty()
+        val releaseRank = installable.groupBy(::releaseKey).mapValues { (_, builds) ->
+            builds.maxOf { it.versionCode } to builds.maxOf { it.added }
+        }
+        val newestRelease = runnable
+            .map { releaseKey(it.first) }
+            .distinct()
+            .maxWithOrNull(
+                compareBy<String> { releaseRank.getValue(it).first }
+                    .thenBy { releaseRank.getValue(it).second }
+            ) ?: return null
+
+        return runnable
+            .filter { releaseKey(it.first) == newestRelease }
             .minWithOrNull(
-                // ABI fitness first (a build for the wrong ABI cannot be used
-                // at all), then the highest versionCode - `added` alone used
-                // to win here, so a re-indexed older release could shadow the
-                // latest versionCode and the store offered a downgrade. `added`
-                // is now only the tie-break between equal versionCodes, ahead
-                // of the split-base and size tie-breaks as before.
                 compareBy<Pair<VersionCandidate, Int>> { it.second }
                     .thenByDescending { it.first.versionCode }
                     .thenByDescending { it.first.added }

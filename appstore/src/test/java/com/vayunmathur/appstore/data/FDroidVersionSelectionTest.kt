@@ -63,6 +63,77 @@ class FDroidVersionSelectionTest {
     }
 
     @Test
+    fun `a newer universal release beats an older architecture-specific release`() {
+        // Distinct versionNames are distinct releases: the universal 2.0 build
+        // runs on this device, so the older ABI-specific 1.0 must not shadow it
+        // merely because a specific build ranks ahead of a universal one
+        // *within* a release.
+        val versions = listOf(
+            FDroidRepository.VersionCandidate(
+                added = 100,
+                fileName = "/app_old_arm64.apk",
+                versionName = "1.0",
+                versionCode = 100,
+                nativeCode = listOf("arm64-v8a"),
+            ),
+            FDroidRepository.VersionCandidate(
+                added = 200,
+                fileName = "/app_new_universal.apk",
+                versionName = "2.0",
+                versionCode = 200,
+            ),
+        )
+
+        assertEquals("/app_new_universal.apk", FDroidRepository.selectVersion(versions, arm64Device)?.fileName)
+    }
+
+    @Test
+    fun `a newer release on a secondary ABI beats an older release on the primary ABI`() {
+        val versions = listOf(
+            FDroidRepository.VersionCandidate(
+                added = 100,
+                fileName = "/app_old_arm64.apk",
+                versionName = "1.0",
+                versionCode = 100,
+                nativeCode = listOf("arm64-v8a"),
+            ),
+            FDroidRepository.VersionCandidate(
+                added = 200,
+                fileName = "/app_new_armv7.apk",
+                versionName = "2.0",
+                versionCode = 200,
+                nativeCode = listOf("armeabi-v7a"),
+            ),
+        )
+
+        assertEquals("/app_new_armv7.apk", FDroidRepository.selectVersion(versions, arm64Device)?.fileName)
+    }
+
+    @Test
+    fun `architecture preference still applies within one release`() {
+        // Same versionName: one release published per-ABI, where the specific
+        // build may carry the lower versionCode (per-ABI offsets). The ABI
+        // preference must survive the cross-release fix.
+        val versions = listOf(
+            FDroidRepository.VersionCandidate(
+                added = 200,
+                fileName = "/app_universal.apk",
+                versionName = "2.0",
+                versionCode = 210,
+            ),
+            FDroidRepository.VersionCandidate(
+                added = 200,
+                fileName = "/app_arm64.apk",
+                versionName = "2.0",
+                versionCode = 200,
+                nativeCode = listOf("arm64-v8a"),
+            ),
+        )
+
+        assertEquals("/app_arm64.apk", FDroidRepository.selectVersion(versions, arm64Device)?.fileName)
+    }
+
+    @Test
     fun `falls back to the universal build when no variant matches`() {
         val release = listOf(
             version(200, "/app_x86_64.apk", nativeCode = listOf("x86_64")),
