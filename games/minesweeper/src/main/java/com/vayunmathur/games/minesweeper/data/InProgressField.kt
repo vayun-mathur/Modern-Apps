@@ -58,6 +58,11 @@ object MinesweeperProgressCodec {
         val started = root.getValue("started").jsonPrimitive.content.toBooleanStrict()
         if (started && mines.count { it } != mineCount) return null
         if (!started && (mines.any { it } || revealed.any { it } || flagged.any { it })) return null
+        // Laying the mines and opening the tapped cell are one step, and only the
+        // opened result is ever saved, so a started field always has a cell open.
+        // Restoring one with none open would trust started, never re-lay, and let
+        // the opening tap land on a laid mine.
+        if (started && revealed.none { it }) return null
         if (revealed.indices.any { revealed[it] && flagged[it] }) return null
         val elapsed = root.getValue("elapsed").jsonPrimitive.int
         if (elapsed < 0) return null

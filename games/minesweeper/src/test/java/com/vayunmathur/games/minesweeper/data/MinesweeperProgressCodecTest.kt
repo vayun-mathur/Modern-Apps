@@ -79,6 +79,24 @@ class MinesweeperProgressCodecTest {
     }
 
     @Test
+    fun saveWithStartedFieldButNothingRevealedIsDropped() {
+        // Mines are laid and the tapped cell opened in the same step (dig lays,
+        // then reveals, and only the revealed result is ever saved), so a started
+        // field always has at least the opening cell open. A save claiming
+        // started with nothing revealed restores as a field the ViewModel will
+        // not re-lay (it trusts started), so the first tap could hit a laid
+        // mine and lose on the opening move; it must be dropped, not restored.
+        val saved = midGame()
+        val tampered = saved.copy(
+            game = saved.game.copy(
+                revealed = List(saved.game.cellCount) { false },
+                flagged = List(saved.game.cellCount) { false },
+            ),
+        )
+        assertNull(MinesweeperProgressCodec.decode(MinesweeperProgressCodec.encode(tampered), config))
+    }
+
+    @Test
     fun midGameRoundTripsThroughStore() {
         val store = InProgressField(app)
         store.clear(config.variant)

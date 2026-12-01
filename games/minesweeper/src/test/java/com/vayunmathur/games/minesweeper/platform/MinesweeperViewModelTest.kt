@@ -6,7 +6,9 @@ import com.vayunmathur.games.minesweeper.data.BoardSize
 import com.vayunmathur.games.minesweeper.data.Difficulty
 import com.vayunmathur.games.minesweeper.data.GameConfig
 import com.vayunmathur.games.minesweeper.data.GameOutcome
+import com.vayunmathur.games.minesweeper.data.InProgressField
 import com.vayunmathur.games.minesweeper.data.MinesweeperGameState
+import com.vayunmathur.games.minesweeper.data.SavedMinesweeperGame
 import com.vayunmathur.games.minesweeper.data.TapMode
 import com.vayunmathur.games.minesweeper.data.neighbourIndices
 import kotlin.test.Test
@@ -183,6 +185,44 @@ class MinesweeperViewModelTest {
         val before = vm.uiState.value.game!!
         vm.tapCell(number)
         assertTrue(vm.uiState.value.game!!.revealed.count { it } > before.revealed.count { it })
+    }
+
+    @Test
+    fun ensureGameDropsAStartedSaveWithNothingRevealedAndDealsFresh() {
+        // A started save with no cell open cannot come from play (laying and the
+        // first reveal are one step), and restoring it would let the opening tap
+        // land on an already-laid mine. ensureGame must fall back to a blank
+        // field whose first tap is laid safely like any other.
+        val config = GameConfig(BoardSize.SMALL, Difficulty.EASY)
+        val blank = MinesweeperGameState.empty(config)
+        val cells = blank.cellCount
+        val mines = List(cells) { it in setOf(20, 21, 30, 40, 50, 60, 70, 79) }
+        val counts = List(cells) { index ->
+            if (mines[index]) 0 else neighbourIndices(blank.cols, blank.rows, index).count { mines[it] }
+        }
+        val tampered = SavedMinesweeperGame(
+            game = blank.copy(mines = mines, neighbourCounts = counts, started = true),
+            elapsedSeconds = 42,
+            tapMode = TapMode.DIG,
+            placedAnyFlag = false,
+        )
+        val store = InProgressField(app)
+        store.clear(config.variant)
+        store.save(config, tampered)
+
+        val vm = vm()
+        vm.ensureGame(config)
+        val game = vm.uiState.value.game!!
+        assertFalse(game.started, "the tampered save must not restore as a started field")
+        assertTrue(game.mines.none { it }, "a fresh blank field is dealt instead")
+
+        // Cell 20 is a mine in the tampered layout; as an opening tap on the
+        // fresh field it can never lose.
+        vm.tapCell(20)
+        val opened = vm.uiState.value.game!!
+        assertTrue(opened.revealed[20])
+        assertFalse(opened.outcome == GameOutcome.LOST, "the opening tap can never lose")
+        store.clear(config.variant)
     }
 
     @Test
