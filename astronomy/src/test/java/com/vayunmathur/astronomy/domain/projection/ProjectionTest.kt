@@ -10,7 +10,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class ProjectionTest {
-
     @Test
     fun stereographic_center_projects_to_center() {
         val vs = ViewState(0.0, (45.0).toRad(), 70f, 1080f, 1920f)
@@ -26,19 +25,23 @@ class ProjectionTest {
     fun stereographic_invertibility() {
         val vs = ViewState((180.0).toRad(), (60.0).toRad(), 80f, 1080f, 1920f)
         val proj = StereographicProjection(vs)
-        val points = listOf(
-            AltAz((180.0).toRad(), (70.0).toRad()),
-            AltAz((200.0).toRad(), (50.0).toRad()),
-            AltAz((160.0).toRad(), (30.0).toRad())
-        )
+        val points =
+            listOf(
+                AltAz((180.0).toRad(), (70.0).toRad()),
+                AltAz((200.0).toRad(), (50.0).toRad()),
+                AltAz((160.0).toRad(), (30.0).toRad()),
+            )
         points.forEach { orig ->
             val off = proj.project(orig) ?: return@forEach // may be invisible
             val back = proj.unproject(off)
             assertNotNull(back)
-            val dAz = ((orig.azRad - back!!.azRad + PI) % (2*PI) - PI)
+            val dAz = ((orig.azRad - back!!.azRad + PI) % (2 * PI) - PI)
             val dAlt = orig.altRad - back.altRad
             // 0.5 deg tolerance
-            assertTrue(abs(dAz) < 0.01 && abs(dAlt) < 0.01, "invertibility failed az $dAz alt $dAlt orig $orig back $back")
+            assertTrue(
+                abs(dAz) < 0.01 && abs(dAlt) < 0.01,
+                "invertibility failed az $dAz alt $dAlt orig $orig back $back",
+            )
         }
     }
 
@@ -81,8 +84,8 @@ class ProjectionTest {
         val offW = projWide.project(pt)
         if (offN != null && offW != null) {
             // narrow FOV should place same angular offset farther from center
-            val distN = hypot(offN.x - narrow.screenW/2, offN.y - narrow.screenH/2)
-            val distW = hypot(offW.x - wide.screenW/2, offW.y - wide.screenH/2)
+            val distN = hypot(offN.x - narrow.screenW / 2, offN.y - narrow.screenH / 2)
+            val distW = hypot(offW.x - wide.screenW / 2, offW.y - wide.screenH / 2)
             assertTrue(distN > distW, "narrow $distN should > wide $distW")
         }
     }

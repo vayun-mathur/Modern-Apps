@@ -16,17 +16,19 @@ class MainActivity : MaActivity() {
     @Composable
     override fun Content() {
         AppPermissionsGate(
-            spec = AppPermissionsSpec(
-                title = "Grant location permission — astronomy needs your position for horizon",
-                requirements = listOf(
-                    PermissionRequirement.Runtime(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
-                    )
-                )
-            )
+            spec =
+                AppPermissionsSpec(
+                    title = "Grant location permission — astronomy needs your position for horizon",
+                    requirements =
+                        listOf(
+                            PermissionRequirement.Runtime(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                                ),
+                            ),
+                        ),
+                ),
         ) {
             Navigation(viewModel)
         }

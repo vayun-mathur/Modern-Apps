@@ -35,18 +35,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * The camera is bound only while composed, so removing this composable releases it.
  */
 @Composable
-fun CameraBackground(modifier: Modifier = Modifier, onUnavailable: () -> Unit) {
+fun CameraBackground(
+    modifier: Modifier = Modifier,
+    onUnavailable: () -> Unit,
+) {
     val context = LocalContext.current
     var granted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
+                PackageManager.PERMISSION_GRANTED,
         )
     }
-    val requestCamera = rememberPermissionRequest(Manifest.permission.CAMERA) { ok ->
-        granted = ok
-        if (!ok) onUnavailable()
-    }
+    val requestCamera =
+        rememberPermissionRequest(Manifest.permission.CAMERA) { ok ->
+            granted = ok
+            if (!ok) onUnavailable()
+        }
     LaunchedEffect(Unit) {
         if (!granted) requestCamera()
     }
@@ -65,7 +69,9 @@ fun CameraBackground(modifier: Modifier = Modifier, onUnavailable: () -> Unit) {
                 provider.unbindAll()
                 val preview = Preview.Builder().build()
                 preview.setSurfaceProvider { req -> surfaceRequest.value = req }
-                val owner = ManualLifecycleOwner(); owner.start(); manualOwner = owner
+                val owner = ManualLifecycleOwner()
+                owner.start()
+                manualOwner = owner
                 provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview)
                 awaitCancellation()
             } finally {
@@ -84,6 +90,12 @@ fun CameraBackground(modifier: Modifier = Modifier, onUnavailable: () -> Unit) {
 private class ManualLifecycleOwner : LifecycleOwner {
     private val registry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = registry
-    fun start() { registry.currentState = Lifecycle.State.RESUMED }
-    fun destroy() { registry.currentState = Lifecycle.State.DESTROYED }
+
+    fun start() {
+        registry.currentState = Lifecycle.State.RESUMED
+    }
+
+    fun destroy() {
+        registry.currentState = Lifecycle.State.DESTROYED
+    }
 }

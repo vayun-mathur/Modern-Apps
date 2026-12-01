@@ -11,7 +11,9 @@ sealed interface Route : NavKey {
     @Serializable data object SkyMap : Route
 
     /** Detail screen for the celestial object identified by [id]. */
-    @Serializable data class ObjectDetail(val id: String) : Route
+    @Serializable data class ObjectDetail(
+        val id: String,
+    ) : Route
 
     /** Search screen for catalog objects. */
     @Serializable data object Search : Route
@@ -20,5 +22,7 @@ sealed interface Route : NavKey {
     @Serializable data object Settings : Route
 
     /** Date picker for scrubbing to a historical date, starting at [initialDate]. */
-    @Serializable data class HistoryDatePicker(val initialDate: LocalDate) : Route
+    @Serializable data class HistoryDatePicker(
+        val initialDate: LocalDate,
+    ) : Route
 }

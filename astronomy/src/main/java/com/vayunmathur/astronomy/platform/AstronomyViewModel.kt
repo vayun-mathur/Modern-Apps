@@ -3,9 +3,9 @@ package com.vayunmathur.astronomy.platform
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.data.CatalogRepository
 import com.vayunmathur.astronomy.data.model.PlanetId
-import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.domain.engine.AltAz
 import com.vayunmathur.astronomy.domain.engine.CoordinateTransforms
 import com.vayunmathur.astronomy.domain.engine.LunarCalculator
@@ -15,8 +15,8 @@ import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
 import com.vayunmathur.astronomy.domain.engine.SolarCalculator
 import com.vayunmathur.astronomy.domain.engine.TimeEngine
 import com.vayunmathur.astronomy.domain.engine.toRad
-import com.vayunmathur.library.sensor.DeviceOrientation
 import com.vayunmathur.astronomy.platform.sensor.LocationProvider
+import com.vayunmathur.library.sensor.DeviceOrientation
 import com.vayunmathur.library.sensor.OrientationManager
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.Dispatchers
@@ -50,10 +50,17 @@ sealed interface CenterOption {
     data object DevicePointing : CenterOption
 
     /** Center is fixed at an explicit azimuth and altitude. */
-    data class Manual(val azRad: Double, val altRad: Double) : CenterOption
+    data class Manual(
+        val azRad: Double,
+        val altRad: Double,
+    ) : CenterOption
 
     /** Center is locked to a selected object at an explicit azimuth and altitude. */
-    data class TargetObject(val objectId: String, val azRad: Double, val altRad: Double) : CenterOption
+    data class TargetObject(
+        val objectId: String,
+        val azRad: Double,
+        val altRad: Double,
+    ) : CenterOption
 }
 
 /** A catalog star placed in the sky for the current time and observer. */
@@ -72,8 +79,13 @@ data class VisiblePlanet(
     val mag: Double?,
     val distanceAu: Double,
 )
+
 /** The Sun placed in the sky for the current time and observer. */
-data class VisibleSun(val altAz: AltAz, val raDec: RaDec, val distanceAu: Double)
+data class VisibleSun(
+    val altAz: AltAz,
+    val raDec: RaDec,
+    val distanceAu: Double,
+)
 
 /** The Moon placed in the sky, with its phase and illumination. */
 data class VisibleMoon(
@@ -83,6 +95,7 @@ data class VisibleMoon(
     val illumination: Double,
     val ageDays: Double,
 )
+
 /** A deep-sky object placed in the sky for the current time and observer. */
 data class VisibleDeepSky(
     val obj: com.vayunmathur.astronomy.data.model.DeepSkyObject,
@@ -94,9 +107,18 @@ data class VisibleDeepSky(
 enum class ConstellationMode { OFF, LINES, LINES_AND_ART }
 
 /** One anchor of a constellation figure: the image pixel and where it currently sits on the sky. */
-data class VisibleArtAnchor(val srcX: Float, val srcY: Float, val altAz: AltAz)
+data class VisibleArtAnchor(
+    val srcX: Float,
+    val srcY: Float,
+    val altAz: AltAz,
+)
+
 /** A constellation figure placed in the sky via its resolved anchors. */
-data class VisibleArt(val abbr: String, val image: String, val anchors: List<VisibleArtAnchor>)
+data class VisibleArt(
+    val abbr: String,
+    val image: String,
+    val anchors: List<VisibleArtAnchor>,
+)
 
 /** The fully computed sky at one instant for one observer. */
 @OptIn(ExperimentalTime::class)
@@ -111,21 +133,39 @@ data class VisibleSky(
     val observer: ObserverLocation? = null,
     val time: Instant = Clock.System.now(),
     val constellations: List<ConstellationLine> = emptyList(),
-    val art: List<VisibleArt> = emptyList()
+    val art: List<VisibleArt> = emptyList(),
 )
 
 /** A constellation's stick-figure segments as star-id polylines for drawing. */
-data class ConstellationLine(val abbr: String, val name: String, val segments: List<List<Int>>)
+data class ConstellationLine(
+    val abbr: String,
+    val name: String,
+    val segments: List<List<Int>>,
+)
 
 /** One sampled point of an object's path: Julian date with horizontal and equatorial positions. */
-data class TrajectoryPoint(val jd: Double, val altAz: AltAz, val raDec: RaDec)
+data class TrajectoryPoint(
+    val jd: Double,
+    val altAz: AltAz,
+    val raDec: RaDec,
+)
 
 /** One search hit: stable id, display title and subtitle, and optional equatorial position. */
-data class SearchResult(val id: String, val title: String, val subtitle: String, val raDec: Pair<Double, Double>?)
+data class SearchResult(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val raDec: Pair<Double, Double>?,
+)
 
 /** ViewModel owning the computed sky, observer, time, and settings state for the screens. */
 @OptIn(ExperimentalTime::class)
-class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapActions, SearchActions, SettingsActions {
+class AstronomyViewModel(
+    app: Application,
+) : AndroidViewModel(app),
+    SkyMapActions,
+    SearchActions,
+    SettingsActions {
     private companion object {
         const val MIN_FOV_DEG = 10f
         const val MAX_FOV_DEG = 120f
@@ -139,6 +179,7 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
         const val TRAJECTORY_STEP_DAYS = 0.25 / 24.0
         const val SEARCH_RESULT_LIMIT = 20
     }
+
     private val context = getApplication<Application>()
     val catalog = CatalogRepository(context)
     private var starIndex: Map<Int, com.vayunmathur.astronomy.data.model.Star> = emptyMap()
@@ -206,54 +247,48 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
     private var tickerJob: Job? = null
     private var locationJob: Job? = null
 
-    private fun computeVisibleSky(time: Instant, obs: ObserverLocation): VisibleSky {
+    private fun computeVisibleSky(
+        time: Instant,
+        obs: ObserverLocation,
+    ): VisibleSky {
         val jd = TimeEngine.instantToJulianDate(time)
         val lst = TimeEngine.lstRad(jd, obs.lonRad)
         val magLim = _magLimit.value.toDouble()
         val visibleStars = catalog.stars.filter { it.mag <= magLim }
         val starRaDecs = visibleStars.map { RaDec(it.ra, it.dec) }
         val starAltAz = CoordinateTransforms.batchRaDecToAltAz(starRaDecs, lst, obs.latRad)
-        val stars = visibleStars.mapIndexed { i, s ->
-            VisibleStar(s, starAltAz[i], starRaDecs[i])
-        }
-
-        val constLines = catalog.constellations.map { c ->
-            ConstellationLine(c.abbr, c.name, c.lines)
-        }
-
-        val art = catalog.constellationArt.mapNotNull { a ->
-            val resolved = a.anchors.map { an -> an to starIndex[an.hip] }
-            if (resolved.any { it.second == null }) return@mapNotNull null
-            VisibleArt(a.abbr, a.image, resolved.map { (an, st) ->
-                val raDec = RaDec(st!!.ra, st.dec)
-                val altAz = CoordinateTransforms.raDecToAltAz(raDec, lst, obs.latRad)
-                VisibleArtAnchor(an.x.toFloat(), an.y.toFloat(), altAz)
-            })
-        }
-
-        val deep = catalog.deepSky.map { obj ->
-            val rd = RaDec(obj.ra, obj.dec)
-            val aa = CoordinateTransforms.raDecToAltAz(rd, lst, obs.latRad)
-            VisibleDeepSky(obj, aa, rd)
-        }
-
-        val sun = SolarCalculator.calc(jd).let { solar ->
-            val aa = CoordinateTransforms.raDecToAltAz(solar.raDec, lst, obs.latRad)
-            VisibleSun(aa, solar.raDec, solar.distanceAu)
-        }
-
-        val moon = LunarCalculator.calc(jd).let { lunar ->
-            val aa = CoordinateTransforms.raDecToAltAz(lunar.raDec, lst, obs.latRad)
-            VisibleMoon(aa, lunar.raDec, lunar.phase, lunar.illumination, lunar.ageDays)
-        }
-
-        val earthElem = catalog.earth
-        val planets = if (earthElem != null) {
-            PlanetaryCalculator.calcAll(catalog.planets, earthElem, jd).map { pr ->
-                val aa = CoordinateTransforms.raDecToAltAz(pr.raDec, lst, obs.latRad)
-                VisiblePlanet(pr.id, pr.name, aa, pr.raDec, pr.magnitude, pr.distanceAu)
+        val stars =
+            visibleStars.mapIndexed { i, s ->
+                VisibleStar(s, starAltAz[i], starRaDecs[i])
             }
-        } else emptyList()
+
+        val constLines =
+            catalog.constellations.map { c ->
+                ConstellationLine(c.abbr, c.name, c.lines)
+            }
+
+        val art = visibleArt(catalog, starIndex, lst, obs)
+
+        val deep =
+            catalog.deepSky.map { obj ->
+                val rd = RaDec(obj.ra, obj.dec)
+                val aa = CoordinateTransforms.raDecToAltAz(rd, lst, obs.latRad)
+                VisibleDeepSky(obj, aa, rd)
+            }
+
+        val sun =
+            SolarCalculator.calc(jd).let { solar ->
+                val aa = CoordinateTransforms.raDecToAltAz(solar.raDec, lst, obs.latRad)
+                VisibleSun(aa, solar.raDec, solar.distanceAu)
+            }
+
+        val moon =
+            LunarCalculator.calc(jd).let { lunar ->
+                val aa = CoordinateTransforms.raDecToAltAz(lunar.raDec, lst, obs.latRad)
+                VisibleMoon(aa, lunar.raDec, lunar.phase, lunar.illumination, lunar.ageDays)
+            }
+
+        val planets = visiblePlanets(catalog, jd, lst, obs)
 
         return VisibleSky(
             stars = stars,
@@ -266,12 +301,12 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
             observer = obs,
             time = time,
             constellations = constLines,
-            art = art
+            art = art,
         )
     }
 
-    fun getRaDecProvider(objectId: String): (Double) -> RaDec {
-        return when {
+    fun getRaDecProvider(objectId: String): (Double) -> RaDec =
+        when {
             objectId == "SUN" -> { jd -> SolarCalculator.calc(jd).raDec }
             objectId == "MOON" -> { jd -> LunarCalculator.calc(jd).raDec }
             objectId.startsWith("PLANET_") -> {
@@ -307,7 +342,6 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
                 provider
             }
         }
-    }
 
     override fun selectObject(id: String) {
         _selectedObjectId.value = id
@@ -381,22 +415,27 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
         _constellationMode.value = mode
         prefs.saveString("astro_const_mode", mode.name)
     }
+
     override fun setShowGrid(v: Boolean) {
         _showGrid.value = v
         prefs.saveBool("astro_show_grid", v)
     }
+
     override fun setShowDeepSky(v: Boolean) {
         _showDeepSky.value = v
         prefs.saveBool("astro_show_deep", v)
     }
+
     override fun setShowPlanets(v: Boolean) {
         _showPlanets.value = v
         prefs.saveBool("astro_show_planets", v)
     }
+
     override fun setNightMode(v: Boolean) {
         _nightMode.value = v
         prefs.saveBool("astro_night_mode", v)
     }
+
     fun setDevicePointing(v: Boolean) {
         _devicePointingEnabled.value = v
         prefs.saveBool("astro_device_pointing", v)
@@ -408,6 +447,7 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
             _viewCenter.value = CenterOption.Manual(0.0, 45.0.toRad())
         }
     }
+
     override fun setShowBelowHorizon(v: Boolean) {
         _showBelowHorizon.value = v
         prefs.saveBool("astro_show_below", v)
@@ -417,11 +457,16 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
         _magLimit.value = v
         prefs.saveDouble("astro_mag_limit", v.toDouble())
     }
+
     override fun setFov(v: Float) {
         _fovDeg.value = v.coerceIn(MIN_FOV_DEG, MAX_FOV_DEG)
         prefs.saveDouble("astro_fov", v.toDouble())
     }
-    override fun setManualLocation(latDeg: Double, lonDeg: Double) {
+
+    override fun setManualLocation(
+        latDeg: Double,
+        lonDeg: Double,
+    ) {
         // The settings form only checked that the text parsed as a
         // Double, so e.g. latitude 999 was applied and persisted; the
         // alt-az formulas then silently produced a sky for a latitude
@@ -439,45 +484,59 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
 
     private fun startTicker() {
         tickerJob?.cancel()
-        tickerJob = viewModelScope.launch {
-            while (true) {
-                if (_isLive.value) { _simTime.value = Clock.System.now() }
-                delay(TICKER_DELAY_MS)
+        tickerJob =
+            viewModelScope.launch {
+                while (true) {
+                    if (_isLive.value) {
+                        _simTime.value = Clock.System.now()
+                    }
+                    delay(TICKER_DELAY_MS)
+                }
             }
-        }
     }
 
     override fun refreshLocation() {
         locationJob?.cancel()
-        locationJob = viewModelScope.launch {
-            if (!LocationProvider.hasPermission(context)) return@launch
-            val loc = withContext(Dispatchers.IO) {
-                try {
-                    kotlinx.coroutines.withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
-                        LocationProvider.currentLocation(context)
+        locationJob =
+            viewModelScope.launch {
+                if (!LocationProvider.hasPermission(context)) return@launch
+                val loc =
+                    withContext(Dispatchers.IO) {
+                        try {
+                            kotlinx.coroutines.withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+                                LocationProvider.currentLocation(context)
+                            }
+                        } catch (_: Exception) {
+                            null
+                        }
                     }
-                } catch (_: Exception) {
-                    null
-                }
+                loc?.let {
+                    val latDeg = it.latitude
+                    val lonDeg = it.longitude
+                    _observer.value = ObserverLocation(latDeg.toRad(), lonDeg.toRad(), latDeg, lonDeg, it.altitude)
+                    prefs.saveDouble("astro_lat", latDeg)
+                    prefs.saveDouble("astro_lon", lonDeg)
+                    orientationMgr.updateLocation(latDeg, lonDeg, it.altitude.toFloat())
+                    updateTrajectoryForSelected()
+                    updateRiseSetForSelected()
+                } ?: run { _observer.value?.let { obs -> orientationMgr.updateLocation(obs.latDeg, obs.lonDeg) } }
             }
-            loc?.let {
-                val latDeg = it.latitude; val lonDeg = it.longitude
-                _observer.value = ObserverLocation(latDeg.toRad(), lonDeg.toRad(), latDeg, lonDeg, it.altitude)
-                prefs.saveDouble("astro_lat", latDeg); prefs.saveDouble("astro_lon", lonDeg)
-                orientationMgr.updateLocation(latDeg, lonDeg, it.altitude.toFloat())
-                updateTrajectoryForSelected()
-                updateRiseSetForSelected()
-            } ?: run { _observer.value?.let { obs -> orientationMgr.updateLocation(obs.latDeg, obs.lonDeg) } }
-        }
     }
 
-    override fun setTime(instant: Instant, live: Boolean) {
+    override fun setTime(
+        instant: Instant,
+        live: Boolean,
+    ) {
         _simTime.value = instant
         _isLive.value = live
         updateTrajectoryForSelected()
         updateRiseSetForSelected()
     }
-    fun setLiveNow() { _simTime.value = Clock.System.now(); _isLive.value = true }
+
+    fun setLiveNow() {
+        _simTime.value = Clock.System.now()
+        _isLive.value = true
+    }
 
     // No still mode per request: always tracks phone. Pan disabled in device mode (only zoom allowed)
 
@@ -513,7 +572,8 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
         if (query.isBlank()) return emptyList()
         val q = query.lowercase()
         val results = mutableListOf<SearchResult>()
-        catalog.stars.filter { matchesQuery(it.name, q) || matchesQuery(it.properName, q) }
+        catalog.stars
+            .filter { matchesQuery(it.name, q) || matchesQuery(it.properName, q) }
             .take(SEARCH_RESULT_LIMIT)
             .forEach {
                 results.add(
@@ -532,21 +592,25 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
                     ),
                 )
             }
-        PlanetId.entries.map { it to context.getString(it.displayNameRes) }
+        PlanetId.entries
+            .map { it to context.getString(it.displayNameRes) }
             .filter { (_, name) -> name.lowercase().contains(q) }
             .forEach { (planet, name) ->
-                val pid = when (planet) {
-                    PlanetId.SUN, PlanetId.MOON -> planet.name
-                    else -> "PLANET_${planet.name}"
-                }
+                val pid =
+                    when (planet) {
+                        PlanetId.SUN, PlanetId.MOON -> planet.name
+                        else -> "PLANET_${planet.name}"
+                    }
                 results.add(SearchResult(pid, name, context.getString(R.string.search_result_planet), null))
             }
-        catalog.deepSky.filter { it.id.lowercase().contains(q) || it.name.lowercase().contains(q) }
+        catalog.deepSky
+            .filter { it.id.lowercase().contains(q) || it.name.lowercase().contains(q) }
             .take(SEARCH_RESULT_LIMIT)
             .forEach {
                 results.add(SearchResult(it.id, "${it.id} ${it.name}", it.type, it.ra to it.dec))
             }
-        catalog.constellations.filter { it.abbr.lowercase().contains(q) || it.name.lowercase().contains(q) }
+        catalog.constellations
+            .filter { it.abbr.lowercase().contains(q) || it.name.lowercase().contains(q) }
             .forEach {
                 results.add(
                     SearchResult(
@@ -560,10 +624,49 @@ class AstronomyViewModel(app: Application) : AndroidViewModel(app), SkyMapAction
         return results
     }
 
-    private fun matchesQuery(value: String?, q: String): Boolean =
-        value?.lowercase()?.contains(q) == true
+    private fun matchesQuery(
+        value: String?,
+        q: String,
+    ): Boolean = value?.lowercase()?.contains(q) == true
 
-    override fun onCleared() { orientationMgr.stop(); tickerJob?.cancel(); locationJob?.cancel() }
+    override fun onCleared() {
+        orientationMgr.stop()
+        tickerJob?.cancel()
+        locationJob?.cancel()
+    }
+}
+
+private fun visibleArt(
+    catalog: CatalogRepository,
+    starIndex: Map<Int, com.vayunmathur.astronomy.data.model.Star>,
+    lst: Double,
+    obs: ObserverLocation,
+): List<VisibleArt> =
+    catalog.constellationArt.mapNotNull { a ->
+        val resolved = a.anchors.map { an -> an to starIndex[an.hip] }
+        if (resolved.any { it.second == null }) return@mapNotNull null
+        VisibleArt(
+            a.abbr,
+            a.image,
+            resolved.map { (an, st) ->
+                val raDec = RaDec(st!!.ra, st.dec)
+                val altAz = CoordinateTransforms.raDecToAltAz(raDec, lst, obs.latRad)
+                VisibleArtAnchor(an.x.toFloat(), an.y.toFloat(), altAz)
+            },
+        )
+    }
+
+private fun visiblePlanets(
+    catalog: CatalogRepository,
+    jd: Double,
+    lst: Double,
+    obs: ObserverLocation,
+): List<VisiblePlanet> {
+    val earthElem = catalog.earth ?: return emptyList()
+    return PlanetaryCalculator.calcAll(catalog.planets, earthElem, jd).map { pr ->
+        val aa = CoordinateTransforms.raDecToAltAz(pr.raDec, lst, obs.latRad)
+        VisiblePlanet(pr.id, pr.name, aa, pr.raDec, pr.magnitude, pr.distanceAu)
+    }
 }
 
 /** Resolves the sky-map view center from explicit state (extracted for TooManyFunctions). */
@@ -573,8 +676,11 @@ internal fun resolveViewCenter(
 ): Pair<Double, Double> =
     when (viewCenter) {
         is CenterOption.DevicePointing -> {
-            if (orient != null) Pair(orient.pointingAzRad, orient.pointingAltRad)
-            else Pair(0.0, 45.0.toRad())
+            if (orient != null) {
+                Pair(orient.pointingAzRad, orient.pointingAltRad)
+            } else {
+                Pair(0.0, 45.0.toRad())
+            }
         }
         is CenterOption.Manual -> Pair(viewCenter.azRad, viewCenter.altRad)
         is CenterOption.TargetObject -> Pair(viewCenter.azRad, viewCenter.altRad)

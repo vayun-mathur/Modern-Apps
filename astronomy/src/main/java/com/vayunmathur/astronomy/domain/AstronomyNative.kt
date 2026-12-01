@@ -23,7 +23,11 @@ object AstronomyNative {
      * Batch RaDec -> AltAz. [radec] is interleaved `[ra0,dec0,ra1,dec1,...]` in
      * radians; returns interleaved `[az0,alt0,az1,alt1,...]` in radians.
      */
-    external fun batchRaDecToAltAz(radec: DoubleArray, lstRad: Double, latRad: Double): DoubleArray
+    external fun batchRaDecToAltAz(
+        radec: DoubleArray,
+        lstRad: Double,
+        latRad: Double,
+    ): DoubleArray
 
     /**
      * Batch stereographic projection. [altaz] is interleaved `[az0,alt0,...]`;

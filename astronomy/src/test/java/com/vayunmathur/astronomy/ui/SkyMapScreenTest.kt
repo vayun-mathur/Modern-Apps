@@ -1,7 +1,6 @@
 package com.vayunmathur.astronomy.ui
 
 import android.app.Application
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -56,7 +55,6 @@ import kotlin.time.Instant
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SkyMapScreenTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -85,7 +83,10 @@ class SkyMapScreenTest {
             selected += id
         }
 
-        override fun setTime(instant: Instant, live: Boolean) {
+        override fun setTime(
+            instant: Instant,
+            live: Boolean,
+        ) {
             times += instant to live
         }
     }
@@ -95,19 +96,21 @@ class SkyMapScreenTest {
         constellationMode: ConstellationMode = ConstellationMode.LINES_AND_ART,
     ): SkyMapUiState {
         val star = Star(id = 1, name = "Testar", properName = "Testar", ra = 1.0, dec = 0.5, mag = 1.5)
-        val visible = VisibleSky(
-            stars = listOf(VisibleStar(star, AltAz(0.5, 0.5), RaDec(1.0, 0.5))),
-            planets = listOf(VisiblePlanet("PLANET_MARS", "Mars", AltAz(0.6, 0.4), RaDec(1.2, 0.3), -0.5, 0.7)),
-            sun = VisibleSun(AltAz(0.3, 0.2), RaDec(0.8, 0.1), 1.0),
-            moon = VisibleMoon(AltAz(0.9, 0.6), RaDec(1.5, 0.4), 0.5, 0.75, 7.0),
-            deepSky = listOf(
-                VisibleDeepSky(
-                    DeepSkyObject("M31", "Andromeda Galaxy", 0.71, 0.71, 3.4, "Galaxy"),
-                    AltAz(0.4, 0.4),
-                    RaDec(0.71, 0.71),
-                )
-            ),
-        )
+        val visible =
+            VisibleSky(
+                stars = listOf(VisibleStar(star, AltAz(0.5, 0.5), RaDec(1.0, 0.5))),
+                planets = listOf(VisiblePlanet("PLANET_MARS", "Mars", AltAz(0.6, 0.4), RaDec(1.2, 0.3), -0.5, 0.7)),
+                sun = VisibleSun(AltAz(0.3, 0.2), RaDec(0.8, 0.1), 1.0),
+                moon = VisibleMoon(AltAz(0.9, 0.6), RaDec(1.5, 0.4), 0.5, 0.75, 7.0),
+                deepSky =
+                    listOf(
+                        VisibleDeepSky(
+                            DeepSkyObject("M31", "Andromeda Galaxy", 0.71, 0.71, 3.4, "Galaxy"),
+                            AltAz(0.4, 0.4),
+                            RaDec(0.71, 0.71),
+                        ),
+                    ),
+            )
         return SkyMapUiState(
             visibleSky = visible,
             simTime = Instant.fromEpochMilliseconds(1_700_000_000_000),
@@ -216,9 +219,10 @@ class SkyMapScreenTest {
 
     @Test
     fun `low accuracy shows the compass calibration banner`() {
-        val state = skyState().copy(
-            accuracy = android.hardware.SensorManager.SENSOR_STATUS_UNRELIABLE,
-        )
+        val state =
+            skyState().copy(
+                accuracy = android.hardware.SensorManager.SENSOR_STATUS_UNRELIABLE,
+            )
         showScreen(state = state, actions = RecordingActions())
         composeRule.waitForIdle()
         // The banner renders for unreliable sensors (text is library-owned);

@@ -25,18 +25,20 @@ internal fun DrawScope.drawGrid(projection: SkyProjection) {
     for (altDeg in -75..75 step 15) {
         if (altDeg == 0) continue // horizon drawn separately with distinct color
         val color = if (altDeg % 30 == 0) gridMajor else gridMinor
-        val points = (0..360 step 2).map { azDeg ->
-            AltAz(Math.toRadians(azDeg.toDouble()), Math.toRadians(altDeg.toDouble()))
-        }
+        val points =
+            (0..360 step 2).map { azDeg ->
+                AltAz(Math.toRadians(azDeg.toDouble()), Math.toRadians(altDeg.toDouble()))
+            }
         strokeProjectedPath(projection, points, color)
     }
     // Meridians: azimuth lines (constant az, sweep alt -90..+90)
     for (azDeg in 0..330 step 30) {
         val color = if (azDeg % 90 == 0) gridMajor else gridMinor
-        val points = (-90..90 step 2).map { altDeg ->
-            // avoid poles singularity where az undefined at alt=90
-            AltAz(Math.toRadians(azDeg.toDouble()), Math.toRadians(altDeg.toDouble()))
-        }
+        val points =
+            (-90..90 step 2).map { altDeg ->
+                // avoid poles singularity where az undefined at alt=90
+                AltAz(Math.toRadians(azDeg.toDouble()), Math.toRadians(altDeg.toDouble()))
+            }
         strokeProjectedPath(projection, points, color)
     }
 }
@@ -69,11 +71,18 @@ private fun DrawScope.strokeProjectedPath(
 }
 
 internal fun DrawScope.drawHorizon(projection: SkyProjection) {
-    val path = Path(); var first = true; val col = Color(0x553CB371)
+    val path = Path()
+    var first = true
+    val col = Color(0x553CB371)
     for (azDeg in 0..360 step 2) {
         val aa = AltAz(Math.toRadians(azDeg.toDouble()), 0.0)
         val off = projection.project(aa) ?: continue
-        if (first) { path.moveTo(off.x, off.y); first = false } else path.lineTo(off.x, off.y)
+        if (first) {
+            path.moveTo(off.x, off.y)
+            first = false
+        } else {
+            path.lineTo(off.x, off.y)
+        }
     }
     drawPath(path, col, style = Stroke(1.4f))
 }
@@ -85,6 +94,11 @@ internal fun DrawScope.drawCardinalLabels(
     listOf("N" to 0.0, "E" to 90.0, "S" to 180.0, "W" to 270.0).forEach { (label, azDeg) ->
         val aa = AltAz(Math.toRadians(azDeg), 0.0)
         val off = projection.project(aa) ?: return@forEach
-        drawText(measurer, label, topLeft = off + Offset(-6f, 6f), style = TextStyle(Color(0xFF9E9E9E), fontSize = 12.sp))
+        drawText(
+            measurer,
+            label,
+            topLeft = off + Offset(-6f, 6f),
+            style = TextStyle(Color(0xFF9E9E9E), fontSize = 12.sp),
+        )
     }
 }

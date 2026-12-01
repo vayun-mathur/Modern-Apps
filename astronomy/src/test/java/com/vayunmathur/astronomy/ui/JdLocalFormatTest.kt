@@ -10,7 +10,6 @@ import kotlin.time.Instant
 /** Rise/set times must be shown as local wall-clock, not raw UTC instants. */
 @OptIn(ExperimentalTime::class)
 class JdLocalFormatTest {
-
     @Test
     fun `formats in utc as iso date and time`() {
         // 2025-06-21T12:30:00Z

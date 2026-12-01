@@ -18,7 +18,7 @@ data class Star(
     val flamsteed: Int? = null,
     val constellation: String? = null,
     val distanceLy: Double? = null,
-    val spectralClass: String? = null
+    val spectralClass: String? = null,
 )
 
 /** A constellation identified by abbreviation, with stick-figure lines joining star ids. */
@@ -26,7 +26,7 @@ data class Star(
 data class Constellation(
     val abbr: String,
     val name: String,
-    val lines: List<List<Int>>
+    val lines: List<List<Int>>,
 )
 
 /** One alignment point tying a figure-image pixel to the catalog star it must overlay. */
@@ -34,7 +34,7 @@ data class Constellation(
 data class ArtAnchor(
     val x: Int, // pixel x in the figure image
     val y: Int, // pixel y in the figure image
-    val hip: Int // star (catalog id) this pixel should align to
+    val hip: Int, // star (catalog id) this pixel should align to
 )
 
 /** A constellation figure image and its three anchors defining its sky placement. */
@@ -42,7 +42,7 @@ data class ArtAnchor(
 data class ConstellationArt(
     val abbr: String,
     val image: String, // asset filename under constellation_art/
-    val anchors: List<ArtAnchor> // exactly 3, defines the affine placement
+    val anchors: List<ArtAnchor>, // exactly 3, defines the affine placement
 )
 
 /** A deep-sky catalog entry (galaxy, nebula, or cluster) at J2000 coordinates. */
@@ -55,7 +55,7 @@ data class DeepSkyObject(
     val mag: Double,
     val type: String,
     val sizeArcmin: Double? = null,
-    val constellation: String? = null
+    val constellation: String? = null,
 )
 
 /** Keplerian orbital elements for a solar-system body, used to compute its position. */
@@ -73,31 +73,43 @@ data class OrbitalElements(
     val nDegPerDay: Double,
     val diameterKm: Double? = null,
     val colorArgb: Long? = null,
-    val magBase: Double? = null
+    val magBase: Double? = null,
 )
 
 /** Serialized wrapper for the bundled star catalog. */
 @Serializable
-data class StarsCatalog(val stars: List<Star>)
+data class StarsCatalog(
+    val stars: List<Star>,
+)
 
 /** Serialized wrapper for the bundled constellation catalog. */
 @Serializable
-data class ConstellationsCatalog(val constellations: List<Constellation>)
+data class ConstellationsCatalog(
+    val constellations: List<Constellation>,
+)
 
 /** Serialized wrapper for the bundled constellation-art catalog. */
 @Serializable
-data class ConstellationArtCatalog(val art: List<ConstellationArt>)
+data class ConstellationArtCatalog(
+    val art: List<ConstellationArt>,
+)
 
 /** Serialized wrapper for the bundled deep-sky catalog. */
 @Serializable
-data class DeepSkyCatalog(val objects: List<DeepSkyObject>)
+data class DeepSkyCatalog(
+    val objects: List<DeepSkyObject>,
+)
 
 /** Serialized wrapper for the bundled orbital-elements catalog. */
 @Serializable
-data class OrbitalElementsCatalog(val planets: List<OrbitalElements>)
+data class OrbitalElementsCatalog(
+    val planets: List<OrbitalElements>,
+)
 
 /** Solar-system bodies shown as planets, each with its display-name string resource. */
-enum class PlanetId(@StringRes val displayNameRes: Int) {
+enum class PlanetId(
+    @StringRes val displayNameRes: Int,
+) {
     SUN(R.string.planet_sun),
     MOON(R.string.planet_moon),
     MERCURY(R.string.planet_mercury),
@@ -106,5 +118,5 @@ enum class PlanetId(@StringRes val displayNameRes: Int) {
     JUPITER(R.string.planet_jupiter),
     SATURN(R.string.planet_saturn),
     URANUS(R.string.planet_uranus),
-    NEPTUNE(R.string.planet_neptune)
+    NEPTUNE(R.string.planet_neptune),
 }

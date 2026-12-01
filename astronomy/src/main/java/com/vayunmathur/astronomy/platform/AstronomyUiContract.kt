@@ -16,9 +16,7 @@ import kotlin.time.Instant
  *
  * Every actions method has a no-op default body, so [SkyMapActions.Noop] and friends are
  * the whole implementation a preview needs.
- */
-
-/**
+ *
  * Everything the sky map draws. The projection inputs ([centerAzRad], [centerAltRad],
  * [rotationRad]) are already resolved from the device sensors by the binder, and
  * [visibleSky] is already computed for [simTime] — so nothing here reads the clock or the
@@ -50,8 +48,13 @@ data class SkyMapUiState(
 @OptIn(ExperimentalTime::class)
 interface SkyMapActions {
     fun setFov(v: Float) {}
+
     fun selectObject(id: String) {}
-    fun setTime(instant: Instant, live: Boolean = false) {}
+
+    fun setTime(
+        instant: Instant,
+        live: Boolean = false,
+    ) {}
 
     /** Holds the shared no-op [SkyMapActions] instance for previews. */
     companion object {
@@ -65,6 +68,7 @@ interface SkyMapActions {
  */
 interface SearchActions {
     fun search(query: String): List<SearchResult> = emptyList()
+
     fun selectObject(id: String) {}
 
     /** Holds the shared no-op [SearchActions] instance for previews. */
@@ -93,14 +97,26 @@ data class SettingsUiState(
 /** Settings callbacks. Parameter names match the ViewModel setters they bind to. */
 interface SettingsActions {
     fun setShowConstellations(mode: ConstellationMode) {}
+
     fun setShowGrid(v: Boolean) {}
+
     fun setShowDeepSky(v: Boolean) {}
+
     fun setShowPlanets(v: Boolean) {}
+
     fun setShowBelowHorizon(v: Boolean) {}
+
     fun setNightMode(v: Boolean) {}
+
     fun setMagLimit(v: Float) {}
+
     fun setFov(v: Float) {}
-    fun setManualLocation(latDeg: Double, lonDeg: Double) {}
+
+    fun setManualLocation(
+        latDeg: Double,
+        lonDeg: Double,
+    ) {}
+
     fun refreshLocation() {}
 
     /** Holds the shared no-op [SettingsActions] instance for previews. */

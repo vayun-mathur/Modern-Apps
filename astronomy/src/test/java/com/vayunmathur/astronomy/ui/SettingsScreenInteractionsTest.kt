@@ -1,6 +1,5 @@
 package com.vayunmathur.astronomy.ui
 
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -29,7 +28,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenInteractionsTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -65,7 +63,10 @@ class SettingsScreenInteractionsTest {
             switches += "night" to v
         }
 
-        override fun setManualLocation(latDeg: Double, lonDeg: Double) {
+        override fun setManualLocation(
+            latDeg: Double,
+            lonDeg: Double,
+        ) {
             manualLocation = latDeg to lonDeg
         }
 
@@ -74,19 +75,20 @@ class SettingsScreenInteractionsTest {
         }
     }
 
-    private fun state() = SettingsUiState(
-        constellationMode = ConstellationMode.LINES,
-        showGrid = true,
-        showDeepSky = true,
-        showPlanets = true,
-        showBelowHorizon = false,
-        nightMode = false,
-        magLimit = 5.0f,
-        fovDeg = 70f,
-        starCount = 100,
-        constellationCount = 9,
-        deepSkyCount = 6,
-    )
+    private fun state() =
+        SettingsUiState(
+            constellationMode = ConstellationMode.LINES,
+            showGrid = true,
+            showDeepSky = true,
+            showPlanets = true,
+            showBelowHorizon = false,
+            nightMode = false,
+            magLimit = 5.0f,
+            fovDeg = 70f,
+            starCount = 100,
+            constellationCount = 9,
+            deepSkyCount = 6,
+        )
 
     private fun show(actions: SettingsActions): NavBackStack<Route> {
         lateinit var stack: NavBackStack<Route>
@@ -132,15 +134,22 @@ class SettingsScreenInteractionsTest {
         show(actions)
         // Scroll the form into view: the location section is below the fold.
         composeRule.onNodeWithText(string(R.string.latitude_deg)).performScrollTo()
-        val fields = composeRule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())
+        val fields =
+            composeRule.onAllNodes(
+                androidx.compose.ui.test
+                    .hasSetTextAction(),
+            )
         assertEquals(2, fields.fetchSemanticsNodes().size)
         fields[0].performTextReplacement("48.85")
         fields[1].performTextReplacement("2.35")
         // The fields must actually hold the typed text before saving.
         assertTrue(
-            fields[0].fetchSemanticsNode().config[
+            fields[0]
+                .fetchSemanticsNode()
+                .config[
                 androidx.compose.ui.semantics.SemanticsProperties.EditableText,
-            ].text.contains("48.85"),
+            ].text
+                .contains("48.85"),
         )
         composeRule.onNodeWithText(string(R.string.save_location)).performScrollTo().performClick()
         assertEquals(48.85 to 2.35, actions.manualLocation)
@@ -154,7 +163,11 @@ class SettingsScreenInteractionsTest {
         val actions = Recorder()
         show(actions)
         composeRule.onNodeWithText(string(R.string.latitude_deg)).performScrollTo()
-        composeRule.onAllNodes(androidx.compose.ui.test.hasSetTextAction())[0]
+        composeRule
+            .onAllNodes(
+                androidx.compose.ui.test
+                    .hasSetTextAction(),
+            )[0]
             .performTextReplacement("north")
         composeRule.onNodeWithText(string(R.string.save_location)).performScrollTo().performClick()
         assertEquals(null, actions.manualLocation)
@@ -164,15 +177,18 @@ class SettingsScreenInteractionsTest {
     @Test
     fun `sliders announce formatted values instead of percentages`() {
         show(Recorder())
-        val sliders = composeRule.onAllNodes(
-            androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
-                androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo,
-            ),
-        ).fetchSemanticsNodes()
+        val sliders =
+            composeRule
+                .onAllNodes(
+                    androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
+                        androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo,
+                    ),
+                ).fetchSemanticsNodes()
         assertEquals(2, sliders.size)
-        val descriptions = sliders.map {
-            it.config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription]
-        }
+        val descriptions =
+            sliders.map {
+                it.config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription]
+            }
         assertEquals(
             listOf(context.getString(R.string.magnitude_limit, "5.0"), context.getString(R.string.fov, 70)),
             descriptions,
@@ -186,4 +202,3 @@ class SettingsScreenInteractionsTest {
         composeRule.onNodeWithText(string(R.string.display)).assertIsDisplayed()
     }
 }
-

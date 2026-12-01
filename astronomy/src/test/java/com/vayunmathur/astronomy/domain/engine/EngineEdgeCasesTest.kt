@@ -9,7 +9,6 @@ import kotlin.test.assertTrue
 
 /** Edge and boundary tests for the engine helpers the happy-path suites skip. */
 class EngineEdgeCasesTest {
-
     @Test
     fun `phase names cover every band and boundary`() {
         assertEquals("New Moon", LunarCalculator.phaseName(0.0))
@@ -34,12 +33,13 @@ class EngineEdgeCasesTest {
 
     @Test
     fun `batch transform agrees with the one-by-one transform`() {
-        val radecs = listOf(
-            RaDec(0.0, 0.0),
-            RaDec(1.0, 0.5),
-            RaDec(3.0, -0.4),
-            RaDec(5.5, 1.2),
-        )
+        val radecs =
+            listOf(
+                RaDec(0.0, 0.0),
+                RaDec(1.0, 0.5),
+                RaDec(3.0, -0.4),
+                RaDec(5.5, 1.2),
+            )
         val lst = 1.3
         val lat = 0.65
         assertEquals(emptyList(), CoordinateTransforms.batchRaDecToAltAz(emptyList(), lst, lat))
@@ -111,9 +111,10 @@ class EngineEdgeCasesTest {
         // the sub-scan has to find them.
         val lat = 37.0 * PI / 180.0
         val jd0 = 2460000.5
-        val moving = RiseSetCalculator.calc(jd0, lat, 0.0, { jd ->
-            RaDec(1.0 + (jd - jd0) * 0.5, 0.1)
-        })
+        val moving =
+            RiseSetCalculator.calc(jd0, lat, 0.0, { jd ->
+                RaDec(1.0 + (jd - jd0) * 0.5, 0.1)
+            })
         assertEquals(false, moving.isNeverUp)
         assertEquals(false, moving.isCircumpolar)
         assertNotNull(moving.riseJd)

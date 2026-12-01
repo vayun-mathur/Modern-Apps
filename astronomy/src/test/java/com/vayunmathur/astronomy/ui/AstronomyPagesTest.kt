@@ -28,13 +28,21 @@ class AstronomyPagesTest {
     @get:Rule val rule = createComposeRule()
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
-    @BeforeTest fun setUp() { Dispatchers.setMain(Dispatchers.Unconfined) }
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
+    @BeforeTest fun setUp() {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+    }
+
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     @Composable
     private fun stack(): NavBackStack<Route> = rememberNavBackStack(Route.SkyMap)
 
-    private fun await(desc: String, cond: () -> Boolean) = awaitWithMainIdle(desc) { cond() }
+    private fun await(
+        desc: String,
+        cond: () -> Boolean,
+    ) = awaitWithMainIdle(desc) { cond() }
 
     @Test fun `object detail page renders the sun`() {
         val vm = AstronomyViewModel(app)

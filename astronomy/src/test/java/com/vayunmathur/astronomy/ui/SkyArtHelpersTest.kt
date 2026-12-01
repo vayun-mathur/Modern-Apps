@@ -12,7 +12,6 @@ import kotlin.test.assertTrue
 
 /** Pure-helper tests for SkyArt: colour bands, radii, vectors and matrix inversion. */
 class SkyArtHelpersTest {
-
     @Test
     fun `star radius shrinks with magnitude and clamps at both ends`() {
         assertEquals(5.5f, starRadius(-3.0), 0.001f)

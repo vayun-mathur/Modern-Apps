@@ -8,17 +8,17 @@ import kotlin.test.assertEquals
 
 /** Resolution tests for every CenterOption shape, with and without a device orientation. */
 class ViewCenterResolutionTest {
-
-    private fun orientation() = DeviceOrientation(
-        azimuthTrueDeg = 90.0,
-        azimuthMagDeg = 88.0,
-        pitchDeg = 10.0,
-        rollDeg = 0.0,
-        accuracy = 3,
-        pointingAzTrueDeg = 90.0,
-        pointingAltDeg = 30.0,
-        viewRotationDeg = 15.0,
-    )
+    private fun orientation() =
+        DeviceOrientation(
+            azimuthTrueDeg = 90.0,
+            azimuthMagDeg = 88.0,
+            pitchDeg = 10.0,
+            rollDeg = 0.0,
+            accuracy = 3,
+            pointingAzTrueDeg = 90.0,
+            pointingAltDeg = 30.0,
+            viewRotationDeg = 15.0,
+        )
 
     @Test
     fun `device pointing follows the orientation when present`() {

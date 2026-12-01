@@ -6,8 +6,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.platform.AstronomyViewModel
@@ -36,7 +36,6 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class, kotlin.time.ExperimentalTime::class)
 @RunWith(RobolectricTestRunner::class)
 class ObjectDetailPagesTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -55,7 +54,10 @@ class ObjectDetailPagesTest {
     @Composable
     private fun stack(): NavBackStack<Route> = rememberNavBackStack(Route.SkyMap)
 
-    private fun await(desc: String, cond: () -> Boolean) = awaitWithMainIdle(desc) { cond() }
+    private fun await(
+        desc: String,
+        cond: () -> Boolean,
+    ) = awaitWithMainIdle(desc) { cond() }
 
     private fun viewModel(): AstronomyViewModel {
         val vm = AstronomyViewModel(app)
@@ -64,13 +66,17 @@ class ObjectDetailPagesTest {
         return vm
     }
 
-    private fun showDetail(vm: AstronomyViewModel, id: String): NavBackStack<Route> {
+    private fun showDetail(
+        vm: AstronomyViewModel,
+        id: String,
+    ): NavBackStack<Route> {
         lateinit var stack: NavBackStack<Route>
         rule.setContent {
-            stack = rememberNavBackStack(
-                Route.SkyMap,
-                Route.ObjectDetail(id),
-            )
+            stack =
+                rememberNavBackStack(
+                    Route.SkyMap,
+                    Route.ObjectDetail(id),
+                )
             ObjectDetailPage(backStack = stack, viewModel = vm, objectId = id)
         }
         return stack

@@ -8,7 +8,6 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 class SolarAndPlanetaryTest {
-
     @OptIn(ExperimentalTime::class)
     @Test
     fun sun_position_at_j2000_approx() {
@@ -42,9 +41,10 @@ class SolarAndPlanetaryTest {
         // The Moon's distance swings by tens of thousands of km between
         // perigee and apogee. The old metre/km scale mix-up returned
         // 385000 km +/- ~30 km for every date.
-        val distances = (0 until 60).map { i ->
-            LunarCalculator.calc(2460676.5 + i * 0.5).distanceKm
-        }
+        val distances =
+            (0 until 60).map { i ->
+                LunarCalculator.calc(2460676.5 + i * 0.5).distanceKm
+            }
         assertTrue(distances.all { it in 350000.0..410000.0 }, "range $distances")
         assertTrue(
             distances.max() - distances.min() > 20000.0,
@@ -54,14 +54,16 @@ class SolarAndPlanetaryTest {
 
     @Test
     fun kepler_solver_circular() {
-        val meanAnomaly = 1.0; val e = 0.0
+        val meanAnomaly = 1.0
+        val e = 0.0
         val eccentricAnomaly = PlanetaryCalculator.solveKepler(meanAnomaly, e)
         assertTrue(abs(eccentricAnomaly - meanAnomaly) < 1e-9)
     }
 
     @Test
     fun kepler_solver_elliptical() {
-        val meanAnomaly = 0.5; val e = 0.5
+        val meanAnomaly = 0.5
+        val e = 0.5
         val eccentricAnomaly = PlanetaryCalculator.solveKepler(meanAnomaly, e)
         // Verify Kepler equation residual
         val residual = abs(eccentricAnomaly - e * sin(eccentricAnomaly) - meanAnomaly)
@@ -70,8 +72,38 @@ class SolarAndPlanetaryTest {
 
     @Test
     fun planetary_positions_at_j2000() {
-        val earth = com.vayunmathur.astronomy.data.model.OrbitalElements("EARTH","Earth",1.0,0.0167086,0.0,-11.26064,102.9372,100.46435,100.46435,0.9856091,null,0xFF00FF00,-3.0)
-        val mars = com.vayunmathur.astronomy.data.model.OrbitalElements("MARS","Mars",1.52366231,0.09341233,1.85061,49.57854,286.4623,355.453,355.453,0.52402068,6792.0,0xFFFF4500,-0.5)
+        val earth =
+            com.vayunmathur.astronomy.data.model.OrbitalElements(
+                "EARTH",
+                "Earth",
+                1.0,
+                0.0167086,
+                0.0,
+                -11.26064,
+                102.9372,
+                100.46435,
+                100.46435,
+                0.9856091,
+                null,
+                0xFF00FF00,
+                -3.0,
+            )
+        val mars =
+            com.vayunmathur.astronomy.data.model.OrbitalElements(
+                "MARS",
+                "Mars",
+                1.52366231,
+                0.09341233,
+                1.85061,
+                49.57854,
+                286.4623,
+                355.453,
+                355.453,
+                0.52402068,
+                6792.0,
+                0xFFFF4500,
+                -0.5,
+            )
         val result = PlanetaryCalculator.geocentricRaDec(mars, earth, TimeEngine.J2000)
         assertTrue(result.distanceAu in 0.3..3.0, "mars dist ${result.distanceAu}")
         assertTrue(result.heliocentricDistAu in 1.3..1.7)
@@ -114,7 +146,9 @@ class SolarAndPlanetaryTest {
 
     @Test
     fun `earth heliocentric longitude opposes the sun at j2000`() {
-        val earth = com.vayunmathur.astronomy.data.BuiltInCatalogs.orbital.first { it.id == "EARTH" }
+        val earth =
+            com.vayunmathur.astronomy.data.BuiltInCatalogs.orbital
+                .first { it.id == "EARTH" }
         val (x, y, _) = PlanetaryCalculator.heliocentricEcliptic(earth, TimeEngine.J2000)
         val earthLon = Math.toDegrees(kotlin.math.atan2(y, x))
         val sunLon = SolarCalculator.calc(TimeEngine.J2000).eclipticLonRad.toDeg()

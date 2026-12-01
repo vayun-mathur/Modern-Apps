@@ -19,10 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.Route
-import com.vayunmathur.astronomy.platform.AstronomyViewModel
 import com.vayunmathur.astronomy.platform.SearchActions
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -32,7 +32,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBarOverlay
 import com.vayunmathur.library.util.NavBackStack
-import androidx.compose.ui.res.stringResource
 
 /**
  * The catalog search screen, with no dependency on the ViewModel so it can be rendered
@@ -55,8 +54,21 @@ fun SearchScreen(
     // Letterbox the single results column on expanded windows; the sky map
     // itself stays full-bleed by design.
     DesktopMaxWidthContainer {
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 56.dp).padding(12.dp)) {
-            OutlinedTextField(value = query, onValueChange = { query = it; results = actions.search(it) }, label = { Text(stringResource(R.string.search_stars_planets_messier)) }, modifier = Modifier.fillMaxWidth())
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(top = 56.dp)
+                .padding(12.dp),
+        ) {
+            OutlinedTextField(value = query, onValueChange = {
+                query = it
+                results = actions.search(it)
+            }, label = {
+                Text(
+                    stringResource(R.string.search_stars_planets_messier),
+                )
+            }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(results) { r ->
@@ -64,15 +76,16 @@ fun SearchScreen(
                         headlineContent = { Text(r.title) },
                         supportingContent = { Text(r.subtitle) },
                         trailingContent = { IconChevronRight() },
-                        modifier = Modifier.clickable {
-                            if (!r.id.startsWith("CONST_")) {
-                                actions.selectObject(r.id)
-                                // Drop the search page from the stack so back from the
-                                // detail page returns straight to the sky map.
-                                backStack.pop()
-                                backStack.add(Route.ObjectDetail(r.id))
-                            }
-                        }
+                        modifier =
+                            Modifier.clickable {
+                                if (!r.id.startsWith("CONST_")) {
+                                    actions.selectObject(r.id)
+                                    // Drop the search page from the stack so back from the
+                                    // detail page returns straight to the sky map.
+                                    backStack.pop()
+                                    backStack.add(Route.ObjectDetail(r.id))
+                                }
+                            },
                     )
                     HorizontalDivider()
                 }

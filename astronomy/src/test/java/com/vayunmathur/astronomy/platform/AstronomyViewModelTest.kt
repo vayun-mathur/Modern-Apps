@@ -24,10 +24,19 @@ import kotlin.time.Instant
 @RunWith(RobolectricTestRunner::class)
 class AstronomyViewModelTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
-    @BeforeTest fun setUp() { Dispatchers.setMain(Dispatchers.Unconfined) }
-    @AfterTest fun tearDown() { Dispatchers.resetMain() }
 
-    private fun await(desc: String, cond: () -> Boolean) = awaitWithMainIdle(desc) { cond() }
+    @BeforeTest fun setUp() {
+        Dispatchers.setMain(Dispatchers.Unconfined)
+    }
+
+    @AfterTest fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun await(
+        desc: String,
+        cond: () -> Boolean,
+    ) = awaitWithMainIdle(desc) { cond() }
 
     @Test fun `catalog loads and visible sky computes for a manual location`() {
         val vm = AstronomyViewModel(app)
@@ -35,24 +44,37 @@ class AstronomyViewModelTest {
         assertTrue(vm.catalog.stars.isNotEmpty())
         vm.setManualLocation(37.0, -122.0)
         assertEquals(37.0, vm.observer.value?.latDeg)
-        await("visible sky") { vm.visibleSky.value.stars.isNotEmpty() }
+        await("visible sky") {
+            vm.visibleSky.value.stars
+                .isNotEmpty()
+        }
         val sky = vm.visibleSky.value
-        assertNotNull(sky.sun); assertNotNull(sky.moon)
+        assertNotNull(sky.sun)
+        assertNotNull(sky.moon)
         assertTrue(sky.planets.isNotEmpty())
         assertTrue(sky.deepSky.isNotEmpty())
     }
 
     @Test fun `settings setters clamp and persist state`() {
         val vm = AstronomyViewModel(app)
-        vm.setFov(500f); assertEquals(120f, vm.fovDeg.value)
-        vm.setFov(1f); assertEquals(10f, vm.fovDeg.value)
-        vm.setFov(70f); assertEquals(70f, vm.fovDeg.value)
-        vm.setShowGrid(true); assertTrue(vm.showGrid.value)
-        vm.setShowDeepSky(false); assertEquals(false, vm.showDeepSky.value)
-        vm.setShowPlanets(false); assertEquals(false, vm.showPlanets.value)
-        vm.setNightMode(true); assertTrue(vm.nightMode.value)
-        vm.setShowBelowHorizon(false); assertEquals(false, vm.showBelowHorizon.value)
-        vm.setMagLimit(4.5f); assertEquals(4.5f, vm.magLimit.value)
+        vm.setFov(500f)
+        assertEquals(120f, vm.fovDeg.value)
+        vm.setFov(1f)
+        assertEquals(10f, vm.fovDeg.value)
+        vm.setFov(70f)
+        assertEquals(70f, vm.fovDeg.value)
+        vm.setShowGrid(true)
+        assertTrue(vm.showGrid.value)
+        vm.setShowDeepSky(false)
+        assertEquals(false, vm.showDeepSky.value)
+        vm.setShowPlanets(false)
+        assertEquals(false, vm.showPlanets.value)
+        vm.setNightMode(true)
+        assertTrue(vm.nightMode.value)
+        vm.setShowBelowHorizon(false)
+        assertEquals(false, vm.showBelowHorizon.value)
+        vm.setMagLimit(4.5f)
+        assertEquals(4.5f, vm.magLimit.value)
         vm.setShowConstellations(ConstellationMode.OFF)
         assertEquals(ConstellationMode.OFF, vm.constellationMode.value)
         vm.setDevicePointing(false)
@@ -101,7 +123,10 @@ class AstronomyViewModelTest {
         // Pause time so the one-second live ticker cannot mask a missing
         // recompute: only a magLimit-driven emission can change the sky now.
         vm.setTime(Instant.fromEpochMilliseconds(1_700_000_000_000), live = false)
-        await("visible sky") { vm.visibleSky.value.stars.isNotEmpty() }
+        await("visible sky") {
+            vm.visibleSky.value.stars
+                .isNotEmpty()
+        }
         val before = vm.visibleSky.value.stars.size
         vm.setMagLimit(1.0f)
         await("sky filtered by new mag limit") {
@@ -149,20 +174,29 @@ class AstronomyViewModelTest {
         assertTrue(vm.isLive.value)
     }
 
-    @Test fun `catalog repository loads built-in fallback and is idempotent`() = runBlocking {
-        val repo = com.vayunmathur.astronomy.data.CatalogRepository(app)
-        repo.loadAll()
-        val stars = repo.stars.size
-        assertTrue(stars > 0)
-        assertTrue(repo.constellations.isNotEmpty())
-        assertTrue(repo.deepSky.isNotEmpty())
-        assertNotNull(repo.earth)
-        repo.loadAll()
-        assertEquals(stars, repo.stars.size)
-    }
+    @Test fun `catalog repository loads built-in fallback and is idempotent`() =
+        runBlocking {
+            val repo =
+                com.vayunmathur.astronomy.data
+                    .CatalogRepository(app)
+            repo.loadAll()
+            val stars = repo.stars.size
+            assertTrue(stars > 0)
+            assertTrue(repo.constellations.isNotEmpty())
+            assertTrue(repo.deepSky.isNotEmpty())
+            assertNotNull(repo.earth)
+            repo.loadAll()
+            assertEquals(stars, repo.stars.size)
+        }
 
     @Test fun `view center and rotation resolution`() {
-        assertEquals(0.0 to 45.0 * Math.PI / 180.0, resolveViewCenter(CenterOption.DevicePointing, null).let { it.first to it.second })
+        assertEquals(
+            0.0 to 45.0 * Math.PI / 180.0,
+            resolveViewCenter(CenterOption.DevicePointing, null).let {
+                it.first to
+                    it.second
+            },
+        )
         val manual = resolveViewCenter(CenterOption.Manual(1.0, 2.0), null)
         assertEquals(1.0 to 2.0, manual.first to manual.second)
         assertEquals(0.0, resolveViewRotation(CenterOption.Manual(1.0, 2.0), null))

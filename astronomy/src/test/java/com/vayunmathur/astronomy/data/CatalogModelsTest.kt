@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
 
 /** Model tests: planet ids, orbital element defaults and star equality. */
 class CatalogModelsTest {
-
     @Test
     fun `planet ids cover the sun moon and eight planets with resources`() {
         assertEquals(9, PlanetId.entries.size)

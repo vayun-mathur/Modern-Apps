@@ -1,11 +1,10 @@
 package com.vayunmathur.astronomy.domain.engine
 
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlin.math.abs
 
 class CoordinateTransformsTest {
-
     @Test
     fun raDec_to_AltAz_roundTrip() {
         val lat = 37.7749.toRad()
@@ -30,7 +29,8 @@ class CoordinateTransformsTest {
 
     @Test
     fun batchMatchesSingle() {
-        val lat = 0.5; val lst = 1.2
+        val lat = 0.5
+        val lst = 1.2
         val list = List(100) { RaDec(it * 0.06, (it % 20 - 10) * 0.05) }
         val batch = CoordinateTransforms.batchRaDecToAltAz(list, lst, lat)
         list.forEachIndexed { i, rd ->
@@ -84,10 +84,11 @@ class CoordinateTransformsTest {
         // The batch path is the Rust port of the scalar transform; it must
         // not diverge from it exactly where the old formula broke.
         val lst = 100.0.toRad()
-        val list = listOf(
-            RaDec(45.0.toRad(), 20.0.toRad()),
-            RaDec(200.0.toRad(), (-30.0).toRad()),
-        )
+        val list =
+            listOf(
+                RaDec(45.0.toRad(), 20.0.toRad()),
+                RaDec(200.0.toRad(), (-30.0).toRad()),
+            )
         for (latDeg in listOf(90.0, -90.0)) {
             val lat = latDeg.toRad()
             val batch = CoordinateTransforms.batchRaDecToAltAz(list, lst, lat)

@@ -14,7 +14,6 @@ import kotlin.test.assertTrue
 
 /** Edge cases for the projection layer: mesh culling, centre handling, rotation, batch paths. */
 class ProjectionEdgeCasesTest {
-
     @Test
     fun `mesh projection culls points beyond 175 degrees`() {
         val vs = ViewState(0.0, 0.0, 70f, 1080f, 1920f)
@@ -63,11 +62,12 @@ class ProjectionEdgeCasesTest {
     @Test
     fun `projectAll matches one-by-one projection`() {
         val vs = ViewState(0.0, 45.0.toRad(), 70f, 1080f, 1920f)
-        val points = listOf(
-            AltAz(0.0, 45.0.toRad()),
-            AltAz(10.0.toRad(), 50.0.toRad()),
-            AltAz((-20.0).toRad(), 30.0.toRad()),
-        )
+        val points =
+            listOf(
+                AltAz(0.0, 45.0.toRad()),
+                AltAz(10.0.toRad(), 50.0.toRad()),
+                AltAz((-20.0).toRad(), 30.0.toRad()),
+            )
         val batch = projectAll(vs, points)
         assertEquals(points.size, batch.size)
         val single = StereographicProjection(vs)
@@ -92,11 +92,12 @@ class ProjectionEdgeCasesTest {
         // batch entry points must agree with it.
         val available = AstronomyNative.available
         if (available) {
-            val out = AstronomyNative.batchRaDecToAltAz(
-                doubleArrayOf(1.0, 0.5, 2.0, -0.2),
-                lstRad = 1.0,
-                latRad = 0.6,
-            )
+            val out =
+                AstronomyNative.batchRaDecToAltAz(
+                    doubleArrayOf(1.0, 0.5, 2.0, -0.2),
+                    lstRad = 1.0,
+                    latRad = 0.6,
+                )
             assertEquals(4, out.size)
             assertTrue(out.all { it.isFinite() })
         }

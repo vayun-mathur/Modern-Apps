@@ -33,7 +33,6 @@ import kotlin.test.assertNotEquals
 @OptIn(ExperimentalCoroutinesApi::class, kotlin.time.ExperimentalTime::class)
 @RunWith(AndroidJUnit4::class)
 class NavigationRouteTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -68,13 +67,14 @@ class NavigationRouteTest {
     @Test
     fun `routes round-trip through their serializers`() {
         val json = Json
-        val routes: List<Route> = listOf(
-            Route.SkyMap,
-            Route.Search,
-            Route.Settings,
-            Route.ObjectDetail("PLANET_MARS"),
-            Route.HistoryDatePicker(LocalDate(2026, 1, 15)),
-        )
+        val routes: List<Route> =
+            listOf(
+                Route.SkyMap,
+                Route.Search,
+                Route.Settings,
+                Route.ObjectDetail("PLANET_MARS"),
+                Route.HistoryDatePicker(LocalDate(2026, 1, 15)),
+            )
         for (route in routes) {
             val encoded = json.encodeToString(Route.serializer(), route)
             val decoded = json.decodeFromString(Route.serializer(), encoded)
@@ -87,7 +87,12 @@ class NavigationRouteTest {
         )
         assertEquals(
             "PLANET_MARS",
-            (Json.decodeFromString(Route.serializer(), Json.encodeToString(Route.serializer(), Route.ObjectDetail("PLANET_MARS"))) as Route.ObjectDetail).id,
+            (
+                Json.decodeFromString(
+                    Route.serializer(),
+                    Json.encodeToString(Route.serializer(), Route.ObjectDetail("PLANET_MARS")),
+                ) as Route.ObjectDetail
+            ).id,
         )
     }
 }

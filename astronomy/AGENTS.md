@@ -42,6 +42,7 @@ _Install: ./install astronomy (dev by default)._
 ### ui/ — sky map + detail + search
 - com/vayunmathur/astronomy/ui/SkyMapPage.kt
 - com/vayunmathur/astronomy/ui/SkyCanvas.kt
+- com/vayunmathur/astronomy/ui/DrawDeepSkyObjects.kt
 - com/vayunmathur/astronomy/ui/SkyGrid.kt
 - com/vayunmathur/astronomy/ui/SkyArt.kt
 - com/vayunmathur/astronomy/ui/ObjectDetailPage.kt

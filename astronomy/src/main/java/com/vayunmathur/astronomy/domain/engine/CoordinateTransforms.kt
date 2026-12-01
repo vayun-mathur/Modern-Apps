@@ -9,25 +9,37 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /** Equatorial coordinates: right ascension and declination in radians (J2000). */
-data class RaDec(val raRad: Double, val decRad: Double) {
+data class RaDec(
+    val raRad: Double,
+    val decRad: Double,
+) {
     val raDeg get() = raRad.toDeg()
     val decDeg get() = decRad.toDeg()
     val raHours get() = raDeg / 15.0
 }
 
 /** Horizontal coordinates: azimuth and altitude in radians for an observer. */
-data class AltAz(val azRad: Double, val altRad: Double) {
+data class AltAz(
+    val azRad: Double,
+    val altRad: Double,
+) {
     val azDeg get() = azRad.toDeg()
     val altDeg get() = altRad.toDeg()
 }
 
 /** Ecliptic longitude and latitude in radians. */
-data class Ecliptic(val lonRad: Double, val latRad: Double)
+data class Ecliptic(
+    val lonRad: Double,
+    val latRad: Double,
+)
 
 /** Conversions between equatorial, horizontal, and ecliptic coordinates. */
 object CoordinateTransforms {
-
-    fun raDecToAltAz(raDec: RaDec, lstRad: Double, latRad: Double): AltAz {
+    fun raDecToAltAz(
+        raDec: RaDec,
+        lstRad: Double,
+        latRad: Double,
+    ): AltAz {
         val ha = (lstRad - raDec.raRad).normalizePi()
         val sinDec = sin(raDec.decRad)
         val cosDec = cos(raDec.decRad)
@@ -42,16 +54,22 @@ object CoordinateTransforms {
         // This form tends to the continuous pole limit (HA + 180deg at the
         // north pole); at the zenith both arguments vanish and atan2 gives
         // 0, as before.
-        val az = atan2(
-            -cosDec * sin(ha),
-            sinDec * cos(latRad) - cosDec * cos(ha) * sin(latRad),
-        ).normalize2Pi()
+        val az =
+            atan2(
+                -cosDec * sin(ha),
+                sinDec * cos(latRad) - cosDec * cos(ha) * sin(latRad),
+            ).normalize2Pi()
         return AltAz(az, alt)
     }
 
-    fun altAzToRaDec(altAz: AltAz, lstRad: Double, latRad: Double): RaDec {
-        val sinDec = sin(altAz.altRad) * sin(latRad) +
-            cos(altAz.altRad) * cos(latRad) * cos(altAz.azRad)
+    fun altAzToRaDec(
+        altAz: AltAz,
+        lstRad: Double,
+        latRad: Double,
+    ): RaDec {
+        val sinDec =
+            sin(altAz.altRad) * sin(latRad) +
+                cos(altAz.altRad) * cos(latRad) * cos(altAz.azRad)
         val dec = asin(sinDec.coerceIn(-1.0, 1.0))
         // Inverts raDecToAltAz exactly: from sinH = -sinAz*cosAlt/cosDec and
         // cosH = (sinAlt*cosLat - cosAlt*cosAz*sinLat)/cosDec, multiply both
@@ -60,44 +78,62 @@ object CoordinateTransforms {
         // ~0 at the geographic poles, where atan2 then returns a rounding-
         // noise hour angle; this form keeps the pole limit (HA = Az - 180deg
         // at the north pole).
-        val ha = atan2(
-            -sin(altAz.azRad) * cos(altAz.altRad),
-            sin(altAz.altRad) * cos(latRad) - cos(altAz.altRad) * cos(altAz.azRad) * sin(latRad),
-        )
+        val ha =
+            atan2(
+                -sin(altAz.azRad) * cos(altAz.altRad),
+                sin(altAz.altRad) * cos(latRad) - cos(altAz.altRad) * cos(altAz.azRad) * sin(latRad),
+            )
         val ra = (lstRad - ha).normalize2Pi()
         return RaDec(ra, dec)
     }
 
-    fun raDecToEcliptic(raDec: RaDec, obliquityRad: Double): Ecliptic {
-        val sinElat = sin(raDec.decRad) * cos(obliquityRad) -
-            cos(raDec.decRad) * sin(obliquityRad) * sin(raDec.raRad)
+    fun raDecToEcliptic(
+        raDec: RaDec,
+        obliquityRad: Double,
+    ): Ecliptic {
+        val sinElat =
+            sin(raDec.decRad) * cos(obliquityRad) -
+                cos(raDec.decRad) * sin(obliquityRad) * sin(raDec.raRad)
         val eLat = asin(sinElat.coerceIn(-1.0, 1.0))
-        val eLon = atan2(
-            sin(raDec.raRad) * cos(obliquityRad) + tan(raDec.decRad) * sin(obliquityRad),
-            cos(raDec.raRad),
-        ).normalize2Pi()
+        val eLon =
+            atan2(
+                sin(raDec.raRad) * cos(obliquityRad) + tan(raDec.decRad) * sin(obliquityRad),
+                cos(raDec.raRad),
+            ).normalize2Pi()
         return Ecliptic(eLon, eLat)
     }
 
-    fun eclipticToRaDec(ecliptic: Ecliptic, obliquityRad: Double): RaDec {
-        val sinDec = sin(ecliptic.latRad) * cos(obliquityRad) +
-            cos(ecliptic.latRad) * sin(obliquityRad) * sin(ecliptic.lonRad)
+    fun eclipticToRaDec(
+        ecliptic: Ecliptic,
+        obliquityRad: Double,
+    ): RaDec {
+        val sinDec =
+            sin(ecliptic.latRad) * cos(obliquityRad) +
+                cos(ecliptic.latRad) * sin(obliquityRad) * sin(ecliptic.lonRad)
         val dec = asin(sinDec.coerceIn(-1.0, 1.0))
-        val ra = atan2(
-            sin(ecliptic.lonRad) * cos(obliquityRad) - tan(ecliptic.latRad) * sin(obliquityRad),
-            cos(ecliptic.lonRad),
-        ).normalize2Pi()
+        val ra =
+            atan2(
+                sin(ecliptic.lonRad) * cos(obliquityRad) - tan(ecliptic.latRad) * sin(obliquityRad),
+                cos(ecliptic.lonRad),
+            ).normalize2Pi()
         return RaDec(ra, dec)
     }
 
-    fun angularDistanceRad(a: RaDec, b: RaDec): Double {
+    fun angularDistanceRad(
+        a: RaDec,
+        b: RaDec,
+    ): Double {
         val sd = sin(a.decRad) * sin(b.decRad) + cos(a.decRad) * cos(b.decRad) * cos(a.raRad - b.raRad)
         return acos(sd.coerceIn(-1.0, 1.0))
     }
 
     // Native batch transform: marshal to an interleaved [ra,dec,...] DoubleArray,
     // transform in Rust, rebuild the List<AltAz>.
-    fun batchRaDecToAltAz(radecs: List<RaDec>, lstRad: Double, latRad: Double): List<AltAz> {
+    fun batchRaDecToAltAz(
+        radecs: List<RaDec>,
+        lstRad: Double,
+        latRad: Double,
+    ): List<AltAz> {
         if (radecs.isEmpty()) return emptyList()
         // Same guard projectAll has: where the Rust library did not load
         // (an ABI the APK does not ship, e.g. x86_64), transform in Kotlin

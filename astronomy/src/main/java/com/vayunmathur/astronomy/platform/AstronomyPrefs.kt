@@ -30,9 +30,10 @@ internal class AstronomyPrefs(
         val latDeg = ds.getDouble("astro_lat")
         val lonDeg = ds.getDouble("astro_lon")
         return AstronomyPrefsSnapshot(
-            constellationMode = runCatching {
-                ConstellationMode.valueOf(ds.getString("astro_const_mode") ?: "LINES")
-            }.getOrDefault(ConstellationMode.LINES),
+            constellationMode =
+                runCatching {
+                    ConstellationMode.valueOf(ds.getString("astro_const_mode") ?: "LINES")
+                }.getOrDefault(ConstellationMode.LINES),
             showGrid = ds.getBoolean("astro_show_grid", true),
             showDeepSky = ds.getBoolean("astro_show_deep", true),
             showPlanets = ds.getBoolean("astro_show_planets", true),
@@ -45,15 +46,24 @@ internal class AstronomyPrefs(
         )
     }
 
-    fun saveBool(key: String, v: Boolean) {
+    fun saveBool(
+        key: String,
+        v: Boolean,
+    ) {
         scope.launch { ds.setBoolean(key, v) }
     }
 
-    fun saveDouble(key: String, v: Double) {
+    fun saveDouble(
+        key: String,
+        v: Double,
+    ) {
         scope.launch { ds.setDouble(key, v) }
     }
 
-    fun saveString(key: String, v: String) {
+    fun saveString(
+        key: String,
+        v: String,
+    ) {
         scope.launch { ds.setString(key, v) }
     }
 

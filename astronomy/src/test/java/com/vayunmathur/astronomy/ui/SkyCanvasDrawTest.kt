@@ -5,7 +5,6 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.astronomy.data.model.DeepSkyObject
 import com.vayunmathur.astronomy.data.model.Star
@@ -39,59 +38,77 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SkyCanvasDrawTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
     // Sized to Robolectric's default 320x470 display so projected points
     // land where touch injection expects them.
-    private val viewState = ViewState(
-        centerAzRad = 0.0,
-        centerAltRad = 0.5,
-        fovDeg = 70f,
-        screenW = 320f,
-        screenH = 470f,
-    )
+    private val viewState =
+        ViewState(
+            centerAzRad = 0.0,
+            centerAltRad = 0.5,
+            fovDeg = 70f,
+            screenW = 320f,
+            screenH = 470f,
+        )
 
     private fun richSky(selectedArt: Boolean = true): VisibleSky {
         val sirius = Star(id = 1, name = "Sirius", properName = "Sirius", ra = 1.0, dec = 0.5, mag = -1.4, bv = 0.0)
         val red = Star(id = 2, name = "Red", properName = "Red", ra = 1.1, dec = 0.4, mag = 2.5, bv = 1.6)
         val blue = Star(id = 3, name = "Blue", properName = "Blue", ra = 0.9, dec = 0.6, mag = 4.5, bv = -0.3)
         return VisibleSky(
-            stars = listOf(
-                VisibleStar(sirius, AltAz(0.0, 0.5), RaDec(1.0, 0.5)),
-                VisibleStar(red, AltAz(0.1, 0.45), RaDec(1.1, 0.4)),
-                VisibleStar(blue, AltAz(-0.1, 0.55), RaDec(0.9, 0.6)),
-            ),
-            planets = listOf(
-                VisiblePlanet("MARS", "Mars", AltAz(0.05, 0.42), RaDec(1.2, 0.3), -0.5, 0.7),
-                VisiblePlanet("VENUS", "Venus", AltAz(-0.05, 0.6), RaDec(0.8, 0.5), -4.0, 0.3),
-            ),
+            stars =
+                listOf(
+                    VisibleStar(sirius, AltAz(0.0, 0.5), RaDec(1.0, 0.5)),
+                    VisibleStar(red, AltAz(0.1, 0.45), RaDec(1.1, 0.4)),
+                    VisibleStar(blue, AltAz(-0.1, 0.55), RaDec(0.9, 0.6)),
+                ),
+            planets =
+                listOf(
+                    VisiblePlanet("MARS", "Mars", AltAz(0.05, 0.42), RaDec(1.2, 0.3), -0.5, 0.7),
+                    VisiblePlanet("VENUS", "Venus", AltAz(-0.05, 0.6), RaDec(0.8, 0.5), -4.0, 0.3),
+                ),
             sun = VisibleSun(AltAz(0.02, 0.3), RaDec(0.8, 0.1), 1.0),
             moon = VisibleMoon(AltAz(-0.02, 0.65), RaDec(1.5, 0.4), 0.5, 0.75, 7.0),
-            deepSky = listOf(
-                VisibleDeepSky(DeepSkyObject("M31", "Andromeda Galaxy", 0.71, 0.71, 3.4, "galaxy"), AltAz(0.03, 0.48), RaDec(0.71, 0.71)),
-                VisibleDeepSky(DeepSkyObject("M42", "Orion Nebula", 1.46, -0.09, 4.0, "nebula"), AltAz(-0.03, 0.52), RaDec(1.46, -0.09)),
-                VisibleDeepSky(DeepSkyObject("M45", "Pleiades", 0.99, 0.42, 1.6, "cluster"), AltAz(0.06, 0.44), RaDec(0.99, 0.42)),
-            ),
-            constellations = listOf(
-                ConstellationLine("Ori", "Orion", listOf(listOf(1, 2), listOf(2, 3))),
-            ),
-            art = if (selectedArt) {
+            deepSky =
                 listOf(
-                    VisibleArt(
-                        abbr = "Ori",
-                        image = "orion.png",
-                        anchors = listOf(
-                            VisibleArtAnchor(0f, 0f, AltAz(0.0, 0.5)),
-                            VisibleArtAnchor(500f, 0f, AltAz(0.1, 0.45)),
-                            VisibleArtAnchor(0f, 500f, AltAz(-0.1, 0.55)),
+                    VisibleDeepSky(
+                        DeepSkyObject("M31", "Andromeda Galaxy", 0.71, 0.71, 3.4, "galaxy"),
+                        AltAz(0.03, 0.48),
+                        RaDec(0.71, 0.71),
+                    ),
+                    VisibleDeepSky(
+                        DeepSkyObject("M42", "Orion Nebula", 1.46, -0.09, 4.0, "nebula"),
+                        AltAz(-0.03, 0.52),
+                        RaDec(1.46, -0.09),
+                    ),
+                    VisibleDeepSky(
+                        DeepSkyObject("M45", "Pleiades", 0.99, 0.42, 1.6, "cluster"),
+                        AltAz(0.06, 0.44),
+                        RaDec(0.99, 0.42),
+                    ),
+                ),
+            constellations =
+                listOf(
+                    ConstellationLine("Ori", "Orion", listOf(listOf(1, 2), listOf(2, 3))),
+                ),
+            art =
+                if (selectedArt) {
+                    listOf(
+                        VisibleArt(
+                            abbr = "Ori",
+                            image = "orion.png",
+                            anchors =
+                                listOf(
+                                    VisibleArtAnchor(0f, 0f, AltAz(0.0, 0.5)),
+                                    VisibleArtAnchor(500f, 0f, AltAz(0.1, 0.45)),
+                                    VisibleArtAnchor(0f, 500f, AltAz(-0.1, 0.55)),
+                                ),
                         ),
                     )
-                )
-            } else {
-                emptyList()
-            },
+                } else {
+                    emptyList()
+                },
         )
     }
 
@@ -120,11 +137,12 @@ class SkyCanvasDrawTest {
                 showDeepSky = true,
                 showPlanets = true,
                 transparentBackground = transparent,
-                trajectory = listOf(
-                    TrajectoryPoint(2460000.5, AltAz(0.0, 0.4), RaDec(1.0, 0.5)),
-                    TrajectoryPoint(2460000.6, AltAz(0.05, 0.5), RaDec(1.05, 0.5)),
-                    TrajectoryPoint(2460000.7, AltAz(0.1, 0.6), RaDec(1.1, 0.5)),
-                ),
+                trajectory =
+                    listOf(
+                        TrajectoryPoint(2460000.5, AltAz(0.0, 0.4), RaDec(1.0, 0.5)),
+                        TrajectoryPoint(2460000.6, AltAz(0.05, 0.5), RaDec(1.05, 0.5)),
+                        TrajectoryPoint(2460000.7, AltAz(0.1, 0.6), RaDec(1.1, 0.5)),
+                    ),
                 selectedId = selectedId,
                 onPan = { az, alt -> recorder.pans += az to alt },
                 onZoom = { recorder.zooms += it },
@@ -172,15 +190,25 @@ class SkyCanvasDrawTest {
     fun `tap on the centred star selects it`() {
         val recorder = Recorder()
         // A lone centred star: nothing else is within hit distance.
-        val lone = VisibleSky(
-            stars = listOf(
-                VisibleStar(
-                    Star(id = 1, name = "Sirius", properName = "Sirius", ra = 1.0, dec = 0.5, mag = -1.4, bv = 0.0),
-                    AltAz(0.0, 0.5),
-                    RaDec(1.0, 0.5),
-                )
-            ),
-        )
+        val lone =
+            VisibleSky(
+                stars =
+                    listOf(
+                        VisibleStar(
+                            Star(
+                                id = 1,
+                                name = "Sirius",
+                                properName = "Sirius",
+                                ra = 1.0,
+                                dec = 0.5,
+                                mag = -1.4,
+                                bv = 0.0,
+                            ),
+                            AltAz(0.0, 0.5),
+                            RaDec(1.0, 0.5),
+                        ),
+                    ),
+            )
         show(lone, recorder, selectedId = null)
         composeRule.onRoot().performTouchInput { click(center) }
         assertEquals(listOf("STAR_1"), recorder.objectTaps)
@@ -190,15 +218,25 @@ class SkyCanvasDrawTest {
     @Test
     fun `tap with the star already selected opens it`() {
         val recorder = Recorder()
-        val lone = VisibleSky(
-            stars = listOf(
-                VisibleStar(
-                    Star(id = 1, name = "Sirius", properName = "Sirius", ra = 1.0, dec = 0.5, mag = -1.4, bv = 0.0),
-                    AltAz(0.0, 0.5),
-                    RaDec(1.0, 0.5),
-                )
-            ),
-        )
+        val lone =
+            VisibleSky(
+                stars =
+                    listOf(
+                        VisibleStar(
+                            Star(
+                                id = 1,
+                                name = "Sirius",
+                                properName = "Sirius",
+                                ra = 1.0,
+                                dec = 0.5,
+                                mag = -1.4,
+                                bv = 0.0,
+                            ),
+                            AltAz(0.0, 0.5),
+                            RaDec(1.0, 0.5),
+                        ),
+                    ),
+            )
         show(lone, recorder, selectedId = "STAR_1")
         composeRule.onRoot().performTouchInput { click(center) }
         assertEquals(listOf("STAR_1"), recorder.objectOpens)
@@ -210,7 +248,10 @@ class SkyCanvasDrawTest {
         val recorder = Recorder()
         show(richSky(), recorder, selectedId = null)
         composeRule.onRoot().performTouchInput {
-            click(androidx.compose.ui.geometry.Offset(20f, 20f))
+            click(
+                androidx.compose.ui.geometry
+                    .Offset(20f, 20f),
+            )
         }
         assertEquals(1, recorder.taps.size)
         assertTrue(recorder.objectTaps.isEmpty())
@@ -231,24 +272,27 @@ class SkyCanvasDrawTest {
     @Test
     fun `art with too few anchors or off-screen is skipped`() {
         val recorder = Recorder()
-        val sky = richSky(selectedArt = false).copy(
-            art = listOf(
-                VisibleArt(
-                    abbr = "Ori",
-                    image = "orion.png",
-                    anchors = listOf(VisibleArtAnchor(0f, 0f, AltAz(0.0, 0.5))),
-                ),
-                VisibleArt(
-                    abbr = "Nope",
-                    image = "does-not-exist.png",
-                    anchors = listOf(
-                        VisibleArtAnchor(0f, 0f, AltAz(0.0, 0.5)),
-                        VisibleArtAnchor(500f, 0f, AltAz(0.1, 0.45)),
-                        VisibleArtAnchor(0f, 500f, AltAz(-0.1, 0.55)),
+        val sky =
+            richSky(selectedArt = false).copy(
+                art =
+                    listOf(
+                        VisibleArt(
+                            abbr = "Ori",
+                            image = "orion.png",
+                            anchors = listOf(VisibleArtAnchor(0f, 0f, AltAz(0.0, 0.5))),
+                        ),
+                        VisibleArt(
+                            abbr = "Nope",
+                            image = "does-not-exist.png",
+                            anchors =
+                                listOf(
+                                    VisibleArtAnchor(0f, 0f, AltAz(0.0, 0.5)),
+                                    VisibleArtAnchor(500f, 0f, AltAz(0.1, 0.45)),
+                                    VisibleArtAnchor(0f, 500f, AltAz(-0.1, 0.55)),
+                                ),
+                        ),
                     ),
-                ),
-            ),
-        )
+            )
         show(sky, recorder)
         composeRule.onRoot().captureToImage()
     }

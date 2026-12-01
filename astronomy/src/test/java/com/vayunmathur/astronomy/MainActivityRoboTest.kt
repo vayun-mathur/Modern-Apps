@@ -14,7 +14,6 @@ import kotlin.test.assertFalse
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivityRoboTest {
-
     @Test
     fun `activity creates and destroys cleanly`() {
         val controller = Robolectric.buildActivity(MainActivity::class.java)

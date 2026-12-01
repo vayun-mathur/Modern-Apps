@@ -27,7 +27,6 @@ import kotlin.test.assertNotNull
 @OptIn(ExperimentalCoroutinesApi::class, kotlin.time.ExperimentalTime::class)
 @RunWith(AndroidJUnit4::class)
 class AstronomyViewModelLocationTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
     @Before
@@ -40,7 +39,10 @@ class AstronomyViewModelLocationTest {
         Dispatchers.resetMain()
     }
 
-    private fun await(desc: String, cond: () -> Boolean) = awaitWithMainIdle(desc) { cond() }
+    private fun await(
+        desc: String,
+        cond: () -> Boolean,
+    ) = awaitWithMainIdle(desc) { cond() }
 
     @Test
     fun `refresh location adopts the last-known fix`() {

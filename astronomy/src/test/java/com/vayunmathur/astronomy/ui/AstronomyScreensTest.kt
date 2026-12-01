@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.data.model.DeepSkyObject
@@ -15,7 +14,6 @@ import com.vayunmathur.astronomy.platform.SearchActions
 import com.vayunmathur.astronomy.platform.SearchResult
 import com.vayunmathur.astronomy.platform.SettingsActions
 import com.vayunmathur.astronomy.platform.SettingsUiState
-import com.vayunmathur.astronomy.platform.SkyMapActions
 import com.vayunmathur.astronomy.platform.SkyMapUiState
 import com.vayunmathur.astronomy.platform.VisibleDeepSky
 import com.vayunmathur.astronomy.platform.VisibleSky
@@ -42,11 +40,23 @@ class AstronomyScreensTest {
 
     private fun skyState(): SkyMapUiState {
         val star = Star(id = 1, name = "Testar", properName = "Testar", ra = 1.0, dec = 0.5, mag = 2.0)
-        val visible = VisibleSky(
-            stars = listOf(VisibleStar(star, AltAz(0.5, 0.5), RaDec(1.0, 0.5))),
-            deepSky = listOf(VisibleDeepSky(DeepSkyObject("M31", "Andromeda Galaxy", 0.71, 0.71, 3.4, "Galaxy"), AltAz(0.4, 0.4), RaDec(0.71, 0.71))),
+        val visible =
+            VisibleSky(
+                stars = listOf(VisibleStar(star, AltAz(0.5, 0.5), RaDec(1.0, 0.5))),
+                deepSky =
+                    listOf(
+                        VisibleDeepSky(
+                            DeepSkyObject("M31", "Andromeda Galaxy", 0.71, 0.71, 3.4, "Galaxy"),
+                            AltAz(0.4, 0.4),
+                            RaDec(0.71, 0.71),
+                        ),
+                    ),
+            )
+        return SkyMapUiState(
+            visibleSky = visible,
+            simTime = Instant.fromEpochMilliseconds(1_700_000_000_000),
+            timeZone = TimeZone.UTC,
         )
-        return SkyMapUiState(visibleSky = visible, simTime = Instant.fromEpochMilliseconds(1_700_000_000_000), timeZone = TimeZone.UTC)
     }
 
     @Test fun `sky canvas renders with a populated sky`() {
@@ -54,10 +64,14 @@ class AstronomyScreensTest {
         rule.setContent {
             SkyCanvas(
                 visibleSky = state.visibleSky,
-                viewState = com.vayunmathur.astronomy.domain.projection.ViewState(
-                    centerAzRad = 0.0, centerAltRad = 0.5, fovDeg = 70f,
-                    screenW = 1080f, screenH = 1920f,
-                ),
+                viewState =
+                    com.vayunmathur.astronomy.domain.projection.ViewState(
+                        centerAzRad = 0.0,
+                        centerAltRad = 0.5,
+                        fovDeg = 70f,
+                        screenW = 1080f,
+                        screenH = 1920f,
+                    ),
                 showConstellationLines = true,
                 showGrid = true,
                 showDeepSky = true,
@@ -73,11 +87,18 @@ class AstronomyScreensTest {
 
     @Test fun `settings screen renders state and toggles route through actions`() {
         var grid: Boolean? = null
-        val actions = object : SettingsActions {
-            override fun setShowGrid(v: Boolean) { grid = v }
-        }
+        val actions =
+            object : SettingsActions {
+                override fun setShowGrid(v: Boolean) {
+                    grid = v
+                }
+            }
         rule.setContent {
-            SettingsScreen(backStack = stack(), state = SettingsUiState(showGrid = true, starCount = 100, constellationCount = 88, deepSkyCount = 50), actions = actions)
+            SettingsScreen(
+                backStack = stack(),
+                state = SettingsUiState(showGrid = true, starCount = 100, constellationCount = 88, deepSkyCount = 50),
+                actions = actions,
+            )
         }
         rule.onNodeWithText("Settings", substring = true).assertExists()
         assertEquals(null, grid)
@@ -85,11 +106,15 @@ class AstronomyScreensTest {
 
     @Test fun `search screen shows seeded results and selecting routes the id`() {
         val selected = mutableListOf<String>()
-        val actions = object : SearchActions {
-            override fun search(query: String): List<SearchResult> =
-                if (query.isBlank()) emptyList() else listOf(SearchResult("PLANET_MARS", "Mars", "Planet", null))
-            override fun selectObject(id: String) { selected += id }
-        }
+        val actions =
+            object : SearchActions {
+                override fun search(query: String): List<SearchResult> =
+                    if (query.isBlank()) emptyList() else listOf(SearchResult("PLANET_MARS", "Mars", "Planet", null))
+
+                override fun selectObject(id: String) {
+                    selected += id
+                }
+            }
         rule.setContent { SearchScreen(backStack = stack(), actions = actions, initialQuery = "Mar") }
         rule.onNodeWithText("Mars").assertExists()
         rule.onNodeWithText("Mars").performClick()
