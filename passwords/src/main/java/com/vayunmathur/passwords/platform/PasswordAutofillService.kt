@@ -22,7 +22,6 @@ import android.widget.RemoteViews
 import android.widget.inline.InlinePresentationSpec
 import androidx.autofill.inline.UiVersions
 import androidx.autofill.inline.v1.InlineSuggestionUi
-import androidx.core.net.toUri
 import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.data.PasswordRepository
@@ -83,7 +82,7 @@ class PasswordAutofillService : AutofillService() {
                 val allPasswords = repository.getAllPasswords()
 
                 val matches = allPasswords.filter { pass ->
-                    pass.websites.any { site -> matchesContext(site, targetPackage, targetWebDomain) }
+                    pass.websites.any { site -> autofillSiteMatches(site, targetPackage, targetWebDomain) }
                 }
 
                 if (matches.isEmpty()) {
@@ -137,6 +136,7 @@ class PasswordAutofillService : AutofillService() {
         val parser = StructureParser(request.fillContexts)
         val username = parser.usernameText
         val password = parser.passwordText
+        val targetPackage = request.fillContexts.lastOrNull()?.structure?.activityComponent?.packageName
 
         if (!username.isNullOrBlank() && !password.isNullOrBlank()) {
             // SaveCallback is the autofill framework's async contract:
@@ -146,20 +146,18 @@ class PasswordAutofillService : AutofillService() {
             serviceScope.launch {
                 try {
                     val candidates = repository.getAllPasswords()
-                    val existing = candidates.firstOrNull { it.username == username || it.email == username }
+                    // Only an entry for THIS site/app may absorb the new
+                    // password. An identity-only match would let a save on
+                    // one site overwrite the same username's password on
+                    // every other site (see findAutofillSaveTarget).
+                    val existing = findAutofillSaveTarget(
+                        candidates, username, targetPackage, parser.webDomain,
+                    )
                     if (existing != null) {
                         repository.upsertPassword(existing.copy(password = password))
                     } else {
-                        val looksLikeEmail = username.contains("@")
                         repository.upsertPassword(
-                            Password(
-                                name = "Saved Login",
-                                username = if (looksLikeEmail) "" else username,
-                                email = if (looksLikeEmail) username else "",
-                                password = password,
-                                totpSecret = null,
-                                websites = listOfNotNull(parser.webDomain)
-                            )
+                            newAutofillSavedPassword(username, password, targetPackage, parser.webDomain)
                         )
                     }
                     callback.onSuccess()
@@ -210,30 +208,8 @@ class PasswordAutofillService : AutofillService() {
         return builder.build()
     }
 
-    private fun matchesContext(storedSite: String, currentPkg: String?, currentWeb: String?): Boolean {
-        if (currentPkg != null) {
-            val normalized = storedSite.trim().lowercase().removeSuffix("/")
-            val pkg = currentPkg.lowercase()
-            if (normalized == pkg || normalized == "android-app://$pkg") return true
-        }
-
-        if (currentWeb != null) {
-            val currentHost = try {
-                val uri = if (currentWeb.contains("://")) currentWeb.toUri() else "https://$currentWeb".toUri()
-                uri.host?.lowercase() ?: currentWeb
-            } catch (_: IllegalArgumentException) {
-                currentWeb
-            }
-            // The stored site is the parent: saving example.com fills on login.example.com, but
-            // saving login.example.com does not fill on bare example.com.
-            return DomainMatch.isSameSiteOrSubdomain(
-                DomainMatch.normalizeSite(currentHost),
-                DomainMatch.normalizeSite(storedSite),
-            )
-        }
-
-        return false
-    }
+    private fun matchesContext(storedSite: String, currentPkg: String?, currentWeb: String?): Boolean =
+        autofillSiteMatches(storedSite, currentPkg, currentWeb)
 
     private class StructureParser(contexts: List<FillContext>) {
         var usernameId: AutofillId? = null
@@ -308,4 +284,76 @@ class PasswordAutofillService : AutofillService() {
             private const val INPUT_TYPE_TEXT_PASSWORD = 0x81
         }
     }
+}
+
+/**
+ * True when a stored [storedSite] belongs to the autofill context identified
+ * by [currentPkg] (the requesting app) and/or [currentWeb] (the page's web
+ * domain). Pure and framework-free so the save/fill matching rules can be
+ * unit tested without the vault.
+ */
+internal fun autofillSiteMatches(storedSite: String, currentPkg: String?, currentWeb: String?): Boolean {
+    if (currentPkg != null) {
+        val normalized = storedSite.trim().lowercase().removeSuffix("/")
+        val pkg = currentPkg.lowercase()
+        if (normalized == pkg || normalized == "android-app://$pkg") return true
+    }
+
+    if (currentWeb != null) {
+        // The stored site is the parent: saving example.com fills on login.example.com, but
+        // saving login.example.com does not fill on bare example.com. normalizeSite
+        // reduces either spelling (bare host or full URL) to the bare host.
+        return DomainMatch.isSameSiteOrSubdomain(
+            DomainMatch.normalizeSite(currentWeb),
+            DomainMatch.normalizeSite(storedSite),
+        )
+    }
+
+    return false
+}
+
+/**
+ * The existing entry an autofill save for [username] may update, or null when
+ * the save must create a new entry.
+ *
+ * Identity alone is not enough: the same username on a different site is a
+ * different credential, and overwriting it would both lose that site's
+ * password and leave the new site with no entry of its own. So when the save
+ * context names a site/app, only an identity match whose websites match that
+ * context may absorb the new password. With no site context at all there is
+ * nothing safer to key on, so the historical identity-only update applies.
+ */
+internal fun findAutofillSaveTarget(
+    candidates: List<Password>,
+    username: String,
+    targetPackage: String?,
+    targetWebDomain: String?,
+): Password? {
+    val identityMatches = candidates.filter { it.username == username || it.email == username }
+    if (identityMatches.isEmpty()) return null
+    if (targetPackage == null && targetWebDomain == null) return identityMatches.first()
+    return identityMatches.firstOrNull { entry ->
+        entry.websites.any { site -> autofillSiteMatches(site, targetPackage, targetWebDomain) }
+    }
+}
+
+/** The fresh entry an autofill save creates when [findAutofillSaveTarget] finds no target. */
+internal fun newAutofillSavedPassword(
+    username: String,
+    password: String,
+    targetPackage: String?,
+    targetWebDomain: String?,
+): Password {
+    val looksLikeEmail = username.contains("@")
+    return Password(
+        name = "Saved Login",
+        username = if (looksLikeEmail) "" else username,
+        email = if (looksLikeEmail) username else "",
+        password = password,
+        totpSecret = null,
+        // Record where this credential belongs so a later fill can match it:
+        // the web domain when the save came from a page, otherwise the
+        // requesting app (the spelling autofillSiteMatches accepts).
+        websites = listOfNotNull(targetWebDomain ?: targetPackage?.let { "android-app://$it" }),
+    )
 }
