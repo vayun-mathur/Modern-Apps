@@ -43,9 +43,8 @@ pub struct FittedShape {
 /// shape-segment scale.
 pub fn project(p: (i32, i32), a: (i32, i32), b: (i32, i32), t_min: f64) -> (f64, f64) {
     let cos_lat = ((a.0 as f64 + b.0 as f64) * 0.5 * 1e-7).to_radians().cos();
-    let m = |q: (i32, i32)| {
-        (q.1 as f64 * 1e-7 * 111_320.0 * cos_lat, q.0 as f64 * 1e-7 * 111_320.0)
-    };
+    let m =
+        |q: (i32, i32)| (q.1 as f64 * 1e-7 * 111_320.0 * cos_lat, q.0 as f64 * 1e-7 * 111_320.0);
     let (ax, ay) = m(a);
     let (bx, by) = m(b);
     let (px, py) = m(p);
@@ -129,8 +128,7 @@ pub fn fit(shape: &Shape, stops: &[(i32, i32)], stop_dists: Option<&[f64]>) -> O
     if n < 2 || stops.len() < 2 {
         return None;
     }
-    let orig: Vec<(i32, i32)> =
-        (0..n).map(|i| (shape.lat_e7[i], shape.lon_e7[i])).collect();
+    let orig: Vec<(i32, i32)> = (0..n).map(|i| (shape.lat_e7[i], shape.lon_e7[i])).collect();
 
     // Ordering key, only when both sides supply it and both are monotone.
     let ordering = match (shape.dist.as_ref(), stop_dists) {
@@ -211,10 +209,7 @@ pub fn fit(shape: &Shape, stops: &[(i32, i32)], stop_dists: Option<&[f64]>) -> O
         return None;
     }
 
-    Some(FittedShape {
-        points: keep.into_iter().map(|i| pts[i]).collect(),
-        stop_vertices,
-    })
+    Some(FittedShape { points: keep.into_iter().map(|i| pts[i]).collect(), stop_vertices })
 }
 
 /// Encode a fitted polyline for SHAPE_COORDS: `u32 point_count`, then per point
@@ -345,11 +340,8 @@ mod tests {
         let f = fit(&s, &stops, Some(&[0.0, 3.3, 4.4])).expect("fits");
         // The second stop is the *return* pass, so its vertex must sit past the
         // northern turn rather than on the outbound leg.
-        let turn = f
-            .points
-            .iter()
-            .position(|&(lat, _)| lat >= 377_195_000)
-            .expect("the turn is kept");
+        let turn =
+            f.points.iter().position(|&(lat, _)| lat >= 377_195_000).expect("the turn is kept");
         assert!(
             f.stop_vertices[1] as usize > turn,
             "stop 1 landed on the outbound pass: {:?} vs turn {turn}",
@@ -438,17 +430,17 @@ mod tests {
     #[test]
     fn encoding_survives_deltas_that_would_overflow_an_i16() {
         // ~40 km apart: 3.6e6 in 1e-7 degrees, far past i16::MAX.
-        let points =
-            vec![(377_000_000, -1_224_000_000), (380_600_000, -1_224_000_000), (377_000_000, -1_219_000_000)];
+        let points = vec![
+            (377_000_000, -1_224_000_000),
+            (380_600_000, -1_224_000_000),
+            (377_000_000, -1_219_000_000),
+        ];
         assert_eq!(decode(&encode(&points)), points);
     }
 
     #[test]
     fn encoding_roundtrips_a_fitted_shape() {
-        let s = shape(
-            &[(37.700, -122.400), (37.705, -122.390), (37.710, -122.400)],
-            None,
-        );
+        let s = shape(&[(37.700, -122.400), (37.705, -122.390), (37.710, -122.400)], None);
         let stops = [e7(37.700, -122.400), e7(37.710, -122.400)];
         let f = fit(&s, &stops, None).expect("fits");
         assert_eq!(decode(&encode(&f.points)), f.points);

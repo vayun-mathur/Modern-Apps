@@ -53,13 +53,7 @@ pub struct Prober {
 impl Prober {
     /// Seed the RNG deterministically, so a run can be reproduced.
     pub fn new(seed: u64) -> Prober {
-        Prober {
-            reservoir: Vec::new(),
-            distinct: HashMap::new(),
-            state: seed,
-            probes: 0,
-            hits: 0,
-        }
+        Prober { reservoir: Vec::new(), distinct: HashMap::new(), state: seed, probes: 0, hits: 0 }
     }
 
     fn next_u64(&mut self) -> u64 {

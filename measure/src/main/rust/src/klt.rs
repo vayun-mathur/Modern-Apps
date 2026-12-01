@@ -69,7 +69,13 @@ pub struct TrackResult {
 }
 
 /// Track one point from `prev` to `next`, starting from `guess`.
-fn track_level(prev: &Gray, next: &Gray, px: f32, py: f32, guess: (f32, f32)) -> Option<(f32, f32)> {
+fn track_level(
+    prev: &Gray,
+    next: &Gray,
+    px: f32,
+    py: f32,
+    guess: (f32, f32),
+) -> Option<(f32, f32)> {
     // Spatial gradients and the structure tensor are fixed by the source patch,
     // so they are computed once outside the iteration.
     let mut gxx = 0.0f32;
@@ -171,7 +177,9 @@ pub fn track(prev: &Pyramid, next: &Pyramid, points: &[(f32, f32)]) -> Vec<Track
         .collect()
 }
 
-#[cfg(test)] #[path = "klt_tests.rs"] mod klt_tests;
+#[cfg(test)]
+#[path = "klt_tests.rs"]
+mod klt_tests;
 
 #[cfg(test)]
 mod tests {

@@ -1,7 +1,7 @@
 use super::codec::{check_body, decompress, read_exact_at, read_section};
 use super::directory::parse_directory;
-use super::types::{HEADER_LEN, Entry, Header};
-use crate::proto::{Error, Result, err};
+use super::types::{Entry, Header, HEADER_LEN};
+use crate::proto::{err, Error, Result};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -43,8 +43,8 @@ impl ArchiveFile {
     /// to recover its zoom range cost 8 GB of reads and an 8 GB allocation.
     pub fn read_header(path: impl AsRef<Path>) -> Result<Header> {
         let path = path.as_ref();
-        let mut file = File::open(path)
-            .map_err(|e| Error(format!("cannot read {}: {e}", path.display())))?;
+        let mut file =
+            File::open(path).map_err(|e| Error(format!("cannot read {}: {e}", path.display())))?;
         let mut head = [0u8; HEADER_LEN];
         file.read_exact(&mut head)
             .map_err(|e| Error(format!("reading {}'s header: {e}", path.display())))?;
@@ -53,8 +53,8 @@ impl ArchiveFile {
 
     pub fn open(path: impl Into<PathBuf>) -> Result<ArchiveFile> {
         let path = path.into();
-        let mut file = File::open(&path)
-            .map_err(|e| Error(format!("cannot read {}: {e}", path.display())))?;
+        let mut file =
+            File::open(&path).map_err(|e| Error(format!("cannot read {}: {e}", path.display())))?;
         let file_len = file
             .metadata()
             .map_err(|e| Error(format!("cannot stat {}: {e}", path.display())))?
@@ -92,14 +92,7 @@ impl ArchiveFile {
             }
         }
 
-        Ok(ArchiveFile {
-            file,
-            path,
-            header,
-            metadata,
-            root,
-            leaf_buf: Vec::new(),
-        })
+        Ok(ArchiveFile { file, path, header, metadata, root, leaf_buf: Vec::new() })
     }
 
     pub fn path(&self) -> &Path {
@@ -111,10 +104,7 @@ impl ArchiveFile {
     /// Runs are **not** expanded: an entry covering `run_length` ids arrives once, and
     /// a caller that needs a row per id expands it itself. Leaf directories are read
     /// and inflated one at a time, so resident bytes are the root plus one leaf.
-    pub fn visit_entries(
-        &mut self,
-        visit: &mut dyn FnMut(&Entry) -> Result<()>,
-    ) -> Result<()> {
+    pub fn visit_entries(&mut self, visit: &mut dyn FnMut(&Entry) -> Result<()>) -> Result<()> {
         // Indexed rather than iterated: reading a leaf needs `&mut self`, and `Entry`
         // is `Copy`, so a shared borrow of `root` would only be in the way.
         for i in 0..self.root.len() {
@@ -137,11 +127,7 @@ impl ArchiveFile {
 
     fn read_leaf(&mut self, e: &Entry) -> Result<Vec<Entry>> {
         let len = e.length as u64;
-        if e.offset
-            .checked_add(len)
-            .filter(|v| *v <= self.header.leaf_length)
-            .is_none()
-        {
+        if e.offset.checked_add(len).filter(|v| *v <= self.header.leaf_length).is_none() {
             return err("PMTiles leaf entry runs past leaf section");
         }
         let at = self.header.leaf_offset + e.offset;
@@ -150,9 +136,9 @@ impl ArchiveFile {
         self.file
             .seek(SeekFrom::Start(at))
             .map_err(|e| Error(format!("seeking {} to {at}: {e}", self.path.display())))?;
-        self.file
-            .read_exact(&mut self.leaf_buf)
-            .map_err(|e| Error(format!("reading a leaf directory of {}: {e}", self.path.display())))?;
+        self.file.read_exact(&mut self.leaf_buf).map_err(|e| {
+            Error(format!("reading a leaf directory of {}: {e}", self.path.display()))
+        })?;
         parse_directory(&decompress(self.header.internal_compression, &self.leaf_buf)?)
     }
 

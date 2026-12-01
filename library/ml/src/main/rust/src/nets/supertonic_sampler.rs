@@ -315,12 +315,7 @@ pub fn build_dual(weights: &dyn WeightSource, frames: u32, chars: u32) -> Result
 /// Split out of [`build`] so [`build_dual`] can emit it twice. The inputs are declared here —
 /// in branch order — so the dual plan's fourteen inputs are the conditional seven followed by
 /// the unconditional seven, and the host uploads them in that order.
-fn branch(
-    b: &mut Builder,
-    l: &mut Layers,
-    frames: u32,
-    chars: u32,
-) -> Result<Id, String> {
+fn branch(b: &mut Builder, l: &mut Layers, frames: u32, chars: u32) -> Result<Id, String> {
     if frames == 0 {
         return Err("a sampler pass over no frames".into());
     }

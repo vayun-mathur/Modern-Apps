@@ -40,7 +40,10 @@ fn un<'a>(env: &Env<'a>) -> EnvUnowned<'a> {
 // Same v5 fixture as `geocoder::geocoder_tests`: 3 records in 2 grid cells.
 
 fn compress(raw: &[u8]) -> Vec<u8> {
-    ruzstd::encoding::compress_to_vec(Cursor::new(raw), ruzstd::encoding::CompressionLevel::Uncompressed)
+    ruzstd::encoding::compress_to_vec(
+        Cursor::new(raw),
+        ruzstd::encoding::CompressionLevel::Uncompressed,
+    )
 }
 
 fn zigzag(v: i32) -> u32 {
@@ -124,7 +127,9 @@ fn synthetic_db() -> Vec<u8> {
         [3_800_000, -12_200_000, 1, -1, 1, 0, 0, 0, 1, 4],
     ];
     const DELTA: [bool; 10] = [true, true, false, false, false, false, false, false, false, false];
-    let cell = |r: &[i32; 10]| ((r[0] as i64 - MIN_LAT as i64) / CELL) * COLS + (r[1] as i64 - MIN_LON as i64) / CELL;
+    let cell = |r: &[i32; 10]| {
+        ((r[0] as i64 - MIN_LAT as i64) / CELL) * COLS + (r[1] as i64 - MIN_LON as i64) / CELL
+    };
     let dicts: [&[&str]; 7] = [
         &["Alpha Cafe", "Beta Park", "Gamma Plaza"],
         &["10", "20"],
@@ -182,7 +187,8 @@ fn estimate_position_via_jni() {
             a
         }
         // Three consistent beacons around (37.0, -122.0).
-        let beacons = mk(&mut *env, &[37.0, -122.0, 50.0, 37.0001, -122.0, 50.0, 37.0, -121.9999, 50.0]);
+        let beacons =
+            mk(&mut *env, &[37.0, -122.0, 50.0, 37.0001, -122.0, 50.0, 37.0, -121.9999, 50.0]);
         let raw = estimate(un(&*env), JClass::null(), beacons);
         assert!(!raw.is_null());
         let arr = unsafe { JDoubleArray::from_raw(&*env, raw) };

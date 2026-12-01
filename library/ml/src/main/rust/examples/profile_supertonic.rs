@@ -227,11 +227,8 @@ impl supertonic::Stages for Timed {
         key_angles: &[f32],
     ) -> Result<[Vec<f32>; 2], String> {
         let frames = positions("a latent", latent.len(), supertonic_sampler::LATENT as usize)?;
-        let chars = positions(
-            "a conditioning",
-            conditional_text.len(),
-            supertonic_sampler::TEXT as usize,
-        )?;
+        let chars =
+            positions("a conditioning", conditional_text.len(), supertonic_sampler::TEXT as usize)?;
         let reshaping = Instant::now();
         let net = self.sampler.at((frames, chars))?;
         let each = ms(reshaping);
@@ -262,10 +259,9 @@ impl supertonic::Stages for Timed {
         if let Ok(times) = net.op_times() {
             self.sampler_times = times;
         }
-        let [conditional, unconditional] =
-            <[Vec<f32>; 2]>::try_from(out).map_err(|other| {
-                format!("the dual sampler returned {} tensors, not two", other.len())
-            })?;
+        let [conditional, unconditional] = <[Vec<f32>; 2]>::try_from(out).map_err(|other| {
+            format!("the dual sampler returned {} tensors, not two", other.len())
+        })?;
         Ok([
             supertonic_sampler::unpad_frames(&conditional, frames)?,
             supertonic_sampler::unpad_frames(&unconditional, frames)?,
@@ -365,24 +361,35 @@ fn run() -> Result<(), String> {
     let ids = supertonic::to_ids(&indexer, SENTENCE, LANGUAGE)?;
     let chars = ids.len() as u32;
     let frames = samples.len() as u32 / supertonic_vocoder::SAMPLES_PER_FRAME;
-    println!("sentence  {SENTENCE:?} -> {chars} ids -> {frames} frames -> {} samples", samples.len());
+    println!(
+        "sentence  {SENTENCE:?} -> {chars} ids -> {frames} frames -> {} samples",
+        samples.len()
+    );
     println!("duration  {:>8.1} ms", stages.duration_ms);
     println!("text      {:>8.1} ms", stages.text_ms);
-    println!("sampler   {:>8.1} ms over {} steps (dual submit each)", sum(&stages.sampler_ms), stages.sampler_ms.len());
+    println!(
+        "sampler   {:>8.1} ms over {} steps (dual submit each)",
+        sum(&stages.sampler_ms),
+        stages.sampler_ms.len()
+    );
     for (step, each) in stages.sampler_ms.iter().enumerate() {
         println!("  step {step:>2}  {each:>8.1} ms");
     }
-    println!("vocoder   {:>8.1} ms (unpack {:.1}, infer {:.1}, interleave {:.1})",
+    println!(
+        "vocoder   {:>8.1} ms (unpack {:.1}, infer {:.1}, interleave {:.1})",
         stages.unpack_ms + stages.vocoder_ms + stages.interleave_ms,
         stages.unpack_ms,
         stages.vocoder_ms,
-        stages.interleave_ms);
-    println!("reshape   {:>8.1} ms (dp {:.1}, ttl {:.1}, ve {:.1}, voc {:.1}; plan build + re-record)",
+        stages.interleave_ms
+    );
+    println!(
+        "reshape   {:>8.1} ms (dp {:.1}, ttl {:.1}, ve {:.1}, voc {:.1}; plan build + re-record)",
         stages.reshape_ms,
         stages.reshape_duration_ms,
         stages.reshape_text_ms,
         stages.reshape_sampler_ms,
-        stages.reshape_vocoder_ms);
+        stages.reshape_vocoder_ms
+    );
     println!("total     {total_ms:>8.1} ms");
     println!("first audio {total_ms:>8.1} ms (non-streaming: the waveform exists only after the vocoder)");
 
@@ -431,7 +438,13 @@ fn run() -> Result<(), String> {
 
 fn checksum(samples: &[f32]) -> (f64, f64, f32) {
     let sum = samples.iter().map(|&v| f64::from(v)).sum::<f64>();
-    let sum_sq = samples.iter().map(|&v| { let d = f64::from(v); d * d }).sum::<f64>();
+    let sum_sq = samples
+        .iter()
+        .map(|&v| {
+            let d = f64::from(v);
+            d * d
+        })
+        .sum::<f64>();
     let peak = samples.iter().fold(0.0f32, |top, &v| top.max(v.abs()));
     (sum, sum_sq, peak)
 }
@@ -454,7 +467,12 @@ fn print_kinds(label: &str, times: &[(String, f64, f64)]) {
     let mut rows: Vec<_> = kinds.into_iter().collect();
     rows.sort_by(|a, b| b.1 .1.total_cmp(&a.1 .1));
     println!();
-    println!("{label}: {} dispatches, {:.2} ms in shaders, {:.2} ms in gaps", times.len(), total / 1e3, gaps / 1e3);
+    println!(
+        "{label}: {} dispatches, {:.2} ms in shaders, {:.2} ms in gaps",
+        times.len(),
+        total / 1e3,
+        gaps / 1e3
+    );
     println!("  {:<22} {:>6} {:>10} {:>10}", "kind", "count", "total ms", "mean us");
     for (kind, (count, us)) in rows {
         println!("  {kind:<22} {count:>6} {:>10.3} {:>10.1}", us / 1e3, us / count as f64);

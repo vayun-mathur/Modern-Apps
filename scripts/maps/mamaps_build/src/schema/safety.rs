@@ -13,7 +13,8 @@ use super::{kind, Class, TagSource};
 pub const MIN_ZOOM: u8 = 14;
 
 #[cfg(test)]
-pub const KINDS: &[&str] = &["speed_camera", "alpr", "surveillance", "stop_sign", "traffic_signals"];
+pub const KINDS: &[&str] =
+    &["speed_camera", "alpr", "surveillance", "stop_sign", "traffic_signals"];
 
 pub const FILTERS: &[&str] = &["highway", "man_made", "enforcement"];
 

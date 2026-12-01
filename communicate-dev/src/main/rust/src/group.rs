@@ -204,22 +204,16 @@ pub fn encrypt<R: rand_core::Rng + rand_core::CryptoRng>(
     state: &mut SenderKeyState,
     plaintext: &[u8],
 ) -> Result<Vec<u8>> {
-    let signing_private = state
-        .signing_private
-        .ok_or(CryptoError("no signing key for this sender key"))?;
+    let signing_private =
+        state.signing_private.ok_or(CryptoError("no signing key for this sender key"))?;
     let mk = state.chain.message_key();
     state.chain = state.chain.next();
 
     let ciphertext = crypto::aes_cbc_encrypt(&mk.cipher_key, &mk.iv, plaintext);
     let mut random = [0u8; 64];
     rng.fill_bytes(&mut random);
-    let msg = SenderKeyMessage::new(
-        state.key_id,
-        mk.iteration,
-        &ciphertext,
-        &signing_private,
-        &random,
-    );
+    let msg =
+        SenderKeyMessage::new(state.key_id, mk.iteration, &ciphertext, &signing_private, &random);
     Ok(msg.serialized)
 }
 

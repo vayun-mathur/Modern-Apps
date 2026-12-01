@@ -23,11 +23,7 @@ pub(super) fn symbol_pipelines(
     symbol_attributes: &[vk::VertexInputAttributeDescription],
     symbol_billboard_attributes: &[vk::VertexInputAttributeDescription],
     cache: vk::PipelineCache,
-) -> (
-    Result<vk::Pipeline, String>,
-    Result<vk::Pipeline, String>,
-    Result<vk::Pipeline, String>,
-) {
+) -> (Result<vk::Pipeline, String>, Result<vk::Pipeline, String>, Result<vk::Pipeline, String>) {
     // SAFETY: same contract as every other `build` call.
     unsafe {
         (

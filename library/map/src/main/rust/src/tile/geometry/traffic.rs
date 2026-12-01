@@ -107,11 +107,7 @@ pub(crate) fn traffic_meshes(
                 ground_width_m,
             );
         }
-        out.push(TrafficMesh {
-            id,
-            vertices,
-            indices,
-        });
+        out.push(TrafficMesh { id, vertices, indices });
     }
     out
 }

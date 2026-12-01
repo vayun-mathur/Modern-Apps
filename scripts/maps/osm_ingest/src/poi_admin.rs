@@ -69,9 +69,8 @@ pub fn write_admin<W: Write>(out: &mut W, entries: &[AdminEntry]) -> io::Result<
 
     let mut body: Vec<u8> = Vec::with_capacity(sorted.len() * ADMIN_ENTRY_BYTES);
     for e in &sorted {
-        let name_off = *offsets
-            .entry(e.name.as_slice())
-            .or_insert_with(|| intern_owned(&e.name, &mut pool));
+        let name_off =
+            *offsets.entry(e.name.as_slice()).or_insert_with(|| intern_owned(&e.name, &mut pool));
         let name_en_off = if e.name_en.is_empty() || e.name_en == e.name {
             ADMIN_NO_NAME
         } else {

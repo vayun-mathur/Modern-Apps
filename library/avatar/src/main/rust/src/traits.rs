@@ -275,14 +275,26 @@ mod tests {
         assert!(rgb_approx(t.skin_rgb(), [0.91, 0.71, 0.54]), "zero skin = fallback");
         assert!(rgb_approx(t.hair_rgb(), [0.17, 0.17, 0.17]), "zero hair = fallback");
         t.skin_tone = 0xFF11_2233;
-        assert!(rgb_approx(t.skin_rgb(), [0x11 as f32 / 255.0, 0x22 as f32 / 255.0, 0x33 as f32 / 255.0]));
+        assert!(rgb_approx(
+            t.skin_rgb(),
+            [0x11 as f32 / 255.0, 0x22 as f32 / 255.0, 0x33 as f32 / 255.0]
+        ));
         t.skin_tone = 0x0011_2233;
-        assert!(rgb_approx(t.skin_rgb(), [0x11 as f32 / 255.0, 0x22 as f32 / 255.0, 0x33 as f32 / 255.0]), "alpha byte ignored");
+        assert!(
+            rgb_approx(
+                t.skin_rgb(),
+                [0x11 as f32 / 255.0, 0x22 as f32 / 255.0, 0x33 as f32 / 255.0]
+            ),
+            "alpha byte ignored"
+        );
         t.hair_color = 0x0000_00FF;
         assert!(rgb_approx(t.hair_rgb(), [0.0, 0.0, 1.0]));
         t.hair_color = 1;
         assert!(rgb_approx(t.hair_rgb(), [0.0, 0.0, 1.0 / 255.0]), "only exactly 0 falls back");
-        assert!(rgb_approx(argb_to_rgb(0xABCDEF, [9.0; 3]), [0xAB as f32 / 255.0, 0xCD as f32 / 255.0, 0xEF as f32 / 255.0]));
+        assert!(rgb_approx(
+            argb_to_rgb(0xABCDEF, [9.0; 3]),
+            [0xAB as f32 / 255.0, 0xCD as f32 / 255.0, 0xEF as f32 / 255.0]
+        ));
     }
 
     #[test]
@@ -305,10 +317,21 @@ mod tests {
     #[test]
     fn traits_serde_roundtrip_preserves_all_fields() {
         let t = YuuTraits {
-            face_shape: 6, skin_tone: 0xFFAA_BBCC, ear_size: 0.1, body_height: 0.2,
-            body_weight: 0.9, hair_style: 11, hair_color: 7, eye_style: 5, eye_color: 8,
-            eye_size: 0.3, glasses_style: 4, beard_style: 2, mole_style: 1,
-            pose_id: Some("cheering".into()), ..Default::default()
+            face_shape: 6,
+            skin_tone: 0xFFAA_BBCC,
+            ear_size: 0.1,
+            body_height: 0.2,
+            body_weight: 0.9,
+            hair_style: 11,
+            hair_color: 7,
+            eye_style: 5,
+            eye_color: 8,
+            eye_size: 0.3,
+            glasses_style: 4,
+            beard_style: 2,
+            mole_style: 1,
+            pose_id: Some("cheering".into()),
+            ..Default::default()
         };
         let back: YuuTraits =
             serde_json::from_str(&serde_json::to_string(&t).expect("ser")).expect("de");

@@ -41,11 +41,7 @@ fn print_census(stats: &osm_ingest::graph_build::Stats) {
             break;
         }
         let p = tail as f64 / e;
-        println!(
-            "  {n:>15}  {tail:>15}  {:>12.6}%  {:>12.4}",
-            p * 100.0,
-            p * (n as f64).sqrt()
-        );
+        println!("  {n:>15}  {tail:>15}  {:>12.6}%  {:>12.4}", p * 100.0, p * (n as f64).sqrt());
     }
     println!();
     println!("max |target - source|   {}", c.max_delta);

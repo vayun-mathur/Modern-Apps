@@ -20,10 +20,7 @@ pub struct RangeAlloc {
 impl RangeAlloc {
     pub fn new(capacity: u64) -> RangeAlloc {
         let capacity = capacity & !(ALIGN - 1);
-        RangeAlloc {
-            capacity,
-            free: vec![(0, capacity)],
-        }
+        RangeAlloc { capacity, free: vec![(0, capacity)] }
     }
 
     /// Reserve `len` bytes (rounded up to [`ALIGN`]); the offset, or `None` when no span fits.

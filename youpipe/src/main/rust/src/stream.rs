@@ -37,13 +37,12 @@ pub fn stream_info(
     let version = client_version(http);
     let metadata = decoder::player_metadata(http)?;
 
-    let player_response = fetch_player(http, video_id, &version, hl, gl, metadata.signature_timestamp)?;
+    let player_response =
+        fetch_player(http, video_id, &version, hl, gl, metadata.signature_timestamp)?;
     check_playability(&player_response)?;
 
     let video_details = player_response.obj("videoDetails");
-    let microformat = player_response
-        .obj("microformat")
-        .obj("playerMicroformatRenderer");
+    let microformat = player_response.obj("microformat").obj("playerMicroformatRenderer");
     let streaming_data = player_response.obj("streamingData");
 
     let kind = stream_kind(&player_response, video_details);
@@ -53,10 +52,7 @@ pub fn stream_info(
         name: video_details.str_or("title", "").to_string(),
         kind,
         duration_seconds: video_details.int("lengthSeconds"),
-        view_count: video_details
-            .str("viewCount")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(-1),
+        view_count: video_details.str("viewCount").and_then(|v| v.parse().ok()).unwrap_or(-1),
         like_count: extract_like_count(&player_response),
         uploader_name: video_details.str("author").map(str::to_string),
         uploader_url: video_details.str("channelId").map(linkhandler::channel_url),
@@ -89,9 +85,7 @@ pub fn stream_info(
     info.sabr_only = info.audio_streams.is_empty()
         && info.video_only_streams.is_empty()
         && !streaming_data.str_or("serverAbrStreamingUrl", "").is_empty();
-    info.server_abr_streaming_url = streaming_data
-        .str("serverAbrStreamingUrl")
-        .map(str::to_string);
+    info.server_abr_streaming_url = streaming_data.str("serverAbrStreamingUrl").map(str::to_string);
 
     Ok(info)
 }
@@ -259,10 +253,8 @@ fn build_url(http: &dyn HttpClient, player_id: &str, format: &Value) -> Result<O
     let base = if let Some(url) = format.str("url") {
         url.to_string()
     } else {
-        let cipher = format
-            .str("signatureCipher")
-            .or_else(|| format.str("cipher"))
-            .unwrap_or_default();
+        let cipher =
+            format.str("signatureCipher").or_else(|| format.str("cipher")).unwrap_or_default();
         if cipher.is_empty() {
             return Ok(None);
         }
@@ -272,11 +264,7 @@ fn build_url(http: &dyn HttpClient, player_id: &str, format: &Value) -> Result<O
             .find(|(k, _)| k == "url")
             .map(|(_, v)| v.clone())
             .ok_or_else(|| Error::Parse("signatureCipher without url".into()))?;
-        let s = params
-            .iter()
-            .find(|(k, _)| k == "s")
-            .map(|(_, v)| v.clone())
-            .unwrap_or_default();
+        let s = params.iter().find(|(k, _)| k == "s").map(|(_, v)| v.clone()).unwrap_or_default();
         let sp = params
             .iter()
             .find(|(k, _)| k == "sp")
@@ -398,7 +386,11 @@ pub fn augment_from_next(
         &version,
         hl,
         gl,
-        &[("videoId", json!(video_id)), ("contentCheckOk", json!(true)), ("racyCheckOk", json!(true))],
+        &[
+            ("videoId", json!(video_id)),
+            ("contentCheckOk", json!(true)),
+            ("racyCheckOk", json!(true)),
+        ],
     );
     let response = http.execute(
         Request::post_json(endpoint_url("next"), &body).headers(&youtube_headers(&version)),
@@ -426,15 +418,12 @@ pub fn augment_from_next(
                 info.like_count = extract_likes_from_primary(primary);
             }
         } else if item.has("videoSecondaryInfoRenderer") {
-            let owner = item
-                .obj("videoSecondaryInfoRenderer")
-                .obj("owner")
-                .obj("videoOwnerRenderer");
+            let owner =
+                item.obj("videoSecondaryInfoRenderer").obj("owner").obj("videoOwnerRenderer");
             info.uploader_verified = is_verified(owner.arr("badges"));
-            info.uploader_subscriber_count =
-                text_from_object(owner.obj("subscriberCountText"))
-                    .as_deref()
-                    .map_or(-1, crate::parsing::parse_abbreviated_count);
+            info.uploader_subscriber_count = text_from_object(owner.obj("subscriberCountText"))
+                .as_deref()
+                .map_or(-1, crate::parsing::parse_abbreviated_count);
             if info.uploader_url.is_none() {
                 info.uploader_url =
                     channel_url_from_navigation_endpoint(owner.obj("navigationEndpoint"));

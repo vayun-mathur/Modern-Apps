@@ -117,7 +117,9 @@ fn viewport_tile_build() {
     .expect("archive");
     let layers = style::layers();
     let toggles = LayerToggles { poi: true, transit: true, traffic: true, safety: true };
-    for (name, lon, lat, zoom) in [("SF", -122.4194, 37.7749, 14.0), ("London", -0.1278, 51.5074, 11.0)] {
+    for (name, lon, lat, zoom) in
+        [("SF", -122.4194, 37.7749, 14.0), ("London", -0.1278, 51.5074, 11.0)]
+    {
         let cam = camera(lon, lat, zoom);
         let tiles = select::visible(&cam, archive.header.min_zoom, archive.header.max_zoom);
         let (mut read, mut build, mut labels) = (Duration::ZERO, Duration::ZERO, 0usize);
@@ -127,7 +129,15 @@ fn viewport_tile_build() {
             read += t.elapsed();
             let t = Instant::now();
             let mesh = geometry::build_toggled(
-                &body, layers, tile.z, tile.x, tile.y, false, toggles, &KindFilter::all(), 1,
+                &body,
+                layers,
+                tile.z,
+                tile.x,
+                tile.y,
+                false,
+                toggles,
+                &KindFilter::all(),
+                1,
             );
             build += t.elapsed();
             labels += mesh.labels.len();
@@ -161,13 +171,25 @@ fn per_frame_label_scan() {
     let symbol_layers: Vec<usize> =
         (0..layers.len()).filter(|&i| layers[i].kind == LayerKind::Symbol).collect();
     let toggles = LayerToggles { poi: true, transit: true, traffic: true, safety: true };
-    for (name, lon, lat, zoom) in [("SF", -122.4194, 37.7749, 14.0), ("London", -0.1278, 51.5074, 11.0)] {
+    for (name, lon, lat, zoom) in
+        [("SF", -122.4194, 37.7749, 14.0), ("London", -0.1278, 51.5074, 11.0)]
+    {
         let cam = camera(lon, lat, zoom);
         let tiles: Vec<_> = select::visible(&cam, archive.header.min_zoom, archive.header.max_zoom)
             .into_iter()
             .filter_map(|t| {
                 let body = archive.tile(t.z, t.x, t.y).ok()??;
-                Some(geometry::build_toggled(&body, layers, t.z, t.x, t.y, false, toggles, &KindFilter::all(), 1))
+                Some(geometry::build_toggled(
+                    &body,
+                    layers,
+                    t.z,
+                    t.x,
+                    t.y,
+                    false,
+                    toggles,
+                    &KindFilter::all(),
+                    1,
+                ))
             })
             .collect();
         let total: usize = tiles.iter().map(|m| m.labels.len()).sum();
@@ -188,7 +210,9 @@ fn per_frame_label_scan() {
                 for m in &tiles {
                     let count = m.labels.iter().filter(|l| l.layer_index == layer_index).count();
                     std::hint::black_box(count);
-                    for (i, l) in m.labels.iter().enumerate().filter(|(_, l)| l.layer_index == layer_index) {
+                    for (i, l) in
+                        m.labels.iter().enumerate().filter(|(_, l)| l.layer_index == layer_index)
+                    {
                         if accepted.contains_key(&candidate_id(m.z, m.x, m.y, layer_index, i)) {
                             hits += 1;
                         }
@@ -212,7 +236,13 @@ fn per_frame_label_scan() {
                     std::hint::black_box(own.len());
                     for &i in own {
                         let l = &m.labels[i as usize];
-                        if accepted.contains_key(&candidate_id(m.z, m.x, m.y, layer_index, i as usize)) {
+                        if accepted.contains_key(&candidate_id(
+                            m.z,
+                            m.x,
+                            m.y,
+                            layer_index,
+                            i as usize,
+                        )) {
                             hits_indexed += 1;
                         }
                         std::hint::black_box(l);
@@ -300,7 +330,9 @@ fn worker_priority_vs_frame_time() {
 #[test]
 #[ignore = "timing harness; run with --ignored --nocapture"]
 fn per_frame_bookkeeping() {
-    use map_renderer::tile::select::{sort_center_first, tile_lod_alpha, tile_lod_alpha_with, tiles_fingerprint};
+    use map_renderer::tile::select::{
+        sort_center_first, tile_lod_alpha, tile_lod_alpha_with, tiles_fingerprint,
+    };
     use std::collections::HashSet;
     // Synthetic resident set: 64 tiles (the resident cap) at z14 around SF.
     let tiles: Vec<select::TileId> = (0..8)
@@ -327,7 +359,9 @@ fn per_frame_bookkeeping() {
     let mut b = 0f32;
     for _ in 0..frames {
         for tile in &tiles {
-            b += tile_lod_alpha_with(tile.key(), 0.0, 1.0, select::LOD_FADE_SECONDS, |k| resident.contains(&k));
+            b += tile_lod_alpha_with(tile.key(), 0.0, 1.0, select::LOD_FADE_SECONDS, |k| {
+                resident.contains(&k)
+            });
         }
     }
     println!("lod_alpha via lookup: {:.4} ms/frame", ms(t.elapsed()) / frames as f64);

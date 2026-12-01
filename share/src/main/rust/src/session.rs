@@ -316,10 +316,7 @@ fn plaintext_offline(body: &[u8]) -> Option<frame::OfflineV1Frame> {
 
 #[cfg(test)]
 fn frame_types(raw: &[u8]) -> Vec<Option<i32>> {
-    split_frames(raw)
-        .iter()
-        .map(|f| plaintext_offline(f).map(|v1| v1.r#type))
-        .collect()
+    split_frames(raw).iter().map(|f| plaintext_offline(f).map(|v1| v1.r#type)).collect()
 }
 
 #[cfg(test)]
@@ -350,14 +347,7 @@ fn decode_received_record(raw: &[u8]) -> Drained {
         u32::from_be_bytes(raw[body_at..body_at + 4].try_into().expect("4 bytes")) as usize;
     let body = raw[body_at + 4..body_at + 4 + body_len].to_vec();
     assert_eq!(body_at + 4 + body_len, raw.len(), "record has trailing bytes");
-    Drained {
-        payload_id,
-        offset,
-        total_size,
-        last: (flags & RECEIVED_FLAG_LAST) != 0,
-        name,
-        body,
-    }
+    Drained { payload_id, offset, total_size, last: (flags & RECEIVED_FLAG_LAST) != 0, name, body }
 }
 
 #[cfg(test)]
@@ -392,12 +382,7 @@ fn settle(a: &mut Session, b: &mut Session) {
 #[cfg(test)]
 /// A session with a random endpoint id, which the empty-id fallback supplies.
 fn test_session(role: Role, local_name: &str, local_endpoint_info: Vec<u8>) -> Session {
-    Session::new(
-        role,
-        local_name.to_string(),
-        local_endpoint_info,
-        String::new(),
-    )
+    Session::new(role, local_name.to_string(), local_endpoint_info, String::new())
 }
 
 #[cfg(test)]

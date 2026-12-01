@@ -4,7 +4,7 @@
 //! layout depends only on the file length and the reported limits.
 
 use super::context::Limits;
-use super::segment::{rebase_push, read_window, window_tensors, Segments};
+use super::segment::{read_window, rebase_push, window_tensors, Segments};
 use crate::nets::tests::Shapes;
 use crate::nets::{Builder, Kind, Push, Shape};
 use crate::weights::{Dtype, Tensor};
@@ -23,7 +23,13 @@ fn limits(range: u64, allocation: u64) -> Limits {
 }
 
 fn f16(offset: u64, bytes: u64) -> Tensor {
-    Tensor { rank: 1, dims: [(bytes / 2) as u32, 0, 0, 0], offset: offset as u32, len: (bytes / 2) as u32, dtype: Dtype::F16 }
+    Tensor {
+        rank: 1,
+        dims: [(bytes / 2) as u32, 0, 0, 0],
+        offset: offset as u32,
+        len: (bytes / 2) as u32,
+        dtype: Dtype::F16,
+    }
 }
 
 #[test]
@@ -144,9 +150,8 @@ fn an_op_reading_past_the_last_block_is_refused() {
     // converter's cue to split it.
     let segments = Segments::plan(MIB, &limits(4096, GIB)).expect("plans");
     let push = Push { weight: (MIB / 2) as u32, ..Push::default() };
-    let err = segments
-        .for_op(0, Kind::RmsNorm, &push, &[f16(MIB, 16)])
-        .expect_err("past the block");
+    let err =
+        segments.for_op(0, Kind::RmsNorm, &push, &[f16(MIB, 16)]).expect_err("past the block");
     assert!(err.contains("Split the tensor in the converter"), "{err}");
 }
 

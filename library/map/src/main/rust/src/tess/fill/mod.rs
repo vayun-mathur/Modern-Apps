@@ -158,11 +158,8 @@ pub fn tessellate(
                 global.push((offsets[r] + v) as u32);
             }
         }
-        triangles.extend(
-            earcut::triangulate(&coords, &hole_starts)
-                .iter()
-                .map(|&t| global[t as usize]),
-        );
+        triangles
+            .extend(earcut::triangulate(&coords, &hole_starts).iter().map(|&t| global[t as usize]));
     }
     if triangles.is_empty() {
         return;

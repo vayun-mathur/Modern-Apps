@@ -44,13 +44,12 @@ fn main() -> ExitCode {
         }
     };
     let result = match cmd {
-        Cmd::Probe { pack, lat, lon } => Reader::open(std::path::Path::new(pack))
-            .and_then(|r| {
-                let stdout = std::io::stdout();
-                probe(&r, lat, lon, &mut BufWriter::new(stdout.lock()))
-            }),
-        Cmd::Dump { pack, out } => Reader::open(std::path::Path::new(pack)).and_then(|r| {
-            match out {
+        Cmd::Probe { pack, lat, lon } => Reader::open(std::path::Path::new(pack)).and_then(|r| {
+            let stdout = std::io::stdout();
+            probe(&r, lat, lon, &mut BufWriter::new(stdout.lock()))
+        }),
+        Cmd::Dump { pack, out } => {
+            Reader::open(std::path::Path::new(pack)).and_then(|r| match out {
                 Some(path) => match std::fs::File::create(path) {
                     Ok(f) => dump(&r, &mut BufWriter::new(f)),
                     Err(e) => Err(format!("cannot create {path}: {e}")),
@@ -59,8 +58,8 @@ fn main() -> ExitCode {
                     let stdout = std::io::stdout();
                     dump(&r, &mut BufWriter::new(stdout.lock()))
                 }
-            }
-        }),
+            })
+        }
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -89,7 +88,9 @@ fn parse_args(args: &[String]) -> Result<Cmd<'_>, String> {
             // transposed `lon,lat` would otherwise return a confidently wrong
             // "nearest" stop instead of an error.
             if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
-                return Err(format!("{lat},{lon} is not a lat,lon — are they the right way round?"));
+                return Err(format!(
+                    "{lat},{lon} is not a lat,lon — are they the right way round?"
+                ));
             }
             Ok(Cmd::Probe { pack, lat, lon })
         }

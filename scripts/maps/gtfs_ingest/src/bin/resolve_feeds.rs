@@ -122,17 +122,11 @@ fn main() -> ExitCode {
             registry_dir.display()
         ));
     }
-    eprintln!(
-        "resolve_feeds: {} registry file(s) match --region '{region}'",
-        region_files.len()
-    );
+    eprintln!("resolve_feeds: {} registry file(s) match --region '{region}'", region_files.len());
 
     let mut resolution = Resolution::default();
     for path in &region_files {
-        let name = path
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         match read_json(path) {
             Ok(doc) => registry::resolve_region(&name, &doc, &atlas, &mut resolution),
             Err(e) => eprintln!("resolve_feeds: skipping {}: {e}", path.display()),
@@ -202,8 +196,8 @@ fn read_json(path: &Path) -> Result<json::Json, String> {
 /// `.json` files in `dir` whose stem matches `pattern`, sorted so a run is
 /// reproducible whatever order the filesystem lists them in.
 fn json_files(dir: &Path, pattern: &str) -> Result<Vec<PathBuf>, String> {
-    let entries = std::fs::read_dir(dir)
-        .map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
+    let entries =
+        std::fs::read_dir(dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
     let mut out = Vec::new();
     for e in entries {
         let path = e.map_err(|e| e.to_string())?.path();

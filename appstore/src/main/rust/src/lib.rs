@@ -180,11 +180,7 @@ pub fn verify_signify(pubkey_b64: &str, signature: &str, msg: &[u8]) -> bool {
 
 /// The testable core of the JNI bridge: `false` unless all three inputs
 /// are present and [`verify`] accepts them.
-pub fn verify_inputs(
-    pubkey: Option<Vec<u8>>,
-    msg: Option<Vec<u8>>,
-    sig: Option<Vec<u8>>,
-) -> bool {
+pub fn verify_inputs(pubkey: Option<Vec<u8>>, msg: Option<Vec<u8>>, sig: Option<Vec<u8>>) -> bool {
     match (pubkey, msg, sig) {
         (Some(pubkey), Some(msg), Some(sig)) => verify(&pubkey, &msg, &sig),
         _ => false,

@@ -1,9 +1,9 @@
-use super::fog::{apply_fog, fog_factor, tile_offscreen};
 use super::bind_state::BindState;
+use super::fog::{apply_fog, fog_factor, tile_offscreen};
 use super::{
-    anchors_for, argb_to_rgba, scale_alpha, Overlay, Renderer, UserPuck,
-    BUILDINGS_DRAW_MIN_ZOOM, IDENTITY, PUCK_COLOR, PUCK_CONE_DP, PUCK_CONE_HALF_STROKE_DP,
-    PUCK_DOT_DP, PUCK_QUAD_DP, PUCK_RIM_DP, QUAD_INDICES, SCRIM_COLOR, TRAFFIC_WIDTH_DP,
+    anchors_for, argb_to_rgba, scale_alpha, Overlay, Renderer, UserPuck, BUILDINGS_DRAW_MIN_ZOOM,
+    IDENTITY, PUCK_COLOR, PUCK_CONE_DP, PUCK_CONE_HALF_STROKE_DP, PUCK_DOT_DP, PUCK_QUAD_DP,
+    PUCK_RIM_DP, QUAD_INDICES, SCRIM_COLOR, TRAFFIC_WIDTH_DP,
 };
 use crate::camera::Camera;
 use crate::marker::{Marker, MARKER_SIZE_DP};
@@ -65,10 +65,8 @@ impl Renderer {
                 *culled += tile.carriageways.len();
                 continue;
             }
-            let suppressed_carriageways = self
-                .suppression
-                .get(key)
-                .is_some_and(|suppressed| suppressed.carriageways);
+            let suppressed_carriageways =
+                self.suppression.get(key).is_some_and(|suppressed| suppressed.carriageways);
             if suppressed_carriageways {
                 // The whole tile's road surface is covered by settled finer
                 // carriageways: skipping this tile's is what removes the
@@ -79,10 +77,8 @@ impl Renderer {
             // The ribbon pool, bound at its offsets; each road draws its slice by
             // firstIndex. Fresh pools bind at 0, arena ranges at their committed offsets.
             // Handles are raw `vk::Buffer`s now (see `ResidentTile`): copy by value.
-            let Some((pool_v, pool_vo, pool_i, pool_io)) = tile
-                .ribbons
-                .as_ref()
-                .map(|(v, vo, i, io)| (*v, *vo, *i, *io))
+            let Some((pool_v, pool_vo, pool_i, pool_io)) =
+                tile.ribbons.as_ref().map(|(v, vo, i, io)| (*v, *vo, *i, *io))
             else {
                 continue;
             };
@@ -110,11 +106,7 @@ impl Renderer {
                 binds.bind_pipeline(
                     device,
                     command_buffer,
-                    if globe {
-                        self.pipelines.ribbon_globe
-                    } else {
-                        self.pipelines.ribbon
-                    },
+                    if globe { self.pipelines.ribbon_globe } else { self.pipelines.ribbon },
                 );
                 // The asphalt only. The markings are the shader's own palette, because they have
                 // to match the white it antialiases them against. Distance-fogged like the
@@ -130,20 +122,12 @@ impl Renderer {
                 // beneath — twelve hairline pairs per junction rather than a widening of the
                 // asphalt. `NO_MARKINGS` rides in the centre-line slot, which a one-way leaves
                 // dead; see the `Push` doc comment in [`crate::vulkan::pipeline`].
-                let centre_t = if layer.source_layer_id == LAYER_JUNCTION {
-                    NO_MARKINGS
-                } else {
-                    road.split
-                };
+                let centre_t =
+                    if layer.source_layer_id == LAYER_JUNCTION { NO_MARKINGS } else { road.split };
                 let push = Push {
                     tile_to_clip,
                     color: argb_to_rgba(asphalt),
-                    line: [
-                        half_width_px,
-                        road.lanes as f32,
-                        centre_t,
-                        f32::from(road.oneway),
-                    ],
+                    line: [half_width_px, road.lanes as f32, centre_t, f32::from(road.oneway)],
                     // Globe and flat share this block (see the layer loop): the
                     // globe matrix carries the centre and radius; `misc` keeps its
                     // flat meaning (tile px, edge AA, yellow flag, clock).
@@ -168,7 +152,12 @@ impl Renderer {
                     push.as_bytes(),
                 );
                 device.cmd_bind_vertex_buffers(command_buffer, 0, &[pool_v], &[pool_vo]);
-                device.cmd_bind_index_buffer(command_buffer, pool_i, pool_io, vk::IndexType::UINT32);
+                device.cmd_bind_index_buffer(
+                    command_buffer,
+                    pool_i,
+                    pool_io,
+                    vk::IndexType::UINT32,
+                );
                 device.cmd_draw_indexed(
                     command_buffer,
                     road.index_count,
@@ -217,10 +206,7 @@ impl Renderer {
         if crate::camera::globe_active(camera) {
             return;
         }
-        let Some(earth) = layers
-            .iter()
-            .find(|l| l.id == "earth")
-        else {
+        let Some(earth) = layers.iter().find(|l| l.id == "earth") else {
             return;
         };
         let opacity = earth.opacity_at(camera.zoom);

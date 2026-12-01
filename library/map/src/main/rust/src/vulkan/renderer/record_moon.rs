@@ -54,12 +54,7 @@ impl Renderer {
         };
         let (command_buffer, in_flight, image_available, render_finished) = {
             let frame = &self.frames[self.frame_index];
-            (
-                frame.command_buffer,
-                frame.in_flight,
-                frame.image_available,
-                frame.render_finished,
-            )
+            (frame.command_buffer, frame.in_flight, frame.image_available, frame.render_finished)
         };
         unsafe {
             let device = self.context.device.clone();
@@ -92,9 +87,7 @@ impl Renderer {
         self.frame_index = (self.frame_index + 1) % super::FRAMES_IN_FLIGHT;
         // The Moon path binds exactly once and draws once: record the pair so the
         // overlay's bind row stays truthful across body switches.
-        self.step_times
-            .borrow_mut()
-            .record(crate::timing::Step::PipelineBinds, 1);
+        self.step_times.borrow_mut().record(crate::timing::Step::PipelineBinds, 1);
         Ok(true)
     }
 
@@ -137,10 +130,7 @@ impl Renderer {
             .min_depth(0.0)
             .max_depth(1.0);
         device.cmd_set_viewport(command_buffer, 0, std::slice::from_ref(&viewport));
-        let scissor = vk::Rect2D {
-            offset: vk::Offset2D { x: 0, y: 0 },
-            extent,
-        };
+        let scissor = vk::Rect2D { offset: vk::Offset2D { x: 0, y: 0 }, extent };
         device.cmd_set_scissor(command_buffer, 0, std::slice::from_ref(&scissor));
 
         // Disc quad: the shared unit quad (-1..1) scaled to the globe diameter
@@ -172,12 +162,7 @@ impl Renderer {
         let push = Push {
             tile_to_clip: disc,
             // xy: visible-hemisphere centre lon/lat (degrees) for the texture basis.
-            color: [
-                camera.center_lon as f32,
-                camera.center_lat as f32,
-                0.0,
-                1.0,
-            ],
+            color: [camera.center_lon as f32, camera.center_lat as f32, 0.0, 1.0],
             line: [0.0; 4],
             // z: DEM relief strength (normal nudge per metre, tuned for the
             // ±10km LDEM range at globe zoom).
@@ -211,14 +196,7 @@ impl Renderer {
             0,
             vk::IndexType::UINT32,
         );
-        device.cmd_draw_indexed(
-            command_buffer,
-            super::QUAD_INDICES.len() as u32,
-            1,
-            0,
-            0,
-            0,
-        );
+        device.cmd_draw_indexed(command_buffer, super::QUAD_INDICES.len() as u32, 1, 0, 0, 0);
         self.submitted_draws.set(1);
         device.cmd_end_render_pass(command_buffer);
         device

@@ -153,7 +153,10 @@ fn main() -> std::process::ExitCode {
             block_start = blob.len() as u64;
             coarse.push(block_start);
         }
-        within.push(u16::try_from(blob.len() as u64 - block_start).expect("a coarse block spans more than 64 KiB"));
+        within.push(
+            u16::try_from(blob.len() as u64 - block_start)
+                .expect("a coarse block spans more than 64 KiB"),
+        );
         rank += 1;
         let src = g.find_node_idx_for_edge(idx);
         let Some((cnt, rev)) = g.get_edge_coordinates_from(src, idx, &mut buf) else {
@@ -172,7 +175,9 @@ fn main() -> std::process::ExitCode {
         let ky = 0.011_131_949;
         let xy: Vec<(f64, f64)> = poly
             .iter()
-            .map(|p| ((p.lon_e7 - poly[0].lon_e7) as f64 * kx, (p.lat_e7 - poly[0].lat_e7) as f64 * ky))
+            .map(|p| {
+                ((p.lon_e7 - poly[0].lon_e7) as f64 * kx, (p.lat_e7 - poly[0].lat_e7) as f64 * ky)
+            })
             .collect();
         let mut keep = vec![false; cnt];
         keep[0] = true;
@@ -182,7 +187,9 @@ fn main() -> std::process::ExitCode {
             if keep_end_m > 0.0 {
                 let mut acc = vec![0.0f64; cnt];
                 for k in 1..cnt {
-                    acc[k] = acc[k - 1] + ((xy[k].0 - xy[k - 1].0).powi(2) + (xy[k].1 - xy[k - 1].1).powi(2)).sqrt();
+                    acc[k] = acc[k - 1]
+                        + ((xy[k].0 - xy[k - 1].0).powi(2) + (xy[k].1 - xy[k - 1].1).powi(2))
+                            .sqrt();
                 }
                 let total = acc[cnt - 1];
                 for k in 1..cnt - 1 {
@@ -197,7 +204,8 @@ fn main() -> std::process::ExitCode {
         // i16 delta bridging: walk kept points, re-adding the farthest in-range original point
         // whenever the next kept point is out of delta range of the previous one.
         let fits = |a: &LatLon, b: &LatLon| {
-            (b.lat_e7 - a.lat_e7).abs() <= i16::MAX as i32 && (b.lon_e7 - a.lon_e7).abs() <= i16::MAX as i32
+            (b.lat_e7 - a.lat_e7).abs() <= i16::MAX as i32
+                && (b.lon_e7 - a.lon_e7).abs() <= i16::MAX as i32
         };
         let mut out_idx: Vec<usize> = vec![0];
         let mut i = if v8 { cnt - 1 } else { 1 };
@@ -229,7 +237,8 @@ fn main() -> std::process::ExitCode {
         // tolerance from the new, shorter chord: restore the bound by re-inserting the worst
         // vertex of any span that breaks it, until none does (only ever adds points, so the
         // i16 fit established above still holds).
-        let mut kept: Vec<usize> = out_idx.iter().copied().chain(std::iter::once(cnt - 1)).collect();
+        let mut kept: Vec<usize> =
+            out_idx.iter().copied().chain(std::iter::once(cnt - 1)).collect();
         if tol_m > 0.0 {
             loop {
                 let mut changed = false;
@@ -301,7 +310,8 @@ fn main() -> std::process::ExitCode {
             blob.extend_from_slice(&dn.to_le_bytes());
             push_uvarint(&mut var_e7, zz((p.lat_e7 - prev.lat_e7) as i64));
             push_uvarint(&mut var_e7, zz((p.lon_e7 - prev.lon_e7) as i64));
-            let q = ((p.lat_e7 as f64 / 10.0).round() as i32, (p.lon_e7 as f64 / 10.0).round() as i32);
+            let q =
+                ((p.lat_e7 as f64 / 10.0).round() as i32, (p.lon_e7 as f64 / 10.0).round() as i32);
             push_uvarint(&mut var_e6, zz((q.0 - prev6.0) as i64));
             push_uvarint(&mut var_e6, zz((q.1 - prev6.1) as i64));
             prev = p;
@@ -315,7 +325,10 @@ fn main() -> std::process::ExitCode {
         coarse.push(blob.len() as u64);
         block_start = blob.len() as u64;
     }
-    within.push(u16::try_from(blob.len() as u64 - block_start).expect("a coarse block spans more than 64 KiB"));
+    within.push(
+        u16::try_from(blob.len() as u64 - block_start)
+            .expect("a coarse block spans more than 64 KiB"),
+    );
     // The table always carries div_ceil(G, 32) + 1 entries; the generator's trailing slot is
     // the blob length.
     while (coarse.len() as u64) * 8 < out_coarse_bytes {
@@ -333,7 +346,11 @@ fn main() -> std::process::ExitCode {
         }
         if v9 && name == "road_names.bin" {
             let raw = std::fs::read(f.path()).expect("read road_names");
-            let z = if raw.is_empty() { raw } else { tilecodec::zsec::write_zsec(&raw, tilecodec::zsec::ZSEC_BLOCK, 19) };
+            let z = if raw.is_empty() {
+                raw
+            } else {
+                tilecodec::zsec::write_zsec(&raw, tilecodec::zsec::ZSEC_BLOCK, 19)
+            };
             std::fs::write(format!("{outp}/{name}"), &z).expect("write road_names");
             continue;
         }
@@ -347,7 +364,11 @@ fn main() -> std::process::ExitCode {
                 if named > 0 {
                     let at = out.len() - named * 4;
                     let table = out.split_off(at);
-                    out.extend_from_slice(&tilecodec::zsec::write_zsec(&table, tilecodec::zsec::ZSEC_BLOCK, 19));
+                    out.extend_from_slice(&tilecodec::zsec::write_zsec(
+                        &table,
+                        tilecodec::zsec::ZSEC_BLOCK,
+                        19,
+                    ));
                 }
             }
             std::fs::write(format!("{outp}/{name}"), out).expect("write blocked");
@@ -356,7 +377,8 @@ fn main() -> std::process::ExitCode {
         std::fs::copy(f.path(), format!("{outp}/{name}")).expect("copy");
     }
     let new_blob = blob.len();
-    let mut out = if v9 { tilecodec::zsec::write_zsec(&blob, tilecodec::zsec::ZSEC_BLOCK, 19) } else { blob };
+    let mut out =
+        if v9 { tilecodec::zsec::write_zsec(&blob, tilecodec::zsec::ZSEC_BLOCK, 19) } else { blob };
     out.extend_from_slice(bitmap);
     for c in &coarse {
         out.extend_from_slice(&c.to_le_bytes());
@@ -367,7 +389,13 @@ fn main() -> std::process::ExitCode {
     out.extend_from_slice(&gcount.to_le_bytes());
     std::fs::write(format!("{outp}/intermediate.bin"), &out).expect("write");
     let mut meta_out = meta.clone();
-    let out_version: u32 = if v9 { 9 } else if v8 { 8 } else { in_version.min(7) };
+    let out_version: u32 = if v9 {
+        9
+    } else if v8 {
+        8
+    } else {
+        in_version.min(7)
+    };
     meta_out[4..8].copy_from_slice(&out_version.to_le_bytes());
     std::fs::write(format!("{outp}/metadata.bin"), &meta_out).expect("write metadata");
     // Validate by loading the result with the real reader.

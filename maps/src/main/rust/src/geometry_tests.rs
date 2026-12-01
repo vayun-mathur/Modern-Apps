@@ -55,9 +55,25 @@ fn bearings_and_maneuver_boundaries() {
     assert!((get_bearing(0, 0, 0, -10_000_000) + 90.0).abs() < 0.01, "due west is -90");
     // Maneuver bands, probed at their edges (codes per get_maneuver docs).
     for (diff, want) in [
-        (-180.0, 3), (-156.0, 3), (-155.0, 2), (-101.0, 2), (-100.0, 4), (-46.0, 4),
-        (-45.0, 1), (-11.0, 1), (-10.0, 9), (0.0, 9), (9.0, 9), (10.0, 5), (44.0, 5),
-        (45.0, 8), (99.0, 8), (100.0, 6), (155.0, 6), (156.0, 7), (180.0, 7),
+        (-180.0, 3),
+        (-156.0, 3),
+        (-155.0, 2),
+        (-101.0, 2),
+        (-100.0, 4),
+        (-46.0, 4),
+        (-45.0, 1),
+        (-11.0, 1),
+        (-10.0, 9),
+        (0.0, 9),
+        (9.0, 9),
+        (10.0, 5),
+        (44.0, 5),
+        (45.0, 8),
+        (99.0, 8),
+        (100.0, 6),
+        (155.0, 6),
+        (156.0, 7),
+        (180.0, 7),
     ] {
         assert_eq!(get_maneuver(0.0, diff), want, "diff {diff}");
     }
@@ -95,10 +111,15 @@ fn edge_time_uses_limits_traffic_and_mode_tables() {
     traffic.insert(7, 72); // 20 m/s
     assert_eq!(get_edge_time_10ms(&g, &traffic, 7, 10_000, 5, 36, DRIVING), 50);
     assert_eq!(get_edge_time_10ms(&g, &traffic, INVALID_EDGE, 10_000, 5, 36, DRIVING), 100);
-    assert_eq!(get_edge_time_10ms(&g, &traffic, 8, 10_000, 5, 36, DRIVING), 100, "other edges unaffected");
+    assert_eq!(
+        get_edge_time_10ms(&g, &traffic, 8, 10_000, 5, 36, DRIVING),
+        100,
+        "other edges unaffected"
+    );
     // Speeds are clamped to MAX_DRIVING_KMH (130): 200 km/h reads as 130.
     let fast = get_edge_time_10ms(&g, &none, INVALID_EDGE, 130_000, 5, 200, DRIVING);
-    let at_max = get_edge_time_10ms(&g, &none, INVALID_EDGE, 130_000, 5, MAX_DRIVING_KMH as u8, DRIVING);
+    let at_max =
+        get_edge_time_10ms(&g, &none, INVALID_EDGE, 130_000, 5, MAX_DRIVING_KMH as u8, DRIVING);
     assert_eq!(fast, at_max);
     assert_eq!(at_max, 360, "130 m at 130 km/h is 3.6 s");
     // A zero limit falls back to the per-class table (finite and positive).
@@ -112,7 +133,8 @@ fn edge_time_uses_limits_traffic_and_mode_tables() {
     // (the A* consistency the radix heap relies on).
     assert_eq!(heuristic_time_10ms(&g, 3, 4, 3, 4, DRIVING), 0);
     let h = heuristic_time_10ms(&g, 0, 0, 0, 100_000, DRIVING);
-    let fastest = get_edge_time_10ms(&g, &none, INVALID_EDGE, 1_113_900, 5, MAX_DRIVING_KMH as u8, DRIVING);
+    let fastest =
+        get_edge_time_10ms(&g, &none, INVALID_EDGE, 1_113_900, 5, MAX_DRIVING_KMH as u8, DRIVING);
     assert!(h > 0 && h <= fastest + 2, "heuristic {h} <= fastest {fastest}");
     let _ = BICYCLE;
 }
@@ -126,7 +148,11 @@ fn the_edge_id_hasher_is_deterministic_and_spreads() {
     assert_eq!(a.get(&u64::MAX), Some(&30));
     assert_eq!(a.get(&43), None);
     use std::hash::Hasher;
-    let h = |n: u64| { let mut x = EdgeIdHasher::default(); x.write_u64(n); x.finish() };
+    let h = |n: u64| {
+        let mut x = EdgeIdHasher::default();
+        x.write_u64(n);
+        x.finish()
+    };
     assert_eq!(h(7), h(7));
     assert_ne!(h(7), h(8));
     assert_ne!(h(0), h(1 << 32), "high bits spread too");

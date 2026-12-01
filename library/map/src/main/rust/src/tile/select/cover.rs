@@ -64,10 +64,17 @@ pub fn redundant_tiles(
         let Some(children) = children(tile) else {
             continue;
         };
-        if children
-            .iter()
-            .all(|c| quadrant_covered(resident, settled, relevant, has_content, &mut memo, *c, COVER_MAX_DEPTH))
-        {
+        if children.iter().all(|c| {
+            quadrant_covered(
+                resident,
+                settled,
+                relevant,
+                has_content,
+                &mut memo,
+                *c,
+                COVER_MAX_DEPTH,
+            )
+        }) {
             let _inserted = out.insert(key);
         }
     }

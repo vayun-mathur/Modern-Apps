@@ -75,7 +75,8 @@ fn put_uvar(out: &mut Vec<u8>, mut v: u64) {
 fn seg_dist_sq(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
     let l2 = dx * dx + dy * dy;
-    let t = if l2 == 0.0 { 0.0 } else { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / l2).clamp(0.0, 1.0) };
+    let t =
+        if l2 == 0.0 { 0.0 } else { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / l2).clamp(0.0, 1.0) };
     (p.0 - a.0 - t * dx).powi(2) + (p.1 - a.1 - t * dy).powi(2)
 }
 
@@ -156,7 +157,8 @@ fn run(input: &str, output: &str, tol: f64, zsec: &[usize], block: usize) -> Res
             let (b, e) = (u32_at(trip_off, r * 4), u32_at(trip_off, r * 4 + 4));
             e >= b && e - b == n_trips && (e as usize) * 16 <= recs_len
         });
-    let dropped_trips = if table_ok { std::mem::take(&mut sections[SEC_ROUTE_TRIPS]).len() } else { 0 };
+    let dropped_trips =
+        if table_ok { std::mem::take(&mut sections[SEC_ROUTE_TRIPS]).len() } else { 0 };
 
     // SHAPE_COORDS thinning with stop vertices protected.
     let shapes = sec(SEC_SHAPE_COORDS);
@@ -211,7 +213,8 @@ fn run(input: &str, output: &str, tol: f64, zsec: &[usize], block: usize) -> Res
             }
             let lat0 = if n > 0 { pts[0].0 as f64 * 1e-7 } else { 0.0 };
             let kx = 0.011_131_949 * lat0.to_radians().cos();
-            let xy: Vec<(f64, f64)> = pts.iter().map(|q| (q.1 as f64 * kx, q.0 as f64 * 0.011_131_949)).collect();
+            let xy: Vec<(f64, f64)> =
+                pts.iter().map(|q| (q.1 as f64 * kx, q.0 as f64 * 0.011_131_949)).collect();
             let anchors: Vec<usize> = (0..n).filter(|&i| keep[i]).collect();
             for w in anchors.windows(2) {
                 let mut stack = vec![(w[0], w[1])];

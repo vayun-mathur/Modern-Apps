@@ -88,7 +88,11 @@ struct Probe {
 }
 
 impl Probe {
-    fn new(context: &Arc<Context>, spirv: &[u8], source_kind: vk::DescriptorType) -> Result<Probe, String> {
+    fn new(
+        context: &Arc<Context>,
+        spirv: &[u8],
+        source_kind: vk::DescriptorType,
+    ) -> Result<Probe, String> {
         let device = &context.device;
         let bindings = [
             vk::DescriptorSetLayoutBinding::default()
@@ -104,10 +108,7 @@ impl Probe {
         ];
         let sizes = [
             vk::DescriptorPoolSize { ty: source_kind, descriptor_count: 1 },
-            vk::DescriptorPoolSize {
-                ty: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-            },
+            vk::DescriptorPoolSize { ty: vk::DescriptorType::STORAGE_BUFFER, descriptor_count: 1 },
         ];
         // SAFETY: every handle below is created from a live device and destroyed in `drop`.
         unsafe {
@@ -193,16 +194,10 @@ impl Probe {
 
     /// Point binding 0 at a storage buffer.
     fn bind_buffer(&self, context: &Arc<Context>, source: &Buffer, sink: &Buffer) {
-        let src = [vk::DescriptorBufferInfo {
-            buffer: source.buffer,
-            offset: 0,
-            range: vk::WHOLE_SIZE,
-        }];
-        let dst = [vk::DescriptorBufferInfo {
-            buffer: sink.buffer,
-            offset: 0,
-            range: vk::WHOLE_SIZE,
-        }];
+        let src =
+            [vk::DescriptorBufferInfo { buffer: source.buffer, offset: 0, range: vk::WHOLE_SIZE }];
+        let dst =
+            [vk::DescriptorBufferInfo { buffer: sink.buffer, offset: 0, range: vk::WHOLE_SIZE }];
         let writes = [
             vk::WriteDescriptorSet::default()
                 .dst_set(self.set)
@@ -222,11 +217,8 @@ impl Probe {
     /// Point binding 0 at a texel-buffer view of the same allocation.
     fn bind_texel(&self, context: &Arc<Context>, view: vk::BufferView, sink: &Buffer) {
         let views = [view];
-        let dst = [vk::DescriptorBufferInfo {
-            buffer: sink.buffer,
-            offset: 0,
-            range: vk::WHOLE_SIZE,
-        }];
+        let dst =
+            [vk::DescriptorBufferInfo { buffer: sink.buffer, offset: 0, range: vk::WHOLE_SIZE }];
         let writes = [
             vk::WriteDescriptorSet::default()
                 .dst_set(self.set)
@@ -249,10 +241,7 @@ impl Probe {
         // SAFETY: recorded once, then submitted and waited on within this call each time.
         unsafe {
             device
-                .begin_command_buffer(
-                    self.command_buffer,
-                    &vk::CommandBufferBeginInfo::default(),
-                )
+                .begin_command_buffer(self.command_buffer, &vk::CommandBufferBeginInfo::default())
                 .map_err(|e| format!("begin: {e:?}"))?;
             device.cmd_bind_pipeline(
                 self.command_buffer,

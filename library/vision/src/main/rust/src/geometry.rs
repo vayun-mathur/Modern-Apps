@@ -67,9 +67,7 @@ fn dlt(a: &[Pt], b: &[Pt]) -> Option<Matrix3<f64>> {
     let svd = m.svd(true, true);
     let vt = svd.v_t?;
     let h = vt.row(vt.nrows() - 1);
-    let hn = Matrix3::new(
-        h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8],
-    );
+    let hn = Matrix3::new(h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8]);
     // Denormalize: H = Tb^-1 * Hn * Ta
     let tb_inv = tb.try_inverse()?;
     let mut hd = tb_inv * hn * ta;
@@ -105,7 +103,12 @@ pub fn transfer_inliers(h: &Matrix3<f64>, a: &[Pt], b: &[Pt], thresh: f32) -> Ve
 }
 
 /// RANSAC homography a->b. Returns (H, inlier_count).
-pub fn find_homography_ransac(a: &[Pt], b: &[Pt], iters: usize, thresh: f32) -> Option<(Matrix3<f64>, usize)> {
+pub fn find_homography_ransac(
+    a: &[Pt],
+    b: &[Pt],
+    iters: usize,
+    thresh: f32,
+) -> Option<(Matrix3<f64>, usize)> {
     let n = a.len();
     if n < 4 || n != b.len() {
         return None;
@@ -162,4 +165,6 @@ pub fn find_homography_ransac(a: &[Pt], b: &[Pt], iters: usize, thresh: f32) -> 
     Some((refined, inliers.len()))
 }
 
-#[cfg(test)] #[path = "geometry_tests.rs"] mod geometry_tests;
+#[cfg(test)]
+#[path = "geometry_tests.rs"]
+mod geometry_tests;

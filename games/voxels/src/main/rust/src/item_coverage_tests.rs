@@ -16,11 +16,38 @@ fn every_food_effect_is_sane_and_named() {
         }
     }
     assert!(foods >= 25);
-    for kind in [Effect::Regeneration, Effect::Poison, Effect::Resistance, Effect::Strength, Effect::Speed, Effect::Haste, Effect::Absorption, Effect::FireResistance, Effect::NightVision, Effect::JumpBoost, Effect::Slowness] {
+    for kind in [
+        Effect::Regeneration,
+        Effect::Poison,
+        Effect::Resistance,
+        Effect::Strength,
+        Effect::Speed,
+        Effect::Haste,
+        Effect::Absorption,
+        Effect::FireResistance,
+        Effect::NightVision,
+        Effect::JumpBoost,
+        Effect::Slowness,
+    ] {
         assert!(!kind.key().is_empty());
     }
     // Keys are unique per effect kind.
-    let keys: std::collections::HashSet<_> = [Effect::Regeneration, Effect::Poison, Effect::Resistance, Effect::Strength, Effect::Speed, Effect::Haste, Effect::Absorption, Effect::FireResistance, Effect::NightVision, Effect::JumpBoost, Effect::Slowness].iter().map(|k| k.key()).collect();
+    let keys: std::collections::HashSet<_> = [
+        Effect::Regeneration,
+        Effect::Poison,
+        Effect::Resistance,
+        Effect::Strength,
+        Effect::Speed,
+        Effect::Haste,
+        Effect::Absorption,
+        Effect::FireResistance,
+        Effect::NightVision,
+        Effect::JumpBoost,
+        Effect::Slowness,
+    ]
+    .iter()
+    .map(|k| k.key())
+    .collect();
     assert_eq!(keys.len(), 11);
 }
 
@@ -47,8 +74,13 @@ fn damage_and_defense_ladders_are_monotonic() {
     assert_eq!(max_durability(1149), 64, "the fishing rod wears out");
     assert_eq!(max_durability(1), 0, "blocks have no durability");
     assert!(has_durability(1084) && has_durability(1151) && !has_durability(1027));
-    assert!(is_tool(1149), "the fishing rod is a durable tool even though it neither mines nor fights");
-    assert!(is_flint_steel(1082) && is_firework(1085) && is_estus(1024) && is_heart_container(1025));
+    assert!(
+        is_tool(1149),
+        "the fishing rod is a durable tool even though it neither mines nor fights"
+    );
+    assert!(
+        is_flint_steel(1082) && is_firework(1085) && is_estus(1024) && is_heart_container(1025)
+    );
     assert!(is_item(1024) && !is_item(1023));
     assert_eq!(armor_defense(1084), 1.0, "the elytra defends a little while it flies you");
 }

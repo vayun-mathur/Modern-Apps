@@ -40,9 +40,9 @@ impl Region {
             "california" | "ca" | "cali" => Ok(Region::California),
             "na" | "northamerica" | "north_america" | "north-america" => Ok(Region::Na),
             "world" | "planet" | "global" => Ok(Region::World),
-            other => Err(Error(format!(
-                "--region wants `california`, `na` or `world`, got `{other}`"
-            ))),
+            other => {
+                Err(Error(format!("--region wants `california`, `na` or `world`, got `{other}`")))
+            }
         }
     }
 

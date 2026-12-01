@@ -23,7 +23,7 @@ use std::io::{self, BufRead};
 
 use crate::keys::{self, CellId, RadioType};
 use crate::quality::clamp_accuracy;
-use crate::record::{ALT_UNKNOWN, Record, Source, ACC_UNKNOWN};
+use crate::record::{Record, Source, ACC_UNKNOWN, ALT_UNKNOWN};
 
 /// Column aliases accepted for each field, lowercased.
 const MAC_NAMES: &[&str] = &["bssid", "mac", "macaddress", "mac_address"];
@@ -112,7 +112,9 @@ impl Schema {
         let accuracy_m = match self.accuracy {
             // Dumps report an integer radius in metres; a blank or unparseable one is
             // "unknown", not zero, because zero would claim perfect precision.
-            Some(i) => get(i)?.parse::<f64>().ok().map_or(ACC_UNKNOWN, |v| clamp_accuracy(v as i32)),
+            Some(i) => {
+                get(i)?.parse::<f64>().ok().map_or(ACC_UNKNOWN, |v| clamp_accuracy(v as i32))
+            }
             None => ACC_UNKNOWN,
         };
 
@@ -206,7 +208,8 @@ pub fn parse_degrees(s: &str) -> Option<i64> {
         None => (rest, ""),
     };
     // An empty integer part (".5") is fine; anything non-numeric is not.
-    if !int_part.bytes().all(|b| b.is_ascii_digit()) || !frac_part.bytes().all(|b| b.is_ascii_digit())
+    if !int_part.bytes().all(|b| b.is_ascii_digit())
+        || !frac_part.bytes().all(|b| b.is_ascii_digit())
     {
         return None;
     }

@@ -48,12 +48,9 @@ fn main() -> ExitCode {
         region: &args.region,
     };
     let result = match loader {
-        Some(loader) => osm_ingest::poi_build::build_with_review_loader(
-            paths,
-            args.bbox,
-            loader,
-            &on_loaded,
-        ),
+        Some(loader) => {
+            osm_ingest::poi_build::build_with_review_loader(paths, args.bbox, loader, &on_loaded)
+        }
         None => osm_ingest::poi_build::build_with_reviews(paths, args.bbox, None),
     };
     match result {

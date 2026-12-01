@@ -310,16 +310,14 @@ mod tests {
         let got = all(&logits(&[(1, 10.0), (2, 8.0), (3, 12.0)]), &d).expect("decodes");
         assert_eq!(got.text, "abc");
         // The mean of all three, since none is a repeat.
-        let want =
-            ((probability(10.0) + probability(8.0) + probability(12.0)) / 3.0) as f32;
+        let want = ((probability(10.0) + probability(8.0) + probability(12.0)) / 3.0) as f32;
         assert!((got.confidence - want).abs() < 1e-6, "{} vs {want}", got.confidence);
     }
 
     #[test]
     fn the_space_label_decodes_to_a_space() {
         let d = dictionary();
-        let got = all(&logits(&[(1, 10.0), (LOGITS - 1, 9.0), (2, 8.0)]), &d)
-            .expect("decodes");
+        let got = all(&logits(&[(1, 10.0), (LOGITS - 1, 9.0), (2, 8.0)]), &d).expect("decodes");
         assert_eq!(got.text, "a b");
     }
 

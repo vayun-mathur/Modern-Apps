@@ -41,12 +41,10 @@ fn checksum_udp_zero_maps_to_ffff() {
     // must return 0xFFFF (0 means "no checksum" on the wire).
     // checksum over [0xFFFF] word alone complements to 0; use that as payload
     // with an empty-ish pseudo header built from bytes.
-    let c = checksum_udp(PseudoHeaderV4::from_bytes(
-        0.into(),
-        0.into(),
-        IpNextProtocol::Udp,
+    let c = checksum_udp(
+        PseudoHeaderV4::from_bytes(0.into(), 0.into(), IpNextProtocol::Udp, &[0xFF, 0xFF]),
         &[0xFF, 0xFF],
-    ), &[0xFF, 0xFF]);
+    );
     // Just assert the invariant: never returns 0.
     assert_ne!(c, 0);
     let direct = checksum(&[&[0xFF, 0xFF]]);
@@ -55,7 +53,12 @@ fn checksum_udp_zero_maps_to_ffff() {
 
 #[test]
 fn pseudo_header_v4_fields() {
-    let ph = PseudoHeaderV4::from_bytes(0x01020304.into(), 0x05060708.into(), IpNextProtocol::Udp, &[0u8; 20]);
+    let ph = PseudoHeaderV4::from_bytes(
+        0x01020304.into(),
+        0x05060708.into(),
+        IpNextProtocol::Udp,
+        &[0u8; 20],
+    );
     assert_eq!(ph.protocol, IpNextProtocol::Udp);
     assert_eq!(ph.length.get(), 20);
     assert_eq!(ph.source.get(), 0x01020304);

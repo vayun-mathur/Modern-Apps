@@ -110,12 +110,7 @@ pub enum Element<'b, 'a> {
 /// `kinds` accumulates the kinds the block *contains* (regardless of `want`), so
 /// a first full pass can record a per-blob mask and later passes can skip blobs
 /// outright.
-pub fn visit_block<F>(
-    block: &PrimitiveBlock,
-    want: u8,
-    kinds: &mut u8,
-    f: &mut F,
-) -> Result<()>
+pub fn visit_block<F>(block: &PrimitiveBlock, want: u8, kinds: &mut u8, f: &mut F) -> Result<()>
 where
     F: FnMut(Element) -> Result<()>,
 {
@@ -228,13 +223,7 @@ where
         id,
         lat_e7: block.lat_e7(lat),
         lon_e7: block.lon_e7(lon),
-        tags: Tags {
-            block,
-            layout: TagLayout::Split {
-                keys: &s.keys[..n],
-                vals: &s.vals[..n],
-            },
-        },
+        tags: Tags { block, layout: TagLayout::Split { keys: &s.keys[..n], vals: &s.vals[..n] } },
     }))
 }
 
@@ -279,10 +268,7 @@ where
             id: s.ids[i],
             lat_e7: block.lat_e7(s.lats[i]),
             lon_e7: block.lon_e7(s.lons[i]),
-            tags: Tags {
-                block,
-                layout: TagLayout::Interleaved(&s.kv[start..end]),
-            },
+            tags: Tags { block, layout: TagLayout::Interleaved(&s.kv[start..end]) },
         }))?;
     }
     Ok(())
@@ -309,13 +295,7 @@ where
     let n = s.keys.len().min(s.vals.len());
     f(Element::Way(WayView {
         id,
-        tags: Tags {
-            block,
-            layout: TagLayout::Split {
-                keys: &s.keys[..n],
-                vals: &s.vals[..n],
-            },
-        },
+        tags: Tags { block, layout: TagLayout::Split { keys: &s.keys[..n], vals: &s.vals[..n] } },
         refs: &s.refs,
     }))
 }
@@ -344,22 +324,12 @@ where
     }
     let count = s.memids.len().min(s.types.len()).min(s.roles.len());
     let members: Vec<Member> = (0..count)
-        .map(|i| Member {
-            id: s.memids[i],
-            role: block.string(s.roles[i]),
-            kind: s.types[i] as u8,
-        })
+        .map(|i| Member { id: s.memids[i], role: block.string(s.roles[i]), kind: s.types[i] as u8 })
         .collect();
     let n = s.keys.len().min(s.vals.len());
     f(Element::Relation(RelationView {
         id,
-        tags: Tags {
-            block,
-            layout: TagLayout::Split {
-                keys: &s.keys[..n],
-                vals: &s.vals[..n],
-            },
-        },
+        tags: Tags { block, layout: TagLayout::Split { keys: &s.keys[..n], vals: &s.vals[..n] } },
         members: &members,
     }))
 }
@@ -428,10 +398,7 @@ mod tests {
         assert_eq!((nodes[0].1, nodes[0].2), (370_000_000, -1_220_000_000));
         // The bus stop and the cafe are the only tagged nodes in the sample.
         let stop = nodes.iter().find(|n| n.0 == testpbf::STOP_NODE_ID).unwrap();
-        assert!(stop
-            .3
-            .iter()
-            .any(|(k, v)| k == "highway" && v == "bus_stop"));
+        assert!(stop.3.iter().any(|(k, v)| k == "highway" && v == "bus_stop"));
         assert!(stop.3.iter().any(|(k, v)| k == "name" && v == "Test Stop"));
         // Untagged neighbours really have no tags (the 0 terminator is honoured).
         assert!(nodes.iter().find(|n| n.0 == 1).unwrap().3.is_empty());

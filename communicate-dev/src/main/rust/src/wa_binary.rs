@@ -189,11 +189,7 @@ impl Encoder {
         // as `a.b.c`, and using AD_JID for agent-only or device-only forms
         // would synthesise the missing `:0`/`.0` on decode. Everything else
         // keeps the full user part in a JID_PAIR so it round-trips losslessly.
-        let ad_form = if server == "s.whatsapp.net" {
-            parse_ad_jid(user_part)
-        } else {
-            None
-        };
+        let ad_form = if server == "s.whatsapp.net" { parse_ad_jid(user_part) } else { None };
         if let Some((user, agent, device)) = ad_form {
             self.push(AD_JID);
             self.push(agent);

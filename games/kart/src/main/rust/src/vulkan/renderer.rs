@@ -20,7 +20,7 @@ const DYNAMIC_VERT_CAP: usize = 8_192;
 
 /// Everything needed to draw one frame.
 pub struct KartRenderer {
- /// Vulkan context (owns instance/device/surface).
+    /// Vulkan context (owns instance/device/surface).
     pub ctx: VulkanContext,
     /// Swapchain + depth + render pass + framebuffers.
     pub swap: Swapchain,
@@ -54,11 +54,7 @@ impl KartRenderer {
     /// # Safety
     /// `ctx` must come from a live `ANativeWindow` (see
     /// [`VulkanContext::new`]); render thread only.
-    pub unsafe fn new(
-        ctx: VulkanContext,
-        width: u32,
-        height: u32,
-    ) -> Result<Self, String> {
+    pub unsafe fn new(ctx: VulkanContext, width: u32, height: u32) -> Result<Self, String> {
         let swap = Swapchain::new(&ctx, width, height)?;
         let ubo_size = mem::size_of::<KartUbo>() as u64;
         let ubo_buf = AllocatedBuffer::new(
@@ -88,21 +84,29 @@ impl KartRenderer {
         let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(ctx.queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
-        let pool = ctx.device.create_command_pool(&pool_info, None).map_err(|e| format!("pool {e:?}"))?;
+        let pool =
+            ctx.device.create_command_pool(&pool_info, None).map_err(|e| format!("pool {e:?}"))?;
         let alloc_info = vk::CommandBufferAllocateInfo::default()
             .command_pool(pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
-        let cmd = ctx
-            .device
-            .allocate_command_buffers(&alloc_info)
-            .map_err(|e| format!("cmd {e:?}"))?[0];
+        let cmd =
+            ctx.device.allocate_command_buffers(&alloc_info).map_err(|e| format!("cmd {e:?}"))?[0];
         let fence = ctx
             .device
-            .create_fence(&vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED), None)
+            .create_fence(
+                &vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED),
+                None,
+            )
             .map_err(|e| format!("fence {e:?}"))?;
-        let sem_acquire = ctx.device.create_semaphore(&vk::SemaphoreCreateInfo::default(), None).map_err(|e| format!("sem {e:?}"))?;
-        let sem_render = ctx.device.create_semaphore(&vk::SemaphoreCreateInfo::default(), None).map_err(|e| format!("sem {e:?}"))?;
+        let sem_acquire = ctx
+            .device
+            .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
+            .map_err(|e| format!("sem {e:?}"))?;
+        let sem_render = ctx
+            .device
+            .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
+            .map_err(|e| format!("sem {e:?}"))?;
         let width = swap.extent.width;
         let height = swap.extent.height;
         Ok(Self {
@@ -159,7 +163,9 @@ impl KartRenderer {
         device
             .wait_for_fences(std::slice::from_ref(&self.fence), true, 1_000_000_000)
             .map_err(|e| format!("fence wait {e:?}"))?;
-        device.reset_fences(std::slice::from_ref(&self.fence)).map_err(|e| format!("fence reset {e:?}"))?;
+        device
+            .reset_fences(std::slice::from_ref(&self.fence))
+            .map_err(|e| format!("fence reset {e:?}"))?;
 
         // UBO: view-projection + fixed sun + camera.
         let ubo = KartUbo {
@@ -203,12 +209,8 @@ impl KartRenderer {
         let begin = vk::CommandBufferBeginInfo::default();
         device.begin_command_buffer(self.cmd, &begin).map_err(|e| format!("begin {e:?}"))?;
         let clear = [
-            vk::ClearValue {
-                color: vk::ClearColorValue { float32: [0.45, 0.68, 0.94, 1.0] },
-            },
-            vk::ClearValue {
-                depth_stencil: vk::ClearDepthStencilValue { depth: 1.0, stencil: 0 },
-            },
+            vk::ClearValue { color: vk::ClearColorValue { float32: [0.45, 0.68, 0.94, 1.0] } },
+            vk::ClearValue { depth_stencil: vk::ClearDepthStencilValue { depth: 1.0, stencil: 0 } },
         ];
         let rp = vk::RenderPassBeginInfo::default()
             .render_pass(self.swap.render_pass)
@@ -227,10 +229,7 @@ impl KartRenderer {
             .min_depth(0.0)
             .max_depth(1.0);
         device.cmd_set_viewport(self.cmd, 0, std::slice::from_ref(&viewport));
-        let scissor = vk::Rect2D {
-            offset: vk::Offset2D { x: 0, y: 0 },
-            extent: self.swap.extent,
-        };
+        let scissor = vk::Rect2D { offset: vk::Offset2D { x: 0, y: 0 }, extent: self.swap.extent };
         device.cmd_set_scissor(self.cmd, 0, std::slice::from_ref(&scissor));
         device.cmd_bind_pipeline(self.cmd, vk::PipelineBindPoint::GRAPHICS, self.pipes.pipeline);
         device.cmd_bind_descriptor_sets(
@@ -243,12 +242,22 @@ impl KartRenderer {
         );
         // Static track.
         if track_count > 0 {
-            device.cmd_bind_vertex_buffers(self.cmd, 0, std::slice::from_ref(&self.track_buf.buffer), &[0]);
+            device.cmd_bind_vertex_buffers(
+                self.cmd,
+                0,
+                std::slice::from_ref(&self.track_buf.buffer),
+                &[0],
+            );
             device.cmd_draw(self.cmd, track_count.min(TRACK_VERT_CAP) as u32, 1, 0, 0);
         }
         // Dynamic karts/shells/boxes.
         if n > 0 {
-            device.cmd_bind_vertex_buffers(self.cmd, 0, std::slice::from_ref(&self.dyn_buf.buffer), &[0]);
+            device.cmd_bind_vertex_buffers(
+                self.cmd,
+                0,
+                std::slice::from_ref(&self.dyn_buf.buffer),
+                &[0],
+            );
             device.cmd_draw(self.cmd, n as u32, 1, 0, 0);
         }
         device.cmd_end_render_pass(self.cmd);

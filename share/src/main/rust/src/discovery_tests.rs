@@ -56,7 +56,8 @@ fn ble_endpoint_payload_refuses_bad_headers() {
     assert!(endpoint_info::parse_ble_endpoint_payload(&bad_hash).is_none(), "bad hash");
     // An endpoint-info blob whose name is the replacement character
     // itself is rejected, as GMS rejects U+FFFD names.
-    let fffd = endpoint_info::build("a\u{fffd}b", DeviceType::Phone, |b| b.fill(3)).expect("builds");
+    let fffd =
+        endpoint_info::build("a\u{fffd}b", DeviceType::Phone, |b| b.fill(3)).expect("builds");
     assert!(endpoint_info::parse(&fffd).is_none(), "U+FFFD name rejected");
     // An endpoint id that is not 4 characters cannot build.
     assert!(endpoint_info::build_ble_endpoint_payload("toolong!", &[1]).is_none());
@@ -72,18 +73,16 @@ fn ble_advertisement_refuses_oversize_and_wrong_versions() {
     assert!(ble_adv::BleAdvertisement::parse(&[0x00, 0x01]).is_none(), "bad version");
     assert!(ble_adv::BleAdvertisement::parse(&[]).is_none(), "empty");
     // Extended header claiming a negative data length is refused.
-    let mut raw = ble_adv::BleAdvertisement::extended(vec![1, 2, 3], None)
-        .serialize()
-        .expect("serializes");
+    let mut raw =
+        ble_adv::BleAdvertisement::extended(vec![1, 2, 3], None).serialize().expect("serializes");
     // Corrupt the 4-byte big-endian length (after header + 3-byte hash).
     let len_at = 1 + 3;
     raw[len_at] = 0xFF;
     assert!(ble_adv::BleAdvertisement::parse(&raw).is_none(), "negative length");
     // A single trailing byte is not a device token (2 are required),
     // and the advertisement still parses.
-    let fast = ble_adv::BleAdvertisement::fast(vec![9, 8, 7], None)
-        .serialize()
-        .expect("fast serializes");
+    let fast =
+        ble_adv::BleAdvertisement::fast(vec![9, 8, 7], None).serialize().expect("fast serializes");
     let mut trailed = fast.clone();
     trailed.push(0xAB);
     let parsed = ble_adv::BleAdvertisement::parse(&trailed).expect("trailing byte tolerated");

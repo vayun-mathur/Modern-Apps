@@ -119,20 +119,10 @@ impl GlesRenderer {
         };
         crate::gles::egl::step_log("uniforms located");
         let albedo_tex = unsafe {
-            let tex = gl
-                .create_texture()
-                .map_err(|e| format!("glGenTextures albedo: {e}"))?;
+            let tex = gl.create_texture().map_err(|e| format!("glGenTextures albedo: {e}"))?;
             gl.bind_texture(glow::TEXTURE_2D, Some(tex));
-            gl.tex_parameter_i32(
-                glow::TEXTURE_2D,
-                glow::TEXTURE_MIN_FILTER,
-                glow::LINEAR as i32,
-            );
-            gl.tex_parameter_i32(
-                glow::TEXTURE_2D,
-                glow::TEXTURE_MAG_FILTER,
-                glow::LINEAR as i32,
-            );
+            gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, glow::LINEAR as i32);
+            gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::LINEAR as i32);
             gl.tex_parameter_i32(
                 glow::TEXTURE_2D,
                 glow::TEXTURE_WRAP_S,
@@ -204,15 +194,11 @@ impl GlesRenderer {
     pub unsafe fn upload_atlas(&mut self, pixels: &[u8]) -> Result<(), String> {
         let want = ATLAS_SIZE * ATLAS_SIZE * 4;
         if pixels.len() != want {
-            return Err(format!(
-                "atlas size mismatch: got {} bytes, want {want}",
-                pixels.len()
-            ));
+            return Err(format!("atlas size mismatch: got {} bytes, want {want}", pixels.len()));
         }
         unsafe {
             self.gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
-            self.gl
-                .bind_texture(glow::TEXTURE_2D, Some(self.albedo_tex));
+            self.gl.bind_texture(glow::TEXTURE_2D, Some(self.albedo_tex));
             self.gl.tex_sub_image_2d(
                 glow::TEXTURE_2D,
                 0,
@@ -250,20 +236,15 @@ impl GlesRenderer {
             bone_flat[i * 16..(i + 1) * 16].copy_from_slice(b);
         }
         unsafe {
-            self.gl
-                .clear_color(SKY[0], SKY[1], SKY[2], 1.0);
+            self.gl.clear_color(SKY[0], SKY[1], SKY[2], 1.0);
             self.gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
             self.gl.use_program(Some(self.program));
-            self.gl
-                .uniform_matrix_4_f32_slice(Some(&self.u_view_proj), false, &flat);
-            self.gl
-                .uniform_3_f32(Some(&self.u_sun_dir), sun[0], sun[1], sun[2]);
-            self.gl
-                .uniform_3_f32(Some(&self.u_cam_pos), cam_pos[0], cam_pos[1], cam_pos[2]);
+            self.gl.uniform_matrix_4_f32_slice(Some(&self.u_view_proj), false, &flat);
+            self.gl.uniform_3_f32(Some(&self.u_sun_dir), sun[0], sun[1], sun[2]);
+            self.gl.uniform_3_f32(Some(&self.u_cam_pos), cam_pos[0], cam_pos[1], cam_pos[2]);
             self.gl.uniform_matrix_4_f32_slice(Some(&self.u_bones), false, &bone_flat);
             self.gl.active_texture(glow::TEXTURE0);
-            self.gl
-                .bind_texture(glow::TEXTURE_2D, Some(self.albedo_tex));
+            self.gl.bind_texture(glow::TEXTURE_2D, Some(self.albedo_tex));
             self.gl.uniform_1_i32(Some(&self.u_albedo), 0);
         }
         unsafe {
@@ -307,8 +288,7 @@ impl GlesRenderer {
     /// since the GLES shaders carry no Y flip).
     unsafe fn apply_state(&self) {
         unsafe {
-            self.gl
-                .viewport(0, 0, self.width as i32, self.height as i32);
+            self.gl.viewport(0, 0, self.width as i32, self.height as i32);
             self.gl.enable(glow::DEPTH_TEST);
             self.gl.depth_func(glow::LESS);
             self.gl.disable(glow::CULL_FACE);
@@ -347,7 +327,10 @@ mod tests {
             [9.0, 10.0, 11.0, 12.0],
             [13.0, 14.0, 15.0, 16.0],
         ];
-        assert_eq!(flatten(&m), [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]);
+        assert_eq!(
+            flatten(&m),
+            [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]
+        );
         // Identity stays identity under flatten (GL transpose=false path).
         let id = glam::Mat4::IDENTITY.to_cols_array_2d();
         let flat = flatten(&id);

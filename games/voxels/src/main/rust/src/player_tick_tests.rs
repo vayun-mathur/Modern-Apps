@@ -5,15 +5,24 @@ use crate::world::block::{Block, Id};
 
 const SKY: i32 = 200;
 fn world() -> ChunkMap {
-    let dir = std::env::temp_dir().join(format!("voxels_ptick_{}", std::process::id())).to_string_lossy().into_owned();
+    let dir = std::env::temp_dir()
+        .join(format!("voxels_ptick_{}", std::process::id()))
+        .to_string_lossy()
+        .into_owned();
     ChunkMap::new(2, dir)
 }
 fn floor(w: &mut ChunkMap) {
-    for x in -4..=4 { for z in -20..=4 { w.set_block_world(x, SKY, z, Block::Stone as Id); } }
+    for x in -4..=4 {
+        for z in -20..=4 {
+            w.set_block_world(x, SKY, z, Block::Stone as Id);
+        }
+    }
 }
 fn idle(p: &mut Player, w: &ChunkMap, ticks: usize) {
     let input = crate::input::InputState::default();
-    for _ in 0..ticks { p.tick(1.0 / 60.0, &input, w); }
+    for _ in 0..ticks {
+        p.tick(1.0 / 60.0, &input, w);
+    }
 }
 
 #[test]
@@ -38,12 +47,19 @@ fn blessed_swimming_and_double_jump() {
     let mut w = world();
     floor(&mut w);
     // A pool on the floor: Deep attunement swims instead of sinking like a stone.
-    for x in -2..=2 { for z in -2..=2 { w.set_block_world(x, SKY + 1, z, 12); w.set_block_world(x, SKY + 2, z, 12); } }
+    for x in -2..=2 {
+        for z in -2..=2 {
+            w.set_block_world(x, SKY + 1, z, 12);
+            w.set_block_world(x, SKY + 2, z, 12);
+        }
+    }
     let mut p = Player::new(0.5, (SKY + 2) as f32, 0.5);
     assert!(p.blessings.attune(1058)); // Deep
     let rise = crate::input::InputState { jump_held: true, ..Default::default() };
     let y0 = p.pos.y;
-    for _ in 0..30 { p.tick(1.0 / 60.0, &rise, &w); }
+    for _ in 0..30 {
+        p.tick(1.0 / 60.0, &rise, &w);
+    }
     assert!(p.pos.y >= y0 - 0.5, "swimming must not plummet: {} -> {}", y0, p.pos.y);
     // Double jump: Hyacinthus grants exactly one extra mid-air leap.
     let mut j = Player::new(0.5, (SKY + 6) as f32, 0.5);
@@ -76,15 +92,24 @@ fn sprint_sneak_and_walk_distance() {
     idle(&mut p, &w, 30);
     assert!(p.on_ground);
     let walk = crate::input::InputState { move_forward: 1.0, ..Default::default() };
-    for _ in 0..60 { p.tick(1.0 / 60.0, &walk, &w); }
+    for _ in 0..60 {
+        p.tick(1.0 / 60.0, &walk, &w);
+    }
     assert!(p.pos.z < -3.0, "walking north must travel: {}", p.pos.z);
     assert!(p.walk_dist > 3.0);
     // Sneaking is slower than walking (without Cronus).
     let mut s = Player::new(0.5, (SKY + 1) as f32, 0.5);
     idle(&mut s, &w, 30);
     let sneak = crate::input::InputState { move_forward: 1.0, sneak: true, ..Default::default() };
-    for _ in 0..60 { s.tick(1.0 / 60.0, &sneak, &w); }
-    assert!(s.pos.z > p.pos.z, "sneaking must be the slow way north: sneak {} vs walk {}", s.pos.z, p.pos.z);
+    for _ in 0..60 {
+        s.tick(1.0 / 60.0, &sneak, &w);
+    }
+    assert!(
+        s.pos.z > p.pos.z,
+        "sneaking must be the slow way north: sneak {} vs walk {}",
+        s.pos.z,
+        p.pos.z
+    );
     // Embedded in terrain, the player is lifted out rather than trapped.
     let mut e = Player::new(0.5, SKY as f32 - 0.5, 0.5);
     idle(&mut e, &w, 5);
@@ -96,21 +121,36 @@ fn x_axis_step_up_and_head_knock() {
     let mut w = world();
     floor(&mut w);
     // A slab ledge across the +X path: walking right (strafe) steps onto it.
-    for z in -4..=4 { w.set_block_meta_world(3, SKY + 1, z, Block::StoneSlab as Id, 0); }
+    for z in -4..=4 {
+        w.set_block_meta_world(3, SKY + 1, z, Block::StoneSlab as Id, 0);
+    }
     let mut p = Player::new(0.5, (SKY + 1) as f32, 0.5);
     let idle_input = crate::input::InputState::default();
-    for _ in 0..30 { p.tick(1.0 / 60.0, &idle_input, &w); }
+    for _ in 0..30 {
+        p.tick(1.0 / 60.0, &idle_input, &w);
+    }
     assert!(p.on_ground);
     let right = crate::input::InputState { move_right: 1.0, ..Default::default() };
-    for _ in 0..40 { p.tick(1.0 / 60.0, &right, &w); }
+    for _ in 0..40 {
+        p.tick(1.0 / 60.0, &right, &w);
+    }
     assert!(p.pos.x > 3.0, "strafing east must cross the ledge, x={}", p.pos.x);
     assert!((p.pos.y - (SKY as f32 + 1.5)).abs() < 0.2, "and rest on the slab, y={}", p.pos.y);
     // Jumping under a low ceiling knocks your head and stops the rise.
-    for x in -2..=2 { for z in -2..=2 { w.set_block_world(x, SKY + 3, z, Block::Stone as Id); } }
+    for x in -2..=2 {
+        for z in -2..=2 {
+            w.set_block_world(x, SKY + 3, z, Block::Stone as Id);
+        }
+    }
     let mut q = Player::new(0.5, (SKY + 1) as f32, 0.5);
-    for _ in 0..30 { q.tick(1.0 / 60.0, &idle_input, &w); }
+    for _ in 0..30 {
+        q.tick(1.0 / 60.0, &idle_input, &w);
+    }
     let jump = crate::input::InputState { jump_held: true, ..Default::default() };
     let mut max_y = q.pos.y;
-    for _ in 0..60 { q.tick(1.0 / 60.0, &jump, &w); max_y = max_y.max(q.pos.y); }
+    for _ in 0..60 {
+        q.tick(1.0 / 60.0, &jump, &w);
+        max_y = max_y.max(q.pos.y);
+    }
     assert!(max_y < (SKY + 2) as f32, "the ceiling must cap the jump, max {max_y}");
 }

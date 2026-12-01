@@ -1,4 +1,4 @@
-use crate::proto::{Result, err};
+use crate::proto::{err, Result};
 
 pub const MAGIC: &[u8; 7] = b"PMTiles";
 pub const SPEC_VERSION: u8 = 3;
@@ -77,8 +77,7 @@ impl Header {
                 buf[o + 7],
             ])
         };
-        let i32_at =
-            |o: usize| i32::from_le_bytes([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]]);
+        let i32_at = |o: usize| i32::from_le_bytes([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]]);
         Ok(Header {
             root_offset: u64_at(8),
             root_length: u64_at(16),
@@ -142,4 +141,3 @@ impl Header {
         out
     }
 }
-

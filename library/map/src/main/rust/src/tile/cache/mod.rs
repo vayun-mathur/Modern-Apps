@@ -122,11 +122,7 @@ impl RangeCache {
         hasher.update(url.as_bytes());
         hasher.update(b"\n");
         hasher.update(range.as_bytes());
-        hasher
-            .finalize()
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect()
+        hasher.finalize().iter().map(|b| format!("{b:02x}")).collect()
     }
 
     /// The entry for `key`, or `None` when absent or unreadable.
@@ -153,10 +149,7 @@ impl RangeCache {
         }
         // The data file's mtime is the LRU stamp.
         let _ = filetime_touch(&data_path, (self.clock)());
-        Some(Cached {
-            fetched_at_ms,
-            body,
-        })
+        Some(Cached { fetched_at_ms, body })
     }
 
     /// Is `entry` fresh enough to serve without asking the network?
@@ -169,14 +162,10 @@ impl RangeCache {
         if self.write_inner(key, body).is_err() {
             return;
         }
-        if self
-            .writes_since_evict
-            .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-            + 1
+        if self.writes_since_evict.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
             >= EVICT_EVERY_WRITES
         {
-            self.writes_since_evict
-                .store(0, std::sync::atomic::Ordering::Relaxed);
+            self.writes_since_evict.store(0, std::sync::atomic::Ordering::Relaxed);
             self.evict_if_over_cap();
         }
     }
@@ -210,10 +199,7 @@ impl RangeCache {
     /// thread's once-per-frame drain is what batches durability: writes stream in without
     /// an fsync each, and one pass per frame orders them all.
     pub fn drain(&self) -> Vec<String> {
-        let mut pending = self
-            .pending_flush
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let mut pending = self.pending_flush.lock().unwrap_or_else(|e| e.into_inner());
         std::mem::take(&mut *pending)
     }
 
@@ -309,10 +295,7 @@ impl RangeCache {
     /// Wipe the cache if `origin` differs from its marker.
     fn invalidate_on_origin_change(&self, origin: &str) {
         let marker = self.dir.join(ORIGIN_FILE);
-        if fs::read_to_string(&marker)
-            .map(|s| s.trim() == origin)
-            .unwrap_or(false)
-        {
+        if fs::read_to_string(&marker).map(|s| s.trim() == origin).unwrap_or(false) {
             return;
         }
         if let Ok(read_dir) = fs::read_dir(&self.dir) {
@@ -329,10 +312,7 @@ impl RangeCache {
 }
 
 fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
 /// Set a file's mtime, which is the LRU stamp.

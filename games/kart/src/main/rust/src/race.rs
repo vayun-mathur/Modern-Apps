@@ -5,7 +5,7 @@
 //! placeholder's shape (`playerIds` humans first, then AI), so standings JSON
 //! reads the same whichever engine backs the race.
 
-use crate::items::{AiDriver, HeldItem, ItemBox, Shell, deal_item, tick_shells};
+use crate::items::{deal_item, tick_shells, AiDriver, HeldItem, ItemBox, Shell};
 use crate::physics::{DriveInput, KartBody};
 use crate::track;
 
@@ -96,14 +96,7 @@ impl Race {
                 respawn_left: 0.0,
             })
             .collect();
-        Self {
-            seats,
-            boxes,
-            shells: Vec::new(),
-            ticks: 0,
-            finished: false,
-            cam_seat: 0,
-        }
+        Self { seats, boxes, shells: Vec::new(), ticks: 0, finished: false, cam_seat: 0 }
     }
 
     /// Seat count (humans + AI).
@@ -143,10 +136,8 @@ impl Race {
                 .partial_cmp(&progress_key(&self.seats[a].kart))
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
-        let leader_progress = order
-            .first()
-            .map(|&si| progress_key(&self.seats[si].kart))
-            .unwrap_or(0.0);
+        let leader_progress =
+            order.first().map(|&si| progress_key(&self.seats[si].kart)).unwrap_or(0.0);
         for (pos, &si) in order.iter().enumerate() {
             // Read the seat's state first (immutable borrows end here).
             let seat_count = self.seats.len();
@@ -274,16 +265,8 @@ impl Race {
             None => ([0.0, 8.0, 20.0], [0.0, 0.0, 0.0]),
             Some(s) => {
                 let (fx, fz) = (s.kart.yaw.sin(), -s.kart.yaw.cos());
-                let pos = [
-                    s.kart.x - fx * CAM_DIST,
-                    CAM_HEIGHT,
-                    s.kart.z - fz * CAM_DIST,
-                ];
-                let look = [
-                    s.kart.x + fx * CAM_LOOK_AHEAD,
-                    1.0,
-                    s.kart.z + fz * CAM_LOOK_AHEAD,
-                ];
+                let pos = [s.kart.x - fx * CAM_DIST, CAM_HEIGHT, s.kart.z - fz * CAM_DIST];
+                let look = [s.kart.x + fx * CAM_LOOK_AHEAD, 1.0, s.kart.z + fz * CAM_LOOK_AHEAD];
                 (pos, look)
             }
         }
@@ -291,10 +274,7 @@ impl Race {
 
     /// Kart world transforms for the renderer: (x, z, yaw, is_ai).
     pub fn kart_transforms(&self) -> Vec<(f32, f32, f32, bool)> {
-        self.seats
-            .iter()
-            .map(|s| (s.kart.x, s.kart.z, s.kart.yaw, s.ai.is_some()))
-            .collect()
+        self.seats.iter().map(|s| (s.kart.x, s.kart.z, s.kart.yaw, s.ai.is_some())).collect()
     }
 
     /// Live shell positions for the renderer: (x, z).
@@ -340,10 +320,7 @@ mod tests {
         let ids = vec!["p1".to_string()];
         let mut race = Race::new(&ids);
         assert!(race.seat_count() > ids.len(), "AI should fill the grid");
-        let drive = DriveInput {
-            throttle: 1.0,
-            ..Default::default()
-        };
+        let drive = DriveInput { throttle: 1.0, ..Default::default() };
         for _ in 0..60 * 120 {
             race.set_input(0, drive);
             race.tick(1.0 / 60.0);

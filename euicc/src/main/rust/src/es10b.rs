@@ -10,8 +10,8 @@
 
 use crate::asn1;
 use crate::es10::{
-    TAG_ICCID, TAG_NOTIFICATION_ADDRESS, TAG_NOTIFICATION_LIST, TAG_NOTIFICATION_METADATA,
-    TAG_SEQ_NUMBER, decode_iccid, encode_int_minimal, first_byte, hex, parse_int, utf8,
+    decode_iccid, encode_int_minimal, first_byte, hex, parse_int, utf8, TAG_ICCID,
+    TAG_NOTIFICATION_ADDRESS, TAG_NOTIFICATION_LIST, TAG_NOTIFICATION_METADATA, TAG_SEQ_NUMBER,
 };
 
 // --- Tags (SGP.22) ---
@@ -124,8 +124,10 @@ pub fn build_get_euicc_challenge() -> Vec<u8> {
 
 /// Parses a GetEUICCChallenge response into the 16-byte challenge.
 pub fn parse_euicc_challenge(response: &[u8]) -> Result<Vec<u8>, String> {
-    let body = asn1::find(response, TAG_GET_EUICC_CHALLENGE).ok_or("GetEUICCChallenge: missing BF2E")?;
-    let challenge = asn1::find(body, TAG_EUICC_CHALLENGE).ok_or("GetEUICCChallenge: missing challenge")?;
+    let body =
+        asn1::find(response, TAG_GET_EUICC_CHALLENGE).ok_or("GetEUICCChallenge: missing BF2E")?;
+    let challenge =
+        asn1::find(body, TAG_EUICC_CHALLENGE).ok_or("GetEUICCChallenge: missing challenge")?;
     Ok(challenge.to_vec())
 }
 
@@ -324,11 +326,7 @@ pub fn parse_install_result(response: &[u8]) -> Result<InstallResult, String> {
     if let Some(err) = asn1::find(final_result, TAG_ERROR_RESULT) {
         // errorResult ::= SEQUENCE { bppCommandId INTEGER, errorReason ENUMERATED, ... }
         let kids = asn1::children(err).unwrap_or_default();
-        let find_int = |tag: u32| {
-            kids.iter()
-                .find(|k| k.tag == tag)
-                .map(|k| parse_int(k.value))
-        };
+        let find_int = |tag: u32| kids.iter().find(|k| k.tag == tag).map(|k| parse_int(k.value));
         let cmd = find_int(TAG_BPP_COMMAND_ID);
         let reason = find_int(TAG_ERROR_REASON);
         let detail = match (cmd, reason) {
@@ -344,10 +342,7 @@ pub fn parse_install_result(response: &[u8]) -> Result<InstallResult, String> {
             ..base
         });
     }
-    Ok(InstallResult {
-        message: "Install failed (unknown result)".to_string(),
-        ..base
-    })
+    Ok(InstallResult { message: "Install failed (unknown result)".to_string(), ..base })
 }
 
 // ---------------------------------------------------------------------------
@@ -372,8 +367,7 @@ pub struct ProfileMetadata {
 /// Parses the `profileMetadata` StoreMetadata (BF25) blob into its display
 /// subset. Unknown tags are skipped, matching lpac.
 pub fn parse_profile_metadata(metadata: &[u8]) -> Result<ProfileMetadata, String> {
-    let body = asn1::find(metadata, TAG_PROFILE_METADATA)
-        .ok_or("ProfileMetadata: missing BF25")?;
+    let body = asn1::find(metadata, TAG_PROFILE_METADATA).ok_or("ProfileMetadata: missing BF25")?;
     let kids = asn1::children(body).ok_or("ProfileMetadata: malformed")?;
     let mut out = ProfileMetadata::default();
     for k in &kids {
@@ -439,8 +433,8 @@ pub fn parse_retrieved_notification(response: &[u8]) -> Result<(String, Vec<u8>)
         .ok_or("RetrieveNotifications: no pending notification")?;
     let notif_raw = asn1::wrap(notif.tag, notif.value);
     let meta_body = if notif.tag == TAG_PROFILE_INSTALL_RESULT {
-        let data = asn1::find(notif.value, TAG_PIR_DATA)
-            .ok_or("RetrieveNotifications: missing BF27")?;
+        let data =
+            asn1::find(notif.value, TAG_PIR_DATA).ok_or("RetrieveNotifications: missing BF27")?;
         asn1::find(data, TAG_NOTIFICATION_METADATA)
             .ok_or("RetrieveNotifications: missing BF2F")?
             .to_vec()
@@ -449,9 +443,7 @@ pub fn parse_retrieved_notification(response: &[u8]) -> Result<(String, Vec<u8>)
             .ok_or("RetrieveNotifications: missing BF2F")?
             .to_vec()
     };
-    let address = asn1::find(&meta_body, TAG_NOTIFICATION_ADDRESS)
-        .map(utf8)
-        .unwrap_or_default();
+    let address = asn1::find(&meta_body, TAG_NOTIFICATION_ADDRESS).map(utf8).unwrap_or_default();
     Ok((address, notif_raw))
 }
 

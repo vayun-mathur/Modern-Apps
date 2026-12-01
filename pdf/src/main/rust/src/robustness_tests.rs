@@ -119,10 +119,7 @@ fn reference_render() -> Duration {
         let pdf = raw_one_page(
             "/Resources << /Font << /F1 5 0 R >> >>",
             &content,
-            vec![(
-                5,
-                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_vec(),
-            )],
+            vec![(5, b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_vec())],
         );
         let doc = load_document_lenient(&pdf).expect("reference page must load");
         let page_id = *doc.get_pages().values().next().unwrap();

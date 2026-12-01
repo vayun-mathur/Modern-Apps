@@ -45,7 +45,18 @@ fn body_for(seed: i16) -> Body {
     });
     roads.parts.push(Part { coord_start: 0, point_count: 2, winding: WINDING_OUTER });
     roads.coords = vec![(0, 0), (seed, seed)];
-    Body { extent: DEFAULT_EXTENT, layers: vec![roads], names: Vec::new(), ids: Vec::new() , turn_lanes: Vec::new(), buildings: Vec::new(), heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new() }
+    Body {
+        extent: DEFAULT_EXTENT,
+        layers: vec![roads],
+        names: Vec::new(),
+        ids: Vec::new(),
+        turn_lanes: Vec::new(),
+        buildings: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
+    }
 }
 
 /// An archive of `(z, x, y, seed)` tiles, fed in ascending id order as the writer requires.
@@ -72,8 +83,7 @@ struct Scratch {
 
 impl Scratch {
     fn new(name: &str) -> Scratch {
-        let dir =
-            std::env::temp_dir().join(format!("mamaps_write_{name}_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mamaps_write_{name}_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("temp dir");
         Scratch { dir }
@@ -133,7 +143,18 @@ fn wide_body_for(seed: i16) -> Body {
             ((state >> 33) as i16, (state >> 17) as i16)
         })
         .collect();
-    Body { extent: DEFAULT_EXTENT, layers: vec![roads], names: Vec::new(), ids: Vec::new() , turn_lanes: Vec::new(), buildings: Vec::new(), heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new() }
+    Body {
+        extent: DEFAULT_EXTENT,
+        layers: vec![roads],
+        names: Vec::new(),
+        ids: Vec::new(),
+        turn_lanes: Vec::new(),
+        buildings: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
+    }
 }
 
 #[test]
@@ -231,9 +252,8 @@ fn every_read_takes_its_length_from_a_declared_field() {
 fn a_range_that_comes_back_short_is_refused() {
     let full = archive(&[(0, 0, 0, 1), (1, 0, 0, 2)], Options::default());
     let truncated = full[..full.len() - 8].to_vec();
-    let a =
-        MamapsArchive::open(Counting { bytes: truncated, requests: RefCell::new(Vec::new()) })
-            .expect("the prefix is intact, so open still works");
+    let a = MamapsArchive::open(Counting { bytes: truncated, requests: RefCell::new(Vec::new()) })
+        .expect("the prefix is intact, so open still works");
     let failure = a.tile(1, 0, 0).expect_err("the last body is cut off");
     assert!(failure.0.contains("got"), "{}", failure.0);
 }
@@ -243,7 +263,10 @@ fn a_range_that_comes_back_short_is_refused() {
 #[test]
 fn identical_tiles_share_one_body_whether_or_not_they_are_consecutive() {
     // Every z1 tile the same, and z0 different, so the run cannot swallow everything.
-    let bytes = archive(&[(0, 0, 0, 9), (1, 0, 0, 5), (1, 1, 0, 5), (1, 1, 1, 5), (1, 0, 1, 5)], Options::default());
+    let bytes = archive(
+        &[(0, 0, 0, 9), (1, 0, 0, 5), (1, 1, 0, 5), (1, 1, 1, 5), (1, 0, 1, 5)],
+        Options::default(),
+    );
     let header = Header::parse(&bytes).expect("header");
     assert_eq!(header.tiles_addressed, 5);
     assert_eq!(header.bodies_written, 2, "one distinct z1 body plus z0's");
@@ -335,7 +358,8 @@ fn a_streamed_archive_is_byte_identical_to_one_finished_in_memory() {
     // the way to both outputs.
     let tiles: Vec<(u8, u64, u64, i16)> = (0..8u64)
         .flat_map(|x| {
-            (0..8u64).map(move |y| (3u8, x, y, if (x + y) % 3 == 0 { 4 } else { (x * 8 + y) as i16 }))
+            (0..8u64)
+                .map(move |y| (3u8, x, y, if (x + y) % 3 == 0 { 4 } else { (x * 8 + y) as i16 }))
         })
         .collect();
     let options = || Options { leaf_entry_capacity: 8, ..scratch.options() };
@@ -466,20 +490,10 @@ fn a_batch_of_cold_tiles_costs_two_waves_not_two_round_trips_per_tile() {
     assert_eq!(a.reader.single_reads.get(), 0, "no serial reads on the batch path");
     let waves = a.reader.batch_waves.borrow().clone();
     assert_eq!(waves.len(), 2, "one leaf wave and one body wave, got {waves:?}");
-    assert_eq!(
-        waves[1], want.len(),
-        "every tile's body in the second wave, got {waves:?}",
-    );
+    assert_eq!(waves[1], want.len(), "every tile's body in the second wave, got {waves:?}",);
     // And the leaf wave fetches each distinct leaf exactly once, however many tiles share it.
-    let distinct_leaves: std::collections::HashSet<u64> = a
-        .reader
-        .inner
-        .requests
-        .borrow()
-        .iter()
-        .take(waves[0])
-        .map(|(o, _)| *o)
-        .collect();
+    let distinct_leaves: std::collections::HashSet<u64> =
+        a.reader.inner.requests.borrow().iter().take(waves[0]).map(|(o, _)| *o).collect();
     assert_eq!(distinct_leaves.len(), waves[0], "one request per distinct leaf");
 }
 
@@ -527,9 +541,8 @@ fn a_batch_keeps_absences_per_slot() {
     let a = open_batched(archive(&tiles, options));
     a.reader.inner.requests.borrow_mut().clear();
 
-    let want: Vec<(u8, u32, u32)> = (0..4u32)
-        .flat_map(|x| (0..2u32).map(move |y| (3u8, x, y)))
-        .collect();
+    let want: Vec<(u8, u32, u32)> =
+        (0..4u32).flat_map(|x| (0..2u32).map(move |y| (3u8, x, y))).collect();
     let found = a.tiles(&want);
     assert_eq!(found.len(), want.len());
     for (slot, result) in found.iter().enumerate() {
@@ -557,9 +570,6 @@ fn a_single_tile_batch_reads_like_a_plain_read() {
     a.reader.inner.requests.borrow_mut().clear();
     let found = a.tiles(&[(3, 1, 2)]);
     assert_eq!(found.len(), 1);
-    assert_eq!(
-        found[0].as_ref().expect("read").as_ref().expect("present"),
-        &body_for(42),
-    );
+    assert_eq!(found[0].as_ref().expect("read").as_ref().expect("present"), &body_for(42),);
     assert!(a.reader.batch_waves.borrow().is_empty(), "no wave for one tile");
 }

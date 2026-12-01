@@ -169,7 +169,10 @@ fn the_connection_accept_phase_refuses_wrong_frames() {
     session.phase = Phase::ConnectionAccept;
     let resp = offline_of_type(frame::OfflineFrameType::ConnectionResponse);
     assert_eq!(session.feed_inbound(&frame::frame_with_length(&resp)), -2);
-    assert!(session.failure_reason().expect("reason").contains("without a connection_response field"));
+    assert!(session
+        .failure_reason()
+        .expect("reason")
+        .contains("without a connection_response field"));
 }
 
 #[test]
@@ -284,7 +287,10 @@ fn response_statuses_fail_with_the_peers_reason() {
     let mut session = test_session(Role::Initiator, "Alice", Vec::new());
     session.introduction_sent = true;
     assert_eq!(session.handle_response_status(999), 0);
-    assert!(session.failure_reason().expect("reason").contains("unknown connection response status"));
+    assert!(session
+        .failure_reason()
+        .expect("reason")
+        .contains("unknown connection response status"));
     // A RESPONSE to an introduction we never sent is ignored.
     let mut session = test_session(Role::Initiator, "Alice", Vec::new());
     assert_eq!(session.handle_response_status(frame::SharingResponseStatus::Reject as i32), 0);
@@ -401,8 +407,14 @@ fn a_bandwidth_upgrade_request_is_declined_not_ignored() {
 #[test]
 fn sharing_introduction_and_response_without_bodies_are_noops() {
     let mut session = test_session(Role::Responder, "Bob", Vec::new());
-    assert_eq!(session.handle_sharing_frame(&sharing_of_type(frame::SharingFrameType::Introduction)), 0);
-    assert_eq!(session.handle_sharing_frame(&sharing_of_type(frame::SharingFrameType::Response)), 0);
+    assert_eq!(
+        session.handle_sharing_frame(&sharing_of_type(frame::SharingFrameType::Introduction)),
+        0
+    );
+    assert_eq!(
+        session.handle_sharing_frame(&sharing_of_type(frame::SharingFrameType::Response)),
+        0
+    );
     assert!(session.failure_reason().is_none());
     // Entering readiness from the wrong phase is also a no-op.
     session.maybe_enter_ready();
@@ -423,7 +435,12 @@ fn a_continuation_chunk_joins_the_payload_it_follows() {
     let mut session = test_session(Role::Responder, "Bob", Vec::new());
     session.recvs.insert(
         4242,
-        ActiveRecv { name: "f.bin".to_string(), expected_size: 1, next_offset: 0, completed: false },
+        ActiveRecv {
+            name: "f.bin".to_string(),
+            expected_size: 1,
+            next_offset: 0,
+            completed: false,
+        },
     );
     session.last_data_payload_id = Some(4242);
     let continuation = frame::PayloadTransferFrame {

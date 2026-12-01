@@ -4,7 +4,7 @@
 //! on the lowering side. Split from `weights_graph_edge_tests.rs`
 //! to keep both files under the repository's line limit.
 
-use super::{Graph, GraphNode, Offsets, Tensor, Dtype, NO_TENSOR};
+use super::{Dtype, Graph, GraphNode, Offsets, Tensor, NO_TENSOR};
 use crate::nets::tests::Shapes;
 use crate::nets::{Act, Builder, Id, Node, Quant, Recorded, Shape};
 
@@ -12,7 +12,12 @@ fn tensor(rank: u32, dims: [u32; 4], len: u32) -> Tensor {
     Tensor { rank, dims, offset: 0, len, dtype: Dtype::F16 }
 }
 
-fn manual(nodes: Vec<GraphNode>, computed: Vec<[u32; 3]>, inputs: Vec<u32>, outputs: Vec<u32>) -> Graph {
+fn manual(
+    nodes: Vec<GraphNode>,
+    computed: Vec<[u32; 3]>,
+    inputs: Vec<u32>,
+    outputs: Vec<u32>,
+) -> Graph {
     Graph { nodes, computed, inputs, outputs, host: Vec::new() }
 }
 
@@ -24,16 +29,35 @@ fn lower(graph: &Graph, table: &Offsets) -> Result<Vec<Id>, String> {
 
 fn conv_node(act: u32, weight: u32, out: u32) -> GraphNode {
     GraphNode::Conv {
-        input: 0, out, weight, bias: 1, kernel: (1, 1), stride: (1, 1),
-        dilation: (1, 1), pads: (0, 0, 0, 0), group: 1, act,
-        act_weight: NO_TENSOR, pad_edge: false,
+        input: 0,
+        out,
+        weight,
+        bias: 1,
+        kernel: (1, 1),
+        stride: (1, 1),
+        dilation: (1, 1),
+        pads: (0, 0, 0, 0),
+        group: 1,
+        act,
+        act_weight: NO_TENSOR,
+        pad_edge: false,
     }
 }
 
 fn conv_int8_node(act: u32, quant: u32, weight: u32, out: u32) -> GraphNode {
     GraphNode::ConvInt8 {
-        input: 0, out, weight, scale: 1, bias: 2, kernel: (1, 1), stride: (1, 1),
-        dilation: (1, 1), pads: (0, 0, 0, 0), group: 1, act, quant,
+        input: 0,
+        out,
+        weight,
+        scale: 1,
+        bias: 2,
+        kernel: (1, 1),
+        stride: (1, 1),
+        dilation: (1, 1),
+        pads: (0, 0, 0, 0),
+        group: 1,
+        act,
+        quant,
     }
 }
 
@@ -49,9 +73,21 @@ fn recorded(nodes: Vec<Node>, shapes: Vec<Shape>, inputs: Vec<Id>) -> Recorded {
 
 fn conv_node_record(input: Id, out: Id) -> Node {
     Node::Conv {
-        input, out, weight: 0, bias: 0, kernel: (1, 1), stride: (1, 1),
-        dilation: (1, 1), pad: (0, 0), group: 1, act: Act::None,
-        act_weight: 0, transpose: false, pad_edge: false, res: None, shift: None,
+        input,
+        out,
+        weight: 0,
+        bias: 0,
+        kernel: (1, 1),
+        stride: (1, 1),
+        dilation: (1, 1),
+        pad: (0, 0),
+        group: 1,
+        act: Act::None,
+        act_weight: 0,
+        transpose: false,
+        pad_edge: false,
+        res: None,
+        shift: None,
     }
 }
 
@@ -69,9 +105,22 @@ fn emitting_a_recording_with_missing_shapes_names_the_tensor() {
     // A quantised conv input with no recorded shape.
     let rec = recorded(
         vec![Node::ConvInt8 {
-            input: Id(9), out: Id(0), weight: 0, scale: 0, bias: 0, kernel: (1, 1),
-            stride: (1, 1), dilation: (1, 1), pad: (0, 0), group: 1, act: Act::None,
-            quant: Quant::I8, res: None, shift: None, quant_scale: None, staged: None,
+            input: Id(9),
+            out: Id(0),
+            weight: 0,
+            scale: 0,
+            bias: 0,
+            kernel: (1, 1),
+            stride: (1, 1),
+            dilation: (1, 1),
+            pad: (0, 0),
+            group: 1,
+            act: Act::None,
+            quant: Quant::I8,
+            res: None,
+            shift: None,
+            quant_scale: None,
+            staged: None,
         }],
         vec![one],
         vec![Id(0)],
@@ -81,9 +130,22 @@ fn emitting_a_recording_with_missing_shapes_names_the_tensor() {
     // A quantised conv output with no recorded shape.
     let rec = recorded(
         vec![Node::ConvInt8 {
-            input: Id(0), out: Id(9), weight: 0, scale: 0, bias: 0, kernel: (1, 1),
-            stride: (1, 1), dilation: (1, 1), pad: (0, 0), group: 1, act: Act::None,
-            quant: Quant::I8, res: None, shift: None, quant_scale: None, staged: None,
+            input: Id(0),
+            out: Id(9),
+            weight: 0,
+            scale: 0,
+            bias: 0,
+            kernel: (1, 1),
+            stride: (1, 1),
+            dilation: (1, 1),
+            pad: (0, 0),
+            group: 1,
+            act: Act::None,
+            quant: Quant::I8,
+            res: None,
+            shift: None,
+            quant_scale: None,
+            staged: None,
         }],
         vec![one],
         vec![Id(0)],
@@ -123,11 +185,7 @@ fn emitting_prelu_and_fused_quantised_nodes_is_refused() {
         *act_weight = 5;
         *bias = 1;
     }
-    let rec = recorded(
-        vec![node],
-        vec![Shape::new(2, 1, 1), Shape::new(1, 1, 1)],
-        vec![Id(0)],
-    );
+    let rec = recorded(vec![node], vec![Shape::new(2, 1, 1), Shape::new(1, 1, 1)], vec![Id(0)]);
     let err = Graph::emit(&rec, &offsets, &[Id(1)]).expect_err("conv prelu");
     assert!(err.contains("is a PReLU"), "{err}");
     // The same conv with a slope but no PReLU.
@@ -136,19 +194,28 @@ fn emitting_prelu_and_fused_quantised_nodes_is_refused() {
         *act_weight = 5;
         *bias = 1;
     }
-    let rec = recorded(
-        vec![node],
-        vec![Shape::new(2, 1, 1), Shape::new(1, 1, 1)],
-        vec![Id(0)],
-    );
+    let rec = recorded(vec![node], vec![Shape::new(2, 1, 1), Shape::new(1, 1, 1)], vec![Id(0)]);
     let err = Graph::emit(&rec, &offsets, &[Id(1)]).expect_err("slope without prelu");
     assert!(err.contains("a slope without a PReLU"), "{err}");
     // A quantised conv carrying a PReLU, and one carrying a fused
     // addend: both refused before any shape is consulted.
     let int8 = |act: Act, res: Option<Id>| Node::ConvInt8 {
-        input: Id(0), out: Id(1), weight: 0, scale: 1, bias: 2, kernel: (1, 1),
-        stride: (1, 1), dilation: (1, 1), pad: (0, 0), group: 1, act,
-        quant: Quant::I8, res, shift: None, quant_scale: None, staged: None,
+        input: Id(0),
+        out: Id(1),
+        weight: 0,
+        scale: 1,
+        bias: 2,
+        kernel: (1, 1),
+        stride: (1, 1),
+        dilation: (1, 1),
+        pad: (0, 0),
+        group: 1,
+        act,
+        quant: Quant::I8,
+        res,
+        shift: None,
+        quant_scale: None,
+        staged: None,
     };
     let shapes = vec![Shape::new(32, 1, 1), Shape::new(1, 1, 1)];
     let rec = recorded(vec![int8(Act::PRelu(0), None)], shapes.clone(), vec![Id(0)]);
@@ -200,15 +267,21 @@ fn lowering_refuses_unknown_activation_and_quant_codes() {
     // Activation code 3 (Sigmoid) lowers fine.
     let graph = manual(vec![conv_node(3, 0, 1)], vec![[2, 1, 2], [2, 1, 2]], vec![0], vec![1]);
     let conv_table = Offsets {
-        tensors: vec![tensor(4, [2, 2, 1, 1], 4), tensor(1, [2, 0, 0, 0], 2), tensor(1, [1, 0, 0, 0], 1)],
+        tensors: vec![
+            tensor(4, [2, 2, 1, 1], 4),
+            tensor(1, [2, 0, 0, 0], 2),
+            tensor(1, [1, 0, 0, 0], 1),
+        ],
     };
     assert_eq!(lower(&graph, &conv_table).expect("sigmoid lowers").len(), 1);
     // An activation code with no meaning.
-    let graph = manual(vec![conv_int8_node(9, 0, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
+    let graph =
+        manual(vec![conv_int8_node(9, 0, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
     let err = lower(&graph, &table).expect_err("bad activation");
     assert!(err.contains("activation code 9"), "{err}");
     // A quant code with no meaning.
-    let graph = manual(vec![conv_int8_node(0, 7, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
+    let graph =
+        manual(vec![conv_int8_node(0, 7, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
     let err = lower(&graph, &table).expect_err("bad quant");
     assert!(err.contains("quant code 7"), "{err}");
     // A quantised conv whose stated output is past the computed table.
@@ -221,9 +294,22 @@ fn lowering_refuses_unknown_activation_and_quant_codes() {
 fn emitting_a_quantised_conv_with_a_fused_quantize_is_refused() {
     let rec = recorded(
         vec![Node::ConvInt8 {
-            input: Id(0), out: Id(1), weight: 0, scale: 0, bias: 0, kernel: (1, 1),
-            stride: (1, 1), dilation: (1, 1), pad: (0, 0), group: 1, act: Act::None,
-            quant: Quant::I8, res: None, shift: None, quant_scale: Some(0.5), staged: None,
+            input: Id(0),
+            out: Id(1),
+            weight: 0,
+            scale: 0,
+            bias: 0,
+            kernel: (1, 1),
+            stride: (1, 1),
+            dilation: (1, 1),
+            pad: (0, 0),
+            group: 1,
+            act: Act::None,
+            quant: Quant::I8,
+            res: None,
+            shift: None,
+            quant_scale: Some(0.5),
+            staged: None,
         }],
         vec![Shape::new(32, 1, 1), Shape::new(1, 1, 1)],
         vec![Id(0)],

@@ -11,12 +11,12 @@
 // route differential (`examples/route_diff.rs`) can drive the real engine
 // instead of reimplementing it. Nothing outside this crate links the cdylib,
 // so the wider surface costs nothing on device.
-pub mod geometry;
-pub mod graph;
 mod corridor_geom;
 mod corridor_grid;
 mod corridor_group;
 mod corridor_spans;
+pub mod geometry;
+pub mod graph;
 mod jni;
 mod mvt;
 pub mod routing;
@@ -61,10 +61,7 @@ mod tests {
 
     #[test]
     fn walk_snapping_skips_a_leg_beyond_the_distance_cap() {
-        let leg = walk_leg(
-            WALK_SNAP_MAX_M + 1.0,
-            vec![-122.400, 37.700, -122.400, 37.730],
-        );
+        let leg = walk_leg(WALK_SNAP_MAX_M + 1.0, vec![-122.400, 37.700, -122.400, 37.730]);
         assert!(walk_snap_endpoints(&leg).is_none());
     }
 

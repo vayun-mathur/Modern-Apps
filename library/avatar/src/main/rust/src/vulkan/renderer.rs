@@ -104,21 +104,29 @@ impl YuuRenderer {
         let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(ctx.queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
-        let pool = ctx.device.create_command_pool(&pool_info, None).map_err(|e| format!("pool {e:?}"))?;
+        let pool =
+            ctx.device.create_command_pool(&pool_info, None).map_err(|e| format!("pool {e:?}"))?;
         let alloc_info = vk::CommandBufferAllocateInfo::default()
             .command_pool(pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
-        let cmd = ctx
-            .device
-            .allocate_command_buffers(&alloc_info)
-            .map_err(|e| format!("cmd {e:?}"))?[0];
+        let cmd =
+            ctx.device.allocate_command_buffers(&alloc_info).map_err(|e| format!("cmd {e:?}"))?[0];
         let fence = ctx
             .device
-            .create_fence(&vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED), None)
+            .create_fence(
+                &vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED),
+                None,
+            )
             .map_err(|e| format!("fence {e:?}"))?;
-        let sem_acquire = ctx.device.create_semaphore(&vk::SemaphoreCreateInfo::default(), None).map_err(|e| format!("sem {e:?}"))?;
-        let sem_render = ctx.device.create_semaphore(&vk::SemaphoreCreateInfo::default(), None).map_err(|e| format!("sem {e:?}"))?;
+        let sem_acquire = ctx
+            .device
+            .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
+            .map_err(|e| format!("sem {e:?}"))?;
+        let sem_render = ctx
+            .device
+            .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
+            .map_err(|e| format!("sem {e:?}"))?;
         let width = swap.extent.width;
         let height = swap.extent.height;
         Ok(Self {

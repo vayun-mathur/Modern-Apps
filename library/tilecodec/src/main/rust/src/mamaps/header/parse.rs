@@ -7,10 +7,9 @@
 use crate::proto::{err, Result};
 
 use super::consts::{
-    COMPRESSION_DEFLATE, COMPRESSION_NONE, COMPRESSION_ZSTD, COMPRESSION_ZSTD_DICT, FLAG_LEAF_LEN_64,
-    FORMAT_VERSION, FORMAT_VERSION_HEADER_V10, FORMAT_VERSION_HEADER_V11, FORMAT_VERSION_V9, HEADER_LEN, KNOWN_FLAGS, MAGIC,
-    FLAG_SUPERBLOCKS,
-    MAX_ZOOM,
+    COMPRESSION_DEFLATE, COMPRESSION_NONE, COMPRESSION_ZSTD, COMPRESSION_ZSTD_DICT,
+    FLAG_LEAF_LEN_64, FLAG_SUPERBLOCKS, FORMAT_VERSION, FORMAT_VERSION_HEADER_V10,
+    FORMAT_VERSION_HEADER_V11, FORMAT_VERSION_V9, HEADER_LEN, KNOWN_FLAGS, MAGIC, MAX_ZOOM,
 };
 use super::types::Header;
 
@@ -47,9 +46,13 @@ impl Header {
         // v11 is v10 with superblocks, and the superblock flag is v11 only.
         let sb_flag = u16::from_le_bytes([buf[10], buf[11]]) & FLAG_SUPERBLOCKS != 0;
         if (version == FORMAT_VERSION_HEADER_V11) != sb_flag {
-            return err(format!("a .mamaps v{version} header with the superblock flag {}", if sb_flag { "set" } else { "clear" }));
+            return err(format!(
+                "a .mamaps v{version} header with the superblock flag {}",
+                if sb_flag { "set" } else { "clear" }
+            ));
         }
-        let dict_version = version == FORMAT_VERSION_HEADER_V10 || version == FORMAT_VERSION_HEADER_V11;
+        let dict_version =
+            version == FORMAT_VERSION_HEADER_V10 || version == FORMAT_VERSION_HEADER_V11;
         // Dictionary compression is exactly what makes a header v10/v11, both ways.
         if dict_version != (buf[12] == COMPRESSION_ZSTD_DICT) {
             return err(format!(
@@ -93,7 +96,10 @@ impl Header {
         // would ignore, and every flag in this format changes how a body must be handled. Better
         // to refuse the archive than to draw it wrong.
         if flags & !KNOWN_FLAGS != 0 {
-            return err(format!("a .mamaps header sets unknown flags {:#06X}", flags & !KNOWN_FLAGS));
+            return err(format!(
+                "a .mamaps header sets unknown flags {:#06X}",
+                flags & !KNOWN_FLAGS
+            ));
         }
         // Bytes 72..80 hold leaf_len: 72..76 low 32, 76..80 high 32 when
         // FLAG_LEAF_LEN_64 is set, otherwise 76..80 must be zero (v1 reserved).
@@ -160,7 +166,9 @@ impl Header {
             return err(format!("unknown .mamaps compression {}", self.compression));
         }
         if self.compressed() != (self.compression != COMPRESSION_NONE) {
-            return err("a .mamaps header disagrees with itself about whether bodies are compressed");
+            return err(
+                "a .mamaps header disagrees with itself about whether bodies are compressed",
+            );
         }
         if self.min_zoom > self.max_zoom || self.max_zoom > MAX_ZOOM {
             return err(format!(

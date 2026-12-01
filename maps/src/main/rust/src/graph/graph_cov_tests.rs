@@ -5,12 +5,12 @@ use super::*;
 use std::collections::BTreeMap;
 
 pub struct Spec {
-    pub nodes: Vec<(i32, i32)>,                    // (lat_e7, lon_e7)
-    pub edges: Vec<(u32, u32, u8, u8, u32)>,       // (src, dst, type, limit, dist_mm)
-    pub escaped: Vec<u64>,                         // edge indices via the escape table
-    pub names: BTreeMap<u64, u32>,                 // edge idx -> pool offset
+    pub nodes: Vec<(i32, i32)>,              // (lat_e7, lon_e7)
+    pub edges: Vec<(u32, u32, u8, u8, u32)>, // (src, dst, type, limit, dist_mm)
+    pub escaped: Vec<u64>,                   // edge indices via the escape table
+    pub names: BTreeMap<u64, u32>,           // edge idx -> pool offset
     pub pool: Vec<u8>,
-    pub geom: BTreeMap<u64, Vec<(i16, i16)>>,      // edge idx -> interior deltas
+    pub geom: BTreeMap<u64, Vec<(i16, i16)>>, // edge idx -> interior deltas
     pub lanes: Option<Vec<u8>>,
     pub elevation: Option<Vec<i16>>,
 }
@@ -31,7 +31,8 @@ fn bitmap(edge_count: u64, present: &[u64]) -> Vec<u8> {
     let mut run = 0u64;
     for b in 0..blocks as usize {
         rank[b] = run;
-        let (lo, hi) = (b * RANK_BLOCK_BYTES as usize, ((b + 1) * RANK_BLOCK_BYTES as usize).min(bytes.len()));
+        let (lo, hi) =
+            (b * RANK_BLOCK_BYTES as usize, ((b + 1) * RANK_BLOCK_BYTES as usize).min(bytes.len()));
         run += bytes[lo..hi].iter().map(|x| u64::from(x.count_ones())).sum::<u64>();
     }
     rank[blocks as usize] = run;
@@ -167,8 +168,25 @@ pub fn assemble(spec: &Spec) -> Graph {
         elev = Some(at(i));
     }
     Graph::assemble(
-        GraphSections { meta: at(0), nodes: at(1), edges: at(2), intermediate: at(3), road_names: pool, lanes, elevation: elev },
-        GraphOwnership { nodes: None, edges: None, intermediate: None, road_names: None, lanes: None, elevation: None, archive: None, buffers: owned },
+        GraphSections {
+            meta: at(0),
+            nodes: at(1),
+            edges: at(2),
+            intermediate: at(3),
+            road_names: pool,
+            lanes,
+            elevation: elev,
+        },
+        GraphOwnership {
+            nodes: None,
+            edges: None,
+            intermediate: None,
+            road_names: None,
+            lanes: None,
+            elevation: None,
+            archive: None,
+            buffers: owned,
+        },
     )
     .expect("synthetic graph assembles")
 }
@@ -360,7 +378,10 @@ fn zsec_regions_round_trip_reads_and_cstrings() {
     assert!(matches!(ZsecRegion::v9_names(std::ptr::null(), 0, true), Some((None, 0))));
     let table = tilecodec::zsec::write_zsec(&8u32.to_le_bytes().repeat(2), 1024, 3);
     assert!(ZsecRegion::v9_name_offsets(&table, 0, 2, true).map_or(false, |z| z.is_some()));
-    assert!(ZsecRegion::v9_name_offsets(&table, 0, 3, true).is_none(), "raw length must match named*4");
+    assert!(
+        ZsecRegion::v9_name_offsets(&table, 0, 3, true).is_none(),
+        "raw length must match named*4"
+    );
     assert!(ZsecRegion::v9_name_offsets(&[0u8; 8], 0, 2, false).map_or(false, |z| z.is_none()));
     assert!(ZsecRegion::v9_name_offsets(&[0u8; 7], 0, 2, false).is_none());
 }
@@ -380,7 +401,12 @@ fn load_reads_a_v7_blocked_pack_from_files() {
     let dir = std::env::temp_dir().join(format!("graph_load_v7_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    for (name, b) in [("metadata.bin", &meta), ("nodes.bin", &nodes_b), ("edges.bin", &edges_b), ("intermediate.bin", &inter)] {
+    for (name, b) in [
+        ("metadata.bin", &meta),
+        ("nodes.bin", &nodes_b),
+        ("edges.bin", &edges_b),
+        ("intermediate.bin", &inter),
+    ] {
         std::fs::write(dir.join(name), b).unwrap();
     }
     let g = Graph::load(dir.to_str().unwrap()).expect("v7 multi-file load");

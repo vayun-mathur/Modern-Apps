@@ -149,13 +149,10 @@ pub fn parse_leaf(buf: &[u8]) -> Result<Vec<LeafEntry>> {
     }
     let mut out = Vec::with_capacity(buf.len() / LEAF_ENTRY_LEN);
     for chunk in buf.chunks_exact(LEAF_ENTRY_LEN) {
-        let at = |o: usize| u32::from_le_bytes([chunk[o], chunk[o + 1], chunk[o + 2], chunk[o + 3]]);
-        let entry = LeafEntry {
-            tile_id_lo: at(0),
-            run_length: at(4),
-            offset_delta: at(8),
-            length: at(12),
-        };
+        let at =
+            |o: usize| u32::from_le_bytes([chunk[o], chunk[o + 1], chunk[o + 2], chunk[o + 3]]);
+        let entry =
+            LeafEntry { tile_id_lo: at(0), run_length: at(4), offset_delta: at(8), length: at(12) };
         // A zero run covers no tile, so it could never be found — but it would also make the
         // `tile_id_lo + run_length` bound below reject the entry's own first tile.
         if entry.run_length == 0 {
@@ -352,7 +349,11 @@ mod tests {
         ];
         assert!(find_tile(&leaf, 9).is_none(), "before the first entry");
         for want in 10..14 {
-            assert_eq!(find_tile(&leaf, want).map(|e| e.tile_id_lo), Some(10), "{want} is in the run");
+            assert_eq!(
+                find_tile(&leaf, want).map(|e| e.tile_id_lo),
+                Some(10),
+                "{want} is in the run"
+            );
         }
         // A hole between the runs is the ordinary answer off the edge of coverage.
         for want in [14, 15, 19, 21, 5000] {
@@ -375,7 +376,8 @@ mod tests {
             LeafEntry { tile_id_lo: 5, run_length: 1, offset_delta: 1, length: 1 },
         ];
         assert!(parse_leaf(&serialize_leaf(&leaf)).is_err(), "two entries at one id");
-        let empty_run = vec![LeafEntry { tile_id_lo: 0, run_length: 0, offset_delta: 0, length: 1 }];
+        let empty_run =
+            vec![LeafEntry { tile_id_lo: 0, run_length: 0, offset_delta: 0, length: 1 }];
         assert!(parse_leaf(&serialize_leaf(&empty_run)).is_err(), "a run covering no tile");
         assert!(parse_leaf(&[0u8; LEAF_ENTRY_LEN + 1]).is_err(), "a partial entry");
     }

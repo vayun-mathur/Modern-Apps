@@ -130,16 +130,13 @@ impl SpriteAtlas {
         // sheet were ever repacked to an odd height the dark offset would land half a row
         // out and every icon would sample a seam.
         if height == 0 || height % 2 != 0 {
-            return Err(format!(
-                "the sprite sheet is {height} rows, which is not two halves"
-            ));
+            return Err(format!("the sprite sheet is {height} rows, which is not two halves"));
         }
         let light_height = height / 2;
         let index: Json = serde_json::from_str(SHEET_JSON)
             .map_err(|e| format!("the sprite index is not JSON: {e}"))?;
-        let entries = index
-            .as_object()
-            .ok_or("the sprite index is not an object of name -> rect")?;
+        let entries =
+            index.as_object().ok_or("the sprite index is not an object of name -> rect")?;
         let mut sprites = HashMap::with_capacity(entries.len());
         for (name, entry) in entries {
             let number = |key: &str| -> Result<f32, String> {
@@ -169,10 +166,7 @@ impl SpriteAtlas {
             }
             // Absent rather than an error: `pixelRatio` is optional in the sprite format
             // and defaults to 1, and every entry in the staged sheet declares 2 anyway.
-            let ratio = entry
-                .get("pixelRatio")
-                .and_then(Json::as_f64)
-                .unwrap_or(1.0) as f32;
+            let ratio = entry.get("pixelRatio").and_then(Json::as_f64).unwrap_or(1.0) as f32;
             let ratio = if ratio > 0.0 { ratio } else { 1.0 };
             let _ = sprites.insert(
                 name.clone(),
@@ -305,11 +299,7 @@ mod tests {
         let atlas = SpriteAtlas::build().expect("the staged sheet should decode");
         // Upstream's 512x228 plus a 38px row for the four local icons, doubled: the light
         // half over the dark one.
-        assert_eq!(
-            (atlas.width, atlas.height),
-            (512, 532),
-            "the 2x sheet's declared size"
-        );
+        assert_eq!((atlas.width, atlas.height), (512, 532), "the 2x sheet's declared size");
         assert_eq!(atlas.pixels.len(), 512 * 532 * 4, "RGBA8, tightly packed");
         assert_eq!(
             atlas.len(),
@@ -327,22 +317,12 @@ mod tests {
         let dv = atlas.dark_v_offset();
         assert!(dv > 0.0, "the staged sheet should have a dark half");
         for &kind in POI_KINDS {
-            let name = if kind == "station" {
-                "train_station"
-            } else {
-                kind
-            };
+            let name = if kind == "station" { "train_station" } else { kind };
             let Some(sprite) = atlas.get(name) else {
                 continue;
             };
-            assert!(
-                sprite.uv.v1 <= dv,
-                "`{name}`'s light rect strays into the dark half"
-            );
-            assert!(
-                sprite.uv.v1 + dv <= 1.0,
-                "`{name}`'s dark rect runs off the sheet"
-            );
+            assert!(sprite.uv.v1 <= dv, "`{name}`'s light rect strays into the dark half");
+            assert!(sprite.uv.v1 + dv <= 1.0, "`{name}`'s dark rect runs off the sheet");
         }
     }
 
@@ -356,10 +336,7 @@ mod tests {
         let light = &atlas.pixels[..half * row];
         let dark = &atlas.pixels[half * row..];
         assert_eq!(light.len(), dark.len());
-        assert_ne!(
-            light, dark,
-            "the dark half is byte-identical to the light one"
-        );
+        assert_ne!(light, dark, "the dark half is byte-identical to the light one");
     }
 
     /// `atm` and `bank` are two names for one image, so a change that repacks the sheet
@@ -383,23 +360,13 @@ mod tests {
             // The reference `icon-image` is `match(kind, "station", "train_station", kind)`,
             // so `station` is the one renamed lookup. `townhall` genuinely has no sprite,
             // and MapLibre draws it label-only.
-            let name = if kind == "station" {
-                "train_station"
-            } else {
-                kind
-            };
+            let name = if kind == "station" { "train_station" } else { kind };
             let found = atlas.get(name).is_some();
             if kind == "townhall" {
-                assert!(
-                    !found,
-                    "townhall gained a sprite; the label-only path can go"
-                );
+                assert!(!found, "townhall gained a sprite; the label-only path can go");
                 continue;
             }
-            assert!(
-                found,
-                "`{kind}` resolves to `{name}`, which the sheet does not carry"
-            );
+            assert!(found, "`{kind}` resolves to `{name}`, which the sheet does not carry");
         }
     }
 
@@ -409,20 +376,13 @@ mod tests {
     fn every_uv_rect_lies_inside_the_sheet_and_is_not_degenerate() {
         let atlas = atlas();
         for &kind in POI_KINDS {
-            let name = if kind == "station" {
-                "train_station"
-            } else {
-                kind
-            };
+            let name = if kind == "station" { "train_station" } else { kind };
             let Some(sprite) = atlas.get(name) else {
                 continue;
             };
             let uv = sprite.uv;
             assert!(uv.u0 < uv.u1 && uv.v0 < uv.v1, "{name} has an empty rect");
-            assert!(
-                uv.u0 >= 0.0 && uv.v0 >= 0.0,
-                "{name} starts outside the sheet"
-            );
+            assert!(uv.u0 >= 0.0 && uv.v0 >= 0.0, "{name} starts outside the sheet");
             assert!(uv.u1 <= 1.0 && uv.v1 <= 1.0, "{name} runs past the sheet");
         }
     }

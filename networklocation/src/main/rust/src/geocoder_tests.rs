@@ -7,7 +7,10 @@ use super::*;
 use std::io::Cursor;
 
 fn compress(raw: &[u8]) -> Vec<u8> {
-    ruzstd::encoding::compress_to_vec(Cursor::new(raw), ruzstd::encoding::CompressionLevel::Uncompressed)
+    ruzstd::encoding::compress_to_vec(
+        Cursor::new(raw),
+        ruzstd::encoding::CompressionLevel::Uncompressed,
+    )
 }
 
 fn zigzag(v: i32) -> u32 {
@@ -320,7 +323,11 @@ fn synthetic_db() -> Vec<u8> {
 fn open_synthetic(bytes: &[u8]) -> Reader {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static SEQ: AtomicUsize = AtomicUsize::new(0);
-    let path = std::env::temp_dir().join(format!("geocoder-synthetic-{}-{}.db", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
+    let path = std::env::temp_dir().join(format!(
+        "geocoder-synthetic-{}-{}.db",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
     std::fs::write(&path, bytes).expect("write synthetic db");
     let r = Reader::open_path(&path);
     let _ = std::fs::remove_file(&path);
@@ -344,7 +351,21 @@ fn synthetic_db_reverse_resolve_and_grid() {
     assert_eq!(r.reverse(0.0, 0.0), None);
 
     let a = r.resolve(0);
-    assert_eq!(a, ["37.77493", "-122.41942", "", "10", "Main St", "Springfield", "Illinois", "US", "00001", "1"]);
+    assert_eq!(
+        a,
+        [
+            "37.77493",
+            "-122.41942",
+            "",
+            "10",
+            "Main St",
+            "Springfield",
+            "Illinois",
+            "US",
+            "00001",
+            "1"
+        ]
+    );
     let b = r.resolve(1);
     assert_eq!(b[2], "Alpha Cafe");
     assert_eq!(b[3], "", "missing house id resolves empty");
@@ -382,7 +403,14 @@ fn synthetic_db_rejects_bad_headers() {
     let good = synthetic_db();
     let mut bad_magic = good.clone();
     bad_magic[0..4].copy_from_slice(&0xDEAD_BEEFu32.to_be_bytes());
-    let path = std::env::temp_dir().join(format!("geocoder-bad-{}-{}.db", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)));
+    let path = std::env::temp_dir().join(format!(
+        "geocoder-bad-{}-{}.db",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    ));
     std::fs::write(&path, &bad_magic).expect("write");
     assert!(Reader::open_path(&path).is_none(), "bad magic rejected");
     let mut bad_ver = good.clone();

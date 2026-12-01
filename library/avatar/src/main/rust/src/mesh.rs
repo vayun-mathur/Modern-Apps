@@ -68,11 +68,7 @@ mod tests {
         assert!(!mesh.is_empty());
         // Rounded-box S=4 budget: 13 parts × 6 faces × 16 cells × 6 verts,
         // plus face decal quads (4 bands × 6 verts, overlays off by default).
-        assert!(
-            mesh.len() <= 8_192,
-            "mesh {} verts exceeds dynamic budget",
-            mesh.len()
-        );
+        assert!(mesh.len() <= 8_192, "mesh {} verts exceeds dynamic budget", mesh.len());
         for v in mesh.iter().take(64) {
             let w: f32 = v.weights.iter().sum();
             assert!((w - 1.0).abs() < 1e-4, "weights must sum to 1, got {w}");
@@ -121,10 +117,7 @@ mod tests {
             }
         }
         assert!(hand_count > 0, "no hand verts found");
-        assert!(
-            hand_max_y > 1.0,
-            "waving hand should rise above y=1.0, got max {hand_max_y}"
-        );
+        assert!(hand_max_y > 1.0, "waving hand should rise above y=1.0, got max {hand_max_y}");
     }
 
     #[test]
@@ -181,12 +174,8 @@ mod tests {
         fn is_decal(v: &&YuuVertex) -> bool {
             v.normal == [0.0, 0.0, 1.0] && (v.pos[2] - FACE_Z).abs() < 1e-6
         }
-        let traits = YuuTraits {
-            mole_style: 1,
-            wrinkle_style: 2,
-            blush_style: 3,
-            ..Default::default()
-        };
+        let traits =
+            YuuTraits { mole_style: 1, wrinkle_style: 2, blush_style: 3, ..Default::default() };
         let mesh = build_avatar_mesh(&traits);
         // 24 band verts + mole 6 + wrinkle 6 + blush 12.
         let face_count = mesh.iter().filter(is_decal).count();

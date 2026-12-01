@@ -5,8 +5,8 @@
 use super::extra2::run;
 use super::*;
 use gtfs_ingest::gtfs::parse_csv;
-use gtfs_ingest::rail::route_color;
 use gtfs_ingest::manifest::FeedSpec;
+use gtfs_ingest::rail::route_color;
 use std::path::PathBuf;
 
 #[test]
@@ -185,16 +185,12 @@ fn two_feeds_sharing_an_alignment_emit_it_once() {
 /// branches. THE case: a corridor of six services drew twelve lines before this.
 #[test]
 fn a_routes_two_directions_draw_as_one_line() {
-    let root =
-        std::env::temp_dir().join(format!("gtfs_shapes_collapse_{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("gtfs_shapes_collapse_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();
     let w = |file: &str, body: &str| std::fs::write(root.join(file), body).unwrap();
     w("routes.txt", "route_id,route_short_name,route_type,route_color\nN,N,0,00985F\n");
-    w(
-        "trips.txt",
-        "route_id,trip_id,shape_id\nN,T1,OUT\nN,T2,BACK\nN,T3,BRANCH\n",
-    );
+    w("trips.txt", "route_id,trip_id,shape_id\nN,T1,OUT\nN,T2,BACK\nN,T3,BRANCH\n");
     // OUT runs 5.5 km north; BACK is the other track, 9 m west, run the other way;
     // BRANCH follows OUT for 2.7 km and then strikes east for 4 km.
     w(
@@ -221,11 +217,7 @@ fn a_routes_two_directions_draw_as_one_line() {
     assert_eq!(emitted.len(), 2, "the trunk once, plus the branch's own leg: {text}");
     // Nothing of one colour may be parallel to itself, so the second direction is gone
     // and the branch kept only what it added.
-    assert_eq!(
-        text.matches("\"lanes\":1").count(),
-        2,
-        "one service, no fan: {text}",
-    );
+    assert_eq!(text.matches("\"lanes\":1").count(), 2, "one service, no fan: {text}",);
     assert!(emitted.iter().any(|l| l.contains("-122.355")), "the branch's leg: {text}");
 
     let _ = std::fs::remove_dir_all(&root);
@@ -311,12 +303,8 @@ fn a_line_another_feed_re_surveyed_collapses_onto_the_first() {
         dir
     };
     let city = write_feed("city", "-122.40000", "-122.40000", "");
-    let regional = write_feed(
-        "regional",
-        "-122.400045",
-        "-122.400045",
-        "SH,37.7050,-122.400045,2\n",
-    );
+    let regional =
+        write_feed("regional", "-122.400045", "-122.400045", "SH,37.7050,-122.400045,2\n");
     // A second service of another colour over the same track, in its own feed.
     let other = root.join("other");
     std::fs::create_dir_all(&other).unwrap();
@@ -372,10 +360,7 @@ fn a_route_with_no_usable_shape_is_counted_and_drawn_nothing() {
     w("routes.txt", "route_id,route_short_name,route_type,route_color\nR,R,2,\n");
     w("trips.txt", "route_id,trip_id,shape_id\nR,T1,MISSING\n");
     // One point is not a line, so even a present shape can be unusable.
-    w(
-        "shapes.txt",
-        "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nOTHER,37.7,-122.4,1\n",
-    );
+    w("shapes.txt", "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nOTHER,37.7,-122.4,1\n");
 
     let feed = read_feed(&("solo".to_string(), root.clone(), String::new())).unwrap();
     assert_eq!(feed.routes_kept, 1);
@@ -430,7 +415,8 @@ fn the_speculative_window_changes_no_byte() {
 
     let render = |window: usize| -> String {
         let out = root.join(format!("w{window}.geojsonseq"));
-        super::extra2::run_windowed(&out, super::extra2::Inputs::Feeds(&specs), None, window).unwrap();
+        super::extra2::run_windowed(&out, super::extra2::Inputs::Feeds(&specs), None, window)
+            .unwrap();
         std::fs::read_to_string(&out).unwrap()
     };
     let sequential = render(1);

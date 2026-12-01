@@ -10,4 +10,3 @@ pub mod buffers;
 pub mod egl;
 pub mod renderer;
 pub mod shaders;
-

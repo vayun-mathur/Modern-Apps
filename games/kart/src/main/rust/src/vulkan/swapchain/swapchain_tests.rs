@@ -6,10 +6,7 @@ use ash::vk;
 fn pre_rotation_maps_each_transform() {
     use vk::SurfaceTransformFlagsKHR as T;
     assert_eq!(pre_rotation_for(T::IDENTITY), (false, 0.0));
-    assert_eq!(
-        pre_rotation_for(T::ROTATE_90),
-        (true, std::f32::consts::FRAC_PI_2)
-    );
+    assert_eq!(pre_rotation_for(T::ROTATE_90), (true, std::f32::consts::FRAC_PI_2));
     assert_eq!(pre_rotation_for(T::ROTATE_180), (false, std::f32::consts::PI));
     let (swap, rot) = pre_rotation_for(T::ROTATE_270);
     assert!(swap);
@@ -38,7 +35,10 @@ fn choose_format_prefers_unorm_and_avoids_srgb_first() {
     let srgb_first = [fmt(vk::Format::B8G8R8A8_SRGB), fmt(vk::Format::R8G8B8A8_UNORM)];
     assert!(choose_format(&srgb_first).expect("choice").format == vk::Format::R8G8B8A8_UNORM);
     let with_b8 = [fmt(vk::Format::R8G8B8A8_UNORM), fmt(vk::Format::B8G8R8A8_UNORM)];
-    assert!(choose_format(&with_b8).expect("choice").format == vk::Format::B8G8R8A8_UNORM, "B8 is preferred over R8");
+    assert!(
+        choose_format(&with_b8).expect("choice").format == vk::Format::B8G8R8A8_UNORM,
+        "B8 is preferred over R8"
+    );
     // Only SRGB offered: keep it (only option, no invented format).
     let only_srgb = [fmt(vk::Format::B8G8R8A8_SRGB)];
     assert!(choose_format(&only_srgb).expect("choice").format == vk::Format::B8G8R8A8_SRGB);

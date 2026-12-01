@@ -41,8 +41,10 @@ fn archive() -> Option<String> {
 }
 
 fn crow_km(a: (f64, f64), b: (f64, f64)) -> f64 {
-    let (la1, lo1, la2, lo2) = (a.0.to_radians(), a.1.to_radians(), b.0.to_radians(), b.1.to_radians());
-    let h = ((la2 - la1) / 2.0).sin().powi(2) + la1.cos() * la2.cos() * ((lo2 - lo1) / 2.0).sin().powi(2);
+    let (la1, lo1, la2, lo2) =
+        (a.0.to_radians(), a.1.to_radians(), b.0.to_radians(), b.1.to_radians());
+    let h = ((la2 - la1) / 2.0).sin().powi(2)
+        + la1.cos() * la2.cos() * ((lo2 - lo1) / 2.0).sin().powi(2);
     2.0 * 6371.0 * h.sqrt().asin()
 }
 
@@ -52,8 +54,18 @@ fn route(g: &Graph, from: (f64, f64), to: (f64, f64), mode: i32) -> Option<Vec<S
     let mut scratch = RoutingScratchpad::new();
     let mut heap = RadixHeap::new();
     let mut ensure = |_lat_e7: i32, _lon_e7: i32| {};
-    let mut ctx =
-        prepare_routing(g, &speeds, &mut ensure, from.0, from.1, to.0, to.1, mode, &mut scratch, &mut heap)?;
+    let mut ctx = prepare_routing(
+        g,
+        &speeds,
+        &mut ensure,
+        from.0,
+        from.1,
+        to.0,
+        to.1,
+        mode,
+        &mut scratch,
+        &mut heap,
+    )?;
     perform_search_loop(g, &speeds, &mut ensure, mode, &mut ctx, &mut scratch, &mut heap);
     if ctx.target_node == 0xFFFF_FFFF && ctx.direct.is_none() {
         return None;
@@ -92,7 +104,12 @@ fn graph_sections_load_and_routes_resolve() {
     assert!(g.overlay().is_some(), "highway overlay (kind 14) not attached");
 
     let planet_cases: &[RouteCase] = &[
-        ("SF drive Ferry Bldg -> Golden Gate Park", (37.7955, -122.3937), (37.7694, -122.4862), DRIVING),
+        (
+            "SF drive Ferry Bldg -> Golden Gate Park",
+            (37.7955, -122.3937),
+            (37.7694, -122.4862),
+            DRIVING,
+        ),
         ("SF walk Union Sq -> Ferry Bldg", (37.7880, -122.4075), (37.7955, -122.3937), WALK),
         ("SF bike Mission -> Marina", (37.7599, -122.4148), (37.8037, -122.4368), BICYCLE),
         ("NYC drive Midtown -> JFK", (40.7580, -73.9855), (40.6413, -73.7781), DRIVING),
@@ -101,9 +118,19 @@ fn graph_sections_load_and_routes_resolve() {
         ("Long drive SF -> LA (overlay)", (37.7749, -122.4194), (34.0522, -118.2437), DRIVING),
     ];
     let synthetic_cases: &[RouteCase] = &[
-        ("grid drive NE -> SW", graph_fixture::node_lat_lon(8), graph_fixture::node_lat_lon(0), DRIVING),
+        (
+            "grid drive NE -> SW",
+            graph_fixture::node_lat_lon(8),
+            graph_fixture::node_lat_lon(0),
+            DRIVING,
+        ),
         ("grid walk N edge", graph_fixture::node_lat_lon(6), graph_fixture::node_lat_lon(8), WALK),
-        ("grid bike SW -> NE", graph_fixture::node_lat_lon(0), graph_fixture::node_lat_lon(8), BICYCLE),
+        (
+            "grid bike SW -> NE",
+            graph_fixture::node_lat_lon(0),
+            graph_fixture::node_lat_lon(8),
+            BICYCLE,
+        ),
     ];
     let cases = if planet { planet_cases } else { synthetic_cases };
     for &(name, from, to, mode) in cases {
@@ -120,7 +147,10 @@ fn graph_sections_load_and_routes_resolve() {
             t.elapsed()
         );
         assert!(!steps.is_empty(), "{name}: empty route");
-        assert!(km >= crow * 0.95 && km <= crow * 3.0 + 2.0, "{name}: implausible length {km} km for {crow} km crow");
+        assert!(
+            km >= crow * 0.95 && km <= crow * 3.0 + 2.0,
+            "{name}: implausible length {km} km for {crow} km crow"
+        );
         assert!(named > 0, "{name}: no step resolved a road name (road_names section)");
         for s in &steps {
             assert_eq!(s.coords.len() % 2, 0);
@@ -142,15 +172,19 @@ fn transit_section_loads_plans_and_lists_departures() {
     let (path, planet) = match archive() {
         Some(p) => (p, true),
         None => (
-            graph_fixture::write_temp("transit", &graph_fixture::transit_archive(&pack::synthetic_pack()))
-                .to_string_lossy()
-                .into_owned(),
+            graph_fixture::write_temp(
+                "transit",
+                &graph_fixture::transit_archive(&pack::synthetic_pack()),
+            )
+            .to_string_lossy()
+            .into_owned(),
             false,
         ),
     };
     assert!(TransitIndex::has_archive_transit(&path), "no transit section (kind 13)");
     let t0 = std::time::Instant::now();
-    let idx = TransitIndex::load_archive(&path).expect("TransitIndex::load_archive refused the archive");
+    let idx =
+        TransitIndex::load_archive(&path).expect("TransitIndex::load_archive refused the archive");
     println!("transit: feed {:?}, loaded in {:?}", idx.feed_name(), t0.elapsed());
 
     if planet {
@@ -161,8 +195,13 @@ fn transit_section_loads_plans_and_lists_departures() {
         let nine = 9 * 3600;
 
         let board = stop_departures(&idx, 37.7764, -122.3943, nine, sched, 10); // SF Caltrain 4th & King
-        println!("departures at 4th & King: {:?}",
-            board.iter().map(|d| format!("{} -> {} @{}", d.route_name, d.headsign, d.dep_secs)).collect::<Vec<_>>());
+        println!(
+            "departures at 4th & King: {:?}",
+            board
+                .iter()
+                .map(|d| format!("{} -> {} @{}", d.route_name, d.headsign, d.dep_secs))
+                .collect::<Vec<_>>()
+        );
         assert!(!board.is_empty(), "no offline departures at SF 4th & King");
         assert!(board.windows(2).all(|w| w[0].dep_secs <= w[1].dep_secs));
 
@@ -210,8 +249,13 @@ fn transit_section_loads_plans_and_lists_departures() {
         let sched = Schedule { day: QueryDay::for_date(2, 20240103), overlay: None };
 
         let board = stop_departures(&idx, 37.700, -122.400, 28_000, sched, 10); // Alpha
-        println!("departures at Alpha: {:?}",
-            board.iter().map(|d| format!("{} -> {} @{}", d.route_name, d.headsign, d.dep_secs)).collect::<Vec<_>>());
+        println!(
+            "departures at Alpha: {:?}",
+            board
+                .iter()
+                .map(|d| format!("{} -> {} @{}", d.route_name, d.headsign, d.dep_secs))
+                .collect::<Vec<_>>()
+        );
         assert!(!board.is_empty(), "no offline departures at Alpha");
         assert!(board.windows(2).all(|w| w[0].dep_secs <= w[1].dep_secs));
         assert_eq!(board[0].dep_secs, 28_800, "first departure is the 08:00 trip");
@@ -220,7 +264,10 @@ fn transit_section_loads_plans_and_lists_departures() {
         let motis = idx.nearest_stop_motis_id(37.700, -122.400);
         println!("timezone {tz}, MOTIS stop id {motis:?}");
         assert_eq!(tz, "America/Los_Angeles");
-        assert!(motis.as_deref().is_some_and(|m| m.contains("901201")), "Alpha's MOTIS id: {motis:?}");
+        assert!(
+            motis.as_deref().is_some_and(|m| m.contains("901201")),
+            "Alpha's MOTIS id: {motis:?}"
+        );
 
         let lines = rail_lines(&idx, 37.69, -122.41, 37.73, -122.39);
         println!("rail lines in synthetic bbox: {}", lines.len());

@@ -1,18 +1,37 @@
 //! Coverage tests for interpret.rs pure helpers: bezier flatness, shoelace, dash parsing.
 use crate::*;
 
-fn empty_doc() -> Document { Document::with_version("1.7") }
-fn ints(v: &[i64]) -> Vec<Object> { v.iter().map(|n| Object::Integer(*n)).collect() }
+fn empty_doc() -> Document {
+    Document::with_version("1.7")
+}
+fn ints(v: &[i64]) -> Vec<Object> {
+    v.iter().map(|n| Object::Integer(*n)).collect()
+}
 
 #[test]
 fn bezier_steps_degenerate_and_clamps() {
     assert_eq!(bezier_steps_for_flatness([(0.0, 0.0); 4], 0.25), 1, "zero-length hull");
-    assert_eq!(bezier_steps_for_flatness([(f64::NAN, 0.0), (1.0, 1.0), (2.0, 2.0), (3.0, 3.0)], 0.25), 1);
-    assert_eq!(bezier_steps_for_flatness([(f64::INFINITY, 0.0), (1.0, 1.0), (2.0, 2.0), (3.0, 3.0)], 0.25), 1);
+    assert_eq!(
+        bezier_steps_for_flatness([(f64::NAN, 0.0), (1.0, 1.0), (2.0, 2.0), (3.0, 3.0)], 0.25),
+        1
+    );
+    assert_eq!(
+        bezier_steps_for_flatness([(f64::INFINITY, 0.0), (1.0, 1.0), (2.0, 2.0), (3.0, 3.0)], 0.25),
+        1
+    );
     // Tiny curve clamps to minimum 4.
-    assert_eq!(bezier_steps_for_flatness([(0.0, 0.0), (0.1, 0.0), (0.2, 0.0), (0.3, 0.0)], 0.25), 4);
+    assert_eq!(
+        bezier_steps_for_flatness([(0.0, 0.0), (0.1, 0.0), (0.2, 0.0), (0.3, 0.0)], 0.25),
+        4
+    );
     // Huge curve clamps to maximum 64.
-    assert_eq!(bezier_steps_for_flatness([(0.0, 0.0), (10000.0, 0.0), (20000.0, 0.0), (30000.0, 0.0)], 0.25), 64);
+    assert_eq!(
+        bezier_steps_for_flatness(
+            [(0.0, 0.0), (10000.0, 0.0), (20000.0, 0.0), (30000.0, 0.0)],
+            0.25
+        ),
+        64
+    );
     // flatness <=0 uses default 0.25; flatness >3 is capped at 3.
     let hull = [(0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0)];
     assert_eq!(bezier_steps_for_flatness(hull, 0.0), bezier_steps_for_flatness(hull, 0.25));
@@ -28,7 +47,8 @@ fn shoelace_signed_area() {
     assert_eq!(shoelace_area(&[(0.0, 0.0), (1.0, 1.0)]), 0.0);
     let ccw = [(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (0.0, 3.0)];
     assert_eq!(shoelace_area(&ccw), 12.0);
-    let mut cw = ccw; cw.reverse();
+    let mut cw = ccw;
+    cw.reverse();
     assert_eq!(shoelace_area(&cw), -12.0);
     let tri = [(0.0, 0.0), (6.0, 0.0), (0.0, 4.0)];
     assert_eq!(shoelace_area(&tri), 12.0);
@@ -71,7 +91,12 @@ fn dash_filters_negative_nan_and_infinite() {
     assert_eq!(d, vec![4.0, 2.0], "negative dash dropped; flat len>=3 last is phase");
     assert_eq!(p, 0.0);
     // Non-finite entries never reach the wire.
-    let arr = vec![Object::Real(f32::INFINITY), Object::Real(f32::NAN), Object::Integer(3), Object::Integer(3)];
+    let arr = vec![
+        Object::Real(f32::INFINITY),
+        Object::Real(f32::NAN),
+        Object::Integer(3),
+        Object::Integer(3),
+    ];
     let (d, _) = parse_dash_d_array(&doc, &arr);
     assert!(d.iter().all(|v| v.is_finite() && *v >= 0.0), "got {d:?}");
     assert!(d.contains(&3.0));

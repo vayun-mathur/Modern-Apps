@@ -64,21 +64,12 @@ fn build_toggled_stamps_the_snapshot_and_gated_summary() {
         transit_taper: 0,
         lane_count: 0,
     });
-    transit.parts.push(Part {
-        coord_start: 0,
-        point_count: 2,
-        winding: WINDING_OUTER,
-    });
+    transit.parts.push(Part { coord_start: 0, point_count: 2, winding: WINDING_OUTER });
     transit.coords.extend_from_slice(&[(100, 100), (3900, 3900)]);
     body.layers.push(transit);
 
     let layers = style::layers();
-    let toggles = LayerToggles {
-        poi: true,
-        transit: false,
-        traffic: false,
-        safety: false,
-    };
+    let toggles = LayerToggles { poi: true, transit: false, traffic: false, safety: false };
     let mesh = build_toggled(&body, layers, 14, 0, 0, false, toggles, &KindFilter::all(), 9);
     assert_eq!(mesh.generation, 9, "the generation fast path is unchanged");
     assert_eq!(mesh.toggle_stamp.toggles, toggles);
@@ -86,41 +77,24 @@ fn build_toggled_stamps_the_snapshot_and_gated_summary() {
     let mut summary = mesh.toggle_stamp.gated.poi_kinds.clone();
     summary.sort_unstable();
     assert_eq!(summary, vec![bar.min(cafe), bar.max(cafe)]);
-    assert!(
-        mesh.toggle_stamp.gated.has_transit,
-        "admissibility ignores the toggle gate"
-    );
+    assert!(mesh.toggle_stamp.gated.has_transit, "admissibility ignores the toggle gate");
     assert!(!mesh.toggle_stamp.gated.has_traffic);
 
     // Narrowing the chips drops bar: stale. Re-selecting both (any order): fresh.
-    assert!(mesh
-        .toggle_stamp
-        .stale_under(&toggles, &KindFilter::new(vec![cafe])));
-    assert!(!mesh
-        .toggle_stamp
-        .stale_under(&toggles, &KindFilter::new(vec![bar, cafe])));
+    assert!(mesh.toggle_stamp.stale_under(&toggles, &KindFilter::new(vec![cafe])));
+    assert!(!mesh.toggle_stamp.stale_under(&toggles, &KindFilter::new(vec![bar, cafe])));
     // Turning POI off removes two shown labels: stale.
-    let off = LayerToggles {
-        poi: false,
-        ..toggles
-    };
+    let off = LayerToggles { poi: false, ..toggles };
     assert!(mesh.toggle_stamp.stale_under(&off, &KindFilter::all()));
     // Transit is off and the tile holds rail: turning it on adds a line.
-    let transit_on = LayerToggles {
-        transit: true,
-        ..toggles
-    };
-    assert!(mesh
-        .toggle_stamp
-        .stale_under(&transit_on, &KindFilter::all()));
+    let transit_on = LayerToggles { transit: true, ..toggles };
+    assert!(mesh.toggle_stamp.stale_under(&transit_on, &KindFilter::all()));
 
     // Built with POI off: the same summary (the scan runs before the gate), no labels,
     // and a chip change is fresh — POI layers are gated regardless of the filter.
     let dark = build_toggled(&body, layers, 14, 0, 0, false, off, &KindFilter::all(), 10);
     assert_eq!(dark.toggle_stamp.gated.poi_kinds.len(), 2);
-    assert!(!dark
-        .toggle_stamp
-        .stale_under(&off, &KindFilter::new(vec![cafe])));
+    assert!(!dark.toggle_stamp.stale_under(&off, &KindFilter::new(vec![cafe])));
     // But turning POI on adds the two points: stale.
     assert!(dark.toggle_stamp.stale_under(&toggles, &KindFilter::all()));
 }

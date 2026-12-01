@@ -65,10 +65,7 @@ mod jni_bindings {
                 None => return Ok(0),
             };
             let h = next_handle();
-            crdt_registry()
-                .lock()
-                .unwrap()
-                .insert(h, DocumentTreeCrdt::new(dev));
+            crdt_registry().lock().unwrap().insert(h, DocumentTreeCrdt::new(dev));
             Ok(h)
         })
         .resolve::<jni::errors::LogErrorAndDefault>()
@@ -104,11 +101,7 @@ mod jni_bindings {
     ) -> jstring {
         env.with_env(|env| -> jni::errors::Result<jstring> {
             let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                crdt_registry()
-                    .lock()
-                    .unwrap()
-                    .get(&handle)
-                    .map(|c| c.serialize())
+                crdt_registry().lock().unwrap().get(&handle).map(|c| c.serialize())
             }))
             .unwrap_or(None);
             match out {
@@ -180,11 +173,7 @@ mod jni_bindings {
     ) -> jstring {
         env.with_env(|env| -> jni::errors::Result<jstring> {
             let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                crdt_registry()
-                    .lock()
-                    .unwrap()
-                    .get(&handle)
-                    .map(|c| c.render())
+                crdt_registry().lock().unwrap().get(&handle).map(|c| c.render())
             }))
             .unwrap_or(None);
             match out {
@@ -196,18 +185,16 @@ mod jni_bindings {
     }
 
     #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_office_util_OfficeNative_crdtToStateNodesJson<'l>(
+    pub extern "system" fn Java_com_vayunmathur_office_util_OfficeNative_crdtToStateNodesJson<
+        'l,
+    >(
         mut env: EnvUnowned<'l>,
         _class: JClass<'l>,
         handle: jlong,
     ) -> jstring {
         env.with_env(|env| -> jni::errors::Result<jstring> {
             let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                crdt_registry()
-                    .lock()
-                    .unwrap()
-                    .get(&handle)
-                    .map(|c| c.to_state_nodes_json())
+                crdt_registry().lock().unwrap().get(&handle).map(|c| c.to_state_nodes_json())
             }))
             .unwrap_or(None);
             match out {
@@ -235,7 +222,9 @@ mod jni_bindings {
     // --- ODF formula engine ---
 
     #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_office_util_OfficeNative_nativeCreateWorkbook<'l>(
+    pub extern "system" fn Java_com_vayunmathur_office_util_OfficeNative_nativeCreateWorkbook<
+        'l,
+    >(
         mut env: EnvUnowned<'l>,
         _class: JClass<'l>,
         json: JString<'l>,
@@ -384,7 +373,9 @@ mod jni_bindings {
     }
 
     #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_office_util_OfficeNative_numFmtIsDateTimeBuiltin<'l>(
+    pub extern "system" fn Java_com_vayunmathur_office_util_OfficeNative_numFmtIsDateTimeBuiltin<
+        'l,
+    >(
         mut env: EnvUnowned<'l>,
         _class: JClass<'l>,
         id: jint,

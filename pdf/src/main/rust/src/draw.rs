@@ -39,14 +39,10 @@ pub(crate) fn cubic_bezier(
     let w1 = 3.0 * u * u * t;
     let w2 = 3.0 * u * t * t;
     let w3 = t * t * t;
-    (
-        w0 * p0.0 + w1 * p1.0 + w2 * p2.0 + w3 * p3.0,
-        w0 * p0.1 + w1 * p1.1 + w2 * p2.1 + w3 * p3.1,
-    )
+    (w0 * p0.0 + w1 * p1.0 + w2 * p2.0 + w3 * p3.0, w0 * p0.1 + w1 * p1.1 + w2 * p2.1 + w3 * p3.1)
 }
 
 // old emit_fill removed - replaced by alpha-aware version
-
 
 pub(crate) fn emit_stroke(prims: &mut Vec<Prim>, subpaths: &[Vec<(f64, f64)>], gs: &GraphicsState) {
     // Device-space scale via CTM
@@ -56,7 +52,8 @@ pub(crate) fn emit_stroke(prims: &mut Vec<Prim>, subpaths: &[Vec<(f64, f64)>], g
     let scale = (sx + sy) / 2.0;
     let width = (gs.line_width * scale) as f32;
     // Single-element dash is valid (odd -> duplicate) per PDF spec — fix #19
-    let mut dash: Vec<f32> = gs.dash.iter().map(|d| (d * scale) as f32).filter(|d| *d >= 0.0).collect();
+    let mut dash: Vec<f32> =
+        gs.dash.iter().map(|d| (d * scale) as f32).filter(|d| *d >= 0.0).collect();
     if dash.len() == 1 && dash[0] > 0.0 {
         dash.push(dash[0]);
     } else if dash.len() % 2 == 1 && dash.len() > 1 {
@@ -91,7 +88,9 @@ pub(crate) fn emit_stroke(prims: &mut Vec<Prim>, subpaths: &[Vec<(f64, f64)>], g
         if prims.len() >= MAX_PRIMITIVES {
             break;
         }
-        if sp.is_empty() { continue; }
+        if sp.is_empty() {
+            continue;
+        }
         let (fx, fy) = sp[0];
         if sp.iter().all(|&(x, y)| (x - fx).abs() < 1e-9 && (y - fy).abs() < 1e-9) {
             if gs.line_cap == 1 {
@@ -122,7 +121,14 @@ pub(crate) fn emit_stroke(prims: &mut Vec<Prim>, subpaths: &[Vec<(f64, f64)>], g
     }
 }
 
-pub(crate) fn emit_fill(prims: &mut Vec<Prim>, subpaths: &[Vec<(f64, f64)>], argb: u32, even_odd: bool, alpha_fill: f64, blend: BlendMode) {
+pub(crate) fn emit_fill(
+    prims: &mut Vec<Prim>,
+    subpaths: &[Vec<(f64, f64)>],
+    argb: u32,
+    even_odd: bool,
+    alpha_fill: f64,
+    blend: BlendMode,
+) {
     let argb = apply_alpha_to_argb(argb, alpha_fill);
     // All subpaths of the path form ONE fill region so interior contours (glyph
     // counters / holes) are cut out by the winding rule, instead of being filled

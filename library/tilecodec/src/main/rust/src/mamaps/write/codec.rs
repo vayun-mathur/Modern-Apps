@@ -49,14 +49,9 @@ pub fn compress_body_zstd(encoded: &[u8]) -> Vec<u8> {
     let header_len = body::BODY_HEADER_LEN;
     let mut out = Vec::with_capacity(encoded.len());
     out.extend_from_slice(&encoded[..header_len]);
-    let cfg = zstd_rs::CompressionConfig {
-        level: 19,
-        ..zstd_rs::CompressionConfig::DEFAULT
-    };
-    let mut enc =
-        zstd_rs::Compressor::new(cfg).expect("zstd compressor with a valid level");
-    enc.compress(&encoded[header_len..], None, &mut out)
-        .expect("zstd encode of an in-memory body");
+    let cfg = zstd_rs::CompressionConfig { level: 19, ..zstd_rs::CompressionConfig::DEFAULT };
+    let mut enc = zstd_rs::Compressor::new(cfg).expect("zstd compressor with a valid level");
+    enc.compress(&encoded[header_len..], None, &mut out).expect("zstd encode of an in-memory body");
     out
 }
 
@@ -83,7 +78,8 @@ pub fn compress_body_zstd_level(encoded: &[u8], level: i32) -> Vec<u8> {
             *slot = Some((level, zstd_rs::Compressor::new(cfg).expect("valid zstd level")));
         }
         let (_, enc) = slot.as_mut().expect("encoder");
-        enc.compress(&encoded[header_len..], None, &mut out).expect("zstd encode of an in-memory body");
+        enc.compress(&encoded[header_len..], None, &mut out)
+            .expect("zstd encode of an in-memory body");
     });
     out
 }
@@ -103,4 +99,3 @@ pub fn hash64(data: &[u8]) -> u64 {
     }
     h
 }
-

@@ -87,7 +87,6 @@ impl<'a> Reader<'a> {
             }
         }
     }
-
 }
 
 impl<'a> Iterator for Reader<'a> {

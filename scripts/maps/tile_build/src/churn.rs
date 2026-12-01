@@ -30,13 +30,13 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use tilecodec::stream::RangeReader;
 
 use crate::mamaps::archive::{
-    ARCHIVE_DIR_HEADER_LEN, ARCHIVE_ENTRY_LEN, ARCHIVE_FOOTER_LEN, ARCHIVE_MAGIC, ArchiveEntry,
-    ArchiveFooter,
+    ArchiveEntry, ArchiveFooter, ARCHIVE_DIR_HEADER_LEN, ARCHIVE_ENTRY_LEN, ARCHIVE_FOOTER_LEN,
+    ARCHIVE_MAGIC,
 };
-use crate::mamaps::{header, index};
 use crate::mamaps::write::hash64;
+use crate::mamaps::{header, index};
 use crate::pmtiles::tile_zxy;
-use crate::proto::{Result, err};
+use crate::proto::{err, Result};
 
 /// One stored body's identity: where its tiles are, how big the body is, and
 /// what bytes it holds. Offsets are archive-local and never compared.
@@ -144,10 +144,7 @@ pub fn snapshot<R: RangeReader>(reader: &R, file_len: u64) -> Result<Snapshot> {
 /// `located` is `(tile_id, run_length, length, offset)` in entry order. The
 /// returned entries drop the offsets: they are archive-local and useless for
 /// the join, and dropping them keeps the snapshot at ~24 B per body.
-fn fingerprint<R: RangeReader>(
-    reader: &R,
-    located: &[(u64, u32, u32, u64)],
-) -> Result<Vec<Entry>> {
+fn fingerprint<R: RangeReader>(reader: &R, located: &[(u64, u32, u32, u64)]) -> Result<Vec<Entry>> {
     let mut hashes: HashMap<(u64, u32), u64> = HashMap::new();
     let mut entries = Vec::with_capacity(located.len());
     for (tile_id, run_length, length, offset) in located {

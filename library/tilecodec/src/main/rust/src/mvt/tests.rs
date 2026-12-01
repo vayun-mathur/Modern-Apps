@@ -56,10 +56,7 @@ fn a_tile_round_trips_through_encode_and_decode() {
     layer.features.push(point_feature(
         300,
         400,
-        vec![
-            ("name", Value::String("Powell".into())),
-            ("route_type", Value::Uint(0)),
-        ],
+        vec![("name", Value::String("Powell".into())), ("route_type", Value::Uint(0))],
     ));
     let tile = Tile { layers: vec![layer] };
 
@@ -247,4 +244,3 @@ fn signed_area_does_not_overflow_at_the_coordinate_extremes() {
     let a = signed_area(&[(0, 0), (big, 0), (big, big), (0, big)]);
     assert!(a != 0 && a.abs() > i32::MAX as i64, "{a}");
 }
-

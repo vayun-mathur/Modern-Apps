@@ -17,10 +17,7 @@ pub fn project(p: (i32, i32), a: (i32, i32), b: (i32, i32), t_min: f64) -> (f64,
     let cos_lat = f64::from(a.0 + b.0) * 0.5 * 1e-7;
     let cos_lat = cos_lat.to_radians().cos();
     let m = |q: (i32, i32)| {
-        (
-            f64::from(q.1) * 1e-7 * 111_320.0 * cos_lat,
-            f64::from(q.0) * 1e-7 * 111_320.0,
-        )
+        (f64::from(q.1) * 1e-7 * 111_320.0 * cos_lat, f64::from(q.0) * 1e-7 * 111_320.0)
     };
     let (ax, ay) = m(a);
     let (bx, by) = m(b);
@@ -54,7 +51,8 @@ pub fn resample(points: &[(i32, i32)], step_m: f64) -> Vec<(i32, i32)> {
     if points.len() < 2 || step_m.is_nan() || step_m <= 0.0 {
         return points.to_vec();
     }
-    let lerp = |a: i32, b: i32, t: f64| (f64::from(a) + (f64::from(b) - f64::from(a)) * t).round() as i32;
+    let lerp =
+        |a: i32, b: i32, t: f64| (f64::from(a) + (f64::from(b) - f64::from(a)) * t).round() as i32;
     let mut out = vec![points[0]];
     // Distance already walked since the last emitted sample, carried across
     // the segment boundary so the spacing is along the polyline, not per

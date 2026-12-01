@@ -35,11 +35,7 @@ pub(super) struct BindState {
 
 impl BindState {
     pub(super) fn new() -> BindState {
-        BindState {
-            pipeline: None,
-            set: None,
-            binds: 0,
-        }
+        BindState { pipeline: None, set: None, binds: 0 }
     }
 
     /// Bind `pipeline` (no descriptor set) when it differs from the current one.
@@ -102,10 +98,7 @@ impl BindState {
     /// Flush the frame's bind count into the step timers. Called once per recorded frame
     /// (not on early-out skips, which bind nothing).
     pub(super) fn flush(&self, renderer: &Renderer) {
-        renderer
-            .step_times
-            .borrow_mut()
-            .record(Step::PipelineBinds, self.binds);
+        renderer.step_times.borrow_mut().record(Step::PipelineBinds, self.binds);
     }
 }
 

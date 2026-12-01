@@ -119,13 +119,7 @@ impl Pick {
             }
         };
 
-        Ok(Pick {
-            render_pass,
-            layout,
-            pipeline,
-            target: None,
-            readback,
-        })
+        Ok(Pick { render_pass, layout, pipeline, target: None, readback })
     }
 
     /// The feature id under the device-pixel `(x, y)`, or `0` when the tap hit nothing.
@@ -185,18 +179,11 @@ impl Pick {
             return Err(format!("pick begin cmd {e:?}"));
         }
 
-        let clear = [vk::ClearValue {
-            color: vk::ClearColorValue {
-                uint32: [PICK_MISS; 4],
-            },
-        }];
+        let clear = [vk::ClearValue { color: vk::ClearColorValue { uint32: [PICK_MISS; 4] } }];
         let pass = vk::RenderPassBeginInfo::default()
             .render_pass(self.render_pass)
             .framebuffer(target.framebuffer)
-            .render_area(vk::Rect2D {
-                offset: vk::Offset2D { x: 0, y: 0 },
-                extent,
-            })
+            .render_area(vk::Rect2D { offset: vk::Offset2D { x: 0, y: 0 }, extent })
             .clear_values(&clear);
         device.cmd_begin_render_pass(cmd, &pass, vk::SubpassContents::INLINE);
 
@@ -209,14 +196,8 @@ impl Pick {
             .max_depth(1.0);
         device.cmd_set_viewport(cmd, 0, std::slice::from_ref(&viewport));
         let scissor = vk::Rect2D {
-            offset: vk::Offset2D {
-                x: px as i32,
-                y: py as i32,
-            },
-            extent: vk::Extent2D {
-                width: 1,
-                height: 1,
-            },
+            offset: vk::Offset2D { x: px as i32, y: py as i32 },
+            extent: vk::Extent2D { width: 1, height: 1 },
         };
         device.cmd_set_scissor(cmd, 0, std::slice::from_ref(&scissor));
 
@@ -233,19 +214,20 @@ impl Pick {
             // to a miss, matching the draw that culled the pin itself).
             let matrix = if crate::camera::globe_active(camera) {
                 match camera.globe_anchor_to_screen(marker.lon, marker.lat) {
-                    Some((sx, sy)) => {
-                        crate::vulkan::renderer::globe_screen_quad(
-                            camera,
-                            sx,
-                            sy,
-                            (MARKER_SIZE_DP * 0.5) as f64,
-                        )
-                    }
+                    Some((sx, sy)) => crate::vulkan::renderer::globe_screen_quad(
+                        camera,
+                        sx,
+                        sy,
+                        (MARKER_SIZE_DP * 0.5) as f64,
+                    ),
                     None => continue,
                 }
             } else {
-                let mut m =
-                    camera.screen_quad_to_clip(marker.lon, marker.lat, (MARKER_SIZE_DP * 0.5) as f64);
+                let mut m = camera.screen_quad_to_clip(
+                    marker.lon,
+                    marker.lat,
+                    (MARKER_SIZE_DP * 0.5) as f64,
+                );
                 // Behind the eye under tilt: the draw culls this pin, so the pick must too.
                 if m[15] <= 0.0 {
                     continue;
@@ -292,16 +274,8 @@ impl Pick {
                 base_array_layer: 0,
                 layer_count: 1,
             })
-            .image_offset(vk::Offset3D {
-                x: px as i32,
-                y: py as i32,
-                z: 0,
-            })
-            .image_extent(vk::Extent3D {
-                width: 1,
-                height: 1,
-                depth: 1,
-            });
+            .image_offset(vk::Offset3D { x: px as i32, y: py as i32, z: 0 })
+            .image_extent(vk::Extent3D { width: 1, height: 1, depth: 1 });
         device.cmd_copy_image_to_buffer(
             cmd,
             target.image,
@@ -316,11 +290,9 @@ impl Pick {
         }
 
         let submit = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&cmd));
-        if let Err(e) = device.queue_submit(
-            context.queue,
-            std::slice::from_ref(&submit),
-            vk::Fence::null(),
-        ) {
+        if let Err(e) =
+            device.queue_submit(context.queue, std::slice::from_ref(&submit), vk::Fence::null())
+        {
             free_cmd(device);
             return Err(format!("pick queue_submit {e:?}"));
         }

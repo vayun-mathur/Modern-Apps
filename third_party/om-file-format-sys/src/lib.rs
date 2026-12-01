@@ -52,12 +52,7 @@ mod tests {
 
         // compress data
         let compressed_size = unsafe {
-            crate::fpxenc32(
-                data.as_ptr() as *mut u32,
-                length,
-                compressed.as_mut_ptr(),
-                0,
-            )
+            crate::fpxenc32(data.as_ptr() as *mut u32, length, compressed.as_mut_ptr(), 0)
         };
         if compressed_size >= compressed.len() {
             panic!("Compress Buffer too small");

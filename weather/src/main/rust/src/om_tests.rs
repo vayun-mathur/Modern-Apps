@@ -90,7 +90,9 @@ fn open_garbage_is_err() {
     assert!(OmReader::new(MemBackend::new(vec![0xFFu8; 100])).is_err());
     assert!(OmReader::new(MemBackend::new(b"not an om file at all........".to_vec())).is_err());
     let mut g = vec![0u8; 200];
-    g[0] = b'O'; g[1] = b'M'; g[2] = 3; // v3 magic but no valid trailer/root
+    g[0] = b'O';
+    g[1] = b'M';
+    g[2] = 3; // v3 magic but no valid trailer/root
     assert!(OmReader::new(MemBackend::new(g)).is_err());
 }
 #[test]
@@ -158,7 +160,9 @@ fn mem_backend_bounds() {
 
 // Ranges helper kept referenced for documentation of read windows.
 #[allow(dead_code)]
-fn _range(r: Range<u64>) -> Range<u64> { r }
+fn _range(r: Range<u64>) -> Range<u64> {
+    r
+}
 
 // ---- synthetic builder (shared with lib_tests via crate::om_tests) ----
 
@@ -215,18 +219,29 @@ fn compress_array(values: &[f32], dims: [u64; 2]) -> Vec<u8> {
         let chunks = dims;
         let mut enc: OmEncoder_t = std::mem::zeroed();
         let err = om_encoder_init(
-            &mut enc, 1.0, 0.0,
+            &mut enc,
+            1.0,
+            0.0,
             OmCompression_t::COMPRESSION_FPX_XOR2D,
             OmDataType_t::DATA_TYPE_FLOAT_ARRAY,
-            dims.as_ptr(), chunks.as_ptr(), 2,
+            dims.as_ptr(),
+            chunks.as_ptr(),
+            2,
         );
         assert_eq!(err, OmError_t::ERROR_OK, "encoder init");
         let mut chunk_buf = vec![0u8; om_encoder_chunk_buffer_size(&enc) as usize];
         let mut out = vec![0u8; om_encoder_compressed_chunk_buffer_size(&enc) as usize];
         let off = [0u64, 0];
         let len = om_encoder_compress_chunk(
-            &enc, values.as_ptr() as *const c_void, dims.as_ptr(), off.as_ptr(), dims.as_ptr(),
-            0, 0, out.as_mut_ptr(), chunk_buf.as_mut_ptr(),
+            &enc,
+            values.as_ptr() as *const c_void,
+            dims.as_ptr(),
+            off.as_ptr(),
+            dims.as_ptr(),
+            0,
+            0,
+            out.as_mut_ptr(),
+            chunk_buf.as_mut_ptr(),
         );
         out.truncate(len as usize);
         out
@@ -259,25 +274,42 @@ pub fn build_om(vars: &[TestVar]) -> Vec<u8> {
                 let (lut_bytes, lut_size) = compress_lut(&lut);
                 let lut_offset = cursor;
                 cursor += lut_size;
-                let child_size = unsafe {
-                    om_variable_write_numeric_array_size(v.name.len() as u16, 0, 2)
-                };
+                let child_size =
+                    unsafe { om_variable_write_numeric_array_size(v.name.len() as u16, 0, 2) };
                 prepared.push(Prepared {
-                    name: v.name, child_size, data_offset, lut_offset, lut_size,
-                    lut_bytes, compressed, dims: *dims, is_array: true, scalar: 0.0,
+                    name: v.name,
+                    child_size,
+                    data_offset,
+                    lut_offset,
+                    lut_size,
+                    lut_bytes,
+                    compressed,
+                    dims: *dims,
+                    is_array: true,
+                    scalar: 0.0,
                 });
                 cursor += child_size as u64;
             }
             VarSpec::ScalarF32(val) => {
                 let child_size = unsafe {
                     om_variable_write_scalar_size(
-                        v.name.len() as u16, 0, OmDataType_t::DATA_TYPE_FLOAT, 0,
+                        v.name.len() as u16,
+                        0,
+                        OmDataType_t::DATA_TYPE_FLOAT,
+                        0,
                     )
                 };
                 prepared.push(Prepared {
-                    name: v.name, child_size, data_offset: 0, lut_offset: 0, lut_size: 0,
-                    lut_bytes: Vec::new(), compressed: Vec::new(), dims: [0, 0],
-                    is_array: false, scalar: *val,
+                    name: v.name,
+                    child_size,
+                    data_offset: 0,
+                    lut_offset: 0,
+                    lut_size: 0,
+                    lut_bytes: Vec::new(),
+                    compressed: Vec::new(),
+                    dims: [0, 0],
+                    is_array: false,
+                    scalar: *val,
                 });
                 cursor += child_size as u64;
             }
@@ -317,32 +349,51 @@ pub fn build_om(vars: &[TestVar]) -> Vec<u8> {
                 file[l..l + p.lut_bytes.len()].copy_from_slice(&p.lut_bytes);
                 om_variable_write_numeric_array(
                     file[child_off as usize..].as_mut_ptr() as *mut c_void,
-                    p.name.len() as u16, 0, std::ptr::null(), std::ptr::null(),
+                    p.name.len() as u16,
+                    0,
+                    std::ptr::null(),
+                    std::ptr::null(),
                     p.name.as_ptr() as *const std::os::raw::c_char,
                     OmDataType_t::DATA_TYPE_FLOAT_ARRAY,
                     OmCompression_t::COMPRESSION_FPX_XOR2D,
-                    1.0, 0.0, 2, p.dims.as_ptr(), p.dims.as_ptr(),
-                    p.lut_size, p.lut_offset,
+                    1.0,
+                    0.0,
+                    2,
+                    p.dims.as_ptr(),
+                    p.dims.as_ptr(),
+                    p.lut_size,
+                    p.lut_offset,
                 );
             } else {
                 om_variable_write_scalar(
                     file[child_off as usize..].as_mut_ptr() as *mut c_void,
-                    p.name.len() as u16, 0, std::ptr::null(), std::ptr::null(),
+                    p.name.len() as u16,
+                    0,
+                    std::ptr::null(),
+                    std::ptr::null(),
                     p.name.as_ptr() as *const std::os::raw::c_char,
                     OmDataType_t::DATA_TYPE_FLOAT,
-                    &p.scalar as *const f32 as *const c_void, 0,
+                    &p.scalar as *const f32 as *const c_void,
+                    0,
                 );
             }
         }
         let child_sizes: Vec<u64> = prepared.iter().map(|p| p.child_size as u64).collect();
         om_variable_write_scalar(
             file[root_offset as usize..].as_mut_ptr() as *mut c_void,
-            0, vars.len() as u32, child_offsets.as_ptr(), child_sizes.as_ptr(),
-            std::ptr::null(), OmDataType_t::DATA_TYPE_NONE, std::ptr::null(), 0,
+            0,
+            vars.len() as u32,
+            child_offsets.as_ptr(),
+            child_sizes.as_ptr(),
+            std::ptr::null(),
+            OmDataType_t::DATA_TYPE_NONE,
+            std::ptr::null(),
+            0,
         );
         om_trailer_write(
             file[root_offset as usize + root_size..].as_mut_ptr() as *mut c_void,
-            root_offset, root_size as u64,
+            root_offset,
+            root_size as u64,
         );
     }
     file
@@ -357,7 +408,10 @@ fn legacy_v1_header_opens_as_root_array() {
     // 40-byte legacy header + padding; trailer (last 24 bytes) is not v3,
     // so OmReader must fall back to the header-as-root layout.
     let mut f = vec![0u8; 100];
-    f[0] = b'O'; f[1] = b'M'; f[2] = 1; f[3] = 0;
+    f[0] = b'O';
+    f[1] = b'M';
+    f[2] = 1;
+    f[3] = 0;
     f[4..8].copy_from_slice(&1.0f32.to_le_bytes());
     f[8..16].copy_from_slice(&2u64.to_le_bytes());
     f[16..24].copy_from_slice(&2u64.to_le_bytes());
@@ -370,7 +424,10 @@ fn legacy_v1_header_opens_as_root_array() {
 #[test]
 fn legacy_header_with_bad_dims_is_err() {
     let mut f = vec![0u8; 100];
-    f[0] = b'O'; f[1] = b'M'; f[2] = 2; f[3] = 0;
+    f[0] = b'O';
+    f[1] = b'M';
+    f[2] = 2;
+    f[3] = 0;
     f[4..8].copy_from_slice(&1.0f32.to_le_bytes());
     // dim0 = 0 -> validate must reject.
     let r = OmReader::new(MemBackend::new(f));

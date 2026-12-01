@@ -15,7 +15,7 @@ use std::mem::offset_of;
 use std::ops::Deref;
 
 use eyre::{bail, eyre};
-use zerocopy::{FromBytes, FromZeros, Immutable, IntoBytes, KnownLayout, Unaligned, little_endian};
+use zerocopy::{little_endian, FromBytes, FromZeros, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use crate::packet::util::size_must_be;
 use crate::packet::{Packet, PoD};
@@ -29,9 +29,7 @@ pub(crate) struct Wg {
 
 impl Debug for Wg {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Wg")
-            .field("packet_type", &self.packet_type)
-            .finish()
+        f.debug_struct("Wg").field("packet_type", &self.packet_type).finish()
     }
 }
 
@@ -234,10 +232,7 @@ impl WgData {
 impl WgDataHeader {
     /// Construct a [`WgDataHeader`] where all fields except `packet_type` are zeroed.
     pub fn new() -> Self {
-        Self {
-            packet_type: WgPacketType::Data,
-            ..WgDataHeader::new_zeroed()
-        }
+        Self { packet_type: WgPacketType::Data, ..WgDataHeader::new_zeroed() }
     }
 
     /// Set `receiver_idx`.
@@ -350,10 +345,7 @@ impl WgHandshakeInit {
 
     /// Construct a [`WgHandshakeInit`] where all fields except `packet_type` are zeroed.
     pub fn new() -> Self {
-        Self {
-            packet_type: WgPacketType::HandshakeInit,
-            ..WgHandshakeInit::new_zeroed()
-        }
+        Self { packet_type: WgPacketType::HandshakeInit, ..WgHandshakeInit::new_zeroed() }
     }
 }
 

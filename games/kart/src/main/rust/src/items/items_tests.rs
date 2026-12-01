@@ -19,8 +19,10 @@ fn deal_item_table_by_field_size() {
     assert_eq!(deal_item(1, 2), HeldItem::Shell);
     // Back half is inclusive of the exact middle in even fields.
     for (pos, want) in [
-        (0, HeldItem::Mushroom), (1, HeldItem::Mushroom),
-        (2, HeldItem::Shell), (3, HeldItem::Shell),
+        (0, HeldItem::Mushroom),
+        (1, HeldItem::Mushroom),
+        (2, HeldItem::Shell),
+        (3, HeldItem::Shell),
     ] {
         assert_eq!(deal_item(pos, 4), want, "pos {pos}/4");
     }
@@ -133,7 +135,14 @@ fn shell_moves_along_yaw_and_ages() {
     assert!(shells[0].x.abs() < 1e-3);
     assert!((shells[0].life - 4.9).abs() < 1e-4);
     // yaw +90deg travels +X.
-    let mut shells = vec![Shell { owner: 9, x: 1.0, z: 2.0, yaw: std::f32::consts::FRAC_PI_2, life: 5.0, grace: 0.0 }];
+    let mut shells = vec![Shell {
+        owner: 9,
+        x: 1.0,
+        z: 2.0,
+        yaw: std::f32::consts::FRAC_PI_2,
+        life: 5.0,
+        grace: 0.0,
+    }];
     tick_shells(&mut shells, &[], 0.1);
     assert!((shells[0].x - (1.0 + SHELL_SPEED * 0.1)).abs() < 1e-3);
     assert!((shells[0].z - 2.0).abs() < 1e-3);

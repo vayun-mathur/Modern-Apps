@@ -69,11 +69,8 @@ pub fn time_shifts(weights: Reader, current: u32, total: u32) -> Result<Vec<f32>
 
     // Sines then cosines, which is the order of the export's `Concat`.
     let angles: Vec<f32> = frequencies.iter().map(|&f| progress * TIME_SCALE * f).collect();
-    let embedding: Vec<f32> = angles
-        .iter()
-        .map(|a| a.sin())
-        .chain(angles.iter().map(|a| a.cos()))
-        .collect();
+    let embedding: Vec<f32> =
+        angles.iter().map(|a| a.sin()).chain(angles.iter().map(|a| a.cos())).collect();
 
     let in_weight = weights.fp16(net::HOST_MLP_IN, &[net::TIME_INNER, net::TIME])?;
     let in_bias = weights.fp16(net::HOST_MLP_IN + 1, &[net::TIME_INNER])?;
@@ -147,11 +144,7 @@ pub fn unconditional_style(weights: Reader) -> Result<Vec<f32>, String> {
 /// which is the only structural difference between them — everything else is an input, so one
 /// plan serves both.
 pub fn style_keys(weights: Reader, conditional: bool) -> Result<Vec<f32>, String> {
-    let index = if conditional {
-        net::HOST_KEYS_CONDITIONAL
-    } else {
-        net::HOST_KEYS_UNCONDITIONAL
-    };
+    let index = if conditional { net::HOST_KEYS_CONDITIONAL } else { net::HOST_KEYS_UNCONDITIONAL };
     weights.fp16(index, &[net::STYLE * net::MAIN_BLOCKS as u32, net::STYLE_TOKENS])
 }
 
@@ -178,7 +171,7 @@ fn is_emoji(codepoint: char) -> bool {
         | 0x1FA00..=0x1FAFF
         | 0x2600..=0x26FF
         | 0x2700..=0x27BF
-        | 0x1F1E6..=0x1F1FF)   // regional indicators
+        | 0x1F1E6..=0x1F1FF) // regional indicators
 }
 
 /// The SDK's single-character substitutions, or `None` to leave the character as it is.

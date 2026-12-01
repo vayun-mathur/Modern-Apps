@@ -15,7 +15,9 @@ fn ref_crc24(data: &[u8]) -> [u8; 3] {
     let mut table = [0u32; 256];
     for (n, e) in table.iter_mut().enumerate() {
         let mut c = (n as u32) << 16;
-        for _ in 0..8 { c = if c & 0x800000 != 0 { (c << 1) ^ 0x1864CFB } else { c << 1 }; }
+        for _ in 0..8 {
+            c = if c & 0x800000 != 0 { (c << 1) ^ 0x1864CFB } else { c << 1 };
+        }
         *e = c & 0xFFFFFF;
     }
     let mut crc: u32 = 0xB704CE;
@@ -60,7 +62,9 @@ fn armored_message_wrapping_and_empty() {
     assert_eq!(lines[1], "");
     assert_eq!(lines[lines.len() - 1], "-----END PGP MESSAGE-----");
     assert!(lines[lines.len() - 2].starts_with('='), "crc footer");
-    for line in &lines[2..lines.len() - 2] { assert!(line.len() <= 64, "wrap 64: {}", line.len()); }
+    for line in &lines[2..lines.len() - 2] {
+        assert!(line.len() <= 64, "wrap 64: {}", line.len());
+    }
     assert!(lines[2..lines.len() - 2].iter().take(lines.len() - 5).all(|l| l.len() == 64));
     assert_eq!(dearmor_any(&armored).expect("roundtrip"), raw);
 }
@@ -69,7 +73,9 @@ fn dearmor_any_garbage_and_empty() {
     assert!(dearmor_any("").is_none());
     assert!(dearmor_any("not armor at all").is_none());
     assert!(dearmor_any("hello world").is_none());
-    assert!(dearmor_any("-----BEGIN PGP MESSAGE-----\n\n!!!\n-----END PGP MESSAGE-----\n").is_none());
+    assert!(
+        dearmor_any("-----BEGIN PGP MESSAGE-----\n\n!!!\n-----END PGP MESSAGE-----\n").is_none()
+    );
     let (_, public, _) = alice();
     assert!(dearmor_any(public).expect("valid armor dearmors").len() > 100);
 }
@@ -95,7 +101,8 @@ fn decrypt_verify_signed_with_no_verifier() {
     let (b_secret, b_public, _) = bob();
     let raw = pgp_encrypt_signed(b_public, Some((a_secret.as_str(), "pw12345678")), b"hi bob")
         .expect("signed encrypt");
-    let (payload, fp) = pgp_decrypt_verify(b_secret, "pw87654321", &raw, None).expect("no verifier");
+    let (payload, fp) =
+        pgp_decrypt_verify(b_secret, "pw87654321", &raw, None).expect("no verifier");
     assert_eq!(payload, b"hi bob");
     assert_eq!(fp, "", "unverified signed message yields empty fingerprint");
     // Plain pgp_decrypt on signed message also returns payload.
@@ -145,12 +152,16 @@ fn encrypt_to_key_without_encryption_subkey_fails() {
     // Constructible: signing-only primary, no subkeys at all.
     let mut rng = OsRng;
     let mut params = SecretKeyParamsBuilder::default();
-    params.key_type(KeyType::Ed25519).can_sign(true).can_certify(false)
+    params
+        .key_type(KeyType::Ed25519)
+        .can_sign(true)
+        .can_certify(false)
         .primary_user_id("signonly <s@maemail.org>".to_string())
         .passphrase(Some("pw12345678".to_string()))
         .preferred_symmetric_algorithms(smallvec::smallvec![SymmetricKeyAlgorithm::AES256])
         .preferred_hash_algorithms(smallvec::smallvec![HashAlgorithm::Sha512])
-        .preferred_compression_algorithms(smallvec::smallvec![]).subkeys(vec![]);
+        .preferred_compression_algorithms(smallvec::smallvec![])
+        .subkeys(vec![]);
     let secret = params.build().expect("params").generate(rng).expect("sign-only keygen");
     let public = secret.to_public_key();
     assert!(public.public_subkeys.is_empty(), "constructed key has no subkey");
@@ -180,16 +191,25 @@ fn from_bytes_helpers_dispatch() {
     assert!(decrypt_from_bytes(b"bad", b"pw", b"x").is_none());
     assert!(armor_from_bytes(b"hi").expect("armor").contains("PGP MESSAGE"));
     // Empty secret via helper = unsigned encrypt; empty verifier = unverified.
-    let raw = encrypt_signed_from_bytes(b_public.as_bytes(), b"", b"", b"unsigned").expect("unsigned");
-    let (payload, fp) = decrypt_verify_from_bytes(
-        b_secret.as_bytes(), b"pw87654321", &raw, b"").expect("decrypt no verifier");
-    assert_eq!(payload, b"unsigned"); assert_eq!(fp, "");
+    let raw =
+        encrypt_signed_from_bytes(b_public.as_bytes(), b"", b"", b"unsigned").expect("unsigned");
+    let (payload, fp) = decrypt_verify_from_bytes(b_secret.as_bytes(), b"pw87654321", &raw, b"")
+        .expect("decrypt no verifier");
+    assert_eq!(payload, b"unsigned");
+    assert_eq!(fp, "");
     // Signed via helper + verified via helper returns signer fingerprint.
     let raw2 = encrypt_signed_from_bytes(
-        b_public.as_bytes(), a_secret.as_bytes(), b"pw12345678", b"signed").expect("signed");
-    let (p2, f2) = decrypt_verify_from_bytes(
-        b_secret.as_bytes(), b"pw87654321", &raw2, a_public.as_bytes()).expect("verified");
-    assert_eq!(p2, b"signed"); assert_eq!(f2, *a_fp);
+        b_public.as_bytes(),
+        a_secret.as_bytes(),
+        b"pw12345678",
+        b"signed",
+    )
+    .expect("signed");
+    let (p2, f2) =
+        decrypt_verify_from_bytes(b_secret.as_bytes(), b"pw87654321", &raw2, a_public.as_bytes())
+            .expect("verified");
+    assert_eq!(p2, b"signed");
+    assert_eq!(f2, *a_fp);
     assert!(sign_detached_from_bytes(a_secret.as_bytes(), b"pw12345678", b"d").is_some());
     assert!(sign_detached_from_bytes(&[0xFF], b"pw", b"d").is_none());
     assert!(decrypt_from_bytes(b_secret.as_bytes(), b"pw87654321", &raw).is_some());

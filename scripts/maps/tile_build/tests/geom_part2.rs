@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod tests {
-    use tile_build::geom::*; use tile_build::mvt::DEFAULT_EXTENT;
+    use tile_build::geom::*;
+    use tile_build::mvt::DEFAULT_EXTENT;
 
     #[test]
     fn projection_anchors_are_right() {
@@ -41,22 +42,14 @@ mod tests {
 
     #[test]
     fn bounds_cover_every_part_and_ignore_non_finite() {
-        let g = Geometry::Lines(vec![
-            vec![(0.0, 0.0), (10.0, 5.0)],
-            vec![(-3.0, 20.0), (4.0, 1.0)],
-        ]);
-        assert_eq!(
-            bounds(&g),
-            Some(Rect { min_x: -3.0, min_y: 0.0, max_x: 10.0, max_y: 20.0 })
-        );
+        let g =
+            Geometry::Lines(vec![vec![(0.0, 0.0), (10.0, 5.0)], vec![(-3.0, 20.0), (4.0, 1.0)]]);
+        assert_eq!(bounds(&g), Some(Rect { min_x: -3.0, min_y: 0.0, max_x: 10.0, max_y: 20.0 }));
         assert_eq!(bounds(&Geometry::<Pt>::Points(vec![])), None);
 
         // A NaN vertex is skipped rather than poisoning the whole box.
         let g = Geometry::Points(vec![(1.0, 2.0), (f64::NAN, 0.0), (3.0, 4.0)]);
-        assert_eq!(
-            bounds(&g),
-            Some(Rect { min_x: 1.0, min_y: 2.0, max_x: 3.0, max_y: 4.0 })
-        );
+        assert_eq!(bounds(&g), Some(Rect { min_x: 1.0, min_y: 2.0, max_x: 3.0, max_y: 4.0 }));
         assert_eq!(bounds(&Geometry::Points(vec![(f64::NAN, f64::NAN)])), None);
     }
 
@@ -64,17 +57,21 @@ mod tests {
     fn a_tile_range_covers_exactly_the_tiles_touched() {
         let e = 4096u32;
         // Entirely inside tile (1,1).
-        let b = Rect { min_x: 1.5 * e as f64, min_y: 1.5 * e as f64, max_x: 1.6 * e as f64, max_y: 1.6 * e as f64 };
-        assert_eq!(
-            tile_range(&b, 4, e, 0.0),
-            Some(TileRange { x0: 1, y0: 1, x1: 1, y1: 1 })
-        );
+        let b = Rect {
+            min_x: 1.5 * e as f64,
+            min_y: 1.5 * e as f64,
+            max_x: 1.6 * e as f64,
+            max_y: 1.6 * e as f64,
+        };
+        assert_eq!(tile_range(&b, 4, e, 0.0), Some(TileRange { x0: 1, y0: 1, x1: 1, y1: 1 }));
         // Straddling into (2,2).
-        let b = Rect { min_x: 1.5 * e as f64, min_y: 1.5 * e as f64, max_x: 2.5 * e as f64, max_y: 2.5 * e as f64 };
-        assert_eq!(
-            tile_range(&b, 4, e, 0.0),
-            Some(TileRange { x0: 1, y0: 1, x1: 2, y1: 2 })
-        );
+        let b = Rect {
+            min_x: 1.5 * e as f64,
+            min_y: 1.5 * e as f64,
+            max_x: 2.5 * e as f64,
+            max_y: 2.5 * e as f64,
+        };
+        assert_eq!(tile_range(&b, 4, e, 0.0), Some(TileRange { x0: 1, y0: 1, x1: 2, y1: 2 }));
     }
 
     #[test]
@@ -85,14 +82,8 @@ mod tests {
         // whole reason the buffer exists.
         let x = e as f64 + 2.0;
         let b = Rect { min_x: x, min_y: x, max_x: x, max_y: x };
-        assert_eq!(
-            tile_range(&b, 4, e, 0.0),
-            Some(TileRange { x0: 1, y0: 1, x1: 1, y1: 1 })
-        );
-        assert_eq!(
-            tile_range(&b, 4, e, 5.0),
-            Some(TileRange { x0: 0, y0: 0, x1: 1, y1: 1 })
-        );
+        assert_eq!(tile_range(&b, 4, e, 0.0), Some(TileRange { x0: 1, y0: 1, x1: 1, y1: 1 }));
+        assert_eq!(tile_range(&b, 4, e, 5.0), Some(TileRange { x0: 0, y0: 0, x1: 1, y1: 1 }));
     }
 
     #[test]
@@ -100,13 +91,19 @@ mod tests {
         let e = 4096u32;
         let n = 1u64 << 4;
         // Overhanging both ends is clamped, not wrapped.
-        let b = Rect { min_x: -100.0, min_y: -100.0, max_x: (n as f64 + 3.0) * e as f64, max_y: (n as f64 + 3.0) * e as f64 };
+        let b = Rect {
+            min_x: -100.0,
+            min_y: -100.0,
+            max_x: (n as f64 + 3.0) * e as f64,
+            max_y: (n as f64 + 3.0) * e as f64,
+        };
         assert_eq!(
             tile_range(&b, 4, e, 0.0),
             Some(TileRange { x0: 0, y0: 0, x1: n - 1, y1: n - 1 })
         );
         // Wholly off the grid.
-        let b = Rect { min_x: -10.0 * e as f64, min_y: 0.0, max_x: -9.0 * e as f64, max_y: e as f64 };
+        let b =
+            Rect { min_x: -10.0 * e as f64, min_y: 0.0, max_x: -9.0 * e as f64, max_y: e as f64 };
         assert_eq!(tile_range(&b, 4, e, 0.0), None);
         // NaN in, None out.
         let b = Rect { min_x: f64::NAN, min_y: 0.0, max_x: 1.0, max_y: 1.0 };
@@ -160,11 +157,7 @@ mod tests {
     fn tiles_touched_covers_every_point_on_the_line_and_nothing_outside_the_box() {
         let extent = 4096u32;
         let e = extent as f64;
-        let pts = vec![
-            (0.5 * e, 0.5 * e),
-            (3.5 * e, 1.5 * e),
-            (2.0 * e, 6.0 * e),
-        ];
+        let pts = vec![(0.5 * e, 0.5 * e), (3.5 * e, 1.5 * e), (2.0 * e, 6.0 * e)];
         let g = Geometry::Lines(vec![pts.clone()]);
 
         let mut touched = Vec::new();
@@ -273,10 +266,7 @@ mod tests {
     fn tile_range_iterates_row_major() {
         let r = TileRange { x0: 2, y0: 5, x1: 3, y1: 6 };
         assert_eq!(r.len(), 4);
-        assert_eq!(
-            r.iter().collect::<Vec<_>>(),
-            vec![(2, 5), (3, 5), (2, 6), (3, 6)]
-        );
+        assert_eq!(r.iter().collect::<Vec<_>>(), vec![(2, 5), (3, 5), (2, 6), (3, 6)]);
     }
 
     #[test]
@@ -284,7 +274,12 @@ mod tests {
         let r = tile_rect(2, 3, 4096, 5.0);
         assert_eq!(
             r,
-            Rect { min_x: 8192.0 - 5.0, min_y: 12288.0 - 5.0, max_x: 12288.0 + 5.0, max_y: 16384.0 + 5.0 }
+            Rect {
+                min_x: 8192.0 - 5.0,
+                min_y: 12288.0 - 5.0,
+                max_x: 12288.0 + 5.0,
+                max_y: 16384.0 + 5.0
+            }
         );
         assert!(r.contains((8192.0, 12288.0)));
         assert!(r.contains((8192.0 - 4.0, 12288.0 - 4.0)), "inside the buffer");
@@ -306,12 +301,7 @@ mod tests {
     #[test]
     fn quantisation_drops_the_duplicates_it_creates() {
         // Three vertices within a rounding unit of each other collapse to one.
-        let g = Geometry::Lines(vec![vec![
-            (10.1, 10.1),
-            (10.2, 10.3),
-            (9.9, 10.0),
-            (20.0, 20.0),
-        ]]);
+        let g = Geometry::Lines(vec![vec![(10.1, 10.1), (10.2, 10.3), (9.9, 10.0), (20.0, 20.0)]]);
         let IntGeometry::Lines(lines) = quantize(&g) else { panic!() };
         assert_eq!(lines[0], vec![(10, 10), (20, 20)]);
 
@@ -364,4 +354,3 @@ mod tests {
         assert!(!a.intersects(&c) && !c.intersects(&a));
     }
 }
-

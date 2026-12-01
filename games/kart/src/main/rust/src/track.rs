@@ -61,14 +61,7 @@ pub fn point_at(s: f32) -> TrackPoint {
     let cap_len = std::f32::consts::PI * RADIUS;
     if s < STRAIGHT {
         // Top straight: from (+CAP_CX, -R) to (-CAP_CX, -R), travel -X.
-        TrackPoint {
-            x: CAP_CX - s,
-            z: -RADIUS,
-            tx: -1.0,
-            tz: 0.0,
-            nx: 0.0,
-            nz: -1.0,
-        }
+        TrackPoint { x: CAP_CX - s, z: -RADIUS, tx: -1.0, tz: 0.0, nx: 0.0, nz: -1.0 }
     } else if s < STRAIGHT + cap_len {
         // Left cap: theta 0..PI. pos = (cx - R sin t, -R cos t):
         // t=0 is the top joint (-CAP_CX, -R), t=PI/2 the -X bulge, t=PI the
@@ -86,14 +79,7 @@ pub fn point_at(s: f32) -> TrackPoint {
     } else if s < 2.0 * STRAIGHT + cap_len {
         // Bottom straight: from (-CAP_CX, +R) to (+CAP_CX, +R), travel +X.
         let t = s - STRAIGHT - cap_len;
-        TrackPoint {
-            x: CAP_CX_LEFT + t,
-            z: RADIUS,
-            tx: 1.0,
-            tz: 0.0,
-            nx: 0.0,
-            nz: 1.0,
-        }
+        TrackPoint { x: CAP_CX_LEFT + t, z: RADIUS, tx: 1.0, tz: 0.0, nx: 0.0, nz: 1.0 }
     } else {
         // Right cap: theta 0..PI. pos = (cx + R sin t, +R cos t):
         // t=0 is the bottom joint (+CAP_CX, +R), t=PI/2 the +X bulge, t=PI
@@ -200,11 +186,7 @@ mod tests {
     fn centre_is_on_track_edges_are_not() {
         let p = point_at(50.0);
         assert!(on_track(p.x, p.z, &p));
-        assert!(!on_track(
-            p.x + p.nx * (HALF_WIDTH + 2.0),
-            p.z + p.nz * (HALF_WIDTH + 2.0),
-            &p
-        ));
+        assert!(!on_track(p.x + p.nx * (HALF_WIDTH + 2.0), p.z + p.nz * (HALF_WIDTH + 2.0), &p));
     }
 
     #[test]

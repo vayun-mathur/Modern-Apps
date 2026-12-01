@@ -72,10 +72,11 @@ impl Blob for Bytes {
 /// A table whose only real tensor is the encoder relative-bias table, with
 /// value `bucket * 16 + head` in every cell (exact in fp16).
 fn bias_reader() -> (Offsets, Bytes) {
-    let mut tensors = vec![
-        Tensor { rank: 1, dims: [1, 0, 0, 0], offset: 0, len: 1, dtype: Dtype::F16 };
-        TABLE_ENC + 1
-    ];
+    let mut tensors =
+        vec![
+            Tensor { rank: 1, dims: [1, 0, 0, 0], offset: 0, len: 1, dtype: Dtype::F16 };
+            TABLE_ENC + 1
+        ];
     tensors[TABLE_ENC] = Tensor {
         rank: 2,
         dims: [BUCKETS, HEADS, 0, 0],

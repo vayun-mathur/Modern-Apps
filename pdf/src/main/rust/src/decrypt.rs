@@ -284,7 +284,8 @@ fn decrypt_in_place_fallback(doc: &mut Document, password: &[u8]) -> DecryptStat
         } else if v == 4 {
             if let Some(cf_dict) = &cf_dict_opt {
                 // Try StdCF first, then StmF-named filter, then any CF entry
-                let stm_f_name = enc.get(b"StmF").ok().and_then(|o| o.as_name().ok()).unwrap_or(b"StdCF");
+                let stm_f_name =
+                    enc.get(b"StmF").ok().and_then(|o| o.as_name().ok()).unwrap_or(b"StdCF");
                 let cfm = cf_dict
                     .get(stm_f_name)
                     .or_else(|_| cf_dict.get(b"StdCF"))
@@ -312,9 +313,18 @@ fn decrypt_in_place_fallback(doc: &mut Document, password: &[u8]) -> DecryptStat
                                 if let Ok(d) = cf_entry.as_dict() {
                                     if let Ok(cfm_obj) = d.get(b"CFM") {
                                         if let Ok(cfm_name) = cfm_obj.as_name() {
-                                            if cfm_name == b"AESV3" { found = Some(CryptMethod::AesV3); break; }
-                                            if cfm_name == b"AESV2" { found = Some(CryptMethod::AesV2); break; }
-                                            if cfm_name == b"V2" { found = Some(CryptMethod::Rc4); break; }
+                                            if cfm_name == b"AESV3" {
+                                                found = Some(CryptMethod::AesV3);
+                                                break;
+                                            }
+                                            if cfm_name == b"AESV2" {
+                                                found = Some(CryptMethod::AesV2);
+                                                break;
+                                            }
+                                            if cfm_name == b"V2" {
+                                                found = Some(CryptMethod::Rc4);
+                                                break;
+                                            }
                                         }
                                     }
                                 }
@@ -330,10 +340,30 @@ fn decrypt_in_place_fallback(doc: &mut Document, password: &[u8]) -> DecryptStat
         } else {
             CryptMethod::Rc4
         };
-        let o = enc.get(b"O").ok().and_then(|o| o.as_str().ok()).map(|s| s.to_vec()).unwrap_or_default();
-        let u = enc.get(b"U").ok().and_then(|o| o.as_str().ok()).map(|s| s.to_vec()).unwrap_or_default();
-        let ue = enc.get(b"UE").ok().and_then(|o| o.as_str().ok()).map(|s| s.to_vec()).unwrap_or_default();
-        let oe = enc.get(b"OE").ok().and_then(|o| o.as_str().ok()).map(|s| s.to_vec()).unwrap_or_default();
+        let o = enc
+            .get(b"O")
+            .ok()
+            .and_then(|o| o.as_str().ok())
+            .map(|s| s.to_vec())
+            .unwrap_or_default();
+        let u = enc
+            .get(b"U")
+            .ok()
+            .and_then(|o| o.as_str().ok())
+            .map(|s| s.to_vec())
+            .unwrap_or_default();
+        let ue = enc
+            .get(b"UE")
+            .ok()
+            .and_then(|o| o.as_str().ok())
+            .map(|s| s.to_vec())
+            .unwrap_or_default();
+        let oe = enc
+            .get(b"OE")
+            .ok()
+            .and_then(|o| o.as_str().ok())
+            .map(|s| s.to_vec())
+            .unwrap_or_default();
         // Preserve CF dict for later StmF/StrF handling? We already parsed method but for auth need OE for owner
         // §7.6.3.3 Algorithm 2 step (d) hashes /P as a 32-BIT quantity.
         let p = permissions_p(enc);
@@ -347,20 +377,9 @@ fn decrypt_in_place_fallback(doc: &mut Document, password: &[u8]) -> DecryptStat
         // key derivation and authentication - only what gets transformed changes.
         let (stm_method, str_method) = if v >= 4 {
             let cf = cf_dict_opt.as_ref();
-            let stm_name = enc
-                .get(b"StmF")
-                .ok()
-                .and_then(|o| o.as_name().ok())
-                .unwrap_or(b"StdCF");
-            let str_name = enc
-                .get(b"StrF")
-                .ok()
-                .and_then(|o| o.as_name().ok())
-                .unwrap_or(b"StdCF");
-            (
-                crypt_filter_method(cf, stm_name, method),
-                crypt_filter_method(cf, str_name, method),
-            )
+            let stm_name = enc.get(b"StmF").ok().and_then(|o| o.as_name().ok()).unwrap_or(b"StdCF");
+            let str_name = enc.get(b"StrF").ok().and_then(|o| o.as_name().ok()).unwrap_or(b"StdCF");
+            (crypt_filter_method(cf, stm_name, method), crypt_filter_method(cf, str_name, method))
         } else {
             (Some(method), Some(method))
         };
@@ -389,7 +408,16 @@ fn decrypt_in_place_fallback(doc: &mut Document, password: &[u8]) -> DecryptStat
             // which already checks U against key derived from pw (user). Owner-only docs use empty user pw that still validates,
             // but some require owner.
             // Attempt direct authenticate with given password (user path)
-            if let Some(k) = crypto::authenticate(&crypto::AuthParams { pw: password, o: &o, u: &u, p, id0: &id0, n, rev: r as u8, encrypt_metadata }) {
+            if let Some(k) = crypto::authenticate(&crypto::AuthParams {
+                pw: password,
+                o: &o,
+                u: &u,
+                p,
+                id0: &id0,
+                n,
+                rev: r as u8,
+                encrypt_metadata,
+            }) {
                 k
             } else {
                 // Owner path: if owner pw supplied, O entry contains user pw encrypted; try to brute cheap?
@@ -400,7 +428,16 @@ fn decrypt_in_place_fallback(doc: &mut Document, password: &[u8]) -> DecryptStat
                 // Try derive candidate owner key and then decrypt O to get user pw, then authenticate that user pw
                 // Algorithm 3 reverse: owner pw -> okey -> user_pad = rc4 decypt O etc.
                 // We'll delegate to helper.
-                if let Some(k) = crypto::authenticate_owner_fallback(&crypto::AuthParams { pw: password, o: &o, u: &u, p, id0: &id0, n, rev: r as u8, encrypt_metadata }) {
+                if let Some(k) = crypto::authenticate_owner_fallback(&crypto::AuthParams {
+                    pw: password,
+                    o: &o,
+                    u: &u,
+                    p,
+                    id0: &id0,
+                    n,
+                    rev: r as u8,
+                    encrypt_metadata,
+                }) {
                     found = Some(k);
                 }
                 if let Some(k) = found {

@@ -126,17 +126,7 @@ fn point(b: &mut Builder, l: &mut Layers, x: Id, out: u32, act: Act) -> Id {
 
 /// A 3x3 convolution at `stride`, `pads = [1, 1, 1, 1]`.
 fn spatial(b: &mut Builder, l: &mut Layers, x: Id, out: u32, stride: u32, act: Act) -> Id {
-    b.conv(
-        x,
-        l.take(),
-        out,
-        (3, 3),
-        (stride, stride),
-        (1, 1),
-        (1, 1, 1, 1),
-        1,
-        act,
-    )
+    b.conv(x, l.take(), out, (3, 3), (stride, stride), (1, 1), (1, 1, 1, 1), 1, act)
 }
 
 /// One head: four convolutions, then the score, box and keypoint maps.

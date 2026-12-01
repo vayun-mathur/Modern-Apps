@@ -16,8 +16,8 @@
 extern crate alloc;
 
 use aes::cipher::{block_padding::Pkcs7, KeyIvInit};
-use aes::Aes256;
 use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt};
+use aes::Aes256;
 #[cfg(feature = "alloc")]
 use alloc::vec::Vec;
 use crypto_provider::{

@@ -5,12 +5,12 @@
 //! that module's docs for why the embedding has no scale and no positions, and why the
 //! bias arrives as a plan input rather than a weight.
 
+use super::madlad::split_classes;
 use super::madlad::{
-    BUCKETS, CLASSES_PER_SPLIT, D_MODEL, HEAD_SHARED, HEADS, MAX_DISTANCE, TABLE_DEC,
-    TABLE_ENC, VOCAB,
+    BUCKETS, CLASSES_PER_SPLIT, D_MODEL, HEADS, HEAD_SHARED, MAX_DISTANCE, TABLE_DEC, TABLE_ENC,
+    VOCAB,
 };
 use crate::weights::Reader;
-use super::madlad::split_classes;
 
 /// Which head split holds token `id`, and its row within that split.
 ///
@@ -28,11 +28,7 @@ pub(crate) fn split_of(id: u32) -> (usize, u32) {
 /// it offsets the sinusoid. Here there is nothing to offset.
 ///
 /// [`Mode::Encode`]: super::madlad::Mode::Encode
-pub fn embed_positions(
-    weights: Reader<'_>,
-    ids: &[u32],
-    past: u32,
-) -> Result<Vec<f32>, String> {
+pub fn embed_positions(weights: Reader<'_>, ids: &[u32], past: u32) -> Result<Vec<f32>, String> {
     let _ = past;
     let width = D_MODEL as usize;
     let mut out = vec![0.0f32; width * ids.len()];
@@ -42,12 +38,8 @@ pub fn embed_positions(
         }
         let (split, row) = split_of(id);
         let kernel = HEAD_SHARED + split * 3;
-        let embedding = weights.q2k_row(
-            kernel,
-            kernel + 1,
-            &[split_classes(split), D_MODEL],
-            row,
-        )?;
+        let embedding =
+            weights.q2k_row(kernel, kernel + 1, &[split_classes(split), D_MODEL], row)?;
         for (channel, value) in embedding.iter().enumerate() {
             // Channel-major: this runtime indexes `[c, h, w]`, and the export is `[w, c]`.
             let slot = out
@@ -81,7 +73,8 @@ pub fn relative_bucket(relative_position: i32, bidirectional: bool) -> u32 {
     let bucket = if position < max_exact {
         position
     } else {
-        let ratio = (position as f32 / max_exact as f32).ln() / (max_distance as f32 / max_exact as f32).ln();
+        let ratio = (position as f32 / max_exact as f32).ln()
+            / (max_distance as f32 / max_exact as f32).ln();
         (max_exact as f32 + ratio * (num - max_exact) as f32) as i32
     };
     buckets + bucket.min(num - 1) as u32

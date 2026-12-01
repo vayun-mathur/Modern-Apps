@@ -5,8 +5,8 @@
 //! package exception marker on the Kotlin file covers this seam too. jni 0.22
 //! API: native methods receive `EnvUnowned` and adapt via `with_env`.
 
-pub mod avatar;
 pub mod atlas;
+pub mod avatar;
 pub mod engine;
 pub mod gles;
 pub mod mesh;
@@ -66,7 +66,9 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
 /// stale thread exits instead of racing the new one. Other surfaces are
 /// untouched.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceCreated<'l>(
+pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceCreated<
+    'l,
+>(
     env: EnvUnowned<'l>,
     _class: JClass<'l>,
     surface: JObject<'l>,
@@ -93,7 +95,8 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
         std::thread::spawn(move || {
             let mut last = std::time::Instant::now();
             loop {
-                if !engine::has_renderer(surface_id) || engine::generation(surface_id) != generation {
+                if !engine::has_renderer(surface_id) || engine::generation(surface_id) != generation
+                {
                     break;
                 }
                 engine::tick_surface(surface_id);
@@ -118,7 +121,9 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
 
 /// Surface resized: recreate the swapchain at the new size.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceChanged<'l>(
+pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceChanged<
+    'l,
+>(
     _env: EnvUnowned<'l>,
     _class: JClass<'l>,
     surface_id: jint,
@@ -130,7 +135,9 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
 
 /// Surface gone: destroy that surface's renderer, stop its thread.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceDestroyed<'l>(
+pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSurfaceDestroyed<
+    'l,
+>(
     _env: EnvUnowned<'l>,
     _class: JClass<'l>,
     surface_id: jint,
@@ -153,7 +160,9 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
 /// APK fd and store them for the next surface creation. The fd is adopted
 /// (owned) here — always closed exactly once, on every path.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetBundledMesh<'l>(
+pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetBundledMesh<
+    'l,
+>(
     _env: EnvUnowned<'l>,
     _class: JClass<'l>,
     fd: jint,
@@ -216,7 +225,9 @@ mod lib_tests;
 
 /// Pose preset ids as JSON (`["idle","wave",...]`) for the gallery.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeGetPosesJson<'l>(
+pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeGetPosesJson<
+    'l,
+>(
     mut env: EnvUnowned<'l>,
     _class: JClass<'l>,
 ) -> jstring {
@@ -234,7 +245,9 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
 /// User drag-rotate delta for a surface (radians). Accumulates into the
 /// surface's yaw/pitch; pitch clamps native-side.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeOnRotateInput<'l>(
+pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeOnRotateInput<
+    'l,
+>(
     _env: EnvUnowned<'l>,
     _class: JClass<'l>,
     surface_id: jint,
@@ -246,7 +259,9 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
 
 /// Set whether a surface auto-orbits (editor disables on creation).
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetAutoRotate<'l>(
+pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetAutoRotate<
+    'l,
+>(
     _env: EnvUnowned<'l>,
     _class: JClass<'l>,
     surface_id: jint,
@@ -290,5 +305,3 @@ mod tests {
         crate::engine::remove_surface(22);
     }
 }
-
-

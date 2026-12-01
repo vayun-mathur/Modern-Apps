@@ -145,4 +145,6 @@ pub struct RowVector3<T = f64> {
     _p: PhantomData<T>,
 }
 
-#[cfg(test)] #[path = "vector_tests.rs"] mod vector_tests;
+#[cfg(test)]
+#[path = "vector_tests.rs"]
+mod vector_tests;

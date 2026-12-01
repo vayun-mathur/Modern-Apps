@@ -1,8 +1,8 @@
 //! Chunk/section and ChunkMap edges: meta packing, out-of-range, pending saves.
 
 use super::*;
-use crate::world::chunk_map::ChunkMap;
 use crate::world::block::Block;
+use crate::world::chunk_map::ChunkMap;
 
 fn temp(tag: &str) -> String {
     let dir = std::env::temp_dir().join(format!("voxels_chunk_{tag}_{}", std::process::id()));

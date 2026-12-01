@@ -120,7 +120,9 @@ mod tests {
     use super::*;
     use crate::avatar::joint_by_name;
 
-    fn approx(a: f32, b: f32) -> bool { (a - b).abs() < 1e-5 }
+    fn approx(a: f32, b: f32) -> bool {
+        (a - b).abs() < 1e-5
+    }
 
     #[test]
     fn identity_rotation_is_identity_quat() {

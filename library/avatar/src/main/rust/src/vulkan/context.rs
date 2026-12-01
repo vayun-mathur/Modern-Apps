@@ -5,7 +5,7 @@
 //! 1.1. Only the application name differs.
 use ash::vk;
 use ash::Entry;
-use std::ffi::{CString, c_char};
+use std::ffi::{c_char, CString};
 use std::os::raw::c_void;
 #[cfg(test)]
 mod context_tests;
@@ -31,7 +31,10 @@ extern "C" {
 /// window as a real `ANativeWindow`.
 #[cfg(not(target_os = "android"))]
 #[allow(non_snake_case)]
-pub unsafe fn ANativeWindow_fromSurface(_env: *mut c_void, _surface: *mut c_void) -> *mut ANativeWindow {
+pub unsafe fn ANativeWindow_fromSurface(
+    _env: *mut c_void,
+    _surface: *mut c_void,
+) -> *mut ANativeWindow {
     std::ptr::null_mut()
 }
 /// Host stub for the NDK function (no-op).
@@ -80,7 +83,11 @@ impl VulkanContext {
     /// # Safety
     /// `window` must be a live `ANativeWindow` adopted from the JNI
     /// surface; ownership stays with the caller. Render thread only.
-    pub unsafe fn new(window: *mut ANativeWindow, _width: i32, _height: i32) -> Result<Self, String> {
+    pub unsafe fn new(
+        window: *mut ANativeWindow,
+        _width: i32,
+        _height: i32,
+    ) -> Result<Self, String> {
         let entry = unsafe { Entry::load().map_err(|e| format!("Entry::load failed: {e:?}"))? };
         let app_name = CString::new("YuuAvatar").unwrap();
         let exts = Self::required_instance_extensions();
@@ -103,9 +110,8 @@ impl VulkanContext {
         let surface = android_surface_loader
             .create_android_surface(&android_ci, None)
             .map_err(|e| format!("create_android_surface {e:?}"))?;
-        let pdevices = instance
-            .enumerate_physical_devices()
-            .map_err(|e| format!("enum pdevices {e:?}"))?;
+        let pdevices =
+            instance.enumerate_physical_devices().map_err(|e| format!("enum pdevices {e:?}"))?;
         if pdevices.is_empty() {
             return Err("no physical devices".into());
         }
@@ -159,10 +165,7 @@ impl VulkanContext {
     }
 
     fn required_instance_extensions() -> Vec<CString> {
-        vec![
-            ash::khr::surface::NAME.to_owned(),
-            ash::khr::android_surface::NAME.to_owned(),
-        ]
+        vec![ash::khr::surface::NAME.to_owned(), ash::khr::android_surface::NAME.to_owned()]
     }
 
     /// Tear down instance + device. The caller releases the window itself.
@@ -175,4 +178,3 @@ impl VulkanContext {
         }
     }
 }
-

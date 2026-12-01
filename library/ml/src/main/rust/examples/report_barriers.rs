@@ -119,19 +119,13 @@ fn main() {
     // same plan as the real file for a fraction of the gigabytes. Gemma 4's decode step is the
     // largest plan in the runtime and the one `run.rs:695` measured at 676 ms, so it is the most
     // interesting row here even though it is the only one nobody can load from the repo.
-    add(
-        "gemma4 decode 4096",
-        synthetic(|w| gemma4::build(w, gemma4::Mode::DecodeStep.at(4096))),
-    );
+    add("gemma4 decode 4096", synthetic(|w| gemma4::build(w, gemma4::Mode::DecodeStep.at(4096))));
     add(
         "gemma4 prefill 256",
         synthetic(|w| gemma4::build(w, gemma4::Mode::Prefill { tokens: 256 }.at(4096))),
     );
     add("nllb encode 32", synthetic(|w| nllb::build(w, nllb::Mode::Encode { len: 32 })));
-    add(
-        "nllb decode step",
-        synthetic(|w| nllb::build(w, nllb::Mode::DecodeStep { src_len: 32 })),
-    );
+    add("nllb decode step", synthetic(|w| nllb::build(w, nllb::Mode::DecodeStep { src_len: 32 })));
 
     if plans.is_empty() {
         println!("no .maml files found. Run this from inside the repo.");
@@ -160,15 +154,7 @@ fn barrier_table(plans: &[(String, Plan)]) {
         let ops = plan.ops.len();
         let needed = s.barriers();
         let saved = if ops == 0 { 0.0 } else { 100.0 * (ops - needed) as f64 / ops as f64 };
-        println!(
-            "{:<22} {:>6} {:>8} {:>8} {:>6.0}%   {}",
-            name,
-            ops,
-            ops,
-            needed,
-            saved,
-            why(&s),
-        );
+        println!("{:<22} {:>6} {:>8} {:>8} {:>6.0}%   {}", name, ops, ops, needed, saved, why(&s),);
     }
     println!();
     println!("`today` is one per op, which is what `Net::record` does.");

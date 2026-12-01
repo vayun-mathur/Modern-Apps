@@ -30,6 +30,8 @@ pub mod overlay;
 // Private imports mirroring the original single-file module, so tests' `use super::*`
 // keeps resolving the same names. Pure moves; nothing here changed.
 #[allow(unused_imports)]
+use crate::mamaps::body;
+#[allow(unused_imports)]
 use crate::mamaps::body::{
     align4, Body, BuildingAttrs, Carriageway, Feature, Heightmap, LaneTurns, Layer,
     MarkingConvention, Part, BODY_FLAG_EXTENDED_COUNTS, BODY_FLAG_HEIGHTMAP, BODY_FLAG_ROAD_LANES,
@@ -44,8 +46,6 @@ use crate::mamaps::header::{Header, COMPRESSION_DEFLATE, COMPRESSION_NONE, HEADE
 #[allow(unused_imports)]
 use crate::mamaps::index::{self, LeafEntry, RootEntry};
 #[allow(unused_imports)]
-use crate::mamaps::body;
-#[allow(unused_imports)]
 use crate::pmtiles::tile_id;
 #[allow(unused_imports)]
 use crate::proto::{err, Error, Result};
@@ -55,6 +55,8 @@ use crate::stream::{RangeReader, OPEN_PREFIX_BYTES};
 use std::cell::RefCell;
 
 pub use archive::MamapsArchive;
-pub use helpers::{decompress, decompress_with, open_prefix, read_all, zdict_extent, zdicts_in, MIN_FILE_LEN};
+pub use helpers::{
+    decompress, decompress_with, open_prefix, read_all, zdict_extent, zdicts_in, MIN_FILE_LEN,
+};
 pub use leaf_cache::{LeafCache, DEFAULT_LEAF_CACHE_BYTES, DEFAULT_LEAF_CACHE_CAPACITY};
-pub use overlay::{OverlayArchive, TileSource, base_matches, prune_tombstones};
+pub use overlay::{base_matches, prune_tombstones, OverlayArchive, TileSource};

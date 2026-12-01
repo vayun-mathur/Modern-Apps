@@ -19,11 +19,7 @@ pub struct Position {
 
 impl Default for Position {
     fn default() -> Self {
-        Self {
-            x: Coordinate::new_fake(),
-            y: Coordinate::new_fake(),
-            z: Coordinate::new_fake(),
-        }
+        Self { x: Coordinate::new_fake(), y: Coordinate::new_fake(), z: Coordinate::new_fake() }
     }
 }
 

@@ -41,14 +41,9 @@ pub fn parse_activation_code(code: &str) -> Result<ActivationCode, String> {
     if matching_id.is_empty() {
         return Err("Activation code is missing the matching ID".to_string());
     }
-    if !matching_id
-        .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-    {
-        return Err(
-            "Matching ID has an invalid format (only letters, digits and '-' are allowed)"
-                .to_string(),
-        );
+    if !matching_id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        return Err("Matching ID has an invalid format (only letters, digits and '-' are allowed)"
+            .to_string());
     }
     if !is_plausible_smdp(smdp) {
         return Err(format!("SM-DP+ address '{smdp}' does not look like a hostname"));
@@ -74,9 +69,7 @@ fn is_plausible_smdp(smdp: &str) -> bool {
         .unwrap_or("");
     !host.is_empty()
         && host.contains('.')
-        && host
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.')
+        && host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.')
         && !host.starts_with('.')
         && !host.starts_with('-')
         && !host.ends_with('.')
@@ -166,14 +159,8 @@ mod tests {
         let expected: [u8; 32] = outer.finalize().into();
         assert_eq!(hash_confirmation_code("1234", &tx), expected);
         // Different codes / transactions differ.
-        assert_ne!(
-            hash_confirmation_code("1234", &tx),
-            hash_confirmation_code("4321", &tx)
-        );
-        assert_ne!(
-            hash_confirmation_code("1234", &tx),
-            hash_confirmation_code("1234", &[0x09])
-        );
+        assert_ne!(hash_confirmation_code("1234", &tx), hash_confirmation_code("4321", &tx));
+        assert_ne!(hash_confirmation_code("1234", &tx), hash_confirmation_code("1234", &[0x09]));
     }
 
     #[test]

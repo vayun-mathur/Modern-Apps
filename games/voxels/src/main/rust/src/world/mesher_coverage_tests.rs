@@ -1,8 +1,8 @@
 //! Mesher emptiness and single-block geometry.
 
 use super::*;
-use crate::world::chunk::{Chunk, ChunkPos};
 use crate::world::block::Block;
+use crate::world::chunk::{Chunk, ChunkPos};
 
 #[test]
 fn empty_and_single_block_meshes() {
@@ -10,7 +10,12 @@ fn empty_and_single_block_meshes() {
     let meshes = mesh_chunk(&empty, &|_, _, _| (0, 0), &|_, _| [0.4, 0.7, 0.3]);
     assert!(meshes.iter().all(|m| m.is_none()), "an empty chunk meshes to nothing");
     // MeshData emptiness looks at both the opaque and water streams.
-    let blank = MeshData { vertices: Vec::new(), indices: Vec::new(), water_vertices: Vec::new(), water_indices: Vec::new() };
+    let blank = MeshData {
+        vertices: Vec::new(),
+        indices: Vec::new(),
+        water_vertices: Vec::new(),
+        water_indices: Vec::new(),
+    };
     assert!(blank.is_empty());
     let mut one = Chunk::new(ChunkPos(0, 0));
     one.set_block(8, 64, 8, Block::Stone as u16);

@@ -230,4 +230,6 @@ impl Lu {
     }
 }
 
-#[cfg(test)] #[path = "dense_tests.rs"] mod dense_tests;
+#[cfg(test)]
+#[path = "dense_tests.rs"]
+mod dense_tests;

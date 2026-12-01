@@ -23,7 +23,11 @@ pub fn sidecar_start(header: &crate::mamaps::header::Header) -> u64 {
 /// Entries must ascend by kind with zero flags; the directory is `count` +
 /// entries + zero padding to 8 bytes, and the footer names it. Used by the
 /// packer (lane E) and by the tests; the tile writer itself is untouched.
-pub fn serialize_dir(entries: &[ArchiveEntry], build_id: u64, dir_offset: u64) -> (Vec<u8>, ArchiveFooter) {
+pub fn serialize_dir(
+    entries: &[ArchiveEntry],
+    build_id: u64,
+    dir_offset: u64,
+) -> (Vec<u8>, ArchiveFooter) {
     let mut dir = Vec::new();
     dir.extend_from_slice(&(entries.len() as u32).to_le_bytes());
     for e in entries {
@@ -32,10 +36,6 @@ pub fn serialize_dir(entries: &[ArchiveEntry], build_id: u64, dir_offset: u64) -
     while dir.len() as u64 % ARCHIVE_ALIGN != 0 {
         dir.push(0);
     }
-    let footer = ArchiveFooter {
-        dir_offset,
-        dir_len: dir.len() as u64,
-        build_id,
-    };
+    let footer = ArchiveFooter { dir_offset, dir_len: dir.len() as u64, build_id };
     (dir, footer)
 }

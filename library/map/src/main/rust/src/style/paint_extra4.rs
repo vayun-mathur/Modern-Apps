@@ -34,20 +34,14 @@ fn the_pixel_widths_at_the_measured_zooms_are_what_the_style_asks_for() {
     assert!((13.0..15.0).contains(&highway), "{highway} px");
     let minor = of("roads-minor", 14.87).expect("drawn");
     assert!((5.0..6.0).contains(&minor), "{minor} px");
-    assert!(
-        minor < highway,
-        "a minor road must be narrower than a highway"
-    );
+    assert!(minor < highway, "a minor road must be narrower than a highway");
     // A link is narrower than the class road it leaves: at z14.87 the link ramp reads
     // ~2.24 Dp (~6.7 px) against the highway's ~4.73 Dp. Before the link layers
     // existed the ramp drew at full highway width, which is the too-wide super-zoom
     // roads this file's new layers fix.
     let link = of("roads-link", 14.87).expect("drawn");
     assert!((6.0..7.5).contains(&link), "{link} px");
-    assert!(
-        link < highway,
-        "a slip road must be narrower than the highway it joins"
-    );
+    assert!(link < highway, "a slip road must be narrower than the highway it joins");
 }
 
 // --- the link/service split (issue #3) -----------------------------------
@@ -62,41 +56,23 @@ fn a_link_is_narrower_than_the_class_road_it_joins() {
         let zoom = tenth as f64 / 10.0;
         let (l, h) = (link.stroke(zoom).width_dp, highway.stroke(zoom).width_dp);
         assert!(l > 0.0 && h > 0.0, "both drawn at z{zoom}");
-        assert!(
-            l < h,
-            "link {l} Dp is not narrower than highway {h} Dp at z{zoom}"
-        );
+        assert!(l < h, "link {l} Dp is not narrower than highway {h} Dp at z{zoom}");
     }
-    assert_eq!(
-        link.stroke(18.0).width_dp,
-        11.0,
-        "the authored z18 link width"
-    );
+    assert_eq!(link.stroke(18.0).width_dp, 11.0, "the authored z18 link width");
     assert_eq!(highway.stroke(18.0).width_dp, 15.0);
-    assert_eq!(
-        link.gap_width.peak(),
-        0.0,
-        "a link fill is a single centred stroke"
-    );
+    assert_eq!(link.gap_width.peak(), 0.0, "a link fill is a single centred stroke");
     assert_eq!(find("roads-link-casing").stroke(18.0).gap_width_dp, 11.0);
     // The highway casing's gap ramp ends at z18 with 15 Dp: a link must never be
     // outlined by it, which the `link` forbid-flag on the class layers guarantees
     // (see `surface_road_layers_draw_only_plain_surface_roads`).
-    assert!(
-        highway.forbid_flags & 0b100 != 0,
-        "highway layers forbid links"
-    );
+    assert!(highway.forbid_flags & 0b100 != 0, "highway layers forbid links");
 }
 
 /// Service streets draw at the service width, not at full minor width.
 #[test]
 fn a_service_street_is_narrower_than_a_minor_road() {
     let (service, minor) = (find("roads-minor-service"), find("roads-minor"));
-    assert_eq!(
-        service.stroke(18.0).width_dp,
-        8.0,
-        "the authored z18 service width"
-    );
+    assert_eq!(service.stroke(18.0).width_dp, 8.0, "the authored z18 service width");
     assert_eq!(minor.stroke(18.0).width_dp, 11.0);
     assert!(service.stroke(18.0).width_dp < minor.stroke(18.0).width_dp);
 }
@@ -128,11 +104,7 @@ fn the_opacity_ramp_is_the_only_gate_and_it_is_continuous() {
         for tenth in 0..=(MAX_ZOOM as u32 * 10) {
             let zoom = tenth as f64 / 10.0;
             let opacity = layer.opacity_at(zoom);
-            assert!(
-                (0.0..=1.0).contains(&opacity),
-                "{} at z{zoom} is {opacity}",
-                layer.id
-            );
+            assert!((0.0..=1.0).contains(&opacity), "{} at z{zoom} is {opacity}", layer.id);
             // No step larger than the ramp's own slope between adjacent tenths: a jump
             // means something quantised the zoom, which is how a layer pops instead of
             // fading.
@@ -152,17 +124,8 @@ fn the_opacity_ramp_is_the_only_gate_and_it_is_continuous() {
 #[test]
 fn fill_opacity_is_a_ramp_evaluated_per_frame_not_a_baked_alpha() {
     // Alpha stays out of the colour column: the ramp owns it, in both variants.
-    for id in [
-        "buildings",
-        "landuse_urban_green",
-        "earth",
-        "landcover:glacier",
-    ] {
-        assert_eq!(
-            find(id).light >> 24,
-            0xFF,
-            "{id}'s alpha belongs to its ramp"
-        );
+    for id in ["buildings", "landuse_urban_green", "earth", "landcover:glacier"] {
+        assert_eq!(find(id).light >> 24, 0xFF, "{id}'s alpha belongs to its ramp");
         assert_eq!(find(id).dark >> 24, 0xFF);
     }
     let at = |id: &str, zoom: f64| find(id).opacity_at(zoom);
@@ -173,16 +136,9 @@ fn fill_opacity_is_a_ramp_evaluated_per_frame_not_a_baked_alpha() {
     assert_eq!(at("landcover", 5.0), 1.0);
     assert_eq!(at("landcover", 6.0), 0.5, "half, not the full blanket");
     assert_eq!(at("landcover", 7.0), 0.0);
-    assert_eq!(
-        at("landcover:grassland", 6.0),
-        0.5,
-        "an arm carries its family's ramp"
-    );
+    assert_eq!(at("landcover:grassland", 6.0), 0.5, "an arm carries its family's ramp");
     assert_eq!(at("landuse_park:national_park", 6.0), 0.0);
-    assert!(
-        (at("landuse_park:wood", 7.0) - 0.2).abs() < 1e-6,
-        "a fifth, not full green"
-    );
+    assert!((at("landuse_park:wood", 7.0) - 0.2).abs() < 1e-6, "a fifth, not full green");
     assert_eq!(at("landuse_park:military", 11.0), 1.0);
     // A line layer is opaque; only fills carry an opacity ramp.
     assert_eq!(at("roads-major", 10.0), 1.0);
@@ -219,11 +175,7 @@ fn a_line_layer_has_a_width_and_a_fill_does_not() {
             }
             LayerKind::Symbol => {
                 // Symbols carry text paint, not stroke paint.
-                assert!(
-                    layer.text_size.peak() > 0.0,
-                    "{} needs a text size",
-                    layer.id
-                );
+                assert!(layer.text_size.peak() > 0.0, "{} needs a text size", layer.id);
                 assert_eq!(layer.width.peak(), 0.0, "{} is a symbol", layer.id);
                 assert_eq!(layer.gap_width.peak(), 0.0, "{} is a symbol", layer.id);
                 // Halo width stays authored (1px everywhere in basemap.json);
@@ -236,11 +188,7 @@ fn a_line_layer_has_a_width_and_a_fill_does_not() {
                     "{} halo width",
                     layer.id
                 );
-                assert!(
-                    layer.halo_light >> 24 > 0,
-                    "{} halo is fully transparent",
-                    layer.id
-                );
+                assert!(layer.halo_light >> 24 > 0, "{} halo is fully transparent", layer.id);
             }
         }
     }
@@ -252,12 +200,7 @@ fn a_line_layer_has_a_width_and_a_fill_does_not() {
 /// reading — the M1 legibility verdict. Width stays authored (cross-check).
 #[test]
 fn symbol_halos_contrast_against_both_land_and_text() {
-    for id in [
-        "places-country",
-        "places-region",
-        "places-locality",
-        "places-subplace",
-    ] {
+    for id in ["places-country", "places-region", "places-locality", "places-subplace"] {
         let layer = find(id);
         assert_eq!(layer.halo_light, 0xFFFFFFFF, "{id} light halo");
         assert_eq!(layer.halo_dark, 0xFF0D1B2A, "{id} dark halo");
@@ -277,16 +220,8 @@ fn city_labels_track_the_big_city_arm_at_compared_zooms() {
     let size = |id: &str, zoom: f64, pop: u16| find(id).text_size_for(zoom, pop);
 
     // z10: the authored threshold is rank 9 (50k), 12px below and 20px above.
-    assert_eq!(
-        size("places-locality", 10.0, 13),
-        20.0,
-        "a million-plus city"
-    );
-    assert_eq!(
-        size("places-locality", 10.0, 9),
-        20.0,
-        "50k is on the threshold"
-    );
+    assert_eq!(size("places-locality", 10.0, 13), 20.0, "a million-plus city");
+    assert_eq!(size("places-locality", 10.0, 9), 20.0, "50k is on the threshold");
     assert_eq!(size("places-locality", 10.0, 8), 12.0, "a 20k town");
     assert_eq!(size("places-locality", 10.0, 0), 12.0, "uncounted");
 

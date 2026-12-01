@@ -31,11 +31,7 @@ fn real() -> Body {
         transit_taper: 0,
         lane_count: 0,
     });
-    landtype.parts.push(Part {
-        coord_start: 0,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
+    landtype.parts.push(Part { coord_start: 0, point_count: 4, winding: WINDING_OUTER });
     landtype.coords = vec![(0, 0), (4096, 0), (4096, 4096), (0, 4096)];
     landtype.features.push(Feature {
         kind: crate::style::kind_id_for_test("lake"),
@@ -51,11 +47,7 @@ fn real() -> Body {
         transit_taper: 0,
         lane_count: 0,
     });
-    landtype.parts.push(Part {
-        coord_start: 4,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
+    landtype.parts.push(Part { coord_start: 4, point_count: 4, winding: WINDING_OUTER });
     landtype.coords.extend_from_slice(&[(500, 3000), (1100, 3000), (1100, 3400), (500, 3400)]);
     body.layers.push(landtype);
     let mut roads = BodyLayer::new(dict::LAYER_ROADS);
@@ -73,11 +65,7 @@ fn real() -> Body {
         transit_taper: 0,
         lane_count: 1,
     });
-    roads.parts.push(Part {
-        coord_start: 0,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
+    roads.parts.push(Part { coord_start: 0, point_count: 4, winding: WINDING_OUTER });
     roads.coords = vec![(100, 100), (1500, 900), (2600, 1800), (3900, 2700)];
     body.layers.push(roads);
     body
@@ -126,10 +114,7 @@ fn carriageway_body(roads: &[(u8, bool)]) -> Body {
 /// assert against.
 fn carriageway_only() -> &'static [Layer] {
     let all = style::layers_with_lane_rendering();
-    let at = all
-        .iter()
-        .position(|l| l.carriageway)
-        .expect("the carriageway layer");
+    let at = all.iter().position(|l| l.carriageway).expect("the carriageway layer");
     all.get(at..=at).expect("a one-layer slice")
 }
 
@@ -153,9 +138,7 @@ fn junction_body(count: usize) -> Body {
             winding: WINDING_OUTER,
         });
         let y = 100 + i as i16 * 100;
-        source
-            .coords
-            .extend_from_slice(&[(0, y), (500, y), (1000, y + 200)]);
+        source.coords.extend_from_slice(&[(0, y), (500, y), (1000, y + 200)]);
         source.features.push(Feature {
             kind: 0,
             kind_detail: 0,
@@ -178,10 +161,7 @@ fn junction_body(count: usize) -> Body {
 /// The `junction-connector` layer as a one-layer slice, matching [`carriageway_only`].
 fn connector_only() -> &'static [Layer] {
     let all = style::layers_with_lane_rendering();
-    let at = all
-        .iter()
-        .position(|l| l.id == "junction-connector")
-        .expect("the connector layer");
+    let at = all.iter().position(|l| l.id == "junction-connector").expect("the connector layer");
     all.get(at..=at).expect("a one-layer slice")
 }
 
@@ -202,41 +182,19 @@ fn connector_only() -> &'static [Layer] {
 #[test]
 fn a_connector_is_one_lane_of_one_way_traffic_whatever_the_feature_carries() {
     let mesh = build(&junction_body(12), connector_only(), 17, 0, 0, false);
-    assert_eq!(
-        mesh.carriageways.len(),
-        1,
-        "a whole crossroads is one draw, not twelve"
-    );
+    assert_eq!(mesh.carriageways.len(), 1, "a whole crossroads is one draw, not twelve");
     let connector = &mesh.carriageways[0];
-    assert_eq!(
-        connector.lanes, 1,
-        "one lane wide, not the six the feature claims"
-    );
-    assert!(
-        connector.oneway,
-        "and one-way, so no centre line is painted down it"
-    );
-    assert!(
-        connector.split.abs() < 1e-6,
-        "the split is meaningless on a one-way"
-    );
-    assert!(
-        mesh.meshes.is_empty(),
-        "a connector is not a stroked layer mesh"
-    );
+    assert_eq!(connector.lanes, 1, "one lane wide, not the six the feature claims");
+    assert!(connector.oneway, "and one-way, so no centre line is painted down it");
+    assert!(connector.split.abs() < 1e-6, "the split is meaningless on a one-way");
+    assert!(mesh.meshes.is_empty(), "a connector is not a stroked layer mesh");
 
     // The ribbon vertex, so the existing pipeline and shaders draw it with no new format.
     assert_eq!(connector.vertices.len() % ribbon::FLOATS_PER_VERTEX, 0);
     assert_eq!(connector.indices.len() % 3, 0);
     let vertex_count = (connector.vertices.len() / ribbon::FLOATS_PER_VERTEX) as u32;
-    assert_eq!(
-        vertex_count, 72,
-        "twelve connectors, three points each, two vertices a point"
-    );
-    assert!(
-        connector.indices.iter().all(|&i| i < vertex_count),
-        "an index is out of range"
-    );
+    assert_eq!(vertex_count, 72, "twelve connectors, three points each, two vertices a point");
+    assert!(connector.indices.iter().all(|&i| i < vertex_count), "an index is out of range");
     assert!(connector.vertices.iter().all(|f| f.is_finite()));
 }
 
@@ -249,27 +207,15 @@ fn a_connector_is_one_lane_of_one_way_traffic_whatever_the_feature_carries() {
 #[test]
 fn connectors_and_roads_are_separate_draws_with_the_connector_over_the_road() {
     let layers = style::layers_with_lane_rendering();
-    let roads = layers
-        .iter()
-        .position(|l| l.id == "roads-carriageway")
-        .expect("roads");
-    let connectors = layers
-        .iter()
-        .position(|l| l.id == "junction-connector")
-        .expect("connectors");
-    assert!(
-        roads < connectors,
-        "layer order is draw order, and the connector goes on top"
-    );
+    let roads = layers.iter().position(|l| l.id == "roads-carriageway").expect("roads");
+    let connectors = layers.iter().position(|l| l.id == "junction-connector").expect("connectors");
+    assert!(roads < connectors, "layer order is draw order, and the connector goes on top");
 
     let mut body = carriageway_body(&[(4, false)]);
     body.layers.extend(junction_body(1).layers);
     let mesh = build(&body, layers, 16, 0, 0, false);
     assert_eq!(
-        mesh.carriageways
-            .iter()
-            .map(|c| (c.layer_index, c.lanes, c.oneway))
-            .collect::<Vec<_>>(),
+        mesh.carriageways.iter().map(|c| (c.layer_index, c.lanes, c.oneway)).collect::<Vec<_>>(),
         vec![(roads, 4, false), (connectors, 1, true)],
     );
 }
@@ -285,51 +231,27 @@ fn connectors_and_roads_are_separate_draws_with_the_connector_over_the_road() {
 #[test]
 fn a_tile_with_no_junction_layer_is_untouched_by_the_connector_layer() {
     let layers = style::layers_with_lane_rendering();
-    let connectors = layers
-        .iter()
-        .position(|l| l.id == "junction-connector")
-        .expect("connectors");
+    let connectors = layers.iter().position(|l| l.id == "junction-connector").expect("connectors");
 
     // Ordinary roads at the carriageway zoom, and nothing else — a v7 archive.
     let body = carriageway_body(&[(4, false), (3, true), (0, false)]);
-    assert!(
-        body.layer(LAYER_JUNCTION).is_none(),
-        "the fixture has no junction layer"
-    );
+    assert!(body.layer(LAYER_JUNCTION).is_none(), "the fixture has no junction layer");
 
     let full = build(&body, layers, 16, 0, 0, false);
     let roads_only = build(&body, carriageway_only(), 16, 0, 0, false);
-    assert_eq!(
-        full.carriageways.len(),
-        roads_only.carriageways.len(),
-        "an extra draw"
-    );
+    assert_eq!(full.carriageways.len(), roads_only.carriageways.len(), "an extra draw");
     for (a, b) in full.carriageways.iter().zip(&roads_only.carriageways) {
-        assert_ne!(
-            a.layer_index, connectors,
-            "a connector mesh out of thin air"
-        );
+        assert_ne!(a.layer_index, connectors, "a connector mesh out of thin air");
         assert_eq!(a.lanes, b.lanes);
         assert_eq!(a.oneway, b.oneway);
-        assert!(
-            (a.split - b.split).abs() < 1e-6,
-            "split {} became {}",
-            b.split,
-            a.split
-        );
-        assert_eq!(
-            a.vertices, b.vertices,
-            "the road geometry is byte-identical"
-        );
+        assert!((a.split - b.split).abs() < 1e-6, "split {} became {}", b.split, a.split);
+        assert_eq!(a.vertices, b.vertices, "the road geometry is byte-identical");
         assert_eq!(a.indices, b.indices);
     }
 
     // And the published tile, which is the real thing and carries no junction layer either.
     let published = build(&real(), layers, 11, 339, 770, false);
-    assert!(
-        published.carriageways.is_empty(),
-        "z11 is below the carriageway floor anyway"
-    );
+    assert!(published.carriageways.is_empty(), "z11 is below the carriageway floor anyway");
     assert!(
         !published.meshes.iter().any(|m| m.layer_index == connectors),
         "the connector layer must not draw a stroked mesh either",
@@ -367,37 +289,18 @@ fn transit_lines_of_one_colour_split_again_on_their_corridor_ordinal() {
     }
     body.layers.push(source);
     let all = style::layers();
-    let at = all
-        .iter()
-        .position(|l| l.id == "transit-rail")
-        .expect("the transit layer");
-    let Some(only) = all.get(at..=at) else {
-        panic!("a one-layer slice")
-    };
-    let on = LayerToggles {
-        poi: false,
-        transit: true,
-        traffic: false,
-        safety: false,
-    };
+    let at = all.iter().position(|l| l.id == "transit-rail").expect("the transit layer");
+    let Some(only) = all.get(at..=at) else { panic!("a one-layer slice") };
+    let on = LayerToggles { poi: false, transit: true, traffic: false, safety: false };
     let mesh = build_toggled(&body, only, 14, 0, 0, false, on, &KindFilter::all(), 0);
     assert_eq!(
-        mesh.meshes
-            .iter()
-            .map(|m| m.lane)
-            .collect::<Vec<(u8, u8, u8)>>(),
+        mesh.meshes.iter().map(|m| m.lane).collect::<Vec<(u8, u8, u8)>>(),
         vec![(0, 2, 255), (1, 2, 255)],
         "one mesh per ordinal, in first-seen order",
     );
-    assert!(mesh
-        .meshes
-        .iter()
-        .all(|m| m.color_override == Some(0xFF00_54A5)));
+    assert!(mesh.meshes.iter().all(|m| m.color_override == Some(0xFF00_54A5)));
     // The two lines on the same ordinal really did share a mesh.
-    assert_eq!(
-        mesh.meshes[0].indices.len(),
-        mesh.meshes[1].indices.len() * 2
-    );
+    assert_eq!(mesh.meshes[0].indices.len(), mesh.meshes[1].indices.len() * 2);
 }
 
 /// The counterpart: a feature with no colour of its own stays in the layer's single
@@ -413,16 +316,9 @@ fn a_layer_whose_features_carry_no_colour_still_emits_one_mesh() {
             layers[m.layer_index].id,
         );
     }
-    let roads: Vec<&LayerMesh> = mesh
-        .meshes
-        .iter()
-        .filter(|m| layers[m.layer_index].id == "roads-major")
-        .collect();
-    assert_eq!(
-        roads.len(),
-        1,
-        "one mesh per layer where no feature carries a colour"
-    );
+    let roads: Vec<&LayerMesh> =
+        mesh.meshes.iter().filter(|m| layers[m.layer_index].id == "roads-major").collect();
+    assert_eq!(roads.len(), 1, "one mesh per layer where no feature carries a colour");
 }
 
 /// An unnamed safety point draws as a bare icon with the safety toggle on, and costs nothing

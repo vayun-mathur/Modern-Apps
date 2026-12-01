@@ -31,8 +31,9 @@ impl Dictionary {
                 if at + len > buf.len() {
                     return err(format!("a .mamaps {what} name runs past the dictionary"));
                 }
-                let name = std::str::from_utf8(&buf[at..at + len])
-                    .map_err(|_| crate::proto::Error(format!("a .mamaps {what} name is not UTF-8")))?;
+                let name = std::str::from_utf8(&buf[at..at + len]).map_err(|_| {
+                    crate::proto::Error(format!("a .mamaps {what} name is not UTF-8"))
+                })?;
                 names.push(name.to_string());
                 at += len;
             }

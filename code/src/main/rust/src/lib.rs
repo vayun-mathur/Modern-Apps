@@ -12,52 +12,27 @@
 
 use jni::objects::{JClass, JString};
 use jni::sys::jintArray;
-use jni::{EnvUnowned};
+use jni::EnvUnowned;
 use tree_sitter::{Language, Parser, Query, QueryCursor};
 
 /// Resolves a language id (see `TreeSitterNative.languageIdFor`) to its grammar + highlights query.
 fn grammar(id: &str) -> Option<(Language, &'static str)> {
     let entry: (Language, &'static str) = match id {
-        "kotlin" => (
-            tree_sitter_kotlin::language(),
-            tree_sitter_kotlin::HIGHLIGHTS_QUERY,
-        ),
-        "java" => (
-            tree_sitter_java::language(),
-            tree_sitter_java::HIGHLIGHTS_QUERY,
-        ),
-        "javascript" => (
-            tree_sitter_javascript::language(),
-            tree_sitter_javascript::HIGHLIGHT_QUERY,
-        ),
+        "kotlin" => (tree_sitter_kotlin::language(), tree_sitter_kotlin::HIGHLIGHTS_QUERY),
+        "java" => (tree_sitter_java::language(), tree_sitter_java::HIGHLIGHTS_QUERY),
+        "javascript" => {
+            (tree_sitter_javascript::language(), tree_sitter_javascript::HIGHLIGHT_QUERY)
+        }
         "typescript" => (
             tree_sitter_typescript::language_typescript(),
             tree_sitter_typescript::HIGHLIGHTS_QUERY,
         ),
-        "python" => (
-            tree_sitter_python::language(),
-            tree_sitter_python::HIGHLIGHTS_QUERY,
-        ),
-        "rust" => (
-            tree_sitter_rust::language(),
-            tree_sitter_rust::HIGHLIGHTS_QUERY,
-        ),
-        "go" => (
-            tree_sitter_go::language(),
-            tree_sitter_go::HIGHLIGHTS_QUERY,
-        ),
-        "json" => (
-            tree_sitter_json::language(),
-            tree_sitter_json::HIGHLIGHTS_QUERY,
-        ),
-        "c" => (
-            tree_sitter_c::language(),
-            tree_sitter_c::HIGHLIGHT_QUERY,
-        ),
-        "cpp" => (
-            tree_sitter_cpp::language(),
-            tree_sitter_cpp::HIGHLIGHT_QUERY,
-        ),
+        "python" => (tree_sitter_python::language(), tree_sitter_python::HIGHLIGHTS_QUERY),
+        "rust" => (tree_sitter_rust::language(), tree_sitter_rust::HIGHLIGHTS_QUERY),
+        "go" => (tree_sitter_go::language(), tree_sitter_go::HIGHLIGHTS_QUERY),
+        "json" => (tree_sitter_json::language(), tree_sitter_json::HIGHLIGHTS_QUERY),
+        "c" => (tree_sitter_c::language(), tree_sitter_c::HIGHLIGHT_QUERY),
+        "cpp" => (tree_sitter_cpp::language(), tree_sitter_cpp::HIGHLIGHT_QUERY),
         _ => return None,
     };
     Some(entry)
@@ -123,14 +98,21 @@ mod highlight_tests;
 /// Called by the JVM with valid `env`/argument references.
 #[no_mangle]
 pub extern "system" fn Java_com_vayunmathur_code_util_TreeSitterNative_highlight<'local>(
-    mut env: EnvUnowned<'local>, _class: JClass<'local>, language_id: JString<'local>, source: JString<'local>) -> jintArray {
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    language_id: JString<'local>,
+    source: JString<'local>,
+) -> jintArray {
     env.with_env(|env| -> jni::errors::Result<jintArray> {
         let null = std::ptr::null_mut();
         let Ok(id) = language_id.try_to_string(env) else { return Ok(null) };
         let Ok(src) = source.try_to_string(env) else { return Ok(null) };
         let Some(out) = highlight_source(&id, &src) else { return Ok(null) };
         let Ok(arr) = env.new_int_array(out.len()) else { return Ok(null) };
-        if arr.set_region(env, 0, &out).is_err() { return Ok(null); }
+        if arr.set_region(env, 0, &out).is_err() {
+            return Ok(null);
+        }
         Ok(arr.into_raw())
-    }).resolve::<jni::errors::LogErrorAndDefault>()
+    })
+    .resolve::<jni::errors::LogErrorAndDefault>()
 }

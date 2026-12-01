@@ -149,8 +149,10 @@ impl Formulation {
                 "none" => Formulation::None,
                 #[cfg(not(debug_assertions))]
                 wrong @ ("global-narrow" | "narrow" | "none") => {
-                    timing!("barrier formulation {wrong:?} computes wrong output and is \
-                             debug-only, using range");
+                    timing!(
+                        "barrier formulation {wrong:?} computes wrong output and is \
+                             debug-only, using range"
+                    );
                     Formulation::Range
                 }
                 other => {
@@ -186,9 +188,10 @@ impl Formulation {
                 vk::AccessFlags::SHADER_WRITE,
                 vk::AccessFlags::SHADER_READ | vk::AccessFlags::SHADER_WRITE,
             ),
-            Formulation::AllCommands => {
-                (vk::AccessFlags::MEMORY_WRITE, vk::AccessFlags::MEMORY_READ | vk::AccessFlags::MEMORY_WRITE)
-            }
+            Formulation::AllCommands => (
+                vk::AccessFlags::MEMORY_WRITE,
+                vk::AccessFlags::MEMORY_READ | vk::AccessFlags::MEMORY_WRITE,
+            ),
             // The historical masks: a copy is also an op here, so transfer is named on both sides.
             _ => (
                 vk::AccessFlags::SHADER_WRITE | vk::AccessFlags::TRANSFER_WRITE,

@@ -41,8 +41,9 @@ pub struct Dem {
 impl Dem {
     /// Read and parse a `.mdem` dataset from disk.
     pub fn load(path: &Path) -> Result<Dem> {
-        let bytes = std::fs::read(path)
-            .map_err(|e| crate::proto::Error(format!("reading the DEM dataset {}: {e}", path.display())))?;
+        let bytes = std::fs::read(path).map_err(|e| {
+            crate::proto::Error(format!("reading the DEM dataset {}: {e}", path.display()))
+        })?;
         Dem::parse(&bytes)
     }
 
@@ -56,7 +57,10 @@ impl Dem {
             return err("not a .mdem dataset (bad magic)");
         }
         if bytes[4] != VERSION {
-            return err(format!("unsupported .mdem version {} (this build reads {VERSION})", bytes[4]));
+            return err(format!(
+                "unsupported .mdem version {} (this build reads {VERSION})",
+                bytes[4]
+            ));
         }
         let out_zoom = bytes[5];
         let dim = u16::from_le_bytes([bytes[6], bytes[7]]);
@@ -225,7 +229,8 @@ mod tests {
     #[test]
     fn a_point_off_coverage_has_no_sample() {
         let (z, dim) = (14u8, 17u16);
-        let dem = Dem::parse(&dataset(z, dim, &[(tile_id(z, 2730, 6335), ramp(dim))])).expect("parse");
+        let dem =
+            Dem::parse(&dataset(z, dim, &[(tile_id(z, 2730, 6335), ramp(dim))])).expect("parse");
         // Antarctica, nowhere near the one fetched California tile.
         assert!(dem.sample_metres(0.0, -80.0).is_none(), "a point off coverage bakes as 0");
     }

@@ -252,8 +252,8 @@ impl<'adv> DeserializedActionsContainer<'adv> {
             })
             .parse(bytes)?;
 
-        let (input, payload_bytes) = bytes::complete::take(container_encoded_len + 1)
-            .parse(input)?;
+        let (input, payload_bytes) =
+            bytes::complete::take(container_encoded_len + 1).parse(input)?;
 
         let (payload, offset) = match container_type {
             ContainerType::DeltaEncoded => (payload_bytes, 0u16),
@@ -262,7 +262,7 @@ impl<'adv> DeserializedActionsContainer<'adv> {
             ContainerType::DeltaEncodedWithOffset | ContainerType::BitVectorOffset => {
                 combinator::verify(nom::number::complete::u8, |_| payload_bytes.len() > 1)
                     .parse(payload_bytes)
-                .map(|(remaining, byte)| (remaining, u16::from(byte) * 8))?
+                    .map(|(remaining, byte)| (remaining, u16::from(byte) * 8))?
             }
         };
         if container_type == ContainerType::DeltaEncodedWithOffset {

@@ -103,7 +103,9 @@ mod tests {
             out.extend_from_slice(format!("{} 0 obj\n{body}\nendobj\n", i + 1).as_bytes());
         }
         let xref = out.len();
-        out.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1).as_bytes());
+        out.extend_from_slice(
+            format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1).as_bytes(),
+        );
         for off in &offsets {
             out.extend_from_slice(format!("{off:010} 00000 n \n").as_bytes());
         }
@@ -122,9 +124,7 @@ mod tests {
         let mut file = std::fs::File::create(&path).expect("create temp pdf");
         file.write_all(bytes).expect("write temp pdf");
         drop(file);
-        std::fs::File::open(&path)
-            .expect("reopen temp pdf")
-            .into_raw_fd()
+        std::fs::File::open(&path).expect("reopen temp pdf").into_raw_fd()
     }
 
     fn fd_is_closed(fd: i32) -> bool {

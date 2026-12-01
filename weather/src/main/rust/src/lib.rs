@@ -57,11 +57,7 @@ struct RangeBackend {
 
 impl RangeBackend {
     fn new(url: String, size: usize) -> Self {
-        Self {
-            url,
-            size,
-            cache: Mutex::new(HashMap::new()),
-        }
+        Self { url, size, cache: Mutex::new(HashMap::new()) }
     }
 
     fn ensure_block(&self, block: u64) -> Result<(), String> {
@@ -96,9 +92,7 @@ impl OmBackend for RangeBackend {
         let mut out = Vec::with_capacity(count as usize);
         let guard = self.cache.lock().unwrap();
         for b in first..=last {
-            let block = guard
-                .get(&b)
-                .ok_or_else(|| "cache miss".to_string())?;
+            let block = guard.get(&b).ok_or_else(|| "cache miss".to_string())?;
             let block_start = b * BLOCK;
             let from = offset.saturating_sub(block_start).min(block.len() as u64) as usize;
             let block_end = block_start + block.len() as u64;
@@ -187,14 +181,7 @@ impl Grid {
     }
 }
 
-fn bilinear(
-    data: &[f32],
-    sub_nx: usize,
-    sub_ny: usize,
-    win: &Window,
-    gy: f64,
-    gx: f64,
-) -> f32 {
+fn bilinear(data: &[f32], sub_nx: usize, sub_ny: usize, win: &Window, gy: f64, gx: f64) -> f32 {
     // A non-finite sample coordinate has no value; without this guard the
     // NaN-corner fallback below could return a finite corner for NaN input.
     if !gy.is_finite() || !gx.is_finite() {
@@ -226,7 +213,11 @@ fn bilinear(
         return p00 * w00 + p01 * w01 + p10 * w10 + p11 * w11;
     }
     let nearest = if fy < 0.5 {
-        if fx < 0.5 { p00 } else { p01 }
+        if fx < 0.5 {
+            p00
+        } else {
+            p01
+        }
     } else if fx < 0.5 {
         p10
     } else {
@@ -235,10 +226,7 @@ fn bilinear(
     if nearest.is_finite() {
         nearest
     } else {
-        [p00, p01, p10, p11]
-            .into_iter()
-            .find(|v| v.is_finite())
-            .unwrap_or(f32::NAN)
+        [p00, p01, p10, p11].into_iter().find(|v| v.is_finite()).unwrap_or(f32::NAN)
     }
 }
 
@@ -251,15 +239,12 @@ fn read_subgrid_generic<B: OmBackend>(
     variable: &str,
     win: &Window,
 ) -> Result<Vec<f32>, String> {
-    let ranges: [Range<u64>; 2] = [
-        (win.y0 as u64)..(win.y1 as u64),
-        (win.x0 as u64)..(win.x1 as u64),
-    ];
+    let ranges: [Range<u64>; 2] =
+        [(win.y0 as u64)..(win.y1 as u64), (win.x0 as u64)..(win.x1 as u64)];
 
     let read_one = |name: &str| -> Result<Vec<f32>, String> {
-        let child = root
-            .get_child_by_name(name)
-            .ok_or_else(|| format!("variable {name} not found"))?;
+        let child =
+            root.get_child_by_name(name).ok_or_else(|| format!("variable {name} not found"))?;
         if !child.is_array() {
             return Err(format!("{name} is not an array"));
         }
@@ -270,11 +255,7 @@ fn read_subgrid_generic<B: OmBackend>(
         if let Some((u_name, v_name)) = wind_speed_components(variable) {
             let u = read_one(u_name)?;
             let v = read_one(v_name)?;
-            let mag = u
-                .iter()
-                .zip(v.iter())
-                .map(|(a, b)| (a * a + b * b).sqrt())
-                .collect();
+            let mag = u.iter().zip(v.iter()).map(|(a, b)| (a * a + b * b).sqrt()).collect();
             return Ok(mag);
         }
     }
@@ -407,14 +388,8 @@ mod jni_bindings {
                 Err(_) => return Ok(null),
             };
 
-            let grid = Grid {
-                nx: nx.max(0) as usize,
-                ny: ny.max(0) as usize,
-                lon_min,
-                lat_min,
-                dx,
-                dy,
-            };
+            let grid =
+                Grid { nx: nx.max(0) as usize, ny: ny.max(0) as usize, lon_min, lat_min, dx, dy };
 
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 decode_region_url_inner(
@@ -449,4 +424,3 @@ mod jni_bindings {
         .resolve::<jni::errors::LogErrorAndDefault>()
     }
 }
-

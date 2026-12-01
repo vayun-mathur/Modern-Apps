@@ -23,6 +23,8 @@ fn bundled_atlases_are_full_frames() {
     assert_eq!(entity.len(), (ENTITY_ATLAS_W * ENTITY_ATLAS_H * 4) as usize);
     // A real texture is not a flat fill: many distinct byte values appear.
     let mut seen = [false; 256];
-    for &b in atlas.iter().step_by(997) { seen[b as usize] = true; }
+    for &b in atlas.iter().step_by(997) {
+        seen[b as usize] = true;
+    }
     assert!(seen.iter().filter(|s| **s).count() > 8, "the block atlas looks like a flat fill");
 }

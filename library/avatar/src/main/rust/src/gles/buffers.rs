@@ -31,8 +31,8 @@ impl MeshBuffer {
     /// # Safety
     /// EGL context must be current on this thread.
     pub unsafe fn new(gl: &glow::Context) -> Result<Self, String> {
-        let vao = unsafe { gl.create_vertex_array() }
-            .map_err(|e| format!("glGenVertexArrays: {e}"))?;
+        let vao =
+            unsafe { gl.create_vertex_array() }.map_err(|e| format!("glGenVertexArrays: {e}"))?;
         let vbo = unsafe { gl.create_buffer() }.map_err(|e| format!("glGenBuffers: {e}"))?;
         let stride = mem::size_of::<YuuVertex>() as i32;
         let off_pos = mem::offset_of!(YuuVertex, pos) as i32;
@@ -67,11 +67,7 @@ impl MeshBuffer {
     pub unsafe fn upload(&mut self, gl: &glow::Context, mesh: &[YuuVertex]) {
         unsafe {
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo));
-            gl.buffer_data_u8_slice(
-                glow::ARRAY_BUFFER,
-                bytes_of(mesh),
-                glow::STATIC_DRAW,
-            );
+            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes_of(mesh), glow::STATIC_DRAW);
             gl.bind_buffer(glow::ARRAY_BUFFER, None);
         }
         self.count = mesh.len();
@@ -110,23 +106,14 @@ fn bytes_of(mesh: &[YuuVertex]) -> &[u8] {
     if mesh.is_empty() {
         return &[];
     }
-    unsafe {
-        std::slice::from_raw_parts(
-            mesh.as_ptr() as *const u8,
-            std::mem::size_of_val(mesh),
-        )
-    }
+    unsafe { std::slice::from_raw_parts(mesh.as_ptr() as *const u8, std::mem::size_of_val(mesh)) }
 }
 
 /// Upload the static avatar mesh (once per surface; capped at the cap).
 ///
 /// # Safety
 /// EGL context must be current on this thread.
-pub unsafe fn upload_avatar_mesh(
-    gl: &glow::Context,
-    buf: &mut MeshBuffer,
-    mesh: &[YuuVertex],
-) {
+pub unsafe fn upload_avatar_mesh(gl: &glow::Context, buf: &mut MeshBuffer, mesh: &[YuuVertex]) {
     let n = mesh.len().min(AVATAR_VERT_CAP);
     unsafe { buf.upload(gl, &mesh[..n]) };
 }

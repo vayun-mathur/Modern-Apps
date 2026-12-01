@@ -13,13 +13,7 @@ struct SimpleRgbaDecoder {
 
 impl SimpleRgbaDecoder {
     fn new(width: usize, height: usize) -> Self {
-        Self {
-            width,
-            height,
-            rgba: vec![0u8; width * height * 4],
-            current_row: 0,
-            col_pos: 0,
-        }
+        Self { width, height, rgba: vec![0u8; width * height * 4], current_row: 0, col_pos: 0 }
     }
 
     fn set_pixel_at(&mut self, col: usize, black: bool) {
@@ -64,7 +58,12 @@ impl Jbig2Trait for SimpleRgbaDecoder {
 
 /// Decode JBIG2 data (embedded organization) with optional globals.
 /// Returns (w,h,rgba) if successful.
-pub fn decode_jbig2(data: &[u8], globals: Option<&[u8]>, _max_w: u32, _max_h: u32) -> Option<(u32, u32, Vec<u8>)> {
+pub fn decode_jbig2(
+    data: &[u8],
+    globals: Option<&[u8]>,
+    _max_w: u32,
+    _max_h: u32,
+) -> Option<(u32, u32, Vec<u8>)> {
     if data.is_empty() {
         return None;
     }

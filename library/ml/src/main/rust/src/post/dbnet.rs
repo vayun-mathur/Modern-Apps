@@ -33,8 +33,8 @@
 //! vertical-script test below both branch on it, so a different range silently produces
 //! wrongly rotated crops for the recogniser.
 
-use crate::preprocess::Letterbox;
 use super::dbnet_extra::convex_hull;
+use crate::preprocess::Letterbox;
 
 /// Probability at or above which a pixel is text.
 pub const THRESHOLD: f32 = 0.3;
@@ -103,14 +103,10 @@ pub fn regions(
     fit: &Letterbox,
     source: (u32, u32),
 ) -> Result<Vec<Region>, String> {
-    let cells = (width as usize)
-        .checked_mul(height as usize)
-        .ok_or("a probability map that overflows")?;
+    let cells =
+        (width as usize).checked_mul(height as usize).ok_or("a probability map that overflows")?;
     if probability.len() != cells {
-        return Err(format!(
-            "{} probabilities for a {width}x{height} map",
-            probability.len()
-        ));
+        return Err(format!("{} probabilities for a {width}x{height} map", probability.len()));
     }
     if width == 0 || height == 0 {
         return Err("a zero-sized probability map".into());
@@ -200,8 +196,7 @@ pub fn regions(
             std::mem::swap(&mut rect.width, &mut rect.height);
             rect.angle += 90.0;
         }
-        let vertical =
-            rect.height > rect.width * ELONGATED && (-30.0..=30.0).contains(&rect.angle);
+        let vertical = rect.height > rect.width * ELONGATED && (-30.0..=30.0).contains(&rect.angle);
         // Choose between the two representations 180 degrees apart so the advance runs
         // left-to-right for horizontal script and top-to-bottom for vertical.
         if vertical || rect.angle <= 0.0 {
@@ -441,14 +436,7 @@ mod tests {
 
     #[test]
     fn the_hull_of_a_square_is_its_four_corners() {
-        let points = vec![
-            (0.0, 0.0),
-            (1.0, 0.0),
-            (2.0, 0.0),
-            (2.0, 2.0),
-            (0.0, 2.0),
-            (1.0, 1.0),
-        ];
+        let points = vec![(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (2.0, 2.0), (0.0, 2.0), (1.0, 1.0)];
         let hull = convex_hull(&points);
         assert_eq!(hull.len(), 4, "{hull:?}");
         // The interior point must not survive.
@@ -472,18 +460,10 @@ mod tests {
         for degrees in (-350..350).step_by(7) {
             let radians = (degrees as f32).to_radians();
             let (dx, dy) = (radians.cos() * 10.0, radians.sin() * 10.0);
-            let points = vec![
-                (0.0, 0.0),
-                (dx, dy),
-                (dx - dy * 0.2, dy + dx * 0.2),
-                (-dy * 0.2, dx * 0.2),
-            ];
+            let points =
+                vec![(0.0, 0.0), (dx, dy), (dx - dy * 0.2, dy + dx * 0.2), (-dy * 0.2, dx * 0.2)];
             let rect = min_area_rect(&points).expect("a rectangle");
-            assert!(
-                (-90.0..0.0).contains(&rect.angle),
-                "{degrees} degrees gave {}",
-                rect.angle
-            );
+            assert!((-90.0..0.0).contains(&rect.angle), "{degrees} degrees gave {}", rect.angle);
         }
     }
 

@@ -4,7 +4,7 @@
 //! existing `crate::overlay::tessellate` path keeps working.
 use crate::camera::{project, WorldPx};
 use crate::overlay::{
-    EXTENT, RouteMesh, RoutePlacement, RouteSegment, RouteSegmentRange, RouteStyle,
+    RouteMesh, RoutePlacement, RouteSegment, RouteSegmentRange, RouteStyle, EXTENT,
 };
 use crate::tess::stroke;
 
@@ -49,14 +49,8 @@ pub fn tessellate(segments: &[RouteSegment], style: RouteStyle) -> Option<RouteM
     // square and their strokes line up. Zoom 0 is the reference the mesh is stored at:
     // any zoom would do, since the normalisation divides the scale out, and zero needs
     // no argument.
-    let mut min = WorldPx {
-        x: f64::MAX,
-        y: f64::MAX,
-    };
-    let mut max = WorldPx {
-        x: f64::MIN,
-        y: f64::MIN,
-    };
+    let mut min = WorldPx { x: f64::MAX, y: f64::MAX };
+    let mut max = WorldPx { x: f64::MIN, y: f64::MIN };
     let mut any = false;
     for points in &unwrapped {
         for &(lon, lat) in points {
@@ -104,21 +98,13 @@ pub fn tessellate(segments: &[RouteSegment], style: RouteStyle) -> Option<RouteM
         if index_count == 0 {
             continue;
         }
-        ranges.push(RouteSegmentRange {
-            color: segment.color,
-            index_offset,
-            index_count,
-        });
+        ranges.push(RouteSegmentRange { color: segment.color, index_offset, index_count });
     }
     if ranges.is_empty() {
         return None;
     }
     Some(RouteMesh {
-        placement: RoutePlacement {
-            origin: min,
-            span,
-            style,
-        },
+        placement: RoutePlacement { origin: min, span, style },
         vertices,
         indices,
         segments: ranges,

@@ -37,11 +37,11 @@ pub enum Passive {
     Thorns,        // Warding — attackers take a share of the damage back
     Infinity,      // Paris — thrown items are never used up
     // Matcha enchantments that had no home until now.
-    Divinity,      // Athena — a shield that refills out of combat
-    Bloodrage,     // Sekhmet — stronger and tougher near death
-    Lifesteal,     // Camazotz — melee hits feed you
-    Conduit,       // Tangaroa — full strength underwater
-    WardUndead,    // Anubis — the dead keep their distance
+    Divinity,   // Athena — a shield that refills out of combat
+    Bloodrage,  // Sekhmet — stronger and tougher near death
+    Lifesteal,  // Camazotz — melee hits feed you
+    Conduit,    // Tangaroa — full strength underwater
+    WardUndead, // Anubis — the dead keep their distance
 }
 
 pub struct Blessing {
@@ -53,45 +53,205 @@ pub struct Blessing {
     pub effect: &'static str,
 }
 
-const fn b(id: Id, passive: Passive, icon: &'static str, name: &'static str, effect: &'static str) -> Blessing {
+const fn b(
+    id: Id,
+    passive: Passive,
+    icon: &'static str,
+    name: &'static str,
+    effect: &'static str,
+) -> Blessing {
     Blessing { id, passive, icon, name, effect }
 }
 
 // Ids 160..162 predate the pantheon but are folded into it; every icon is Matcha's own artwork.
 pub const PANTHEON: [Blessing; 27] = [
-    b(1056, Passive::Traversal,     "blessing_clement.png",     "Blessing of Clement",      "Swift of foot; climbs a full block"),
-    b(1057, Passive::Might,         "blessing_ares.png",        "Blessing of Ares",         "Melee strikes hit far harder"),
-    b(1058, Passive::Deep,          "blessing_yamm.png",        "Blessing of Yamm",         "Swim freely beneath the waves"),
-    b(1099, Passive::ToolWard,      "blessing_daedalus.png",    "Blessing of Daedalus",     "Tools never wear down"),
-    b(1100, Passive::FeatherFall,   "blessing_icarus.png",      "Blessing of Icarus",       "You take no falling damage"),
-    b(1101, Passive::Pyre,          "blessing_yama.png",        "Blessing of Yama",         "Fire and lava cannot burn you"),
-    b(1102, Passive::Impact,        "blessing_talos.png",       "Blessing of Talos",        "Your blows send foes flying"),
-    b(1103, Passive::SmiteUndead,   "blessing_god_king.png",    "Blessing of the God King", "Double damage to the undead"),
-    b(1104, Passive::BaneOfHorrors, "blessing_arachnae.png",    "Blessing of Arachnae",     "Double damage to creepers and horrors"),
-    b(1105, Passive::ArmorWard,     "blessing_prometheus.png",  "Blessing of Prometheus",   "Armor never wears down"),
-    b(1106, Passive::Mending,       "blessing_lu_ban.png",      "Blessing of Lu Ban",       "Your gear slowly mends itself"),
-    b(1107, Passive::Fortune,       "blessing_eros.png",        "Blessing of Eros",         "Ores yield twice as much"),
-    b(1108, Passive::Reach,         "blessing_will.png",        "Blessing of Will",         "You can reach much further"),
-    b(1109, Passive::DoubleJump,    "blessing_hyacinthus.png",  "Blessing of Hyacinthus",   "Leap a second time in mid-air"),
-    b(1110, Passive::WindBurst,     "blessing_aeolus.png",      "Blessing of Aeolus",       "Landing a hit throws you skyward"),
-    b(1111, Passive::SwiftSneak,    "blessing_cronus.png",      "Blessing of Cronus",       "Sneak at a walking pace"),
-    b(1112, Passive::FrostWalker,   "blessing_demeter.png",     "Blessing of Demeter",      "Water freezes beneath your feet"),
-    b(1113, Passive::SeaLuck,       "blessing_glaucus.png",     "Blessing of Glaucus",      "Chests and foes give up more"),
-    b(1114, Passive::Marksman,      "blessing_apollo.png",      "Blessing of Apollo",       "Thrown weapons strike twice as hard"),
-    b(1115, Passive::Multishot,     "blessing_artemis.png",     "Blessing of Artemis",      "Throw three projectiles at once"),
-    b(1116, Passive::Thorns,        "blessing_warding.png",     "Blessing of Warding",      "Attackers suffer for striking you"),
-    b(1117, Passive::Infinity,      "blessing_paris.png",       "Blessing of Paris",        "Thrown items are never used up"),
+    b(
+        1056,
+        Passive::Traversal,
+        "blessing_clement.png",
+        "Blessing of Clement",
+        "Swift of foot; climbs a full block",
+    ),
+    b(
+        1057,
+        Passive::Might,
+        "blessing_ares.png",
+        "Blessing of Ares",
+        "Melee strikes hit far harder",
+    ),
+    b(
+        1058,
+        Passive::Deep,
+        "blessing_yamm.png",
+        "Blessing of Yamm",
+        "Swim freely beneath the waves",
+    ),
+    b(
+        1099,
+        Passive::ToolWard,
+        "blessing_daedalus.png",
+        "Blessing of Daedalus",
+        "Tools never wear down",
+    ),
+    b(
+        1100,
+        Passive::FeatherFall,
+        "blessing_icarus.png",
+        "Blessing of Icarus",
+        "You take no falling damage",
+    ),
+    b(
+        1101,
+        Passive::Pyre,
+        "blessing_yama.png",
+        "Blessing of Yama",
+        "Fire and lava cannot burn you",
+    ),
+    b(
+        1102,
+        Passive::Impact,
+        "blessing_talos.png",
+        "Blessing of Talos",
+        "Your blows send foes flying",
+    ),
+    b(
+        1103,
+        Passive::SmiteUndead,
+        "blessing_god_king.png",
+        "Blessing of the God King",
+        "Double damage to the undead",
+    ),
+    b(
+        1104,
+        Passive::BaneOfHorrors,
+        "blessing_arachnae.png",
+        "Blessing of Arachnae",
+        "Double damage to creepers and horrors",
+    ),
+    b(
+        1105,
+        Passive::ArmorWard,
+        "blessing_prometheus.png",
+        "Blessing of Prometheus",
+        "Armor never wears down",
+    ),
+    b(
+        1106,
+        Passive::Mending,
+        "blessing_lu_ban.png",
+        "Blessing of Lu Ban",
+        "Your gear slowly mends itself",
+    ),
+    b(1107, Passive::Fortune, "blessing_eros.png", "Blessing of Eros", "Ores yield twice as much"),
+    b(1108, Passive::Reach, "blessing_will.png", "Blessing of Will", "You can reach much further"),
+    b(
+        1109,
+        Passive::DoubleJump,
+        "blessing_hyacinthus.png",
+        "Blessing of Hyacinthus",
+        "Leap a second time in mid-air",
+    ),
+    b(
+        1110,
+        Passive::WindBurst,
+        "blessing_aeolus.png",
+        "Blessing of Aeolus",
+        "Landing a hit throws you skyward",
+    ),
+    b(
+        1111,
+        Passive::SwiftSneak,
+        "blessing_cronus.png",
+        "Blessing of Cronus",
+        "Sneak at a walking pace",
+    ),
+    b(
+        1112,
+        Passive::FrostWalker,
+        "blessing_demeter.png",
+        "Blessing of Demeter",
+        "Water freezes beneath your feet",
+    ),
+    b(
+        1113,
+        Passive::SeaLuck,
+        "blessing_glaucus.png",
+        "Blessing of Glaucus",
+        "Chests and foes give up more",
+    ),
+    b(
+        1114,
+        Passive::Marksman,
+        "blessing_apollo.png",
+        "Blessing of Apollo",
+        "Thrown weapons strike twice as hard",
+    ),
+    b(
+        1115,
+        Passive::Multishot,
+        "blessing_artemis.png",
+        "Blessing of Artemis",
+        "Throw three projectiles at once",
+    ),
+    b(
+        1116,
+        Passive::Thorns,
+        "blessing_warding.png",
+        "Blessing of Warding",
+        "Attackers suffer for striking you",
+    ),
+    b(
+        1117,
+        Passive::Infinity,
+        "blessing_paris.png",
+        "Blessing of Paris",
+        "Thrown items are never used up",
+    ),
     // These five carry Matcha enchantments with no earlier equivalent, so their charms are recoloured
     // rather than drawn from the pack's own artwork.
-    b(1141, Passive::Divinity,      "blessing_athena.png",      "Blessing of Athena",       "A shield that reforms out of combat"),
-    b(1142, Passive::Bloodrage,     "blessing_sekhmet.png",     "Blessing of Sekhmet",      "Near death you grow stronger and harder to kill"),
-    b(1143, Passive::Lifesteal,     "blessing_camazotz.png",    "Blessing of Camazotz",     "Your strikes drink the life from foes"),
-    b(1144, Passive::Conduit,       "blessing_tangaroa.png",    "Blessing of Tangaroa",     "You see and fight at full strength underwater"),
-    b(1145, Passive::WardUndead,    "blessing_anubis.png",      "Blessing of Anubis",       "The undead will not come near you"),
+    b(
+        1141,
+        Passive::Divinity,
+        "blessing_athena.png",
+        "Blessing of Athena",
+        "A shield that reforms out of combat",
+    ),
+    b(
+        1142,
+        Passive::Bloodrage,
+        "blessing_sekhmet.png",
+        "Blessing of Sekhmet",
+        "Near death you grow stronger and harder to kill",
+    ),
+    b(
+        1143,
+        Passive::Lifesteal,
+        "blessing_camazotz.png",
+        "Blessing of Camazotz",
+        "Your strikes drink the life from foes",
+    ),
+    b(
+        1144,
+        Passive::Conduit,
+        "blessing_tangaroa.png",
+        "Blessing of Tangaroa",
+        "You see and fight at full strength underwater",
+    ),
+    b(
+        1145,
+        Passive::WardUndead,
+        "blessing_anubis.png",
+        "Blessing of Anubis",
+        "The undead will not come near you",
+    ),
 ];
 
-pub fn is_blessing(id: Id) -> bool { PANTHEON.iter().any(|b| b.id == id) }
-pub fn find(id: Id) -> Option<&'static Blessing> { PANTHEON.iter().find(|b| b.id == id) }
+pub fn is_blessing(id: Id) -> bool {
+    PANTHEON.iter().any(|b| b.id == id)
+}
+pub fn find(id: Id) -> Option<&'static Blessing> {
+    PANTHEON.iter().find(|b| b.id == id)
+}
 
 /// The blessings currently bound to the player. Empty slots hold 0.
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
@@ -103,36 +263,48 @@ impl Attunement {
     pub fn has(&self, passive: Passive) -> bool {
         self.slots.iter().any(|&id| find(id).is_some_and(|b| b.passive == passive))
     }
-    pub fn contains(&self, id: Id) -> bool { self.slots.contains(&id) }
+    pub fn contains(&self, id: Id) -> bool {
+        self.slots.contains(&id)
+    }
     /// Bind a charm to the first free slot. Fails if it's already bound or there's no room.
     pub fn attune(&mut self, id: Id) -> bool {
-        if !is_blessing(id) || self.contains(id) { return false; }
+        if !is_blessing(id) || self.contains(id) {
+            return false;
+        }
         match self.slots.iter_mut().find(|s| **s == 0) {
-            Some(slot) => { *slot = id; true }
+            Some(slot) => {
+                *slot = id;
+                true
+            }
             None => false,
         }
     }
     /// Unbind the charm in `slot`, returning it so the caller can hand it back to the player.
     pub fn release(&mut self, slot: usize) -> Option<Id> {
         let id = *self.slots.get(slot)?;
-        if id == 0 { return None; }
+        if id == 0 {
+            return None;
+        }
         self.slots[slot] = 0;
         Some(id)
     }
     pub fn to_json(self) -> String {
-        let list: Vec<_> = self.slots.iter().map(|&id| {
-            match find(id) {
+        let list: Vec<_> = self
+            .slots
+            .iter()
+            .map(|&id| match find(id) {
                 Some(b) => serde_json::json!({"id": b.id, "name": b.name, "effect": b.effect}),
                 None => serde_json::json!({"id": 0, "name": "", "effect": ""}),
-            }
-        }).collect();
+            })
+            .collect();
         serde_json::json!({ "slots": list }).to_string()
     }
 }
 
 /// Catalog for the UI: every blessing and what it does.
 pub fn catalog_json() -> String {
-    let list: Vec<_> = PANTHEON.iter()
+    let list: Vec<_> = PANTHEON
+        .iter()
         .map(|b| serde_json::json!({"id": b.id, "name": b.name, "effect": b.effect}))
         .collect();
     serde_json::json!(list).to_string()

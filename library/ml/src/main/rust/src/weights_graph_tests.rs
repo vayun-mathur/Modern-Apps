@@ -5,7 +5,7 @@
 //! an emit -> parse round trip for a recorded add.
 
 use super::{
-    Graph, Offsets, Tensor, Dtype, NO_TENSOR, TAG_ADD, TAG_ADD_BROADCAST, TAG_CONV,
+    Dtype, Graph, Offsets, Tensor, NO_TENSOR, TAG_ADD, TAG_ADD_BROADCAST, TAG_CONV,
     TAG_GLOBAL_AVG_POOL, TAG_LAYER_NORM, TAG_RESHAPE,
 };
 use crate::nets::reference::run_multi;
@@ -83,7 +83,13 @@ fn an_add_section_lowers_and_adds_positionally() {
         &[2],
         &[],
     );
-    let out = lower_and_run(&bytes, &[], &Offsets::empty(), &Shapes::new(0), &[&[1.0, 2.0], &[10.0, 20.0]]);
+    let out = lower_and_run(
+        &bytes,
+        &[],
+        &Offsets::empty(),
+        &Shapes::new(0),
+        &[&[1.0, 2.0], &[10.0, 20.0]],
+    );
     close(&out[0], &[11.0, 22.0]);
 }
 
@@ -130,10 +136,7 @@ fn a_pool_then_reshape_section_means_each_channel() {
 fn a_layer_norm_section_applies_gamma_and_beta_per_channel() {
     let blob = write_mixed(
         graph::SUPERTONIC_VE,
-        &[
-            Fixture::F16(vec![2], vec![1.0, 2.0]),
-            Fixture::F16(vec![2], vec![0.0, 0.5]),
-        ],
+        &[Fixture::F16(vec![2], vec![1.0, 2.0]), Fixture::F16(vec![2], vec![0.0, 0.5])],
     );
     let weights = Weights::parse(&blob, graph::SUPERTONIC_VE).expect("parses");
     let table: Vec<Tensor> = weights.offsets().tensors.clone();
@@ -179,7 +182,8 @@ fn structural_refusals_name_the_fault() {
 fn shape_refusals_name_the_node() {
     let table: Vec<Tensor> = Vec::new();
     // Add of mismatched shapes.
-    let bytes = section(&[(TAG_ADD, vec![0, 1, 2])], &[[1, 1, 2], [1, 1, 3], [1, 1, 2]], &[0], &[2], &[]);
+    let bytes =
+        section(&[(TAG_ADD, vec![0, 1, 2])], &[[1, 1, 2], [1, 1, 3], [1, 1, 2]], &[0], &[2], &[]);
     assert!(Graph::parse(&bytes, &table).expect_err("mismatched add").contains("add of"));
     // Channel-add whose second operand is not per-channel.
     let bytes = section(
@@ -191,7 +195,8 @@ fn shape_refusals_name_the_node() {
     );
     assert!(Graph::parse(&bytes, &table).is_err());
     // Pool into a non-singleton plane.
-    let bytes = section(&[(TAG_GLOBAL_AVG_POOL, vec![0, 1])], &[[1, 2, 2], [1, 2, 1]], &[0], &[1], &[]);
+    let bytes =
+        section(&[(TAG_GLOBAL_AVG_POOL, vec![0, 1])], &[[1, 2, 2], [1, 2, 1]], &[0], &[1], &[]);
     assert!(Graph::parse(&bytes, &table).is_err());
     // Reshape that changes the element count.
     let bytes = section(&[(TAG_RESHAPE, vec![0, 1])], &[[1, 2, 2], [1, 1, 3]], &[0], &[1], &[]);
@@ -204,13 +209,7 @@ fn a_conv_section_with_a_slope_is_refused_at_lowering() {
     // validator accepts and phase-1 lowering refuses.
     let mut payload = vec![0u32, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 4, 2];
     payload.push(0); // pad_edge = false; payload is 18 u32s in all
-    let bytes = section(
-        &[(TAG_CONV, payload)],
-        &[[2, 1, 2], [2, 1, 2]],
-        &[0],
-        &[1],
-        &[],
-    );
+    let bytes = section(&[(TAG_CONV, payload)], &[[2, 1, 2], [2, 1, 2]], &[0], &[1], &[]);
     let table = vec![
         Tensor { rank: 4, dims: [2, 2, 1, 1], offset: 0, len: 4, dtype: Dtype::F16 },
         Tensor { rank: 1, dims: [2, 0, 0, 0], offset: 16, len: 2, dtype: Dtype::F16 },
@@ -228,13 +227,8 @@ fn a_conv_section_with_a_slope_is_refused_at_lowering() {
 #[test]
 fn lowering_refuses_a_read_before_any_write() {
     // Add reads computed 2, which is neither an input nor produced.
-    let bytes = section(
-        &[(TAG_ADD, vec![0, 2, 1])],
-        &[[1, 1, 2], [1, 1, 2], [1, 1, 2]],
-        &[0],
-        &[1],
-        &[],
-    );
+    let bytes =
+        section(&[(TAG_ADD, vec![0, 2, 1])], &[[1, 1, 2], [1, 1, 2], [1, 1, 2]], &[0], &[1], &[]);
     let graph = Graph::parse(&bytes, &[]).expect("shapes alone parse");
     let source = Shapes::new(0);
     let mut builder = Builder::new(&source);
@@ -265,7 +259,8 @@ fn emitting_a_transposed_conv_is_refused() {
     let a = builder.input(Shape::new(1, 2, 2));
     let out = builder.conv_transpose(a, 0, 1, (1, 1), (1, 1), (0, 0, 0, 0), crate::nets::Act::None);
     let recorded = builder.record(&[out], &Offsets::empty()).expect("records");
-    let err = Graph::emit(&recorded, &Offsets::empty(), &[out]).expect_err("transposed is not phase 1");
+    let err =
+        Graph::emit(&recorded, &Offsets::empty(), &[out]).expect_err("transposed is not phase 1");
     assert!(err.contains("transposed"), "{err}");
 }
 
@@ -278,7 +273,8 @@ fn a_recorded_conv_with_relu_emits_and_parses_back() {
     let source = Shapes::new(2);
     let mut builder = Builder::new(&source);
     let a = builder.input(Shape::new(2, 1, 1));
-    let out = builder.conv(a, 0, 1, (1, 1), (1, 1), (1, 1), (0, 0, 0, 0), 1, crate::nets::Act::Relu);
+    let out =
+        builder.conv(a, 0, 1, (1, 1), (1, 1), (1, 1), (0, 0, 0, 0), 1, crate::nets::Act::Relu);
     let recorded = builder.record(&[out], &Offsets::empty()).expect("records");
     // Shapes answers tensor i at element offset i: kernel at byte 0
     // (2 elements), bias at byte 2 (1 element).
@@ -303,7 +299,8 @@ fn recorded_quantised_convs_emit_their_quant_codes() {
     let source = Shapes::new(3);
     let mut builder = Builder::new(&source);
     let a = builder.input(Shape::new(2, 1, 1));
-    let out = builder.conv_int8(a, 0, 1, (1, 1), (1, 1), (1, 1), (0, 0, 0, 0), 1, crate::nets::Act::None);
+    let out =
+        builder.conv_int8(a, 0, 1, (1, 1), (1, 1), (1, 1), (0, 0, 0, 0), 1, crate::nets::Act::None);
     let recorded = builder.record(&[out], &Offsets::empty()).expect("records");
     let bytes = Graph::emit(&recorded, &offsets, &[out]).expect("emits int8");
     assert_eq!(Graph::parse(&bytes, &table).expect("parses").nodes.len(), 1);
@@ -406,16 +403,14 @@ fn a_quantised_conv_section_lowers_for_both_quant_codes() {
             1, 0, quant, // group, act, quant
         ];
         assert_eq!(payload.len(), 18);
-        let bytes = section(
-            &[(TAG_CONV_INT8, payload)],
-            &[[32, 1, 1], [1, 1, 1]],
-            &[0],
-            &[1],
-            &[],
-        );
+        let bytes = section(&[(TAG_CONV_INT8, payload)], &[[32, 1, 1], [1, 1, 1]], &[0], &[1], &[]);
         let table = vec![
             tensor(4, [1, 32, 1, 1], 0, 32),
-            if quant == 0 { tensor(1, [1, 0, 0, 0], 64, 1) } else { tensor(2, [1, 1, 0, 0], 64, 1) },
+            if quant == 0 {
+                tensor(1, [1, 0, 0, 0], 64, 1)
+            } else {
+                tensor(2, [1, 1, 0, 0], 64, 1)
+            },
             tensor(1, [1, 0, 0, 0], 66, 1),
         ];
         let graph = Graph::parse(&bytes, &table).expect("parses");

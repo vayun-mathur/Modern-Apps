@@ -87,10 +87,7 @@ pub const MARKER_LABEL_HALO_DARK: u32 = 0xFF0D_1B2A;
 /// placer blocks with is the box the GPU draws — never a second implementation of it.
 pub fn marker_icon_half_extents(sprite: crate::tile::sprite::Sprite) -> (f32, f32) {
     let scale = MARKER_SIZE_DP / sprite.width_dp.max(sprite.height_dp).max(1e-3);
-    (
-        sprite.width_dp * scale * 0.5,
-        sprite.height_dp * scale * 0.5,
-    )
+    (sprite.width_dp * scale * 0.5, sprite.height_dp * scale * 0.5)
 }
 
 /// Icon ids: the shared contract with WS-F. Kotlin passes these as ints; the renderer resolves
@@ -180,10 +177,7 @@ mod tests {
             icon::VEHICLE_FERRY,
         ] {
             let name = icon_sprite_name(id).unwrap_or_else(|| panic!("icon {id} has no name"));
-            assert!(
-                atlas.get(name).is_some(),
-                "icon {id} -> `{name}` is not in the sheet"
-            );
+            assert!(atlas.get(name).is_some(), "icon {id} -> `{name}` is not in the sheet");
         }
     }
 
@@ -219,9 +213,7 @@ mod tests {
     /// so the pin scales to `MARKER_SIZE_DP` on its larger side exactly like the rest.
     #[test]
     fn the_family_sprite_is_drawn_at_poi_icon_size() {
-        let family = crate::tile::sprite::atlas()
-            .get("family")
-            .expect("family is in the sheet");
+        let family = crate::tile::sprite::atlas().get("family").expect("family is in the sheet");
         assert!((family.width_dp - 19.0).abs() < 1e-6, "{}", family.width_dp);
         assert!((family.height_dp - 19.0).abs() < 1e-6, "{}", family.height_dp);
     }

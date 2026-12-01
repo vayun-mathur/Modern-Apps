@@ -40,9 +40,7 @@ impl Renderer {
     /// until this turns true. Kept a pure lookup over `RegionBuffers::id`, the same key
     /// [`record_region_mask`](super::Renderer::record_region_mask) filters on.
     pub fn region_resident(&self, id: u64) -> bool {
-        self.tiles
-            .values()
-            .any(|tile| tile.regions.iter().any(|region| region.id == id))
+        self.tiles.values().any(|tile| tile.regions.iter().any(|region| region.id == id))
     }
 
     /// The per-frame symbol pre-pass: one collision candidate per shaped label
@@ -84,10 +82,7 @@ impl Renderer {
             extent: (extent.width, extent.height),
             filter: filter.clone(),
             tiles_fingerprint: crate::tile::select::tiles_fingerprint(ordered.iter().map(|key| {
-                (
-                    *key,
-                    self.tiles.get(key).map(|t| t.uploaded_at).unwrap_or(0.0).to_bits(),
-                )
+                (*key, self.tiles.get(key).map(|t| t.uploaded_at).unwrap_or(0.0).to_bits())
             })),
             tiles_len: ordered.len(),
             layers: layers.len(),
@@ -143,7 +138,9 @@ impl Renderer {
                 // matches MapLibre's per-zoom set directly.
                 let min_pop = placement::locality_min_pop(camera.zoom);
                 let layer_labels = tile.labels_by_layer.get(&index).map_or(&[][..], Vec::as_slice);
-                for (label_idx, label) in layer_labels.iter().map(|&i| (i as usize, &tile.labels[i as usize])) {
+                for (label_idx, label) in
+                    layer_labels.iter().map(|&i| (i as usize, &tile.labels[i as usize]))
+                {
                     if label.rank == 2 && label.pop < min_pop {
                         continue;
                     }
@@ -168,16 +165,20 @@ impl Renderer {
                         let boxes = if globe {
                             placement::globe_curved_boxes(
                                 camera,
-                                placement::TileRef {
-                                    z: tile.z,
-                                    x: tile.x,
-                                    y: tile.y,
-                                },
-                                &placed, tile_clip, wh, inputs.text_px, inputs.pad_px,
+                                placement::TileRef { z: tile.z, x: tile.x, y: tile.y },
+                                &placed,
+                                tile_clip,
+                                wh,
+                                inputs.text_px,
+                                inputs.pad_px,
                             )
                         } else {
                             placement::curved_boxes(
-                                &placed, tile_clip, wh, inputs.text_px, inputs.pad_px,
+                                &placed,
+                                tile_clip,
+                                wh,
+                                inputs.text_px,
+                                inputs.pad_px,
                             )
                         };
                         if boxes.is_empty() {
@@ -186,30 +187,48 @@ impl Renderer {
                         (boxes, None)
                     } else {
                         let (primary_rect, alt) = if globe {
-                            let tile_ref = placement::TileRef {
-                                z: tile.z,
-                                x: tile.x,
-                                y: tile.y,
-                            };
+                            let tile_ref = placement::TileRef { z: tile.z, x: tile.x, y: tile.y };
                             let Some(primary_rect) = placement::globe_anchored_rect(
-                                camera, tile_ref, label.anchor, wh, &inputs, primary,
-                            ) else { continue };
+                                camera,
+                                tile_ref,
+                                label.anchor,
+                                wh,
+                                &inputs,
+                                primary,
+                            ) else {
+                                continue;
+                            };
                             let alt = alternate.and_then(|second| {
                                 placement::globe_anchored_rect(
-                                    camera, tile_ref, label.anchor, wh, &inputs, second,
+                                    camera,
+                                    tile_ref,
+                                    label.anchor,
+                                    wh,
+                                    &inputs,
+                                    second,
                                 )
                                 .map(|r| vec![placement::Obb::from_rect(r)])
                             });
                             (primary_rect, alt)
                         } else {
-                            let Some(primary_rect) =
-                                placement::anchored_rect(label.anchor, tile_clip, wh, &inputs, primary)
-                            else {
+                            let Some(primary_rect) = placement::anchored_rect(
+                                label.anchor,
+                                tile_clip,
+                                wh,
+                                &inputs,
+                                primary,
+                            ) else {
                                 continue;
                             };
                             let alt = alternate.and_then(|second| {
-                                placement::anchored_rect(label.anchor, tile_clip, wh, &inputs, second)
-                                    .map(|r| vec![placement::Obb::from_rect(r)])
+                                placement::anchored_rect(
+                                    label.anchor,
+                                    tile_clip,
+                                    wh,
+                                    &inputs,
+                                    second,
+                                )
+                                .map(|r| vec![placement::Obb::from_rect(r)])
                             });
                             (primary_rect, alt)
                         };
@@ -249,13 +268,10 @@ impl Renderer {
                 if c.boxes.is_empty() && c.alternate.as_ref().map_or(true, Vec::is_empty) {
                     return true;
                 }
-                c.boxes
-                    .iter()
-                    .chain(c.alternate.iter().flatten())
-                    .any(|b| {
-                        let (ex, ey) = placement::obb_aabb_half(b);
-                        b.cx + ex >= 0.0 && b.cx - ex <= vw && b.cy + ey >= 0.0 && b.cy - ey <= vh
-                    })
+                c.boxes.iter().chain(c.alternate.iter().flatten()).any(|b| {
+                    let (ex, ey) = placement::obb_aabb_half(b);
+                    b.cx + ex >= 0.0 && b.cx - ex <= vw && b.cy + ey >= 0.0 && b.cy - ey <= vh
+                })
             });
         }
         // Cross-tile dedup: neighbouring tiles shape the same feature twice (shared
@@ -304,11 +320,8 @@ impl Renderer {
             .collect();
         // A fresh accept-set is a new placement version: the submit early-out keys on this
         // rather than hashing the set per frame, and reuse hits above leave it alone.
-        self.placement_version
-            .set(self.placement_version.get().wrapping_add(1));
-        self.step_times
-            .borrow_mut()
-            .record(crate::timing::Step::PlacementHit, 0);
+        self.placement_version.set(self.placement_version.get().wrapping_add(1));
+        self.step_times.borrow_mut().record(crate::timing::Step::PlacementHit, 0);
         *self.placement_cache.borrow_mut() = Some((key, accepted.clone(), Instant::now()));
         accepted
     }
@@ -357,14 +370,10 @@ impl Renderer {
                     continue;
                 }
                 let (primary, alternate) = anchors_for(layer);
-                let anchor = if flipped {
-                    alternate.unwrap_or(primary)
-                } else {
-                    primary
-                };
+                let anchor = if flipped { alternate.unwrap_or(primary) } else { primary };
                 let Some((rect, lon, lat)) = self.refresh_placed_label(
-                    camera, layer, label, tile, text_px,
-                    primary, alternate, anchor, extent, globe, tile_wx, tile_wy, span_dp,
+                    camera, layer, label, tile, text_px, primary, alternate, anchor, extent, globe,
+                    tile_wx, tile_wy, span_dp,
                 ) else {
                     continue;
                 };

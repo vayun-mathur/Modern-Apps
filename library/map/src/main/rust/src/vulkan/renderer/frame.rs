@@ -13,8 +13,7 @@ impl Renderer {
     /// the frame loop runs at 60, so the puck is set out of band and read by whichever
     /// frame happens next, rather than being an argument on [`render`](Self::render).
     pub fn set_user_puck(&mut self, puck: Option<UserPuck>) {
-        self.overlays
-            .retain(|overlay| !matches!(overlay, Overlay::Puck(_)));
+        self.overlays.retain(|overlay| !matches!(overlay, Overlay::Puck(_)));
         if let Some(puck) = puck {
             self.overlays.push(Overlay::Puck(puck));
         }
@@ -34,8 +33,7 @@ impl Renderer {
     ///
     /// [`set_traffic_speeds`]: Self::set_traffic_speeds
     pub fn set_markers(&mut self, markers: Vec<Marker>, labels: Vec<String>) {
-        self.overlays
-            .retain(|overlay| !matches!(overlay, Overlay::Markers(..)));
+        self.overlays.retain(|overlay| !matches!(overlay, Overlay::Markers(..)));
         // The placement key below reads this, so a push that changes nothing still re-places —
         // a stale accept-set is a POI drawn over a new pin, while a redundant re-place is a
         // millisecond on a state change, not per frame.
@@ -69,8 +67,7 @@ impl Renderer {
     /// is tessellated or uploaded here. Between the 1 Hz recomputes the sprites hold their last
     /// pushed position; the native side folds schedule + realtime delay into each recompute.
     pub fn set_vehicles(&mut self, vehicles: Vec<Marker>) {
-        self.overlays
-            .retain(|overlay| !matches!(overlay, Overlay::Vehicles(_)));
+        self.overlays.retain(|overlay| !matches!(overlay, Overlay::Vehicles(_)));
         if !vehicles.is_empty() {
             self.overlays.push(Overlay::Vehicles(vehicles));
         }
@@ -301,8 +298,7 @@ impl Renderer {
         // free on a hit (a key compare) on exactly the frames this skips.
         self.scratch_ordered.clear();
         self.scratch_ordered.extend(self.tiles.keys().copied());
-        self.scratch_ordered
-            .sort_by_cached_key(|k| self.tiles.get(k).map(|t| t.z).unwrap_or(0));
+        self.scratch_ordered.sort_by_cached_key(|k| self.tiles.get(k).map(|t| t.z).unwrap_or(0));
         // Covered-stand-in suppression, before the early-out key: a fade
         // completing newly suppresses a stand-in, so the map must be current
         // for the version below to differ and this frame to actually submit.
@@ -332,12 +328,8 @@ impl Renderer {
             // above), so all three P0 counters are settled here: the skip itself, the hit
             // behind it, and a zero cull (no draw pass ran to cull anything).
             self.step_times.borrow_mut().record(Step::EarlyOut, 1);
-            self.step_times
-                .borrow_mut()
-                .record(Step::PlacementHit, 1);
-            self.step_times
-                .borrow_mut()
-                .record(Step::CullSkipped, 0);
+            self.step_times.borrow_mut().record(Step::PlacementHit, 1);
+            self.step_times.borrow_mut().record(Step::CullSkipped, 0);
             return Ok(true);
         }
 
@@ -358,12 +350,8 @@ impl Renderer {
         unsafe { self.scratch[self.frame_index].reset() };
         let retire_nanos = nanos_since(retire_start);
         let fence_sample = fence_nanos;
-        self.step_times
-            .borrow_mut()
-            .record(Step::FenceWait, fence_sample);
-        self.step_times
-            .borrow_mut()
-            .record(Step::CollectRetired, retire_nanos);
+        self.step_times.borrow_mut().record(Step::FenceWait, fence_sample);
+        self.step_times.borrow_mut().record(Step::CollectRetired, retire_nanos);
 
         let frame = &self.frames[self.frame_index];
         let acquire_start = std::time::Instant::now();
@@ -375,9 +363,7 @@ impl Renderer {
                 vk::Fence::null(),
             )
         };
-        self.step_times
-            .borrow_mut()
-            .record(Step::Acquire, nanos_since(acquire_start));
+        self.step_times.borrow_mut().record(Step::Acquire, nanos_since(acquire_start));
         let image_index = match acquired {
             Ok((index, _suboptimal)) => index,
             Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => {
@@ -393,12 +379,7 @@ impl Renderer {
         // across the `&mut self` calls below (`record` uploads transients).
         let (command_buffer, in_flight, image_available, render_finished) = {
             let frame = &self.frames[self.frame_index];
-            (
-                frame.command_buffer,
-                frame.in_flight,
-                frame.image_available,
-                frame.render_finished,
-            )
+            (frame.command_buffer, frame.in_flight, frame.image_available, frame.render_finished)
         };
         unsafe {
             // Clone the device handle (ash::Device is Clone): `record` takes
@@ -418,9 +399,7 @@ impl Renderer {
                 clear,
                 filter,
             );
-            self.step_times
-                .borrow_mut()
-                .record(Step::RecordTotal, nanos_since(record_start));
+            self.step_times.borrow_mut().record(Step::RecordTotal, nanos_since(record_start));
             record_outcome?;
 
             let wait_stages = [vk::PipelineStageFlags::COLOR_ATTACHMENT_OUTPUT];
@@ -436,9 +415,7 @@ impl Renderer {
             device
                 .queue_submit(queue, std::slice::from_ref(&submit), in_flight)
                 .map_err(|e| format!("queue_submit {e:?}"))?;
-            self.step_times
-                .borrow_mut()
-                .record(Step::Submit, nanos_since(submit_start));
+            self.step_times.borrow_mut().record(Step::Submit, nanos_since(submit_start));
 
             let swapchains = [swapchain];
             let indices = [image_index];
@@ -448,9 +425,7 @@ impl Renderer {
                 .image_indices(&indices);
             let present_start = std::time::Instant::now();
             let present_outcome = loader.queue_present(queue, &present);
-            self.step_times
-                .borrow_mut()
-                .record(Step::Present, nanos_since(present_start));
+            self.step_times.borrow_mut().record(Step::Present, nanos_since(present_start));
             match present_outcome {
                 Ok(false) => {}
                 // `VK_SUBOPTIMAL_KHR` is a success code, not an error: the swapchain still

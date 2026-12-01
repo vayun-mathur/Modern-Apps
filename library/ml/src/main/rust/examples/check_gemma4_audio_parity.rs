@@ -182,7 +182,12 @@ fn against(got: &[f32], clip: &str, label: &str, golden: &str) -> (String, f64, 
 }
 
 /// `--time N`: the clip pass at `seconds` of synthetic audio, built once and run `N` times.
-fn time_clip(context: &Arc<context::Context>, weights: &Weights, seconds: f64, repeats: usize) -> Result<(), String> {
+fn time_clip(
+    context: &Arc<context::Context>,
+    weights: &Weights,
+    seconds: f64,
+    repeats: usize,
+) -> Result<(), String> {
     let real = ((seconds * 16_000.0) as usize).min(audio::MAX_SAMPLES);
     let (mel, frames) = mel_for(real)?;
     let input = audio::prepare(&mel, frames)?;
@@ -190,7 +195,9 @@ fn time_clip(context: &Arc<context::Context>, weights: &Weights, seconds: f64, r
     println!();
     println!("=== {seconds} s: {frames} frames, T {}", audio::tokens(frames));
     let tick = std::time::Instant::now();
-    let mut net = Reshaped::new(Arc::clone(context), weights, mode, |offsets, mode| audio::build(offsets, mode))?;
+    let mut net = Reshaped::new(Arc::clone(context), weights, mode, |offsets, mode| {
+        audio::build(offsets, mode)
+    })?;
     println!("clip net built in {:.0} ms", tick.elapsed().as_secs_f64() * 1000.0);
     tower_time::time_runs(&mut net, mode, &[&input], repeats)
 }
@@ -198,7 +205,9 @@ fn time_clip(context: &Arc<context::Context>, weights: &Weights, seconds: f64, r
 fn main() {
     let mut args = std::env::args().skip(1);
     let (Some(model), Some(path)) = (args.next().map(PathBuf::from), args.next()) else {
-        println!("usage: check_gemma4_audio_parity <gemma4_audio.maml> <audio_golden.json> [--time N]");
+        println!(
+            "usage: check_gemma4_audio_parity <gemma4_audio.maml> <audio_golden.json> [--time N]"
+        );
         return;
     };
     let repeats = match (args.next().as_deref(), args.next()) {
@@ -283,7 +292,9 @@ fn main() {
                 "  skipped: T {tokens} is under MIN_TOKENS {}, which the 12-wide band requires.",
                 audio::MIN_TOKENS
             );
-            println!("  the ramp it was chosen for is still probed at tokens 0, 1, 11, 12 elsewhere");
+            println!(
+                "  the ramp it was chosen for is still probed at tokens 0, 1, 11, 12 elsewhere"
+            );
             continue;
         }
 
@@ -303,7 +314,10 @@ fn main() {
                 let (line, c, controlled) = against(&got, &clip, "layer0_in_projected", &golden);
                 any_control |= controlled;
                 println!("  {:<22} {line}", "layer0_in_projected");
-                println!("  {:<22} not compared: permuted channel order, see the source", "sscp_out");
+                println!(
+                    "  {:<22} not compared: permuted channel order, see the source",
+                    "sscp_out"
+                );
                 if c < worst.0 {
                     worst = (c, format!("{clip}/layer0_in_projected"));
                 }
@@ -376,9 +390,9 @@ fn main() {
                 let bar = field(&golden, &clip, "audio_features_int4")
                     .or_else(|| field(&golden, &clip, "audio_features"));
                 if let Some(bar) = bar {
-                    let (token, each) =
-                        worst_token(&got, &bar, &probes, audio::OUT_DIM as usize);
-                    let ramp = if token < audio::ATTEND_SPAN as usize { "  ON THE RAMP" } else { "" };
+                    let (token, each) = worst_token(&got, &bar, &probes, audio::OUT_DIM as usize);
+                    let ramp =
+                        if token < audio::ATTEND_SPAN as usize { "  ON THE RAMP" } else { "" };
                     let mark = if each > OUTPUT_FLOOR { "ok" } else { "WRONG" };
                     println!(
                         "  {:<22} token {token} at {each:.6}   {mark}{ramp}",

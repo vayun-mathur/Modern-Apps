@@ -229,9 +229,7 @@ fn run(
                     // silent, so an empty result means "no names here" rather than "no features".
                     for (fi, feature) in layer.features.iter().enumerate() {
                         if let Some(label) = feature.name(&body) {
-                            let kind = dictionary
-                                .kind_name(feature.kind)
-                                .unwrap_or("?");
+                            let kind = dictionary.kind_name(feature.kind).unwrap_or("?");
                             println!(
                                 "{z}/{x}/{y}\t{name}\tfeature={fi}\tkind={kind}\tlabel={label}"
                             );
@@ -265,8 +263,11 @@ fn run(
                 for feature in &layer.features {
                     *geoms.entry(geom_name(feature.geom_type)).or_default() += 1;
                     kinds.insert(kind_label(&dictionary, feature));
-                    points +=
-                        layer.parts_of(feature).iter().map(|p| p.point_count as usize).sum::<usize>();
+                    points += layer
+                        .parts_of(feature)
+                        .iter()
+                        .map(|p| p.point_count as usize)
+                        .sum::<usize>();
                 }
                 if mode == "rings" {
                     for (fi, feature) in layer.features.iter().enumerate() {
@@ -400,7 +401,10 @@ struct Agg {
 ///
 /// `boundaries` carries an admin level rather than a `kind`, so printing the number is the only way
 /// its rows say anything at all.
-fn kind_label(dictionary: &dict::Dictionary, feature: &tile_build::mamaps::body::Feature) -> String {
+fn kind_label(
+    dictionary: &dict::Dictionary,
+    feature: &tile_build::mamaps::body::Feature,
+) -> String {
     if let Some(level) = feature.detail_number() {
         return format!("level{level}");
     }

@@ -8,11 +8,13 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use jni::objects::{JObject, JString, JValue};
 use jni::sys::{jdouble, jint, jobjectArray};
-use jni::{Env, EnvUnowned, jni_sig, jni_str};
+use jni::{jni_sig, jni_str, Env, EnvUnowned};
 
 use crate::geometry::TrafficSpeeds;
 use crate::graph::{Graph, WALK};
-use crate::routing::{perform_search_loop, prepare_routing, reconstruct_path, route_ascent_descent};
+use crate::routing::{
+    perform_search_loop, prepare_routing, reconstruct_path, route_ascent_descent,
+};
 use crate::state::{RadixHeap, RoutingScratchpad};
 
 use super::traffic_jni::traffic_meta;
@@ -44,10 +46,7 @@ struct RouteState {
 fn route_state() -> &'static Mutex<RouteState> {
     static R: OnceLock<Mutex<RouteState>> = OnceLock::new();
     R.get_or_init(|| {
-        Mutex::new(RouteState {
-            scratch: RoutingScratchpad::new(),
-            heap: RadixHeap::new(),
-        })
+        Mutex::new(RouteState { scratch: RoutingScratchpad::new(), heap: RadixHeap::new() })
     })
 }
 
@@ -117,8 +116,8 @@ pub extern "system" fn Java_com_vayunmathur_maps_util_OfflineRouter_init<'local>
         // Single-archive first: one download carries tiles, graph, POI and
         // transit, and the archive's own checks refuse a corrupt container before
         // any section loads. Falls back to the multi-file layout.
-        let graph = Graph::load_archive(&crate::graph::archive_path(&base))
-            .or_else(|| Graph::load(&base));
+        let graph =
+            Graph::load_archive(&crate::graph::archive_path(&base)).or_else(|| Graph::load(&base));
         match graph {
             Some(g) => {
                 if let Ok(mut w) = GRAPH.write() {
@@ -336,7 +335,9 @@ fn crow_m(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
 /// A `TransitLeg` carries no endpoints of its own, only that line — which works
 /// uniformly for access (user → stop), egress (stop → user) and transfer
 /// (stop → stop) legs. Returns `(s_lat, s_lon, e_lat, e_lon)`.
-pub(crate) fn walk_snap_endpoints(leg: &crate::transit::TransitLeg) -> Option<(f64, f64, f64, f64)> {
+pub(crate) fn walk_snap_endpoints(
+    leg: &crate::transit::TransitLeg,
+) -> Option<(f64, f64, f64, f64)> {
     if leg.kind != crate::transit::LegKind::Walk || leg.dist_m > WALK_SNAP_MAX_M {
         return None;
     }
@@ -389,7 +390,16 @@ pub(crate) fn snap_walk_legs(legs: &mut [crate::transit::TransitLeg]) {
         budget -= 1;
 
         let mut ctx = match prepare_routing(
-            &g, &speeds, &mut no_traffic, s_lat, s_lon, e_lat, e_lon, WALK, scratch, heap,
+            &g,
+            &speeds,
+            &mut no_traffic,
+            s_lat,
+            s_lon,
+            e_lat,
+            e_lon,
+            WALK,
+            scratch,
+            heap,
         ) {
             Some(c) => c,
             None => continue,

@@ -207,9 +207,7 @@ pub(super) fn reuse_cached_accept(
     let cached = cache.borrow();
     let (cached_key, accepted, at) = cached.as_ref()?;
     if *cached_key == *key {
-        step_times
-            .borrow_mut()
-            .record(crate::timing::Step::PlacementHit, 1);
+        step_times.borrow_mut().record(crate::timing::Step::PlacementHit, 1);
         return Some(accepted.clone());
     }
     // Same everything but the centre: a pan in progress. Reuse the last accept-set
@@ -218,9 +216,7 @@ pub(super) fn reuse_cached_accept(
     moved.center_lon = key.center_lon;
     moved.center_lat = key.center_lat;
     if moved == *key && at.elapsed().as_millis() < full_window_ms {
-        step_times
-            .borrow_mut()
-            .record(crate::timing::Step::PlacementHit, 1);
+        step_times.borrow_mut().record(crate::timing::Step::PlacementHit, 1);
         return Some(accepted.clone());
     }
     // Small zoom/bearing/pitch drift on top of a pan: the candidate universe is
@@ -233,9 +229,7 @@ pub(super) fn reuse_cached_accept(
         && within_drift(cached_key, key)
         && at.elapsed().as_millis() < drift_reuse_ms(cached_key, key, at, full_window_ms)
     {
-        step_times
-            .borrow_mut()
-            .record(crate::timing::Step::PlacementHit, 1);
+        step_times.borrow_mut().record(crate::timing::Step::PlacementHit, 1);
         return Some(accepted.clone());
     }
     // Retained collision bucket (MapLibre's camera-bucket equivalent): same
@@ -244,9 +238,7 @@ pub(super) fn reuse_cached_accept(
     // stay as the fallback for cameras that drifted within thresholds but crossed a
     // bucket edge; this path covers the steady slow-pan case indefinitely.
     if cached_key.same_universe(key) && cached_key.same_bucket(key) {
-        step_times
-            .borrow_mut()
-            .record(crate::timing::Step::PlacementHit, 1);
+        step_times.borrow_mut().record(crate::timing::Step::PlacementHit, 1);
         return Some(accepted.clone());
     }
     None
@@ -280,9 +272,7 @@ pub(super) fn box_inputs_with_arms(
         line_count: label.lines.len(),
         offset_em: layer.text_offset,
         // Dp from the sheet, device px here — the same conversion `emit_icon` makes.
-        icon_px: label
-            .sprite
-            .map(|s| (s.width_dp * camera.density, s.height_dp * camera.density)),
+        icon_px: label.sprite.map(|s| (s.width_dp * camera.density, s.height_dp * camera.density)),
         pad_px: collision_padding_dp(camera.zoom) * camera.density,
     }
 }

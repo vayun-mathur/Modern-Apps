@@ -89,7 +89,8 @@ pub unsafe extern "C" fn pqc_bundle_inspect(
     kem_pub_len_out: *mut usize,
     dsa_pub_len_out: *mut usize,
 ) -> i32 {
-    if bundle.is_null() || bundle_len < 4 || kem_pub_len_out.is_null() || dsa_pub_len_out.is_null() {
+    if bundle.is_null() || bundle_len < 4 || kem_pub_len_out.is_null() || dsa_pub_len_out.is_null()
+    {
         return 0;
     }
     let s = slice::from_raw_parts(bundle, bundle_len);
@@ -317,7 +318,12 @@ pub unsafe extern "C" fn pqc_kem_encaps(
     ss_out: *mut *mut u8,
     ss_len_out: *mut usize,
 ) -> i32 {
-    if kem_pub.is_null() || ct_out.is_null() || ct_len_out.is_null() || ss_out.is_null() || ss_len_out.is_null() {
+    if kem_pub.is_null()
+        || ct_out.is_null()
+        || ct_len_out.is_null()
+        || ss_out.is_null()
+        || ss_len_out.is_null()
+    {
         return 0;
     }
     let pub_slice = slice::from_raw_parts(kem_pub, kem_pub_len);

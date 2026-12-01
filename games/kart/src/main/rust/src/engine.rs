@@ -175,15 +175,14 @@ pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i3
         state.window_ptr = Some(window);
         state.width = width.max(1) as u32;
         state.height = height.max(1) as u32;
-        let mut renderer = match unsafe {
-            Renderer::select(window, width, height, state.width, state.height)
-        } {
-            Ok(r) => r,
-            Err(e) => {
-                log_backend(&e);
-                return false;
-            }
-        };
+        let mut renderer =
+            match unsafe { Renderer::select(window, width, height, state.width, state.height) } {
+                Ok(r) => r,
+                Err(e) => {
+                    log_backend(&e);
+                    return false;
+                }
+            };
         // A race may already be live (surface recreated on rotation): upload.
         if state.race.is_some() {
             let mesh = mesh::build_track_mesh();
@@ -229,7 +228,12 @@ pub(crate) fn log_backend(msg: &str) {
         use std::ffi::CString;
         use std::os::raw::{c_char, c_int};
         extern "C" {
-            fn __android_log_print(prio: c_int, tag: *const c_char, fmt: *const c_char, ...) -> c_int;
+            fn __android_log_print(
+                prio: c_int,
+                tag: *const c_char,
+                fmt: *const c_char,
+                ...
+            ) -> c_int;
         }
         // ANDROID_LOG_INFO = 4.
         if let (Ok(tag), Ok(line), Ok(fmt)) = (
@@ -337,10 +341,7 @@ pub fn destroy_engine() {
 pub fn tick_and_render() {
     with_engine(|s| {
         let now = Instant::now();
-        let frame_dt = now
-            .duration_since(s.last_tick)
-            .as_secs_f32()
-            .clamp(0.0, 0.25);
+        let frame_dt = now.duration_since(s.last_tick).as_secs_f32().clamp(0.0, 0.25);
         s.last_tick = now;
         let renderer = match s.renderer.as_mut() {
             Some(r) => r,
@@ -457,9 +458,9 @@ pub fn has_renderer() -> bool {
 }
 
 #[cfg(test)]
-mod engine_tests;
-#[cfg(test)]
 mod engine_coverage_tests;
+#[cfg(test)]
+mod engine_tests;
 #[cfg(test)]
 mod tests {
     use super::*;

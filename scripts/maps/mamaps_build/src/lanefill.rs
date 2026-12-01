@@ -503,7 +503,8 @@ fn pair_up(run: &[Record], found: &mut Vec<(i64, u8, u8, bool)>) {
 
 fn read_partition(file: &mut File, path: &Path, out: &mut Vec<Record>) -> Result<()> {
     out.clear();
-    std::io::Seek::rewind(file).map_err(|e| Error(format!("cannot rewind {}: {e}", path.display())))?;
+    std::io::Seek::rewind(file)
+        .map_err(|e| Error(format!("cannot rewind {}: {e}", path.display())))?;
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes)
         .map_err(|e| Error(format!("cannot read {}: {e}", path.display())))?;
@@ -615,7 +616,8 @@ mod lazy_tests {
             let lanes = (next() % 3) as u8;
             let oneway = next() % 2 == 0;
             let name = if case % 13 == 0 { "" } else { "Main St" };
-            let whole = prepare(&Segment { id: case, name, lanes, oneway, nodes: &nodes, line: &line });
+            let whole =
+                prepare(&Segment { id: case, name, lanes, oneway, nodes: &nodes, line: &line });
             let lazy = prepare_lazy(case, name, lanes, oneway, &nodes, |i| line[i]);
             match (whole, lazy) {
                 (None, None) => {}
@@ -636,11 +638,13 @@ mod lazy_tests {
     /// collector is live, and `finish` still reads every record back through the handles.
     #[test]
     fn partitions_leave_no_names_behind() {
-        let dir = std::env::temp_dir().join(format!("mamaps_lanefill_unlink_{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("mamaps_lanefill_unlink_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut c = Collector::create(&dir.join("tiles.features.tmp")).unwrap();
         let line = [(-122.0, 37.0), (-122.0, 37.0001)];
-        let a = Segment { id: 1, name: "A St", lanes: 0, oneway: false, nodes: &[10, 11], line: &line };
+        let a =
+            Segment { id: 1, name: "A St", lanes: 0, oneway: false, nodes: &[10, 11], line: &line };
         c.push(&a).unwrap();
         #[cfg(unix)]
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "a partition name was left");

@@ -41,11 +41,15 @@ fn to_json_std(entries: &[EntryMap]) -> Option<String> {
     let mut out = String::new();
     out.push('[');
     for (i, map) in entries.iter().enumerate() {
-        if i > 0 { out.push(','); }
+        if i > 0 {
+            out.push(',');
+        }
         out.push('{');
         let mut first = true;
         for (k, v) in map {
-            if !first { out.push(','); }
+            if !first {
+                out.push(',');
+            }
             first = false;
             out.push_str(&json_escape(k));
             out.push(':');
@@ -64,22 +68,30 @@ fn from_json_std(s: &str) -> Option<Vec<EntryMap>> {
     let bytes = s.as_bytes();
     let mut i = 0usize;
     let skip_ws = |b: &[u8], i: &mut usize| {
-        while *i < b.len() && b[*i].is_ascii_whitespace() { *i += 1; }
+        while *i < b.len() && b[*i].is_ascii_whitespace() {
+            *i += 1;
+        }
     };
     skip_ws(bytes, &mut i);
-    if i >= bytes.len() || bytes[i] != b'[' { return None; }
+    if i >= bytes.len() || bytes[i] != b'[' {
+        return None;
+    }
     i += 1;
     let mut out: Vec<EntryMap> = Vec::new();
     skip_ws(bytes, &mut i);
     if i < bytes.len() && bytes[i] == b']' {
         i += 1;
         skip_ws(bytes, &mut i);
-        if i != bytes.len() { return None; }
+        if i != bytes.len() {
+            return None;
+        }
         return Some(out);
     }
     loop {
         skip_ws(bytes, &mut i);
-        if i >= bytes.len() || bytes[i] != b'{' { return None; }
+        if i >= bytes.len() || bytes[i] != b'{' {
+            return None;
+        }
         i += 1;
         let mut map = EntryMap::new();
         skip_ws(bytes, &mut i);
@@ -88,36 +100,59 @@ fn from_json_std(s: &str) -> Option<Vec<EntryMap>> {
                 // key string
                 let key = parse_json_string(bytes, &mut i)?;
                 skip_ws(bytes, &mut i);
-                if i >= bytes.len() || bytes[i] != b':' { return None; }
+                if i >= bytes.len() || bytes[i] != b':' {
+                    return None;
+                }
                 i += 1;
                 let val = parse_json_string(bytes, &mut i)?;
                 map.insert(key, val);
                 skip_ws(bytes, &mut i);
-                if i >= bytes.len() { return None; }
-                if bytes[i] == b'}' { break; }
-                if bytes[i] != b',' { return None; }
+                if i >= bytes.len() {
+                    return None;
+                }
+                if bytes[i] == b'}' {
+                    break;
+                }
+                if bytes[i] != b',' {
+                    return None;
+                }
                 i += 1;
             }
         }
         // skip closing '}'
         skip_ws(bytes, &mut i);
-        if i >= bytes.len() || bytes[i] != b'}' { return None; }
+        if i >= bytes.len() || bytes[i] != b'}' {
+            return None;
+        }
         i += 1;
         out.push(map);
         skip_ws(bytes, &mut i);
-        if i >= bytes.len() { return None; }
-        if bytes[i] == b']' { i += 1; break; }
-        if bytes[i] != b',' { return None; }
+        if i >= bytes.len() {
+            return None;
+        }
+        if bytes[i] == b']' {
+            i += 1;
+            break;
+        }
+        if bytes[i] != b',' {
+            return None;
+        }
         i += 1;
     }
     skip_ws(bytes, &mut i);
-    if i != bytes.len() { return None; }
+    if i != bytes.len() {
+        return None;
+    }
     Some(out)
 }
 
 fn parse_json_string(bytes: &[u8], pos: &mut usize) -> Option<String> {
-    while *pos < bytes.len() && bytes[*pos].is_ascii_whitespace() { *pos += 1; }
-    if *pos >= bytes.len() || bytes[*pos] != b'"' { return None; }
+    while *pos < bytes.len() && bytes[*pos].is_ascii_whitespace() {
+        *pos += 1;
+    }
+    if *pos >= bytes.len() || bytes[*pos] != b'"' {
+        return None;
+    }
     *pos += 1;
     let mut out = String::new();
     while *pos < bytes.len() {
@@ -128,7 +163,9 @@ fn parse_json_string(bytes: &[u8], pos: &mut usize) -> Option<String> {
         }
         if b == b'\\' {
             *pos += 1;
-            if *pos >= bytes.len() { return None; }
+            if *pos >= bytes.len() {
+                return None;
+            }
             let esc = bytes[*pos];
             match esc {
                 b'"' => out.push('"'),
@@ -140,19 +177,27 @@ fn parse_json_string(bytes: &[u8], pos: &mut usize) -> Option<String> {
                 b'b' => out.push('\u{08}'),
                 b'f' => out.push('\u{0C}'),
                 b'u' => {
-                    if *pos + 4 >= bytes.len() { return None; }
+                    if *pos + 4 >= bytes.len() {
+                        return None;
+                    }
                     let hex_slice = &bytes[*pos + 1..*pos + 5];
                     let hex_str = String::from_utf8_lossy(hex_slice);
                     let code = u32::from_str_radix(&hex_str, 16).ok()?;
                     if (0xD800..0xDC00).contains(&code) {
                         // High surrogate: org.json escapes astral chars as a
                         // \uXXXX\uXXXX pair; combine into one scalar value.
-                        if *pos + 10 >= bytes.len() { return None; }
-                        if bytes[*pos + 5] != b'\\' || bytes[*pos + 6] != b'u' { return None; }
+                        if *pos + 10 >= bytes.len() {
+                            return None;
+                        }
+                        if bytes[*pos + 5] != b'\\' || bytes[*pos + 6] != b'u' {
+                            return None;
+                        }
                         let lo_slice = &bytes[*pos + 7..*pos + 11];
                         let lo_str = String::from_utf8_lossy(lo_slice);
                         let lo = u32::from_str_radix(&lo_str, 16).ok()?;
-                        if !(0xDC00..0xE000).contains(&lo) { return None; }
+                        if !(0xDC00..0xE000).contains(&lo) {
+                            return None;
+                        }
                         let c = 0x10000 + ((code - 0xD800) << 10) + (lo - 0xDC00);
                         out.push(std::char::from_u32(c)?);
                         *pos += 10;
@@ -260,7 +305,10 @@ pub(crate) fn import_for_jni(password: Option<String>, data: Option<Vec<u8>>) ->
 }
 
 /// Testable dispatch for the JNI export entry point; see [`import_for_jni`].
-pub(crate) fn export_for_jni(password: Option<String>, entries_json: Option<String>) -> Option<Vec<u8>> {
+pub(crate) fn export_for_jni(
+    password: Option<String>,
+    entries_json: Option<String>,
+) -> Option<Vec<u8>> {
     export_kdbx(&password?, &entries_json?)
 }
 

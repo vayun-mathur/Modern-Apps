@@ -66,29 +66,56 @@ fn store_data_with_reassembles_blocks() {
 #[test]
 fn store_data_with_error_rules() {
     let mut short = |_: &mut (), _apdu: &[u8]| Ok::<Vec<u8>, String>(vec![0x90]);
-    assert_eq!(store_data_with(&mut (), &[1], 63, &mut short).unwrap_err(), "APDU response too short");
+    assert_eq!(
+        store_data_with(&mut (), &[1], 63, &mut short).unwrap_err(),
+        "APDU response too short"
+    );
     let mut bad_sw = |_: &mut (), _apdu: &[u8]| Ok::<Vec<u8>, String>(vec![0x6A, 0x88]);
-    assert_eq!(store_data_with(&mut (), &[1], 63, &mut bad_sw).unwrap_err(), "eUICC returned SW=6A88");
+    assert_eq!(
+        store_data_with(&mut (), &[1], 63, &mut bad_sw).unwrap_err(),
+        "eUICC returned SW=6A88"
+    );
     // Intermediate non-success SW fails fast even if a later block would succeed.
     let mut replies: Vec<Vec<u8>> = vec![vec![0x63, 0xC1], vec![0x90, 0x00]];
     let mut tx = |_: &mut (), _apdu: &[u8]| Ok::<Vec<u8>, String>(replies.remove(0));
-    assert_eq!(store_data_with(&mut (), &[0u8; 70], 63, &mut tx).unwrap_err(), "eUICC returned SW=63C1");
+    assert_eq!(
+        store_data_with(&mut (), &[0u8; 70], 63, &mut tx).unwrap_err(),
+        "eUICC returned SW=63C1"
+    );
     let mut boom = |_: &mut (), _apdu: &[u8]| Err::<Vec<u8>, String>("transport down".into());
     assert_eq!(store_data_with(&mut (), &[1], 63, &mut boom).unwrap_err(), "transport down");
 }
 
 #[test]
 fn json_converters_and_result_code() {
-    let p = crate::es10::ProfileInfo { iccid: "89".into(), iccid_display: "8901".into(), isdp_aid: "A0".into(), state: "enabled".into(), class: "operational".into(), nickname: "nick".into(), service_provider: "Carrier".into(), name: "Plan".into() };
+    let p = crate::es10::ProfileInfo {
+        iccid: "89".into(),
+        iccid_display: "8901".into(),
+        isdp_aid: "A0".into(),
+        state: "enabled".into(),
+        class: "operational".into(),
+        nickname: "nick".into(),
+        service_provider: "Carrier".into(),
+        name: "Plan".into(),
+    };
     let v: serde_json::Value = serde_json::from_str(&profiles_json(&[p])).unwrap();
     assert_eq!(v[0]["iccidDisplay"], "8901");
     assert_eq!(v[0]["serviceProvider"], "Carrier");
     assert_eq!(profiles_json(&[]), "[]");
-    let n = crate::es10::NotificationInfo { seq_number: 7, operation: "install".into(), address: "a.b".into(), iccid_display: "8901".into() };
+    let n = crate::es10::NotificationInfo {
+        seq_number: 7,
+        operation: "install".into(),
+        address: "a.b".into(),
+        iccid_display: "8901".into(),
+    };
     let v: serde_json::Value = serde_json::from_str(&notifications_json(&[n])).unwrap();
     assert_eq!(v[0]["seqNumber"], 7);
     assert_eq!(v[0]["operation"], "install");
-    let info = crate::es10::EuiccInfo1 { svn: "2.2.0".into(), ci_pkid_verification: vec!["aa".into()], ci_pkid_signing: vec!["bb".into()] };
+    let info = crate::es10::EuiccInfo1 {
+        svn: "2.2.0".into(),
+        ci_pkid_verification: vec!["aa".into()],
+        ci_pkid_signing: vec!["bb".into()],
+    };
     let v: serde_json::Value = serde_json::from_str(&euicc_info_json(&info)).unwrap();
     assert_eq!(v["svn"], "2.2.0");
     assert_eq!(v["ciPkIdListForVerification"][0], "aa");

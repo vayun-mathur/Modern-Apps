@@ -14,9 +14,7 @@
 //! panning re-reads the same one constantly, and without the cache every tile costs a
 //! range request and a gzip inflate *before* the request for the tile itself.
 
-use crate::pmtiles::{
-    decompress, find_entry, parse_directory, tile_id, Entry, Header, HEADER_LEN,
-};
+use crate::pmtiles::{decompress, find_entry, parse_directory, tile_id, Entry, Header, HEADER_LEN};
 use crate::proto::{err, Result};
 
 /// Random access to a remote byte-addressed resource.
@@ -135,14 +133,16 @@ impl<R: RangeReader> StreamArchive<R> {
         if entry.offset + entry.length as u64 > self.header.tile_data_length {
             return err("PMTiles entry runs past the tile data section");
         }
-        let body = self.exact(self.header.tile_data_offset + entry.offset, entry.length, "a tile body")?;
+        let body =
+            self.exact(self.header.tile_data_offset + entry.offset, entry.length, "a tile body")?;
         Ok(Some(decompress(self.header.tile_compression, &body)?))
     }
 
     /// The parsed leaf directory a leaf-pointer entry addresses, from cache or over the
     /// wire.
     fn leaf(&mut self, pointer: &Entry) -> Result<Vec<Entry>> {
-        if let Some(position) = self.leaves.iter().position(|(offset, _)| *offset == pointer.offset) {
+        if let Some(position) = self.leaves.iter().position(|(offset, _)| *offset == pointer.offset)
+        {
             // Move to the back: most-recently-used last.
             let hit = self.leaves.remove(position);
             let entries = hit.1.clone();
@@ -152,8 +152,11 @@ impl<R: RangeReader> StreamArchive<R> {
         if pointer.offset + pointer.length as u64 > self.header.leaf_length {
             return err("PMTiles leaf entry runs past the leaf section");
         }
-        let raw =
-            self.exact(self.header.leaf_offset + pointer.offset, pointer.length, "a leaf directory")?;
+        let raw = self.exact(
+            self.header.leaf_offset + pointer.offset,
+            pointer.length,
+            "a leaf directory",
+        )?;
         let entries = parse_directory(&decompress(self.header.internal_compression, &raw)?)?;
         if self.leaves.len() >= MAX_CACHED_LEAVES {
             self.leaves.remove(0);
@@ -227,10 +230,8 @@ mod tests {
 
     #[test]
     fn a_flat_archive_round_trips() {
-        let bytes = archive(
-            &[(0, 0, 0, b"tile-zero"), (1, 0, 0, b"tile-one"), (2, 3, 1, b"tile-two")],
-            2,
-        );
+        let bytes =
+            archive(&[(0, 0, 0, b"tile-zero"), (1, 0, 0, b"tile-one"), (2, 3, 1, b"tile-two")], 2);
         let mut stream = StreamArchive::open(Memory::new(bytes)).expect("open");
         assert_eq!(stream.header.max_zoom, 2);
         assert_eq!(stream.tile(0, 0, 0).unwrap().unwrap(), b"tile-zero");

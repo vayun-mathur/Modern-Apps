@@ -48,7 +48,12 @@ fn print_kinds(report: &[(String, f64, f64)]) {
         }
     }
     per_kind.sort_by(|a, b| b.2.total_cmp(&a.2));
-    println!("{} dispatches, {:.1} ms timestamped, {:.1} ms gaps", report.len(), total / 1000.0, gaps / 1000.0);
+    println!(
+        "{} dispatches, {:.1} ms timestamped, {:.1} ms gaps",
+        report.len(),
+        total / 1000.0,
+        gaps / 1000.0
+    );
     println!("{:>6} {:>10} {:>10}  kind", "count", "total-ms", "mean-us");
     for (kind, n, us) in &per_kind {
         println!("{n:>6} {:>10.1} {:>10.1}  {kind}", us / 1000.0, us / *n as f64);

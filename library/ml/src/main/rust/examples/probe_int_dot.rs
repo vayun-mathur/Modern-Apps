@@ -41,13 +41,17 @@ fn main() {
     let mut properties = vk::PhysicalDeviceProperties2::default().push_next(&mut dot);
     // SAFETY: as above; an unknown chained struct is left zeroed by a driver without it.
     unsafe { instance.get_physical_device_properties2(physical, &mut properties) };
-    println!("4x8 packed accelerated: signed {} unsigned {} mixed {}",
+    println!(
+        "4x8 packed accelerated: signed {} unsigned {} mixed {}",
         dot.integer_dot_product4x8_bit_packed_signed_accelerated,
         dot.integer_dot_product4x8_bit_packed_unsigned_accelerated,
-        dot.integer_dot_product4x8_bit_packed_mixed_signedness_accelerated);
-    println!("acc-sat 4x8 packed accelerated: signed {} mixed {}",
+        dot.integer_dot_product4x8_bit_packed_mixed_signedness_accelerated
+    );
+    println!(
+        "acc-sat 4x8 packed accelerated: signed {} mixed {}",
         dot.integer_dot_product_accumulating_saturating4x8_bit_packed_signed_accelerated,
-        dot.integer_dot_product_accumulating_saturating4x8_bit_packed_mixed_signedness_accelerated);
+        dot.integer_dot_product_accumulating_saturating4x8_bit_packed_mixed_signedness_accelerated
+    );
 
     if !names.iter().any(|n| n == "VK_KHR_cooperative_matrix") {
         return;
@@ -58,12 +62,22 @@ fn main() {
         Ok(shapes) => {
             println!("cooperative matrix shapes ({}):", shapes.len());
             for s in shapes {
-                println!("  M {} N {} K {}  A {} B {} C {} R {}  sat {} scope {}",
-                    s.m_size, s.n_size, s.k_size, s.a_type.as_raw(), s.b_type.as_raw(),
-                    s.c_type.as_raw(), s.result_type.as_raw(), s.saturating_accumulation,
-                    s.scope.as_raw());
+                println!(
+                    "  M {} N {} K {}  A {} B {} C {} R {}  sat {} scope {}",
+                    s.m_size,
+                    s.n_size,
+                    s.k_size,
+                    s.a_type.as_raw(),
+                    s.b_type.as_raw(),
+                    s.c_type.as_raw(),
+                    s.result_type.as_raw(),
+                    s.saturating_accumulation,
+                    s.scope.as_raw()
+                );
             }
-            println!("  (component types: 0 f16, 1 f32, 3 s8, 5 s32, 7 u8, 9 u32; scope 3 subgroup)");
+            println!(
+                "  (component types: 0 f16, 1 f32, 3 s8, 5 s32, 7 u8, 9 u32; scope 3 subgroup)"
+            );
         }
         Err(e) => println!("cooperative matrix query failed: {}", e.as_raw()),
     }

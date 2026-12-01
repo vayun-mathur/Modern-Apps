@@ -12,11 +12,7 @@ fn unit_square() -> Vec<Vec<(i32, i32)>> {
 /// Read back one vertex as `(position, normal, packed-rgba-bits)`.
 fn vertex(v: &[f32], i: usize) -> ([f32; 3], [f32; 3], u32) {
     let at = i * FLOATS_PER_VERTEX;
-    (
-        [v[at], v[at + 1], v[at + 2]],
-        [v[at + 3], v[at + 4], v[at + 5]],
-        v[at + 6].to_bits(),
-    )
+    ([v[at], v[at + 1], v[at + 2]], [v[at + 3], v[at + 4], v[at + 5]], v[at + 6].to_bits())
 }
 
 fn extrude_square(shape: u8, base: f32, wall_top: f32, apex: f32) -> (Vec<f32>, Vec<u32>) {
@@ -82,10 +78,7 @@ fn a_box_with_height_emits_walls_and_a_roof() {
     // A gabled box: four walls plus a roof cap, so there is geometry both at the base and at
     // the apex, and the index buffer is whole triangles.
     let (v, i) = extrude_square(ROOF_GABLED, 0.0, 0.2, 0.35);
-    assert!(
-        !i.is_empty(),
-        "a building with height must produce triangles"
-    );
+    assert!(!i.is_empty(), "a building with height must produce triangles");
     assert_eq!(i.len() % 3, 0, "indices come in threes");
     assert_eq!(v.len() % FLOATS_PER_VERTEX, 0, "vertices are whole");
 
@@ -126,11 +119,7 @@ fn an_unknown_roof_shape_falls_back_to_flat() {
     // packed colour is a float NaN pattern that would never equal itself.
     let (unknown, ui) = extrude_square(200, 0.0, 0.3, 0.3);
     let (flat, fi) = extrude_square(ROOF_FLAT, 0.0, 0.3, 0.3);
-    assert_eq!(
-        bits(&unknown),
-        bits(&flat),
-        "an unknown shape must render as flat"
-    );
+    assert_eq!(bits(&unknown), bits(&flat), "an unknown shape must render as flat");
     assert_eq!(ui, fi);
 }
 
@@ -145,20 +134,11 @@ fn a_flat_roof_caps_level_at_the_apex() {
         let (p, n, _) = vertex(&v, k);
         if n[2] > 0.9 {
             roof_vertices += 1;
-            assert!(
-                (p[2] - 0.25).abs() < 1e-6,
-                "a flat roof vertex must sit at the apex"
-            );
-            assert!(
-                n[0].abs() < 1e-6 && n[1].abs() < 1e-6,
-                "a flat roof normal is straight up"
-            );
+            assert!((p[2] - 0.25).abs() < 1e-6, "a flat roof vertex must sit at the apex");
+            assert!(n[0].abs() < 1e-6 && n[1].abs() < 1e-6, "a flat roof normal is straight up");
         }
     }
-    assert!(
-        roof_vertices >= 3,
-        "the flat cap must tessellate to at least one triangle"
-    );
+    assert!(roof_vertices >= 3, "the flat cap must tessellate to at least one triangle");
 }
 
 #[test]
@@ -172,25 +152,14 @@ fn the_footprint_survives_overhead_projection() {
     let mut peak_xy = (0.0, 0.0);
     for k in 0..count {
         let (p, _, _) = vertex(&v, k);
-        assert!(
-            (-1e-4..=1.0 + 1e-4).contains(&p[0]),
-            "x {} leaves the footprint",
-            p[0]
-        );
-        assert!(
-            (-1e-4..=1.0 + 1e-4).contains(&p[1]),
-            "y {} leaves the footprint",
-            p[1]
-        );
+        assert!((-1e-4..=1.0 + 1e-4).contains(&p[0]), "x {} leaves the footprint", p[0]);
+        assert!((-1e-4..=1.0 + 1e-4).contains(&p[1]), "y {} leaves the footprint", p[1]);
         if p[2] > peak {
             peak = p[2];
             peak_xy = (p[0], p[1]);
         }
     }
-    assert!(
-        (peak - 0.6).abs() < 1e-4,
-        "the apex reaches the full height"
-    );
+    assert!((peak - 0.6).abs() < 1e-4, "the apex reaches the full height");
     assert!(
         (peak_xy.0 - 0.5).abs() < 0.05 && (peak_xy.1 - 0.5).abs() < 0.05,
         "the apex is over the centre"
@@ -222,14 +191,8 @@ fn a_skillion_roof_slopes_from_one_edge_to_the_other() {
             high = high.max(p[2]);
         }
     }
-    assert!(
-        (low - 0.2).abs() < 1e-4,
-        "the low edge stays at the eaves, got {low}"
-    );
-    assert!(
-        (high - 0.5).abs() < 1e-4,
-        "the high edge reaches the apex, got {high}"
-    );
+    assert!((low - 0.2).abs() < 1e-4, "the low edge stays at the eaves, got {low}");
+    assert!((high - 0.5).abs() < 1e-4, "the high edge reaches the apex, got {high}");
 }
 
 #[test]
@@ -329,18 +292,9 @@ fn a_zero_ground_leaves_every_structural_height_exact() {
                 z = p[2],
             );
         }
-        assert!(
-            saw_base,
-            "shape {shape}: no vertex sits at the exact base height"
-        );
-        assert!(
-            saw_eaves,
-            "shape {shape}: no vertex sits at the exact eaves height"
-        );
-        assert!(
-            saw_ridge,
-            "shape {shape}: no vertex sits at the exact ridge height"
-        );
+        assert!(saw_base, "shape {shape}: no vertex sits at the exact base height");
+        assert!(saw_eaves, "shape {shape}: no vertex sits at the exact eaves height");
+        assert!(saw_ridge, "shape {shape}: no vertex sits at the exact ridge height");
     }
 }
 

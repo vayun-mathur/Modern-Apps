@@ -4,7 +4,9 @@ pub(crate) type Run = Vec<crate::coalesce::Span>;
 #[cfg(test)]
 mod tests {
     use crate::coalesce::{coalesce_lines, coalesce_lines_with_ids, points_of, Stats};
-    use tilecodec::mamaps::body::{Carriageway, Feature, Layer, Part, GEOM_LINE, GEOM_POLYGON, WINDING_OUTER};
+    use tilecodec::mamaps::body::{
+        Carriageway, Feature, Layer, Part, GEOM_LINE, GEOM_POLYGON, WINDING_OUTER,
+    };
 
     /// One fixture feature: `(kind, geom_type, [part, ...])`, each part a list of points.
     type Fixture = (u16, u8, Vec<Vec<(i16, i16)>>);
@@ -42,11 +44,7 @@ mod tests {
 
     /// Every part's points, so a test can compare geometry without caring how it is grouped.
     fn all_parts(layer: &Layer) -> Vec<Vec<(i16, i16)>> {
-        layer
-            .parts
-            .iter()
-            .map(|p| points_of(&layer.coords, *p).to_vec())
-            .collect()
+        layer.parts.iter().map(|p| points_of(&layer.coords, *p).to_vec()).collect()
     }
 
     /// The arena must be tiled exactly by the parts table, in order, or the encoder rejects the
@@ -80,7 +78,10 @@ mod tests {
         assert_eq!(layer.features.len(), 1);
         assert_eq!(layer.features[0].part_count, 4);
         assert_eq!(all_parts(&layer), before, "nothing disjoint may be joined");
-        assert_eq!(stats, Stats { features_before: 4, features_after: 1, parts_before: 4, parts_after: 4 });
+        assert_eq!(
+            stats,
+            Stats { features_before: 4, features_after: 1, parts_before: 4, parts_after: 4 }
+        );
     }
 
     #[test]

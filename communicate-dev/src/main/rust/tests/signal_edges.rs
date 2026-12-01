@@ -11,8 +11,8 @@ use communicate_signal::signal::{mark_kyber_pre_key_used, sealed_sender_encrypt}
 use communicate_signal::signal::{sealed_sender_decrypt, sealed_sender_decrypt_any};
 use communicate_signal::wa_binary::{decode_node, encode_node, Node};
 use communicate_signal::wire::{
-    PbReader, PbValue, PbWriter, PreKeySignalMessage, SenderKeyDistributionMessage, SenderKeyMessage,
-    SignalMessage,
+    PbReader, PbValue, PbWriter, PreKeySignalMessage, SenderKeyDistributionMessage,
+    SenderKeyMessage, SignalMessage,
 };
 
 fn key_pair() -> ([u8; 32], [u8; 32]) {

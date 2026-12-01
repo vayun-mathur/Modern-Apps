@@ -56,14 +56,8 @@ pub const WASH_CAP_ZOOM: u8 = 14;
 /// Must match the tiler gate (`min_zoom == 14` areas in
 /// `mamaps_build::schema::landtype::LANDUSE`): swimming_pool, dog_park,
 /// playground, pitch, kindergarten, platform.
-pub const DETAIL_KINDS: [&str; 6] = [
-    "swimming_pool",
-    "dog_park",
-    "playground",
-    "pitch",
-    "kindergarten",
-    "platform",
-];
+pub const DETAIL_KINDS: [&str; 6] =
+    ["swimming_pool", "dog_park", "playground", "pitch", "kindergarten", "platform"];
 
 /// Whether a `landtype` kind id names a detail kind.
 ///
@@ -72,9 +66,7 @@ pub const DETAIL_KINDS: [&str; 6] = [
 /// detail the gate kept, so treating it as wash (crisp-only) is the safe side.
 fn is_detail_kind(kind: u16) -> bool {
     kind != dict::NONE
-        && dict::KINDS
-            .get(kind as usize - 1)
-            .is_some_and(|name| DETAIL_KINDS.contains(name))
+        && dict::KINDS.get(kind as usize - 1).is_some_and(|name| DETAIL_KINDS.contains(name))
 }
 
 /// Whether this z14 tile needs its wash underlaid from the z13 parent.
@@ -91,10 +83,7 @@ pub fn needs_wash_underlay(body: &Body, z: u8) -> bool {
     let Some(layer) = body.layer(LAYER_LANDTYPE) else {
         return true;
     };
-    !layer
-        .features
-        .iter()
-        .any(|f| f.geom_type == GEOM_POLYGON && !is_detail_kind(f.kind))
+    !layer.features.iter().any(|f| f.geom_type == GEOM_POLYGON && !is_detail_kind(f.kind))
 }
 
 /// The z13 parent tile coords covering a z14 child, plus the child's quadrant.

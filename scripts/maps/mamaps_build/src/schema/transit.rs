@@ -116,8 +116,7 @@ pub fn stream_routes(
     // hang. Ticked per line read (not per route kept), so it spans the
     // whole file even when most of it is outside the extract.
     let total_lines = text.lines().filter(|line| !line.trim().is_empty()).count();
-    let mut bar =
-        Progress::new("Transit: routes".to_string(), total_lines, "line(s)", true);
+    let mut bar = Progress::new("Transit: routes".to_string(), total_lines, "line(s)", true);
     for (line_number, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
             continue;
@@ -161,7 +160,14 @@ pub fn stream_routes(
                 skipped += 1;
                 continue;
             }
-            sink.push_transit(&class, &crate::store::EncodedGeom::live(&Geometry::Lines(vec![line]))?, color, ordinal, lanes, taper)?;
+            sink.push_transit(
+                &class,
+                &crate::store::EncodedGeom::live(&Geometry::Lines(vec![line]))?,
+                color,
+                ordinal,
+                lanes,
+                taper,
+            )?;
             written += 1;
         }
     }
@@ -308,7 +314,8 @@ mod tests {
             &path,
             format!(
                 "{}\n{}\n",
-                feature("0057A8", "train", coords).replace("\"mode\":\"train\"", "\"mode\":\"train\",\"intercity\":1"),
+                feature("0057A8", "train", coords)
+                    .replace("\"mode\":\"train\"", "\"mode\":\"train\",\"intercity\":1"),
                 feature("0057A8", "train", coords),
             ),
         )
@@ -318,13 +325,22 @@ mod tests {
         assert_eq!(stream_routes(&path, (-180.0, -90.0, 180.0, 90.0), &mut sink).expect("read"), 2);
         let store = sink.finish(&spill).expect("finish");
         let mut reader = store.reader().expect("reader");
-        let floors: Vec<u8> = std::iter::from_fn(|| reader.next().expect("read")).map(|f| f.class.min_zoom).collect();
+        let floors: Vec<u8> =
+            std::iter::from_fn(|| reader.next().expect("read")).map(|f| f.class.min_zoom).collect();
         assert_eq!(floors, vec![3, 8], "flagged, then an ordinary line");
 
-        std::fs::write(&path, feature("0057A8", "train", coords).replace("\"mode\":\"train\"", "\"mode\":\"train\",\"intercity\":2") + "\n")
-            .expect("write");
+        std::fs::write(
+            &path,
+            feature("0057A8", "train", coords)
+                .replace("\"mode\":\"train\"", "\"mode\":\"train\",\"intercity\":2")
+                + "\n",
+        )
+        .expect("write");
         let mut sink = crate::store::Sink::create(&spill).expect("sink");
-        assert!(stream_routes(&path, (-180.0, -90.0, 180.0, 90.0), &mut sink).is_err(), "2 is not a flag");
+        assert!(
+            stream_routes(&path, (-180.0, -90.0, 180.0, 90.0), &mut sink).is_err(),
+            "2 is not a flag"
+        );
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_file(&spill);
     }
@@ -354,10 +370,7 @@ mod tests {
         .expect("write");
         let spill = scratch("routes.features");
         let mut sink = crate::store::Sink::create(&spill).expect("sink");
-        assert_eq!(
-            stream_routes(&path, (-180.0, -90.0, 180.0, 90.0), &mut sink).expect("read"),
-            2,
-        );
+        assert_eq!(stream_routes(&path, (-180.0, -90.0, 180.0, 90.0), &mut sink).expect("read"), 2,);
         let store = sink.finish(&spill).expect("finish");
 
         let mut reader = store.reader().expect("reader");
@@ -414,12 +427,7 @@ mod tests {
     fn a_lane_input_that_is_not_a_byte_is_an_error() {
         let spill = scratch("badslot.features");
         let path = scratch("badslot.geojsonseq");
-        for body in [
-            "\"ordinal\":\"left\"",
-            "\"ordinal\":1.5",
-            "\"lanes\":99999",
-            "\"taper\":-1",
-        ] {
+        for body in ["\"ordinal\":\"left\"", "\"ordinal\":1.5", "\"lanes\":99999", "\"taper\":-1"] {
             std::fs::write(
                 &path,
                 format!(
@@ -502,10 +510,7 @@ mod tests {
     fn stations_name_their_mode() {
         assert_eq!(station_mode(&[("railway", "station")]), "station");
         assert_eq!(station_mode(&[("railway", "halt")]), "halt");
-        assert_eq!(
-            station_mode(&[("railway", "station"), ("station", "subway")]),
-            "subway"
-        );
+        assert_eq!(station_mode(&[("railway", "station"), ("station", "subway")]), "subway");
         assert_eq!(
             station_mode(&[("station", "light_rail")]),
             "light_rail",

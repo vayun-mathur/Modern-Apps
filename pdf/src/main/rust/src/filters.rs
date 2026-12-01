@@ -77,7 +77,10 @@ pub fn normalize_filter_name(name: &str) -> FilterKind {
     }
 }
 
-pub fn filter_specs_from_dict(doc: &Document, dict: &Dictionary) -> Vec<(FilterKind, Option<Dictionary>)> {
+pub fn filter_specs_from_dict(
+    doc: &Document,
+    dict: &Dictionary,
+) -> Vec<(FilterKind, Option<Dictionary>)> {
     let mut out = Vec::new();
     let filter_objs: Vec<Object> = match dict.get(b"Filter").ok().and_then(|o| deref(doc, o)) {
         Some(Object::Name(name)) => vec![Object::Name(name.clone())],
@@ -115,7 +118,10 @@ pub fn filter_specs_from_dict(doc: &Document, dict: &Dictionary) -> Vec<(FilterK
                         .map(|n| {
                             matches!(
                                 normalize_filter_name(&String::from_utf8_lossy(n)),
-                                FilterKind::Flate | FilterKind::Lzw | FilterKind::Ccitt | FilterKind::Jbig2
+                                FilterKind::Flate
+                                    | FilterKind::Lzw
+                                    | FilterKind::Ccitt
+                                    | FilterKind::Jbig2
                             )
                         })
                         .unwrap_or(false)
@@ -133,7 +139,9 @@ pub fn filter_specs_from_dict(doc: &Document, dict: &Dictionary) -> Vec<(FilterK
                     .cloned();
                 decode_parms.push(d_opt);
             }
-            while decode_parms.len() < filter_objs.len() { decode_parms.push(None); }
+            while decode_parms.len() < filter_objs.len() {
+                decode_parms.push(None);
+            }
         }
         _ => {
             decode_parms = vec![None; filter_objs.len()];
@@ -141,8 +149,8 @@ pub fn filter_specs_from_dict(doc: &Document, dict: &Dictionary) -> Vec<(FilterK
     }
 
     for (i, fobj) in filter_objs.iter().enumerate() {
-        let name_bytes_opt = fobj.as_name().ok()
-            .or_else(|| deref(doc, fobj).and_then(|o| o.as_name().ok()));
+        let name_bytes_opt =
+            fobj.as_name().ok().or_else(|| deref(doc, fobj).and_then(|o| o.as_name().ok()));
         if let Some(name_bytes) = name_bytes_opt {
             let s = String::from_utf8_lossy(name_bytes).into_owned();
             let kind = normalize_filter_name(&s);
@@ -157,11 +165,21 @@ pub fn filter_specs_from_dict(doc: &Document, dict: &Dictionary) -> Vec<(FilterK
 pub fn decode_ascii_hex(data: &[u8]) -> Vec<u8> {
     let mut hex_digits = Vec::new();
     for &b in data {
-        if b == b'>' { break; }
-        if b.is_ascii_whitespace() { continue; }
-        if b.is_ascii_hexdigit() { hex_digits.push(b); } else { break; }
+        if b == b'>' {
+            break;
+        }
+        if b.is_ascii_whitespace() {
+            continue;
+        }
+        if b.is_ascii_hexdigit() {
+            hex_digits.push(b);
+        } else {
+            break;
+        }
     }
-    if hex_digits.len() % 2 == 1 { hex_digits.push(b'0'); }
+    if hex_digits.len() % 2 == 1 {
+        hex_digits.push(b'0');
+    }
     let mut out = Vec::with_capacity(hex_digits.len() / 2);
     for chunk in hex_digits.chunks(2) {
         let hi = (chunk[0] as char).to_digit(16).unwrap_or(0) as u8;
@@ -185,18 +203,27 @@ pub fn decode_ascii85(data: &[u8]) -> Result<Vec<u8>, String> {
         i = 2;
     }
     while i < data.len() {
-        let b = data[i]; i+=1;
+        let b = data[i];
+        i += 1;
         if b == b'~' {
-            if i < data.len() && data[i]==b'>' { break; }
+            if i < data.len() && data[i] == b'>' {
+                break;
+            }
             continue;
         }
         if b == b'z' {
-            if count!=0 { return Err("z inside group".into()); }
-            out.extend_from_slice(&[0,0,0,0]);
+            if count != 0 {
+                return Err("z inside group".into());
+            }
+            out.extend_from_slice(&[0, 0, 0, 0]);
             continue;
         }
-        if b.is_ascii_whitespace() { continue; }
-        if !(b'!'..=b'u').contains(&b) { break; }
+        if b.is_ascii_whitespace() {
+            continue;
+        }
+        if !(b'!'..=b'u').contains(&b) {
+            break;
+        }
         // checked_add matters as well as checked_mul: "s8W-" reaches exactly u32::MAX/85*85,
         // so the following digit overflows the add. Release builds have no overflow checks,
         // so this wrapped silently in production and panicked in tests.
@@ -204,10 +231,14 @@ pub fn decode_ascii85(data: &[u8]) -> Result<Vec<u8>, String> {
             .checked_mul(85)
             .and_then(|v| v.checked_add((b - b'!') as u32))
             .ok_or("group overflows u32")?;
-        count+=1;
-        if count==5 { out.extend_from_slice(&buffer.to_be_bytes()); buffer=0; count=0; }
+        count += 1;
+        if count == 5 {
+            out.extend_from_slice(&buffer.to_be_bytes());
+            buffer = 0;
+            count = 0;
+        }
     }
-    if count>0 {
+    if count > 0 {
         for _ in count..5 {
             buffer = buffer
                 .checked_mul(85)
@@ -215,7 +246,7 @@ pub fn decode_ascii85(data: &[u8]) -> Result<Vec<u8>, String> {
                 .ok_or("group overflows u32")?;
         }
         let bytes = buffer.to_be_bytes();
-        out.extend_from_slice(&bytes[..count-1]);
+        out.extend_from_slice(&bytes[..count - 1]);
     }
     Ok(out)
 }
@@ -230,19 +261,30 @@ pub fn decode_runlength(data: &[u8]) -> Vec<u8> {
 /// still usable, so `limit` stops the expansion rather than the process being killed.
 fn decode_runlength_limited(data: &[u8], limit: usize) -> Vec<u8> {
     let mut out = Vec::new();
-    let mut i=0;
+    let mut i = 0;
     while i < data.len() {
-        if out.len() >= limit { break; }
-        let len = data[i] as i16; i+=1;
-        if len==128 { break; }
-        else if len<=127 {
-            let copy_len = (len+1) as usize;
-            if i+copy_len > data.len() { out.extend_from_slice(&data[i..]); break; }
-            out.extend_from_slice(&data[i..i+copy_len]); i+=copy_len;
+        if out.len() >= limit {
+            break;
+        }
+        let len = data[i] as i16;
+        i += 1;
+        if len == 128 {
+            break;
+        } else if len <= 127 {
+            let copy_len = (len + 1) as usize;
+            if i + copy_len > data.len() {
+                out.extend_from_slice(&data[i..]);
+                break;
+            }
+            out.extend_from_slice(&data[i..i + copy_len]);
+            i += copy_len;
         } else {
-            if i>=data.len() { break; }
+            if i >= data.len() {
+                break;
+            }
             let repeat = (257 - len as i32) as usize;
-            let b=data[i]; i+=1;
+            let b = data[i];
+            i += 1;
             out.extend(std::iter::repeat_n(b, repeat));
         }
     }
@@ -264,14 +306,18 @@ fn lzw_decode_std(data: &[u8], early_change: bool, limit: usize) -> Option<Vec<u
     // Real PDF LZW switches code size at 2^k - early. Standard TIFF variant uses clear code 256, eod 257.
     const CLEAR: u32 = 256;
     const EOD: u32 = 257;
-    if data.is_empty() { return Some(Vec::new()); }
+    if data.is_empty() {
+        return Some(Vec::new());
+    }
     let mut dict: Vec<Vec<u8>> = Vec::with_capacity(4096);
-    for i in 0..256 { dict.push(vec![i as u8]); }
+    for i in 0..256 {
+        dict.push(vec![i as u8]);
+    }
     dict.push(vec![]); // 256 clear
     dict.push(vec![]); // 257 eod
-    // Reserve a guess, not a file-controlled amount: `data.len() * 2` is a 400 MB
-    // up-front allocation for a `MAX_PDF_BYTES`-sized stream, before a single code
-    // has been shown to decode.
+                       // Reserve a guess, not a file-controlled amount: `data.len() * 2` is a 400 MB
+                       // up-front allocation for a `MAX_PDF_BYTES`-sized stream, before a single code
+                       // has been shown to decode.
     let mut out = Vec::with_capacity(data.len().saturating_mul(2).min(1 << 20));
     let mut code_bits = 9usize;
     let mut bit_buf: u32 = 0;
@@ -279,9 +325,16 @@ fn lzw_decode_std(data: &[u8], early_change: bool, limit: usize) -> Option<Vec<u
     let mut data_pos = 0usize;
     let mut prev: Option<Vec<u8>> = None;
 
-    let read_code = |bit_buf: &mut u32, bits_in_buf: &mut usize, data: &[u8], pos: &mut usize, bits: usize| -> Option<u32> {
+    let read_code = |bit_buf: &mut u32,
+                     bits_in_buf: &mut usize,
+                     data: &[u8],
+                     pos: &mut usize,
+                     bits: usize|
+     -> Option<u32> {
         while *bits_in_buf < bits {
-            if *pos >= data.len() { return None; }
+            if *pos >= data.len() {
+                return None;
+            }
             *bit_buf = (*bit_buf << 8) | data[*pos] as u32;
             *bits_in_buf += 8;
             *pos += 1;
@@ -296,14 +349,17 @@ fn lzw_decode_std(data: &[u8], early_change: bool, limit: usize) -> Option<Vec<u
     // Stream ended without an EOD (257) ends the loop: many producers omit
     // it; returning None there discarded a fully-decoded stream and blanked
     // the page.
-    while let Some(code) = read_code(&mut bit_buf, &mut bits_in_buf, data, &mut data_pos, code_bits) {
+    while let Some(code) = read_code(&mut bit_buf, &mut bits_in_buf, data, &mut data_pos, code_bits)
+    {
         if code == CLEAR {
             dict.truncate(258);
             code_bits = 9;
             prev = None;
             continue;
         }
-        if code == EOD { break; }
+        if code == EOD {
+            break;
+        }
         let entry: Vec<u8> = if (code as usize) < dict.len() {
             dict[code as usize].clone()
         } else if code as usize == dict.len() {
@@ -335,7 +391,8 @@ fn lzw_decode_std(data: &[u8], early_change: bool, limit: usize) -> Option<Vec<u
                     new_entry.push(first);
                     dict.push(new_entry);
                     // EarlyChange bumps code size one entry early per PDF spec
-                    let threshold = if early_change { (1usize << code_bits) - 1 } else { 1usize << code_bits };
+                    let threshold =
+                        if early_change { (1usize << code_bits) - 1 } else { 1usize << code_bits };
                     if dict.len() >= threshold && code_bits < 12 {
                         code_bits += 1;
                     }
@@ -361,13 +418,9 @@ pub fn decode_flate(data: &[u8]) -> Option<Vec<u8>> {
     let inflate = |bytes: &[u8], zlib: bool| -> Option<Vec<u8>> {
         let mut out = Vec::new();
         let res = if zlib {
-            ZlibDecoder::new(bytes)
-                .take(MAX_DECODED_BYTES)
-                .read_to_end(&mut out)
+            ZlibDecoder::new(bytes).take(MAX_DECODED_BYTES).read_to_end(&mut out)
         } else {
-            DeflateDecoder::new(bytes)
-                .take(MAX_DECODED_BYTES)
-                .read_to_end(&mut out)
+            DeflateDecoder::new(bytes).take(MAX_DECODED_BYTES).read_to_end(&mut out)
         };
         match res {
             Ok(_) => Some(out),
@@ -393,22 +446,58 @@ pub fn decode_flate(data: &[u8]) -> Option<Vec<u8>> {
 
 pub fn parse_ccitt_params(doc: &Document, dict_opt: Option<&Dictionary>) -> CcittParams {
     let mut p = CcittParams::default();
-    if let Some(dict)=dict_opt {
+    if let Some(dict) = dict_opt {
         let try_num = |key: &[u8]| -> Option<f64> {
-            dict.get(key).ok().and_then(|o| deref(doc,o).and_then(num).or_else(|| num(o)))
+            dict.get(key).ok().and_then(|o| deref(doc, o).and_then(num).or_else(|| num(o)))
         };
-        if let Some(v)=try_num(b"K") { p.k = v as i32; }
-        if let Some(v)=try_num(b"Columns").or_else(|| try_num(b"W")) { p.columns = v as u32; }
-        if let Some(v)=try_num(b"Rows").or_else(|| try_num(b"H")) { p.rows = v as u32; }
-        if let Some(Object::Boolean(b)) = dict.get(b"EndOfLine").ok().and_then(|o| deref(doc,o)).or_else(|| dict.get(b"EndOfLine").ok()) { p.end_of_line = *b; }
-        if let Some(Object::Boolean(b)) = dict.get(b"EndOfBlock").ok().and_then(|o| deref(doc,o)).or_else(|| dict.get(b"EndOfBlock").ok()) { p.end_of_block = *b; }
-        if let Some(Object::Boolean(b)) = dict.get(b"BlackIs1").ok().and_then(|o| deref(doc,o)).or_else(|| dict.get(b"BlackIs1").ok()) { p.black_is1 = *b; }
-        // also check boolean via reference variant for BlackIs1 through deref returning Object::Boolean
-        if let Some(Object::Boolean(b)) = dict.get(b"BlackIs1").ok().and_then(|o| deref(doc,o)) {
+        if let Some(v) = try_num(b"K") {
+            p.k = v as i32;
+        }
+        if let Some(v) = try_num(b"Columns").or_else(|| try_num(b"W")) {
+            p.columns = v as u32;
+        }
+        if let Some(v) = try_num(b"Rows").or_else(|| try_num(b"H")) {
+            p.rows = v as u32;
+        }
+        if let Some(Object::Boolean(b)) = dict
+            .get(b"EndOfLine")
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .or_else(|| dict.get(b"EndOfLine").ok())
+        {
+            p.end_of_line = *b;
+        }
+        if let Some(Object::Boolean(b)) = dict
+            .get(b"EndOfBlock")
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .or_else(|| dict.get(b"EndOfBlock").ok())
+        {
+            p.end_of_block = *b;
+        }
+        if let Some(Object::Boolean(b)) = dict
+            .get(b"BlackIs1")
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .or_else(|| dict.get(b"BlackIs1").ok())
+        {
             p.black_is1 = *b;
         }
-        if let Some(v)=try_num(b"DamagedRowsBeforeError") { p.damaged_rows_before_error=v as u32; }
-        if let Some(Object::Boolean(b)) = dict.get(b"EncodedByteAlign").ok().and_then(|o| deref(doc,o)).or_else(|| dict.get(b"EncodedByteAlign").ok()) { p.encoded_byte_align = *b; }
+        // also check boolean via reference variant for BlackIs1 through deref returning Object::Boolean
+        if let Some(Object::Boolean(b)) = dict.get(b"BlackIs1").ok().and_then(|o| deref(doc, o)) {
+            p.black_is1 = *b;
+        }
+        if let Some(v) = try_num(b"DamagedRowsBeforeError") {
+            p.damaged_rows_before_error = v as u32;
+        }
+        if let Some(Object::Boolean(b)) = dict
+            .get(b"EncodedByteAlign")
+            .ok()
+            .and_then(|o| deref(doc, o))
+            .or_else(|| dict.get(b"EncodedByteAlign").ok())
+        {
+            p.encoded_byte_align = *b;
+        }
     }
     p
 }

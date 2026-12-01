@@ -20,8 +20,8 @@ use std::path::Path;
 use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-use crate::proto::{self, Error, Reader, Result, WIRE_BYTES};
 use crate::pbf_extra::decode_blob_header;
+use crate::proto::{self, Error, Reader, Result, WIRE_BYTES};
 
 pub use crate::pbf_extra::probe_compression;
 pub use crate::pbf_extra::{load_blob_kinds, write_blob_kinds, BLOB_KINDS_FILE};
@@ -66,11 +66,10 @@ pub struct BlobLoc {
 /// Scan the framing once, returning every `OSMData` blob's location. Only blob
 /// *headers* are read, so this is I/O-cheap even on a 1.3 GB extract.
 pub fn scan_blobs(path: &Path) -> Result<Vec<BlobLoc>> {
-    let file = File::open(path).map_err(|e| Error(format!("cannot open {}: {e}", path.display())))?;
-    let total = file
-        .metadata()
-        .map_err(|e| Error(format!("cannot stat {}: {e}", path.display())))?
-        .len();
+    let file =
+        File::open(path).map_err(|e| Error(format!("cannot open {}: {e}", path.display())))?;
+    let total =
+        file.metadata().map_err(|e| Error(format!("cannot stat {}: {e}", path.display())))?.len();
     let mut r = BufReader::with_capacity(1 << 20, file);
     let mut out = Vec::new();
     let mut pos: u64 = 0;
@@ -96,10 +95,7 @@ pub fn scan_blobs(path: &Path) -> Result<Vec<BlobLoc>> {
             return proto::err(format!("blob at {blob_offset} claims {datasize} bytes"));
         }
         if kind == b"OSMData" {
-            out.push(BlobLoc {
-                offset: blob_offset,
-                datasize,
-            });
+            out.push(BlobLoc { offset: blob_offset, datasize });
         }
         pos = blob_offset + datasize as u64;
         // seek_relative keeps the read buffer when the target is already inside it.
@@ -504,7 +500,8 @@ where
         }
         if first_err.is_none() && next < n_chunks {
             first_err = Some(Error(format!(
-                "pass {}: chunks {next}..{n_chunks} were never produced", spec.label
+                "pass {}: chunks {next}..{n_chunks} were never produced",
+                spec.label
             )));
         }
     });
@@ -520,7 +517,8 @@ where
     {
         let n = blobs.len();
         eprintln!(
-            "\r{:<28} [100%] {n}/{n}  {} elapsed, ETA 0s   ", spec.label,
+            "\r{:<28} [100%] {n}/{n}  {} elapsed, ETA 0s   ",
+            spec.label,
             crate::progress::hms(pass_start.elapsed().as_secs_f64()),
         );
     }
@@ -559,10 +557,11 @@ where
     G: Fn(&mut S, &PrimitiveBlock) -> Result<u8> + Sync,
 {
     let mut out: Vec<S> = Vec::new();
-    let kinds = run_pass_sink(path, blobs, PassSpec { blob_kinds, want, label }, make, body, |s| {
-        out.push(s);
-        Ok(())
-    })?;
+    let kinds =
+        run_pass_sink(path, blobs, PassSpec { blob_kinds, want, label }, make, body, |s| {
+            out.push(s);
+            Ok(())
+        })?;
     Ok((out, kinds))
 }
 
@@ -571,8 +570,7 @@ pub(crate) fn read_exact_at(file: &mut File, loc: &BlobLoc, out: &mut Vec<u8>) -
         .map_err(|e| Error(format!("seek to {} failed: {e}", loc.offset)))?;
     out.clear();
     out.resize(loc.datasize as usize, 0);
-    file.read_exact(out)
-        .map_err(|e| Error(format!("short read at {}: {e}", loc.offset)))
+    file.read_exact(out).map_err(|e| Error(format!("short read at {}: {e}", loc.offset)))
 }
 
 /// One redraw of the pass meter, in the single standard shape (`progress.rs`):
@@ -591,18 +589,12 @@ fn report(
     let pct = n * 100 / total;
     let prev = last_pct.load(Ordering::Relaxed);
     if pct != prev
-        && last_pct
-            .compare_exchange(prev, pct, Ordering::Relaxed, Ordering::Relaxed)
-            .is_ok()
+        && last_pct.compare_exchange(prev, pct, Ordering::Relaxed, Ordering::Relaxed).is_ok()
     {
         let elapsed = start.elapsed().as_secs_f64();
         // ETA extrapolates the average rate so far; meaningless until something is
         // done, so hold it at zero for the opening frame.
-        let eta = if n == 0 {
-            0.0
-        } else {
-            elapsed * (total - n) as f64 / n as f64
-        };
+        let eta = if n == 0 { 0.0 } else { elapsed * (total - n) as f64 / n as f64 };
         eprint!(
             "\r{label:<28} [{pct:>3}%] {n}/{total}  {} elapsed, ETA {}   ",
             crate::progress::hms(elapsed),

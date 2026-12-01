@@ -15,8 +15,8 @@ pub mod search;
 pub mod steps;
 
 pub use astar::perform_search_loop;
-pub use search::{Direct, RoutingContext, SnappedEdge, find_nearest_edge, prepare_routing};
-pub use steps::{StepData, ascent_descent, reconstruct_path, route_ascent_descent};
+pub use search::{find_nearest_edge, prepare_routing, Direct, RoutingContext, SnappedEdge};
+pub use steps::{ascent_descent, reconstruct_path, route_ascent_descent, StepData};
 
 #[cfg(test)]
 mod search_cov_tests;

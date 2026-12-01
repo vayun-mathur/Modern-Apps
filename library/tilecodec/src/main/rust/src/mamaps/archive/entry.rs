@@ -42,7 +42,13 @@ impl ArchiveEntry {
         let u32_at = |o: usize| u32::from_le_bytes([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]]);
         let u64_at = |o: usize| {
             u64::from_le_bytes([
-                buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4], buf[o + 5], buf[o + 6],
+                buf[o],
+                buf[o + 1],
+                buf[o + 2],
+                buf[o + 3],
+                buf[o + 4],
+                buf[o + 5],
+                buf[o + 6],
                 buf[o + 7],
             ])
         };
@@ -50,13 +56,7 @@ impl ArchiveEntry {
         if flags != 0 {
             return err(format!("a single-archive entry sets unknown flags {flags:#010x}"));
         }
-        Ok(ArchiveEntry {
-            kind,
-            flags,
-            offset: u64_at(8),
-            len: u64_at(16),
-            extra: u64_at(24),
-        })
+        Ok(ArchiveEntry { kind, flags, offset: u64_at(8), len: u64_at(16), extra: u64_at(24) })
     }
 
     pub fn serialize(&self) -> Vec<u8> {

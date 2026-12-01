@@ -55,7 +55,9 @@ fn weight_reads_use_elements_for_fp16_and_words_for_quantised_kernels() {
     assert_eq!(fields(Kind::Clamp, &p), vec![("act_weight", 60)]);
     assert_eq!(fields(Kind::MulScalar, &p), vec![("act_weight", 60)]);
     // Arena-only kinds read no weights at all.
-    for kind in [Kind::Softmax, Kind::Add, Kind::MaxPool, Kind::Argmax, Kind::Rotary, Kind::Activate] {
+    for kind in
+        [Kind::Softmax, Kind::Add, Kind::MaxPool, Kind::Argmax, Kind::Rotary, Kind::Activate]
+    {
         assert!(fields(kind, &p).is_empty(), "{kind:?}");
     }
 }

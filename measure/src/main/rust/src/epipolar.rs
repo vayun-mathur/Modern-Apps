@@ -275,7 +275,9 @@ pub fn recover_pose(
     Some((pose, inliers))
 }
 
-#[cfg(test)] #[path = "epipolar_tests.rs"] mod epipolar_tests;
+#[cfg(test)]
+#[path = "epipolar_tests.rs"]
+mod epipolar_tests;
 
 #[cfg(test)]
 mod tests {
@@ -307,10 +309,8 @@ mod tests {
         let r_true = Matrix3::identity();
         let t_true = Vector3::new(-0.3, 0.0, 0.0);
 
-        let a: Vec<NPt> = pts
-            .iter()
-            .map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p))
-            .collect();
+        let a: Vec<NPt> =
+            pts.iter().map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p)).collect();
         let b: Vec<NPt> = pts.iter().map(|&p| project(&r_true, &t_true, p)).collect();
 
         let (pose, inliers) = recover_pose(&a, &b, 200, 1e-6).expect("pose");
@@ -342,10 +342,8 @@ mod tests {
         let r_true = rodrigues_to_mat(Vector3::new(0.02, 0.05, -0.01));
         let t_true = Vector3::new(-0.25, 0.05, 0.02);
 
-        let a: Vec<NPt> = pts
-            .iter()
-            .map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p))
-            .collect();
+        let a: Vec<NPt> =
+            pts.iter().map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p)).collect();
         let b: Vec<NPt> = pts.iter().map(|&p| project(&r_true, &t_true, p)).collect();
 
         let (pose, _) = recover_pose(&a, &b, 300, 1e-6).expect("pose");
@@ -378,10 +376,8 @@ mod tests {
         let r_true = rodrigues_to_mat(Vector3::new(0.0, 0.08, 0.0));
         let t_true = Vector3::zeros();
 
-        let a: Vec<NPt> = pts
-            .iter()
-            .map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p))
-            .collect();
+        let a: Vec<NPt> =
+            pts.iter().map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p)).collect();
         let b: Vec<NPt> = pts.iter().map(|&p| project(&r_true, &t_true, p)).collect();
 
         // Rotation must still come out right even though translation is meaningless.
@@ -402,10 +398,8 @@ mod tests {
         let pts = synthetic_scene();
         let r_true = rodrigues_to_mat(Vector3::new(0.01, 0.03, 0.0));
         let t_true = Vector3::new(-0.2, 0.0, 0.0);
-        let a: Vec<NPt> = pts
-            .iter()
-            .map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p))
-            .collect();
+        let a: Vec<NPt> =
+            pts.iter().map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p)).collect();
         let b: Vec<NPt> = pts.iter().map(|&p| project(&r_true, &t_true, p)).collect();
         let e = essential_eight_point(&a, &b).expect("E");
         for i in 0..a.len() {
@@ -416,4 +410,3 @@ mod tests {
         }
     }
 }
-

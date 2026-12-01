@@ -147,10 +147,7 @@ pub fn playlist_url(playlist_id: &str) -> String {
 /// Channel URL out of a `navigationEndpoint`, preferring the canonical URL YouTube supplies
 /// (which may be a `/@handle`) and falling back to the browse id.
 pub fn channel_url_from_navigation_endpoint(endpoint: &Value) -> Option<String> {
-    let canonical = endpoint
-        .obj("commandMetadata")
-        .obj("webCommandMetadata")
-        .str("url");
+    let canonical = endpoint.obj("commandMetadata").obj("webCommandMetadata").str("url");
     if let Some(url) = canonical.filter(|u| !u.is_empty()) {
         return Some(if url.starts_with("http") {
             url.to_string()
@@ -158,11 +155,7 @@ pub fn channel_url_from_navigation_endpoint(endpoint: &Value) -> Option<String> 
             format!("https://www.youtube.com{url}")
         });
     }
-    endpoint
-        .obj("browseEndpoint")
-        .str("browseId")
-        .filter(|id| !id.is_empty())
-        .map(channel_url)
+    endpoint.obj("browseEndpoint").str("browseId").filter(|id| !id.is_empty()).map(channel_url)
 }
 
 #[cfg(test)]

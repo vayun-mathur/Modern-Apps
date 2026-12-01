@@ -7,8 +7,8 @@
 //! Prints every `Kind::Conv` dispatch's geometry and MACs, hottest first, so the
 //! tiled spatial-conv work can pick tile sizes against the real shapes.
 use modelrunner::nets::{
-    maia, mobilefacenet, modnet, ppocr_det, ppocr_rec, scrfd, selfie, tinyclip, u2netp, Kind,
-    Op, Plan,
+    maia, mobilefacenet, modnet, ppocr_det, ppocr_rec, scrfd, selfie, tinyclip, u2netp, Kind, Op,
+    Plan,
 };
 use modelrunner::post::ocr::REC_WIDTH;
 use modelrunner::weights::{graph, Weights};
@@ -19,7 +19,10 @@ fn main() {
         .or_else(|| std::env::var("MODELRUNNER_VISION").ok())
         .unwrap_or_else(|| ".".into());
     let mut plans: Vec<(String, Plan)> = Vec::new();
-    let mut open = |name: &str, file: &str, graph_id: u32, build: &dyn Fn(&Weights) -> Result<Plan, String>| {
+    let mut open = |name: &str,
+                    file: &str,
+                    graph_id: u32,
+                    build: &dyn Fn(&Weights) -> Result<Plan, String>| {
         let path = format!("{dir}/{file}");
         match std::fs::read(&path) {
             Ok(bytes) => match Weights::parse(&bytes, graph_id) {
@@ -54,7 +57,9 @@ fn main() {
     for (name, plan) in &plans {
         for (step, op) in plan.ops.iter().enumerate() {
             let Op::Dispatch { kind: Kind::Conv, push, .. } = op else { continue };
-            let macs = push.out_c as u64 * push.out_h as u64 * push.out_w as u64
+            let macs = push.out_c as u64
+                * push.out_h as u64
+                * push.out_w as u64
                 * (push.in_c as u64 / push.group as u64)
                 * push.kh as u64
                 * push.kw as u64;

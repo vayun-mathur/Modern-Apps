@@ -137,10 +137,7 @@ mod tests {
         // 128 bytes is the minimum `maxPushConstantsSize` the spec requires, so staying
         // at or under it means no device can reject this.
         assert_eq!(std::mem::size_of::<Push>() as u32, PUSH_CONSTANT_BYTES);
-        assert!(
-            PUSH_CONSTANT_BYTES <= 128,
-            "{PUSH_CONSTANT_BYTES} exceeds the guaranteed 128"
-        );
+        assert!(PUSH_CONSTANT_BYTES <= 128, "{PUSH_CONSTANT_BYTES} exceeds the guaranteed 128");
     }
 
     #[test]

@@ -175,11 +175,7 @@ fn exemplar_fill(
                 }
                 qy += 1;
             }
-            new_colors[bi] = if best_q >= 0 {
-                px[best_q as usize]
-            } else {
-                px[p as usize]
-            };
+            new_colors[bi] = if best_q >= 0 { px[best_q as usize] } else { px[p as usize] };
         }
         // Commit this peel layer.
         for bi in 0..boundary.len() {
@@ -244,9 +240,15 @@ fn diffuse_fill(
                 }
                 let xi = x as i32;
                 let yi = y as i32;
-                nr[bi] = (s(&r, xi - 1, yi) + s(&r, xi + 1, yi) + s(&r, xi, yi - 1) + s(&r, xi, yi + 1)) / 4f32;
-                ng[bi] = (s(&g, xi - 1, yi) + s(&g, xi + 1, yi) + s(&g, xi, yi - 1) + s(&g, xi, yi + 1)) / 4f32;
-                nb[bi] = (s(&b, xi - 1, yi) + s(&b, xi + 1, yi) + s(&b, xi, yi - 1) + s(&b, xi, yi + 1)) / 4f32;
+                nr[bi] =
+                    (s(&r, xi - 1, yi) + s(&r, xi + 1, yi) + s(&r, xi, yi - 1) + s(&r, xi, yi + 1))
+                        / 4f32;
+                ng[bi] =
+                    (s(&g, xi - 1, yi) + s(&g, xi + 1, yi) + s(&g, xi, yi - 1) + s(&g, xi, yi + 1))
+                        / 4f32;
+                nb[bi] =
+                    (s(&b, xi - 1, yi) + s(&b, xi + 1, yi) + s(&b, xi, yi - 1) + s(&b, xi, yi + 1))
+                        / 4f32;
             }
         }
         r.copy_from_slice(&nr);

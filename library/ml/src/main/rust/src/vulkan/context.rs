@@ -160,8 +160,7 @@ impl Limits {
     /// non-zero values.
     fn query(instance: &ash::Instance, physical_device: vk::PhysicalDevice) -> Limits {
         let mut maintenance3 = vk::PhysicalDeviceMaintenance3Properties::default();
-        let mut properties =
-            vk::PhysicalDeviceProperties2::default().push_next(&mut maintenance3);
+        let mut properties = vk::PhysicalDeviceProperties2::default().push_next(&mut maintenance3);
         // SAFETY: a plain property query on a device that was just enumerated. Maintenance3 is
         // core in Vulkan 1.1, which is this runtime's floor, so the chained struct is filled in.
         unsafe { instance.get_physical_device_properties2(physical_device, &mut properties) };
@@ -234,12 +233,10 @@ impl Context {
             Some(c) => c,
             None => {
                 instance.destroy_instance(None);
-                return Err(
-                    "no device offers a compute queue with shaderFloat16 and \
+                return Err("no device offers a compute queue with shaderFloat16 and \
                      storageBuffer16BitAccess. VK_KHR_shader_float16_int8 is a Vulkan 1.2 \
                      promotion, so this device is too old for fp16 compute."
-                        .into(),
-                );
+                    .into());
             }
         };
 
@@ -257,8 +254,8 @@ impl Context {
             vk::PhysicalDeviceShaderFloat16Int8Features::default().shader_float16(true);
         let mut storage16 =
             vk::PhysicalDevice16BitStorageFeatures::default().storage_buffer16_bit_access(true);
-        let mut dot =
-            vk::PhysicalDeviceShaderIntegerDotProductFeatures::default().shader_integer_dot_product(true);
+        let mut dot = vk::PhysicalDeviceShaderIntegerDotProductFeatures::default()
+            .shader_integer_dot_product(true);
         let mut device_info = vk::DeviceCreateInfo::default()
             .queue_create_infos(std::slice::from_ref(&queue_info))
             .enabled_extension_names(&extensions)
@@ -304,9 +301,8 @@ impl Context {
             // Any family with COMPUTE will do. A dedicated compute family (COMPUTE
             // without GRAPHICS) would let this run alongside the UI with less
             // contention, but is rare on mobile and not worth a second code path.
-            let family = families
-                .iter()
-                .position(|f| f.queue_flags.contains(vk::QueueFlags::COMPUTE));
+            let family =
+                families.iter().position(|f| f.queue_flags.contains(vk::QueueFlags::COMPUTE));
             // `continue`, not `?`: a device without a compute family must not stop the
             // enumeration of the ones after it.
             if let Some(family) = family {
@@ -346,10 +342,12 @@ impl Context {
 
     /// Whether `VK_KHR_shader_integer_dot_product` is present with its feature and packed 4x8
     /// signed dot products are hardware-accelerated. Emulated ones would be slower than fp32.
-    unsafe fn supports_int_dot(instance: &ash::Instance, physical_device: vk::PhysicalDevice) -> bool {
-        let has_extension = instance
-            .enumerate_device_extension_properties(physical_device)
-            .is_ok_and(|all| {
+    unsafe fn supports_int_dot(
+        instance: &ash::Instance,
+        physical_device: vk::PhysicalDevice,
+    ) -> bool {
+        let has_extension =
+            instance.enumerate_device_extension_properties(physical_device).is_ok_and(|all| {
                 all.iter().any(|e| {
                     CStr::from_ptr(e.extension_name.as_ptr())
                         == ash::khr::shader_integer_dot_product::NAME
@@ -371,11 +369,7 @@ impl Context {
     unsafe fn has_layer(entry: &Entry, wanted: &CStr) -> bool {
         entry
             .enumerate_instance_layer_properties()
-            .map(|layers| {
-                layers
-                    .iter()
-                    .any(|l| CStr::from_ptr(l.layer_name.as_ptr()) == wanted)
-            })
+            .map(|layers| layers.iter().any(|l| CStr::from_ptr(l.layer_name.as_ptr()) == wanted))
             .unwrap_or(false)
     }
 

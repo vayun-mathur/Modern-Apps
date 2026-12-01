@@ -1,10 +1,11 @@
 use crate::mamaps::body::Body;
 use crate::mamaps::dict::Dictionary;
 use crate::mamaps::header::{
-    COMPRESSION_DEFLATE, COMPRESSION_NONE, COMPRESSION_ZSTD, COMPRESSION_ZSTD_DICT, Header, HEADER_LEN,
+    Header, COMPRESSION_DEFLATE, COMPRESSION_NONE, COMPRESSION_ZSTD, COMPRESSION_ZSTD_DICT,
+    HEADER_LEN,
 };
 use crate::mamaps::index::{self, RootEntry};
-use crate::proto::{Error, Result, err};
+use crate::proto::{err, Error, Result};
 use std::io::Read as _;
 
 /// Inflate one body frame, allocating exactly once.
@@ -150,8 +151,8 @@ pub fn read_all(bytes: &[u8]) -> Result<Vec<(u64, u32, Vec<u8>)>> {
             index::decompress_leaf(&bytes[at..at + stored_len], raw_len)?
         };
         for tile in index::parse_leaf(&raw)? {
-            let start = (header.data_offset + entry.base_data_offset + tile.offset_delta as u64)
-                as usize;
+            let start =
+                (header.data_offset + entry.base_data_offset + tile.offset_delta as u64) as usize;
             let end = start + tile.length as usize;
             if end > bytes.len() {
                 return err("a .mamaps leaf entry runs past the file");
@@ -163,7 +164,11 @@ pub fn read_all(bytes: &[u8]) -> Result<Vec<(u64, u32, Vec<u8>)>> {
                 for k in 0..tile.run_length.max(1) as u64 {
                     match crate::mamaps::superblock::member(&raw, id + k)? {
                         Some(b) => out.push((id + k, 1, b.to_vec())),
-                        None => return err("a .mamaps leaf entry addresses a superblock its tile is not in"),
+                        None => {
+                            return err(
+                                "a .mamaps leaf entry addresses a superblock its tile is not in",
+                            )
+                        }
                     }
                 }
             } else {

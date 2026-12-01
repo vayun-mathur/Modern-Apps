@@ -1,7 +1,7 @@
 //! Route elevation: per-point interpolation and ascent/descent totals.
+use super::model::StepData;
 use crate::geometry::*;
 use crate::graph::*;
-use super::model::StepData;
 
 /// Cumulative ascent and descent (metres) over a sequence of per-coordinate
 /// elevations: ascent sums the positive steps, descent the magnitude of the
@@ -41,9 +41,7 @@ pub fn route_ascent_descent(steps: &[StepData]) -> (f64, f64) {
 /// `e1` at the final distance. A zero-length span reads `e0` throughout. Pure.
 fn interp_by_cumdist(cum: &[f64], e0: f64, e1: f64) -> Vec<f64> {
     let total = cum.last().copied().unwrap_or(0.0);
-    cum.iter()
-        .map(|&c| if total > 0.0 { e0 + (e1 - e0) * c / total } else { e0 })
-        .collect()
+    cum.iter().map(|&c| if total > 0.0 { e0 + (e1 - e0) * c / total } else { e0 }).collect()
 }
 
 /// Per-point elevations (metres) for `pts` in traversal order, linearly
@@ -70,7 +68,13 @@ pub(crate) fn edge_point_elevations(g: &Graph, pts: &[LatLon], e_src: f64, e_dst
 /// The elevation (metres) of a projection sitting `dist_a_mm` along an edge whose
 /// two endpoint nodes are at `e_a` and `e_b`, `dist_b_mm` being the remaining
 /// distance to the far node. A degenerate zero-length edge reads `e_a`.
-pub(crate) fn proj_elevation(g: &Graph, node_a: u32, node_b: u32, dist_a_mm: u32, dist_b_mm: u32) -> f64 {
+pub(crate) fn proj_elevation(
+    g: &Graph,
+    node_a: u32,
+    node_b: u32,
+    dist_a_mm: u32,
+    dist_b_mm: u32,
+) -> f64 {
     let e_a = f64::from(g.node_elevation(node_a));
     let e_b = f64::from(g.node_elevation(node_b));
     let total = f64::from(dist_a_mm) + f64::from(dist_b_mm);

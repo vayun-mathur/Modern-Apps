@@ -94,10 +94,9 @@ pub fn annotate(g: &mut Geometry<SigPt>) {
     match g {
         Geometry::Points(_) => {}
         Geometry::Lines(lines) => lines.iter_mut().for_each(|l| annotate_path(l)),
-        Geometry::Polygons(polys) => polys
-            .iter_mut()
-            .flatten()
-            .for_each(|ring| annotate_path(ring)),
+        Geometry::Polygons(polys) => {
+            polys.iter_mut().flatten().for_each(|ring| annotate_path(ring))
+        }
     }
 }
 
@@ -113,11 +112,7 @@ pub fn filter(g: &Geometry<SigPt>, tolerance: f64) -> Geometry<SigPt> {
     match g {
         Geometry::Points(_) => g.clone(),
         Geometry::Lines(lines) => Geometry::Lines(
-            lines
-                .iter()
-                .map(|l| filter_line(l, tol_sq))
-                .filter(|l| l.len() >= 2)
-                .collect(),
+            lines.iter().map(|l| filter_line(l, tol_sq)).filter(|l| l.len() >= 2).collect(),
         ),
         Geometry::Polygons(polys) => Geometry::Polygons(
             polys

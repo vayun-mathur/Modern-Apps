@@ -44,7 +44,9 @@ fn main() {
     // Reads both files whole (1.09 + 3.6 GB of host RAM) and builds nets over
     // EMBED: an OOM kernel panic on a Pixel 8. Use check_gemma4_parity there.
     if cfg!(target_os = "android") {
-        println!("run_gemma4 is host-only: it holds 4.7 GB of weights; use check_gemma4_parity --head");
+        println!(
+            "run_gemma4 is host-only: it holds 4.7 GB of weights; use check_gemma4_parity --head"
+        );
         return;
     }
     let mut args = std::env::args().skip(1);
@@ -170,12 +172,7 @@ const STOP: [u32; 3] = [1, 106, 50];
 /// 0.9999. The gate `Gemma4Handle.gather_net` must pass before it is wired
 /// into the step path — until then the handle carries `None` and this is
 /// the only caller of the combine plan.
-fn gather_parity_gate(
-    _weights: &Weights,
-    embed: &Weights,
-    table: &Table<'_>,
-    prompt: &str,
-) {
+fn gather_parity_gate(_weights: &Weights, embed: &Weights, table: &Table<'_>, prompt: &str) {
     use modelrunner::nets::gemma4_gather;
     let specials = ["<bos>", "<eos>", "<pad>", "<unk>"];
     let mut tokens = vec![GEMMA.bos];
@@ -190,7 +187,12 @@ fn gather_parity_gate(
         Ok(plan) => plan,
         Err(why) => return println!("the combine plan does not build: {why}"),
     };
-    println!("  combine plan: {} ops, {} inputs, {} outputs", plan.ops.len(), plan.inputs.len(), plan.outputs.len());
+    println!(
+        "  combine plan: {} ops, {} inputs, {} outputs",
+        plan.ops.len(),
+        plan.inputs.len(),
+        plan.outputs.len()
+    );
     let mut net = match modelrunner::vulkan::run::Net::new(
         std::sync::Arc::clone(&context),
         plan,
@@ -216,9 +218,14 @@ fn gather_parity_gate(
             Err(why) => return println!("token {token} device combine: {why}"),
         };
         if out.len() != 1 || out[0].len() != host.len() {
-            return println!("token {token}: device shape {:?}, host {}", out.iter().map(|v| v.len()).collect::<Vec<_>>(), host.len());
+            return println!(
+                "token {token}: device shape {:?}, host {}",
+                out.iter().map(|v| v.len()).collect::<Vec<_>>(),
+                host.len()
+            );
         }
-        let dot: f64 = out[0].iter().zip(host.iter()).map(|(a, b)| f64::from(*a) * f64::from(*b)).sum();
+        let dot: f64 =
+            out[0].iter().zip(host.iter()).map(|(a, b)| f64::from(*a) * f64::from(*b)).sum();
         let (na, nb): (f64, f64) = (
             out[0].iter().map(|a| f64::from(*a) * f64::from(*a)).sum::<f64>().sqrt(),
             host.iter().map(|b| f64::from(*b) * f64::from(*b)).sum::<f64>().sqrt(),
@@ -256,7 +263,12 @@ fn gather_rows(
     let mut embedded = Vec::with_capacity((gemma4::PER_LAYER as usize) * gemma4::LAYERS);
     for i in 0..gemma4::LAYERS {
         let at = gemma4::embed::table(i);
-        embedded.extend(reader.int4_row(at, at + 1, &[gemma4::VOCAB, gemma4::PER_LAYER], per_layer_row)?);
+        embedded.extend(reader.int4_row(
+            at,
+            at + 1,
+            &[gemma4::VOCAB, gemma4::PER_LAYER],
+            per_layer_row,
+        )?);
     }
     Ok((hidden, embedded))
 }
@@ -295,7 +307,6 @@ fn head_logits(
     hidden: &[f32],
     head_embed: Option<&Weights>,
 ) -> Result<Vec<f32>, String> {
-    
     if std::env::var("GEMMA4_GREEDY").is_ok() {
         if let Some(embed) = head_embed {
             if let Some(id) = head_greedy_id(_context, embed, hidden)? {
@@ -335,15 +346,15 @@ fn head_greedy_id(
         return Ok(None);
     }
     let plan = gemma4_head::build_plan_greedy(&embed.offsets())?;
-    let mut net = Net::new(
-        Arc::clone(context),
-        plan,
-        embed,
-        modelrunner::preprocess::RESCALE_ONLY,
-    )?;
+    let mut net =
+        Net::new(Arc::clone(context), plan, embed, modelrunner::preprocess::RESCALE_ONLY)?;
     let out = net.infer_raw_many(&[hidden])?;
     if out.len() != gemma4_head::HEAD_CHUNKS + 1 {
-        return Err(format!("greedy head returned {} outputs, not {}", out.len(), gemma4_head::HEAD_CHUNKS + 1));
+        return Err(format!(
+            "greedy head returned {} outputs, not {}",
+            out.len(),
+            gemma4_head::HEAD_CHUNKS + 1
+        ));
     }
     let id_out = &out[gemma4_head::HEAD_CHUNKS];
     if id_out.len() != 2 {
@@ -398,8 +409,7 @@ fn head_logits_full(
         )?;
         for (offset, row) in block.chunks_exact(gemma4::D_MODEL as usize).enumerate() {
             let dot: f32 = row.iter().zip(hidden.iter()).map(|(a, b)| a * b).sum();
-            logits[start as usize + offset] =
-                gemma4::LOGIT_CAP * (dot / gemma4::LOGIT_CAP).tanh();
+            logits[start as usize + offset] = gemma4::LOGIT_CAP * (dot / gemma4::LOGIT_CAP).tanh();
         }
     }
     Ok(logits)
@@ -413,29 +423,29 @@ fn generate(
     tokens: &mut Vec<u32>,
     limit: usize,
 ) -> Result<(f64, Vec<u32>), String> {
-    let mut net = Reshaped::new(Arc::clone(context), weights, gemma4::Mode::DecodeStep.at(tier()), |o, m| {
-        gemma4::build(o, m)
-    })?;
+    let mut net = Reshaped::new(
+        Arc::clone(context),
+        weights,
+        gemma4::Mode::DecodeStep.at(tier()),
+        |o, m| gemma4::build(o, m),
+    )?;
     // The GPU tied head over the EMBED file, upload-once. `None` on files
     // without head chunks — the host head below covers those.
-    let mut head: Option<Reshaped<()>> = if embed.offsets().len() >= modelrunner::nets::gemma4_head::TENSORS_WITH_HEAD {
-        Reshaped::new(
-            Arc::clone(context),
-            embed,
-            (),
-            |o, ()| modelrunner::nets::gemma4_head::build_plan(o),
-        )
-        .ok()
-    } else {
-        None
-    };
+    let mut head: Option<Reshaped<()>> =
+        if embed.offsets().len() >= modelrunner::nets::gemma4_head::TENSORS_WITH_HEAD {
+            Reshaped::new(Arc::clone(context), embed, (), |o, ()| {
+                modelrunner::nets::gemma4_head::build_plan(o)
+            })
+            .ok()
+        } else {
+            None
+        };
     let reader = embed.reader();
     let rotary = weights.reader();
     // The tables are read once rather than per step: 2048 rows of fp16 is a few megabytes and
     // re-reading them each token would dominate the measurement below.
     let local = rotary.fp16(gemma4::ROTARY_LOCAL, &[tier(), gemma4::HEAD_DIM])?;
-    let global =
-        rotary.fp16(gemma4::ROTARY_GLOBAL, &[tier(), gemma4::GLOBAL_HEAD_DIM])?;
+    let global = rotary.fp16(gemma4::ROTARY_GLOBAL, &[tier(), gemma4::GLOBAL_HEAD_DIM])?;
 
     let prompt_len = tokens.len();
     let started = Instant::now();
@@ -498,7 +508,8 @@ fn generate(
             break;
         }
         let token = tokens[step];
-        let (hidden, per_layer) = gemma4::gather_input(&reader, token, gemma4::combines_in_plan(weights))?;
+        let (hidden, per_layer) =
+            gemma4::gather_input(&reader, token, gemma4::combines_in_plan(weights))?;
         let row = |table: &[f32], width: u32| {
             let from = (position * width) as usize;
             table[from..from + width as usize].to_vec()
@@ -554,16 +565,19 @@ fn generate(
 /// Mirrors `Gemma4Handle.render` and `Gemma4Handle.generate`: the same markers, the same marker
 /// set passed to the encoder, the same stop ids. Kept in step by hand, which is why the plain
 /// path above refuses chat markers rather than letting the two drift silently.
-fn run_chat(
-    weights: &Weights,
-    embed: &Weights,
-    table: &Table<'_>,
-    prompt: &str,
-    limit: usize,
-) {
+fn run_chat(weights: &Weights, embed: &Weights, table: &Table<'_>, prompt: &str, limit: usize) {
     const MARKERS: [&str; 11] = [
-        "<bos>", "<eos>", "<|turn>", "<turn|>", "<|tool>", "<tool|>", "<|tool_call>",
-        "<tool_call|>", "<|tool_response>", "<tool_response|>", "<|\"|>",
+        "<bos>",
+        "<eos>",
+        "<|turn>",
+        "<turn|>",
+        "<|tool>",
+        "<tool|>",
+        "<|tool_call>",
+        "<tool_call|>",
+        "<|tool_response>",
+        "<tool_response|>",
+        "<|\"|>",
     ];
     let rendered = format!("<bos><|turn>user\n{prompt}<turn|>\n<|turn>model\n");
     let tokens = table.encode_with_specials(&rendered, &MARKERS);
@@ -585,17 +599,15 @@ fn run_chat(
     };
     // The GPU tied head over the EMBED file, upload-once (`None` on files
     // without head chunks — `head_logits` falls back to the host head).
-    let mut head: Option<Reshaped<()>> = if embed.offsets().len() >= modelrunner::nets::gemma4_head::TENSORS_WITH_HEAD {
-        Reshaped::new(
-            std::sync::Arc::clone(&context),
-            embed,
-            (),
-            |o, ()| modelrunner::nets::gemma4_head::build_plan(o),
-        )
-        .ok()
-    } else {
-        None
-    };
+    let mut head: Option<Reshaped<()>> =
+        if embed.offsets().len() >= modelrunner::nets::gemma4_head::TENSORS_WITH_HEAD {
+            Reshaped::new(std::sync::Arc::clone(&context), embed, (), |o, ()| {
+                modelrunner::nets::gemma4_head::build_plan(o)
+            })
+            .ok()
+        } else {
+            None
+        };
     let reader = embed.reader();
     let rotary = weights.reader();
     let (local, global) = match (
@@ -620,7 +632,11 @@ fn run_chat(
         for (offset, &token) in chunk.iter().enumerate() {
             let column = offset as u32;
             let position = base + column;
-            let Ok((h, p)) = gemma4::gather_input(&reader, token, gemma4::combines_in_plan(weights)) else { return };
+            let Ok((h, p)) =
+                gemma4::gather_input(&reader, token, gemma4::combines_in_plan(weights))
+            else {
+                return;
+            };
             place(&mut hidden, &h, column, width);
             place(&mut per_layer, &p, column, width);
             let from = (position * gemma4::HEAD_DIM) as usize;
@@ -658,7 +674,11 @@ fn run_chat(
     for step in 0..limit {
         let position = (fed + step) as u32;
         let at_gather = Instant::now();
-        let Ok((hidden, per_layer)) = gemma4::gather_input(&reader, next, gemma4::combines_in_plan(weights)) else { break };
+        let Ok((hidden, per_layer)) =
+            gemma4::gather_input(&reader, next, gemma4::combines_in_plan(weights))
+        else {
+            break;
+        };
         let from = (position * gemma4::HEAD_DIM) as usize;
         let al = local[from..from + gemma4::HEAD_DIM as usize].to_vec();
         let from = (position * gemma4::GLOBAL_HEAD_DIM) as usize;

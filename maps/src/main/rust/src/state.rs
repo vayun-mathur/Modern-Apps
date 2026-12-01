@@ -105,10 +105,7 @@ pub struct Entry {
 }
 
 impl Entry {
-    const FRESH: Entry = Entry {
-        g_fwd: 0xFFFF_FFFF,
-        p_fwd: 0xFFFF_FFFF,
-    };
+    const FRESH: Entry = Entry { g_fwd: 0xFFFF_FFFF, p_fwd: 0xFFFF_FFFF };
 }
 
 const PAGE_BITS: u32 = 14;
@@ -132,10 +129,7 @@ impl RoutingScratchpad {
     pub fn new() -> RoutingScratchpad {
         let mut directory = Vec::with_capacity(DIR_SIZE);
         directory.resize_with(DIR_SIZE, || None);
-        RoutingScratchpad {
-            directory,
-            active_pages: Vec::with_capacity(1024),
-        }
+        RoutingScratchpad { directory, active_pages: Vec::with_capacity(1024) }
     }
 
     pub fn reset(&mut self) {

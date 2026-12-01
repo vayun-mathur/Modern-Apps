@@ -6,8 +6,8 @@
 //!   BlocksCompensator::feedWithStrategy tiles into bl_per_img ceil/size,
 //!   getGainMap CV_32F, smoothing kernel [0.25 0.5 0.25] sepFilter2D iter=2
 
-use crate::sphere::WarpedTile;
 use crate::linalg::{DMatrix, DVector};
+use crate::sphere::WarpedTile;
 
 const ALPHA: f64 = 0.01;
 const BETA: f64 = 100.0;
@@ -182,7 +182,8 @@ pub fn compensate(tiles: &[WarpedTile]) -> Vec<Vec<f32>> {
         let ti = {
             let mut t = 0usize;
             for i in 0..num {
-                if p >= block_offset[i] && p < block_offset[i] + bl_infos[i].bl_w * bl_infos[i].bl_h {
+                if p >= block_offset[i] && p < block_offset[i] + bl_infos[i].bl_w * bl_infos[i].bl_h
+                {
                     t = i;
                     break;
                 }

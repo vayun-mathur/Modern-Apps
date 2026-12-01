@@ -90,9 +90,8 @@ pub fn rgba_to_argb_upright(
     if pixel_stride != RGBA_PIXEL_STRIDE {
         return Err(format!("pixel stride {pixel_stride}, not RGBA_8888's {RGBA_PIXEL_STRIDE}"));
     }
-    let min_row = (width as u64)
-        .checked_mul(pixel_stride as u64)
-        .ok_or("frame dimensions overflow")?;
+    let min_row =
+        (width as u64).checked_mul(pixel_stride as u64).ok_or("frame dimensions overflow")?;
     if (row_stride as u64) < min_row {
         return Err(format!("row stride {row_stride} for {width} RGBA pixels"));
     }
@@ -107,9 +106,8 @@ pub fn rgba_to_argb_upright(
     }
     let (left, top, crop_w, crop_h) = clamped_crop(width, height, crop);
     let (out_w, out_h) = upright_size(crop_w, crop_h, rotation_degrees)?;
-    let count = (out_w as usize)
-        .checked_mul(out_h as usize)
-        .ok_or("upright dimensions overflow")?;
+    let count =
+        (out_w as usize).checked_mul(out_h as usize).ok_or("upright dimensions overflow")?;
     out.clear();
     out.resize(count, 0);
     let rotation = rotation_degrees.rem_euclid(360);
@@ -134,8 +132,7 @@ pub fn rgba_to_argb_upright(
                 bytes[offset + 2] as u32,
                 bytes[offset + 3] as u32,
             );
-            out[(out_y * out_w + out_x) as usize] =
-                ((a << 24) | (r << 16) | (g << 8) | b) as i32;
+            out[(out_y * out_w + out_x) as usize] = ((a << 24) | (r << 16) | (g << 8) | b) as i32;
         }
     }
     Ok((out_w, out_h))
@@ -167,7 +164,14 @@ mod tests {
     /// `i32`s (what `Bitmap.getPixels` hands the old JNI), cropped and
     /// rotated by forward-mapping every source pixel — independent math
     /// from the inverse mapping under test.
-    fn reference(bytes: &[u8], w: u32, h: u32, row_stride: u32, crop: Crop, rot: i32) -> (Vec<i32>, u32, u32) {
+    fn reference(
+        bytes: &[u8],
+        w: u32,
+        h: u32,
+        row_stride: u32,
+        crop: Crop,
+        rot: i32,
+    ) -> (Vec<i32>, u32, u32) {
         let (left, top, cw, ch) = clamped_crop(w, h, crop);
         let (ow, oh) = upright_size(cw, ch, rot).expect("quarter turn");
         let mut out = vec![0i32; (ow * oh) as usize];
@@ -205,13 +209,24 @@ mod tests {
         let bytes = plane(w, h, pad);
         let mut out = Vec::new();
         let size = rgba_to_argb_upright(
-            &bytes, w, h, w * 4 + pad, 4, Crop { left: 0, top: 0, right: w as i32, bottom: h as i32 }, 0, &mut out,
+            &bytes,
+            w,
+            h,
+            w * 4 + pad,
+            4,
+            Crop { left: 0, top: 0, right: w as i32, bottom: h as i32 },
+            0,
+            &mut out,
         )
         .expect("converts");
         assert_eq!(size, (w, h));
         for y in 0..h {
             for x in 0..w {
-                assert_eq!(out[(y * w + x) as usize], argb_at(&bytes, w, w * 4 + pad, x, y), "({x},{y})");
+                assert_eq!(
+                    out[(y * w + x) as usize],
+                    argb_at(&bytes, w, w * 4 + pad, x, y),
+                    "({x},{y})"
+                );
             }
         }
     }
@@ -225,7 +240,7 @@ mod tests {
             Crop { left: 0, top: 0, right: 40, bottom: 30 },
             Crop { left: 5, top: 4, right: 33, bottom: 21 },
             Crop { left: -10, top: -3, right: 500, bottom: 500 }, // clamped, like Kotlin
-            Crop { left: 0, top: 0, right: 0, bottom: 0 },       // empty -> whole frame
+            Crop { left: 0, top: 0, right: 0, bottom: 0 },        // empty -> whole frame
         ] {
             for rot in [0, 90, 180, 270, 360, -90] {
                 let (want, ww, wh) = reference(&bytes, w, h, row_stride, crop, rot);
@@ -249,16 +264,26 @@ mod tests {
         let crop = Crop { left: 4, top: 2, right: 60, bottom: 46 };
         let (reference_pixels, rw, rh) = reference(&bytes, w, h, row_stride, crop, 90);
         let mut buffer_pixels = Vec::new();
-        let (bw, bh) = rgba_to_argb_upright(&bytes, w, h, row_stride, 4, crop, 90, &mut buffer_pixels)
-            .expect("converts");
+        let (bw, bh) =
+            rgba_to_argb_upright(&bytes, w, h, row_stride, 4, crop, 90, &mut buffer_pixels)
+                .expect("converts");
         assert_eq!((bw, bh), (rw, rh));
         let fit = Letterbox::square(bw, bh, 96).expect("fits");
         let shape = fit.shape();
         let (mut a, mut b) = (vec![0u16; shape.len() as usize], vec![0u16; shape.len() as usize]);
-        to_letterboxed_f16(&buffer_pixels, bw, bh, &fit, &PPOCR_DET, &mut a).expect("buffer tensor");
-        to_letterboxed_f16(&reference_pixels, rw, rh, &fit, &PPOCR_DET, &mut b).expect("bitmap tensor");
+        to_letterboxed_f16(&buffer_pixels, bw, bh, &fit, &PPOCR_DET, &mut a)
+            .expect("buffer tensor");
+        to_letterboxed_f16(&reference_pixels, rw, rh, &fit, &PPOCR_DET, &mut b)
+            .expect("bitmap tensor");
         assert_eq!(a, b, "detector tensors differ");
-        let stats = |t: &[u16]| (t.len(), t.iter().map(|&v| v as u64).sum::<u64>(), t.iter().min().copied(), t.iter().max().copied());
+        let stats = |t: &[u16]| {
+            (
+                t.len(),
+                t.iter().map(|&v| v as u64).sum::<u64>(),
+                t.iter().min().copied(),
+                t.iter().max().copied(),
+            )
+        };
         assert_eq!(stats(&a), stats(&b));
     }
 
@@ -293,11 +318,24 @@ mod tests {
         };
         let (w, h, pad) = (64u32, 64u32, 8u32);
         let bytes = plane(w, h, pad);
-        let (reference_pixels, rw, rh) =
-            reference(&bytes, w, h, w * 4 + pad, Crop { left: 0, top: 0, right: 64, bottom: 64 }, 0);
+        let (reference_pixels, rw, rh) = reference(
+            &bytes,
+            w,
+            h,
+            w * 4 + pad,
+            Crop { left: 0, top: 0, right: 64, bottom: 64 },
+            0,
+        );
         let mut buffer_pixels = Vec::new();
         let (bw, bh) = rgba_to_argb_upright(
-            &bytes, w, h, w * 4 + pad, 4, Crop { left: 0, top: 0, right: 64, bottom: 64 }, 0, &mut buffer_pixels,
+            &bytes,
+            w,
+            h,
+            w * 4 + pad,
+            4,
+            Crop { left: 0, top: 0, right: 64, bottom: 64 },
+            0,
+            &mut buffer_pixels,
         )
         .expect("converts");
         let run = |pixels: &[i32], pw: u32, ph: u32| {
@@ -309,7 +347,8 @@ mod tests {
             )
             .expect("pipeline runs")
         };
-        let (from_buffer, from_bitmap) = (run(&buffer_pixels, bw, bh), run(&reference_pixels, rw, rh));
+        let (from_buffer, from_bitmap) =
+            (run(&buffer_pixels, bw, bh), run(&reference_pixels, rw, rh));
         assert_eq!(from_buffer, from_bitmap);
         assert_eq!(from_buffer.len(), 1);
         assert_eq!(from_buffer[0].text, "abc");
@@ -319,11 +358,26 @@ mod tests {
     fn unreadable_planes_are_refused_for_fallback() {
         let mut out = Vec::new();
         let crop = Crop { left: 0, top: 0, right: 4, bottom: 4 };
-        assert!(rgba_to_argb_upright(&[0u8; 64], 0, 4, 16, 4, crop, 0, &mut out).is_err(), "zero width");
-        assert!(rgba_to_argb_upright(&[0u8; 64], 4, 4, 16, 1, crop, 0, &mut out).is_err(), "pixel stride 1 (a Y plane is not RGBA)");
-        assert!(rgba_to_argb_upright(&[0u8; 64], 4, 4, 8, 4, crop, 0, &mut out).is_err(), "row stride too small");
-        assert!(rgba_to_argb_upright(&[0u8; 10], 4, 4, 16, 4, crop, 0, &mut out).is_err(), "undersized buffer");
-        assert!(rgba_to_argb_upright(&[0u8; 256], 4, 4, 16, 4, crop, 45, &mut out).is_err(), "non-quarter-turn");
+        assert!(
+            rgba_to_argb_upright(&[0u8; 64], 0, 4, 16, 4, crop, 0, &mut out).is_err(),
+            "zero width"
+        );
+        assert!(
+            rgba_to_argb_upright(&[0u8; 64], 4, 4, 16, 1, crop, 0, &mut out).is_err(),
+            "pixel stride 1 (a Y plane is not RGBA)"
+        );
+        assert!(
+            rgba_to_argb_upright(&[0u8; 64], 4, 4, 8, 4, crop, 0, &mut out).is_err(),
+            "row stride too small"
+        );
+        assert!(
+            rgba_to_argb_upright(&[0u8; 10], 4, 4, 16, 4, crop, 0, &mut out).is_err(),
+            "undersized buffer"
+        );
+        assert!(
+            rgba_to_argb_upright(&[0u8; 256], 4, 4, 16, 4, crop, 45, &mut out).is_err(),
+            "non-quarter-turn"
+        );
     }
 
     #[test]

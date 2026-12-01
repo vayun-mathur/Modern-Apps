@@ -7,7 +7,7 @@
 
 use jni::objects::{JObject, JString, JValue};
 use jni::sys::{jdouble, jobjectArray};
-use jni::{Env, EnvUnowned, jni_sig, jni_str};
+use jni::{jni_sig, jni_str, Env, EnvUnowned};
 
 use super::cache::transit_index;
 
@@ -29,8 +29,7 @@ fn rail_lines_to_java<'local>(
         let jname: JObject = env.new_string(&l.name).ok()?.into();
         let jfeed: JObject = env.new_string(&l.feed).ok()?.into();
         let jcoords = env.new_double_array(l.coords.len()).ok()?;
-        if !l.coords.is_empty() && jcoords.set_region(env, 0, &l.coords).is_err()
-        {
+        if !l.coords.is_empty() && jcoords.set_region(env, 0, &l.coords).is_err() {
             return None;
         }
         let jcoords_obj: JObject = jcoords.into();

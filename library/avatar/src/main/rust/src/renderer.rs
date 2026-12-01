@@ -120,7 +120,13 @@ impl Renderer {
         state_width: u32,
         state_height: u32,
     ) -> Result<Self, String> {
-        match crate::vulkan::renderer::YuuRenderer::new(window, width, height, state_width, state_height) {
+        match crate::vulkan::renderer::YuuRenderer::new(
+            window,
+            width,
+            height,
+            state_width,
+            state_height,
+        ) {
             Ok(r) => Ok(Self::Vulkan(Box::new(r))),
             Err(e) => Err(e),
         }
@@ -149,7 +155,9 @@ impl Renderer {
                     Ok(Self::Gles(Box::new(r)))
                 }
                 Err(gles_err) => {
-                    match unsafe { Self::try_vulkan_only(window, width, height, state_width, state_height) } {
+                    match unsafe {
+                        Self::try_vulkan_only(window, width, height, state_width, state_height)
+                    } {
                         Ok(r) => {
                             crate::engine::log_backend(&format!(
                                 "Vulkan (GLES init failed: {gles_err})"
@@ -165,7 +173,8 @@ impl Renderer {
         }
         #[cfg(not(target_pointer_width = "32"))]
         {
-            match unsafe { Self::try_vulkan_only(window, width, height, state_width, state_height) } {
+            match unsafe { Self::try_vulkan_only(window, width, height, state_width, state_height) }
+            {
                 Ok(r) => {
                     crate::engine::log_backend("Vulkan");
                     Ok(r)
@@ -178,9 +187,9 @@ impl Renderer {
                             ));
                             Ok(Self::Gles(Box::new(r)))
                         }
-                        Err(gles_err) => Err(format!(
-                            "no renderer (Vulkan: {vulkan_err}; GLES: {gles_err})"
-                        )),
+                        Err(gles_err) => {
+                            Err(format!("no renderer (Vulkan: {vulkan_err}; GLES: {gles_err})"))
+                        }
                     }
                 }
             }

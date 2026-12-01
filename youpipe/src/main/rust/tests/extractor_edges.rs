@@ -7,7 +7,9 @@
 //! fixture error propagation.
 
 use youpipe_extractor::http::{Error, HttpClient, Request, Response, Result};
-use youpipe_extractor::innertube::{client_version, desktop_body, endpoint_url, reset_client_version};
+use youpipe_extractor::innertube::{
+    client_version, desktop_body, endpoint_url, reset_client_version,
+};
 use youpipe_extractor::json::JsonExt;
 use youpipe_extractor::linkhandler::{channel_url, is_youtube_url, playlist_url, stream_url};
 use youpipe_extractor::parsing::{
@@ -86,10 +88,7 @@ fn link_builders_round_trip_with_parsers() {
         channel_url("UCuAXFkgsw1L7xaCfnd5JJOw"),
         "https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw"
     );
-    assert_eq!(
-        playlist_url("PLabc123"),
-        "https://www.youtube.com/playlist?list=PLabc123"
-    );
+    assert_eq!(playlist_url("PLabc123"), "https://www.youtube.com/playlist?list=PLabc123");
     assert!(is_youtube_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
     assert!(!is_youtube_url("https://evil-youtube.com/watch?v=dQw4w9WgXcQ"));
     assert!(!is_youtube_url("not a url"));

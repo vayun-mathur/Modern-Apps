@@ -226,10 +226,10 @@ impl StringPool {
             return NONE;
         }
         let h = fnv1a(s.as_bytes());
-        if let Some(off) =
-            self.by_hash.get(&h).and_then(|offs| {
-                offs.iter().copied().find(|&off| self.matches_at(off, s))
-            })
+        if let Some(off) = self
+            .by_hash
+            .get(&h)
+            .and_then(|offs| offs.iter().copied().find(|&off| self.matches_at(off, s)))
         {
             return off;
         }
@@ -251,9 +251,7 @@ impl StringPool {
     fn matches_at(&self, off: u32, s: &str) -> bool {
         let start = off as usize;
         let end = start + s.len();
-        end < self.bytes.len()
-            && self.bytes[end] == 0
-            && &self.bytes[start..end] == s.as_bytes()
+        end < self.bytes.len() && self.bytes[end] == 0 && &self.bytes[start..end] == s.as_bytes()
     }
 }
 
@@ -305,8 +303,7 @@ impl ProfileTable {
         }
         // PROFILES_IDX entries are u32 byte offsets into PROFILES.
         let off = u32::try_from(self.bytes.len()).map_err(|_| {
-            "PROFILES exceeded 4 GiB, which a u32 PROFILES_IDX offset cannot address"
-                .to_string()
+            "PROFILES exceeded 4 GiB, which a u32 PROFILES_IDX offset cannot address".to_string()
         })?;
         let id = self.offsets.len() as u32;
         self.offsets.push(off);
@@ -339,10 +336,8 @@ impl ShapeBlobs {
         // ROUTE_SHAPE_IDX holds u32 byte offsets and reserves NONE, so the
         // section itself has to stay below that.
         if self.bytes.len() >= NONE as usize {
-            return Err(
-                "SHAPE_COORDS exceeded the 4 GiB a u32 ROUTE_SHAPE_IDX offset can address"
-                    .to_string(),
-            );
+            return Err("SHAPE_COORDS exceeded the 4 GiB a u32 ROUTE_SHAPE_IDX offset can address"
+                .to_string());
         }
         let off = self.bytes.len() as u32;
         self.bytes.extend_from_slice(blob);

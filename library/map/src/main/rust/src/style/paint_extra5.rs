@@ -4,9 +4,8 @@
 
 use super::paint::{Ramp, MAX_ZOOM};
 use super::paint_extra2::{
-    assert_ramps_agree, authored_layer, authored_layout_ramp,
-    authored_property, basemap, colors_in, extended_to_fixed_ground_width, find, find_lane,
-    FIXED_GROUND_WIDTH,
+    assert_ramps_agree, authored_layer, authored_layout_ramp, authored_property, basemap,
+    colors_in, extended_to_fixed_ground_width, find, find_lane, FIXED_GROUND_WIDTH,
 };
 use crate::style::{layers, LayerKind, Toggle};
 use serde_json::Value as Json;
@@ -99,10 +98,7 @@ fn the_flat_style_agrees_with_basemap_json() {
                 if layer.id != "landuse_pier" {
                     let mut colors = Vec::new();
                     colors_in(
-                        authored
-                            .get("paint")
-                            .and_then(|p| p.get("fill-color"))
-                            .expect("a colour"),
+                        authored.get("paint").and_then(|p| p.get("fill-color")).expect("a colour"),
                         &mut colors,
                     );
                     assert!(
@@ -111,10 +107,7 @@ fn the_flat_style_agrees_with_basemap_json() {
                         layer.id,
                         layer.light,
                         layer.authored,
-                        colors
-                            .iter()
-                            .map(|c| format!("{c:#010X}"))
-                            .collect::<Vec<_>>(),
+                        colors.iter().map(|c| format!("{c:#010X}")).collect::<Vec<_>>(),
                     );
                 }
                 let authored_opacity = authored_property(&authored, "fill-opacity")
@@ -135,10 +128,8 @@ fn the_flat_style_agrees_with_basemap_json() {
                 // constant width at every zoom rather than `roads_rail`'s
                 // ramp. `a_transit_line_is_one_constant_width` pins that
                 // deliberate divergence in place of this comparison.
-                let authored_has_width = authored
-                    .get("paint")
-                    .and_then(|p| p.get("line-width"))
-                    .is_some();
+                let authored_has_width =
+                    authored.get("paint").and_then(|p| p.get("line-width")).is_some();
                 if authored_has_width && layer.toggle != Some(Toggle::Transit) {
                     let width = extended_to_fixed_ground_width(&layer.id, "width", &width);
                     assert_ramps_agree(&layer.id, "width", &layer.width, &width);
@@ -164,10 +155,7 @@ fn the_flat_style_agrees_with_basemap_json() {
                             layer.id,
                             layer.light,
                             layer.authored,
-                            colors
-                                .iter()
-                                .map(|c| format!("{c:#010X}"))
-                                .collect::<Vec<_>>(),
+                            colors.iter().map(|c| format!("{c:#010X}")).collect::<Vec<_>>(),
                         );
                     }
                 }
@@ -191,11 +179,7 @@ fn the_flat_style_agrees_with_basemap_json() {
                     .and_then(|p| p.get("text-halo-width"))
                     .and_then(Json::as_f64)
                 {
-                    let expected = if layer.id == "places-locality" {
-                        1.5
-                    } else {
-                        width as f32
-                    };
+                    let expected = if layer.id == "places-locality" { 1.5 } else { width as f32 };
                     assert!(
                         (layer.halo_width - expected).abs() < 1e-6,
                         "`{}`'s halo_width is {} where basemap.json says {width}",
@@ -297,10 +281,7 @@ fn a_collapsed_casing_pair_matches_its_authored_late_half() {
 #[test]
 fn a_transit_line_is_one_constant_width_from_its_own_floor() {
     let layer = find("transit-rail");
-    assert_eq!(
-        layer.min_zoom, 8,
-        "the network's floor, matching `schema::transit::MIN_ZOOM`"
-    );
+    assert_eq!(layer.min_zoom, 8, "the network's floor, matching `schema::transit::MIN_ZOOM`");
     assert_eq!(layer.max_zoom, MAX_ZOOM);
     for tenth in 0..=(MAX_ZOOM as u32 * 10) {
         let zoom = tenth as f64 / 10.0;
@@ -311,10 +292,7 @@ fn a_transit_line_is_one_constant_width_from_its_own_floor() {
         );
     }
     // Whatever the constant becomes, it has to stay inside the shallow-zoom budget.
-    assert!(
-        layer.width.at(0.0) * 2.0 <= 10.0,
-        "over the shallow-zoom width budget"
-    );
+    assert!(layer.width.at(0.0) * 2.0 <= 10.0, "over the shallow-zoom width budget");
 }
 
 /// The corridor fan-out: routes sharing one track are one line at regional zoom and separate
@@ -330,11 +308,7 @@ fn transit_lanes_step_with_zoom_over_a_constant_spacing() {
     let layer = find("transit-rail");
     // Two adjacent lanes are always 6 Dp apart, whatever the camera is doing.
     for zoom in [0.0, 8.0, 9.5, 11.0, 13.0, 20.0] {
-        assert_eq!(
-            layer.spread.at(zoom),
-            6.0,
-            "the spacing is constant at z{zoom}"
-        );
+        assert_eq!(layer.spread.at(zoom), 6.0, "the spacing is constant at z{zoom}");
     }
     assert_eq!(layer.lanes.at(8.0).floor(), 1.0, "one corridor below z9");
     assert_eq!(layer.lanes.at(9.0).floor(), 2.0, "two lanes from z9");
@@ -360,7 +334,10 @@ fn intercity_rail_covers_the_zooms_below_the_network() {
     assert_eq!(intercity.min_zoom, 3);
     assert_eq!(intercity.max_zoom + 1, rail.min_zoom, "hands over exactly at the network floor");
     assert_eq!(intercity.toggle, Some(Toggle::Transit), "only with the transit layer on");
-    assert_eq!(intercity.detail_ids, vec![super::detail_id("intercity").expect("an interned detail")]);
+    assert_eq!(
+        intercity.detail_ids,
+        vec![super::detail_id("intercity").expect("an interned detail")]
+    );
     for zoom in [3.0, 5.0, 7.0] {
         let width = intercity.width.at(zoom);
         assert!(width > 0.0 && width <= rail.width.at(zoom), "z{zoom}: {width} Dp");
@@ -375,19 +352,13 @@ fn intercity_rail_covers_the_zooms_below_the_network() {
 fn the_carriageway_is_gated_and_sized_by_the_lane() {
     let all = crate::style::layers_with_lane_rendering();
     let layer = find_lane("roads-carriageway");
-    assert!(
-        layer.carriageway,
-        "roads-carriageway must draw as a surface"
-    );
+    assert!(layer.carriageway, "roads-carriageway must draw as a surface");
     // Two layers draw a surface now. `road_carriageway_layer` no longer picks between them by
     // declaration order — it names the roads source — so this list is pinning *draw order*,
     // not the gate: the connector has to come second, or the road surface paints over the
     // connector at the mouth of the junction and clips its edge lines short of the kerb.
     assert_eq!(
-        all.iter()
-            .filter(|l| l.carriageway)
-            .map(|l| l.id.as_str())
-            .collect::<Vec<_>>(),
+        all.iter().filter(|l| l.carriageway).map(|l| l.id.as_str()).collect::<Vec<_>>(),
         vec!["roads-carriageway", "junction-connector"],
         "the layers drawn as road surfaces, in draw order",
     );
@@ -398,19 +369,13 @@ fn the_carriageway_is_gated_and_sized_by_the_lane() {
         super::road_carriageway_layer(all).map(|l| l.id.as_str()),
         Some("roads-carriageway"),
     );
-    assert_eq!(
-        layer.min_zoom, 16,
-        "the dense lane detail is gated to high zoom"
-    );
+    assert_eq!(layer.min_zoom, 16, "the dense lane detail is gated to high zoom");
     assert!(!layer.draws_at(15), "no carriageway at z15");
     assert!(layer.draws_at(16), "a carriageway from z16");
     // A lane is a ground width, so it grows with zoom — roughly the 3.5 m real lane at each of
     // these, which is what makes the shader's marking widths land where a driver expects them.
     assert!(layer.width.at(16.0) > 0.0, "a lane has width at z16");
-    assert!(
-        layer.width.at(20.0) > layer.width.at(16.0),
-        "and it widens zooming in"
-    );
+    assert!(layer.width.at(20.0) > layer.width.at(16.0), "and it widens zooming in");
     // And it keeps growing to the top of the range, which is the one part of this ramp that is
     // not a styling choice. `Ramp::at` clamps above the last stop, so a ramp ending at z20
     // freezes the lane at 40 dp while the world keeps doubling — the painted lane's *ground*
@@ -441,14 +406,8 @@ fn the_carriageway_is_gated_and_sized_by_the_lane() {
 /// width steps in or out at the kerb. Cheaper to pin than to notice on a screenshot.
 #[test]
 fn a_connector_matches_the_carriageway_it_continues() {
-    let (road, connector) = (
-        find_lane("roads-carriageway"),
-        find_lane("junction-connector"),
-    );
-    assert_eq!(
-        connector.light, road.light,
-        "a connector is the same asphalt"
-    );
+    let (road, connector) = (find_lane("roads-carriageway"), find_lane("junction-connector"));
+    assert_eq!(connector.light, road.light, "a connector is the same asphalt");
     assert_eq!(connector.dark, road.dark);
     for zoom in [16.0, 17.5, 18.0, 20.0, 22.0] {
         let (a, b) = (connector.width.at(zoom), road.width.at(zoom));
@@ -461,10 +420,7 @@ fn a_connector_matches_the_carriageway_it_continues() {
     // carriageway it joins would leave every junction as a hole in the road surface for a
     // whole zoom level, and one zoom earlier would hang it in the air with nothing to join.
     // The tiler's junction layer is emitted from this zoom to match.
-    assert_eq!(
-        connector.min_zoom, road.min_zoom,
-        "a connector appears with its road"
-    );
+    assert_eq!(connector.min_zoom, road.min_zoom, "a connector appears with its road");
     assert_eq!(connector.max_zoom, road.max_zoom, "and leaves with it");
     // No kind or flag filter: the junction layer carries connectors and nothing else, so
     // there is nothing to narrow it to.

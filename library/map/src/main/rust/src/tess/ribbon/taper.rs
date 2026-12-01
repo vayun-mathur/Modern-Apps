@@ -34,10 +34,8 @@ pub(crate) fn taper_widths(points: &mut Vec<i32>, taper: Taper, run: f32) -> Vec
     }
     // Furthest along first: its insertion cannot move the index the nearer one was
     // measured at, so both are computed against the original line and applied in turn.
-    let splits: Vec<(usize, i32, i32)> = wanted
-        .iter()
-        .filter_map(|&along| split_at(points, &lengths, along))
-        .collect();
+    let splits: Vec<(usize, i32, i32)> =
+        wanted.iter().filter_map(|&along| split_at(points, &lengths, along)).collect();
     for (at, x, y) in splits {
         points.splice(at * 2..at * 2, [x, y]);
     }

@@ -131,8 +131,12 @@ fn grid_error(full: &Heightmap, new: &Heightmap) -> (f64, f64) {
     let (mut mx, mut ss) = (0.0f64, 0.0f64);
     for r in 0..d {
         for c in 0..d {
-            let e = (bilinear_at(&new.samples, dn, r as f64 / (d - 1) as f64, c as f64 / (d - 1) as f64)
-                - full.samples[r * d + c] as f64)
+            let e = (bilinear_at(
+                &new.samples,
+                dn,
+                r as f64 / (d - 1) as f64,
+                c as f64 / (d - 1) as f64,
+            ) - full.samples[r * d + c] as f64)
                 .abs();
             mx = mx.max(e);
             ss += e * e;
@@ -181,8 +185,13 @@ pub struct DemStats {
 
 #[allow(clippy::declare_interior_mutable_const)]
 const ZERO: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-pub static DEM_STATS: DemStats =
-    DemStats { max_bits: [ZERO; 15], ss_micro: [ZERO; 15], nodes: [ZERO; 15], grids: [ZERO; 15], cells: [ZERO; 15] };
+pub static DEM_STATS: DemStats = DemStats {
+    max_bits: [ZERO; 15],
+    ss_micro: [ZERO; 15],
+    nodes: [ZERO; 15],
+    grids: [ZERO; 15],
+    cells: [ZERO; 15],
+};
 
 impl DemStats {
     fn record(&self, z: u8, full: &Heightmap, out: &Heightmap) {
@@ -319,7 +328,10 @@ impl Dem {
             return err("not a .mdem dataset (bad magic)");
         }
         if bytes[4] != VERSION {
-            return err(format!("unsupported .mdem version {} (this build reads {VERSION})", bytes[4]));
+            return err(format!(
+                "unsupported .mdem version {} (this build reads {VERSION})",
+                bytes[4]
+            ));
         }
         let out_zoom = bytes[5];
         let dim = u16::from_le_bytes([bytes[6], bytes[7]]);
@@ -422,7 +434,8 @@ impl Dem {
     #[cfg(test)]
     pub(crate) fn from_grids(out_zoom: u8, dim: u16, grids: Vec<(u64, Vec<u16>)>) -> Dem {
         let cells = dim as usize * dim as usize;
-        let keys: Vec<(u64, usize)> = grids.iter().enumerate().map(|(i, (id, _))| (*id, i)).collect();
+        let keys: Vec<(u64, usize)> =
+            grids.iter().enumerate().map(|(i, (id, _))| (*id, i)).collect();
         let grids = Grids::build(keys, cells, |i, grid| grid.copy_from_slice(&grids[i].1));
         Dem { out_zoom, dim, grids }
     }
@@ -498,7 +511,11 @@ mod tests {
         for tol in [1.0, 2.0, 5.0, 10.0] {
             for g in [&plane, &spike, &full(&|r, c| ((r * 37 + c * 11) % 23) as i32 * 7)] {
                 let out = adapt_grid(g, tol);
-                assert!(grid_error(g, &out).0 <= tol + 1e-9, "tol {tol}: {}", grid_error(g, &out).0);
+                assert!(
+                    grid_error(g, &out).0 <= tol + 1e-9,
+                    "tol {tol}: {}",
+                    grid_error(g, &out).0
+                );
             }
         }
     }
@@ -512,7 +529,14 @@ mod tests {
         let grid = |v: u16| vec![v; cells];
         let cases: Vec<Vec<(u64, Vec<u16>)>> = vec![
             vec![(1, grid(1)), (5, grid(5)), (9, grid(9))],
-            vec![(9, grid(1)), (1, grid(2)), (5, grid(3)), (1, grid(4)), (7, grid(5)), (9, grid(6))],
+            vec![
+                (9, grid(1)),
+                (1, grid(2)),
+                (5, grid(3)),
+                (1, grid(4)),
+                (7, grid(5)),
+                (9, grid(6)),
+            ],
             vec![],
         ];
         for tiles in cases {
@@ -522,7 +546,11 @@ mod tests {
                 map.insert(*id, g.clone());
             }
             for id in 0..12u64 {
-                assert_eq!(dem.grids.get(&id).map(<[u16]>::to_vec), map.get(&id).cloned(), "id {id}");
+                assert_eq!(
+                    dem.grids.get(&id).map(<[u16]>::to_vec),
+                    map.get(&id).cloned(),
+                    "id {id}"
+                );
             }
         }
     }
@@ -670,7 +698,8 @@ mod tests {
         // A steep tile (relief over the threshold) keeps the full grid.
         let steep = ramp(dim);
         assert!(relief(&steep) > FLAT_RELIEF_M, "the ramp is steep: {}", relief(&steep));
-        let dem = Dem::parse(&dataset(z, dim, &[(tile_id(z, x, y), steep.clone())])).expect("parse");
+        let dem =
+            Dem::parse(&dataset(z, dim, &[(tile_id(z, x, y), steep.clone())])).expect("parse");
         let hm = dem.heightmap_for(z, x, y).expect("a heightmap");
         assert_eq!(hm.dim, dim, "a steep tile keeps full resolution");
         assert_eq!(hm.samples, steep);

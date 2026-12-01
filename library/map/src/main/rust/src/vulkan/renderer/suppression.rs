@@ -45,7 +45,11 @@ impl Renderer {
         // with a residency bump (upload / evict), so a fully-settled set stays
         // fully settled. Previously this frame paid two HashSet builds plus a
         // per-tile ancestor scan only to discover exactly this and return.
-        if crate::tile::select::suppression_can_skip(residency, self.suppression_residency, self.suppression_had_unsettled) {
+        if crate::tile::select::suppression_can_skip(
+            residency,
+            self.suppression_residency,
+            self.suppression_had_unsettled,
+        ) {
             return;
         }
         let resident: HashSet<u64> = self.tiles.keys().copied().collect();
@@ -54,13 +58,7 @@ impl Renderer {
             .copied()
             .filter(|key| {
                 self.tiles.get(key).is_some_and(|tile| {
-                    tile_lod_alpha(
-                        *key,
-                        tile.uploaded_at,
-                        now,
-                        LOD_FADE_SECONDS,
-                        &resident,
-                    ) >= 1.0
+                    tile_lod_alpha(*key, tile.uploaded_at, now, LOD_FADE_SECONDS, &resident) >= 1.0
                 })
             })
             .collect();
@@ -87,18 +85,16 @@ impl Renderer {
         layer_indices.sort_unstable();
         for index in layer_indices {
             let redundant = self.suppress_group(&resident, &settled, &relevant, &|key| {
-                self.tiles.get(&key).is_some_and(|tile| {
-                    tile.layers.iter().any(|mesh| mesh.layer_index == index)
-                })
+                self.tiles
+                    .get(&key)
+                    .is_some_and(|tile| tile.layers.iter().any(|mesh| mesh.layer_index == index))
             });
             for key in redundant {
                 map.entry(key).or_default().layers.push(index);
             }
         }
         for key in self.suppress_group(&resident, &settled, &relevant, &|key| {
-            self.tiles
-                .get(&key)
-                .is_some_and(|tile| !tile.carriageways.is_empty())
+            self.tiles.get(&key).is_some_and(|tile| !tile.carriageways.is_empty())
         }) {
             map.entry(key).or_default().carriageways = true;
         }
@@ -113,16 +109,12 @@ impl Renderer {
             map.entry(key).or_default().buildings = true;
         }
         for key in self.suppress_group(&resident, &settled, &relevant, &|key| {
-            self.tiles
-                .get(&key)
-                .is_some_and(|tile| !tile.traffic.is_empty())
+            self.tiles.get(&key).is_some_and(|tile| !tile.traffic.is_empty())
         }) {
             map.entry(key).or_default().traffic = true;
         }
         for key in self.suppress_group(&resident, &settled, &relevant, &|key| {
-            self.tiles
-                .get(&key)
-                .is_some_and(|tile| !tile.arrows.is_empty())
+            self.tiles.get(&key).is_some_and(|tile| !tile.arrows.is_empty())
         }) {
             map.entry(key).or_default().arrows = true;
         }
@@ -131,8 +123,7 @@ impl Renderer {
         }
         if map != self.suppression {
             self.suppression = map;
-            self.suppression_epoch
-                .set(self.suppression_epoch.get().wrapping_add(1));
+            self.suppression_epoch.set(self.suppression_epoch.get().wrapping_add(1));
         }
         self.suppression_residency = residency;
         self.suppression_had_unsettled = unsettled_now;
@@ -165,9 +156,6 @@ impl Renderer {
     /// Only segments with a pushed colour draw (see `record_traffic`), so only
     /// those count toward the cull tally — suppressed or off-screen alike.
     pub(super) fn traffic_draws(&self, tile: &super::ResidentTile) -> usize {
-        tile.traffic
-            .iter()
-            .filter(|segment| self.traffic_colors.contains_key(&segment.id))
-            .count()
+        tile.traffic.iter().filter(|segment| self.traffic_colors.contains_key(&segment.id)).count()
     }
 }

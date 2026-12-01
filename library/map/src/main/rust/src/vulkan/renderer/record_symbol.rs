@@ -3,8 +3,8 @@
 //! Split from `record_extra3.rs` (file-length limit). `record_symbol` resolves
 //! the tile, its batches and its billboard inputs; `record_symbol_emit` builds the
 //! globe/flat push blocks and issues the draws.
-use super::{anchors_for, argb_to_rgba, scale_alpha, Renderer};
 use super::bind_state::BindState;
+use super::{anchors_for, argb_to_rgba, scale_alpha, Renderer};
 use crate::camera::Camera;
 use crate::style::{Layer, LayerKind, Palette};
 use crate::vulkan::pipeline::Push;
@@ -37,10 +37,7 @@ impl Renderer {
         globe: bool,
     ) {
         let halo = argb_to_rgba(layer.halo_color(palette));
-        let color = argb_to_rgba(scale_alpha(
-            layer.color(palette),
-            layer.opacity_at(camera.zoom),
-        ));
+        let color = argb_to_rgba(scale_alpha(layer.color(palette), layer.opacity_at(camera.zoom)));
         let sdf_per_em = crate::tile::glyph::atlas().sdf_per_em;
 
         // Icons first, so the label's halo paints over the icon's edge rather than under
@@ -80,11 +77,7 @@ impl Renderer {
             };
             self.draw_symbol_batch(
                 command_buffer,
-                if globe {
-                    self.pipelines.icon_globe
-                } else {
-                    self.pipelines.icon
-                },
+                if globe { self.pipelines.icon_globe } else { self.pipelines.icon },
                 sprite_set,
                 icon_vertices,
                 icon_indices,
@@ -124,11 +117,7 @@ impl Renderer {
             };
             self.draw_symbol_batch(
                 command_buffer,
-                if globe {
-                    self.pipelines.symbol_globe
-                } else {
-                    self.pipelines.symbol
-                },
+                if globe { self.pipelines.symbol_globe } else { self.pipelines.symbol },
                 glyph_set,
                 vertices,
                 indices,
@@ -196,9 +185,8 @@ impl Renderer {
         let ground_width = crate::tile::geometry::tile_ground_width_m(tz, ty);
         let heightmap = &tile.heightmap;
         let ground = |u: f32, v: f32| -> f32 {
-            crate::tile::geometry::sample_ground_metres(heightmap, u, v).map_or(0.0, |m| {
-                (m as f64 / ground_width.max(f64::MIN_POSITIVE)) as f32
-            })
+            crate::tile::geometry::sample_ground_metres(heightmap, u, v)
+                .map_or(0.0, |m| (m as f64 / ground_width.max(f64::MIN_POSITIVE)) as f32)
         };
         // Copy out what the draw needs before any `&mut self` call below: `tile`
         // borrows `self`, and buffer upload takes `&self.context` while retiring
@@ -215,12 +203,8 @@ impl Renderer {
         // matrix the icon push *and* the text push below both read, so the pictogram cannot slide
         // off its name under tilt. Reverting either value in one copy compiles clean and passes —
         // which is exactly the silent failure this sharing exists to make unrepresentable.
-        let flat_clip = Camera {
-            pitch_deg: 0.0,
-            pivot_dp: 0.0,
-            ..*camera
-        }
-        .tile_to_clip(tz, tx, ty);
+        let flat_clip =
+            Camera { pitch_deg: 0.0, pivot_dp: 0.0, ..*camera }.tile_to_clip(tz, tx, ty);
         let (billboard_flag, ortho2x2) = symbol::icon_push_billboard(&flat_clip, camera.pitch_deg);
         let (primary, alternate) = anchors_for(layer);
         // Labels counter-rotate about their anchor so they stay upright under a
@@ -236,7 +220,8 @@ impl Renderer {
         // The style declares at most two arms, so this is at most two. Buffers are
         // pre-sized from the label count rather than grown geometrically: the frame's
         // label set is known up front, so the push loop below pays no realloc.
-        let layer_labels: &[u32] = tile.labels_by_layer.get(&layer_index).map_or(&[], Vec::as_slice);
+        let layer_labels: &[u32] =
+            tile.labels_by_layer.get(&layer_index).map_or(&[], Vec::as_slice);
         let label_count = layer_labels.len();
         let mut batches: Vec<(f32, Vec<f32>, Vec<u32>)> = Vec::with_capacity(2);
         // Icons take one batch of their own however many sizes the text has: they are a
@@ -258,18 +243,16 @@ impl Renderer {
         // `String`, every shaped line, every curved centreline — once per symbol layer per
         // resident tile per frame, purely to release the `self.tiles` borrow before the uploads
         // further down. Nothing in this loop needs `&mut self`, so the borrow simply ends here.
-        for (label_idx, label) in layer_labels.iter().map(|&i| (i as usize, &tile.labels[i as usize])) {
+        for (label_idx, label) in
+            layer_labels.iter().map(|&i| (i as usize, &tile.labels[i as usize]))
+        {
             let id = placement::candidate_id(tz, tx, ty, layer_index, label_idx);
             let Some(&(flipped, _)) = accepted.get(&id) else {
                 continue;
             };
             // Draw at whichever anchor the placer actually accepted, or the label lands
             // on the side its box was rejected for.
-            let anchor = if flipped {
-                alternate.unwrap_or(primary)
-            } else {
-                primary
-            };
+            let anchor = if flipped { alternate.unwrap_or(primary) } else { primary };
             let text_px = crate::style::Layer::text_size_with_arms(
                 label.pop,
                 base_size,
@@ -299,7 +282,11 @@ impl Renderer {
                     // over-reserves when every label takes the first, which costs
                     // address space for one frame, not time.
                     let cap = label_count * 4 * crate::tess::text::FLOATS_PER_VERTEX;
-                    batches.push((text_px, Vec::with_capacity(cap), Vec::with_capacity(label_count * 6)));
+                    batches.push((
+                        text_px,
+                        Vec::with_capacity(cap),
+                        Vec::with_capacity(label_count * 6),
+                    ));
                     batches.last_mut().expect("just pushed")
                 }
             };

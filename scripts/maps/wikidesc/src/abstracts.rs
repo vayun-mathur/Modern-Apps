@@ -183,7 +183,8 @@ mod tests {
     /// `&amp;lt;` is the literal text `&lt;`, not a nested escape.
     #[test]
     fn an_escaped_ampersand_is_decoded_once() {
-        let got = parse("<doc>\n<title>Wikipedia: T</title>\n<abstract>&amp;lt;</abstract>\n</doc>");
+        let got =
+            parse("<doc>\n<title>Wikipedia: T</title>\n<abstract>&amp;lt;</abstract>\n</doc>");
         assert_eq!(got[0].text, "&lt;");
     }
 

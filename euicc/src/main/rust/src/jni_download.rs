@@ -7,7 +7,7 @@
 
 use jni::objects::{JClass, JString, JValue};
 use jni::sys::{jboolean, jint, jstring};
-use jni::{Env, EnvUnowned, jni_sig, jni_str};
+use jni::{jni_sig, jni_str, Env, EnvUnowned};
 
 use std::sync::{Mutex, MutexGuard};
 
@@ -61,14 +61,25 @@ fn invalid_activation_json() -> serde_json::Value {
 
 /// Atomic download flow with transport injected for host tests.
 fn run_download<E, F>(env: &mut E, code: Option<String>, download_fn: &mut F) -> serde_json::Value
-where F: FnMut(&mut E, &str) -> Result<es10b::InstallResult, String> {
-    let Some(code) = code else { return invalid_activation_json(); };
+where
+    F: FnMut(&mut E, &str) -> Result<es10b::InstallResult, String>,
+{
+    let Some(code) = code else {
+        return invalid_activation_json();
+    };
     download_result_json(download_fn(env, &code))
 }
 
 /// Authenticate flow: on success stores the session under its handle.
-fn run_authenticate<E, F>(env: &mut E, code: &str, options: &download::DownloadOptions, authenticate_fn: &mut F) -> serde_json::Value
-where F: FnMut(&mut E, &str, &download::DownloadOptions) -> Result<download::DownloadSession, String> {
+fn run_authenticate<E, F>(
+    env: &mut E,
+    code: &str,
+    options: &download::DownloadOptions,
+    authenticate_fn: &mut F,
+) -> serde_json::Value
+where
+    F: FnMut(&mut E, &str, &download::DownloadOptions) -> Result<download::DownloadSession, String>,
+{
     match authenticate_fn(env, code, options) {
         Ok(session) => {
             let reply = authenticate_success_json(&session);
@@ -80,9 +91,20 @@ where F: FnMut(&mut E, &str, &download::DownloadOptions) -> Result<download::Dow
 }
 
 /// Finish flow: consumes the session, applies nickname seeding, replies JSON.
-fn run_finish<E, F, N>(env: &mut E, handle: &str, code: Option<&str>, nickname: Option<&str>, finish_fn: &mut F, apply_nickname: &mut N) -> serde_json::Value
+fn run_finish<E, F, N>(
+    env: &mut E,
+    handle: &str,
+    code: Option<&str>,
+    nickname: Option<&str>,
+    finish_fn: &mut F,
+    apply_nickname: &mut N,
+) -> serde_json::Value
 where
-    F: FnMut(&mut E, &download::DownloadSession, Option<&str>) -> Result<es10b::InstallResult, String>,
+    F: FnMut(
+        &mut E,
+        &download::DownloadSession,
+        Option<&str>,
+    ) -> Result<es10b::InstallResult, String>,
     N: FnMut(&mut E, &[u8]),
 {
     let Some(session) = session_take(handle) else {
@@ -99,8 +121,12 @@ where
 
 /// Cancel flow: consumes the session if present; `false` only for a bad handle.
 fn run_cancel<E, F>(env: &mut E, handle: Option<String>, reason: jint, cancel_fn: &mut F) -> bool
-where F: FnMut(&mut E, &download::DownloadSession, es10b::CancelReason) {
-    let Some(handle) = handle else { return false; };
+where
+    F: FnMut(&mut E, &download::DownloadSession, es10b::CancelReason),
+{
+    let Some(handle) = handle else {
+        return false;
+    };
     if let Some(session) = session_take(&handle) {
         cancel_fn(env, &session, cancel_reason(reason));
     }
@@ -156,7 +182,9 @@ pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeAuthenticate
             return Ok(auth_error(env, "Invalid activation code"));
         };
         let options = download_options(env, &confirmation_code, &tac_hex, &imei);
-        let mut authenticate_fn = |e: &mut Env, c: &str, o: &download::DownloadOptions| crate::download::authenticate(e, c, o);
+        let mut authenticate_fn = |e: &mut Env, c: &str, o: &download::DownloadOptions| {
+            crate::download::authenticate(e, c, o)
+        };
         let json = run_authenticate(env, &code, &options, &mut authenticate_fn);
         Ok(new_jstring(env, &json.to_string()))
     })
@@ -187,9 +215,20 @@ pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeFinishDownlo
         let code = non_empty(read_string(env, &confirmation_code));
         let nickname = non_blank(read_string(env, &nickname));
         let mut progress = JniProgress { callback: env.new_global_ref(&callback).ok() };
-        let mut finish_fn = |e: &mut Env, s: &download::DownloadSession, c: Option<&str>| crate::download::finish_download(e, s, c, &mut progress);
-        let mut apply_nickname = |e: &mut Env, req: &[u8]| { let _ = crate::jni::store_data(e, req); };
-        let json = run_finish(env, &handle, code.as_deref(), nickname.as_deref(), &mut finish_fn, &mut apply_nickname);
+        let mut finish_fn = |e: &mut Env, s: &download::DownloadSession, c: Option<&str>| {
+            crate::download::finish_download(e, s, c, &mut progress)
+        };
+        let mut apply_nickname = |e: &mut Env, req: &[u8]| {
+            let _ = crate::jni::store_data(e, req);
+        };
+        let json = run_finish(
+            env,
+            &handle,
+            code.as_deref(),
+            nickname.as_deref(),
+            &mut finish_fn,
+            &mut apply_nickname,
+        );
         Ok(new_jstring(env, &json.to_string()))
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
@@ -207,7 +246,9 @@ pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeCancelDownlo
 ) -> jboolean {
     env.with_env(|env| -> jni::errors::Result<jboolean> {
         let handle = read_string(env, &transaction_id);
-        let mut cancel_fn = |e: &mut Env, s: &download::DownloadSession, r: es10b::CancelReason| crate::download::cancel_session(e, s, r);
+        let mut cancel_fn = |e: &mut Env, s: &download::DownloadSession, r: es10b::CancelReason| {
+            crate::download::cancel_session(e, s, r)
+        };
         Ok(run_cancel(env, handle, reason, &mut cancel_fn))
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
@@ -240,9 +281,7 @@ fn download_options_from(
 ) -> download::DownloadOptions {
     let confirmation_code = non_blank(confirmation_code);
     let imei = non_blank(imei);
-    let tac = non_blank(tac_hex)
-        .and_then(|t| parse_tac(&t))
-        .or(Some(es10b::DEFAULT_TAC));
+    let tac = non_blank(tac_hex).and_then(|t| parse_tac(&t)).or(Some(es10b::DEFAULT_TAC));
     download::DownloadOptions { confirmation_code, tac, imei }
 }
 

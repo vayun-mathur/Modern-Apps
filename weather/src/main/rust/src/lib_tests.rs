@@ -1,7 +1,7 @@
 //! Expanded crate-root tests (moved inline tests + pure-logic coverage).
 use super::*;
-use crate::om_tests::{array_var, build_om, MemBackend, TestVar, VarSpec};
 use crate::om::OmReader;
+use crate::om_tests::{array_var, build_om, MemBackend, TestVar, VarSpec};
 
 fn dwd_icon() -> Grid {
     Grid { nx: 2879, ny: 1441, lon_min: -180.0, lat_min: -90.0, dx: 0.125, dy: 0.125 }
@@ -9,7 +9,9 @@ fn dwd_icon() -> Grid {
 fn small() -> Grid {
     Grid { nx: 20, ny: 16, lon_min: 0.0, lat_min: 0.0, dx: 0.5, dy: 0.5 }
 }
-fn w2() -> Window { Window { y0: 0, y1: 2, x0: 0, x1: 2 } }
+fn w2() -> Window {
+    Window { y0: 0, y1: 2, x0: 0, x1: 2 }
+}
 
 // --- moved tests ---
 #[test]
@@ -105,7 +107,9 @@ fn bilinear_infinite_corners_fall_back_like_nan() {
     let neg = vec![f32::NEG_INFINITY, 2.0, 3.0, 4.0];
     assert_eq!(bilinear(&neg, 2, 2, &w2(), 0.75, 0.75), 4.0);
     assert!(bilinear(&[f32::INFINITY; 4], 2, 2, &w2(), 0.5, 0.5).is_nan());
-    assert!(bilinear(&[f32::INFINITY, f32::NAN, f32::NAN, f32::NAN], 2, 2, &w2(), 0.5, 0.5).is_nan());
+    assert!(
+        bilinear(&[f32::INFINITY, f32::NAN, f32::NAN, f32::NAN], 2, 2, &w2(), 0.5, 0.5).is_nan()
+    );
 }
 #[test]
 fn bilinear_nan_coordinate_is_nan() {
@@ -203,7 +207,9 @@ fn range_backend_cached_partial_last_block() {
     let size = (BLOCK + 10) as usize;
     let b = backend_with_blocks(size, &[(0, vec![3u8; BLOCK as usize]), (1, vec![9u8; 10])]);
     assert_eq!(b.get_bytes(BLOCK - 1, 11).unwrap(), {
-        let mut v = vec![3u8]; v.extend([9u8; 10]); v
+        let mut v = vec![3u8];
+        v.extend([9u8; 10]);
+        v
     });
     assert_eq!(b.get_bytes(BLOCK, 10).unwrap(), vec![9u8; 10]);
     assert_eq!(b.get_bytes(size as u64 - 1, 1).unwrap(), vec![9u8]);
@@ -230,7 +236,10 @@ fn synthetic_reader() -> OmReader<MemBackend> {
 fn read_subgrid_direct_and_windowed() {
     let r = synthetic_reader();
     let win = Window { y0: 0, y1: 2, x0: 0, x1: 3 };
-    assert_eq!(read_subgrid_generic(&r, "temperature_2m", &win).unwrap(), vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    assert_eq!(
+        read_subgrid_generic(&r, "temperature_2m", &win).unwrap(),
+        vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    );
     let sub = Window { y0: 1, y1: 2, x0: 1, x1: 3 };
     assert_eq!(read_subgrid_generic(&r, "temperature_2m", &sub).unwrap(), vec![5.0, 6.0]);
 }
@@ -238,7 +247,10 @@ fn read_subgrid_direct_and_windowed() {
 fn read_subgrid_wind_speed_magnitude() {
     let r = synthetic_reader();
     let win = Window { y0: 0, y1: 2, x0: 0, x1: 2 };
-    assert_eq!(read_subgrid_generic(&r, "wind_speed_10m", &win).unwrap(), vec![5.0, 0.0, 10.0, 0.0]);
+    assert_eq!(
+        read_subgrid_generic(&r, "wind_speed_10m", &win).unwrap(),
+        vec![5.0, 0.0, 10.0, 0.0]
+    );
 }
 #[test]
 fn read_subgrid_wind_speed_present_directly_wins() {
@@ -267,21 +279,59 @@ fn read_subgrid_errors() {
 #[test]
 fn decode_empty_output_is_err_before_network() {
     let g = small();
-    assert_eq!(decode_region_url_inner("https://example.invalid/a", "t", &g, 1.0, 1.0, 2.0, 2.0, 0, 4).unwrap_err(), "empty output size");
-    assert_eq!(decode_region_url_inner("https://example.invalid/a", "t", &g, 1.0, 1.0, 2.0, 2.0, 4, 0).unwrap_err(), "empty output size");
+    assert_eq!(
+        decode_region_url_inner("https://example.invalid/a", "t", &g, 1.0, 1.0, 2.0, 2.0, 0, 4)
+            .unwrap_err(),
+        "empty output size"
+    );
+    assert_eq!(
+        decode_region_url_inner("https://example.invalid/a", "t", &g, 1.0, 1.0, 2.0, 2.0, 4, 0)
+            .unwrap_err(),
+        "empty output size"
+    );
     // Empty wins even when the bbox also does not intersect.
-    assert_eq!(decode_region_url_inner("https://example.invalid/a", "t", &g, 50.0, 50.0, 60.0, 60.0, 0, 0).unwrap_err(), "empty output size");
+    assert_eq!(
+        decode_region_url_inner("https://example.invalid/a", "t", &g, 50.0, 50.0, 60.0, 60.0, 0, 0)
+            .unwrap_err(),
+        "empty output size"
+    );
 }
 #[test]
 fn decode_non_intersecting_bbox_is_err_before_network() {
     let g = small();
-    assert_eq!(decode_region_url_inner("https://example.invalid/a", "t", &g, 50.0, 50.0, 60.0, 60.0, 4, 4).unwrap_err(), "bbox does not intersect grid");
-    assert!(decode_region_url_inner("https://example.invalid/a", "t", &g, 5.0, 2.0, 3.0, 3.0, 4, 4).is_err());
+    assert_eq!(
+        decode_region_url_inner("https://example.invalid/a", "t", &g, 50.0, 50.0, 60.0, 60.0, 4, 4)
+            .unwrap_err(),
+        "bbox does not intersect grid"
+    );
+    assert!(decode_region_url_inner(
+        "https://example.invalid/a",
+        "t",
+        &g,
+        5.0,
+        2.0,
+        3.0,
+        3.0,
+        4,
+        4
+    )
+    .is_err());
 }
 #[test]
 fn decode_valid_bbox_fails_at_backend_without_network() {
     let g = small();
-    let e = decode_region_url_inner("https://example.invalid/unique-decode-1.om", "temperature_2m", &g, 1.0, 1.0, 2.0, 2.0, 4, 4).unwrap_err();
+    let e = decode_region_url_inner(
+        "https://example.invalid/unique-decode-1.om",
+        "temperature_2m",
+        &g,
+        1.0,
+        1.0,
+        2.0,
+        2.0,
+        4,
+        4,
+    )
+    .unwrap_err();
     assert!(!e.is_empty());
 }
 #[test]
@@ -291,7 +341,10 @@ fn cached_backend_unique_url_errors() {
 }
 #[test]
 fn wind_speed_components_extra() {
-    assert_eq!(wind_speed_components("wind_speed_10m"), Some(("wind_u_component_10m", "wind_v_component_10m")));
+    assert_eq!(
+        wind_speed_components("wind_speed_10m"),
+        Some(("wind_u_component_10m", "wind_v_component_10m"))
+    );
     assert_eq!(wind_speed_components("wind_speed"), None);
     assert_eq!(wind_speed_components("WIND_SPEED_10M"), None);
 }

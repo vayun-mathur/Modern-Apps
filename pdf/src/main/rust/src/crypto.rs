@@ -63,7 +63,15 @@ fn pad_pw(pw: &[u8]) -> [u8; 32] {
 /// `encrypt_metadata` is the `/EncryptMetadata` flag (default true). When it is false and
 /// `rev >= 4`, step (f) requires four 0xFF bytes to be added to the hash; omitting them
 /// derives the wrong key, so a CORRECT password is rejected as wrong.
-pub fn compute_key(pw: &[u8], o: &[u8], p: i32, id0: &[u8], n: usize, rev: u8, encrypt_metadata: bool) -> Vec<u8> {
+pub fn compute_key(
+    pw: &[u8],
+    o: &[u8],
+    p: i32,
+    id0: &[u8],
+    n: usize,
+    rev: u8,
+    encrypt_metadata: bool,
+) -> Vec<u8> {
     let mut input = Vec::new();
     input.extend_from_slice(&pad_pw(pw));
     let mut o32 = [0u8; 32];
@@ -149,8 +157,16 @@ pub struct AuthParams<'a> {
 
 /// Verify a password: returns the file key if it matches the `/U` entry.
 pub fn authenticate(params: &AuthParams<'_>) -> Option<Vec<u8>> {
-    let (pw, o, u, p, id0, n, rev, encrypt_metadata) =
-        (params.pw, params.o, params.u, params.p, params.id0, params.n, params.rev, params.encrypt_metadata);
+    let (pw, o, u, p, id0, n, rev, encrypt_metadata) = (
+        params.pw,
+        params.o,
+        params.u,
+        params.p,
+        params.id0,
+        params.n,
+        params.rev,
+        params.encrypt_metadata,
+    );
     let key = compute_key(pw, o, p, id0, n, rev, encrypt_metadata);
     let computed = compute_u(&key, id0, rev);
     let cmp_len = if rev == 2 { 32 } else { 16 };
@@ -165,8 +181,16 @@ pub fn authenticate(params: &AuthParams<'_>) -> Option<Vec<u8>> {
 /// try to decrypt O with owner password to recover user password, then
 /// authenticate. Returns file key if owner password valid.
 pub fn authenticate_owner_fallback(params: &AuthParams<'_>) -> Option<Vec<u8>> {
-    let (pw, o, u, p, id0, n, rev, encrypt_metadata) =
-        (params.pw, params.o, params.u, params.p, params.id0, params.n, params.rev, params.encrypt_metadata);
+    let (pw, o, u, p, id0, n, rev, encrypt_metadata) = (
+        params.pw,
+        params.o,
+        params.u,
+        params.p,
+        params.id0,
+        params.n,
+        params.rev,
+        params.encrypt_metadata,
+    );
     // Derive owner key from owner pw
     let mut hash = md5(&pad_pw(pw));
     if rev >= 3 {
@@ -359,19 +383,13 @@ pub fn authenticate_v5_user(pw: &[u8], u: &[u8], ue: &[u8], rev: u8) -> Option<V
     }
     let val_salt = &u[32..40];
     let key_salt = &u[40..48];
-    let check = if rev >= 6 {
-        hash_2b(pw, val_salt, &[])?
-    } else {
-        sha256(&[pw, val_salt].concat())
-    };
+    let check =
+        if rev >= 6 { hash_2b(pw, val_salt, &[])? } else { sha256(&[pw, val_salt].concat()) };
     if check.len() < 32 || check[..32] != u[..32] {
         return None;
     }
-    let ikey = if rev >= 6 {
-        hash_2b(pw, key_salt, &[])?
-    } else {
-        sha256(&[pw, key_salt].concat())
-    };
+    let ikey =
+        if rev >= 6 { hash_2b(pw, key_salt, &[])? } else { sha256(&[pw, key_salt].concat()) };
     let file_key = aes256_cbc_decrypt_nopad_zeroiv(&ikey, &ue[..32]).ok()?;
     if file_key.len() == 32 {
         Some(file_key)
@@ -395,19 +413,13 @@ pub fn authenticate_v5_owner(pw: &[u8], o: &[u8], oe: &[u8], u: &[u8], rev: u8) 
     // /U turns one password check into tens of gigabytes of AES.
     let u = &u[..48];
     // Owner validation hash: hash(owner_pw + oValSalt + U)
-    let check = if rev >= 6 {
-        hash_2b(pw, o_val_salt, u)?
-    } else {
-        sha256(&[pw, o_val_salt, u].concat())
-    };
+    let check =
+        if rev >= 6 { hash_2b(pw, o_val_salt, u)? } else { sha256(&[pw, o_val_salt, u].concat()) };
     if check.len() < 32 || check[..32] != o[..32] {
         return None;
     }
-    let ikey = if rev >= 6 {
-        hash_2b(pw, o_key_salt, u)?
-    } else {
-        sha256(&[pw, o_key_salt, u].concat())
-    };
+    let ikey =
+        if rev >= 6 { hash_2b(pw, o_key_salt, u)? } else { sha256(&[pw, o_key_salt, u].concat()) };
     let file_key = aes256_cbc_decrypt_nopad_zeroiv(&ikey, &oe[..32]).ok()?;
     if file_key.len() == 32 {
         Some(file_key)

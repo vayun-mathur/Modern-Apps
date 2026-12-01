@@ -1,13 +1,22 @@
-use crate::world::{ChunkMap, block::{Block, Id, Shape}};
-use crate::player::Player;
-use crate::inventory::Inventory;
-use crate::entity::{Mob, MobKind, Particle, Projectile, ProjKind, build_entity_mesh, tick_particles, append_particles, append_projectiles};
 use crate::blessing::Passive;
-use crate::world::mesher;
-use crate::vulkan::context::{VulkanContext, ANativeWindow};
+use crate::entity::{
+    append_particles, append_projectiles, build_entity_mesh, tick_particles, Mob, MobKind,
+    Particle, ProjKind, Projectile,
+};
+use crate::inventory::Inventory;
+use crate::player::Player;
+use crate::vulkan::context::{ANativeWindow, VulkanContext};
 use crate::vulkan::renderer::VulkanRenderer;
-use glam::{Mat4, Vec3, vec3};
-use std::sync::{Mutex, OnceLock, atomic::{AtomicBool, Ordering}};
+use crate::world::mesher;
+use crate::world::{
+    block::{Block, Id, Shape},
+    ChunkMap,
+};
+use glam::{vec3, Mat4, Vec3};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Mutex, OnceLock,
+};
 use std::time::Instant;
 
 pub struct EngineState {
@@ -105,15 +114,25 @@ pub const DAY_CYCLE: f32 = 900.0;
 // The clock starts half a cycle in so a fresh world opens at midday (day_t = 0.5 -> sun overhead).
 const NOON_OFFSET: f32 = DAY_CYCLE * 0.5;
 // Pure clock maths, split out from EngineState so they're testable without an Instant.
-pub fn day_t_at(elapsed: f32) -> f32 { ((NOON_OFFSET + elapsed) / DAY_CYCLE) % 1.0 }
+pub fn day_t_at(elapsed: f32) -> f32 {
+    ((NOON_OFFSET + elapsed) / DAY_CYCLE) % 1.0
+}
 // The sun is below the horizon at both ends of the cycle (day_t = 0 is midnight). This band is not
 // arbitrary: renderer.rs derives sun height as -cos(day_t * TAU), which is negative exactly here.
-pub fn is_night_at(day_t: f32) -> bool { !(0.25..=0.75).contains(&day_t) }
+pub fn is_night_at(day_t: f32) -> bool {
+    !(0.25..=0.75).contains(&day_t)
+}
 /// The world clock wraps after this many seconds: a whole number of days (96), so wrapping never
 /// shifts the time of day, while keeping f32 precision fine over endless sessions.
 pub const WORLD_SECS_WRAP: f32 = 86_400.0;
 /// Brings a (saved or advanced) world clock back into 0..WORLD_SECS_WRAP; garbage reads as noon.
-pub fn wrap_world_secs(secs: f32) -> f32 { if secs.is_finite() { secs.rem_euclid(WORLD_SECS_WRAP) } else { 0.0 } }
+pub fn wrap_world_secs(secs: f32) -> f32 {
+    if secs.is_finite() {
+        secs.rem_euclid(WORLD_SECS_WRAP)
+    } else {
+        0.0
+    }
+}
 
 // ---- Weather ----
 // Matcha drives rain and clear weather explicitly from its mechanics. Here it's a slow random walk
@@ -142,9 +161,29 @@ pub fn rain_target(weather: u8) -> f32 {
 /// storms only arrive by way of rain, so the sky doesn't flip from sunshine to downpour.
 pub fn next_weather(current: u8, r: f32) -> u8 {
     match current {
-        WEATHER_RAIN => if r < 0.30 { WEATHER_STORM } else if r < 0.75 { WEATHER_CLEAR } else { WEATHER_RAIN },
-        WEATHER_STORM => if r < 0.65 { WEATHER_RAIN } else { WEATHER_CLEAR },
-        _ => if r < 0.28 { WEATHER_RAIN } else { WEATHER_CLEAR },
+        WEATHER_RAIN => {
+            if r < 0.30 {
+                WEATHER_STORM
+            } else if r < 0.75 {
+                WEATHER_CLEAR
+            } else {
+                WEATHER_RAIN
+            }
+        }
+        WEATHER_STORM => {
+            if r < 0.65 {
+                WEATHER_RAIN
+            } else {
+                WEATHER_CLEAR
+            }
+        }
+        _ => {
+            if r < 0.28 {
+                WEATHER_RAIN
+            } else {
+                WEATHER_CLEAR
+            }
+        }
     }
 }
 
@@ -161,11 +200,19 @@ pub fn secs_until_dawn(day_t: f32) -> f32 {
 }
 
 impl EngineState {
-    pub fn world_time(&self) -> f32 { NOON_OFFSET + self.world_secs }
-    pub fn day_t(&self) -> f32 { day_t_at(self.world_secs) }
-    pub fn is_night(&self) -> bool { is_night_at(self.day_t()) }
+    pub fn world_time(&self) -> f32 {
+        NOON_OFFSET + self.world_secs
+    }
+    pub fn day_t(&self) -> f32 {
+        day_t_at(self.world_secs)
+    }
+    pub fn is_night(&self) -> bool {
+        is_night_at(self.day_t())
+    }
     /// Whether hostile mobs may spawn: after dark, or under heavy rain.
-    pub fn mobs_can_spawn_hostile(&self) -> bool { self.is_night() || self.rain >= RAIN_SPAWN_THRESHOLD }
+    pub fn mobs_can_spawn_hostile(&self) -> bool {
+        self.is_night() || self.rain >= RAIN_SPAWN_THRESHOLD
+    }
 }
 
 unsafe impl Send for EngineState {}
@@ -188,7 +235,8 @@ pub fn new_state(files_dir: String, seed: u32, render_distance: i32) -> EngineSt
     let progress = player_save.as_ref().map(|ps| ps.progress.clone()).unwrap_or_default();
     let (px, py, pz, yaw, pitch, inv) = if let Some(ps) = &player_save {
         let inv = {
-            let mut inv = Inventory { selected: ps.inventory.selected.min(8), ..Default::default() };
+            let mut inv =
+                Inventory { selected: ps.inventory.selected.min(8), ..Default::default() };
             for (i, slot) in ps.inventory.slots.iter().enumerate().take(inv.slots.len()) {
                 inv.slots[i].id = slot.id;
                 inv.slots[i].count = slot.count;
@@ -203,7 +251,8 @@ pub fn new_state(files_dir: String, seed: u32, render_distance: i32) -> EngineSt
         (ps.x, ps.y, ps.z, ps.yaw, ps.pitch, inv)
     } else {
         // A new creative world starts with the building kit; a new survival world starts empty.
-        let inv = if crate::engine::is_creative() { Inventory::default() } else { Inventory::empty() };
+        let inv =
+            if crate::engine::is_creative() { Inventory::default() } else { Inventory::empty() };
         (0.0, 80.0, 0.0, 0.0, 0.0, inv)
     };
 
@@ -215,7 +264,8 @@ pub fn new_state(files_dir: String, seed: u32, render_distance: i32) -> EngineSt
     player.pitch = pitch;
     player.walk_dist = walked;
     if had_save {
-        player.max_health = progress.max_health.clamp(crate::player::MIN_MAX_HEALTH, crate::player::CAP_MAX_HEALTH);
+        player.max_health =
+            progress.max_health.clamp(crate::player::MIN_MAX_HEALTH, crate::player::CAP_MAX_HEALTH);
         player.health = player.max_health;
         player.blessings = progress.blessings;
     }
@@ -227,7 +277,9 @@ pub fn new_state(files_dir: String, seed: u32, render_distance: i32) -> EngineSt
 
     if !had_save {
         for y in (0..128).rev() {
-            if chunks.get_block_world(0, y, 0) != 0 && Block::from_id(chunks.get_block_world(0, y, 0)).is_solid() {
+            if chunks.get_block_world(0, y, 0) != 0
+                && Block::from_id(chunks.get_block_world(0, y, 0)).is_solid()
+            {
                 player.pos.y = y as f32 + 1.1;
                 break;
             }
@@ -235,9 +287,13 @@ pub fn new_state(files_dir: String, seed: u32, render_distance: i32) -> EngineSt
     }
 
     let mut dim_pos = [Vec3::ZERO; 3];
-    for (i, p) in progress.dim_pos.iter().enumerate().take(3) { dim_pos[i] = vec3(p[0], p[1], p[2]); }
+    for (i, p) in progress.dim_pos.iter().enumerate().take(3) {
+        dim_pos[i] = vec3(p[0], p[1], p[2]);
+    }
     let mut dim_visited = [false; 3];
-    for (i, v) in progress.dim_visited.iter().enumerate().take(3) { dim_visited[i] = *v; }
+    for (i, v) in progress.dim_visited.iter().enumerate().take(3) {
+        dim_visited[i] = *v;
+    }
     dim_visited[dim as usize] = true;
     // Crafted recipes, unpacked from the saved bitmask.
     let mut crafted_recipes = vec![false; crate::inventory::RECIPES.len()];
@@ -247,7 +303,9 @@ pub fn new_state(files_dir: String, seed: u32, render_distance: i32) -> EngineSt
 
     // A Vec rather than a fixed array so adding a profession doesn't invalidate a save mid-development.
     let mut trades_done = [0u32; crate::villager::ALL.len()];
-    for (i, n) in progress.trades_done.iter().enumerate().take(trades_done.len()) { trades_done[i] = *n; }
+    for (i, n) in progress.trades_done.iter().enumerate().take(trades_done.len()) {
+        trades_done[i] = *n;
+    }
 
     // Resume at the time of day the world was saved at.
     let world_secs = wrap_world_secs(progress.world_secs);
@@ -304,13 +362,19 @@ pub fn new_state(files_dir: String, seed: u32, render_distance: i32) -> EngineSt
         fishing: crate::fishing::Fishing::default(),
         farm_cd: 0.0,
         crafted_recipes,
-        did_shear: false, did_fish: false, did_brush: false, did_harvest: false, did_rest: false,
+        did_shear: false,
+        did_fish: false,
+        did_brush: false,
+        did_harvest: false,
+        did_rest: false,
         autosave_cd: AUTOSAVE_SECS,
     }
 }
 
 pub fn with_engine<F, R>(f: F) -> Option<R>
-where F: FnOnce(&mut EngineState) -> R {
+where
+    F: FnOnce(&mut EngineState) -> R,
+{
     let mut guard = engine_lock().lock().ok()?;
     let state = guard.as_mut()?;
     Some(f(state))
@@ -320,7 +384,9 @@ where F: FnOnce(&mut EngineState) -> R {
 // whole frame, including the GPU fence wait), this returns None instead of stalling the caller.
 // The Compose UI polls read-only JSON on the main thread, so it must never block on the 3D frame.
 pub fn with_engine_try<F, R>(f: F) -> Option<R>
-where F: FnOnce(&mut EngineState) -> R {
+where
+    F: FnOnce(&mut EngineState) -> R,
+{
     let mut guard = engine_lock().try_lock().ok()?;
     let state = guard.as_mut()?;
     Some(f(state))
@@ -340,7 +406,12 @@ fn player_save(state: &EngineState) -> crate::world::save::PlayerSave {
         pitch: state.player.pitch,
         inventory: InventorySave {
             selected: state.inventory.selected,
-            slots: state.inventory.slots.iter().map(|s| InvSlotSave { id: s.id, count: s.count }).collect(),
+            slots: state
+                .inventory
+                .slots
+                .iter()
+                .map(|s| InvSlotSave { id: s.id, count: s.count })
+                .collect(),
         },
         stats: StatsSave {
             placed: state.inventory.placed,
@@ -349,7 +420,12 @@ fn player_save(state: &EngineState) -> crate::world::save::PlayerSave {
             night_seen: state.night_survived,
         },
         progress: ProgressSave {
-            armor: state.inventory.armor.iter().map(|s| InvSlotSave { id: s.id, count: s.count }).collect(),
+            armor: state
+                .inventory
+                .armor
+                .iter()
+                .map(|s| InvSlotSave { id: s.id, count: s.count })
+                .collect(),
             max_health: state.player.max_health,
             dim: state.dim,
             dim_pos: state.dim_pos.iter().map(|p| [p.x, p.y, p.z]).collect(),
@@ -367,7 +443,9 @@ fn player_save(state: &EngineState) -> crate::world::save::PlayerSave {
             crafted_recipes: {
                 let mut bits = vec![0u8; state.crafted_recipes.len().div_ceil(8)];
                 for (i, c) in state.crafted_recipes.iter().enumerate() {
-                    if *c { bits[i / 8] |= 1 << (i % 8); }
+                    if *c {
+                        bits[i / 8] |= 1 << (i % 8);
+                    }
                 }
                 bits
             },
@@ -384,13 +462,17 @@ pub fn save_world(state: &mut EngineState) {
     // Only the host persists an online world; clients are transient mirrors of host state.
     if crate::net::role() == crate::net::ROLE_CLIENT {
         state.chunks.discard_pending();
-        for m in state.stored.iter_mut().flatten() { m.discard_pending(); }
+        for m in state.stored.iter_mut().flatten() {
+            m.discard_pending();
+        }
         return;
     }
     state.dim_pos[state.dim as usize] = state.player.pos;
     state.chunks.save_dirty();
     // The stashed dimensions too (each writes to its own save subdir).
-    for m in state.stored.iter_mut().flatten() { m.save_dirty(); }
+    for m in state.stored.iter_mut().flatten() {
+        m.save_dirty();
+    }
     let _ = state.containers.save(&state.save_dir);
     let _ = crate::world::save::save_player(&state.save_dir, &player_save(state));
 }
@@ -398,32 +480,44 @@ pub fn save_world(state: &mut EngineState) {
 /// Counts down the autosave timer by one simulated frame and saves when it runs out.
 fn tick_autosave(state: &mut EngineState, dt: f32) {
     state.autosave_cd -= dt;
-    if state.autosave_cd <= 0.0 { save_world(state); }
+    if state.autosave_cd <= 0.0 {
+        save_world(state);
+    }
 }
 
 /// JNI `nativeSave`: saves now (the activity calls it from `onStop`). No-op before the engine exists.
-pub fn save_now() { with_engine(save_world); }
+pub fn save_now() {
+    with_engine(save_world);
+}
 
 pub fn rebuild_chunk_meshes(state: &mut EngineState, chunk_pos: crate::world::chunk::ChunkPos) {
-    if state.chunks.get(chunk_pos).is_none() { return; }
+    if state.chunks.get(chunk_pos).is_none() {
+        return;
+    }
     let meshes = {
         let chunk = state.chunks.get(chunk_pos).unwrap();
         let map_ptr = &state.chunks as *const ChunkMap;
         let closure = move |wx: i32, wy: i32, wz: i32| -> (Id, u8) {
-            unsafe { ((*map_ptr).get_block_world(wx, wy, wz), (*map_ptr).get_meta_world(wx, wy, wz)) }
+            unsafe {
+                ((*map_ptr).get_block_world(wx, wy, wz), (*map_ptr).get_meta_world(wx, wy, wz))
+            }
         };
-        let tint = move |wx: i32, wz: i32| -> [f32;3] {
-            unsafe { (*map_ptr).grass_tint(wx, wz) }
-        };
+        let tint = move |wx: i32, wz: i32| -> [f32; 3] { unsafe { (*map_ptr).grass_tint(wx, wz) } };
         mesher::mesh_chunk(chunk, &closure, &tint)
     };
     if let Some(renderer) = state.renderer.as_mut() {
         for (sec_idx, mesh_opt) in meshes.into_iter().enumerate() {
             if let Some(mesh) = mesh_opt {
-                if mesh.is_empty() { continue; }
-                unsafe { renderer.enqueue_mesh(chunk_pos.0, sec_idx as i32, chunk_pos.1, Some(mesh)); }
+                if mesh.is_empty() {
+                    continue;
+                }
+                unsafe {
+                    renderer.enqueue_mesh(chunk_pos.0, sec_idx as i32, chunk_pos.1, Some(mesh));
+                }
             } else {
-                unsafe { renderer.enqueue_mesh(chunk_pos.0, sec_idx as i32, chunk_pos.1, None); }
+                unsafe {
+                    renderer.enqueue_mesh(chunk_pos.0, sec_idx as i32, chunk_pos.1, None);
+                }
             }
         }
     }
@@ -435,18 +529,19 @@ include!("engine_actions.rs");
 include!("engine_part2.rs");
 include!("engine_part3.rs");
 include!("engine_part4.rs");
-include!("engine_part5.rs");include!("engine_part6.rs");
+include!("engine_part5.rs");
+include!("engine_part6.rs");
 
 #[cfg(test)]
 #[path = "engine_coverage_tests.rs"]
 mod engine_coverage_tests;
 
 #[cfg(test)]
-#[path = "engine_sim_tests.rs"]
-mod engine_sim_tests;
-#[cfg(test)]
 #[path = "engine_break_tests.rs"]
 mod engine_break_tests;
+#[cfg(test)]
+#[path = "engine_sim_tests.rs"]
+mod engine_sim_tests;
 
 #[cfg(test)]
 #[path = "engine_combat_tests.rs"]

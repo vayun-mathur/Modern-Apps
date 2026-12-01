@@ -20,14 +20,17 @@ pub struct Matrix3<T = f64> {
 impl Matrix3<f64> {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
-        m00: f64, m01: f64, m02: f64,
-        m10: f64, m11: f64, m12: f64,
-        m20: f64, m21: f64, m22: f64,
+        m00: f64,
+        m01: f64,
+        m02: f64,
+        m10: f64,
+        m11: f64,
+        m12: f64,
+        m20: f64,
+        m21: f64,
+        m22: f64,
     ) -> Self {
-        Matrix3 {
-            d: [m00, m01, m02, m10, m11, m12, m20, m21, m22],
-            _p: PhantomData,
-        }
+        Matrix3 { d: [m00, m01, m02, m10, m11, m12, m20, m21, m22], _p: PhantomData }
     }
 
     pub fn zeros() -> Self {
@@ -56,9 +59,8 @@ impl Matrix3<f64> {
 
     pub fn transpose(&self) -> Self {
         Matrix3::new(
-            self.d[0], self.d[3], self.d[6],
-            self.d[1], self.d[4], self.d[7],
-            self.d[2], self.d[5], self.d[8],
+            self.d[0], self.d[3], self.d[6], self.d[1], self.d[4], self.d[7], self.d[2], self.d[5],
+            self.d[8],
         )
     }
 
@@ -104,9 +106,15 @@ impl Matrix3<f64> {
         let inv = 1.0 / det;
         // Adjugate = transpose of the cofactor matrix.
         Some(Matrix3::new(
-            a00 * inv, a10 * inv, a20 * inv,
-            a01 * inv, a11 * inv, a21 * inv,
-            a02 * inv, a12 * inv, a22 * inv,
+            a00 * inv,
+            a10 * inv,
+            a20 * inv,
+            a01 * inv,
+            a11 * inv,
+            a21 * inv,
+            a02 * inv,
+            a12 * inv,
+            a22 * inv,
         ))
     }
 
@@ -142,11 +150,7 @@ impl Matrix3<f64> {
         Svd {
             u: Some(nu),
             v_t: Some(nv.transpose()),
-            singular_values: Vector3::new(
-                sigma[order[0]],
-                sigma[order[1]],
-                sigma[order[2]],
-            ),
+            singular_values: Vector3::new(sigma[order[0]], sigma[order[1]], sigma[order[2]]),
         }
     }
 
@@ -156,9 +160,8 @@ impl Matrix3<f64> {
             eigenvalues: Vector3::new(evals[0], evals[1], evals[2]),
             eigenvectors: Matrix3 {
                 d: [
-                    evecs[0], evecs[1], evecs[2],
-                    evecs[3], evecs[4], evecs[5],
-                    evecs[6], evecs[7], evecs[8],
+                    evecs[0], evecs[1], evecs[2], evecs[3], evecs[4], evecs[5], evecs[6], evecs[7],
+                    evecs[8],
                 ],
                 _p: PhantomData,
             },
@@ -360,4 +363,6 @@ impl DivAssign<f64> for Matrix3<f64> {
     }
 }
 
-#[cfg(test)] #[path = "matrix3_tests.rs"] mod matrix3_tests;
+#[cfg(test)]
+#[path = "matrix3_tests.rs"]
+mod matrix3_tests;

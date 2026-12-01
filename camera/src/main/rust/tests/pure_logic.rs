@@ -32,13 +32,8 @@ fn solid(w: usize, h: usize, c: [u8; 4]) -> Rgba {
 
 #[test]
 fn camera_k_uses_focal_times_aspect_for_y() {
-    let p = CameraParams {
-        focal: 600.0,
-        aspect: 0.5,
-        ppx: 10.0,
-        ppy: 20.0,
-        r: Matrix3::identity(),
-    };
+    let p =
+        CameraParams { focal: 600.0, aspect: 0.5, ppx: 10.0, ppy: 20.0, r: Matrix3::identity() };
     let k = p.k();
     assert!(approx(k[(0, 0)], 600.0, 1e-12));
     assert!(approx(k[(1, 1)], 300.0, 1e-12), "fy = focal*aspect");
@@ -241,7 +236,9 @@ fn transfer_inliers_with_identity_maps_points_to_themselves() {
     assert_eq!(inl, vec![0, 1, 2]);
     // A destination 100px away is not an inlier of the identity.
     let far: Vec<(f32, f32)> = pts.iter().map(|(x, y)| (x + 100.0, *y)).collect();
-    assert!(camera_stitch::geometry::transfer_inliers(&Matrix3::identity(), &pts, &far, 1.0).is_empty());
+    assert!(
+        camera_stitch::geometry::transfer_inliers(&Matrix3::identity(), &pts, &far, 1.0).is_empty()
+    );
 }
 
 #[test]
@@ -253,9 +250,8 @@ fn homography_needs_at_least_four_points() {
 
 #[test]
 fn homography_recovers_pure_scale_about_origin() {
-    let a: Vec<(f32, f32)> = vec![
-        (1.0, 1.0), (4.0, 1.0), (4.0, 4.0), (1.0, 4.0), (2.0, 3.0), (7.0, 2.0), (3.0, 8.0),
-    ];
+    let a: Vec<(f32, f32)> =
+        vec![(1.0, 1.0), (4.0, 1.0), (4.0, 4.0), (1.0, 4.0), (2.0, 3.0), (7.0, 2.0), (3.0, 8.0)];
     let b: Vec<(f32, f32)> = a.iter().map(|(x, y)| (2.0 * x, 2.0 * y)).collect();
     let (h, inl) = camera_stitch::geometry::find_homography_ransac(&a, &b, 200, 1.0).expect("h");
     assert!(inl >= 4, "inliers {inl}");

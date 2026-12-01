@@ -30,7 +30,7 @@ use modelrunner::nets::gemma4_head::HeadOut;
 use modelrunner::vulkan::context;
 use modelrunner::vulkan::reshape::Reshaped;
 use modelrunner::vulkan::run::StepParams;
-use modelrunner::weights::{Streamed, graph};
+use modelrunner::weights::{graph, Streamed};
 
 /// The app's starting cache tier (1024 positions, 19 MB): the 16K tier adds 280 MB of KV, which
 /// the Pixel 8 cannot spare beside TEXT and the head.
@@ -45,12 +45,9 @@ const TIER: u32 = gemma4::CONTEXT_TIERS[0];
 /// `Net`'s 8 MB chunked staging upload plus row-at-a-time host gathers, so peak host RSS
 /// is tens of MB. Identical bytes reach the device (`read_at` over the same section).
 fn open_streamed(path: &PathBuf, expect_graph: u32) -> Result<Streamed, String> {
-    let file = std::fs::File::open(path)
-        .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
-    let len = file
-        .metadata()
-        .map_err(|e| format!("cannot size {}: {e}", path.display()))?
-        .len();
+    let file =
+        std::fs::File::open(path).map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+    let len = file.metadata().map_err(|e| format!("cannot size {}: {e}", path.display()))?.len();
     Streamed::open(file, 0, len, expect_graph)
 }
 
@@ -71,7 +68,10 @@ fn streamed_net<S: Copy + PartialEq>(
     Reshaped::streamed(Arc::clone(context), weights.offsets(), weights, shape, plan)
 }
 
-fn gemma4_plan(offsets: &modelrunner::weights::Offsets, pass: gemma4::Pass) -> Result<modelrunner::nets::Plan, String> {
+fn gemma4_plan(
+    offsets: &modelrunner::weights::Offsets,
+    pass: gemma4::Pass,
+) -> Result<modelrunner::nets::Plan, String> {
     gemma4::build(offsets, pass)
 }
 
@@ -83,11 +83,17 @@ fn fused() -> bool {
 }
 
 /// One token's text-plan inputs 0 and 1 for this run's text file.
-fn gather_in(embed: &modelrunner::weights::Reader<'_>, token: u32) -> Result<(Vec<f32>, Vec<f32>), String> {
+fn gather_in(
+    embed: &modelrunner::weights::Reader<'_>,
+    token: u32,
+) -> Result<(Vec<f32>, Vec<f32>), String> {
     gemma4::gather_input(embed, token, fused())
 }
 
-fn head_plan(offsets: &modelrunner::weights::Offsets, out: HeadOut) -> Result<modelrunner::nets::Plan, String> {
+fn head_plan(
+    offsets: &modelrunner::weights::Offsets,
+    out: HeadOut,
+) -> Result<modelrunner::nets::Plan, String> {
     modelrunner::nets::gemma4_head::build_plan_standalone(offsets, out)
 }
 
@@ -108,14 +114,28 @@ struct Args {
 /// `--head <path>`, `--time <repeats>`, `--prefill <tokens>`, `--sample`; the
 /// rest are positional: text embed golden [trace] [tail] [head].
 fn parse_args() -> Args {
-    let mut args =
-        Args { positional: Vec::new(), head: None, time: None, prefill: None, sample: false, topk: false, split: None, len: None, gather: false, soft: false, spread: false };
+    let mut args = Args {
+        positional: Vec::new(),
+        head: None,
+        time: None,
+        prefill: None,
+        sample: false,
+        topk: false,
+        split: None,
+        len: None,
+        gather: false,
+        soft: false,
+        spread: false,
+    };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--head" => args.head = it.next().map(PathBuf::from),
             "--time" => args.time = it.next().and_then(|n| n.parse().ok()),
-            "--prefill" => args.prefill = it.next().map(|n| n.split(',').filter_map(|w| w.parse().ok()).collect()),
+            "--prefill" => {
+                args.prefill =
+                    it.next().map(|n| n.split(',').filter_map(|w| w.parse().ok()).collect())
+            }
             "--sample" => args.sample = true,
             "--topk" => args.topk = true,
             "--split" => args.split = it.next().and_then(|n| n.parse().ok()),
@@ -178,12 +198,29 @@ fn main() {
         Err(why) => return println!("no Vulkan device: {why}"),
     };
     if let Some(repeats) = args.time {
-        let mode = if args.topk { HeadOut::TopK } else if args.sample { HeadOut::Logits } else { HeadOut::Greedy };
-        time_decode(&context, &weights, &embed_weights, head_weights.as_ref(), &tokens, repeats, mode, args.gather);
+        let mode = if args.topk {
+            HeadOut::TopK
+        } else if args.sample {
+            HeadOut::Logits
+        } else {
+            HeadOut::Greedy
+        };
+        time_decode(
+            &context,
+            &weights,
+            &embed_weights,
+            head_weights.as_ref(),
+            &tokens,
+            repeats,
+            mode,
+            args.gather,
+        );
         return print_memory();
     }
     if args.soft {
-        if let Err(why) = soft_check(&context, &weights, &embed_weights, head_weights.as_ref(), &tokens) {
+        if let Err(why) =
+            soft_check(&context, &weights, &embed_weights, head_weights.as_ref(), &tokens)
+        {
             println!("the soft check failed to run: {why}");
         }
         return print_memory();
@@ -197,7 +234,9 @@ fn main() {
     if let Some(k) = args.split {
         let n = args.len.unwrap_or(tokens.len() as u32) as usize;
         let prompt: Vec<u32> = tokens.iter().copied().cycle().take(n).collect();
-        if let Err(why) = split_check(&context, &weights, &embed_weights, head_weights.as_ref(), &prompt, k) {
+        if let Err(why) =
+            split_check(&context, &weights, &embed_weights, head_weights.as_ref(), &prompt, k)
+        {
             println!("the split check failed to run: {why}");
         }
         return print_memory();
@@ -248,8 +287,9 @@ fn main() {
     println!("L0 tail against the numpy oracle");
     match tail_run(&context, &weights, &embed_weights, &tokens) {
         Ok(branches) => {
-            for (label, got) in
-                ["attn_branch", "mlp_branch", "ple_branch", "l0_out"].into_iter().zip(branches.iter())
+            for (label, got) in ["attn_branch", "mlp_branch", "ple_branch", "l0_out"]
+                .into_iter()
+                .zip(branches.iter())
             {
                 match field(&tail, label) {
                     Some(want) => println!("  {label:<14} {}", compare(got, &want)),
@@ -271,7 +311,11 @@ fn compare(got: &[f32], want: &[f32]) -> String {
     let nb: f64 = want.iter().map(|b| f64::from(*b) * f64::from(*b)).sum::<f64>().sqrt();
     let cosine = dot / (na * nb).max(1e-30);
     let verdict = if cosine > 0.99 { "ok" } else { "WRONG" };
-    format!("cosine {cosine:.6}  rms {:.4} against {:.4}  {verdict}", na / got.len() as f64, nb / want.len() as f64)
+    format!(
+        "cosine {cosine:.6}  rms {:.4} against {:.4}  {verdict}",
+        na / got.len() as f64,
+        nb / want.len() as f64
+    )
 }
 
 /// One named array from the trace file.
@@ -343,7 +387,10 @@ fn tail_run(
         })?;
         let out = at.infer_raw_many(&[&hidden, &per_layer, &angles_local, &angles_global])?;
         if out.len() != 4 {
-            return Err(format!("a tail step returned {} tensors, not the four branches", out.len()));
+            return Err(format!(
+                "a tail step returned {} tensors, not the four branches",
+                out.len()
+            ));
         }
         let mut it = out.into_iter();
         last = [
@@ -400,7 +447,12 @@ fn decode_one(
             let mut embedded = Vec::with_capacity((gemma4::PER_LAYER as usize) * gemma4::LAYERS);
             for i in 0..gemma4::LAYERS {
                 let at = gemma4::embed::table(i);
-                embedded.extend(embed.int4_row(at, at + 1, &[gemma4::VOCAB, gemma4::PER_LAYER], row)?);
+                embedded.extend(embed.int4_row(
+                    at,
+                    at + 1,
+                    &[gemma4::VOCAB, gemma4::PER_LAYER],
+                    row,
+                )?);
             }
             let rows_ms = tick.elapsed().as_secs_f64() * 1000.0;
             let tick = Instant::now();
@@ -413,7 +465,8 @@ fn decode_one(
     };
     let rows_tick = Instant::now();
     let angles_local = rotary_row(rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position)?;
-    let angles_global = rotary_row(rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position)?;
+    let angles_global =
+        rotary_row(rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position)?;
     times.rows += gtimes.rows_ms + gtimes.bulk_ms + rows_tick.elapsed().as_secs_f64() * 1000.0;
     times.combine += gtimes.matmul_ms;
     let tick = Instant::now();
@@ -451,7 +504,11 @@ fn decode_one(
     Ok(Some(id))
 }
 
-fn build_head(context: &Arc<context::Context>, head: Option<&Streamed>, mode: HeadOut) -> Result<Option<Reshaped<HeadOut>>, String> {
+fn build_head(
+    context: &Arc<context::Context>,
+    head: Option<&Streamed>,
+    mode: HeadOut,
+) -> Result<Option<Reshaped<HeadOut>>, String> {
     match head {
         Some(file) => streamed_net(context, file, mode, head_plan).map(Some),
         None => {
@@ -477,10 +534,11 @@ fn time_decode(
     device_gather: bool,
 ) {
     use std::time::Instant;
-    let mut net = match streamed_net(context, weights, gemma4::Mode::DecodeStep.at(TIER), gemma4_plan) {
-        Ok(net) => net,
-        Err(why) => return println!("the net does not build: {why}"),
-    };
+    let mut net =
+        match streamed_net(context, weights, gemma4::Mode::DecodeStep.at(TIER), gemma4_plan) {
+            Ok(net) => net,
+            Err(why) => return println!("the net does not build: {why}"),
+        };
     let mut gather_net = if device_gather {
         match gather_plan(context, embed) {
             Ok(net) => Some(net),
@@ -506,7 +564,17 @@ fn time_decode(
         for (step, &token) in tokens.iter().enumerate() {
             let tick = Instant::now();
             let mut times = StepTimes::default();
-            match decode_one(&mut net, head_net.as_mut(), gather_net.as_mut(), &reader, &rotary, token, step as u32, mode, &mut times) {
+            match decode_one(
+                &mut net,
+                head_net.as_mut(),
+                gather_net.as_mut(),
+                &reader,
+                &rotary,
+                token,
+                step as u32,
+                mode,
+                &mut times,
+            ) {
                 Ok(id) => ids.extend(id),
                 Err(why) => return println!("step {step} failed: {why}"),
             }
@@ -530,7 +598,15 @@ fn time_decode(
         let mean = steady.iter().sum::<f64>() / n;
         println!(
             "steady-state ({}): {mean:.1} ms/token = {:.2} tok/s",
-            if head_net.is_none() { "no head" } else { match mode { HeadOut::Logits => "sampled head", HeadOut::TopK => "top-k head", HeadOut::Greedy => "greedy head" } },
+            if head_net.is_none() {
+                "no head"
+            } else {
+                match mode {
+                    HeadOut::Logits => "sampled head",
+                    HeadOut::TopK => "top-k head",
+                    HeadOut::Greedy => "greedy head",
+                }
+            },
             1000.0 / mean.max(1e-9)
         );
         println!(
@@ -546,7 +622,9 @@ fn time_decode(
         match net.at(gemma4::Mode::DecodeStep.at(TIER)).and_then(|at| at.op_times()) {
             Ok(report) => {
                 print_kinds("decode step", &report);
-                if let Ok(plan) = gemma4::build(&weights.offsets(), gemma4::Mode::DecodeStep.at(TIER)) {
+                if let Ok(plan) =
+                    gemma4::build(&weights.offsets(), gemma4::Mode::DecodeStep.at(TIER))
+                {
                     print_shapes(&report, &plan);
                 }
             }
@@ -614,10 +692,16 @@ fn prefill_app(
     let mut gather = gather;
     for (index, chunk) in prompt.chunks(CHUNK).enumerate() {
         let start = (index * CHUNK) as u32;
-        let width = if pad { g::padded(chunk.len() as u32, TIER - start) } else { chunk.len() as u32 };
+        let width =
+            if pad { g::padded(chunk.len() as u32, TIER - start) } else { chunk.len() as u32 };
         let mut fed = chunk.to_vec();
         fed.resize(width as usize, 0);
-        let mode = if start == 0 { gemma4::Mode::PrefillFresh { tokens: width } } else { gemma4::Mode::Prefill { tokens: width } }.at(TIER);
+        let mode = if start == 0 {
+            gemma4::Mode::PrefillFresh { tokens: width }
+        } else {
+            gemma4::Mode::Prefill { tokens: width }
+        }
+        .at(TIER);
         let mut pending = (!net.holds(mode)).then(|| net.planner());
         let tick = Instant::now();
         if fused() {
@@ -628,17 +712,25 @@ fn prefill_app(
         }
         times.plan_wait += tick.elapsed().as_secs_f64() * 1000.0;
         let tick = Instant::now();
-        let building = pending.map(|(plan, offsets)| std::thread::spawn(move || plan(&offsets, mode)));
+        let building =
+            pending.map(|(plan, offsets)| std::thread::spawn(move || plan(&offsets, mode)));
         let tables = if fused() { gemma4::OWNS_CACHE_LAYERS } else { gemma4::LAYERS };
-        let (hidden, embedded) = g::token_rows(embed, &fed).and_then(|h| Ok((h, g::leading_layer_rows(embed, &fed, tables)?)))?;
-        let tail_rows = if fused() { Some(g::layer_rows(embed, &chunk[chunk.len() - 1..])?) } else { None };
+        let (hidden, embedded) = g::token_rows(embed, &fed)
+            .and_then(|h| Ok((h, g::leading_layer_rows(embed, &fed, tables)?)))?;
+        let tail_rows =
+            if fused() { Some(g::layer_rows(embed, &chunk[chunk.len() - 1..])?) } else { None };
         times.rows += tick.elapsed().as_secs_f64() * 1000.0;
         let tick = Instant::now();
         let per_layer = if fused() {
             embedded
         } else {
             let gather = gather.as_deref_mut().ok_or("no gather net for an unfused text file")?;
-            gather.at(width)?.infer_raw_many(&[&hidden, &embedded])?.into_iter().next().ok_or("no combine")?
+            gather
+                .at(width)?
+                .infer_raw_many(&[&hidden, &embedded])?
+                .into_iter()
+                .next()
+                .ok_or("no combine")?
         };
         times.combine += tick.elapsed().as_secs_f64() * 1000.0;
         let tick = Instant::now();
@@ -652,19 +744,36 @@ fn prefill_app(
         let mut global = vec![0f32; (gemma4::GLOBAL_HEAD_DIM * width) as usize];
         for column in 0..width {
             let position = start + column;
-            place(&mut local, &rotary_row(rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position)?, column, width);
-            place(&mut global, &rotary_row(rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position)?, column, width);
+            place(
+                &mut local,
+                &rotary_row(rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position)?,
+                column,
+                width,
+            );
+            place(
+                &mut global,
+                &rotary_row(rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position)?,
+                column,
+                width,
+            );
         }
         times.rotary += tick.elapsed().as_secs_f64() * 1000.0;
         let tick = Instant::now();
         let at = net.at(mode)?;
         times.record += tick.elapsed().as_secs_f64() * 1000.0;
         let tick = Instant::now();
-        at.set_params(StepParams { prefix: start, window_start: start.saturating_sub(gemma4::WINDOW - 1) })?;
+        at.set_params(StepParams {
+            prefix: start,
+            window_start: start.saturating_sub(gemma4::WINDOW - 1),
+        })?;
         let out = at.infer_raw_many(&[&hidden, &per_layer, &local, &global])?;
         times.gpu += tick.elapsed().as_secs_f64() * 1000.0;
         let stamps = modelrunner::knobs::is_set("timestamps");
-        times.reports = if stamps { at.op_times().map(|r| vec![("prefill", r)]).unwrap_or_default() } else { Vec::new() };
+        times.reports = if stamps {
+            at.op_times().map(|r| vec![("prefill", r)]).unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         if (index + 1) * CHUNK < prompt.len() {
             continue;
         }
@@ -672,15 +781,25 @@ fn prefill_app(
         let tick = Instant::now();
         let last = chunk.len() - 1;
         let residual = out.first().ok_or("a prefill returned nothing")?;
-        let mut inputs = gemma4::tail_inputs(residual, [&hidden, &per_layer, &local, &global], last, width as usize, fused());
+        let mut inputs = gemma4::tail_inputs(
+            residual,
+            [&hidden, &per_layer, &local, &global],
+            last,
+            width as usize,
+            fused(),
+        );
         if let Some(rows) = tail_rows {
             inputs[1] = rows;
         }
         let at = net.at(gemma4::Mode::Tail.at(TIER))?;
         let position = start + last as u32;
-        at.set_params(StepParams { prefix: position, window_start: position.saturating_sub(gemma4::WINDOW - 1) })?;
+        at.set_params(StepParams {
+            prefix: position,
+            window_start: position.saturating_sub(gemma4::WINDOW - 1),
+        })?;
         let refs: Vec<&[f32]> = inputs.iter().map(Vec::as_slice).collect();
-        times.state = at.infer_raw_many(&refs)?.into_iter().next().ok_or("the tail returned nothing")?;
+        times.state =
+            at.infer_raw_many(&refs)?.into_iter().next().ok_or("the tail returned nothing")?;
         times.tail += tick.elapsed().as_secs_f64() * 1000.0;
         if let Some(report) = stamps.then(|| at.op_times().ok()).flatten() {
             times.reports.push(("tail", report));
@@ -701,10 +820,11 @@ fn time_prefill(
     widths: &[u32],
 ) {
     use std::time::Instant;
-    let mut net = match streamed_net(context, weights, gemma4::Mode::DecodeStep.at(TIER), gemma4_plan) {
-        Ok(net) => net,
-        Err(why) => return println!("the net does not build: {why}"),
-    };
+    let mut net =
+        match streamed_net(context, weights, gemma4::Mode::DecodeStep.at(TIER), gemma4_plan) {
+            Ok(net) => net,
+            Err(why) => return println!("the net does not build: {why}"),
+        };
     let mut head_net = match build_head(context, head, HeadOut::Greedy) {
         Ok(net) => net,
         Err(why) => return println!("the head does not build: {why}"),
@@ -752,17 +872,24 @@ fn time_prefill(
         let folded: Vec<u32> = prompt.iter().copied().chain([next]).collect();
         for run in 0..2 {
             let start = Instant::now();
-            let mut p = match prefill_app(&mut net, gather.as_mut(), &reader, &rotary, &folded, true) {
-                Ok(p) => p,
-                Err(why) => return println!("the prefill failed: {why}"),
-            };
+            let mut p =
+                match prefill_app(&mut net, gather.as_mut(), &reader, &rotary, &folded, true) {
+                    Ok(p) => p,
+                    Err(why) => return println!("the prefill failed: {why}"),
+                };
             let prefill_ms = start.elapsed().as_secs_f64() * 1000.0;
             if stamps && run == 1 {
                 prefill_report = Some(std::mem::take(&mut p.reports));
             }
             let tick = Instant::now();
-            let id = match head_net.as_mut().map(|h| h.at(HeadOut::Greedy).and_then(|at| at.infer_raw_many(&[&p.state]))) {
-                Some(Ok(out)) => out.last().filter(|id| id.len() == 2).map(|id| id[1] as u32 * 2048 + id[0] as u32),
+            let id = match head_net
+                .as_mut()
+                .map(|h| h.at(HeadOut::Greedy).and_then(|at| at.infer_raw_many(&[&p.state])))
+            {
+                Some(Ok(out)) => out
+                    .last()
+                    .filter(|id| id.len() == 2)
+                    .map(|id| id[1] as u32 * 2048 + id[0] as u32),
                 Some(Err(why)) => return println!("the head failed: {why}"),
                 None => None,
             };
@@ -777,18 +904,34 @@ fn time_prefill(
         }
         // The old flow once (prefill the prompt, then a decode step), for the token to match.
         let tick = Instant::now();
-        let unfolded = prefill_app(&mut net, gather.as_mut(), &reader, &rotary, &prompt, true).and_then(|_| {
-            let mut s = StepTimes::default();
-            decode_one(&mut net, head_net.as_mut(), gather.as_mut(), &reader, &rotary, next, width, HeadOut::Greedy, &mut s)
-        });
-        println!("  decode-step flow: id {unfolded:?}, {:.0} ms", tick.elapsed().as_secs_f64() * 1000.0);
+        let unfolded = prefill_app(&mut net, gather.as_mut(), &reader, &rotary, &prompt, true)
+            .and_then(|_| {
+                let mut s = StepTimes::default();
+                decode_one(
+                    &mut net,
+                    head_net.as_mut(),
+                    gather.as_mut(),
+                    &reader,
+                    &rotary,
+                    next,
+                    width,
+                    HeadOut::Greedy,
+                    &mut s,
+                )
+            });
+        println!(
+            "  decode-step flow: id {unfolded:?}, {:.0} ms",
+            tick.elapsed().as_secs_f64() * 1000.0
+        );
         let margins = (|| -> Result<String, String> {
             let head = head_net.as_mut().ok_or("no head")?;
             let p = prefill_app(&mut net, gather.as_mut(), &reader, &rotary, &folded, true)?;
             let a = softcapped(&head.at(HeadOut::Logits)?.infer_raw_many(&[&p.state])?)?;
             prefill_app(&mut net, gather.as_mut(), &reader, &rotary, &prompt, true)?;
             let b = last_logits(&mut net, head, &reader, &rotary, next, width)?;
-            let top3 = |l: &[f32]| top10(l).into_iter().take(3).map(|i| (i, l[i as usize])).collect::<Vec<_>>();
+            let top3 = |l: &[f32]| {
+                top10(l).into_iter().take(3).map(|i| (i, l[i as usize])).collect::<Vec<_>>()
+            };
             Ok(format!("folded {:?} / decode-step {:?}", top3(&a), top3(&b)))
         })();
         println!("  top3 {margins:?}");
@@ -820,7 +963,8 @@ fn feed(
             let position = start + offset as u32;
             let (hidden, per_layer) = gather_in(embed, token)?;
             let local = rotary_row(rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position)?;
-            let global = rotary_row(rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position)?;
+            let global =
+                rotary_row(rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position)?;
             let at = net.at(gemma4::Mode::Prefill { tokens: 1 }.at(TIER))?;
             at.set_params(params(position))?;
             at.infer_raw_many(&[&hidden, &per_layer, &local, &global])?;
@@ -837,7 +981,12 @@ fn feed(
         let (h, p) = gather_in(embed, token)?;
         place(&mut hidden, &h, column, width);
         place(&mut per_layer, &p, column, width);
-        place(&mut local, &rotary_row(rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, start + column)?, column, width);
+        place(
+            &mut local,
+            &rotary_row(rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, start + column)?,
+            column,
+            width,
+        );
         place(
             &mut global,
             &rotary_row(rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, start + column)?,
@@ -871,7 +1020,10 @@ fn last_logits(
     let local = rotary_row(rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position)?;
     let global = rotary_row(rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position)?;
     let at = net.at(gemma4::Mode::DecodeStep.at(TIER))?;
-    at.set_params(StepParams { prefix: position, window_start: position.saturating_sub(gemma4::WINDOW - 1) })?;
+    at.set_params(StepParams {
+        prefix: position,
+        window_start: position.saturating_sub(gemma4::WINDOW - 1),
+    })?;
     let out = at.infer_raw_many(&[&hidden, &per_layer, &local, &global])?;
     let state = out.into_iter().next().ok_or("the step returned nothing")?;
     softcapped(&head.at(HeadOut::Logits)?.infer_raw_many(&[&state])?)
@@ -908,7 +1060,11 @@ fn split_check(
     let last = prompt[n - 1];
     let body = &prompt[..n - 1];
     let (front, tail) = body.split_at(k);
-    let mut run = |label: &str, front_batched: bool, tail_batched: bool, whole: bool| -> Result<Vec<f32>, String> {
+    let mut run = |label: &str,
+                   front_batched: bool,
+                   tail_batched: bool,
+                   whole: bool|
+     -> Result<Vec<f32>, String> {
         let tick = std::time::Instant::now();
         let mut tail_ms = 0.0;
         if whole {
@@ -920,8 +1076,12 @@ fn split_check(
             tail_ms = tail_tick.elapsed().as_secs_f64() * 1000.0;
         }
         let logits = last_logits(&mut net, &mut head_net, &reader, &rotary, last, (n - 1) as u32)?;
-        let caches = net.at(gemma4::Mode::DecodeStep.at(TIER))?.export_pinned(gemma4::CACHE_TENSORS, n as u32)?;
-        let hash = caches.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3));
+        let caches = net
+            .at(gemma4::Mode::DecodeStep.at(TIER))?
+            .export_pinned(gemma4::CACHE_TENSORS, n as u32)?;
+        let hash = caches.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
+        });
         println!(
             "  {label:<32} {:>7.0} ms (tail {tail_ms:.0} ms = {:.1} ms/token)  caches {hash:016x}  top10 {:?}",
             tick.elapsed().as_secs_f64() * 1000.0,
@@ -935,7 +1095,10 @@ fn split_check(
     let reference = run("whole batched at 0", true, true, true)?;
     let variants = [
         ("all sequential", run("all sequential", false, false, true)?),
-        ("batched head + sequential tail", run("batched head + sequential tail", true, false, false)?),
+        (
+            "batched head + sequential tail",
+            run("batched head + sequential tail", true, false, false)?,
+        ),
         ("batched head + batched tail", run("batched head + batched tail", true, true, false)?),
     ];
     let want = top10(&reference);
@@ -947,7 +1110,11 @@ fn split_check(
     let app = last_logits(&mut net, &mut head_net, &reader, &rotary, last, (n - 1) as u32)?;
     println!("  {:<32} top10 {:?}", "app path (rows + device combine)", top10(&app));
     let pad_diff = app.iter().zip(&exact).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
-    println!("  padding {} -> {}: max |logit diff| vs unpadded {pad_diff:.4}", body.len(), body.len().div_ceil(8) * 8);
+    println!(
+        "  padding {} -> {}: max |logit diff| vs unpadded {pad_diff:.4}",
+        body.len(),
+        body.len().div_ceil(8) * 8
+    );
     let folded = prefill_app(&mut net, gather.as_mut(), &reader, &rotary, prompt, true)?;
     let folded = softcapped(&head_net.at(HeadOut::Logits)?.infer_raw_many(&[&folded.state])?)?;
     println!("  {:<32} top10 {:?}", "app path, last token folded", top10(&folded));
@@ -960,7 +1127,8 @@ fn split_check(
     ];
     for (label, logits) in &variants {
         let got = top10(logits);
-        let max_diff = logits.iter().zip(&reference).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+        let max_diff =
+            logits.iter().zip(&reference).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
         let verdict = if got == want {
             "SAME top10"
         } else if got[0] == want[0] {
@@ -975,7 +1143,11 @@ fn split_check(
 
 /// The device combine (`gemma4_gather`, uploaded through `Reshaped::windowed` so only the
 /// tensors it reads leave the 3.6 GB file) against the host `combine_cached`, per token.
-fn gather_check(context: &Arc<context::Context>, embed: &Streamed, tokens: &[u32]) -> Result<(), String> {
+fn gather_check(
+    context: &Arc<context::Context>,
+    embed: &Streamed,
+    tokens: &[u32],
+) -> Result<(), String> {
     use std::time::Instant;
     let tick = Instant::now();
     let mut net = gather_plan(context, embed)?;
@@ -996,7 +1168,12 @@ fn gather_check(context: &Arc<context::Context>, embed: &Streamed, tokens: &[u32
             let mut embedded = Vec::with_capacity((gemma4::PER_LAYER as usize) * gemma4::LAYERS);
             for i in 0..gemma4::LAYERS {
                 let at = gemma4::embed::table(i);
-                embedded.extend(reader.int4_row(at, at + 1, &[gemma4::VOCAB, gemma4::PER_LAYER], row)?);
+                embedded.extend(reader.int4_row(
+                    at,
+                    at + 1,
+                    &[gemma4::VOCAB, gemma4::PER_LAYER],
+                    row,
+                )?);
             }
             let tick = Instant::now();
             let host = gemma4::combine_cached(&reader, &hidden, &embedded)?;
@@ -1012,7 +1189,8 @@ fn gather_check(context: &Arc<context::Context>, embed: &Streamed, tokens: &[u32
                 return Err(format!("device {} values, host {}", device.len(), host.len()));
             }
             let scale = host.iter().fold(0f32, |m, v| m.max(v.abs())).max(1e-6);
-            let diff = device.iter().zip(&host).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max) / scale;
+            let diff =
+                device.iter().zip(&host).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max) / scale;
             worst = worst.max(diff);
             if pass > 0 {
                 host_ms += host_t;
@@ -1037,7 +1215,12 @@ fn gather_check(context: &Arc<context::Context>, embed: &Streamed, tokens: &[u32
     let mut wide_ms = 0.0;
     for _ in 0..3 {
         let tick = Instant::now();
-        wide = net.at(width as u32)?.infer_raw_many(&[&hidden, &embedded])?.into_iter().next().ok_or("no wide combine")?;
+        wide = net
+            .at(width as u32)?
+            .infer_raw_many(&[&hidden, &embedded])?
+            .into_iter()
+            .next()
+            .ok_or("no wide combine")?;
         wide_ms = tick.elapsed().as_secs_f64() * 1000.0;
     }
     let (mut identical, mut worst) = (0, 0f32);
@@ -1045,7 +1228,8 @@ fn gather_check(context: &Arc<context::Context>, embed: &Streamed, tokens: &[u32
         let col = g::column(&wide, at, width);
         identical += usize::from(col == *single);
         let scale = single.iter().fold(0f32, |m, v| m.max(v.abs())).max(1e-6);
-        worst = worst.max(col.iter().zip(single).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max) / scale);
+        worst = worst
+            .max(col.iter().zip(single).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max) / scale);
     }
     println!(
         "wide combine over {width} columns: rows {rows_ms:.1} ms, combine {wide_ms:.1} ms; \
@@ -1089,15 +1273,31 @@ fn soft_check(
         if batched {
             let width = rows.len() as u32;
             let mut hidden = vec![0f32; (gemma4::D_MODEL * width) as usize];
-            let mut per_layer = vec![0f32; (gemma4::PER_LAYER * gemma4::LAYERS as u32 * width) as usize];
+            let mut per_layer =
+                vec![0f32; (gemma4::PER_LAYER * gemma4::LAYERS as u32 * width) as usize];
             let mut local = vec![0f32; (gemma4::HEAD_DIM * width) as usize];
             let mut global = vec![0f32; (gemma4::GLOBAL_HEAD_DIM * width) as usize];
             for (column, (h, p)) in rows.iter().enumerate() {
                 let column = column as u32;
                 place(&mut hidden, h, column, width);
                 place(&mut per_layer, p, column, width);
-                place(&mut local, &rotary_row(&rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, 2 + column)?, column, width);
-                place(&mut global, &rotary_row(&rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, 2 + column)?, column, width);
+                place(
+                    &mut local,
+                    &rotary_row(&rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, 2 + column)?,
+                    column,
+                    width,
+                );
+                place(
+                    &mut global,
+                    &rotary_row(
+                        &rotary,
+                        gemma4::ROTARY_GLOBAL,
+                        gemma4::GLOBAL_HEAD_DIM,
+                        2 + column,
+                    )?,
+                    column,
+                    width,
+                );
             }
             let at = net.at(gemma4::Mode::Prefill { tokens: width }.at(TIER))?;
             at.set_params(StepParams { prefix: 2, window_start: 0 })?;
@@ -1106,9 +1306,13 @@ fn soft_check(
             for (offset, (h, p)) in rows.iter().enumerate() {
                 let position = 2 + offset as u32;
                 let local = rotary_row(&rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position)?;
-                let global = rotary_row(&rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position)?;
+                let global =
+                    rotary_row(&rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position)?;
                 let at = net.at(gemma4::Mode::Prefill { tokens: 1 }.at(TIER))?;
-                at.set_params(StepParams { prefix: position, window_start: position.saturating_sub(gemma4::WINDOW - 1) })?;
+                at.set_params(StepParams {
+                    prefix: position,
+                    window_start: position.saturating_sub(gemma4::WINDOW - 1),
+                })?;
                 at.infer_raw_many(&[h, p, &local, &global])?;
             }
         }
@@ -1121,7 +1325,13 @@ fn soft_check(
     println!("soft rows sequential top10 {:?}", top10(&sequential));
     println!(
         "soft check: {}, max |logit diff| {max_diff:.4}",
-        if top10(&batched) == top10(&sequential) { "SAME top10" } else if top10(&batched)[0] == top10(&sequential)[0] { "same argmax, top10 reordered" } else { "ARGMAX DIFFERS" }
+        if top10(&batched) == top10(&sequential) {
+            "SAME top10"
+        } else if top10(&batched)[0] == top10(&sequential)[0] {
+            "same argmax, top10 reordered"
+        } else {
+            "ARGMAX DIFFERS"
+        }
     );
     Ok(())
 }
@@ -1144,7 +1354,12 @@ fn print_kinds(title: &str, report: &[(String, f64, f64)]) {
     }
     per_kind.sort_by(|a, b| b.2.total_cmp(&a.2));
     println!();
-    println!("{title}: {} dispatches, {:.1} ms timestamped, {:.1} ms gaps", report.len(), total / 1000.0, gaps / 1000.0);
+    println!(
+        "{title}: {} dispatches, {:.1} ms timestamped, {:.1} ms gaps",
+        report.len(),
+        total / 1000.0,
+        gaps / 1000.0
+    );
     println!("{:>6} {:>10} {:>10}  kind", "count", "total-ms", "mean-us");
     for (kind, n, us) in &per_kind {
         println!("{n:>6} {:>10.1} {:>10.1}  {kind}", us / 1000.0, us / *n as f64);
@@ -1160,22 +1375,50 @@ fn print_kinds(title: &str, report: &[(String, f64, f64)]) {
 fn print_shapes(report: &[(String, f64, f64)], plan: &modelrunner::nets::Plan) {
     use modelrunner::nets::{Kind, Op};
     let mut rows: Vec<(String, u32, u32, usize, f64, f64)> = Vec::new();
-    let dispatches = plan.ops.iter().filter_map(|op| match op { Op::Dispatch { kind, push, .. } => Some((*kind, *push)), _ => None });
+    let dispatches = plan.ops.iter().filter_map(|op| match op {
+        Op::Dispatch { kind, push, .. } => Some((*kind, *push)),
+        _ => None,
+    });
     for ((kind, push), (_, us, _)) in dispatches.zip(report) {
-        let bits = match kind { Kind::ConvVecInt4 => 4.0, Kind::ConvVecInt8 => 8.0, Kind::RmsNorm => 16.0, _ => continue };
-        let (in_c, out_c) = if kind == Kind::RmsNorm { (push.in_c, push.group.max(1)) } else { (push.in_c, push.out_c) };
-        let bytes = if kind == Kind::RmsNorm { f64::from(in_c) * 2.0 } else { f64::from(in_c) * f64::from(out_c) * bits / 8.0 };
+        let bits = match kind {
+            Kind::ConvVecInt4 => 4.0,
+            Kind::ConvVecInt8 => 8.0,
+            Kind::RmsNorm => 16.0,
+            _ => continue,
+        };
+        let (in_c, out_c) = if kind == Kind::RmsNorm {
+            (push.in_c, push.group.max(1))
+        } else {
+            (push.in_c, push.out_c)
+        };
+        let bytes = if kind == Kind::RmsNorm {
+            f64::from(in_c) * 2.0
+        } else {
+            f64::from(in_c) * f64::from(out_c) * bits / 8.0
+        };
         let name = format!("{kind:?}");
         let push = modelrunner::nets::Push { in_c, out_c, ..push };
         match rows.iter_mut().find(|r| r.0 == name && r.1 == push.in_c && r.2 == push.out_c) {
-            Some(r) => { r.3 += 1; r.4 += us; r.5 += bytes; }
+            Some(r) => {
+                r.3 += 1;
+                r.4 += us;
+                r.5 += bytes;
+            }
             None => rows.push((name, push.in_c, push.out_c, 1, *us, bytes)),
         }
     }
     rows.sort_by(|a, b| b.4.total_cmp(&a.4));
-    println!("{:>6} {:>10} {:>10} {:>8}  kind in_c -> out_c", "count", "total-ms", "mean-us", "GB/s");
+    println!(
+        "{:>6} {:>10} {:>10} {:>8}  kind in_c -> out_c",
+        "count", "total-ms", "mean-us", "GB/s"
+    );
     for (kind, in_c, out_c, n, us, bytes) in rows {
-        println!("{n:>6} {:>10.2} {:>10.1} {:>8.1}  {kind} {in_c} -> {out_c}", us / 1000.0, us / n as f64, bytes / us / 1000.0);
+        println!(
+            "{n:>6} {:>10.2} {:>10.1} {:>8.1}  {kind} {in_c} -> {out_c}",
+            us / 1000.0,
+            us / n as f64,
+            bytes / us / 1000.0
+        );
     }
 }
 
@@ -1322,15 +1565,9 @@ fn parse_golden(text: &str) -> (Vec<u32>, Vec<u32>, Vec<f32>) {
         let Some(close) = rest[open..].find(']') else { return String::new() };
         rest[open + 1..open + close].to_string()
     };
-    let ints = |s: String| -> Vec<u32> {
-        s.split(',').filter_map(|p| p.trim().parse().ok()).collect()
-    };
-    let floats = |s: String| -> Vec<f32> {
-        s.split(',').filter_map(|p| p.trim().parse().ok()).collect()
-    };
-    (
-        ints(numbers("\"tokens\"")),
-        ints(numbers("\"top_ids\"")),
-        floats(numbers("\"top_logits\"")),
-    )
+    let ints =
+        |s: String| -> Vec<u32> { s.split(',').filter_map(|p| p.trim().parse().ok()).collect() };
+    let floats =
+        |s: String| -> Vec<f32> { s.split(',').filter_map(|p| p.trim().parse().ok()).collect() };
+    (ints(numbers("\"tokens\"")), ints(numbers("\"top_ids\"")), floats(numbers("\"top_logits\"")))
 }

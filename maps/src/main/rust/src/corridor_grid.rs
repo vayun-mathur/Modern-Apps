@@ -29,12 +29,7 @@ pub fn sample_all(candidates: &[Candidate]) -> (Vec<Sample>, Vec<Range<usize>>) 
     for candidate in candidates {
         let start = out.len();
         for dp in walk_directed(candidate.points, SAMPLE_M) {
-            out.push(Sample {
-                route: candidate.route,
-                point: dp.point,
-                ux: dp.ux,
-                uy: dp.uy,
-            });
+            out.push(Sample { route: candidate.route, point: dp.point, ux: dp.ux, uy: dp.uy });
         }
         blocks.push(start..out.len());
     }
@@ -65,11 +60,8 @@ pub struct Grid {
 impl Grid {
     /// Build the grid over `samples`.
     pub fn build(samples: &[Sample]) -> Grid {
-        let mut entries: Vec<(Cell, u32)> = samples
-            .iter()
-            .enumerate()
-            .map(|(i, s)| (cell_of(s.point), i as u32))
-            .collect();
+        let mut entries: Vec<(Cell, u32)> =
+            samples.iter().enumerate().map(|(i, s)| (cell_of(s.point), i as u32)).collect();
         entries.sort_unstable();
         Grid { entries }
     }

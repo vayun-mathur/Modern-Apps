@@ -49,14 +49,26 @@ const CHUNK: usize = 4096;
 
 /// The markers a rendered prompt may contain. Mirrors `Gemma4Handle.MARKERS`.
 const MARKERS: [&str; 11] = [
-    "<bos>", "<eos>", "<|turn>", "<turn|>", "<|tool>", "<tool|>", "<|tool_call>", "<tool_call|>",
-    "<|tool_response>", "<tool_response|>", "<|\"|>",
+    "<bos>",
+    "<eos>",
+    "<|turn>",
+    "<turn|>",
+    "<|tool>",
+    "<tool|>",
+    "<|tool_call>",
+    "<tool_call|>",
+    "<|tool_response>",
+    "<tool_response|>",
+    "<|\"|>",
 ];
 
 /// Whether the text file carries the combine, so plans take raw per-layer rows.
 static FUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-fn gather_in(reader: &modelrunner::weights::Reader<'_>, token: u32) -> Result<(Vec<f32>, Vec<f32>), String> {
+fn gather_in(
+    reader: &modelrunner::weights::Reader<'_>,
+    token: u32,
+) -> Result<(Vec<f32>, Vec<f32>), String> {
     gemma4::gather_input(reader, token, FUSED.load(std::sync::atomic::Ordering::Relaxed))
 }
 
@@ -109,9 +121,12 @@ fn main() {
     // Baked at the top tier so the file covers any device; a smaller tier reads the prefix it
     // has room for and refuses the rest, which `import_pinned` checks.
     let tier = gemma4::MAX_CONTEXT;
-    let mut net = match Reshaped::new(Arc::clone(&context), &weights, gemma4::Mode::DecodeStep.at(tier), |o, m| {
-        gemma4::build(o, m)
-    }) {
+    let mut net = match Reshaped::new(
+        Arc::clone(&context),
+        &weights,
+        gemma4::Mode::DecodeStep.at(tier),
+        |o, m| gemma4::build(o, m),
+    ) {
         Ok(net) => net,
         Err(why) => return println!("the model did not open: {why}"),
     };
@@ -181,10 +196,14 @@ fn main() {
     // Round-trip it before claiming success. Importing into a *fresh* net and continuing from
     // the same position must give the same next token as the net that just prefilled it - which
     // is the only property the app relies on, and the only one worth checking.
-    let expected = argmax_next(&mut net, &reader, &local, &global, tokens[tokens.len() - 1], positions);
-    let mut fresh = match Reshaped::new(Arc::clone(&context), &weights, gemma4::Mode::DecodeStep.at(tier), |o, m| {
-        gemma4::build(o, m)
-    }) {
+    let expected =
+        argmax_next(&mut net, &reader, &local, &global, tokens[tokens.len() - 1], positions);
+    let mut fresh = match Reshaped::new(
+        Arc::clone(&context),
+        &weights,
+        gemma4::Mode::DecodeStep.at(tier),
+        |o, m| gemma4::build(o, m),
+    ) {
         Ok(net) => net,
         Err(why) => return println!("the check net did not open: {why}"),
     };
@@ -200,7 +219,10 @@ fn main() {
     // each other's inverse; it says nothing about whether the numbers mean anything to a model
     // that keeps reading them. A cache that is subtly wrong still produces *a* plausible first
     // token and then falls apart, which is exactly what shipping this did.
-    let ask = table.encode_with_specials("<turn|>\n<|turn>user\nWhat is 2+2?<turn|>\n<|turn>model\n", &MARKERS);
+    let ask = table.encode_with_specials(
+        "<turn|>\n<|turn>user\nWhat is 2+2?<turn|>\n<|turn>model\n",
+        &MARKERS,
+    );
     let live = continue_with(&mut net, &reader, &local, &global, &ask, positions, 12);
     let baked = continue_with(&mut fresh, &reader, &local, &global, &ask, positions, 12);
     println!("  prefilled continues: {:?}", table.decode(&live));
@@ -208,7 +230,8 @@ fn main() {
     if live != baked {
         println!("MISMATCH: the imported cache does not behave like the prefilled one");
     }
-    let got = argmax_next(&mut fresh, &reader, &local, &global, tokens[tokens.len() - 1], positions);
+    let got =
+        argmax_next(&mut fresh, &reader, &local, &global, tokens[tokens.len() - 1], positions);
     match (expected, got) {
         (Some(a), Some(b)) if a == b => println!("round trip ok: both continue with token {a}"),
         (a, b) => {

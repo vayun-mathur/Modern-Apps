@@ -30,13 +30,7 @@ pub(super) fn sdf_from_coverage(coverage: &[u8], w: u32, h: u32, placement: Plac
             && coverage[(y as u32 * w + x as u32) as usize] >= 128
     };
     let spread = SDF_SPREAD_PX as f32;
-    let Placement {
-        scale,
-        ox,
-        oy,
-        dw,
-        dh,
-    } = placement;
+    let Placement { scale, ox, oy, dw, dh } = placement;
     let sample = |cx: u32, cy: u32| -> bool {
         if cx < ox || cy < oy || cx >= ox + dw || cy >= oy + dh {
             return false;
@@ -61,7 +55,8 @@ pub(super) fn sdf_from_coverage(coverage: &[u8], w: u32, h: u32, placement: Plac
     // `spread`), nearest first. Ties keep any order: equal distances give equal answers.
     let limit = spread * scale;
     let r = r_cell as i32;
-    let mut offsets: Vec<(f32, i32, i32)> = Vec::with_capacity(((2 * r + 1) * (2 * r + 1)) as usize);
+    let mut offsets: Vec<(f32, i32, i32)> =
+        Vec::with_capacity(((2 * r + 1) * (2 * r + 1)) as usize);
     for dy in -r..=r {
         for dx in -r..=r {
             let d_cell = ((dx * dx + dy * dy) as f32).sqrt();
@@ -101,11 +96,8 @@ pub(super) fn sdf_from_coverage(coverage: &[u8], w: u32, h: u32, placement: Plac
             let (x0, y0) = ((cx - r).max(0) as usize, (cy - r).max(0) as usize);
             let (x1, y1) = ((cx + r) as usize, (cy + r) as usize);
             let inside = inside_in(x0, y0, x1, y1);
-            let uniform = if me {
-                inside as usize == (x1 - x0 + 1) * (y1 - y0 + 1)
-            } else {
-                inside == 0
-            };
+            let uniform =
+                if me { inside as usize == (x1 - x0 + 1) * (y1 - y0 + 1) } else { inside == 0 };
             if !uniform {
                 for &(d_cell, dx, dy) in &offsets {
                     let nx = (cx + dx).max(0) as usize;
@@ -132,7 +124,12 @@ pub(super) fn sdf_from_coverage(coverage: &[u8], w: u32, h: u32, placement: Plac
 /// The original square-scan distance transform, kept verbatim as the reference the
 /// optimised [`sdf_from_coverage`] is pinned against.
 #[cfg(test)]
-pub(super) fn sdf_from_coverage_reference(coverage: &[u8], w: u32, h: u32, placement: Placement) -> Vec<u8> {
+pub(super) fn sdf_from_coverage_reference(
+    coverage: &[u8],
+    w: u32,
+    h: u32,
+    placement: Placement,
+) -> Vec<u8> {
     let inside = |x: i32, y: i32| -> bool {
         x >= 0
             && y >= 0
@@ -142,13 +139,7 @@ pub(super) fn sdf_from_coverage_reference(coverage: &[u8], w: u32, h: u32, place
     };
     let spread = SDF_SPREAD_PX as f32;
     let mut out = vec![0u8; (CELL_PX * CELL_PX) as usize];
-    let Placement {
-        scale,
-        ox,
-        oy,
-        dw,
-        dh,
-    } = placement;
+    let Placement { scale, ox, oy, dw, dh } = placement;
     let sample = |cx: u32, cy: u32| -> bool {
         if cx < ox || cy < oy || cx >= ox + dw || cy >= oy + dh {
             return false;

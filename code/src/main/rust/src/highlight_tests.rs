@@ -136,7 +136,9 @@ fn kind_for_unmapped_names_return_minus_one() {
 
 #[test]
 fn grammar_resolves_all_ten_language_ids() {
-    for id in ["kotlin", "java", "javascript", "typescript", "python", "rust", "go", "json", "c", "cpp"] {
+    for id in
+        ["kotlin", "java", "javascript", "typescript", "python", "rust", "go", "json", "c", "cpp"]
+    {
         let (_, query) = grammar(id).unwrap_or_else(|| panic!("grammar({id:?})"));
         assert!(!query.is_empty(), "empty highlights query for {id}");
     }
@@ -145,8 +147,8 @@ fn grammar_resolves_all_ten_language_ids() {
 #[test]
 fn grammar_rejects_unknown_empty_and_case_variants() {
     for id in [
-        "", "unknown", "Kotlin", "KOTLIN", "RUST", "Rust", "Java", "CPP", "C", "kotlin ", " kotlin",
-        "rs", "kt", "js", "ts", "py", "golang", "c++", "C++", "python3", "java ",
+        "", "unknown", "Kotlin", "KOTLIN", "RUST", "Rust", "Java", "CPP", "C", "kotlin ",
+        " kotlin", "rs", "kt", "js", "ts", "py", "golang", "c++", "C++", "python3", "java ",
     ] {
         assert!(grammar(id).is_none(), "grammar({id:?}) should be None");
     }
@@ -164,7 +166,9 @@ fn highlight_unknown_language_returns_none() {
 
 #[test]
 fn highlight_empty_source_is_some_empty_for_all_languages() {
-    for id in ["kotlin", "java", "javascript", "typescript", "python", "rust", "go", "json", "c", "cpp"] {
+    for id in
+        ["kotlin", "java", "javascript", "typescript", "python", "rust", "go", "json", "c", "cpp"]
+    {
         assert_eq!(highlight_source(id, ""), Some(Vec::new()), "empty {id}");
     }
     // Whitespace-only source parses too, with no captures expected.
@@ -454,7 +458,9 @@ fn highlight_longer_snippet_is_well_formed_and_ordered() {
 
 #[test]
 fn highlight_every_language_returns_some_on_plain_identifier() {
-    for id in ["kotlin", "java", "javascript", "typescript", "python", "rust", "go", "json", "c", "cpp"] {
+    for id in
+        ["kotlin", "java", "javascript", "typescript", "python", "rust", "go", "json", "c", "cpp"]
+    {
         let v = highlight_source(id, "x");
         assert!(v.is_some(), "expected Some for {id}");
         assert_well_formed("x", &v.unwrap());
@@ -465,14 +471,11 @@ fn highlight_every_language_returns_some_on_plain_identifier() {
 fn highlight_malformed_source_still_returns_some() {
     // Tree-sitter is error-tolerant: broken syntax parses to an (error)
     // tree rather than failing, so the result is `Some`, well-formed.
-    for (id, src) in [
-        ("rust", "fn { (("),
-        ("python", "def :\n  (("),
-        ("json", "{\"a\": }"),
-        ("java", "class {"),
-    ] {
-        let v = highlight_source(id, src)
-            .unwrap_or_else(|| panic!("expected Some for {id} {src:?}"));
+    for (id, src) in
+        [("rust", "fn { (("), ("python", "def :\n  (("), ("json", "{\"a\": }"), ("java", "class {")]
+    {
+        let v =
+            highlight_source(id, src).unwrap_or_else(|| panic!("expected Some for {id} {src:?}"));
         assert_well_formed(src, &v);
     }
 }

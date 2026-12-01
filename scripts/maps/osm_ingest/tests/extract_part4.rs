@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod tests_part4 {
-    use osm_ingest::extract::{parse_args, Layer}; use std::path::PathBuf;
+    use osm_ingest::extract::{parse_args, Layer};
+    use std::path::PathBuf;
 
     #[test]
     fn args_need_a_layer_and_an_out() {
@@ -20,7 +21,9 @@ mod tests_part4 {
 
         assert!(parse_args(&["in.pbf".into()]).is_err());
         assert!(parse_args(&["in.pbf".into(), "--layer".into(), "safety".into()]).is_err());
-        assert!(parse_args(&["--layer".into(), "safety".into(), "--out".into(), "o".into()]).is_err());
+        assert!(
+            parse_args(&["--layer".into(), "safety".into(), "--out".into(), "o".into()]).is_err()
+        );
         // A bad layer name names the ones that do exist.
         let err = parse_args(&[
             "in.pbf".into(),
@@ -47,13 +50,8 @@ mod tests_part4 {
 
     #[test]
     fn threads_is_optional_and_must_be_positive() {
-        let base: Vec<String> = vec![
-            "in.pbf".into(),
-            "--layer".into(),
-            "safety".into(),
-            "--out".into(),
-            "o".into(),
-        ];
+        let base: Vec<String> =
+            vec!["in.pbf".into(), "--layer".into(), "safety".into(), "--out".into(), "o".into()];
         assert_eq!(parse_args(&base).unwrap().threads, None);
 
         let mut with = base.clone();
@@ -69,4 +67,3 @@ mod tests_part4 {
         assert!(parse_args(&bare).is_err());
     }
 }
-

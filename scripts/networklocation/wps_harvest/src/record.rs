@@ -306,9 +306,6 @@ mod tests {
 
         let mut rd = RecordReader::new(bytes.as_slice());
         assert_eq!(rd.next().unwrap().unwrap(), sample());
-        assert!(
-            matches!(rd.next(), Some(Err(_))),
-            "a partial tail must not read as end of shard"
-        );
+        assert!(matches!(rd.next(), Some(Err(_))), "a partial tail must not read as end of shard");
     }
 }

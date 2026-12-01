@@ -1,6 +1,6 @@
-use super::types::{COMPRESSION_GZIP, COMPRESSION_NONE, Entry, Header};
+use super::types::{Entry, Header, COMPRESSION_GZIP, COMPRESSION_NONE};
 use crate::gz;
-use crate::proto::{Error, Result, err};
+use crate::proto::{err, Error, Result};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 
@@ -15,11 +15,7 @@ use std::io::{Read, Seek, SeekFrom};
 /// `spill::NormalizedChunks` both need the same thing for the same reason: many
 /// threads pulling disjoint ranges out of one file. It was `pub(crate)` while the
 /// only caller lived in this crate.
-pub fn read_exact_at(
-    file: &File,
-    mut buf: &mut [u8],
-    mut offset: u64,
-) -> std::io::Result<()> {
+pub fn read_exact_at(file: &File, mut buf: &mut [u8], mut offset: u64) -> std::io::Result<()> {
     while !buf.is_empty() {
         #[cfg(windows)]
         let n = std::os::windows::fs::FileExt::seek_read(file, buf, offset)?;
@@ -39,11 +35,7 @@ pub fn read_exact_at(
 /// An entry's body must lie inside the data section. Shared by both readers so the
 /// message a corrupt archive produces does not depend on which one opened it.
 pub(crate) fn check_body(header: &Header, e: &Entry) -> Result<()> {
-    if e.offset
-        .checked_add(e.length as u64)
-        .filter(|v| *v <= header.tile_data_length)
-        .is_none()
-    {
+    if e.offset.checked_add(e.length as u64).filter(|v| *v <= header.tile_data_length).is_none() {
         return err("PMTiles entry runs past the tile data section");
     }
     Ok(())
@@ -56,18 +48,12 @@ pub(crate) fn read_section(
     length: u64,
     what: &str,
 ) -> Result<Vec<u8>> {
-    if offset
-        .checked_add(length)
-        .filter(|e| *e <= file_len)
-        .is_none()
-    {
+    if offset.checked_add(length).filter(|e| *e <= file_len).is_none() {
         return err(format!("PMTiles {what} runs past end of file"));
     }
-    file.seek(SeekFrom::Start(offset))
-        .map_err(|e| Error(format!("seeking to the {what}: {e}")))?;
+    file.seek(SeekFrom::Start(offset)).map_err(|e| Error(format!("seeking to the {what}: {e}")))?;
     let mut buf = vec![0u8; length as usize];
-    file.read_exact(&mut buf)
-        .map_err(|e| Error(format!("reading the {what}: {e}")))?;
+    file.read_exact(&mut buf).map_err(|e| Error(format!("reading the {what}: {e}")))?;
     Ok(buf)
 }
 pub(crate) fn find_entry(entries: &[Entry], want: u64) -> Option<&Entry> {
@@ -103,4 +89,3 @@ pub(crate) fn compress(kind: u8, data: &[u8]) -> Result<Vec<u8>> {
         other => err(format!("unsupported PMTiles compression {other}")),
     }
 }
-

@@ -123,7 +123,7 @@ pub struct Client {
 }
 
 impl Client {
-/// Build a client.
+    /// Build a client.
     ///
     /// A global timeout is not optional: without one a stalled connection hangs the crawl
     /// indefinitely, and the service does sometimes accept a connection and then never answer.
@@ -168,7 +168,13 @@ impl Client {
     ///
     /// `AppleWLoc` carries a single `cell_tower_request` (field 25) and answers in a repeated
     /// `cell_tower_response` (field 22), so unlike WiFi this is one tower per request.
-    pub fn query_cell(&mut self, mcc: u32, mnc: u32, cell_id: u32, tac: u32) -> Result<Vec<CellFix>, Error> {
+    pub fn query_cell(
+        &mut self,
+        mcc: u32,
+        mnc: u32,
+        cell_id: u32,
+        tac: u32,
+    ) -> Result<Vec<CellFix>, Error> {
         let mut tower = Vec::new();
         proto::put_int(&mut tower, 1, mcc as i64);
         proto::put_int(&mut tower, 2, mnc as i64);
@@ -292,7 +298,13 @@ fn parse_wifi(body: &[u8]) -> Vec<WifiFix> {
             }
         }
         if let (Some(bssid), Some((lat_e8, lon_e8, accuracy_m, altitude_m))) = (bssid, loc) {
-            out.push(WifiFix { bssid: bssid.to_ascii_lowercase(), lat_e8, lon_e8, accuracy_m, altitude_m });
+            out.push(WifiFix {
+                bssid: bssid.to_ascii_lowercase(),
+                lat_e8,
+                lon_e8,
+                accuracy_m,
+                altitude_m,
+            });
         }
     }
     out
@@ -439,7 +451,8 @@ mod tests {
     /// it as one, as the old client did, threw away real fixes.
     #[test]
     fn a_missing_accuracy_does_not_discard_a_real_fix() {
-        let body = wifi_response(&[("aa:bb:cc:dd:ee:04", Some((37_00000000, -122_00000000, -1, 10)))]);
+        let body =
+            wifi_response(&[("aa:bb:cc:dd:ee:04", Some((37_00000000, -122_00000000, -1, 10)))]);
         let fixes = parse_wifi(&body);
         assert_eq!(fixes.len(), 1);
         assert_eq!(fixes[0].accuracy_m, -1, "reported as unknown, not dropped");

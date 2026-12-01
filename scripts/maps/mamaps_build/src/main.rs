@@ -51,8 +51,8 @@ mod extract;
 mod extract_fallback;
 mod lanefill;
 mod rings;
-mod shapefile;
 mod schema;
+mod shapefile;
 mod store;
 mod tiler;
 mod tilespill;
@@ -189,7 +189,8 @@ fn main() -> ExitCode {
                 Ok(2)
             }),
             "--dem-max-error" => value("--dem-max-error").and_then(|v| {
-                size.dem_max_error_m = v.parse().map_err(|_| format!("--dem-max-error: bad '{v}'"))?;
+                size.dem_max_error_m =
+                    v.parse().map_err(|_| format!("--dem-max-error: bad '{v}'"))?;
                 Ok(2)
             }),
             "--dem-px" => value("--dem-px").and_then(|v| {
@@ -197,11 +198,13 @@ fn main() -> ExitCode {
                 Ok(2)
             }),
             "--simplify-scale" => value("--simplify-scale").and_then(|v| {
-                size.simplify_scale = v.parse().map_err(|_| format!("--simplify-scale: bad '{v}'"))?;
+                size.simplify_scale =
+                    v.parse().map_err(|_| format!("--simplify-scale: bad '{v}'"))?;
                 Ok(2)
             }),
             "--z14-tolerance" => value("--z14-tolerance").and_then(|v| {
-                size.z14_tolerance = v.parse().map_err(|_| format!("--z14-tolerance: bad '{v}'"))?;
+                size.z14_tolerance =
+                    v.parse().map_err(|_| format!("--z14-tolerance: bad '{v}'"))?;
                 Ok(2)
             }),
             "--keep-z13-wash" => {

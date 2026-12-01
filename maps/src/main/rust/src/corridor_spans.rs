@@ -88,9 +88,7 @@ pub fn spans_of(
     own_cum: &[f64],
     corridors: &BTreeMap<u32, Corridor>,
 ) -> Vec<Span> {
-    let whole = || {
-        vec![Span { points: points.to_vec(), ordinal: 0, lanes: 1, taper: 255 }]
-    };
+    let whole = || vec![Span { points: points.to_vec(), ordinal: 0, lanes: 1, taper: 255 }];
     if runs.is_empty() || (runs.len() == 1 && !corridors.contains_key(&runs[0].set)) {
         return whole();
     }
@@ -110,12 +108,9 @@ pub fn spans_of(
             let near = |at: usize| {
                 samples.get(at).map(|&p| nearest_dist(corridor, p) <= SNAP_M).unwrap_or(false)
             };
-            let snap = (run.from..=run.to).find(|&at| near(at)).map(|first| {
-                (
-                    first,
-                    (first..=run.to).rev().find(|&at| near(at)).unwrap_or(first),
-                )
-            });
+            let snap = (run.from..=run.to)
+                .find(|&at| near(at))
+                .map(|first| (first, (first..=run.to).rev().find(|&at| near(at)).unwrap_or(first)));
             Some(Placement { corridor, forward, lo, hi, snap })
         })
         .collect();
@@ -185,8 +180,7 @@ pub fn spans_of(
             0.0
         };
 
-        let ref_at =
-            |own: f64| distance_along(corridor, point_at(points, own_cum, own));
+        let ref_at = |own: f64| distance_along(corridor, point_at(points, own_cum, own));
         let (from_end, to_end) =
             if place.forward { (place.lo, place.hi) } else { (place.hi, place.lo) };
         let body_from = if lead > 0.0 { ref_at(own_from + lead) } else { from_end };
@@ -371,23 +365,13 @@ impl Covered {
         if walked.is_empty() {
             return 0.0;
         }
-        let drawn = walked
-            .iter()
-            .filter(|dp| self.covers(dp.point, dp.ux, dp.uy))
-            .count();
+        let drawn = walked.iter().filter(|dp| self.covers(dp.point, dp.ux, dp.uy)).count();
         drawn as f64 / walked.len() as f64
     }
 
     /// Every distinct service drawn within [`CORRIDOR_M`] of this point,
     /// running parallel to it. Stops once `limit` is reached.
-    fn tags_over(
-        &self,
-        point: (i32, i32),
-        ux: f64,
-        uy: f64,
-        out: &mut Vec<u32>,
-        limit: usize,
-    ) {
+    fn tags_over(&self, point: (i32, i32), ux: f64, uy: f64, out: &mut Vec<u32>, limit: usize) {
         let (cx, cy) = cell_of(point);
         for dx in -1..=1 {
             for dy in -1..=1 {

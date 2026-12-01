@@ -216,8 +216,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_resize<'l>(
     height: jint,
 ) {
     if let Some(map) = handle_mut(handle) {
-        map.renderer
-            .resize(width.max(0) as u32, height.max(0) as u32);
+        map.renderer.resize(width.max(0) as u32, height.max(0) as u32);
     }
 }
 
@@ -273,11 +272,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_trimMemory<'l>
     keep_visible: bool,
 ) {
     if let Some(map) = handle_mut(handle) {
-        let keep = if keep_visible {
-            map.last_visible.clone()
-        } else {
-            HashSet::new()
-        };
+        let keep = if keep_visible { map.last_visible.clone() } else { HashSet::new() };
         map.renderer.trim(&keep);
     }
 }

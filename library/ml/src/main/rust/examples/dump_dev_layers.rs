@@ -48,12 +48,9 @@ fn main() {
     std::fs::create_dir_all(&outdir).unwrap();
     for layers in 1..=LAYERS {
         let mode = gemma4::Mode::Trace { layers }.at(TIER);
-        let mut net = Reshaped::new(
-            Arc::clone(&context),
-            &weights,
-            mode,
-            |offsets, mode| gemma4::build(offsets, mode),
-        )
+        let mut net = Reshaped::new(Arc::clone(&context), &weights, mode, |offsets, mode| {
+            gemma4::build(offsets, mode)
+        })
         .unwrap();
         let reader = embed_weights.reader();
         let rotary = weights.reader();
@@ -62,7 +59,8 @@ fn main() {
         let want_all = dump_all();
         for (step, &token) in TOKENS.iter().enumerate() {
             let position = step as u32;
-            let (hidden, per_layer) = gemma4::gather_input(&reader, token, gemma4::combines_in_plan(&weights)).unwrap();
+            let (hidden, per_layer) =
+                gemma4::gather_input(&reader, token, gemma4::combines_in_plan(&weights)).unwrap();
             let angles_local =
                 rotary_row(&rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position);
             let angles_global =
@@ -73,9 +71,8 @@ fn main() {
                 window_start: position.saturating_sub(gemma4::WINDOW - 1),
             })
             .unwrap();
-            let out = at
-                .infer_raw_many(&[&hidden, &per_layer, &angles_local, &angles_global])
-                .unwrap();
+            let out =
+                at.infer_raw_many(&[&hidden, &per_layer, &angles_local, &angles_global]).unwrap();
             let mut it = out.into_iter();
             last = it.next().unwrap_or_default();
             if want_all {

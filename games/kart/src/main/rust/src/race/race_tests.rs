@@ -154,7 +154,14 @@ fn standings_ties_keep_seat_order() {
 
 #[test]
 fn empty_race_standings_camera_and_tick() {
-    let mut race = Race { seats: Vec::new(), boxes: Vec::new(), shells: Vec::new(), ticks: 0, finished: false, cam_seat: 0 };
+    let mut race = Race {
+        seats: Vec::new(),
+        boxes: Vec::new(),
+        shells: Vec::new(),
+        ticks: 0,
+        finished: false,
+        cam_seat: 0,
+    };
     assert!(race.standings().is_empty());
     assert_eq!(race.winner(), None);
     race.finished = true;
@@ -229,7 +236,11 @@ fn fire_item_variants() {
     let sh = &race.shells[0];
     assert_eq!(sh.owner, 0);
     assert!((sh.x - 10.0).abs() < 1e-4);
-    assert!((sh.z - 7.0).abs() < 1e-4, "yaw 0 nose is -Z so shell spawns 3m ahead at z-3, got {}", sh.z);
+    assert!(
+        (sh.z - 7.0).abs() < 1e-4,
+        "yaw 0 nose is -Z so shell spawns 3m ahead at z-3, got {}",
+        sh.z
+    );
     assert_eq!(sh.life, crate::items::SHELL_LIFE);
     assert_eq!(sh.grace, 0.5);
     // Out-of-range seat is a no-op.

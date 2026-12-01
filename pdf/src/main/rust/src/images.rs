@@ -51,7 +51,11 @@ pub(crate) mod jp2 {
     /// the codestream's, EXCEPT for sYCC/eYCC, which is a channel encoding rather than
     /// a PDF colour space — `opj_decode` returns YCC components and the conversion to
     /// RGB is mandatory, so a `/DeviceRGB` hint must not suppress it.
-    pub fn resolve_interp(codestream: Option<Interp>, hint: Option<Interp>, ncomp: usize) -> Interp {
+    pub fn resolve_interp(
+        codestream: Option<Interp>,
+        hint: Option<Interp>,
+        ncomp: usize,
+    ) -> Interp {
         if codestream == Some(Interp::Ycc) {
             return Interp::Ycc;
         }
@@ -176,14 +180,9 @@ pub(crate) mod jp2 {
         // `bytes.len() > 4` is not enough to slice 4..8: a 5..7-byte stream panicked
         // with "range end index 8 out of range", and a panic at the JNI boundary
         // takes the whole document down for one short image.
-        let fmt = if bytes.len() >= 8 && &bytes[4..8] == b"jP  " {
-            OPJ_CODEC_JP2
-        } else {
-            OPJ_CODEC_J2K
-        };
-        unsafe {
-            decode_with(bytes, fmt, opts).or_else(|| decode_with(bytes, OPJ_CODEC_JP2, opts))
-        }
+        let fmt =
+            if bytes.len() >= 8 && &bytes[4..8] == b"jP  " { OPJ_CODEC_JP2 } else { OPJ_CODEC_J2K };
+        unsafe { decode_with(bytes, fmt, opts).or_else(|| decode_with(bytes, OPJ_CODEC_JP2, opts)) }
     }
 
     unsafe fn decode_with(
@@ -322,7 +321,8 @@ pub(crate) mod jp2 {
                         let cb = sample(&comps[1], x, y) as f32 - 128.0;
                         let cr = sample(&comps[2], x, y) as f32 - 128.0;
                         let r = (yy + 1.402 * cr).round().clamp(0.0, 255.0) as u8;
-                        let g = (yy - 0.344136 * cb - 0.714136 * cr).round().clamp(0.0, 255.0) as u8;
+                        let g =
+                            (yy - 0.344136 * cb - 0.714136 * cr).round().clamp(0.0, 255.0) as u8;
                         let b = (yy + 1.772 * cb).round().clamp(0.0, 255.0) as u8;
                         (r, g, b)
                     }
@@ -379,9 +379,13 @@ pub(crate) struct ImageData {
 }
 
 /// Map of XObject resource name -> object id from a resources dictionary.
-pub(crate) fn xobjects_from_resources(doc: &Document, res_dict: &lopdf::Dictionary) -> HashMap<Vec<u8>, ObjectId> {
+pub(crate) fn xobjects_from_resources(
+    doc: &Document,
+    res_dict: &lopdf::Dictionary,
+) -> HashMap<Vec<u8>, ObjectId> {
     let mut out = HashMap::new();
-    if let Some(Object::Dictionary(xo)) = res_dict.get(b"XObject").ok().and_then(|o| deref(doc, o)) {
+    if let Some(Object::Dictionary(xo)) = res_dict.get(b"XObject").ok().and_then(|o| deref(doc, o))
+    {
         for (name, v) in xo.iter() {
             if let Ok(id) = v.as_reference() {
                 out.insert(name.clone(), id);
@@ -392,9 +396,14 @@ pub(crate) fn xobjects_from_resources(doc: &Document, res_dict: &lopdf::Dictiona
 }
 
 /// Map of ExtGState resource name -> object id
-pub(crate) fn extgstates_from_resources(doc: &Document, res_dict: &lopdf::Dictionary) -> HashMap<Vec<u8>, ObjectId> {
+pub(crate) fn extgstates_from_resources(
+    doc: &Document,
+    res_dict: &lopdf::Dictionary,
+) -> HashMap<Vec<u8>, ObjectId> {
     let mut out = HashMap::new();
-    if let Some(Object::Dictionary(eg)) = res_dict.get(b"ExtGState").ok().and_then(|o| deref(doc, o)) {
+    if let Some(Object::Dictionary(eg)) =
+        res_dict.get(b"ExtGState").ok().and_then(|o| deref(doc, o))
+    {
         for (name, v) in eg.iter() {
             if let Ok(id) = v.as_reference() {
                 out.insert(name.clone(), id);

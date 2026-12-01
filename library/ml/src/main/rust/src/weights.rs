@@ -388,9 +388,7 @@ fn parse_header(bytes: &[u8], expect_graph: u32) -> Result<Header, String> {
             HEADER_BYTES + table_bytes
         ));
     }
-    data_offset
-        .checked_add(data_len)
-        .ok_or_else(|| "data section overflows".to_string())?;
+    data_offset.checked_add(data_len).ok_or_else(|| "data section overflows".to_string())?;
     if bytes.len() < data_offset {
         return Err(format!(
             "{} bytes does not reach the end of a {count}-tensor table at {data_offset}",
@@ -441,12 +439,11 @@ fn parse_header(bytes: &[u8], expect_graph: u32) -> Result<Header, String> {
     // the lengths say. A section overlapping the blob would alias weights as topology;
     // one running past the declared end is truncated.
     if let Some((at, len)) = graph {
-        let blob_end =
-            data_offset.checked_add(data_len).ok_or_else(|| "data section overflows".to_string())?;
+        let blob_end = data_offset
+            .checked_add(data_len)
+            .ok_or_else(|| "data section overflows".to_string())?;
         if at != blob_end {
-            return Err(format!(
-                "graph section at {at}, but the data section ends at {blob_end}"
-            ));
+            return Err(format!("graph section at {at}, but the data section ends at {blob_end}"));
         }
         at.checked_add(len).ok_or_else(|| "graph section overflows".to_string())?;
     }
@@ -471,10 +468,18 @@ pub struct Offsets {
 #[path = "weights_tests.rs"]
 mod weights_tests;
 
-#[cfg(test)] #[path = "weights_reader_tests.rs"] mod weights_reader_tests;
-#[cfg(test)] #[path = "weights_graph_tests.rs"] mod weights_graph_tests;
-#[cfg(test)] #[path = "weights_graph_edge_tests.rs"] mod weights_graph_edge_tests;
-#[cfg(test)] #[path = "weights_emit_edge_tests.rs"] mod weights_emit_edge_tests;
+#[cfg(test)]
+#[path = "weights_emit_edge_tests.rs"]
+mod weights_emit_edge_tests;
+#[cfg(test)]
+#[path = "weights_graph_edge_tests.rs"]
+mod weights_graph_edge_tests;
+#[cfg(test)]
+#[path = "weights_graph_tests.rs"]
+mod weights_graph_tests;
+#[cfg(test)]
+#[path = "weights_reader_tests.rs"]
+mod weights_reader_tests;
 
 include!("weights_part1.rs");
 include!("weights_part2.rs");
@@ -484,4 +489,5 @@ include!("weights_part5.rs");
 include!("weights_part6.rs");
 include!("weights_part7.rs");
 include!("weights_part8.rs");
-include!("weights_part9.rs");include!("weights_part10.rs");
+include!("weights_part9.rs");
+include!("weights_part10.rs");

@@ -58,13 +58,8 @@ pub const CLASSES: [&str; 15] = [
 ];
 
 /// The `*_link` values, which are slip roads of a [`CLASSES`] parent.
-pub const LINK_CLASSES: [&str; 5] = [
-    "motorway_link",
-    "trunk_link",
-    "primary_link",
-    "secondary_link",
-    "tertiary_link",
-];
+pub const LINK_CLASSES: [&str; 5] =
+    ["motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"];
 
 /// The `osmium tags-filter` expression, kept in step with [`CLASSES`] and
 /// [`LINK_CLASSES`] by a test.
@@ -143,10 +138,7 @@ pub fn lane_masks(t: &RoadTags) -> (Vec<u16>, Vec<u16>) {
         0
     };
     let bwd_spec = if oneway { None } else { t.turn_lanes_backward };
-    (
-        tags::build_dir_lanes(fwd_spec, fwd_hint),
-        tags::build_dir_lanes(bwd_spec, count_bwd),
-    )
+    (tags::build_dir_lanes(fwd_spec, fwd_hint), tags::build_dir_lanes(bwd_spec, count_bwd))
 }
 
 /// `oneway=yes`, and only that -- the same test the routing graph applies, so the
@@ -175,12 +167,7 @@ pub fn pack_lanes(masks: &[u16]) -> String {
 /// most of the layer's size: the great majority of roads carry no `turn:lanes`, no
 /// `width` and no `layer`, and a property present on every feature is a property
 /// paid for on every feature.
-pub fn feature<'a>(
-    class: u8,
-    t: &RoadTags<'a>,
-    geometry: Geometry,
-    way_id: i64,
-) -> Feature<'a> {
+pub fn feature<'a>(class: u8, t: &RoadTags<'a>, geometry: Geometry, way_id: i64) -> Feature<'a> {
     let mut props: Vec<(&'a str, Value)> = vec![("class", Value::num(class))];
 
     if let Some(v) = t.maxspeed.filter(|v| !v.is_empty()) {
@@ -303,7 +290,11 @@ mod tests {
 
     #[test]
     fn speed_is_carried_as_both_the_raw_tag_and_a_number() {
-        let t = RoadTags { highway: Some("residential"), maxspeed: Some("25 mph"), ..Default::default() };
+        let t = RoadTags {
+            highway: Some("residential"),
+            maxspeed: Some("25 mph"),
+            ..Default::default()
+        };
         let f = feature(7, &t, Geometry::LineString(vec![]), 3001);
         assert_eq!(keys(&f), ["class", "maxspeed", "maxspeed_kmh", "osm_id"]);
         let s = rendered(&f);
@@ -317,7 +308,8 @@ mod tests {
         // one of these, and 0 is not a speed limit, so the property is absent and
         // the app falls back to parsing the raw value.
         for raw in ["none", "walk", "signals", "DE:urban", "GB:nsl_single"] {
-            let t = RoadTags { highway: Some("motorway"), maxspeed: Some(raw), ..Default::default() };
+            let t =
+                RoadTags { highway: Some("motorway"), maxspeed: Some(raw), ..Default::default() };
             let f = feature(1, &t, Geometry::LineString(vec![]), 1);
             assert_eq!(keys(&f), ["class", "maxspeed", "osm_id"], "{raw}");
             assert!(rendered(&f).contains(&format!("\"maxspeed\":\"{raw}\"")), "{raw}");
@@ -361,11 +353,8 @@ mod tests {
         assert!(lane_masks(&one_way).1.is_empty());
 
         // A oneway never carries backward lanes, whatever the tag says.
-        let contradictory = RoadTags {
-            oneway: Some("yes"),
-            turn_lanes_backward: Some("through"),
-            ..two_way
-        };
+        let contradictory =
+            RoadTags { oneway: Some("yes"), turn_lanes_backward: Some("through"), ..two_way };
         assert!(lane_masks(&contradictory).1.is_empty());
 
         // `lanes:forward` pads a short list; on a oneway plain `lanes` does.
@@ -407,8 +396,11 @@ mod tests {
         }
 
         // Emitted with two decimals, so two runs are byte-identical.
-        let t = RoadTags { highway: Some("residential"), width: Some("10 ft"), ..Default::default() };
-        assert!(rendered(&feature(7, &t, Geometry::LineString(vec![]), 1)).contains("\"width\":3.05"));
+        let t =
+            RoadTags { highway: Some("residential"), width: Some("10 ft"), ..Default::default() };
+        assert!(
+            rendered(&feature(7, &t, Geometry::LineString(vec![]), 1)).contains("\"width\":3.05")
+        );
     }
 
     #[test]
@@ -435,7 +427,12 @@ mod tests {
     fn a_bare_road_is_class_plus_osm_id_and_nothing_else() {
         // The common case at planet scale, and the reason every other property is
         // conditional.
-        let f = feature(7, &road("residential"), Geometry::LineString(vec![(0.0, 0.0), (1.0, 1.0)]), 42);
+        let f = feature(
+            7,
+            &road("residential"),
+            Geometry::LineString(vec![(0.0, 0.0), (1.0, 1.0)]),
+            42,
+        );
         assert_eq!(keys(&f), ["class", "osm_id"]);
         assert!(rendered(&f).contains("\"osm_id\":\"way/42\""));
     }

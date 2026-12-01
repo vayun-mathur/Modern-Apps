@@ -101,12 +101,16 @@ fn flate(data: &[u8]) -> Vec<u8> {
 /// real outline was already emitted as Fill/Stroke prims alongside it.
 fn is_ink(p: &Prim) -> bool {
     match p {
-        Prim::Fill { argb, contours, .. } => (argb >> 24) != 0 && contours.iter().any(|c| c.len() >= 3),
+        Prim::Fill { argb, contours, .. } => {
+            (argb >> 24) != 0 && contours.iter().any(|c| c.len() >= 3)
+        }
         Prim::Stroke { argb, pts, .. } => (argb >> 24) != 0 && pts.len() >= 2,
         Prim::Text { argb, render_mode, outline, text, .. } => {
             !matches!(render_mode, 3 | 7) && (argb >> 24) != 0 && !*outline && !text.is_empty()
         }
-        Prim::Image { alpha, data, w, h, .. } => *alpha > 0.0 && !data.is_empty() && *w > 0 && *h > 0,
+        Prim::Image { alpha, data, w, h, .. } => {
+            *alpha > 0.0 && !data.is_empty() && *w > 0 && *h > 0
+        }
         Prim::ImageTiled { alpha, data, w, h, nx, ny, .. } => {
             *alpha > 0.0 && !data.is_empty() && *w > 0 && *h > 0 && *nx > 0 && *ny > 0
         }
@@ -170,9 +174,7 @@ fn ink_boxes(prims: &[Prim]) -> Vec<[f32; 4]> {
 
 /// True when some primitive paints anywhere inside `[x0,x1) x [y0,y1)`.
 fn ink_in_region(prims: &[Prim], x0: f32, y0: f32, x1: f32, y1: f32) -> bool {
-    ink_boxes(prims)
-        .iter()
-        .any(|b| b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0)
+    ink_boxes(prims).iter().any(|b| b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0)
 }
 
 fn text_of(prims: &[Prim]) -> String {
@@ -208,7 +210,8 @@ fn hidden_ocg_page(
     after: Vec<Operation>,
     off: bool,
 ) -> ObjectId {
-    let ocg_id = doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("Layer") });
+    let ocg_id =
+        doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("Layer") });
     let mut ops = vec![Operation::new(
         "BDC",
         vec![Object::Name(b"OC".to_vec()), Object::Name(b"OC0".to_vec())],
@@ -270,7 +273,9 @@ fn visible_ocg_region_paints_all_of_its_content() {
     let page_id = hidden_ocg_page(&mut doc, inner, rect_ops(300, 300, 40, 40), false);
 
     let page = interpret_page(&doc, page_id).expect("interpret");
-    for (x, label) in [(10.0, "before nested BMC"), (60.0, "inside nested BMC"), (110.0, "after nested EMC")] {
+    for (x, label) in
+        [(10.0, "before nested BMC"), (60.0, "inside nested BMC"), (110.0, "after nested EMC")]
+    {
         assert!(
             ink_in_region(&page.prims, x, 10.0, x + 41.0, 51.0),
             "visible OCG: the rect {label} must paint"
@@ -285,7 +290,8 @@ fn visible_ocg_region_paints_all_of_its_content() {
 #[test]
 fn a_group_in_both_on_and_off_is_hidden() {
     let mut doc = Document::with_version("1.6");
-    let ocg_id = doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("L") });
+    let ocg_id =
+        doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("L") });
     let mut ops = vec![Operation::new(
         "BDC",
         vec![Object::Name(b"OC".to_vec()), Object::Name(b"OC0".to_vec())],
@@ -322,7 +328,8 @@ fn a_group_in_both_on_and_off_is_hidden() {
 #[test]
 fn unbalanced_emc_cannot_pop_a_frame_it_does_not_own() {
     let mut doc = Document::with_version("1.6");
-    let ocg_id = doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("L") });
+    let ocg_id =
+        doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("L") });
     let mut ops = vec![
         // Stray EMC with nothing open.
         Operation::new("EMC", vec![]),
@@ -362,7 +369,8 @@ fn hidden_ocg_suppresses_text_as_well_as_paths() {
     let font_id = doc.add_object(dictionary! {
         "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica",
     });
-    let ocg_id = doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("L") });
+    let ocg_id =
+        doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("L") });
     let ops = vec![
         Operation::new("BDC", vec![Object::Name(b"OC".to_vec()), Object::Name(b"OC0".to_vec())]),
         Operation::new("BT", vec![]),
@@ -395,10 +403,7 @@ fn hidden_ocg_suppresses_text_as_well_as_paths() {
             _ => None,
         })
         .collect();
-    assert!(
-        painted.is_empty(),
-        "text inside a hidden OCG must not be painted; got {painted:?}"
-    );
+    assert!(painted.is_empty(), "text inside a hidden OCG must not be painted; got {painted:?}");
 }
 
 /// §8.11.4.2: an XObject carrying its own `/OC` is skipped wholesale when that
@@ -406,7 +411,8 @@ fn hidden_ocg_suppresses_text_as_well_as_paths() {
 #[test]
 fn form_xobject_with_hidden_oc_paints_nothing() {
     let mut doc = Document::with_version("1.6");
-    let ocg_id = doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("L") });
+    let ocg_id =
+        doc.add_object(dictionary! { "Type" => "OCG", "Name" => Object::string_literal("L") });
     let form_content = Content { operations: rect_ops(0, 0, 80, 80) };
     let form_id = doc.add_object(Stream::new(
         dictionary! {

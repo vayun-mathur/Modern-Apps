@@ -52,7 +52,11 @@ fn save_load_round_trip_and_corrupt_files_degrade_to_empty() {
     let back = Containers::load(&base);
     assert_eq!(back.get(key).map(|v| v.iter().map(|s| s.count).sum::<i32>()), Some(3));
     // Short slot lists in a hand-edited file are padded, not dropped.
-    std::fs::write(dir.join("containers.json"), r#"[{"dim":0,"x":1,"y":2,"z":3,"slots":[{"id":5,"count":1}]}]"#).unwrap();
+    std::fs::write(
+        dir.join("containers.json"),
+        r#"[{"dim":0,"x":1,"y":2,"z":3,"slots":[{"id":5,"count":1}]}]"#,
+    )
+    .unwrap();
     let padded = Containers::load(&base);
     assert_eq!(padded.get((0, 1, 2, 3)).map(|v| v.len()), Some(CONTAINER_SLOTS));
     // Garbage and missing files are an empty store, never a panic.
@@ -71,7 +75,9 @@ fn loot_counts_and_lucky_bonus() {
         assert!((6..=9).contains(&lucky), "dim {dim} lucky loot {lucky}");
         // Counts never exceed the pool's stated maxima (durables carry durability instead).
         for s in roll_loot(3, 40, 3, dim, false) {
-            if s.id != 0 && !crate::item::has_durability(s.id) { assert!(s.count >= 1 && s.count <= 8); }
+            if s.id != 0 && !crate::item::has_durability(s.id) {
+                assert!(s.count >= 1 && s.count <= 8);
+            }
         }
     }
     // Negative coordinates hash without panicking.
@@ -87,6 +93,13 @@ fn add_merges_into_partial_stacks_and_full_chests_refuse_tools() {
     assert_eq!(c.add(key, 1, 5), 0, "five more stone merge into the partial stack");
     assert_eq!(c.get(key).unwrap()[1].count, 11);
     // Fill every slot, then a durable tool (which needs a whole slot) is refused whole.
-    assert_eq!(c.add(key, 1, STACK * CONTAINER_SLOTS as i32), 75, "only the (64-11) + 25*64 free spaces fill");
-    assert_eq!(c.add(key, 1065, crate::item::max_durability(1065)), crate::item::max_durability(1065));
+    assert_eq!(
+        c.add(key, 1, STACK * CONTAINER_SLOTS as i32),
+        75,
+        "only the (64-11) + 25*64 free spaces fill"
+    );
+    assert_eq!(
+        c.add(key, 1065, crate::item::max_durability(1065)),
+        crate::item::max_durability(1065)
+    );
 }

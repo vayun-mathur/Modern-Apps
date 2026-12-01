@@ -100,11 +100,7 @@ pub fn encode<'a>(get: impl Fn(&str) -> Option<&'a [u8]>) -> Vec<u8> {
         // The emptiness test goes inside the search, not after it: `phone=""` beside
         // a real `contact:phone` must fall through to the alias rather than
         // suppressing the key entirely.
-        let Some(value) = sources
-            .iter()
-            .filter_map(|tag| get(tag))
-            .find(|v| !v.is_empty())
-        else {
+        let Some(value) = sources.iter().filter_map(|tag| get(tag)).find(|v| !v.is_empty()) else {
             continue;
         };
         // A value too long to length-prefix is dropped rather than truncated: half a
@@ -168,10 +164,8 @@ impl AttrPool {
             self.slots.push(*off);
             return Ok(());
         }
-        let off = u32::try_from(self.blob.len())
-            .ok()
-            .filter(|o| *o != NO_ATTRS)
-            .ok_or_else(|| {
+        let off =
+            u32::try_from(self.blob.len()).ok().filter(|o| *o != NO_ATTRS).ok_or_else(|| {
                 io::Error::new(
                     io::ErrorKind::InvalidData,
                     format!("attribute blob would pass {NO_ATTRS} bytes"),
@@ -243,12 +237,7 @@ mod tests {
     }
 
     fn tags<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<&'a [u8]> + 'a {
-        move |key: &str| {
-            pairs
-                .iter()
-                .find(|(k, _)| *k == key)
-                .map(|(_, v)| v.as_bytes())
-        }
+        move |key: &str| pairs.iter().find(|(k, _)| *k == key).map(|(_, v)| v.as_bytes())
     }
 
     #[test]
@@ -282,10 +271,7 @@ mod tests {
         ]));
         assert_eq!(
             fields(&body),
-            vec![
-                (KEY_PHONE, "+1-555-0199".into()),
-                (KEY_WEBSITE, "https://alias.example".into()),
-            ],
+            vec![(KEY_PHONE, "+1-555-0199".into()), (KEY_WEBSITE, "https://alias.example".into()),],
             "phone from the preferred tag, website from the only one present"
         );
     }
@@ -338,10 +324,7 @@ mod tests {
         let len = u16::from_le_bytes(blob[at..at + 2].try_into().unwrap()) as usize;
         assert_eq!(
             fields(&blob[at + 2..at + 2 + len]),
-            vec![
-                (KEY_OPENING_HOURS, "24/7".into()),
-                (KEY_PHONE, "+1-555-0100".into()),
-            ]
+            vec![(KEY_OPENING_HOURS, "24/7".into()), (KEY_PHONE, "+1-555-0100".into()),]
         );
     }
 
@@ -408,7 +391,11 @@ mod tests {
     fn review_fields_are_appended_after_the_tag_fields() {
         let body = append(
             encode(tags(&[("opening_hours", "24/7"), ("cuisine", "pizza")])),
-            &[(KEY_RATING, b"4.3"), (KEY_REVIEW_COUNT, b"1234"), (KEY_REVIEW_SUMMARY, "Crisp crust, quick service.".as_bytes())],
+            &[
+                (KEY_RATING, b"4.3"),
+                (KEY_REVIEW_COUNT, b"1234"),
+                (KEY_REVIEW_SUMMARY, "Crisp crust, quick service.".as_bytes()),
+            ],
         );
         assert_eq!(
             fields(&body),
@@ -424,7 +411,10 @@ mod tests {
 
     #[test]
     fn review_fields_alone_make_a_record_and_empty_ones_are_skipped() {
-        let body = append(Vec::new(), &[(KEY_RATING, b"4.0"), (KEY_REVIEW_COUNT, b""), (KEY_REVIEW_SUMMARY, b"")]);
+        let body = append(
+            Vec::new(),
+            &[(KEY_RATING, b"4.0"), (KEY_REVIEW_COUNT, b""), (KEY_REVIEW_SUMMARY, b"")],
+        );
         assert_eq!(fields(&body), vec![(KEY_RATING, "4.0".into())]);
         assert!(append(Vec::new(), &[(KEY_REVIEW_SUMMARY, b"")]).is_empty());
     }

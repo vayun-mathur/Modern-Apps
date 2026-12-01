@@ -66,10 +66,9 @@ impl Layer {
             "roads" => Ok(Layer::Roads),
             "transit_lines" => Ok(Layer::TransitLines),
             "admin_city" => Ok(Layer::AdminCity),
-            other => Err(format!(
-                "unknown --layer '{other}'; supported: {}",
-                Layer::names().join(", ")
-            )),
+            other => {
+                Err(format!("unknown --layer '{other}'; supported: {}", Layer::names().join(", ")))
+            }
         }
     }
 
@@ -169,12 +168,7 @@ struct SafetyPass {
     outside_bbox: usize,
 }
 
-fn build_safety(
-    input: &Path,
-    blobs: &[pbf::BlobLoc],
-    out: &Path,
-    opts: &Options,
-) -> Result<Stats> {
+fn build_safety(input: &Path, blobs: &[pbf::BlobLoc], out: &Path, opts: &Options) -> Result<Stats> {
     // The `osmium tags-filter` expression this layer used, as a cheap screen: it
     // reads three tags to reject almost every node, instead of the ten the
     // classifier and the property builder would read between them. Tag lookup is
@@ -227,11 +221,7 @@ fn build_safety(
     }
     writer.flush().map_err(io_err)?;
 
-    println!(
-        "Wrote {} safety feature(s) to {}",
-        rows.len(),
-        out.display()
-    );
+    println!("Wrote {} safety feature(s) to {}", rows.len(), out.display());
     if outside_bbox > 0 {
         println!("{outside_bbox} feature(s) dropped by --bbox");
     }

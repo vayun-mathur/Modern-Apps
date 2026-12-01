@@ -33,9 +33,7 @@ pub extern "system" fn Java_com_vayunmathur_maps_util_OfflineRouter_hasTransitAr
             Ok(s) => s,
             Err(_) => return Ok(false),
         };
-        Ok(crate::transit::TransitIndex::has_archive_transit(
-            &crate::graph::archive_path(&base),
-        ))
+        Ok(crate::transit::TransitIndex::has_archive_transit(&crate::graph::archive_path(&base)))
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
 }

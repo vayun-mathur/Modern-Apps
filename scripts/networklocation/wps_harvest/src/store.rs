@@ -26,7 +26,7 @@ use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-use crate::record::{ALT_UNKNOWN, Record, LAT_E8_MIN, LON_E8_MIN};
+use crate::record::{Record, ALT_UNKNOWN, LAT_E8_MIN, LON_E8_MIN};
 
 const MAGIC: &[u8; 8] = b"WPSDB2\x00\x00";
 
@@ -200,10 +200,10 @@ where
     let mut high_bits = 0u64;
 
     let emit_high = |bit: bool,
-                         high: &mut BitWriter<BufWriter<File>>,
-                         zeros: &mut Vec<u64>,
-                         zero_count: &mut u64,
-                         high_bits: &mut u64|
+                     high: &mut BitWriter<BufWriter<File>>,
+                     zeros: &mut Vec<u64>,
+                     zero_count: &mut u64,
+                     high_bits: &mut u64|
      -> io::Result<()> {
         high.push_bit(bit)?;
         if !bit {
@@ -226,7 +226,10 @@ where
             return Err(invalid(format!("more than the declared {n} records")));
         }
         if r.key >= (1u128 << universe_bits) {
-            return Err(invalid(format!("key {:#x} outside the {universe_bits}-bit universe", r.key)));
+            return Err(invalid(format!(
+                "key {:#x} outside the {universe_bits}-bit universe",
+                r.key
+            )));
         }
         if let Some(p) = prev_key {
             if r.key <= p {
@@ -376,7 +379,8 @@ where
     }
     let universe_bits = head[9];
     let l = head[11] as u32;
-    let n = u64::from_le_bytes(head[16..24].try_into().map_err(|_| invalid("short header".into()))?);
+    let n =
+        u64::from_le_bytes(head[16..24].try_into().map_err(|_| invalid("short header".into()))?);
     let high_len_bits =
         u64::from_le_bytes(head[24..32].try_into().map_err(|_| invalid("short header".into()))?);
     let high_len =

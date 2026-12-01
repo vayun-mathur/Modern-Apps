@@ -59,7 +59,6 @@
 use crate::nets::{Kind, Push};
 use crate::weights::Tensor;
 
-
 /// The `.maml` tensor alignment, from `scripts/ml/maml_convert.py`.
 ///
 /// A stride is rounded down to a multiple of at least this, so that dividing a segment base by 2
@@ -163,7 +162,8 @@ impl Segments {
         if block.stride == 0 {
             return Ok(Some(block.first));
         }
-        let window = usize::try_from(from / block.stride).map_err(|_| "a segment index overflowed")?;
+        let window =
+            usize::try_from(from / block.stride).map_err(|_| "a segment index overflowed")?;
         let index = block.first + window;
         let Some(segment) = self.segments.get(index).filter(|s| s.block == block_index) else {
             return Err(format!("step {step} reads at byte {from}, past the last segment"));
@@ -323,8 +323,7 @@ pub(crate) fn window_tensors(tensors: &[Tensor], lo: u64, hi: u64) -> Vec<Tensor
         .filter_map(|tensor| {
             let start = u64::from(tensor.offset);
             let end = start + tensor.dtype.bytes(u64::from(tensor.len));
-            (start >= lo && end <= hi)
-                .then(|| Tensor { offset: (start - lo) as u32, ..*tensor })
+            (start >= lo && end <= hi).then(|| Tensor { offset: (start - lo) as u32, ..*tensor })
         })
         .collect()
 }

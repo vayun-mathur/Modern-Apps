@@ -54,9 +54,7 @@ fn weight_bytes(kind: &Kind, push: &modelrunner::nets::Push) -> u64 {
     let _ = positions;
     match kind {
         Kind::ConvPointInt4 | Kind::ConvVecInt4 => chans * taps / 2 + chans * taps / 32,
-        Kind::ConvInt8 | Kind::ConvPointInt8 | Kind::ConvVecInt8 => {
-            chans * taps + chans * 2
-        }
+        Kind::ConvInt8 | Kind::ConvPointInt8 | Kind::ConvVecInt8 => chans * taps + chans * 2,
         Kind::ConvQ2K | Kind::ConvPointQ2K | Kind::ConvVecQ2K => chans * taps / 4,
         Kind::Conv | Kind::ConvPoint => chans * taps * 2,
         // Norms/gammas: one vector of out_c fp16.
@@ -79,8 +77,7 @@ fn main() {
                 .and_then(|n| n.parse::<usize>().ok());
             match wanted {
                 Some(n) => {
-                    let retry =
-                        Shapes { count: n, next: std::cell::Cell::new(0) };
+                    let retry = Shapes { count: n, next: std::cell::Cell::new(0) };
                     match gemma4::build(&retry, gemma4::Mode::DecodeStep.at(4096)) {
                         Ok(plan) => plan,
                         Err(why) => return println!("the decode plan does not build: {why}"),

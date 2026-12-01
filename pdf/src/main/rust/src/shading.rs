@@ -170,11 +170,8 @@ pub fn rasterize_shading_mesh(
     let data: &[u8] = match mesh_bytes {
         Some(b) if !b.is_empty() => b,
         _ => {
-            owned_ds = dict
-                .get(b"DataSource")
-                .ok()
-                .and_then(|o| deref(doc, o))
-                .and_then(|o| match o {
+            owned_ds =
+                dict.get(b"DataSource").ok().and_then(|o| deref(doc, o)).and_then(|o| match o {
                     Object::Stream(s) => Some(stream_data_with_doc(doc, s)),
                     Object::String(bytes, _) => Some(bytes.clone()),
                     _ => None,
@@ -217,7 +214,11 @@ pub fn rasterize_shading_mesh(
         let bh = bounds[3] - bounds[1];
         let long = size as usize;
         let short = |r: f64| (((size as f64) * r).round() as usize).clamp(1, long);
-        if bh <= bw { (long, short(bh / bw)) } else { (short(bw / bh), long) }
+        if bh <= bw {
+            (long, short(bh / bw))
+        } else {
+            (short(bw / bh), long)
+        }
     };
     // Bound this single raster's bytes as well as its shape — see
     // MAX_SHADING_RASTER_BYTES for why per-page peak residency, not per-shading
@@ -226,10 +227,7 @@ pub fn rasterize_shading_mesh(
         let bytes = w.saturating_mul(h).saturating_mul(4);
         if bytes > MAX_SHADING_RASTER_BYTES {
             let s = (MAX_SHADING_RASTER_BYTES as f64 / bytes as f64).sqrt();
-            (
-                ((w as f64 * s).round() as usize).max(1),
-                ((h as f64 * s).round() as usize).max(1),
-            )
+            (((w as f64 * s).round() as usize).max(1), ((h as f64 * s).round() as usize).max(1))
         } else {
             (w, h)
         }
@@ -259,7 +257,12 @@ pub fn rasterize_shading_mesh(
             4 => parse_type4(data, bps_flag, bps_coord, bps_comp, ncomp, &decode, &mut emit),
             5 => parse_type5(data, vpr, bps_coord, bps_comp, ncomp, &decode, &mut emit),
             6 | 7 => parse_type6_7(
-                data, shading_type, (bps_flag, bps_coord, bps_comp), ncomp, &decode, &mut emit,
+                data,
+                shading_type,
+                (bps_flag, bps_coord, bps_comp),
+                ncomp,
+                &decode,
+                &mut emit,
             ),
             _ => {}
         }
@@ -334,9 +337,14 @@ fn parse_type4(
     let mut guard = 0usize;
     while br.remaining_bits() >= (bps_flag + 2 * bps_coord + ncomp as u32 * bps_comp) as usize {
         guard += 1;
-        if guard > 2_000_000 || emitted >= MAX_SHADING_TRIANGLES { break; }
+        if guard > 2_000_000 || emitted >= MAX_SHADING_TRIANGLES {
+            break;
+        }
         let flag = br.read(bps_flag).unwrap_or(0);
-        let v = match read_vertex(&mut br, bps_coord, bps_comp, ncomp, decode) { Some(v) => v, None => break };
+        let v = match read_vertex(&mut br, bps_coord, bps_comp, ncomp, decode) {
+            Some(v) => v,
+            None => break,
+        };
         // Each vertex's data occupies a whole number of bytes; trailing padding
         // bits in the last byte are ignored (ISO 32000-1 8.7.4.5.5).
         br.align();

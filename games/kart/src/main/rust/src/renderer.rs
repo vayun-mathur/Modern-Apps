@@ -121,8 +121,13 @@ impl Renderer {
                     Ok(Self::Gles(Box::new(r)))
                 }
                 Err(gles_err) => {
-                    match crate::engine::try_vulkan(window, width, height, state_width, state_height)
-                    {
+                    match crate::engine::try_vulkan(
+                        window,
+                        width,
+                        height,
+                        state_width,
+                        state_height,
+                    ) {
                         Ok(r) => {
                             crate::engine::log_backend(&format!(
                                 "Vulkan (GLES init failed: {gles_err})"
@@ -151,9 +156,9 @@ impl Renderer {
                             ));
                             Ok(Self::Gles(Box::new(r)))
                         }
-                        Err(gles_err) => Err(format!(
-                            "no renderer (Vulkan: {vulkan_err}; GLES: {gles_err})"
-                        )),
+                        Err(gles_err) => {
+                            Err(format!("no renderer (Vulkan: {vulkan_err}; GLES: {gles_err})"))
+                        }
                     }
                 }
             }

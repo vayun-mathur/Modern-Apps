@@ -101,8 +101,7 @@ fn a_segment_hit_wins_and_a_miss_falls_through() {
     let seg_bytes = archive(&[(ids[2], 2)]);
     let base = open(base_bytes);
     let seg = open(seg_bytes);
-    let overlay =
-        OverlayArchive::new(base, vec![seg], Vec::new(), Arc::new(LeafCache::new()));
+    let overlay = OverlayArchive::new(base, vec![seg], Vec::new(), Arc::new(LeafCache::new()));
 
     let (z, x, y) = zxy(ids[2]);
     let hit = overlay.tile(z, x, y).expect("read").expect("segment hit");
@@ -119,8 +118,7 @@ fn a_tombstone_answers_absent() {
     let ids = six();
     let base_bytes = archive(&ids.iter().map(|id| (*id, 1)).collect::<Vec<_>>());
     let base = open(base_bytes);
-    let overlay =
-        OverlayArchive::new(base, Vec::new(), vec![ids[3]], Arc::new(LeafCache::new()));
+    let overlay = OverlayArchive::new(base, Vec::new(), vec![ids[3]], Arc::new(LeafCache::new()));
 
     let (z, x, y) = zxy(ids[3]);
     assert!(overlay.tile(z, x, y).expect("read").is_none(), "tombstoned is absent");
@@ -136,8 +134,7 @@ fn a_batch_resolves_each_slot_patch_first() {
     let seg_bytes = archive(&[(ids[1], 7)]);
     let base = open(base_bytes);
     let seg = open(seg_bytes);
-    let overlay =
-        OverlayArchive::new(base, vec![seg], vec![ids[5]], Arc::new(LeafCache::new()));
+    let overlay = OverlayArchive::new(base, vec![seg], vec![ids[5]], Arc::new(LeafCache::new()));
 
     let coords: Vec<(u8, u32, u32)> = ids.iter().map(|id| zxy(*id)).collect();
     let got = overlay.tiles(&coords);
@@ -162,12 +159,8 @@ fn the_newest_segment_wins() {
     let base = open(base_bytes);
     let older = open(older_bytes);
     let newer = open(newer_bytes);
-    let overlay = OverlayArchive::new(
-        base,
-        vec![newer, older],
-        Vec::new(),
-        Arc::new(LeafCache::new()),
-    );
+    let overlay =
+        OverlayArchive::new(base, vec![newer, older], Vec::new(), Arc::new(LeafCache::new()));
 
     let (z, x, y) = zxy(ids[0]);
     let hit = overlay.tile(z, x, y).expect("read").expect("hit");
@@ -183,8 +176,7 @@ fn the_header_is_the_base_header() {
     let base_build = open(base_bytes).header.build_id;
     let base = open(archive(&ids.iter().map(|id| (*id, 1)).collect::<Vec<_>>()));
     let seg = open(seg_bytes);
-    let overlay =
-        OverlayArchive::new(base, vec![seg], Vec::new(), Arc::new(LeafCache::new()));
+    let overlay = OverlayArchive::new(base, vec![seg], Vec::new(), Arc::new(LeafCache::new()));
     assert_eq!(overlay.header().build_id, base_build, "base identity wins");
     assert!(tilecodec::mamaps::read::base_matches(&overlay, base_build));
     assert!(!tilecodec::mamaps::read::base_matches(&overlay, base_build.wrapping_add(1)));

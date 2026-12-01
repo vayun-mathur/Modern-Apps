@@ -6,10 +6,8 @@
 #[cfg(test)]
 mod tests {
     use crate::keys;
-    use crate::record::{ALT_UNKNOWN, Record, Source, ACC_UNKNOWN, LAT_E8_MIN, LON_E8_MIN};
-    use crate::store::{
-        KeyKind, DEFAULT_SAMPLE_LOG2, MAX_L, choose_l, verify_store, write_store,
-    };
+    use crate::record::{Record, Source, ACC_UNKNOWN, ALT_UNKNOWN, LAT_E8_MIN, LON_E8_MIN};
+    use crate::store::{choose_l, verify_store, write_store, KeyKind, DEFAULT_SAMPLE_LOG2, MAX_L};
 
     use std::path::PathBuf;
 

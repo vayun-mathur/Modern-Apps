@@ -29,17 +29,15 @@ use aes_gcm_siv::aead::{inout::InOutBuf, AeadInOut, KeyInit};
 // CryptoProvider traits and types
 use crypto_provider::aead::{Aead, AeadError, AeadInit};
 
-pub struct AesGcmSiv<A: BlockCipherEncrypt<BlockSize = U16> + KeyInit>(
-    aes_gcm_siv::AesGcmSiv<A>,
-);
+pub struct AesGcmSiv<A: BlockCipherEncrypt<BlockSize = U16> + KeyInit>(aes_gcm_siv::AesGcmSiv<A>);
 
 impl<A: BlockCipherEncrypt<BlockSize = U16> + KeyInit> crypto_provider::aead::AesGcmSiv
     for AesGcmSiv<A>
 {
 }
 
-impl<K: crypto_provider::aes::AesKey, A: BlockCipherEncrypt<BlockSize = U16> + KeyInit>
-    AeadInit<K> for AesGcmSiv<A>
+impl<K: crypto_provider::aes::AesKey, A: BlockCipherEncrypt<BlockSize = U16> + KeyInit> AeadInit<K>
+    for AesGcmSiv<A>
 {
     #[allow(clippy::unwrap_used)]
     fn new(key: &K) -> Self {
@@ -71,11 +69,7 @@ impl<A: aes::cipher::BlockCipherEncrypt<BlockSize = U16> + KeyInit> Aead for Aes
     ) -> Result<Self::Tag, AeadError> {
         let tag = self
             .0
-            .encrypt_inout_detached(
-                <&aes_gcm_siv::Nonce>::from(nonce),
-                aad,
-                InOutBuf::from(msg),
-            )
+            .encrypt_inout_detached(<&aes_gcm_siv::Nonce>::from(nonce), aad, InOutBuf::from(msg))
             .map_err(|_| AeadError)?;
         let mut out_tag = [0u8; 16];
         out_tag.copy_from_slice(&tag);

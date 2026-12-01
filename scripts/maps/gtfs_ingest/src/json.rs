@@ -284,10 +284,7 @@ mod tests {
         .unwrap();
         let s = &v.get("sources").unwrap().as_array()[0];
         assert_eq!(s.get("name").unwrap().as_str(), Some("SF-bayarea"));
-        assert_eq!(
-            s.get("transitland-atlas-id").unwrap().as_str(),
-            Some("f-9q9-bayarea")
-        );
+        assert_eq!(s.get("transitland-atlas-id").unwrap().as_str(), Some("f-9q9-bayarea"));
         assert!(!s.get("skip").unwrap().is_truthy());
         assert_eq!(v.get("nope"), None);
     }
@@ -311,10 +308,7 @@ mod tests {
     #[test]
     fn handles_escapes_and_unicode() {
         let v = parse(r#"{"a":"quote\" back\\ slash\/ nl\n tab\t","b":"\u00e9\u4e2d"}"#).unwrap();
-        assert_eq!(
-            v.get("a").unwrap().as_str(),
-            Some("quote\" back\\ slash/ nl\n tab\t")
-        );
+        assert_eq!(v.get("a").unwrap().as_str(), Some("quote\" back\\ slash/ nl\n tab\t"));
         assert_eq!(v.get("b").unwrap().as_str(), Some("é中"));
     }
 

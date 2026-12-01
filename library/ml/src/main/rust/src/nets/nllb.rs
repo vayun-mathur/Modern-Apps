@@ -102,9 +102,9 @@
 //! `post::translate::translate`. Getting this backwards produces fluent output in the wrong
 //! language rather than an error.
 
+use super::nllb_extra2::decode_step;
 use super::{Act, Builder, Id, Plan, Shape, WeightSource};
 use crate::weights::Reader;
-use super::nllb_extra2::decode_step;
 
 /// Channels throughout: `d_model`.
 pub const D_MODEL: u32 = 1024;
@@ -446,4 +446,6 @@ pub(crate) fn split_of(id: u32) -> (usize, u32) {
 }
 include!("nllb_part1.rs");
 
-#[cfg(test)] #[path = "nllb_embed_tests.rs"] mod nllb_embed_tests;
+#[cfg(test)]
+#[path = "nllb_embed_tests.rs"]
+mod nllb_embed_tests;

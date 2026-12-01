@@ -24,11 +24,7 @@ pub struct NamePool<W: Write> {
 
 impl<W: Write> NamePool<W> {
     pub fn new(out: W) -> Self {
-        NamePool {
-            offsets: HashMap::new(),
-            next: 0,
-            out,
-        }
+        NamePool { offsets: HashMap::new(), next: 0, out }
     }
 
     /// Offset of `name`, appending it to the pool the first time it is seen.

@@ -57,8 +57,5 @@ fn ubo_default_is_identity_viewproj_with_documented_defaults() {
     assert_eq!(u._pad1, 0.0);
     assert_eq!(u.bones.len(), MAX_BONES);
     // std140 layout: vec3+pad, vec3+pad, then bones.
-    assert_eq!(
-        std::mem::size_of::<YuuUbo>(),
-        64 + 16 + 16 + MAX_BONES * 64
-    );
+    assert_eq!(std::mem::size_of::<YuuUbo>(), 64 + 16 + 16 + MAX_BONES * 64);
 }

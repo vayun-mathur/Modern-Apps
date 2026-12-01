@@ -321,10 +321,7 @@ mod tests {
         let shapes: Vec<Shape> = plan.inputs.iter().map(|b| b.shape).collect();
         assert_eq!(shapes, vec![Shape::new(2, 1, CHARS + 1), Shape::new(STYLE, 1, 1)]);
         let outputs: Vec<Shape> = plan.outputs.iter().map(|b| b.shape).collect();
-        assert_eq!(
-            outputs,
-            vec![Shape::new(D_MODEL, 1, CHARS + 1), Shape::new(1, 1, 1)]
-        );
+        assert_eq!(outputs, vec![Shape::new(D_MODEL, 1, CHARS + 1), Shape::new(1, 1, 1)]);
     }
 
     #[test]
@@ -391,11 +388,7 @@ mod tests {
         // `/predictor/Concat_2` puts the text first, and swapping them would read the style
         // through the text's weights at exactly the right total width.
         let (_, plan) = plan(CHARS);
-        let concats = plan
-            .ops
-            .iter()
-            .filter(|op| matches!(op, Op::Copy { .. }))
-            .count();
+        let concats = plan.ops.iter().filter(|op| matches!(op, Op::Copy { .. })).count();
         // A concat lowers to one copy per part.
         assert!(concats >= 2, "{concats} copies for a two-part concat");
         let widths: Vec<u32> = plan

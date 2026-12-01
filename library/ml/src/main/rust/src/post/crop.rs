@@ -44,17 +44,9 @@ pub fn corners(rect: &Rotated) -> [(f32, f32); 4] {
     let (along_x, along_y) = (-sin, cos);
     let (across_x, across_y) = (cos, sin);
     let corner = |a: f32, b: f32| {
-        (
-            rect.cx + along_x * a + across_x * b,
-            rect.cy + along_y * a + across_y * b,
-        )
+        (rect.cx + along_x * a + across_x * b, rect.cy + along_y * a + across_y * b)
     };
-    [
-        corner(-along, -across),
-        corner(along, -across),
-        corner(along, across),
-        corner(-along, across),
-    ]
+    [corner(-along, -across), corner(along, -across), corner(along, across), corner(-along, across)]
 }
 
 /// The crop width a region wants at `height` tall, padded up to `multiple` and clamped.
@@ -93,9 +85,8 @@ pub fn warp(
     if out_w == 0 || out_h == 0 {
         return Err("a zero-sized crop".into());
     }
-    let expected = (width as usize)
-        .checked_mul(height as usize)
-        .ok_or("source dimensions overflow")?;
+    let expected =
+        (width as usize).checked_mul(height as usize).ok_or("source dimensions overflow")?;
     if pixels.len() != expected {
         return Err(format!("{} pixels for a {width}x{height} source", pixels.len()));
     }
@@ -109,9 +100,8 @@ pub fn warp(
             let u = (x as f32 + 0.5) / out_w as f32;
             let sx = origin.0 + along.0 * u + across.0 * v;
             let sy = origin.1 + along.1 * u + across.1 * v;
-            let slot = out
-                .get_mut((y * out_w + x) as usize)
-                .ok_or("the crop wrote past its own end")?;
+            let slot =
+                out.get_mut((y * out_w + x) as usize).ok_or("the crop wrote past its own end")?;
             *slot = bilinear(pixels, width, height, sx, sy);
         }
     }
@@ -121,11 +111,7 @@ pub fn warp(
 /// `(corner 0, the 0 -> 1 edge, the 0 -> 3 edge)`, which is the crop's coordinate frame.
 fn basis(corners: &[(f32, f32); 4]) -> ((f32, f32), (f32, f32), (f32, f32)) {
     let p = corners;
-    (
-        p[0],
-        (p[1].0 - p[0].0, p[1].1 - p[0].1),
-        (p[3].0 - p[0].0, p[3].1 - p[0].1),
-    )
+    (p[0], (p[1].0 - p[0].0, p[1].1 - p[0].1), (p[3].0 - p[0].0, p[3].1 - p[0].1))
 }
 
 /// One bilinear `ARGB_8888` sample, with edge clamping. Alpha comes back opaque: the crop
@@ -201,9 +187,8 @@ mod tests {
         // transposition here still produces four points and a plausible crop width, and
         // warps the text into an X.
         let got = corners(&rect(100.0, 50.0, 12.0, 60.0, -30.0));
-        let diagonal = |a: (f32, f32), b: (f32, f32)| {
-            ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt()
-        };
+        let diagonal =
+            |a: (f32, f32), b: (f32, f32)| ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt();
         let expected = (60.0f32 * 60.0 + 12.0 * 12.0).sqrt();
         assert!((diagonal(got[0], got[2]) - expected).abs() < 1e-2);
         assert!((diagonal(got[1], got[3]) - expected).abs() < 1e-2);
@@ -233,8 +218,14 @@ mod tests {
         // A 4x2 source, cropped 1:1 over its whole extent. Sampling at pixel centres means
         // this must come back unchanged rather than shifted half a pixel.
         let pixels = vec![
-            argb(10, 0, 0), argb(20, 0, 0), argb(30, 0, 0), argb(40, 0, 0), //
-            argb(50, 0, 0), argb(60, 0, 0), argb(70, 0, 0), argb(80, 0, 0),
+            argb(10, 0, 0),
+            argb(20, 0, 0),
+            argb(30, 0, 0),
+            argb(40, 0, 0), //
+            argb(50, 0, 0),
+            argb(60, 0, 0),
+            argb(70, 0, 0),
+            argb(80, 0, 0),
         ];
         let quad = [(-0.5, -0.5), (3.5, -0.5), (3.5, 1.5), (-0.5, 1.5)];
         let got = warp(&pixels, 4, 2, &quad, 4, 2).expect("warps");
@@ -248,10 +239,14 @@ mod tests {
         // the reading edge pointing *down*, it must come out as a 4-wide row in that order
         // — which is the whole job for a vertical run.
         let pixels = vec![
-            argb(10, 0, 0), argb(10, 0, 0), //
-            argb(20, 0, 0), argb(20, 0, 0), //
-            argb(30, 0, 0), argb(30, 0, 0), //
-            argb(40, 0, 0), argb(40, 0, 0),
+            argb(10, 0, 0),
+            argb(10, 0, 0), //
+            argb(20, 0, 0),
+            argb(20, 0, 0), //
+            argb(30, 0, 0),
+            argb(30, 0, 0), //
+            argb(40, 0, 0),
+            argb(40, 0, 0),
         ];
         let quad = [(-0.5, -0.5), (-0.5, 3.5), (1.5, 3.5), (1.5, -0.5)];
         let got = warp(&pixels, 2, 4, &quad, 4, 2).expect("warps");

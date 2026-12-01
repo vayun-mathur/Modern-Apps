@@ -102,11 +102,7 @@ fn through_f16(value: f32) -> f32 {
 /// so this accepts [`crate::weights::Weights::data`] and a shipped asset directly.
 /// `inputs` is one fp32 slice per [`Plan::inputs`] entry; each is rounded to fp16 on
 /// the way in, exactly as an upload would.
-pub fn run_multi(
-    plan: &Plan,
-    weights: &[u8],
-    inputs: &[&[f32]],
-) -> Result<Vec<Vec<f32>>, String> {
+pub fn run_multi(plan: &Plan, weights: &[u8], inputs: &[&[f32]]) -> Result<Vec<Vec<f32>>, String> {
     run_multi_at(plan, weights, inputs, 0, 0)
 }
 
@@ -127,10 +123,7 @@ pub fn run_multi_at(
     reference.prefix = prefix;
     reference.window_start = window_start;
     reference.execute(plan)?;
-    plan.outputs
-        .iter()
-        .map(|out| reference.read(out.at, out.shape.len()))
-        .collect()
+    plan.outputs.iter().map(|out| reference.read(out.at, out.shape.len())).collect()
 }
 
 /// [`run_multi`] for the single-input, single-output nets.
@@ -176,16 +169,17 @@ include!("reference_part12.rs");
 #[cfg(test)]
 mod tests {
     use super::super::{
-        embed_lanes, maia, mobilefacenet, modnet, ppocr_det, ppocr_rec, scrfd, selfie, supertonic_duration, supertonic_sampler,
-        supertonic_text, supertonic_vocoder, tinyclip, u2netp, whisper, Act, Builder, EMBED_LANE,
+        embed_lanes, maia, mobilefacenet, modnet, ppocr_det, ppocr_rec, scrfd, selfie,
+        supertonic_duration, supertonic_sampler, supertonic_text, supertonic_vocoder, tinyclip,
+        u2netp, whisper, Act, Builder, EMBED_LANE,
     };
     use super::*;
-include!("reference_part5.rs");
-include!("reference_part6.rs");
-include!("reference_part7.rs");
-include!("reference_part8.rs");
-include!("reference_part9.rs");
-include!("reference_part10.rs");
+    include!("reference_part5.rs");
+    include!("reference_part6.rs");
+    include!("reference_part7.rs");
+    include!("reference_part8.rs");
+    include!("reference_part9.rs");
+    include!("reference_part10.rs");
 }
 
 #[cfg(test)]

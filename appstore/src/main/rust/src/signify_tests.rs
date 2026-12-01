@@ -68,11 +68,7 @@ fn round_trip_fresh_key_verifies_through_every_api() {
     assert!(verify_signify(&pubkey_b64, &STANDARD.encode(&sig_blob), &msg));
     assert!(verify_signify_blobs(&pubkey_blob, &sig_blob, &msg));
     assert!(verify(&verifying, &msg, &signature));
-    assert!(verify_inputs(
-        Some(verifying.to_vec()),
-        Some(msg.clone()),
-        Some(signature.to_vec()),
-    ));
+    assert!(verify_inputs(Some(verifying.to_vec()), Some(msg.clone()), Some(signature.to_vec()),));
     assert_eq!(decode_pubkey(&pubkey_b64), Some(verifying));
     assert_eq!(sig_file_signature(&sig_file), Some(signature));
     assert_eq!(extract_pubkey_key(&pubkey_blob), Some(verifying));
@@ -118,7 +114,10 @@ fn mismatched_algo_and_key_num_still_verify_like_kotlin() {
         for key_num in [KEY_NUM, other_num] {
             let key_blob = blob(algo, key_num, &verifying);
             let sig_blob = blob(algo, key_num, &signature);
-            assert!(verify_signify_blobs(&key_blob, &sig_blob, msg), "algo {algo:?} num {key_num:?}");
+            assert!(
+                verify_signify_blobs(&key_blob, &sig_blob, msg),
+                "algo {algo:?} num {key_num:?}"
+            );
         }
     }
     // Key and signature framing need not agree with each other either.
@@ -261,7 +260,8 @@ fn sig_file_takes_last_blob_line() {
     let (pubkey_b64, sig_file_a, msg_a) = fixture(17, b"first message");
     let (_, sig_file_b, msg_b) = {
         let (signing, _) = fresh_key(17);
-        let sig_b64 = STANDARD.encode(blob(ALGO, KEY_NUM, &signing.sign(b"second message").to_bytes()));
+        let sig_b64 =
+            STANDARD.encode(blob(ALGO, KEY_NUM, &signing.sign(b"second message").to_bytes()));
         ((), format!("untrusted comment: x\n{sig_b64}\n"), b"second message".to_vec())
     };
     let two_blobs = format!("{}{}", sig_file_a, sig_file_b.lines().nth(1).unwrap());

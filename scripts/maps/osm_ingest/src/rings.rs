@@ -94,10 +94,8 @@ where
     I: Iterator<Item = &'a MemberWay>,
 {
     // Index by both endpoints, since a way may be traversed either way round.
-    let mut pool: Vec<Option<Vec<i64>>> = ways
-        .filter(|w| w.refs.len() >= 2)
-        .map(|w| Some(w.refs.clone()))
-        .collect();
+    let mut pool: Vec<Option<Vec<i64>>> =
+        ways.filter(|w| w.refs.len() >= 2).map(|w| Some(w.refs.clone())).collect();
 
     let mut rings: Vec<Vec<i64>> = Vec::new();
     for start in 0..pool.len() {
@@ -113,8 +111,7 @@ where
             let tail = *ring.last().expect("non-empty");
             // Find any unused way starting or ending at the current tail.
             let next = pool.iter().position(|w| {
-                w.as_ref()
-                    .is_some_and(|r| r.first() == Some(&tail) || r.last() == Some(&tail))
+                w.as_ref().is_some_and(|r| r.first() == Some(&tail) || r.last() == Some(&tail))
             });
             let Some(i) = next else {
                 // Nothing joins on: this ring cannot close.
@@ -262,10 +259,10 @@ mod tests {
         // look like.
         let mut stats = RingStats::default();
         let members = vec![
-            way(&[16, 13], true),  // reversed
+            way(&[16, 13], true), // reversed
             way(&[1, 4], true),
             way(&[13, 1], true),
-            way(&[16, 4], true),   // reversed
+            way(&[16, 4], true), // reversed
         ];
         let polys = assemble(&members, grid, &mut stats);
         assert_eq!(polys.len(), 1, "{stats:?}");
@@ -338,10 +335,7 @@ mod tests {
             }
         };
         let mut stats = RingStats::default();
-        let members = vec![
-            way(&[1, 2, 3, 4, 1], true),
-            way(&[11, 12, 13, 14, 11], false),
-        ];
+        let members = vec![way(&[1, 2, 3, 4, 1], true), way(&[11, 12, 13, 14, 11], false)];
         let polys = assemble(&members, locate, &mut stats);
         assert_eq!(polys.len(), 1);
         assert_eq!(polys[0].len(), 2, "exterior plus its hole");
@@ -367,10 +361,7 @@ mod tests {
             }
         };
         let mut stats = RingStats::default();
-        let members = vec![
-            way(&[1, 2, 3, 4, 1], true),
-            way(&[21, 22, 23, 24, 21], false),
-        ];
+        let members = vec![way(&[1, 2, 3, 4, 1], true), way(&[21, 22, 23, 24, 21], false)];
         let polys = assemble(&members, locate, &mut stats);
         assert_eq!(polys.len(), 1);
         assert_eq!(polys[0].len(), 1, "the orphan hole is not emitted");

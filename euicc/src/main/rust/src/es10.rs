@@ -49,8 +49,8 @@ pub(crate) const TAG_NOTIFICATION_LIST: u32 = 0xA0; // [0] SEQUENCE OF Notificat
 pub(crate) const TAG_NOTIFICATION_METADATA: u32 = 0xBF2F; // [47] NotificationMetadata
 pub(crate) const TAG_SEQ_NUMBER: u32 = 0x80; // [0] seqNumber INTEGER
 const TAG_NOTIFICATION_EVENT: u32 = 0x81; // [1] profileManagementOperation BIT STRING
-// notificationAddress UTF8String. SGP.22 tags it 0x0C (like lpac parses); it is
-// NOT context-[2] despite sitting in second position of NotificationMetadata.
+                                          // notificationAddress UTF8String. SGP.22 tags it 0x0C (like lpac parses); it is
+                                          // NOT context-[2] despite sitting in second position of NotificationMetadata.
 pub(crate) const TAG_NOTIFICATION_ADDRESS: u32 = 0x0C;
 const TAG_REMOVE_NOTIFICATION: u32 = 0xBF30; // ES10b RemoveNotificationFromList
 
@@ -224,10 +224,11 @@ pub fn build_get_profiles() -> Vec<u8> {
 
 /// Parses a GetProfilesInfo response into the list of installed profiles.
 pub fn parse_profiles(response: &[u8]) -> Result<Vec<ProfileInfo>, String> {
-    let body = asn1::find(response, TAG_PROFILE_INFO_LIST).ok_or("ProfileInfoList: missing BF2D")?;
+    let body =
+        asn1::find(response, TAG_PROFILE_INFO_LIST).ok_or("ProfileInfoList: missing BF2D")?;
     // profileInfoListOk [0]; absent means an error CHOICE was returned.
-    let ok = asn1::find(body, TAG_PROFILE_LIST_OK)
-        .ok_or("ProfileInfoList: error result (no A0)")?;
+    let ok =
+        asn1::find(body, TAG_PROFILE_LIST_OK).ok_or("ProfileInfoList: error result (no A0)")?;
 
     let mut profiles = Vec::new();
     for child in asn1::children(ok).ok_or("ProfileInfoList: malformed list")? {
@@ -319,9 +320,10 @@ pub fn build_list_notifications() -> Vec<u8> {
 
 /// Parses a ListNotification response into pending notifications.
 pub fn parse_notifications(response: &[u8]) -> Result<Vec<NotificationInfo>, String> {
-    let body = asn1::find(response, TAG_LIST_NOTIFICATION).ok_or("ListNotification: missing BF28")?;
-    let list = asn1::find(body, TAG_NOTIFICATION_LIST)
-        .ok_or("ListNotification: error result (no A0)")?;
+    let body =
+        asn1::find(response, TAG_LIST_NOTIFICATION).ok_or("ListNotification: missing BF28")?;
+    let list =
+        asn1::find(body, TAG_NOTIFICATION_LIST).ok_or("ListNotification: error result (no A0)")?;
 
     let mut out = Vec::new();
     for child in asn1::children(list).ok_or("ListNotification: malformed list")? {
@@ -349,12 +351,11 @@ pub fn build_remove_notification(seq: u32) -> Vec<u8> {
 
 /// Parses the RemoveNotificationFromList result. 0 = success.
 pub fn parse_remove_result(response: &[u8]) -> Result<i64, String> {
-    let body = asn1::find(response, TAG_REMOVE_NOTIFICATION)
-        .ok_or("RemoveNotification: missing BF30")?;
+    let body =
+        asn1::find(response, TAG_REMOVE_NOTIFICATION).ok_or("RemoveNotification: missing BF30")?;
     let code = asn1::find(body, TAG_SEQ_NUMBER).ok_or("RemoveNotification: missing code")?;
     Ok(parse_int(code))
 }
-
 
 include!("es10_part1.rs");
 

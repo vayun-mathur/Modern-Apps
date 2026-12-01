@@ -61,10 +61,7 @@ fn the_kinds_each_authored_layer_admits_are_all_drawn_and_no_others() {
                             && l.authored == "earth"
                             && l.source_layer == "landtype"))
             });
-            assert!(
-                covered,
-                "`{family}` admits every kind but no flat layer draws them",
-            );
+            assert!(covered, "`{family}` admits every kind but no flat layer draws them",);
             continue;
         }
         admitted.sort_unstable();
@@ -84,9 +81,8 @@ fn the_kinds_each_authored_layer_admits_are_all_drawn_and_no_others() {
         // longer green either (no arm draws them anywhere). Restoring land green needs
         // a layer that draws them only where land is — i.e. sea geometry to paint over.
         const NOT_DRAWN: &[&str] = &["protected_area", "nature_reserve"];
-        let (skipped, admitted): (Vec<String>, Vec<String>) = admitted
-            .into_iter()
-            .partition(|k| NOT_DRAWN.contains(&k.as_str()));
+        let (skipped, admitted): (Vec<String>, Vec<String>) =
+            admitted.into_iter().partition(|k| NOT_DRAWN.contains(&k.as_str()));
         for kind in &skipped {
             assert!(
                 !drawn.contains(kind),

@@ -1,8 +1,6 @@
-use super::ppocr_rec::{
-    AFFINES, D_MODEL, FEATURES, HEIGHT, LOGITS, TENSORS, WIDTH_MULTIPLE,
-};
-use super::{Act, Builder, Id, Plan, Shape, WeightSource};
 use super::ppocr_rec::{along_sequence, block, depthwise, point, squeeze_excite};
+use super::ppocr_rec::{AFFINES, D_MODEL, FEATURES, HEIGHT, LOGITS, TENSORS, WIDTH_MULTIPLE};
+use super::{Act, Builder, Id, Plan, Shape, WeightSource};
 
 /// Build the recognition pass for a `48 x width` crop.
 ///
@@ -54,16 +52,10 @@ fn chain(b: &mut Builder, input: Id) -> Result<Id, String> {
     // Six depthwise/pointwise pairs at 3x3, striding one axis at a time. Each pair after
     // the first is preceded by an affine, because the depthwise it feeds is padded; the
     // first is not, because the stem it follows has no affine to leave behind.
-    for (index, (out, stride)) in [
-        (32, (1, 1)),
-        (64, (1, 1)),
-        (64, (1, 1)),
-        (128, (2, 1)),
-        (128, (1, 1)),
-        (240, (1, 2)),
-    ]
-    .into_iter()
-    .enumerate()
+    for (index, (out, stride)) in
+        [(32, (1, 1)), (64, (1, 1)), (64, (1, 1)), (128, (2, 1)), (128, (1, 1)), (240, (1, 2))]
+            .into_iter()
+            .enumerate()
     {
         if index > 0 {
             x = affine(b, x, index - 1);

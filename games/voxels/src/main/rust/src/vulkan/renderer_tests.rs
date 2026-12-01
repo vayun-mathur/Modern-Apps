@@ -7,10 +7,22 @@ use glam::{Mat4, Vec3};
 fn identity_frustum_keeps_origin_and_culls_far_boxes() {
     let planes = frustum_planes(Mat4::IDENTITY);
     assert_eq!(planes.len(), 6);
-    assert!(aabb_in_frustum(&planes, Vec3::new(-0.5, -0.5, 0.25), Vec3::new(0.5, 0.5, 0.75)), "box inside the unit frustum");
-    assert!(!aabb_in_frustum(&planes, Vec3::new(5.0, 5.0, 0.5), Vec3::new(6.0, 6.0, 0.6)), "box to the right must be culled");
-    assert!(!aabb_in_frustum(&planes, Vec3::new(-0.5, -0.5, 2.0), Vec3::new(0.5, 0.5, 3.0)), "box beyond Vulkan far (z=1) must be culled");
-    assert!(!aabb_in_frustum(&planes, Vec3::new(-0.5, -0.5, -2.0), Vec3::new(0.5, 0.5, -1.0)), "box behind near (z=0) must be culled");
+    assert!(
+        aabb_in_frustum(&planes, Vec3::new(-0.5, -0.5, 0.25), Vec3::new(0.5, 0.5, 0.75)),
+        "box inside the unit frustum"
+    );
+    assert!(
+        !aabb_in_frustum(&planes, Vec3::new(5.0, 5.0, 0.5), Vec3::new(6.0, 6.0, 0.6)),
+        "box to the right must be culled"
+    );
+    assert!(
+        !aabb_in_frustum(&planes, Vec3::new(-0.5, -0.5, 2.0), Vec3::new(0.5, 0.5, 3.0)),
+        "box beyond Vulkan far (z=1) must be culled"
+    );
+    assert!(
+        !aabb_in_frustum(&planes, Vec3::new(-0.5, -0.5, -2.0), Vec3::new(0.5, 0.5, -1.0)),
+        "box behind near (z=0) must be culled"
+    );
     // A box straddling a plane is kept (conservative culling).
     assert!(aabb_in_frustum(&planes, Vec3::new(0.9, -0.5, 0.25), Vec3::new(2.0, 0.5, 0.75)));
 }

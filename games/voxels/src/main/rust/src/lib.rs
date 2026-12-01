@@ -1,19 +1,19 @@
-pub mod world;
+pub mod ambience;
 pub mod blessing;
 pub mod container;
+pub mod engine;
 pub mod entity;
-pub mod item;
-pub mod player;
-pub mod raycast;
+pub mod fishing;
 pub mod input;
 pub mod inventory;
-pub mod villager;
-pub mod ambience;
-pub mod fishing;
-pub mod engine;
+pub mod item;
 pub mod net;
+pub mod player;
+pub mod raycast;
 pub mod texture_atlas;
+pub mod villager;
 pub mod vulkan;
+pub mod world;
 
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jstring};
@@ -49,6 +49,8 @@ mod tests {
         assert!(c.generated);
         let mesh = mesh_chunk(&c, &|_, _, _| (0, 0), &|_, _| [0.4, 0.7, 0.3]);
         let total: usize = mesh.iter().filter_map(|o| o.as_ref()).map(|m| m.vertices.len()).sum();
-        assert!(total > 0 || c.sections.iter().all(|s| s.is_none() || s.as_ref().unwrap().is_empty()));
+        assert!(
+            total > 0 || c.sections.iter().all(|s| s.is_none() || s.as_ref().unwrap().is_empty())
+        );
     }
 }

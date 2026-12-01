@@ -73,11 +73,8 @@ impl Compressor {
         // The flags `compress_to_vec(_, LEVEL)` computes: window_bits 0 (raw DEFLATE,
         // no zlib wrapper) and the default strategy. Matching them is what makes the
         // two functions produce the same bytes.
-        let flags = miniz_oxide::deflate::core::create_comp_flags_from_zip_params(
-            LEVEL as i32,
-            0,
-            0,
-        );
+        let flags =
+            miniz_oxide::deflate::core::create_comp_flags_from_zip_params(LEVEL as i32, 0, 0);
         Compressor {
             state: Box::new(miniz_oxide::deflate::core::CompressorOxide::new(flags)),
             scratch: Vec::new(),
@@ -310,16 +307,11 @@ mod tests {
     /// small ones. A `reset` that dropped the dictionary would still pass on the first body.
     #[test]
     fn the_reusable_deflate_matches_the_one_shot_one() {
-        let mut corpus: Vec<Vec<u8>> = vec![
-            Vec::new(),
-            b"x".to_vec(),
-            REAL_RAW.to_vec(),
-            vec![7u8; 250_000],
-        ];
+        let mut corpus: Vec<Vec<u8>> =
+            vec![Vec::new(), b"x".to_vec(), REAL_RAW.to_vec(), vec![7u8; 250_000]];
         for i in 0..200u32 {
             corpus.push(
-                format!("body {i}: a tile layer with repeated repeated repeated keys")
-                    .into_bytes(),
+                format!("body {i}: a tile layer with repeated repeated repeated keys").into_bytes(),
             );
         }
         let mut reusable = Compressor::new();
@@ -351,7 +343,8 @@ mod tests {
         ];
         // A run of small inputs after a large one, which is what a tiler actually does.
         for i in 0..40u32 {
-            corpus.push(format!("tile body number {i} with some repetition repetition").into_bytes());
+            corpus
+                .push(format!("tile body number {i} with some repetition repetition").into_bytes());
         }
 
         let mut reusable = Compressor::new();

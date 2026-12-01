@@ -1,6 +1,6 @@
-use super::Renderer;
 use super::upload_tail;
-use super::{BuildingBuffers, FRAMES_IN_FLIGHT, ResidentTile, TerrainBuffers};
+use super::Renderer;
+use super::{BuildingBuffers, ResidentTile, TerrainBuffers, FRAMES_IN_FLIGHT};
 use crate::tile::geometry::TileMesh;
 use crate::tile::select;
 use crate::vulkan::buffers::Buffer;
@@ -22,10 +22,10 @@ impl Renderer {
     /// Takes the mesh by value so its CPU-side parts (labels, arrows, heightmap, region rings)
     /// move onto the resident tile instead of being cloned beside a copy that is then dropped.
     pub fn upload(&mut self, key: u64, mut mesh: TileMesh) -> Result<(), String> {
+        use super::upload_pool::UploadPool;
         use crate::style::LayerKind;
         use crate::tess::{fill, ribbon, stroke};
         use crate::vulkan::buffers::upload_packed;
-        use super::upload_pool::UploadPool;
         // Read the context handles once, before the `&mut self` pooled commit below:
         // `commit_tile_groups` grows the pool through `&mut self`, so no borrow of
         // `self.context` may live across it. Copied values, never borrows.
@@ -317,12 +317,8 @@ impl Renderer {
     /// arenas and the scratch rings' high-water blocks at once rather than over the next
     /// frames, which may never come while the app is in the background.
     pub fn trim(&mut self, visible: &std::collections::HashSet<u64>) {
-        let doomed: Vec<u64> = self
-            .tiles
-            .keys()
-            .filter(|key| !visible.contains(key))
-            .copied()
-            .collect();
+        let doomed: Vec<u64> =
+            self.tiles.keys().filter(|key| !visible.contains(key)).copied().collect();
         if !doomed.is_empty() {
             self.bump_residency();
         }
@@ -347,8 +343,7 @@ impl Renderer {
             }
             self.collect_retired();
             let keep_first = !self.tiles.is_empty();
-            self.upload_pool
-                .release_empty_arenas(&self.context.device, keep_first);
+            self.upload_pool.release_empty_arenas(&self.context.device, keep_first);
             for ring in &mut self.scratch {
                 ring.shrink(&self.context.device);
             }

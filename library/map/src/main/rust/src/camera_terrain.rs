@@ -60,10 +60,7 @@ impl Camera {
         let world_at = |t: f64| {
             let sx = eye.0 + t * dir.0;
             let sy = eye.1 + t * dir.1;
-            WorldPx {
-                x: center.x + cos * sx - sin * sy,
-                y: center.y + sin * sx + cos * sy,
-            }
+            WorldPx { x: center.x + cos * sx - sin * sy, y: center.y + sin * sx + cos * sy }
         };
         let ray_height = |t: f64| eye.2 + t * dir.2;
         // Positive while the ray is above the terrain, non-positive once it has crossed below.

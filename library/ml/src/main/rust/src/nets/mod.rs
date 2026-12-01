@@ -27,22 +27,17 @@
 //! [`WeightSource`] rather than a [`crate::weights::Weights`], so `cargo test` builds
 //! both real networks, in full, with no device and no asset.
 
-/// A CPU implementation of every op, to check the resolved plans against. Test-only,
-/// so it adds nothing to the shipped `.so`.
-#[cfg(test)]
-pub mod reference;
-pub mod schedule;
 pub mod gemma4;
 pub mod gemma4_audio;
 pub mod gemma4_gather;
 pub mod gemma4_head;
 pub mod gemma4_vision;
-pub mod mobilefacenet;
-pub mod maia;
 pub mod madlad;
 pub mod madlad_extra;
 pub mod madlad_extra2;
 pub mod madlad_part1;
+pub mod maia;
+pub mod mobilefacenet;
 pub mod modnet;
 pub mod nllb;
 pub mod nllb_extra;
@@ -52,6 +47,11 @@ pub mod ppocr_det;
 pub mod ppocr_det_extra;
 pub mod ppocr_rec;
 pub mod ppocr_rec_extra;
+/// A CPU implementation of every op, to check the resolved plans against. Test-only,
+/// so it adds nothing to the shipped `.so`.
+#[cfg(test)]
+pub mod reference;
+pub mod schedule;
 pub mod scrfd;
 pub mod selfie;
 pub mod supertonic_duration;
@@ -495,5 +495,9 @@ include!("mod_part12.rs");
 include!("mod_part13.rs");
 include!("mod_part14.rs");
 include!("mod_part15.rs");
-#[cfg(test)] #[path = "kind_reads_tests.rs"] mod kind_reads_tests;
-#[cfg(test)] #[path = "builder_validation_tests.rs"] mod builder_validation_tests;
+#[cfg(test)]
+#[path = "builder_validation_tests.rs"]
+mod builder_validation_tests;
+#[cfg(test)]
+#[path = "kind_reads_tests.rs"]
+mod kind_reads_tests;

@@ -32,13 +32,7 @@ pub(crate) struct Progress {
 impl Progress {
     /// Start a meter for a scan of `total` items and draw its 0% line.
     pub(crate) fn new(label: impl Into<String>, total: u64) -> Progress {
-        let p = Progress {
-            label: label.into(),
-            total,
-            done: 0,
-            next: 0,
-            start: Instant::now(),
-        };
+        let p = Progress { label: label.into(), total, done: 0, next: 0, start: Instant::now() };
         p.draw();
         p
     }

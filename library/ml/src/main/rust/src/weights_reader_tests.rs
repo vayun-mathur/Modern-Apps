@@ -54,10 +54,8 @@ fn int8_row_dequantises_with_its_own_rows_scale() {
 
 #[test]
 fn int8_row_refuses_wrong_dtypes_on_both_tensors() {
-    let weights = parsed(&[
-        Fixture::F16(vec![2, 3], vec![0.0; 6]),
-        Fixture::I8(vec![2], vec![1, 2]),
-    ]);
+    let weights =
+        parsed(&[Fixture::F16(vec![2, 3], vec![0.0; 6]), Fixture::I8(vec![2], vec![1, 2])]);
     let reader = weights.reader();
     assert!(reader.int8_row(0, 1, &[2, 3], 0).is_err(), "fp16 kernel is not int8");
     // Scale tensor (index 1) has the right shape but a quantised dtype.
@@ -107,27 +105,21 @@ fn q2k_row_unpacks_superblocks_with_the_table_pair() {
 
 #[test]
 fn int4_rows_dequantise_signed_nibbles_per_block_scale() {
-    let weights = parsed(&[
-        Fixture::I4(vec![2, 32], vec![3; 64]),
-        Fixture::F16(vec![2, 1], vec![0.5, 2.0]),
-    ]);
+    let weights =
+        parsed(&[Fixture::I4(vec![2, 32], vec![3; 64]), Fixture::F16(vec![2, 1], vec![0.5, 2.0])]);
     let reader = weights.reader();
     close(&reader.int4_row(0, 1, &[2, 32], 0).expect("row 0"), &[1.5; 32]);
     close(&reader.int4_row(0, 1, &[2, 32], 1).expect("row 1"), &[6.0; 32]);
     // Negative nibbles sign-extend: -1 * 0.5 = -0.5.
-    let weights = parsed(&[
-        Fixture::I4(vec![1, 32], vec![-1; 32]),
-        Fixture::F16(vec![1, 1], vec![0.5]),
-    ]);
+    let weights =
+        parsed(&[Fixture::I4(vec![1, 32], vec![-1; 32]), Fixture::F16(vec![1, 1], vec![0.5])]);
     close(&weights.reader().int4_row(0, 1, &[1, 32], 0).expect("row"), &[-0.5; 32]);
 }
 
 #[test]
 fn int4_rows_refuse_odd_strides_and_wrong_dtypes() {
-    let weights = parsed(&[
-        Fixture::I4(vec![1, 3], vec![1, 2, 3]),
-        Fixture::F16(vec![1, 1], vec![1.0]),
-    ]);
+    let weights =
+        parsed(&[Fixture::I4(vec![1, 3], vec![1, 2, 3]), Fixture::F16(vec![1, 1], vec![1.0])]);
     let err = weights.reader().int4_row(0, 1, &[1, 3], 0).expect_err("odd stride");
     assert!(err.contains("does not start on a byte"), "{err}");
     assert!(weights.reader().int4_row(1, 1, &[1, 1], 0).is_err(), "fp16 is not int4");
@@ -153,14 +145,13 @@ fn from_data_weights_hold_one_f16_tensor() {
 
 #[test]
 fn a_streamed_file_reads_the_same_tensors_from_disk() {
-    let blob = write_mixed(
-        graph::SUPERTONIC_VE,
-        &[Fixture::F16(vec![2], vec![3.0, -1.0])],
-    );
-    let path = std::env::temp_dir().join(format!("modelrunner-reader-test-{}.maml", std::process::id()));
+    let blob = write_mixed(graph::SUPERTONIC_VE, &[Fixture::F16(vec![2], vec![3.0, -1.0])]);
+    let path =
+        std::env::temp_dir().join(format!("modelrunner-reader-test-{}.maml", std::process::id()));
     std::fs::File::create(&path).expect("create").write_all(&blob).expect("write");
     let file = std::fs::File::open(&path).expect("open");
-    let streamed = Streamed::open(file, 0, blob.len() as u64, graph::SUPERTONIC_VE).expect("open streamed");
+    let streamed =
+        Streamed::open(file, 0, blob.len() as u64, graph::SUPERTONIC_VE).expect("open streamed");
     assert_eq!(streamed.len(), 1);
     assert!(!streamed.is_empty());
     assert_eq!(streamed.tensors().len(), 1, "the streamed blob serves its table");
@@ -278,10 +269,8 @@ fn quantised_reads_refuse_quantised_scales_and_bad_tap_counts() {
     let err = reader.q2k_row(0, 1, &[2, 256], 0).expect_err("quantised scale");
     assert!(err.contains("a scale is fp16"), "{err}");
 
-    let blob = Bytes {
-        bytes: Vec::new(),
-        tensors: vec![tensor(2, [2, 100, 0, 0], 0, 200, Dtype::Q2K)],
-    };
+    let blob =
+        Bytes { bytes: Vec::new(), tensors: vec![tensor(2, [2, 100, 0, 0], 0, 200, Dtype::Q2K)] };
     let offsets = Offsets::from_test(blob.tensors.clone());
     let reader = Reader::new(&offsets, &blob);
     let err = reader.q2k_row(0, 0, &[2, 100], 0).expect_err("tap count");

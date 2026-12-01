@@ -9,16 +9,16 @@ use crate::vulkan::buffers::Buffer;
 use ash::vk;
 use std::collections::HashMap;
 
-mod fog;
 mod bind_state;
+mod fog;
 mod frame;
 mod mod_extra;
+mod pivot;
 mod placement;
 mod placement_markers;
 mod placement_pick;
 mod placement_refresh;
 mod placement_reuse;
-mod pivot;
 mod quad;
 mod rebuild;
 mod record;
@@ -39,8 +39,8 @@ mod upload_pool;
 mod upload_tail;
 
 pub use mod_extra::Renderer;
-pub(crate) use {mod_extra::SuppressedDraws, placement::globe_screen_quad};
 pub(crate) use quad::{Quad, QUAD_INDICES, QUAD_VERTICES};
+pub(crate) use {mod_extra::SuppressedDraws, placement::globe_screen_quad};
 
 /// How many frames may be in flight. Two is enough to keep the GPU fed behind vsync
 /// without adding latency the user can feel when panning.

@@ -1,5 +1,5 @@
-use super::fog::{apply_fog, culled_flat_draws, fog_color, fog_factor};
 use super::bind_state::{flat_pipeline, BindState};
+use super::fog::{apply_fog, culled_flat_draws, fog_color, fog_factor};
 use super::{
     anchors_for, argb_to_rgba, scale_alpha, Overlay, Renderer, UserPuck, ARROW_COLOR, ARROW_DP,
     BUILDINGS_DRAW_MIN_ZOOM, IDENTITY, PUCK_COLOR, PUCK_CONE_DP, PUCK_CONE_HALF_STROKE_DP,
@@ -77,14 +77,7 @@ impl Renderer {
         filter: &crate::style::KindFilter,
     ) -> Result<(), String> {
         let device = self.context.device.clone();
-        Self::begin_frame_pass(
-            &device,
-            command_buffer,
-            render_pass,
-            framebuffer,
-            extent,
-            clear,
-        )?;
+        Self::begin_frame_pass(&device, command_buffer, render_pass, framebuffer, extent, clear)?;
 
         let mut bound: Option<LayerKind> = None;
         let mut submitted = 0usize;
@@ -127,9 +120,13 @@ impl Renderer {
             self.scratch_tile_alpha.clear();
             for &key in &self.scratch_ordered {
                 let uploaded_at = self.tiles.get(&key).map(|t| t.uploaded_at).unwrap_or(0.0);
-                let alpha = select::tile_lod_alpha_with(key, uploaded_at, now, select::LOD_FADE_SECONDS, |ancestor| {
-                    self.tiles.contains_key(&ancestor)
-                });
+                let alpha = select::tile_lod_alpha_with(
+                    key,
+                    uploaded_at,
+                    now,
+                    select::LOD_FADE_SECONDS,
+                    |ancestor| self.tiles.contains_key(&ancestor),
+                );
                 self.scratch_tile_alpha.insert(key, alpha);
             }
             let Self {
@@ -173,9 +170,7 @@ impl Renderer {
         // Without this every shaped label draws and z10 is an unreadable pile.
         let place_start = std::time::Instant::now();
         let accepted = self.place_symbols(camera, layers, &ordered, extent, filter);
-        self.step_times
-            .borrow_mut()
-            .record(Step::PlaceSymbols, nanos_since(place_start));
+        self.step_times.borrow_mut().record(Step::PlaceSymbols, nanos_since(place_start));
         // Task-17 pick snapshot: the accepted labels with their screen boxes,
         // names, kinds and anchor geo — refreshed only when the accept-set is new, so a
         // reused placement (see PLACE_REUSE_MS) does not re-clone every name/kind String
@@ -205,9 +200,7 @@ impl Renderer {
             &mut culled,
             &mut binds,
         );
-        self.step_times
-            .borrow_mut()
-            .record(Step::RecordTerrain, nanos_since(step_start));
+        self.step_times.borrow_mut().record(Step::RecordTerrain, nanos_since(step_start));
 
         // Symbol layers are collected here and drawn after the buildings pass rather than inside
         // the loop. Buildings have no depth interaction with symbols (the symbol pipelines are
@@ -217,11 +210,7 @@ impl Renderer {
         // Reused across frames on the renderer like the draw buffers above.
         let deferred_symbols = {
             self.scratch_deferred_symbols.clear();
-            let Self {
-                scratch_deferred_symbols: deferred,
-                tiles: _,
-                ..
-            } = self;
+            let Self { scratch_deferred_symbols: deferred, tiles: _, .. } = self;
             deferred as *mut _
         };
         // SAFETY: same disjoint-field split as the draw buffers above.
@@ -305,11 +294,8 @@ impl Renderer {
                     .is_some_and(|suppressed| suppressed.layers.contains(&index))
                 {
                     if let Some(tile) = self.tiles.get(key) {
-                        culled += tile
-                            .layers
-                            .iter()
-                            .filter(|mesh| mesh.layer_index == index)
-                            .count();
+                        culled +=
+                            tile.layers.iter().filter(|mesh| mesh.layer_index == index).count();
                     }
                     continue;
                 }
@@ -330,14 +316,12 @@ impl Renderer {
                 draws.clear();
                 if let Some(tile) = self.tiles.get(key) {
                     let pool = match layer.kind {
-                        LayerKind::Fill => tile
-                            .flat
-                            .as_ref()
-                            .map(|(v, vo, i, io)| (*v, *vo, *i, *io)),
-                        LayerKind::Line => tile
-                            .lines
-                            .as_ref()
-                            .map(|(v, vo, i, io)| (*v, *vo, *i, *io)),
+                        LayerKind::Fill => {
+                            tile.flat.as_ref().map(|(v, vo, i, io)| (*v, *vo, *i, *io))
+                        }
+                        LayerKind::Line => {
+                            tile.lines.as_ref().map(|(v, vo, i, io)| (*v, *vo, *i, *io))
+                        }
                         LayerKind::Symbol => None,
                     };
                     let Some((pool_vbuf, pool_voff, pool_ibuf, pool_ioff)) = pool else {
@@ -370,8 +354,20 @@ impl Renderer {
                 // (owned by WS-B's `line.frag`) ignores `morph.x`, so road casings stay crisp
                 // while the fill fades — the fade reads as the flat basemap ramping in.
                 let tile_fade = tile_alpha.get(key).copied().unwrap_or(1.0);
-                for &(tz, tx, ty, kind, vbuf, voff, ibuf, ioff, first_index, count, color_override, lane)
-                    in draws.iter()
+                for &(
+                    tz,
+                    tx,
+                    ty,
+                    kind,
+                    vbuf,
+                    voff,
+                    ibuf,
+                    ioff,
+                    first_index,
+                    count,
+                    color_override,
+                    lane,
+                ) in draws.iter()
                 {
                     // One bind per pipeline no matter how the kinds interleave across layers
                     // (`BindState` dedups for the frame).
@@ -428,23 +424,14 @@ impl Renderer {
                         // `misc`/`morph` keep their flat meaning — tile px, edge AA,
                         // lateral shift, clock, fade, span. The shaders bend through
                         // the matrix and discard past the limb.
-                        misc: [
-                            camera.tile_span_px(tz),
-                            edge_aa,
-                            lateral_px,
-                            camera.time_seconds,
-                        ],
+                        misc: [camera.tile_span_px(tz), edge_aa, lateral_px, camera.time_seconds],
                         // `morph.z` is the tile's world-px span (Dp): the draped-`z` scale.
                         // On the globe it is the globe radius (Dp) instead, and morph.xy
                         // the half-viewport (Dp) — see the `*_globe.vert` headers.
                         morph: if globe {
-                            let r = crate::camera::globe_radius(camera.zoom, camera.center_lat) as f32;
-                            [
-                                tile_fade,
-                                camera.width_dp / 2.0,
-                                r,
-                                camera.height_dp / 2.0,
-                            ]
+                            let r =
+                                crate::camera::globe_radius(camera.zoom, camera.center_lat) as f32;
+                            [tile_fade, camera.width_dp / 2.0, r, camera.height_dp / 2.0]
                         } else {
                             [tile_fade, 0.0, camera.tile_span_dp(tz) as f32, 0.0]
                         },

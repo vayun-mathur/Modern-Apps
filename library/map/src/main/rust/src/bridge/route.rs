@@ -72,12 +72,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRoute<'l>(
         let mut lengths = vec![0i32; segment_count];
         let mut colors = vec![0i32; segment_count];
         if segment_count > 0
-            && (env
-                .get_int_array_region(&segment_lengths, 0, &mut lengths)
-                .is_err()
-                || env
-                    .get_int_array_region(&segment_colors, 0, &mut colors)
-                    .is_err())
+            && (env.get_int_array_region(&segment_lengths, 0, &mut lengths).is_err()
+                || env.get_int_array_region(&segment_colors, 0, &mut colors).is_err())
         {
             log("the route segment arrays could not be read; leaving the route unchanged");
             return Ok(());
@@ -98,17 +94,10 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRoute<'l>(
             cursor = end;
             // ARGB arrives as a signed `int` because that is what a Kotlin colour is; the bit
             // pattern is what matters and the cast keeps it.
-            segments.push(RouteSegment {
-                points: run,
-                color: color as u32,
-            });
+            segments.push(RouteSegment { points: run, color: color as u32 });
         }
 
-        let style = RouteStyle {
-            width_dp,
-            casing_dp,
-            casing_color: casing_color as u32,
-        };
+        let style = RouteStyle { width_dp, casing_dp, casing_color: casing_color as u32 };
         let mesh = crate::overlay::tessellate(&segments, style);
         if let Err(e) = map.renderer.set_route(mesh.as_ref()) {
             log(&format!("uploading the route failed: {e}"));
@@ -175,12 +164,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRailLines<'
         let mut lengths = vec![0i32; segment_count];
         let mut colors = vec![0i32; segment_count];
         if segment_count > 0
-            && (env
-                .get_int_array_region(&segment_lengths, 0, &mut lengths)
-                .is_err()
-                || env
-                    .get_int_array_region(&segment_colors, 0, &mut colors)
-                    .is_err())
+            && (env.get_int_array_region(&segment_lengths, 0, &mut lengths).is_err()
+                || env.get_int_array_region(&segment_colors, 0, &mut colors).is_err())
         {
             log("the rail segment arrays could not be read; leaving the network unchanged");
             return Ok(());
@@ -195,17 +180,10 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRailLines<'
                 .map(|pair| (pair[0] as f64, pair[1] as f64))
                 .collect();
             cursor = end;
-            segments.push(RouteSegment {
-                points: run,
-                color: color as u32,
-            });
+            segments.push(RouteSegment { points: run, color: color as u32 });
         }
 
-        let style = RouteStyle {
-            width_dp,
-            casing_dp,
-            casing_color: casing_color as u32,
-        };
+        let style = RouteStyle { width_dp, casing_dp, casing_color: casing_color as u32 };
         let mesh = crate::overlay::tessellate(&segments, style);
         if let Err(e) = map.renderer.set_rail_lines(mesh.as_ref()) {
             log(&format!("uploading the rail network failed: {e}"));

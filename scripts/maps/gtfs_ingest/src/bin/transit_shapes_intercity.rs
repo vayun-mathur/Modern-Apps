@@ -27,13 +27,21 @@ pub(crate) fn is_intercity(long_distance_type: bool, points: &[(i32, i32)]) -> b
 
 /// The colour a line is written with: its own, unless it is intercity and too pale to read.
 pub(crate) fn drawn_color(color: u32, intercity: bool, fallback: u32) -> u32 {
-    if intercity && luminance(color) > MAX_LUMINANCE { fallback } else { color }
+    if intercity && luminance(color) > MAX_LUMINANCE {
+        fallback
+    } else {
+        color
+    }
 }
 
 fn luminance(color: u32) -> f64 {
     let channel = |shift: u32| {
         let c = f64::from((color >> shift) & 0xFF) / 255.0;
-        if c <= 0.039_28 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        if c <= 0.039_28 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
     };
     0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
 }
@@ -45,7 +53,11 @@ mod tests {
     #[test]
     fn long_or_typed_rail_is_intercity() {
         // ~1.1 degrees of latitude per step: 2 steps is ~222 km.
-        let long = [(370_000_000, -1_220_000_000), (380_000_000, -1_220_000_000), (390_000_000, -1_220_000_000)];
+        let long = [
+            (370_000_000, -1_220_000_000),
+            (380_000_000, -1_220_000_000),
+            (390_000_000, -1_220_000_000),
+        ];
         let short = [(370_000_000, -1_220_000_000), (375_000_000, -1_220_000_000)];
         assert!(is_intercity(false, &long), "222 km of plain type-2 rail");
         assert!(!is_intercity(false, &short), "a 56 km commuter line");

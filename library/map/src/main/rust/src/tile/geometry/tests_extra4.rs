@@ -103,31 +103,15 @@ fn a_named_road_line_shapes_a_curved_label_along_its_centreline() {
     let layers = vec![roads_label_layer()];
     let mesh = build(&body, &layers, 14, 0, 8192, false);
 
-    assert_eq!(
-        mesh.labels.len(),
-        1,
-        "the named road shapes exactly one label"
-    );
+    assert_eq!(mesh.labels.len(), 1, "the named road shapes exactly one label");
     let label = &mesh.labels[0];
     assert_eq!(label.name, "Market Street");
     assert_eq!(label.layer_index, 0);
-    let centreline = label
-        .centreline
-        .as_ref()
-        .expect("a road label is curved, not point");
-    assert_eq!(
-        centreline.len(),
-        2,
-        "the whole feature centreline rides on the label"
-    );
+    let centreline = label.centreline.as_ref().expect("a road label is curved, not point");
+    assert_eq!(centreline.len(), 2, "the whole feature centreline rides on the label");
     // Normalised into tile-local 0..1 from extent units, along the tile's mid-line.
-    assert!(centreline
-        .iter()
-        .all(|&(x, y)| (0.0..=1.0).contains(&x) && (y - 0.5).abs() < 1e-3));
-    assert!(
-        centreline[1].0 > centreline[0].0,
-        "eastbound: x increases along the line"
-    );
+    assert!(centreline.iter().all(|&(x, y)| (0.0..=1.0).contains(&x) && (y - 0.5).abs() < 1e-3));
+    assert!(centreline[1].0 > centreline[0].0, "eastbound: x increases along the line");
 }
 
 #[test]
@@ -138,10 +122,7 @@ fn an_unnamed_road_line_shapes_no_label() {
     let mut body = named_road_body("ignored", &[(200, 2048), (3800, 2048)]);
     body.layers[0].features[0].name_idx = NAME_NONE;
     let mesh = build(&body, &[roads_label_layer()], 14, 0, 8192, false);
-    assert!(
-        mesh.labels.is_empty(),
-        "an unnamed road line shapes nothing"
-    );
+    assert!(mesh.labels.is_empty(), "an unnamed road line shapes nothing");
 }
 
 // --- buildings sit on hills (Phase B: the datum gap) -----------------------
@@ -157,14 +138,8 @@ fn hill_building_body(
     };
     use tilecodec::mamaps::dict;
     let mut source = BodyLayer::new(dict::LAYER_BUILDINGS);
-    source.parts.push(Part {
-        coord_start: 0,
-        point_count: 5,
-        winding: WINDING_OUTER,
-    });
-    source
-        .coords
-        .extend_from_slice(&[(0, 0), (1000, 0), (1000, 1000), (0, 1000), (0, 0)]);
+    source.parts.push(Part { coord_start: 0, point_count: 5, winding: WINDING_OUTER });
+    source.coords.extend_from_slice(&[(0, 0), (1000, 0), (1000, 1000), (0, 1000), (0, 0)]);
     source.features.push(Feature {
         kind: crate::style::kind_id_for_test("building"),
         kind_detail: 0,
@@ -210,11 +185,7 @@ fn hill_heightmap(dim: u16, metres: impl Fn(u16, u16) -> i32) -> Heightmap {
 
 /// The lowest building-vertex z in the mesh, in tile-normalised units.
 fn min_building_z(mesh: &super::mesh::TileMesh) -> f32 {
-    mesh.buildings
-        .vertices
-        .chunks(roof::FLOATS_PER_VERTEX)
-        .map(|c| c[2])
-        .fold(f32::MAX, f32::min)
+    mesh.buildings.vertices.chunks(roof::FLOATS_PER_VERTEX).map(|c| c[2]).fold(f32::MAX, f32::min)
 }
 
 #[test]
@@ -228,22 +199,13 @@ fn a_building_over_a_hill_gets_its_base_lifted() {
     let (z, y) = (14u8, 8192u32);
     let ground = tile_ground_width_m(z, y);
     let mut body = hill_building_body(
-        Some(BuildingAttrs {
-            height: 300,
-            ..Default::default()
-        }),
-        Some(hill_heightmap(
-            9,
-            |c, r| if c < 3 && r < 3 { 400 } else { 0 },
-        )),
+        Some(BuildingAttrs { height: 300, ..Default::default() }),
+        Some(hill_heightmap(9, |c, r| if c < 3 && r < 3 { 400 } else { 0 })),
     );
     // The footprint's far corner (1000/4096 ≈ 0.244) lands at grid 1.95, inside the plateau;
     // widen the plateau check by asserting the lift rather than the corner math.
     let mesh = build(&body, crate::style::layers(), z, 0, y, false);
-    assert!(
-        !mesh.buildings.indices.is_empty(),
-        "the building must still extrude"
-    );
+    assert!(!mesh.buildings.indices.is_empty(), "the building must still extrude");
     let want = (400.0 - 8.0) / ground as f32;
     let got = min_building_z(&mesh);
     assert!(
@@ -252,10 +214,7 @@ fn a_building_over_a_hill_gets_its_base_lifted() {
     );
     body.heightmap = None;
     let flat = build(&body, crate::style::layers(), z, 0, y, false);
-    assert!(
-        min_building_z(&flat).abs() < 1e-6,
-        "without the hill the same building starts at z 0",
-    );
+    assert!(min_building_z(&flat).abs() < 1e-6, "without the hill the same building starts at z 0",);
 }
 
 #[test]
@@ -269,11 +228,7 @@ fn no_heightmap_leaves_structural_heights_bit_exact() {
     let ground = tile_ground_width_m(z, y);
     let factor = 1.0 / ground;
     let body = hill_building_body(
-        Some(BuildingAttrs {
-            height: 300,
-            roof_height: 100,
-            ..Default::default()
-        }),
+        Some(BuildingAttrs { height: 300, roof_height: 100, ..Default::default() }),
         None,
     );
     let mesh = build(&body, crate::style::layers(), z, 0, y, false);
@@ -302,14 +257,8 @@ fn a_building_in_a_depression_sits_below_zero() {
     let (z, y) = (14u8, 8192u32);
     let ground = tile_ground_width_m(z, y);
     let body = hill_building_body(
-        Some(BuildingAttrs {
-            height: 300,
-            ..Default::default()
-        }),
-        Some(hill_heightmap(
-            9,
-            |c, r| if c < 3 && r < 3 { -100 } else { 0 },
-        )),
+        Some(BuildingAttrs { height: 300, ..Default::default() }),
+        Some(hill_heightmap(9, |c, r| if c < 3 && r < 3 { -100 } else { 0 })),
     );
     let mesh = build(&body, crate::style::layers(), z, 0, y, false);
     assert!(!mesh.buildings.indices.is_empty());
@@ -340,24 +289,11 @@ fn the_ground_sampler_follows_the_rendered_triangle_plane_and_clamps() {
     // And at (0.25, 0.75) the bottom triangle gives 0 + 300 * 0.25 + 200 * 0.5 = 175,
     // 25 m above the bilinear 150 — the daylight side the old sampler floated over.
     assert_eq!(sample_ground_metres(&hm, 0.25, 0.75), Some(175.0));
-    assert_eq!(
-        sample_ground_metres(&hm, -1.0, 0.0),
-        sample_ground_metres(&hm, 0.0, 0.0)
-    );
-    assert_eq!(
-        sample_ground_metres(&hm, 2.0, 1.0),
-        sample_ground_metres(&hm, 1.0, 1.0)
-    );
+    assert_eq!(sample_ground_metres(&hm, -1.0, 0.0), sample_ground_metres(&hm, 0.0, 0.0));
+    assert_eq!(sample_ground_metres(&hm, 2.0, 1.0), sample_ground_metres(&hm, 1.0, 1.0));
     assert_eq!(sample_ground_metres(&None, 0.5, 0.5), None);
     assert_eq!(
-        sample_ground_metres(
-            &Some(Heightmap {
-                dim: 1,
-                samples: vec![32768]
-            }),
-            0.5,
-            0.5
-        ),
+        sample_ground_metres(&Some(Heightmap { dim: 1, samples: vec![32768] }), 0.5, 0.5),
         None,
         "a degenerate grid has no cell to interpolate inside",
     );
@@ -377,10 +313,7 @@ fn a_building_on_saddle_terrain_seats_on_the_fold_and_skirts_below() {
     // Checkerboard saddle over a 9x9 DEM: even cells read 0 m, odd cells 200 m, so every
     // cell folds steeply along its diagonal and the footprint (tile-local 0..0.244, i.e.
     // grid 0..1.95) straddles the first fold.
-    let saddle = Some(hill_heightmap(
-        9,
-        |c, r| if (c + r) % 2 == 0 { 0 } else { 200 },
-    ));
+    let saddle = Some(hill_heightmap(9, |c, r| if (c + r) % 2 == 0 { 0 } else { 200 }));
     // The corners seat on the drawn triangles: (0,0) is the `a` corner at 0 m, and the far
     // corner (1000/4096 ≈ 0.244 → grid ≈ (1.95, 1.95)) sits on the fold `a -> d` of its
     // cell, which the sampler follows exactly.
@@ -398,12 +331,7 @@ fn a_building_on_saddle_terrain_seats_on_the_fold_and_skirts_below() {
                 200.0
             }
         };
-        let (a, b, c, d) = (
-            at(x0, y0),
-            at(x0 + 1, y0),
-            at(x0, y0 + 1),
-            at(x0 + 1, y0 + 1),
-        );
+        let (a, b, c, d) = (at(x0, y0), at(x0 + 1, y0), at(x0, y0 + 1), at(x0 + 1, y0 + 1));
         // Recompute the covering triangle's plane independently of the sampler.
         let want = if fx >= fy {
             a + (b - a) * (fx - fy) + (d - a) * fy
@@ -421,18 +349,10 @@ fn a_building_on_saddle_terrain_seats_on_the_fold_and_skirts_below() {
     // (The box is shorter than the saddle's 200 m relief, so the test asserts burial of the
     // foot rather than clearance of the eaves: wall tops ride the local ground plus 30 m and
     // stay well above the wall bottoms they cap.)
-    let body = hill_building_body(
-        Some(BuildingAttrs {
-            height: 300,
-            ..Default::default()
-        }),
-        saddle,
-    );
+    let body =
+        hill_building_body(Some(BuildingAttrs { height: 300, ..Default::default() }), saddle);
     let mesh = build(&body, crate::style::layers(), z, 0, y, false);
-    assert!(
-        !mesh.buildings.indices.is_empty(),
-        "the building must still extrude"
-    );
+    assert!(!mesh.buildings.indices.is_empty(), "the building must still extrude");
     let skirt = (8.0 * factor) as f32;
     // Lowest seated corner is a 0 m `a` corner; the skirt hangs the foot 8 m below it.
     let want_min = (0.0 * factor) as f32 - skirt;
@@ -463,12 +383,7 @@ fn a_building_on_saddle_terrain_seats_on_the_fold_and_skirts_below() {
     }
     assert!(wall_verts > 0, "the box must emit wall vertices");
     // Four footprint corners, each with a bottom (seated ground minus skirt) and a top.
-    assert_eq!(
-        corners.len(),
-        4,
-        "one span per footprint corner, got {}",
-        corners.len()
-    );
+    assert_eq!(corners.len(), 4, "one span per footprint corner, got {}", corners.len());
     for (key, (lo, hi)) in &corners {
         // The skirt pushes the bottom down but leaves the top on the seated ground, so
         // each corner spans the structural height *plus* the skirt.

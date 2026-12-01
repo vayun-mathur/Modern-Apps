@@ -106,7 +106,11 @@ mod tests {
     use std::io::Write;
 
     fn temp_file(bytes: &[u8]) -> (std::path::PathBuf, File) {
-        let path = std::env::temp_dir().join(format!("mmap-test-{}-{:?}", std::process::id(), bytes.len()));
+        let path = std::env::temp_dir().join(format!(
+            "mmap-test-{}-{:?}",
+            std::process::id(),
+            bytes.len()
+        ));
         let mut f = File::create(&path).unwrap();
         f.write_all(bytes).unwrap();
         f.sync_all().unwrap();

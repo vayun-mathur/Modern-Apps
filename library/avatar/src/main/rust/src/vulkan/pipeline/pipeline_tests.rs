@@ -5,10 +5,7 @@ use super::*;
 fn spv_words_are_little_endian_aligned_and_drop_trailing_bytes() {
     assert!(spv_words(&[]).is_empty());
     assert_eq!(spv_words(&[0x03, 0x02, 0x23, 0x07]), vec![0x0723_0203]);
-    assert_eq!(
-        spv_words(&[1, 0, 0, 0, 2, 0, 0, 0]),
-        vec![1, 2]
-    );
+    assert_eq!(spv_words(&[1, 0, 0, 0, 2, 0, 0, 0]), vec![1, 2]);
     // Non-multiple-of-4: trailing partial word is dropped (SPIR-V is whole words).
     assert_eq!(spv_words(&[1, 0, 0, 0, 9]), vec![1]);
     assert_eq!(spv_words(&[1, 2, 3]), Vec::<u32>::new());

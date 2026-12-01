@@ -109,7 +109,12 @@ fn match_all_gyro_gate_excludes_distant_pairs() {
     let desc = vec![[7u8; 32]; 8];
     let mk = |desc: Vec<[u8; 32]>| Features {
         kps: (0..8)
-            .map(|i| KeyPoint { x: 10.0 + (i % 4) as f32 * 20.0, y: 10.0 + (i / 4) as f32 * 20.0, angle: 0.0, score: 1.0 })
+            .map(|i| KeyPoint {
+                x: 10.0 + (i % 4) as f32 * 20.0,
+                y: 10.0 + (i / 4) as f32 * 20.0,
+                angle: 0.0,
+                score: 1.0,
+            })
             .collect(),
         desc,
         w: 100,

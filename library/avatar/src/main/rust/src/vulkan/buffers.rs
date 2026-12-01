@@ -31,13 +31,7 @@ pub struct YuuVkVertex {
 
 impl From<&YuuVertex> for YuuVkVertex {
     fn from(v: &YuuVertex) -> Self {
-        Self {
-            pos: v.pos,
-            normal: v.normal,
-            uv: v.uv,
-            joints: v.joints,
-            weights: v.weights,
-        }
+        Self { pos: v.pos, normal: v.normal, uv: v.uv, joints: v.joints, weights: v.weights }
     }
 }
 
@@ -143,9 +137,8 @@ impl AllocatedBuffer {
             .size(size.max(1))
             .usage(usage)
             .sharing_mode(vk::SharingMode::EXCLUSIVE);
-        let buffer = device
-            .create_buffer(&info, None)
-            .map_err(|e| format!("create buffer {e:?}"))?;
+        let buffer =
+            device.create_buffer(&info, None).map_err(|e| format!("create buffer {e:?}"))?;
         let mem_reqs = device.get_buffer_memory_requirements(buffer);
         let mem_props = instance.get_physical_device_memory_properties(phys);
         let properties =
@@ -153,20 +146,14 @@ impl AllocatedBuffer {
         let mem_type = (0..mem_props.memory_type_count)
             .find(|&i| {
                 (mem_reqs.memory_type_bits & (1 << i)) != 0
-                    && mem_props.memory_types[i as usize]
-                        .property_flags
-                        .contains(properties)
+                    && mem_props.memory_types[i as usize].property_flags.contains(properties)
             })
             .ok_or_else(|| format!("no mem type {size}"))?;
         let alloc = vk::MemoryAllocateInfo::default()
             .allocation_size(mem_reqs.size)
             .memory_type_index(mem_type);
-        let memory = device
-            .allocate_memory(&alloc, None)
-            .map_err(|e| format!("alloc {e:?}"))?;
-        device
-            .bind_buffer_memory(buffer, memory, 0)
-            .map_err(|e| format!("bind {e:?}"))?;
+        let memory = device.allocate_memory(&alloc, None).map_err(|e| format!("alloc {e:?}"))?;
+        device.bind_buffer_memory(buffer, memory, 0).map_err(|e| format!("bind {e:?}"))?;
         Ok(Self { buffer, memory, size })
     }
 
@@ -180,12 +167,7 @@ impl AllocatedBuffer {
             return;
         }
         let ptr = device
-            .map_memory(
-                self.memory,
-                0,
-                data.len() as u64,
-                vk::MemoryMapFlags::empty(),
-            )
+            .map_memory(self.memory, 0, data.len() as u64, vk::MemoryMapFlags::empty())
             .unwrap() as *mut u8;
         ptr.copy_from_nonoverlapping(data.as_ptr(), data.len());
         device.unmap_memory(self.memory);

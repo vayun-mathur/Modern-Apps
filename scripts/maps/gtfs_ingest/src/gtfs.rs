@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::io::BufRead;
 use std::path::Path;
 
-pub(crate) use crate::gtfs_extra::{RawShapePoint, split_line};
+pub(crate) use crate::gtfs_extra::{split_line, RawShapePoint};
 
 /// A parsed CSV table: the header row plus data rows (each a `Vec<String>`).
 pub struct Csv {
@@ -227,12 +227,10 @@ pub fn stream_stop_times(dir: &Path, mut f: impl FnMut(StopTimeRow)) -> Option<(
     // feed with no `stop_id` column yields no usable rows rather than an error.
     // `rposition`, because `parse_csv` builds a map and so a repeated column name
     // resolves to its last occurrence.
-    let col = |name: &str| {
-        header.iter().rposition(|h| h.trim().trim_start_matches('\u{feff}') == name)
-    };
+    let col =
+        |name: &str| header.iter().rposition(|h| h.trim().trim_start_matches('\u{feff}') == name);
     let (c_trip, c_stop) = (col("trip_id"), col("stop_id"));
-    let (c_seq, c_arr, c_dep) =
-        (col("stop_sequence"), col("arrival_time"), col("departure_time"));
+    let (c_seq, c_arr, c_dep) = (col("stop_sequence"), col("arrival_time"), col("departure_time"));
     let c_dist = col("shape_dist_traveled");
 
     loop {
@@ -266,9 +264,8 @@ pub fn stream_stop_times(dir: &Path, mut f: impl FnMut(StopTimeRow)) -> Option<(
         // silently fail to match a feed that pads its ids, dropping every trip in
         // it. Only the numeric fields are trimmed, exactly as the `Csv` path
         // trims them at the point of parsing.
-        let field = |i: Option<usize>| {
-            i.and_then(|i| fields.get(i)).map(|s| s.as_str()).unwrap_or("")
-        };
+        let field =
+            |i: Option<usize>| i.and_then(|i| fields.get(i)).map(|s| s.as_str()).unwrap_or("");
         let trip_id = field(c_trip);
         if trip_id.is_empty() {
             continue;
@@ -298,9 +295,8 @@ pub fn read_shapes(dir: &Path) -> Option<HashMap<String, Shape>> {
     reader.read_until(b'\n', &mut raw).ok()?;
     let header_line = String::from_utf8_lossy(&raw);
     let header = split_line(header_line.trim_end_matches(['\n', '\r']));
-    let col = |name: &str| {
-        header.iter().position(|h| h.trim().trim_start_matches('\u{feff}') == name)
-    };
+    let col =
+        |name: &str| header.iter().position(|h| h.trim().trim_start_matches('\u{feff}') == name);
     let (c_id, c_lat, c_lon, c_seq) =
         (col("shape_id")?, col("shape_pt_lat")?, col("shape_pt_lon")?, col("shape_pt_sequence")?);
     let c_dist = col("shape_dist_traveled");
@@ -345,11 +341,7 @@ pub fn read_shapes(dir: &Path) -> Option<HashMap<String, Shape>> {
             Shape {
                 lat_e7: pts.iter().map(|p| p.1).collect(),
                 lon_e7: pts.iter().map(|p| p.2).collect(),
-                dist: if all_dist {
-                    Some(pts.iter().map(|p| p.3).collect())
-                } else {
-                    None
-                },
+                dist: if all_dist { Some(pts.iter().map(|p| p.3).collect()) } else { None },
             },
         );
     }
@@ -419,8 +411,7 @@ mod tests {
              T4,S9,1,10:00:00,10:00:00,,\"two\nlines\"\n\
              T4,S10,2,10:05:00,10:05:00,,plain\r\n";
 
-        let dir = std::env::temp_dir()
-            .join(format!("gtfs_ingest_stream_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gtfs_ingest_stream_{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         std::fs::write(dir.join("stop_times.txt"), text).expect("write stop_times.txt");
 
@@ -450,10 +441,8 @@ mod tests {
                 if trip_id.is_empty() {
                     return None;
                 }
-                let (arr, dep) = stop_time_pair(
-                    csv.get(row, "arrival_time"),
-                    csv.get(row, "departure_time"),
-                )?;
+                let (arr, dep) =
+                    stop_time_pair(csv.get(row, "arrival_time"), csv.get(row, "departure_time"))?;
                 Some((
                     trip_id.to_string(),
                     csv.get(row, "stop_id").to_string(),

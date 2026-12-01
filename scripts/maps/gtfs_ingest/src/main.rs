@@ -33,7 +33,7 @@
 use gtfs_ingest::gtfs;
 use gtfs_ingest::index;
 use gtfs_ingest::index::FeedDir;
-use gtfs_ingest::manifest::{read_manifest, parse_feed_spec, FeedSpec};
+use gtfs_ingest::manifest::{parse_feed_spec, read_manifest, FeedSpec};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -178,9 +178,7 @@ fn run(out_dir: &Path, pack_name: &str, specs: &[FeedSpec]) -> Result<(), String
     result?;
 
     let stats = builder.finish_to(&mut writer)?;
-    writer
-        .flush()
-        .map_err(|e| format!("cannot finish writing {}: {e}", index_path.display()))?;
+    writer.flush().map_err(|e| format!("cannot finish writing {}: {e}", index_path.display()))?;
     drop(writer);
 
     // Manifest (hand-written JSON, no serde dep). Includes a per-section size
@@ -323,9 +321,20 @@ mod tests {
         let dir = root.join(tag);
         std::fs::create_dir_all(&dir).unwrap();
         let w = |file: &str, body: String| std::fs::write(dir.join(file), body).unwrap();
-        w("agency.txt", format!("agency_id,agency_name,agency_timezone\nA{tag},Agency {tag},America/Los_Angeles\n"));
-        w("routes.txt", format!("route_id,agency_id,route_short_name,route_type\nR{tag},A{tag},{tag}1,3\n"));
-        w("trips.txt", format!("route_id,service_id,trip_id,trip_headsign\nR{tag},S{tag},T{tag},To {tag}\n"));
+        w(
+            "agency.txt",
+            format!(
+                "agency_id,agency_name,agency_timezone\nA{tag},Agency {tag},America/Los_Angeles\n"
+            ),
+        );
+        w(
+            "routes.txt",
+            format!("route_id,agency_id,route_short_name,route_type\nR{tag},A{tag},{tag}1,3\n"),
+        );
+        w(
+            "trips.txt",
+            format!("route_id,service_id,trip_id,trip_headsign\nR{tag},S{tag},T{tag},To {tag}\n"),
+        );
         w("calendar.txt", format!("service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nS{tag},1,1,1,1,1,1,1,20260101,20271231\n"));
         w("stops.txt", format!("stop_id,stop_name,stop_lat,stop_lon\nS{tag}1,Stop {tag} One,37.7{},-122.4{}\nS{tag}2,Stop {tag} Two,37.8{},-122.3{}\n", tag.len(), tag.len(), tag.len(), tag.len()));
         w("stop_times.txt", format!("trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT{tag},08:00:00,08:00:00,S{tag}1,1\nT{tag},08:10:00,08:10:00,S{tag}2,2\n"));
@@ -343,10 +352,8 @@ mod tests {
     fn the_pack_is_deterministic_and_order_sensitive() {
         let root = std::env::temp_dir().join(format!("gtfs_pack_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        let dirs: Vec<PathBuf> = ["a", "bb", "ccc", "dddd", "eeeee"]
-            .iter()
-            .map(|t| write_feed(&root, t))
-            .collect();
+        let dirs: Vec<PathBuf> =
+            ["a", "bb", "ccc", "dddd", "eeeee"].iter().map(|t| write_feed(&root, t)).collect();
         let specs: Vec<FeedSpec> = ["a", "bb", "ccc", "dddd", "eeeee"]
             .iter()
             .zip(&dirs)

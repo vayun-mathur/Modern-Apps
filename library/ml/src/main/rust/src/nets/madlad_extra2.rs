@@ -1,12 +1,12 @@
 use super::madlad::{
-    DECODER, DECODER_LAYERS, DECODER_NORM, D_MODEL, ENCODER, EPSILON, HEAD_LM,
-    HEAD_SPLITS, HEADS, INNER, MAX_DECODE_POSITIONS, TABLE_ENC,
-};
-use super::{Act, Builder, Id, Plan, Shape, WeightSource};
-use super::madlad::{
     cross_attention, cross_kv, declare_cross_caches, feed_forward, name_host_tensors, point,
     split_classes, Layers,
 };
+use super::madlad::{
+    DECODER, DECODER_LAYERS, DECODER_NORM, D_MODEL, ENCODER, EPSILON, HEADS, HEAD_LM, HEAD_SPLITS,
+    INNER, MAX_DECODE_POSITIONS, TABLE_ENC,
+};
+use super::{Act, Builder, Id, Plan, Shape, WeightSource};
 
 /// One decoder step.
 ///

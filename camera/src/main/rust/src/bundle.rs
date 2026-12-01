@@ -7,8 +7,8 @@
 
 use crate::camera::{rodrigues_to_mat, CameraParams};
 use crate::geometry::Pt;
-use crate::matching::MatchInfo;
 use crate::linalg::{DMatrix, DVector, Matrix3, Vector3};
+use crate::matching::MatchInfo;
 
 /// BundleAdjusterRay conf_thresh matches stitch.rs CONF_THRESH – must be 0.3 not 1.0,
 /// otherwise bundle drops all edges while biggest_component keeps them.
@@ -25,11 +25,7 @@ struct Edge {
 }
 
 fn k_inv(focal: f64, ppx: f64, ppy: f64) -> Matrix3<f64> {
-    Matrix3::new(
-        1.0 / focal, 0.0, -ppx / focal,
-        0.0, 1.0 / focal, -ppy / focal,
-        0.0, 0.0, 1.0,
-    )
+    Matrix3::new(1.0 / focal, 0.0, -ppx / focal, 0.0, 1.0 / focal, -ppy / focal, 0.0, 0.0, 1.0)
 }
 
 /// A camera perturbed by a single tangent parameter (0 = focal, 1..3 = ω axis).
@@ -123,11 +119,15 @@ pub fn bundle_adjust(cams: &mut Vec<CameraParams>, matches: &[MatchInfo]) {
                 for c in 0..8 {
                     let (pj, is_i) = (c % 4, c < 4);
                     let (rp, rm) = if is_i {
-                        (edge_res(&perturb(ca, pj, STEP), cb, &e.corr),
-                         edge_res(&perturb(ca, pj, -STEP), cb, &e.corr))
+                        (
+                            edge_res(&perturb(ca, pj, STEP), cb, &e.corr),
+                            edge_res(&perturb(ca, pj, -STEP), cb, &e.corr),
+                        )
                     } else {
-                        (edge_res(ca, &perturb(cb, pj, STEP), &e.corr),
-                         edge_res(ca, &perturb(cb, pj, -STEP), &e.corr))
+                        (
+                            edge_res(ca, &perturb(cb, pj, STEP), &e.corr),
+                            edge_res(ca, &perturb(cb, pj, -STEP), &e.corr),
+                        )
                     };
                     let mut col = vec![0.0f64; m];
                     for t in 0..m {
@@ -136,8 +136,14 @@ pub fn bundle_adjust(cams: &mut Vec<CameraParams>, matches: &[MatchInfo]) {
                     jb.push(col);
                 }
                 let gcol = [
-                    4 * e.i, 4 * e.i + 1, 4 * e.i + 2, 4 * e.i + 3,
-                    4 * e.j, 4 * e.j + 1, 4 * e.j + 2, 4 * e.j + 3,
+                    4 * e.i,
+                    4 * e.i + 1,
+                    4 * e.i + 2,
+                    4 * e.i + 3,
+                    4 * e.j,
+                    4 * e.j + 1,
+                    4 * e.j + 2,
+                    4 * e.j + 3,
                 ];
                 let mut jtj = DMatrix::<f64>::zeros(nparams, nparams);
                 let mut jtr = DVector::<f64>::zeros(nparams);

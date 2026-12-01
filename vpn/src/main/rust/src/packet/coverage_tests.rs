@@ -48,30 +48,26 @@ fn v6_bytes(next: IpNextProtocol, payload: &[u8]) -> Vec<u8> {
 }
 fn owned_v4_udp() -> Packet<Ipv4<Udp>> {
     let raw = v4_bytes(IpNextProtocol::Udp, &udp_seg(b"hi", 0));
-    let p4: Packet<Ipv4<[u8]>> = Ipv4Decoder::UNCHECKED
-        .decode_owned(Packet::from_bytes(BytesMut::from(&raw[..])))
-        .unwrap();
+    let p4: Packet<Ipv4<[u8]>> =
+        Ipv4Decoder::UNCHECKED.decode_owned(Packet::from_bytes(BytesMut::from(&raw[..]))).unwrap();
     Ipv4PayloadDecoder::<UdpDecoder>::UNCHECKED.decode_owned(p4).unwrap()
 }
 fn owned_v4_tcp() -> Packet<Ipv4<Tcp>> {
     let raw = v4_bytes(IpNextProtocol::Tcp, &tcp_seg(b"hi"));
-    let p4: Packet<Ipv4<[u8]>> = Ipv4Decoder::UNCHECKED
-        .decode_owned(Packet::from_bytes(BytesMut::from(&raw[..])))
-        .unwrap();
+    let p4: Packet<Ipv4<[u8]>> =
+        Ipv4Decoder::UNCHECKED.decode_owned(Packet::from_bytes(BytesMut::from(&raw[..]))).unwrap();
     Ipv4PayloadDecoder::<TcpDecoder>::UNCHECKED.decode_owned(p4).unwrap()
 }
 fn owned_v6_udp() -> Packet<Ipv6<Udp>> {
     let raw = v6_bytes(IpNextProtocol::Udp, &udp_seg(b"hi", 0));
-    let p6: Packet<Ipv6<[u8]>> = Ipv6Decoder::UNCHECKED
-        .decode_owned(Packet::from_bytes(BytesMut::from(&raw[..])))
-        .unwrap();
+    let p6: Packet<Ipv6<[u8]>> =
+        Ipv6Decoder::UNCHECKED.decode_owned(Packet::from_bytes(BytesMut::from(&raw[..]))).unwrap();
     Ipv6PayloadDecoder::<UdpDecoder>::UNCHECKED.decode_owned(p6).unwrap()
 }
 fn owned_v6_tcp() -> Packet<Ipv6<Tcp>> {
     let raw = v6_bytes(IpNextProtocol::Tcp, &tcp_seg(b"hi"));
-    let p6: Packet<Ipv6<[u8]>> = Ipv6Decoder::UNCHECKED
-        .decode_owned(Packet::from_bytes(BytesMut::from(&raw[..])))
-        .unwrap();
+    let p6: Packet<Ipv6<[u8]>> =
+        Ipv6Decoder::UNCHECKED.decode_owned(Packet::from_bytes(BytesMut::from(&raw[..]))).unwrap();
     Ipv6PayloadDecoder::<TcpDecoder>::UNCHECKED.decode_owned(p6).unwrap()
 }
 
@@ -204,7 +200,11 @@ fn ipv4_options_payload_and_assume_no_options() {
     // IHL=5 passes AssumeNoOptions.
     let raw5 = v4_bytes(IpNextProtocol::Udp, b"xy");
     let opts5: &Ipv4<Ipv4Options<[u8]>> = Ipv4Decoder::CHECK_ALL.decode_ref(&raw5[..]).unwrap();
-    assert!(Decoder::<Ipv4<Ipv4Options<[u8]>>, Ipv4<[u8]>>::decode_ref(&Ipv4AssumeNoOptions, opts5).is_ok());
+    assert!(Decoder::<Ipv4<Ipv4Options<[u8]>>, Ipv4<[u8]>>::decode_ref(
+        &Ipv4AssumeNoOptions,
+        opts5
+    )
+    .is_ok());
     // Decoder<Ip, Ipv4Options> / Ipv4 / Ipv6 entry points.
     let ip_pkt = Packet::from_bytes(BytesMut::from(&raw5[..])).try_into_ip().unwrap();
     let via_ip: &Ip = IpDecoder::UNCHECKED.decode_ref(&raw5[..]).unwrap();
@@ -212,7 +212,8 @@ fn ipv4_options_payload_and_assume_no_options() {
     assert!(Decoder::<Ip, Ipv4<Ipv4Options>>::decode_ref(&Ipv4Decoder::CHECK_ALL, {
         let ip: &Ip = Ip::ref_from_bytes(&raw5).unwrap();
         ip
-    }).is_ok());
+    })
+    .is_ok());
     let _ = ip_pkt;
     // Invalid IHL (<5) for payload(): first byte 0x44.
     let mut bad = raw5.clone();
@@ -236,7 +237,12 @@ fn ipv4_options_payload_and_assume_no_options() {
 
 #[test]
 fn ipv4_header_new_and_debug_and_oversize_len() {
-    let h = Ipv4Header::new(Ipv4Addr::new(1, 1, 1, 1), Ipv4Addr::new(2, 2, 2, 2), IpNextProtocol::Tcp, &[0u8; 10]);
+    let h = Ipv4Header::new(
+        Ipv4Addr::new(1, 1, 1, 1),
+        Ipv4Addr::new(2, 2, 2, 2),
+        IpNextProtocol::Tcp,
+        &[0u8; 10],
+    );
     assert_eq!(h.total_len.get(), 30);
     let dbg = format!("{:?}", h);
     assert!(dbg.contains("version"));
@@ -259,25 +265,43 @@ fn ipv4_payload_checksum_branches() {
     seg[6..8].copy_from_slice(&csum.to_be_bytes());
     let raw = v4_bytes(IpNextProtocol::Udp, &seg);
     let ip: &Ipv4 = Ipv4Decoder::CHECK_ALL.decode_ref(&raw[..]).unwrap();
-    assert!(Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(&Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL, ip).is_ok());
+    assert!(Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(
+        &Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL,
+        ip
+    )
+    .is_ok());
     let mut corrupt = seg.clone();
     corrupt[8] ^= 0xFF;
     let raw_bad = v4_bytes(IpNextProtocol::Udp, &corrupt);
     let ip_bad: &Ipv4 = Ipv4Decoder::CHECK_ALL.decode_ref(&raw_bad[..]).unwrap();
     assert!(matches!(
-        Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(&Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL, ip_bad),
+        Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(
+            &Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL,
+            ip_bad
+        ),
         Err(DecodeError::InvalidValue("UDP checksum"))
     ));
     // UDP checksum 0 means "no checksum" in IPv4: accepted.
     let raw_zero = v4_bytes(IpNextProtocol::Udp, &udp_seg(b"zz", 0));
     let ip_zero: &Ipv4 = Ipv4Decoder::CHECK_ALL.decode_ref(&raw_zero[..]).unwrap();
-    assert!(Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(&Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL, ip_zero).is_ok());
+    assert!(Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(
+        &Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL,
+        ip_zero
+    )
+    .is_ok());
     // TCP bad checksum fails; wrong protocol for TCP decoder fails.
     let raw_tcp_bad = v4_bytes(IpNextProtocol::Tcp, &tcp_seg(b"hi"));
     let ip_tcp: &Ipv4 = Ipv4Decoder::CHECK_ALL.decode_ref(&raw_tcp_bad[..]).unwrap();
-    assert!(Decoder::<Ipv4<[u8]>, Ipv4<Tcp>>::decode_ref(&Ipv4PayloadDecoder::<TcpDecoder>::CHECK_ALL, ip_tcp).is_err());
+    assert!(Decoder::<Ipv4<[u8]>, Ipv4<Tcp>>::decode_ref(
+        &Ipv4PayloadDecoder::<TcpDecoder>::CHECK_ALL,
+        ip_tcp
+    )
+    .is_err());
     assert!(matches!(
-        Decoder::<Ipv4<[u8]>, Ipv4<Tcp>>::decode_ref(&Ipv4PayloadDecoder::<TcpDecoder>::CHECK_ALL, ip_zero),
+        Decoder::<Ipv4<[u8]>, Ipv4<Tcp>>::decode_ref(
+            &Ipv4PayloadDecoder::<TcpDecoder>::CHECK_ALL,
+            ip_zero
+        ),
         Err(DecodeError::InvalidValue("protocol"))
     ));
     // Fragmented TCP also rejected.
@@ -289,7 +313,10 @@ fn ipv4_payload_checksum_branches() {
     frag[..20].copy_from_slice(hh.as_bytes());
     let ip_frag: &Ipv4 = Ipv4Decoder::CHECK_ALL.decode_ref(&frag[..]).unwrap();
     assert!(matches!(
-        Decoder::<Ipv4<[u8]>, Ipv4<Tcp>>::decode_ref(&Ipv4PayloadDecoder::<TcpDecoder>::CHECK_ALL, ip_frag),
+        Decoder::<Ipv4<[u8]>, Ipv4<Tcp>>::decode_ref(
+            &Ipv4PayloadDecoder::<TcpDecoder>::CHECK_ALL,
+            ip_frag
+        ),
         Err(DecodeError::InvalidValue("fragment_offset / more_fragments"))
     ));
 }
@@ -313,29 +340,48 @@ fn ipv6_payload_and_len_branches() {
     // Wrong protocol.
     let ip_ref: &Ipv6 = Ipv6Decoder::CHECK_ALL.decode_ref(&raw[..]).unwrap();
     assert!(matches!(
-        Decoder::<Ipv6<[u8]>, Ipv6<Tcp>>::decode_ref(&Ipv6PayloadDecoder::<TcpDecoder>::CHECK_ALL, ip_ref),
+        Decoder::<Ipv6<[u8]>, Ipv6<Tcp>>::decode_ref(
+            &Ipv6PayloadDecoder::<TcpDecoder>::CHECK_ALL,
+            ip_ref
+        ),
         Err(DecodeError::InvalidValue("protocol"))
     ));
     // UDP checksum: correct passes, corrupt fails.
     let mut seg = udp_seg(b"hello", 0);
     let udp = Udp::<[u8]>::ref_from_bytes(&seg).unwrap();
-    let ph = PseudoHeaderV6::from_udp(u128::from(Ipv6Addr::LOCALHOST).into(), u128::from(Ipv6Addr::LOCALHOST).into(), udp);
+    let ph = PseudoHeaderV6::from_udp(
+        u128::from(Ipv6Addr::LOCALHOST).into(),
+        u128::from(Ipv6Addr::LOCALHOST).into(),
+        udp,
+    );
     let csum = crate::packet::util::checksum_udp_with_skip(ph, udp);
     seg[6..8].copy_from_slice(&csum.to_be_bytes());
     let raw_ok = v6_bytes(IpNextProtocol::Udp, &seg);
     let ip_ok: &Ipv6 = Ipv6Decoder::CHECK_ALL.decode_ref(&raw_ok[..]).unwrap();
-    assert!(Decoder::<Ipv6<[u8]>, Ipv6<Udp>>::decode_ref(&Ipv6PayloadDecoder::<UdpDecoder>::CHECK_ALL, ip_ok).is_ok());
+    assert!(Decoder::<Ipv6<[u8]>, Ipv6<Udp>>::decode_ref(
+        &Ipv6PayloadDecoder::<UdpDecoder>::CHECK_ALL,
+        ip_ok
+    )
+    .is_ok());
     let mut corrupt = seg.clone();
     corrupt[8] ^= 1;
     let raw_bad = v6_bytes(IpNextProtocol::Udp, &corrupt);
     let ip_bad: &Ipv6 = Ipv6Decoder::CHECK_ALL.decode_ref(&raw_bad[..]).unwrap();
-    assert!(Decoder::<Ipv6<[u8]>, Ipv6<Udp>>::decode_ref(&Ipv6PayloadDecoder::<UdpDecoder>::CHECK_ALL, ip_bad).is_err());
+    assert!(Decoder::<Ipv6<[u8]>, Ipv6<Udp>>::decode_ref(
+        &Ipv6PayloadDecoder::<UdpDecoder>::CHECK_ALL,
+        ip_bad
+    )
+    .is_err());
     // Decoder<Ip, Ipv6> entry point + Tcp v6 bad checksum.
     let ip_any: &Ip = Ip::ref_from_bytes(&raw_ok).unwrap();
     assert!(Decoder::<Ip, Ipv6>::decode_ref(&Ipv6Decoder::CHECK_ALL, ip_any).is_ok());
     let raw_tcp = v6_bytes(IpNextProtocol::Tcp, &tcp_seg(b"hi"));
     let ip_tcp: &Ipv6 = Ipv6Decoder::CHECK_ALL.decode_ref(&raw_tcp[..]).unwrap();
-    assert!(Decoder::<Ipv6<[u8]>, Ipv6<Tcp>>::decode_ref(&Ipv6PayloadDecoder::<TcpDecoder>::CHECK_ALL, ip_tcp).is_err());
+    assert!(Decoder::<Ipv6<[u8]>, Ipv6<Tcp>>::decode_ref(
+        &Ipv6PayloadDecoder::<TcpDecoder>::CHECK_ALL,
+        ip_tcp
+    )
+    .is_err());
 }
 
 #[test]
@@ -417,12 +463,23 @@ fn util_pseudo_from_tcp_and_checksum_tcp_branch() {
     let tcp = Tcp::<[u8]>::ref_from_bytes(&tcp_bytes).unwrap();
     let ph4 = PseudoHeaderV4::from_tcp(0x0A000001.into(), 0x0A000002.into(), tcp);
     assert_eq!(ph4.protocol, IpNextProtocol::Tcp);
-    let ph6 = PseudoHeaderV6::from_tcp(u128::from(Ipv6Addr::LOCALHOST).into(), u128::from(Ipv6Addr::LOCALHOST).into(), tcp);
+    let ph6 = PseudoHeaderV6::from_tcp(
+        u128::from(Ipv6Addr::LOCALHOST).into(),
+        u128::from(Ipv6Addr::LOCALHOST).into(),
+        tcp,
+    );
     assert_eq!(ph6.protocol, IpNextProtocol::Tcp);
-    let ph6u = PseudoHeaderV6::from_udp(u128::from(Ipv6Addr::LOCALHOST).into(), u128::from(Ipv6Addr::LOCALHOST).into(), Udp::<[u8]>::ref_from_bytes(&udp_seg(b"a", 0)).unwrap());
+    let ph6u = PseudoHeaderV6::from_udp(
+        u128::from(Ipv6Addr::LOCALHOST).into(),
+        u128::from(Ipv6Addr::LOCALHOST).into(),
+        Udp::<[u8]>::ref_from_bytes(&udp_seg(b"a", 0)).unwrap(),
+    );
     assert_eq!(ph6u.protocol, IpNextProtocol::Udp);
     // checksum with odd-length payload via skip path is deterministic.
     let c1 = crate::packet::util::checksum_tcp_with_skip(ph4, tcp);
-    let c2 = crate::packet::util::checksum_tcp_with_skip(PseudoHeaderV4::from_tcp(0x0A000001.into(), 0x0A000002.into(), tcp), tcp);
+    let c2 = crate::packet::util::checksum_tcp_with_skip(
+        PseudoHeaderV4::from_tcp(0x0A000001.into(), 0x0A000002.into(), tcp),
+        tcp,
+    );
     assert_eq!(c1, c2);
 }

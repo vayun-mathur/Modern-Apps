@@ -24,25 +24,25 @@ mod wash_overzoom;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod tests_wash;
-#[cfg(test)]
 mod tests_drape;
 #[cfg(test)]
 mod tests_extra;
 #[cfg(test)]
-mod tests_extra5;
-#[cfg(test)]
 mod tests_extra2;
-#[cfg(test)]
-mod tests_extra6;
 #[cfg(test)]
 mod tests_extra3;
 #[cfg(test)]
-mod tests_extra7;
-#[cfg(test)]
 mod tests_extra4;
 #[cfg(test)]
+mod tests_extra5;
+#[cfg(test)]
+mod tests_extra6;
+#[cfg(test)]
+mod tests_extra7;
+#[cfg(test)]
 mod tests_extra8;
+#[cfg(test)]
+mod tests_wash;
 
 pub use build::{build, build_toggled};
 
@@ -58,11 +58,11 @@ pub use build::{build, build_toggled};
 /// per tile build, not per frame. Flip back on only for an archive whose writer validates after
 /// its final coordinate change.
 pub const TRUST_RINGS_VALIDATED: bool = false;
-pub use wash_overzoom::{needs_wash_underlay, parent_of, stitch_parent_wash, WASH_CAP_ZOOM};
 pub use mesh::{
-    labels_by_layer, BuildingMesh, CarriagewayMesh, LayerMesh, RegionMesh, ShapedLabel, TerrainMesh,
-    TileMesh, TrafficMesh, ROAD_LANE_MIN_ZOOM, TRAFFIC_MIN_ZOOM,
+    labels_by_layer, BuildingMesh, CarriagewayMesh, LayerMesh, RegionMesh, ShapedLabel,
+    TerrainMesh, TileMesh, TrafficMesh, ROAD_LANE_MIN_ZOOM, TRAFFIC_MIN_ZOOM,
 };
+pub use wash_overzoom::{needs_wash_underlay, parent_of, stitch_parent_wash, WASH_CAP_ZOOM};
 // Only the Android Vulkan renderer samples ground height through this
 // re-export; host code reaches `terrain` directly, so gate it to avoid a
 // dead re-export on host builds.

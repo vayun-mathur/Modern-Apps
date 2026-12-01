@@ -39,10 +39,7 @@ pub struct SnapshotProvider {
 impl SnapshotProvider {
     /// Fresh provider with empty storage.
     pub fn fresh() -> Self {
-        Self {
-            crypto: RustCrypto::default(),
-            store: MemoryStorage::default(),
-        }
+        Self { crypto: RustCrypto::default(), store: MemoryStorage::default() }
     }
 
     /// Restore storage from a Kotlin-persisted [snapshot]; empty = fresh.
@@ -50,9 +47,7 @@ impl SnapshotProvider {
         let map = decode_snapshot(snapshot)?;
         Ok(Self {
             crypto: RustCrypto::default(),
-            store: MemoryStorage {
-                values: RwLock::new(map),
-            },
+            store: MemoryStorage { values: RwLock::new(map) },
         })
     }
 
@@ -91,8 +86,10 @@ fn encode_snapshot(map: &HashMap<Vec<u8>, Vec<u8>>) -> Vec<u8> {
     let count = map.len().min(MAX_ENTRIES) as u32;
     out.extend_from_slice(&count.to_be_bytes());
     for (k, v) in map.iter().take(MAX_ENTRIES) {
-        let k = k.split_at_checked(k.len().min(MAX_ENTRY_BYTES)).map_or(k.as_slice(), |(head, _)| head);
-        let v = v.split_at_checked(v.len().min(MAX_ENTRY_BYTES)).map_or(v.as_slice(), |(head, _)| head);
+        let k =
+            k.split_at_checked(k.len().min(MAX_ENTRY_BYTES)).map_or(k.as_slice(), |(head, _)| head);
+        let v =
+            v.split_at_checked(v.len().min(MAX_ENTRY_BYTES)).map_or(v.as_slice(), |(head, _)| head);
         out.extend_from_slice(&(k.len() as u32).to_be_bytes());
         out.extend_from_slice(k);
         out.extend_from_slice(&(v.len() as u32).to_be_bytes());
@@ -116,14 +113,12 @@ fn decode_snapshot(bytes: &[u8]) -> Result<HashMap<Vec<u8>, Vec<u8>>, StoreError
     }
     let mut map = HashMap::with_capacity(count.min(64));
     for _ in 0..count {
-        let k_len =
-            take_u32(&mut cur).ok_or(StoreError::InvalidSnapshot("short key"))? as usize;
+        let k_len = take_u32(&mut cur).ok_or(StoreError::InvalidSnapshot("short key"))? as usize;
         if k_len > MAX_ENTRY_BYTES {
             return Err(StoreError::InvalidSnapshot("key too long"));
         }
         let k = take_bytes(&mut cur, k_len).ok_or(StoreError::InvalidSnapshot("short key"))?;
-        let v_len =
-            take_u32(&mut cur).ok_or(StoreError::InvalidSnapshot("short value"))? as usize;
+        let v_len = take_u32(&mut cur).ok_or(StoreError::InvalidSnapshot("short value"))? as usize;
         if v_len > MAX_ENTRY_BYTES {
             return Err(StoreError::InvalidSnapshot("value too long"));
         }

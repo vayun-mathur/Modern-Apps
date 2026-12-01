@@ -264,17 +264,8 @@ fn attention_bias(b: &mut Builder, l: &mut Layers, x: Id) -> Id {
     // values — which is what the einsum's `bhi` index does. Grouped, so it lowers to the
     // untiled `Kind::ConvInt8` rather than the pointwise one; that is the same shader the
     // fp16 version would have used, since a grouped 1x1 has no pointwise fast path either.
-    let expanded = b.conv_int8(
-        y,
-        SMOLGEN,
-        BIAS_OUT,
-        (1, 1),
-        (1, 1),
-        (1, 1),
-        (0, 0, 0, 0),
-        HEADS,
-        Act::None,
-    );
+    let expanded =
+        b.conv_int8(y, SMOLGEN, BIAS_OUT, (1, 1), (1, 1), (1, 1), (0, 0, 0, 0), HEADS, Act::None);
     b.reshaped(expanded, Shape::new(HEADS, SQUARES, SQUARES))
 }
 
@@ -357,11 +348,7 @@ pub fn elo_embedding(weights: Reader<'_>, elo: f32) -> Result<Vec<f32>, String> 
     let weight_high = 1.0 - weight_low;
     let low = weights.fp16(ELO_LOW, &[1, ELO_DIM])?;
     let high = weights.fp16(ELO_HIGH, &[1, ELO_DIM])?;
-    Ok(low
-        .iter()
-        .zip(high.iter())
-        .map(|(&l, &h)| weight_low * l + weight_high * h)
-        .collect())
+    Ok(low.iter().zip(high.iter()).map(|(&l, &h)| weight_low * l + weight_high * h).collect())
 }
 
 /// The `[INPUT, 1, SQUARES]` plan input, as f32 for the caller to upload.

@@ -15,17 +15,11 @@ pub(crate) const ZOOMS: std::ops::RangeInclusive<i32> = 0..=22;
 pub(crate) const BASEMAP: &str = include_str!("../../style/basemap.json");
 
 pub(crate) fn line_layers() -> Vec<&'static Layer> {
-    layers()
-        .iter()
-        .filter(|layer| layer.kind == LayerKind::Line)
-        .collect()
+    layers().iter().filter(|layer| layer.kind == LayerKind::Line).collect()
 }
 
 pub(crate) fn find(id: &str) -> &'static Layer {
-    layers()
-        .iter()
-        .find(|layer| layer.id == id)
-        .unwrap_or_else(|| panic!("{id}"))
+    layers().iter().find(|layer| layer.id == id).unwrap_or_else(|| panic!("{id}"))
 }
 
 /// A layer from the set with lane rendering forced on.
@@ -240,10 +234,7 @@ pub(crate) fn extended_to_fixed_ground_width(id: &str, property: &str, authored:
         stops.push((zoom, value * 2.0f32.powf((zoom - anchor) as f32)));
         zoom += 1.0;
     }
-    Ramp {
-        base: authored.base,
-        stops,
-    }
+    Ramp { base: authored.base, stops }
 }
 /// Two ramps must agree at every tenth of a zoom, not merely stop for stop.
 ///
@@ -276,15 +267,9 @@ pub(crate) fn authored_filter_kinds(filter: Option<&Json>) -> Vec<String> {
     let Some(Json::Array(items)) = filter else {
         return Vec::new();
     };
-    let (op, args) = (
-        items.first().and_then(Json::as_str).unwrap_or_default(),
-        &items[1..],
-    );
+    let (op, args) = (items.first().and_then(Json::as_str).unwrap_or_default(), &items[1..]);
     let strings = |from: &[Json]| -> Vec<String> {
-        from.iter()
-            .filter_map(Json::as_str)
-            .map(str::to_string)
-            .collect()
+        from.iter().filter_map(Json::as_str).map(str::to_string).collect()
     };
     match op {
         "==" if args.first().and_then(Json::as_str) == Some("kind") => strings(&args[1..]),

@@ -88,9 +88,7 @@ fn main() -> ExitCode {
     if let Some(n) = args.threads {
         osm_ingest::par::set_threads(n);
     }
-    let _ = rayon::ThreadPoolBuilder::new()
-        .num_threads(osm_ingest::par::threads())
-        .build_global();
+    let _ = rayon::ThreadPoolBuilder::new().num_threads(osm_ingest::par::threads()).build_global();
 
     let started = std::time::Instant::now();
     let (mut rows, mut strings, stats) = match extract::extract(&args.input, args.bbox.as_ref()) {

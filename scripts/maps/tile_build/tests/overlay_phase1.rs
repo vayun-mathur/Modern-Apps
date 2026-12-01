@@ -79,16 +79,16 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("fixture dir");
         std::fs::write(dir.join("before.mamaps"), &before).expect("fixture before");
         std::fs::write(dir.join("after.mamaps"), &after).expect("fixture after");
-        let pair = open_pair(&dir.join("before.mamaps"), &dir.join("after.mamaps"))
-            .expect("open pair");
-        let overlay = plan(&pair.old_snapshot, &pair.new_snapshot, &pair.old_archive, &pair.new_archive);
+        let pair =
+            open_pair(&dir.join("before.mamaps"), &dir.join("after.mamaps")).expect("open pair");
+        let overlay =
+            plan(&pair.old_snapshot, &pair.new_snapshot, &pair.old_archive, &pair.new_archive);
         // Variant 1 alternates 1/2 layers: the 8 odd tiles carry new bodies.
         assert_eq!(overlay.carries.len(), 8, "the 8 odd tiles carry");
         assert!(overlay.tombstones.is_empty(), "nothing deleted");
         assert_eq!(overlay.segments.len(), 1, "tiny overlay is one segment");
         let out = dir.join("overlay-0000.mamaps");
-        emit_segment(&pair.new_archive, &overlay, overlay.segments[0], &out)
-            .expect("emit");
+        emit_segment(&pair.new_archive, &overlay, overlay.segments[0], &out).expect("emit");
         // The segment opens as a real archive and serves every carried tile
         // with the NEW bytes.
         let segment = MamapsArchive::open(tile_build::churn::FileReader::open(&out).expect("open"))
@@ -131,12 +131,14 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("fixture dir");
         std::fs::write(dir.join("before.mamaps"), &before).expect("fixture before");
         std::fs::write(dir.join("after.mamaps"), &after).expect("fixture after");
-        let pair = open_pair(&dir.join("before.mamaps"), &dir.join("after.mamaps"))
-            .expect("open pair");
-        let overlay = plan(&pair.old_snapshot, &pair.new_snapshot, &pair.old_archive, &pair.new_archive);
+        let pair =
+            open_pair(&dir.join("before.mamaps"), &dir.join("after.mamaps")).expect("open pair");
+        let overlay =
+            plan(&pair.old_snapshot, &pair.new_snapshot, &pair.old_archive, &pair.new_archive);
         assert_eq!(overlay.carries.len(), 4, "the 4 new tiles carry");
         assert!(overlay.tombstones.is_empty(), "nothing deleted going up");
-        let back = plan(&pair.new_snapshot, &pair.old_snapshot, &pair.new_archive, &pair.old_archive);
+        let back =
+            plan(&pair.new_snapshot, &pair.old_snapshot, &pair.new_archive, &pair.old_archive);
         assert!(back.carries.is_empty(), "going down carries nothing");
         assert_eq!(back.tombstones.len(), 4, "the 4 dropped tiles tombstone");
         let _ = std::fs::remove_dir_all(&dir);
@@ -165,7 +167,9 @@ mod tests {
             min_client: tile_build::manifest::MIN_CLIENT_COMPAT,
         };
         let text = tile_build::manifest::render(&manifest);
-        for field in ["version", "base", "overlay_seq", "segments", "tombstones", "min_client", "sha256"] {
+        for field in
+            ["version", "base", "overlay_seq", "segments", "tombstones", "min_client", "sha256"]
+        {
             assert!(text.contains(field), "manifest names {field}");
         }
         assert!(text.contains("0x0000000000001234"), "build ids render hex");

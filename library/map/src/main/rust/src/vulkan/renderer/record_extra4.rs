@@ -1,5 +1,5 @@
-use super::{argb_to_rgba, Renderer};
 use super::bind_state::BindState;
+use super::{argb_to_rgba, Renderer};
 use crate::camera::Camera;
 use crate::style::{Layer, LayerKind, Palette};
 use crate::timing::{nanos_since, Step};
@@ -34,28 +34,17 @@ impl Renderer {
         // and ignores its entry, and a trailing extra entry is allowed. Depth clears to the far
         // plane (1.0) for the 3D layers; stencil clears to zero, which the scrim reads as
         // "outside the region".
-        let depth_stencil_clear = vk::ClearValue {
-            depth_stencil: vk::ClearDepthStencilValue {
-                depth: 1.0,
-                stencil: 0,
-            },
-        };
+        let depth_stencil_clear =
+            vk::ClearValue { depth_stencil: vk::ClearDepthStencilValue { depth: 1.0, stencil: 0 } };
         let clear_values = [
-            vk::ClearValue {
-                color: vk::ClearColorValue {
-                    float32: argb_to_rgba(clear),
-                },
-            },
+            vk::ClearValue { color: vk::ClearColorValue { float32: argb_to_rgba(clear) } },
             depth_stencil_clear,
             depth_stencil_clear,
         ];
         let pass = vk::RenderPassBeginInfo::default()
             .render_pass(render_pass)
             .framebuffer(framebuffer)
-            .render_area(vk::Rect2D {
-                offset: vk::Offset2D { x: 0, y: 0 },
-                extent,
-            })
+            .render_area(vk::Rect2D { offset: vk::Offset2D { x: 0, y: 0 }, extent })
             .clear_values(&clear_values);
         device.cmd_begin_render_pass(command_buffer, &pass, vk::SubpassContents::INLINE);
 
@@ -65,10 +54,7 @@ impl Renderer {
             .min_depth(0.0)
             .max_depth(1.0);
         device.cmd_set_viewport(command_buffer, 0, std::slice::from_ref(&viewport));
-        let scissor = vk::Rect2D {
-            offset: vk::Offset2D { x: 0, y: 0 },
-            extent,
-        };
+        let scissor = vk::Rect2D { offset: vk::Offset2D { x: 0, y: 0 }, extent };
         device.cmd_set_scissor(command_buffer, 0, std::slice::from_ref(&scissor));
         Ok(())
     }
@@ -116,9 +102,7 @@ impl Renderer {
         // Road carriageways: over the flat layer loop, because the surface and its markings
         // replace the road fills at this zoom, and under the buildings and deferred symbols
         // below, because a carriageway is flat basemap like every other road layer.
-        self.step_times
-            .borrow_mut()
-            .record(Step::RecordFlat, nanos_since(flat_start));
+        self.step_times.borrow_mut().record(Step::RecordFlat, nanos_since(flat_start));
         let step_start = std::time::Instant::now();
         self.record_carriageways(
             command_buffer,
@@ -132,31 +116,23 @@ impl Renderer {
             binds,
             globe,
         );
-        self.step_times
-            .borrow_mut()
-            .record(Step::RecordCarriageways, nanos_since(step_start));
+        self.step_times.borrow_mut().record(Step::RecordCarriageways, nanos_since(step_start));
         // 3D buildings: after the flat basemap so they paint over it, depth-tested so they occlude
         // one another. Gated to z14+; at pitch 0 the building matrix collapses height to the
         // footprint, so the flat overhead map is unchanged. Before the deferred symbols, so POI
         // icons and labels are not buried behind a tower.
         let step_start = std::time::Instant::now();
         self.record_buildings(command_buffer, camera, layers, palette, submitted, culled, binds);
-        self.step_times
-            .borrow_mut()
-            .record(Step::RecordBuildings, nanos_since(step_start));
+        self.step_times.borrow_mut().record(Step::RecordBuildings, nanos_since(step_start));
         // Traffic and turn arrows are basemap detail drawn over the roads, and the rail lines
         // are a basemap-like overlay: all three go under the labels so road names and POIs are
         // not buried beneath them.
         let step_start = std::time::Instant::now();
         self.record_traffic(command_buffer, camera, submitted, culled, binds, globe);
-        self.step_times
-            .borrow_mut()
-            .record(Step::RecordTraffic, nanos_since(step_start));
+        self.step_times.borrow_mut().record(Step::RecordTraffic, nanos_since(step_start));
         let step_start = std::time::Instant::now();
         self.record_arrows(command_buffer, camera, layers, submitted, culled, binds);
-        self.step_times
-            .borrow_mut()
-            .record(Step::RecordArrows, nanos_since(step_start));
+        self.step_times.borrow_mut().record(Step::RecordArrows, nanos_since(step_start));
         // The route and rail lines on the globe: hidden while the globe is
         // active. Both are flat-plane overlays whose matrices assume a Mercator
         // plane; bending them is a follow-up, and a route drawn flat over a ball
@@ -184,9 +160,7 @@ impl Renderer {
                 globe,
             );
         }
-        self.step_times
-            .borrow_mut()
-            .record(Step::RecordSymbols, nanos_since(step_start));
+        self.step_times.borrow_mut().record(Step::RecordSymbols, nanos_since(step_start));
         // The region scrim dims the whole basemap, labels included, so it follows them; the
         // route follows the scrim so a route you are following is never dimmed (see above).
         // Region mask on the globe: skipped with the route (flat-plane stencil). A selected
@@ -194,9 +168,7 @@ impl Renderer {
         if !globe {
             let step_start = std::time::Instant::now();
             self.record_region_mask(command_buffer, camera, submitted, culled, binds);
-            self.step_times
-                .borrow_mut()
-                .record(Step::RecordRegion, nanos_since(step_start));
+            self.step_times.borrow_mut().record(Step::RecordRegion, nanos_since(step_start));
             // The route shares `record_route_buffers` with the rail lines, so its cost rides on
             // `RecordRail` rather than a slot that reads zero on route-less frames.
             let route_start = std::time::Instant::now();
@@ -207,23 +179,17 @@ impl Renderer {
         }
         let step_start = std::time::Instant::now();
         self.record_overlays(command_buffer, camera, palette, submitted, binds, globe);
-        self.step_times
-            .borrow_mut()
-            .record(Step::RecordOverlays, nanos_since(step_start));
+        self.step_times.borrow_mut().record(Step::RecordOverlays, nanos_since(step_start));
 
         self.submitted_draws.set(*submitted);
         // What the off-screen cull saved this frame, for the debug overlay: recorded every
         // frame (including zero) so the overlay row tracks the cull rather than going stale.
-        self.step_times
-            .borrow_mut()
-            .record(Step::CullSkipped, *culled as u64);
+        self.step_times.borrow_mut().record(Step::CullSkipped, *culled as u64);
         // What bind dedup saved: flushed from the frame's `BindState` (see `bind_state`).
         // Early-out skips never reach here, so their row keeps the last real frame's count
         // beside an `eout` of 1 — the two rows read together.
         binds.flush(self);
         device.cmd_end_render_pass(command_buffer);
-        device
-            .end_command_buffer(command_buffer)
-            .map_err(|e| format!("end_command_buffer {e:?}"))
+        device.end_command_buffer(command_buffer).map_err(|e| format!("end_command_buffer {e:?}"))
     }
 }

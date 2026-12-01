@@ -19,7 +19,12 @@ impl Segments {
         if total <= limits.max_memory_allocation_size {
             // Every file before Gemma 4: one allocation, windowed exactly as it always was.
             let block = windows(0, 0, total, range, granularity, &mut segments)?;
-            return Ok(Segments { segments, blocks: vec![block], block_stride: 0, overlap: u64::MAX });
+            return Ok(Segments {
+                segments,
+                blocks: vec![block],
+                block_stride: 0,
+                overlap: u64::MAX,
+            });
         }
 
         // Never more than a window on this device could reach, so a forced small range shrinks
@@ -171,7 +176,8 @@ mod tests {
     fn a_span_resolves_to_the_block_it_starts_in() {
         let segments = Segments::plan(GEMMA4_TEXT, &limits(4 * GIB - 1, GIB)).expect("plans");
         let stride = segments.block_stride;
-        let tensors = [f16(0, 8 * MIB), f16(stride - 4 * MIB, 64 * MIB), f16(stride + 8 * MIB, MIB)];
+        let tensors =
+            [f16(0, 8 * MIB), f16(stride - 4 * MIB, 64 * MIB), f16(stride + 8 * MIB, MIB)];
         let resolve = |at: u64| {
             let (kind, push) = reading(at);
             segments.for_op(0, kind, &push, &tensors).expect("fits").expect("reads weights")

@@ -345,9 +345,10 @@ impl LaneTable {
         }
         let count = u32::from_le_bytes([raw[0], raw[1], raw[2], raw[3]]);
         // n + 1 entries: the trailing sentinel is what gives the last edge an end offset.
-        let index_bytes = 4usize
-            .checked_add((count as usize + 1).saturating_mul(8))
-            .ok_or_else(|| osm_ingest::proto::Error("lanes.bin index size overflows".to_string()))?;
+        let index_bytes =
+            4usize.checked_add((count as usize + 1).saturating_mul(8)).ok_or_else(|| {
+                osm_ingest::proto::Error("lanes.bin index size overflows".to_string())
+            })?;
         if raw.len() < index_bytes {
             return err(format!(
                 "lanes.bin is {} bytes, too short for its {count}-entry index",
@@ -359,7 +360,12 @@ impl LaneTable {
 
     fn entry(&self, i: u32) -> (u32, u32) {
         let at = 4 + (i as usize) * 8;
-        let edge = u32::from_le_bytes([self.raw[at], self.raw[at + 1], self.raw[at + 2], self.raw[at + 3]]);
+        let edge = u32::from_le_bytes([
+            self.raw[at],
+            self.raw[at + 1],
+            self.raw[at + 2],
+            self.raw[at + 3],
+        ]);
         let off = u32::from_le_bytes([
             self.raw[at + 4],
             self.raw[at + 5],

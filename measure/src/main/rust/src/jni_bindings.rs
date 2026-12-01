@@ -69,7 +69,9 @@ pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative
 /// then prevX, prevY, currX, currY per pair]`; empty for a bad handle.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeProcessFrame<'l>(
+pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeProcessFrame<
+    'l,
+>(
     mut env: EnvUnowned<'l>,
     _class: JClass<'l>,
     handle: jlong,
@@ -96,7 +98,8 @@ pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative
         }
         // Byte-wise reinterpretation of the copied plane; the values are
         // luminance bytes, so the i8/u8 bit pattern is what matters.
-        let bytes: &[u8] = unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const u8, buf.len()) };
+        let bytes: &[u8] =
+            unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const u8, buf.len()) };
         let mut gray = Gray::new(w, h);
         destride_into(bytes, w, h, stride, &mut gray);
         let mut guard = sessions().lock().unwrap();
@@ -118,7 +121,9 @@ pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative
 /// Empty for a bad handle, a non-direct buffer, or a short plane.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeProcessFrameDirect<'l>(
+pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeProcessFrameDirect<
+    'l,
+>(
     mut env: EnvUnowned<'l>,
     _class: JClass<'l>,
     handle: jlong,

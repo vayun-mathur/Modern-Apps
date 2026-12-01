@@ -11,7 +11,7 @@ use crate::message::payload_kind;
 use jni::objects::{JByteArray, JClass, JObjectArray};
 use jni::strings::JNIString;
 use jni::sys::{jbyteArray, jint, jobjectArray};
-use jni::{Env, EnvUnowned, jni_str};
+use jni::{jni_str, Env, EnvUnowned};
 
 // PACKAGE STRUCTURE EXCEPTION (JNI)
 

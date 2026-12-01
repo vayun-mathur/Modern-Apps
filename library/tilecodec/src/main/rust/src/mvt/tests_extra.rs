@@ -112,8 +112,12 @@ fn every_ring_is_terminated_by_close_path_and_holes_follow_their_exterior() {
     assert_eq!(
         commands,
         vec![
-            CMD_MOVE_TO, CMD_LINE_TO, CMD_CLOSE_PATH, // exterior
-            CMD_MOVE_TO, CMD_LINE_TO, CMD_CLOSE_PATH, // its hole
+            CMD_MOVE_TO,
+            CMD_LINE_TO,
+            CMD_CLOSE_PATH, // exterior
+            CMD_MOVE_TO,
+            CMD_LINE_TO,
+            CMD_CLOSE_PATH, // its hole
         ]
     );
 }
@@ -181,10 +185,7 @@ fn losing_the_exterior_ring_drops_its_holes_too() {
     let g = encode_polygons(&[vec![vec![(0, 0), (5, 0), (10, 0), (0, 0)], hole()]]);
     assert!(g.is_empty(), "{g:?}");
     // The polygon after it is unaffected.
-    let g = encode_polygons(&[
-        vec![vec![(0, 0), (5, 0), (10, 0)], hole()],
-        vec![ext()],
-    ]);
+    let g = encode_polygons(&[vec![vec![(0, 0), (5, 0), (10, 0)], hole()], vec![ext()]]);
     assert_eq!(decode_polygons(&g).unwrap().len(), 1);
 }
 
@@ -224,11 +225,14 @@ fn decode_polygons_rejects_malformed_streams() {
     assert!(decode_polygons(&g).is_none(), "a leading hole is rejected");
 
     // Unterminated ring (no ClosePath).
-    assert!(decode_polygons(&[command(CMD_MOVE_TO, 1), 2, 2, command(CMD_LINE_TO, 2), 1, 1, 1, 1]).is_none());
+    assert!(decode_polygons(&[command(CMD_MOVE_TO, 1), 2, 2, command(CMD_LINE_TO, 2), 1, 1, 1, 1])
+        .is_none());
     // ClosePath with too few vertices.
     assert!(decode_polygons(&[command(CMD_MOVE_TO, 1), 2, 2, command(CMD_CLOSE_PATH, 1)]).is_none());
     // A second MoveTo before the ring is closed.
-    assert!(decode_polygons(&[command(CMD_MOVE_TO, 1), 2, 2, command(CMD_MOVE_TO, 1), 2, 2]).is_none());
+    assert!(
+        decode_polygons(&[command(CMD_MOVE_TO, 1), 2, 2, command(CMD_MOVE_TO, 1), 2, 2]).is_none()
+    );
     assert_eq!(decode_polygons(&[]), Some(vec![]));
 }
 

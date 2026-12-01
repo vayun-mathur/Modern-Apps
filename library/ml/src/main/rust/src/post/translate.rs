@@ -224,8 +224,9 @@ mod tests {
         let bytes = table_bytes();
         let table = Table::parse(&bytes).expect("parses");
         let mut nets = scripted(&[14, 15, EOS, 16]);
-        let got = translate(&mut nets, &table, FIRST_NLLB_LANG_TOKEN, FIRST_NLLB_LANG_TOKEN + 1, "a")
-            .expect("translates");
+        let got =
+            translate(&mut nets, &table, FIRST_NLLB_LANG_TOKEN, FIRST_NLLB_LANG_TOKEN + 1, "a")
+                .expect("translates");
         // Step 0's scripted winner (14, 'e') is discarded by the forcing, so only 'f' survives;
         // 16 is past the `</s>` and unseen.
         assert_eq!(got, "f");
@@ -241,14 +242,9 @@ mod tests {
         // A script of one repeated non-EOS token, longer than the cap.
         let script = vec![20u32; MAX_TOKENS + 10];
         let mut nets = scripted(&script);
-        let got = translate(
-            &mut nets,
-            &table,
-            FIRST_NLLB_LANG_TOKEN,
-            FIRST_NLLB_LANG_TOKEN + 1,
-            "a",
-        )
-        .expect("translates");
+        let got =
+            translate(&mut nets, &table, FIRST_NLLB_LANG_TOKEN, FIRST_NLLB_LANG_TOKEN + 1, "a")
+                .expect("translates");
         assert_eq!(nets.steps.len(), MAX_TOKENS);
         // Step 0 is the forced target, never emitted, so the cap yields MAX_TOKENS - 1 chars.
         assert_eq!(got.chars().count(), MAX_TOKENS - 1);
@@ -259,14 +255,9 @@ mod tests {
         let bytes = table_bytes();
         let table = Table::parse(&bytes).expect("parses");
         let mut nets = scripted(&[EOS]);
-        let got = translate(
-            &mut nets,
-            &table,
-            FIRST_NLLB_LANG_TOKEN,
-            FIRST_NLLB_LANG_TOKEN + 1,
-            "   ",
-        )
-        .expect("translates");
+        let got =
+            translate(&mut nets, &table, FIRST_NLLB_LANG_TOKEN, FIRST_NLLB_LANG_TOKEN + 1, "   ")
+                .expect("translates");
         assert_eq!(got, "");
         assert!(nets.source.is_empty(), "the encoder ran on nothing");
         assert!(nets.steps.is_empty(), "the decoder ran on nothing");

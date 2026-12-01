@@ -245,8 +245,7 @@ fn compile(
     // Two 2x2 stride-2 transposed convolutions: 1/4 -> 1/2 -> full resolution, and down
     // to the single probability channel DBNet thresholds.
     let x = b.conv_transpose(x, l.take(), HEAD, (2, 2), (2, 2), (0, 0, 0, 0), Act::Relu);
-    let probability =
-        b.conv_transpose(x, l.take(), 1, (2, 2), (2, 2), (0, 0, 0, 0), Act::Sigmoid);
+    let probability = b.conv_transpose(x, l.take(), 1, (2, 2), (2, 2), (0, 0, 0, 0), Act::Sigmoid);
     if backbone {
         return b.finish(&[probability, c5]);
     }
@@ -268,14 +267,7 @@ pub fn build_with_backbone(
 }
 
 /// A 3x3 convolution at `stride`, for the stem.
-fn spatial_strided(
-    b: &mut Builder,
-    l: &mut Layers,
-    x: Id,
-    out: u32,
-    stride: u32,
-    act: Act,
-) -> Id {
+fn spatial_strided(b: &mut Builder, l: &mut Layers, x: Id, out: u32, stride: u32, act: Act) -> Id {
     b.conv(x, l.take(), out, (3, 3), (stride, stride), (1, 1), (1, 1, 1, 1), 1, act)
 }
 
@@ -297,7 +289,9 @@ fn head_branch(b: &mut Builder, l: &mut Layers, x: Id) -> Id {
     residual_excite(b, l, narrowed, 6)
 }
 
-#[cfg(test)] #[path = "ppocr_det_tests.rs"] mod ppocr_det_tests;
+#[cfg(test)]
+#[path = "ppocr_det_tests.rs"]
+mod ppocr_det_tests;
 
 #[cfg(test)]
 mod tests {
@@ -376,10 +370,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(
-            strided,
-            vec![(3, 960), (32, 480), (48, 240), (96, 120), (192, 60)]
-        );
+        assert_eq!(strided, vec![(3, 960), (32, 480), (48, 240), (96, 120), (192, 60)]);
         // 1/32 is 30 rows at this size, and the pyramid's coarsest level sits there.
         let upsamples: Vec<(u32, u32)> = plan
             .ops
@@ -466,10 +457,7 @@ mod tests {
             .enumerate()
             .filter(|(_, op)| matches!(op, Op::Dispatch { kind: Kind::MulBroadcast, .. }))
             .filter(|(index, _)| {
-                matches!(
-                    plan.ops.get(index + 1),
-                    Some(Op::Dispatch { kind: Kind::Add, .. })
-                )
+                matches!(plan.ops.get(index + 1), Some(Op::Dispatch { kind: Kind::Add, .. }))
             })
             .count();
         assert_eq!(residual, 8);

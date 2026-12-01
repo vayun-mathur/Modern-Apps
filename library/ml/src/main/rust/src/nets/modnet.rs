@@ -141,17 +141,7 @@ pub fn build(weights: &dyn WeightSource) -> Result<Plan, String> {
     let input = b.input(Shape::new(3, SIZE, SIZE));
 
     // Stem: 512 -> 256.
-    let x = b.conv(
-        input,
-        l.take(),
-        32,
-        (3, 3),
-        (2, 2),
-        (1, 1),
-        (1, 1, 1, 1),
-        1,
-        Act::Relu6,
-    );
+    let x = b.conv(input, l.take(), 32, (3, 3), (2, 2), (1, 1), (1, 1, 1, 1), 1, Act::Relu6);
 
     // Backbone. Kept tensors: `enc2x` (16ch @ 256) and `enc4x` (24ch @ 128)
     // feed the high-resolution branch below.

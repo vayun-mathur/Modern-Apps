@@ -18,9 +18,9 @@
 //!
 //! It does **not** check the numbers. That needs a reference run, which needs the tokenizer and
 //! the embedding export; see `check_nllb_parity.rs` for the shape that takes.
-use std::path::PathBuf;
 use modelrunner::nets::{gemma4, gemma4_head, gemma4_vision};
 use modelrunner::weights::{graph, Blob, Weights};
+use std::path::PathBuf;
 /// The cache these examples record against: the top tier, so a long prompt fits.
 const TIER: u32 = gemma4::MAX_CONTEXT;
 fn main() {
@@ -121,7 +121,12 @@ fn main() {
     match gemma4_head::build_plan(&embed) {
         Ok(plan) => {
             println!("the GPU head plan builds against the real table");
-            println!("  {} ops, {} inputs, {} outputs", plan.ops.len(), plan.inputs.len(), plan.outputs.len());
+            println!(
+                "  {} ops, {} inputs, {} outputs",
+                plan.ops.len(),
+                plan.inputs.len(),
+                plan.outputs.len()
+            );
             let classes: u32 = plan.outputs.iter().map(|b| b.shape.c).sum();
             println!("  {classes} logits over {} splits", plan.outputs.len());
             println!("  {:.1} MB of arena", f64::from(plan.arena_elems) * 2.0 / 1e6);
@@ -131,7 +136,12 @@ fn main() {
     match gemma4_head::build_plan_greedy(&embed) {
         Ok(plan) => {
             println!("the greedy head plan builds against the real table");
-            println!("  {} ops, {} inputs, {} outputs", plan.ops.len(), plan.inputs.len(), plan.outputs.len());
+            println!(
+                "  {} ops, {} inputs, {} outputs",
+                plan.ops.len(),
+                plan.inputs.len(),
+                plan.outputs.len()
+            );
             for (i, o) in plan.outputs.iter().enumerate() {
                 println!("  out[{i}]: c={} h={} w={}", o.shape.c, o.shape.h, o.shape.w);
             }
@@ -142,22 +152,22 @@ fn main() {
     // The vision tower, if it is beside the other two.
     if let Some(path) = std::env::args().nth(3).map(PathBuf::from) {
         // A square image, which is the grid the reference resize picks for a 1:1 aspect ratio.
-        let grid = match gemma4_vision::Grid::for_image(
-            1024,
-            1024,
-            gemma4_vision::DEFAULT_SOFT_TOKENS,
-        ) {
-            Ok(grid) => grid,
-            Err(why) => {
-                println!("no grid for a square image: {why}");
-                return;
-            }
-        };
+        let grid =
+            match gemma4_vision::Grid::for_image(1024, 1024, gemma4_vision::DEFAULT_SOFT_TOKENS) {
+                Ok(grid) => grid,
+                Err(why) => {
+                    println!("no grid for a square image: {why}");
+                    return;
+                }
+            };
         match std::fs::read(&path).ok().and_then(|bytes| {
             Weights::parse(&bytes, graph::GEMMA4_VISION).ok().map(|w| {
                 let tensors = w.tensors().len();
                 let plan = gemma4_vision::build(&w, gemma4_vision::Mode::Image(grid));
-                (tensors, plan.map(|p| (p.ops.len(), p.inputs.len(), p.outputs.len(), p.arena_elems)))
+                (
+                    tensors,
+                    plan.map(|p| (p.ops.len(), p.inputs.len(), p.outputs.len(), p.arena_elems)),
+                )
             })
         }) {
             Some((tensors, plan)) => {
@@ -189,7 +199,8 @@ fn main() {
     for token in [2u32, 105, gemma4::embed::PLACEHOLDERS[0]] {
         match gemma4::gather_input(&reader, token, gemma4::combines_in_plan(&weights)) {
             Ok((hidden, per_layer)) => {
-                let rms = |v: &[f32]| (v.iter().map(|x| x * x).sum::<f32>() / v.len() as f32).sqrt();
+                let rms =
+                    |v: &[f32]| (v.iter().map(|x| x * x).sum::<f32>() / v.len() as f32).sqrt();
                 println!(
                     "  token {token:>6}: embedding {} values rms {:.4}, per-layer {} values \
                      rms {:.4}",

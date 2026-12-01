@@ -158,12 +158,7 @@ fn print_tile(dict: &Dictionary, z: u8, x: u32, y: u32, body: &Body) {
     }
     let mut bits: Vec<String> = Vec::new();
     for (kind, (count, area)) in &kinds {
-        bits.push(format!(
-            "{}x{}={:.1}%",
-            kind_name(dict, *kind),
-            count,
-            100.0 * area / full
-        ));
+        bits.push(format!("{}x{}={:.1}%", kind_name(dict, *kind), count, 100.0 * area / full));
     }
     let dem = if body.heightmap.is_some() { " dem" } else { "" };
     println!("{z}/{x}/{y}\tlandtype: {}{}", bits.join(" "), dem);
@@ -251,11 +246,11 @@ fn breakdown(path: &str, samples_per_zoom: usize) -> ExitCode {
     let mut zooms: std::collections::BTreeMap<u8, Zoom> = std::collections::BTreeMap::new();
     for root_entry in &root {
         let raw_len = root_entry.leaf_entry_count as u64 * index::LEAF_ENTRY_LEN as u64;
-        let stored_len = if root_entry.stored_len == 0 { raw_len } else { root_entry.stored_len as u64 };
-        let stored = match ranges.read(
-            (hdr.leaf_offset + root_entry.leaf_offset) as u64,
-            stored_len as u32,
-        ) {
+        let stored_len =
+            if root_entry.stored_len == 0 { raw_len } else { root_entry.stored_len as u64 };
+        let stored = match ranges
+            .read((hdr.leaf_offset + root_entry.leaf_offset) as u64, stored_len as u32)
+        {
             Ok(r) => r,
             Err(e) => {
                 eprintln!("mamaps_probe: leaf: {e}");
@@ -405,7 +400,9 @@ fn fmt_bytes(n: u64) -> String {
 /// Sidecars are appended **uncompressed** after the tile data (see
 /// `mamaps_pack`), so these lengths are the bytes on disk, not estimates.
 fn sidecars(path: &str) -> ExitCode {
-    use tile_build::mamaps::archive::{ARCHIVE_DIR_HEADER_LEN, ARCHIVE_ENTRY_LEN, ARCHIVE_FOOTER_LEN};
+    use tile_build::mamaps::archive::{
+        ARCHIVE_DIR_HEADER_LEN, ARCHIVE_ENTRY_LEN, ARCHIVE_FOOTER_LEN,
+    };
 
     fn kind_name(kind: u8) -> &'static str {
         match kind {
@@ -441,8 +438,7 @@ fn sidecars(path: &str) -> ExitCode {
         eprintln!("mamaps_probe: file shorter than a footer");
         return ExitCode::from(1);
     }
-    let foot = match ranges.read(file_len - ARCHIVE_FOOTER_LEN as u64, ARCHIVE_FOOTER_LEN as u32)
-    {
+    let foot = match ranges.read(file_len - ARCHIVE_FOOTER_LEN as u64, ARCHIVE_FOOTER_LEN as u32) {
         Ok(f) => f,
         Err(e) => {
             eprintln!("mamaps_probe: footer read: {e}");
@@ -455,7 +451,13 @@ fn sidecars(path: &str) -> ExitCode {
     }
     let u64_at = |o: usize| {
         u64::from_le_bytes([
-            foot[o], foot[o + 1], foot[o + 2], foot[o + 3], foot[o + 4], foot[o + 5], foot[o + 6],
+            foot[o],
+            foot[o + 1],
+            foot[o + 2],
+            foot[o + 3],
+            foot[o + 4],
+            foot[o + 5],
+            foot[o + 6],
             foot[o + 7],
         ])
     };
@@ -478,7 +480,14 @@ fn sidecars(path: &str) -> ExitCode {
         let u32_at = |o: usize| u32::from_le_bytes([e[o], e[o + 1], e[o + 2], e[o + 3]]);
         let u64_at = |o: usize| {
             u64::from_le_bytes([
-                e[o], e[o + 1], e[o + 2], e[o + 3], e[o + 4], e[o + 5], e[o + 6], e[o + 7],
+                e[o],
+                e[o + 1],
+                e[o + 2],
+                e[o + 3],
+                e[o + 4],
+                e[o + 5],
+                e[o + 6],
+                e[o + 7],
             ])
         };
         // Entry layout: kind u8 @0, flags u32 @4, offset u64 @8, len u64 @16, extra u64 @24.
@@ -488,7 +497,11 @@ fn sidecars(path: &str) -> ExitCode {
         println!("{kind:<5} {}", kind_name(kind));
         println!("      {offset:<17} {}", fmt_bytes(len));
     }
-    println!("sidecar total: {} ({:.1}% of file)", fmt_bytes(total), 100.0 * total as f64 / file_len as f64);
+    println!(
+        "sidecar total: {} ({:.1}% of file)",
+        fmt_bytes(total),
+        100.0 * total as f64 / file_len as f64
+    );
     ExitCode::SUCCESS
 }
 
@@ -548,12 +561,13 @@ fn layer_breakdown(path: &str, samples_per_zoom: usize) -> ExitCode {
     // Leaf entries per zoom (positions only — bodies fetched in the sample pass).
     let mut zoom_entries: std::collections::BTreeMap<u8, Vec<(u64, u32)>> =
         std::collections::BTreeMap::new();
-    let mut zoom_bodies: std::collections::BTreeMap<u8, u64> =
-        std::collections::BTreeMap::new();
+    let mut zoom_bodies: std::collections::BTreeMap<u8, u64> = std::collections::BTreeMap::new();
     for root_entry in &root {
         let raw_len = root_entry.leaf_entry_count as u64 * index::LEAF_ENTRY_LEN as u64;
-        let stored_len = if root_entry.stored_len == 0 { raw_len } else { root_entry.stored_len as u64 };
-        let stored = match ranges.read((hdr.leaf_offset + root_entry.leaf_offset) as u64, stored_len as u32)
+        let stored_len =
+            if root_entry.stored_len == 0 { raw_len } else { root_entry.stored_len as u64 };
+        let stored = match ranges
+            .read((hdr.leaf_offset + root_entry.leaf_offset) as u64, stored_len as u32)
         {
             Ok(r) => r,
             Err(e) => {
@@ -586,9 +600,7 @@ fn layer_breakdown(path: &str, samples_per_zoom: usize) -> ExitCode {
             *zoom_bodies.entry(z).or_default() += 1;
         }
     }
-    let layer_name = |id: u8| -> String {
-        dictionary.layer_name(id).unwrap_or("?").to_string()
-    };
+    let layer_name = |id: u8| -> String { dictionary.layer_name(id).unwrap_or("?").to_string() };
     let archive = match MamapsArchive::open(FileRanges {
         file: std::sync::Mutex::new(File::open(path).expect("open")),
     }) {
@@ -602,13 +614,14 @@ fn layer_breakdown(path: &str, samples_per_zoom: usize) -> ExitCode {
     // side tables in wire order.
     let mut layer_order: Vec<u8> = (0..dictionary.layers.len() as u8).collect();
     layer_order.sort_by_key(|id| layer_name(*id));
-    println!("per-zoom mean RAW body bytes by section (sampled bodies, scaled to zoom body count):");
+    println!(
+        "per-zoom mean RAW body bytes by section (sampled bodies, scaled to zoom body count):"
+    );
     for (z, entries) in &zoom_entries {
         let bodies = zoom_bodies[z] as f64;
         let step = (entries.len() / samples_per_zoom.max(1)).max(1);
         let mut sampled = 0u64;
-        let mut layer_raw: std::collections::BTreeMap<u8, u64> =
-            std::collections::BTreeMap::new();
+        let mut layer_raw: std::collections::BTreeMap<u8, u64> = std::collections::BTreeMap::new();
         let mut names = 0u64;
         let mut ids = 0u64;
         let mut lanes = 0u64;

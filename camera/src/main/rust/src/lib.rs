@@ -8,23 +8,23 @@
 
 pub use vision_core::{camera, features, geometry, imgbuf, linalg};
 
-mod matching;
-mod estimator;
-mod bundle;
-mod wave;
-mod warp;
-mod sphere;
-mod exposure;
-mod seam;
-mod blend;
-mod stitch;
-mod night;
-mod raw_night;
-#[allow(dead_code)]
-mod raw_jni;
 mod avif;
 mod avif_mux;
+mod blend;
+mod bundle;
+mod estimator;
+mod exposure;
 mod luma;
+mod matching;
+mod night;
+#[allow(dead_code)]
+mod raw_jni;
+mod raw_night;
+mod seam;
+mod sphere;
+mod stitch;
+mod warp;
+mod wave;
 
 use imgbuf::Rgba;
 use std::collections::HashMap;
@@ -73,7 +73,7 @@ fn encode_jpeg(img: &Rgba, quality: u8) -> Option<Vec<u8>> {
     // For minimal deps we vend a simple path using `jpeg_encoder` if available, otherwise
     // naive baseline that still produces loadable JPEG via `image` replacement path would fail.
     // We add `jpeg-encoder` as dependency in Cargo.toml (tiny).
-    use jpeg_encoder::{Encoder, ColorType};
+    use jpeg_encoder::{ColorType, Encoder};
     let mut rgb = vec![0u8; img.w * img.h * 3];
     for i in 0..img.w * img.h {
         rgb[i * 3] = img.px[i * 4];
@@ -205,11 +205,20 @@ mod tests {
         let peak = (0..out.w).max_by(|&a, &b| colmean[a].total_cmp(&colmean[b])).unwrap();
         eprintln!(
             "streak: peak col {} mean {:.0} vs avg {:.0} (+{:.0})",
-            peak, colmean[peak], avg, colmean[peak] - avg
+            peak,
+            colmean[peak],
+            avg,
+            colmean[peak] - avg
         );
         eprintln!(
             "inputs {aw}x{ah}; stitched {}x{} in {:?} -> {} KB; black={} ({:.3}%), border_black={}",
-            out.w, out.h, dt, jpeg.len() / 1024, black, black_pct, border_black
+            out.w,
+            out.h,
+            dt,
+            jpeg.len() / 1024,
+            black,
+            black_pct,
+            border_black
         );
         assert!(out.w > 800 && out.h > 800, "degenerate crop: {}x{}", out.w, out.h);
         assert_eq!(border_black, 0, "black pixels on the border");
@@ -249,7 +258,6 @@ mod tests {
             assert!(gain.is_finite() && (0.5..=2.0).contains(&gain), "bad gain {gain}");
         }
     }
-
 }
 
 mod jni_bindings {
@@ -349,8 +357,9 @@ mod jni_bindings {
                 },
                 None => return Ok(null),
             };
-            let bytes = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| do_estimate(&session)))
-                .unwrap_or(None);
+            let bytes =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| do_estimate(&session)))
+                    .unwrap_or(None);
             if let Some(s) = registry().lock().unwrap().get_mut(&handle) {
                 s.frames = session.frames;
                 s.yaw = session.yaw;
@@ -380,7 +389,9 @@ mod jni_bindings {
     }
 
     #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_addNightRgbaFrame<'l>(
+    pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_addNightRgbaFrame<
+        'l,
+    >(
         mut env: EnvUnowned<'l>,
         _class: JClass<'l>,
         handle: jlong,
@@ -452,7 +463,6 @@ mod jni_bindings {
         registry().lock().unwrap().remove(&handle);
         night_registry().lock().unwrap().remove(&handle);
     }
-
 
     fn run_and_return(env: &mut Env, handle: jlong, panorama: bool) -> jbyteArray {
         let null = std::ptr::null_mut();

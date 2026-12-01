@@ -12,10 +12,10 @@
 use std::fmt;
 
 use bitfield_struct::bitfield;
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, TryFromBytes, Unaligned, big_endian};
+use zerocopy::{big_endian, FromBytes, Immutable, IntoBytes, KnownLayout, TryFromBytes, Unaligned};
 
 use crate::packet::{
-    DecodeError, Decoder, IpNextProtocol, PseudoHeaderV4, PseudoHeaderV6, util::size_must_be,
+    util::size_must_be, DecodeError, Decoder, IpNextProtocol, PseudoHeaderV4, PseudoHeaderV6,
 };
 
 use super::{Ipv4, Ipv6};
@@ -283,16 +283,10 @@ impl Decoder<[u8], Tcp> for TcpDecoder {
 
 impl TcpDecoder {
     /// Validate as *much* as possible about the TCP packet.
-    pub const CHECK_ALL: Self = Self {
-        data_offset: true,
-        checksum: true,
-    };
+    pub const CHECK_ALL: Self = Self { data_offset: true, checksum: true };
 
     /// Validate as *little* as possible about the TCP packet.
-    pub const UNCHECKED: Self = Self {
-        data_offset: false,
-        checksum: false,
-    };
+    pub const UNCHECKED: Self = Self { data_offset: false, checksum: false };
 }
 
 impl fmt::Debug for TcpHeader {

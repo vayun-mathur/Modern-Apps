@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
-    use tile_build::simplify::*;
     use tile_build::geom::{Geometry, Pt, SigPt, Vertex, ALWAYS};
+    use tile_build::simplify::*;
 
     /// Annotate a path and hand back the vertices a tolerance keeps, as plain pairs.
     fn thin(pts: &[Pt], tolerance: f64) -> Vec<Pt> {
@@ -26,8 +26,7 @@ mod tests {
     fn thin_ring(pts: &[Pt], tolerance: f64) -> Option<Vec<Pt>> {
         let mut ring = ring_of(pts);
         annotate_path(&mut ring);
-        filter_ring(&ring, tolerance * tolerance)
-            .map(|r| r.iter().map(|v| v.xy()).collect())
+        filter_ring(&ring, tolerance * tolerance).map(|r| r.iter().map(|v| v.xy()).collect())
     }
 
     #[test]
@@ -41,11 +40,7 @@ mod tests {
         // The middle vertex sits 5 units off the chord.
         let line = [(0.0, 0.0), (50.0, 5.0), (100.0, 0.0)];
         assert_eq!(thin(&line, 1.0), line.to_vec(), "5 > 1, so it stays");
-        assert_eq!(
-            thin(&line, 10.0),
-            vec![(0.0, 0.0), (100.0, 0.0)],
-            "5 < 10, so it goes"
-        );
+        assert_eq!(thin(&line, 10.0), vec![(0.0, 0.0), (100.0, 0.0)], "5 < 10, so it goes");
     }
 
     #[test]
@@ -71,10 +66,7 @@ mod tests {
         let mut prev = usize::MAX;
         for tol in [0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0] {
             let n = thin(&line, tol).len();
-            assert!(
-                n <= prev,
-                "tolerance {tol} kept {n} vertices, more than the {prev} before it"
-            );
+            assert!(n <= prev, "tolerance {tol} kept {n} vertices, more than the {prev} before it");
             prev = n;
         }
         // And the extremes behave.
@@ -107,20 +99,10 @@ mod tests {
         let rect = Rect { min_x: 0.0, min_y: 0.0, max_x: 100.0, max_y: 100.0 };
         // An exterior and a hole that both hang out over the eastern boundary, so
         // the clip gives them a shared run of vertices along x = 100.
-        let exterior: Vec<Pt> = vec![
-            (10.0, 10.0),
-            (150.0, 10.0),
-            (150.0, 90.0),
-            (10.0, 90.0),
-            (10.0, 10.0),
-        ];
-        let hole: Vec<Pt> = vec![
-            (40.0, 30.0),
-            (150.0, 30.0),
-            (150.0, 70.0),
-            (40.0, 70.0),
-            (40.0, 30.0),
-        ];
+        let exterior: Vec<Pt> =
+            vec![(10.0, 10.0), (150.0, 10.0), (150.0, 90.0), (10.0, 90.0), (10.0, 10.0)];
+        let hole: Vec<Pt> =
+            vec![(40.0, 30.0), (150.0, 30.0), (150.0, 70.0), (40.0, 70.0), (40.0, 30.0)];
         let mut g = Geometry::Polygons(vec![vec![ring_of(&exterior), ring_of(&hole)]]);
         annotate(&mut g);
         let Geometry::Polygons(polys) = &g else { panic!() };
@@ -129,12 +111,7 @@ mod tests {
 
         // Every vertex the clip put on the eastern boundary appears in both rings.
         let on_edge = |rings: &Vec<Vec<SigPt>>| -> Vec<Pt> {
-            rings
-                .iter()
-                .flatten()
-                .map(|v| v.xy())
-                .filter(|(x, _)| *x == 100.0)
-                .collect()
+            rings.iter().flatten().map(|v| v.xy()).filter(|(x, _)| *x == 100.0).collect()
         };
         for tol in [0.5, 1.0, 8.0, 64.0] {
             let g = Geometry::Polygons(vec![clipped.clone()]);
@@ -156,7 +133,8 @@ mod tests {
         use tile_build::geom::Rect;
 
         let rect = Rect { min_x: 0.0, min_y: 0.0, max_x: 10.0, max_y: 10.0 };
-        let mut ring = ring_of(&[(-5.0, -5.0), (15.0, -5.0), (15.0, 15.0), (-5.0, 15.0), (-5.0, -5.0)]);
+        let mut ring =
+            ring_of(&[(-5.0, -5.0), (15.0, -5.0), (15.0, 15.0), (-5.0, 15.0), (-5.0, -5.0)]);
         annotate_path(&mut ring);
         let clipped = clip_ring(&ring, &rect);
         // Every surviving vertex is a crossing the clipper invented.
@@ -248,13 +226,8 @@ mod tests {
         // A 1000x2 sliver and a 100000-unit square, at a 1000-unit tolerance: the
         // sliver is entirely sub-tolerance and the square is nowhere near it.
         let sliver = [(0.0, 0.0), (500.0, 1.0), (1000.0, 0.0), (500.0, -1.0), (0.0, 0.0)];
-        let fat = [
-            (0.0, 0.0),
-            (100_000.0, 0.0),
-            (100_000.0, 100_000.0),
-            (0.0, 100_000.0),
-            (0.0, 0.0),
-        ];
+        let fat =
+            [(0.0, 0.0), (100_000.0, 0.0), (100_000.0, 100_000.0), (0.0, 100_000.0), (0.0, 0.0)];
         // Exterior collapses: the polygon goes, hole and all.
         let mut g = Geometry::Polygons(vec![vec![ring_of(&sliver), ring_of(&fat)]]);
         annotate(&mut g);
@@ -310,14 +283,8 @@ mod tests {
     fn significance_is_scale_invariant() {
         // The same shape at two scales must rank its vertices the same way, which is
         // what lets one annotation pass serve every zoom.
-        let shape: Vec<Pt> = vec![
-            (0.0, 0.0),
-            (10.0, 3.0),
-            (20.0, 1.0),
-            (30.0, 12.0),
-            (40.0, 2.0),
-            (50.0, 0.0),
-        ];
+        let shape: Vec<Pt> =
+            vec![(0.0, 0.0), (10.0, 3.0), (20.0, 1.0), (30.0, 12.0), (40.0, 2.0), (50.0, 0.0)];
         let mut small = line_of(&shape);
         let mut big = line_of(&shape.iter().map(|(x, y)| (x * 8.0, y * 8.0)).collect::<Vec<_>>());
         annotate(&mut small);
@@ -372,4 +339,3 @@ mod tests {
         assert_eq!(edge_of(&land_out), edge_of(&water_out), "shared edge diverged");
     }
 }
-

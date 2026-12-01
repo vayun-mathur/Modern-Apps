@@ -210,12 +210,7 @@ pub fn parse(raw: &[u8]) -> Option<EndpointInfo> {
         }
     }
 
-    Some(EndpointInfo {
-        version,
-        device_type,
-        device_name,
-        vendor_id,
-    })
+    Some(EndpointInfo { version, device_type, device_name, vendor_id })
 }
 
 // ---------------------------------------------------------------------------
@@ -289,16 +284,10 @@ pub fn parse_wifi_lan_service_info(raw: &[u8]) -> Option<WifiLanServiceInfo> {
     if !(1..=3).contains(&pcp) {
         return None;
     }
-    let endpoint_id = std::str::from_utf8(raw.get(1..1 + ENDPOINT_ID_LEN)?)
-        .ok()?
-        .to_owned();
+    let endpoint_id = std::str::from_utf8(raw.get(1..1 + ENDPOINT_ID_LEN)?).ok()?.to_owned();
     let mut service_id_hash = [0u8; crate::ble_adv::BLE_SERVICE_ID_HASH_LEN];
     service_id_hash.copy_from_slice(raw.get(5..5 + crate::ble_adv::BLE_SERVICE_ID_HASH_LEN)?);
-    Some(WifiLanServiceInfo {
-        pcp,
-        endpoint_id,
-        service_id_hash,
-    })
+    Some(WifiLanServiceInfo { pcp, endpoint_id, service_id_hash })
 }
 
 // ---------------------------------------------------------------------------
@@ -380,10 +369,7 @@ pub fn parse_ble_endpoint_payload(raw: &[u8]) -> Option<BleEndpointPayload> {
     let endpoint_id = std::str::from_utf8(raw.get(4..8)?).ok()?.to_owned();
     let info_len = *raw.get(8)? as usize;
     let endpoint_info = raw.get(9..9 + info_len)?.to_vec();
-    Some(BleEndpointPayload {
-        endpoint_id,
-        endpoint_info,
-    })
+    Some(BleEndpointPayload { endpoint_id, endpoint_info })
 }
 
 include!("endpoint_info_part1.rs");

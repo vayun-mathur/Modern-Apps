@@ -154,16 +154,12 @@ impl GlesRenderer {
         let flat = flatten(&view_proj);
         let sun = normalize(SUN_DIR);
         unsafe {
-            self.gl
-                .clear_color(SKY[0], SKY[1], SKY[2], 1.0);
+            self.gl.clear_color(SKY[0], SKY[1], SKY[2], 1.0);
             self.gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
             self.gl.use_program(Some(self.program));
-            self.gl
-                .uniform_matrix_4_f32_slice(Some(&self.u_view_proj), false, &flat);
-            self.gl
-                .uniform_3_f32(Some(&self.u_sun_dir), sun[0], sun[1], sun[2]);
-            self.gl
-                .uniform_3_f32(Some(&self.u_cam_pos), cam_pos[0], cam_pos[1], cam_pos[2]);
+            self.gl.uniform_matrix_4_f32_slice(Some(&self.u_view_proj), false, &flat);
+            self.gl.uniform_3_f32(Some(&self.u_sun_dir), sun[0], sun[1], sun[2]);
+            self.gl.uniform_3_f32(Some(&self.u_cam_pos), cam_pos[0], cam_pos[1], cam_pos[2]);
         }
         unsafe {
             self.track.draw(&self.gl);
@@ -218,8 +214,7 @@ impl GlesRenderer {
     /// since the GLES shaders carry no Y flip).
     unsafe fn apply_state(&self) {
         unsafe {
-            self.gl
-                .viewport(0, 0, self.width as i32, self.height as i32);
+            self.gl.viewport(0, 0, self.width as i32, self.height as i32);
             self.gl.enable(glow::DEPTH_TEST);
             self.gl.depth_func(glow::LESS);
             self.gl.disable(glow::CULL_FACE);

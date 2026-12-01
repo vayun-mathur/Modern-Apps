@@ -83,11 +83,8 @@ pub fn fast_dist_mm(g: &Graph, lat1_e7: i32, lon1_e7: i32, lat2_e7: i32, lon2_e7
     let scale = g.lon_to_mm_scale[(scale_idx & 4095) as usize] as i64;
     let dx_mm = (dlon * scale) >> 10;
 
-    let (max_v, min_v): (u64, u64) = if dx_mm > dy_mm {
-        (dx_mm as u64, dy_mm as u64)
-    } else {
-        (dy_mm as u64, dx_mm as u64)
-    };
+    let (max_v, min_v): (u64, u64) =
+        if dx_mm > dy_mm { (dx_mm as u64, dy_mm as u64) } else { (dy_mm as u64, dx_mm as u64) };
     (max_v - (max_v >> 5) + (min_v >> 1) - (min_v >> 3)) as u32
 }
 
@@ -125,11 +122,8 @@ pub fn get_edge_time_10ms(
     mode: i32,
 ) -> u32 {
     if mode == DRIVING {
-        let traffic_speed = if edge_id != INVALID_EDGE {
-            *traffic.get(&edge_id).unwrap_or(&0)
-        } else {
-            0
-        };
+        let traffic_speed =
+            if edge_id != INVALID_EDGE { *traffic.get(&edge_id).unwrap_or(&0) } else { 0 };
         let effective_limit = if traffic_speed > 0 { traffic_speed } else { limit };
         // Clamp to the heuristic's max speed so no edge is ever faster than the
         // heuristic assumes — required to keep the A* heuristic consistent for the
@@ -147,7 +141,14 @@ pub fn get_edge_time_10ms(
 
 /// Optimistic A* heuristic in 10 ms units.
 #[inline]
-pub fn heuristic_time_10ms(g: &Graph, lat1: i32, lon1: i32, lat2: i32, lon2: i32, mode: i32) -> u32 {
+pub fn heuristic_time_10ms(
+    g: &Graph,
+    lat1: i32,
+    lon1: i32,
+    lat2: i32,
+    lon2: i32,
+    mode: i32,
+) -> u32 {
     let dist_mm = fast_dist_mm(g, lat1, lon1, lat2, lon2);
     let scaled_time = dist_mm as u64 * g.time_scale_fixed[(mode & 0x3) as usize];
     (scaled_time >> 32) as u32
@@ -225,11 +226,7 @@ pub fn get_projection(
     let dpy = (py as f64 - y1 as f64) * lon_scale;
 
     let mag_sq = dx * dx + dy * dy;
-    let mut t = if mag_sq == 0.0 {
-        0.0
-    } else {
-        (dpx * dx + dpy * dy) / mag_sq
-    };
+    let mut t = if mag_sq == 0.0 { 0.0 } else { (dpx * dx + dpy * dy) / mag_sq };
     t = t.clamp(0.0, 1.0);
 
     let proj_lat = (x1 as f64 + t * (x2 - x1) as f64) as i32;

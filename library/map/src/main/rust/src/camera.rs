@@ -179,7 +179,8 @@ pub const GLOBE_BLEND_START: f64 = 5.0;
 /// switch to the flat map jumps about 1.65 zoom levels. Between the two the factor blends
 /// geometrically. Mirrors the Kotlin `globeRadius`.
 pub fn globe_radius(zoom: f64, center_lat: f64) -> f64 {
-    let t = ((zoom - GLOBE_BLEND_START) / (GLOBE_FLAT_THRESHOLD - GLOBE_BLEND_START)).clamp(0.0, 1.0);
+    let t =
+        ((zoom - GLOBE_BLEND_START) / (GLOBE_FLAT_THRESHOLD - GLOBE_BLEND_START)).clamp(0.0, 1.0);
     let cos = center_lat.to_radians().cos().max(0.05);
     let to_flat = 1.0 / (std::f64::consts::PI * cos);
     world_size(zoom) / 2.0 * to_flat.powf(t)

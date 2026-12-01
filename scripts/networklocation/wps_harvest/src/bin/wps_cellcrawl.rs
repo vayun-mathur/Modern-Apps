@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use wps_harvest::gsloc::{CellFix, Client};
 use wps_harvest::keys::{self, CellId, RadioType};
-use wps_harvest::record::{ALT_UNKNOWN, Record, RecordWriter, Source, ACC_UNKNOWN};
+use wps_harvest::record::{Record, RecordWriter, Source, ACC_UNKNOWN, ALT_UNKNOWN};
 
 const USAGE: &str = "\
 Usage: wps_cellcrawl --out SHARD --seed MCC,MNC,TAC,CID [--seed ...] [options]
@@ -113,7 +113,14 @@ fn to_record(f: &CellFix) -> Option<Record> {
     } else {
         f.accuracy_m.min(i32::from(ACC_UNKNOWN - 1)) as u16
     };
-    let r = Record { key: keys::cell_key(&id), lat_e8: f.lat_e8, lon_e8: f.lon_e8, accuracy_m, altitude_m: ALT_UNKNOWN, source: Source::Gsloc };
+    let r = Record {
+        key: keys::cell_key(&id),
+        lat_e8: f.lat_e8,
+        lon_e8: f.lon_e8,
+        accuracy_m,
+        altitude_m: ALT_UNKNOWN,
+        source: Source::Gsloc,
+    };
     r.in_range().then_some(r)
 }
 
@@ -166,9 +173,13 @@ fn run(args: &Args) -> std::io::Result<()> {
                 writer.push(&r)?;
                 fresh += 1;
             }
-            if let (Some(c), Ok(m), Ok(n), Ok(t), Ok(i)) =
-                (center, u32::try_from(f.mcc), u32::try_from(f.mnc), u32::try_from(f.area), u32::try_from(f.cell_id))
-            {
+            if let (Some(c), Ok(m), Ok(n), Ok(t), Ok(i)) = (
+                center,
+                u32::try_from(f.mcc),
+                u32::try_from(f.mnc),
+                u32::try_from(f.area),
+                u32::try_from(f.cell_id),
+            ) {
                 let d = distance_m(c, (f.lat_e8, f.lon_e8));
                 if d <= args.radius_m && !queried.contains(&(m, n, t, i)) {
                     frontier.push((Reverse(d as u64), (m, n, t, i)));

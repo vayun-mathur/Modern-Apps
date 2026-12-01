@@ -47,11 +47,8 @@ pub(crate) fn apply_fog(argb: u32, fog: u32, f: f32) -> u32 {
     if f <= 0.0 {
         return argb;
     }
-    let m = |a: u32, b: u32| {
-        (a as f32 + (b as f32 - a as f32) * f)
-            .round()
-            .clamp(0.0, 255.0) as u32
-    };
+    let m =
+        |a: u32, b: u32| (a as f32 + (b as f32 - a as f32) * f).round().clamp(0.0, 255.0) as u32;
     (m(argb >> 24, fog >> 24) << 24)
         | (m((argb >> 16) & 0xFF, (fog >> 16) & 0xFF) << 16)
         | (m((argb >> 8) & 0xFF, (fog >> 8) & 0xFF) << 8)
@@ -130,10 +127,7 @@ pub(crate) fn culled_flat_draws(
     if !tile_offscreen(camera, tile.z, tile.x, tile.y) {
         return 0;
     }
-    tile.layers
-        .iter()
-        .filter(|l| l.layer_index == layer_index)
-        .count()
+    tile.layers.iter().filter(|l| l.layer_index == layer_index).count()
 }
 
 #[cfg(test)]
@@ -210,10 +204,7 @@ mod tests {
         );
         // The water-blue clear the fog used to aim at: full fog must no longer land on it.
         let water = crate::style::background(Variant::Light);
-        assert_eq!(
-            water, 0xFF80DEEA,
-            "the clear is still the authored water-blue"
-        );
+        assert_eq!(water, 0xFF80DEEA, "the clear is still the authored water-blue");
         assert_ne!(land, water, "fog must not aim at the water-blue clear");
         // Full fog of a water draw is the land colour: a far tile hazes into the shore
         // haze rather than dissolving the land into sea.
@@ -224,10 +215,7 @@ mod tests {
     fn centre_tile(c: &Camera, z: u8) -> (u32, u32) {
         let centre = crate::camera::project(c.center_lon, c.center_lat, c.zoom);
         let span = c.tile_span_dp(z);
-        (
-            (centre.x / span).floor().max(0.0) as u32,
-            (centre.y / span).floor().max(0.0) as u32,
-        )
+        ((centre.x / span).floor().max(0.0) as u32, (centre.y / span).floor().max(0.0) as u32)
     }
 
     #[test]

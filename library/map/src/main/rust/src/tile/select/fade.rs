@@ -56,10 +56,8 @@ pub fn fade_in_progress(now: f32, uploaded_at: f32, duration: f32) -> bool {
 /// fetched area never fades up from the background.
 pub fn has_resident_ancestor(key: u64, resident: &std::collections::HashSet<u64>) -> bool {
     let tile = TileId::from_key(key);
-    (1..=ANCESTOR_DEPTH).any(|levels| {
-        tile.ancestor(levels)
-            .is_some_and(|a| resident.contains(&a.key()))
-    })
+    (1..=ANCESTOR_DEPTH)
+        .any(|levels| tile.ancestor(levels).is_some_and(|a| resident.contains(&a.key())))
 }
 
 /// The per-tile LOD cross-fade opacity the renderer writes into `Push.morph.x` for tile `key`.
@@ -112,9 +110,8 @@ pub fn tile_lod_alpha_with(
     is_resident: impl Fn(u64) -> bool,
 ) -> f32 {
     let tile = TileId::from_key(key);
-    let has_ancestor = (1..=ANCESTOR_DEPTH).any(|levels| {
-        tile.ancestor(levels).is_some_and(|a| is_resident(a.key()))
-    });
+    let has_ancestor = (1..=ANCESTOR_DEPTH)
+        .any(|levels| tile.ancestor(levels).is_some_and(|a| is_resident(a.key())));
     if has_ancestor {
         lod_fade_alpha(now, uploaded_at, duration)
     } else {
@@ -131,8 +128,16 @@ mod fingerprint_tests {
         let a = tiles_fingerprint([(11, 1), (22, 2), (33, 3)].into_iter());
         let b = tiles_fingerprint([(33, 3), (11, 1), (22, 2)].into_iter());
         assert_eq!(a, b, "resident-set identity must not depend on iteration order");
-        assert_ne!(a, tiles_fingerprint([(11, 1), (22, 2), (33, 4)].into_iter()), "a re-stamped tile re-places");
-        assert_ne!(a, tiles_fingerprint([(11, 1), (22, 2)].into_iter()), "a tile leaving re-places");
+        assert_ne!(
+            a,
+            tiles_fingerprint([(11, 1), (22, 2), (33, 4)].into_iter()),
+            "a re-stamped tile re-places"
+        );
+        assert_ne!(
+            a,
+            tiles_fingerprint([(11, 1), (22, 2)].into_iter()),
+            "a tile leaving re-places"
+        );
         assert_eq!(tiles_fingerprint(std::iter::empty()), 0);
     }
 
@@ -140,7 +145,10 @@ mod fingerprint_tests {
     fn suppression_skips_only_when_same_residency_and_previously_settled() {
         assert!(suppression_can_skip(7, 7, false));
         assert!(!suppression_can_skip(8, 7, false), "an upload/eviction must recompute");
-        assert!(!suppression_can_skip(7, 7, true), "a fade in flight may complete and change coverage");
+        assert!(
+            !suppression_can_skip(7, 7, true),
+            "a fade in flight may complete and change coverage"
+        );
         assert!(!suppression_can_skip(7, 8, false));
     }
 }

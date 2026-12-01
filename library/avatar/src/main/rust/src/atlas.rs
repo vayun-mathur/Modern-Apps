@@ -37,10 +37,7 @@ pub fn face_cell() -> (usize, usize) {
 /// Row 0 = eyes, 1 = brows, 2 = nose, 3 = mouth; col = style index clamped.
 /// V matches sampler space (no flip — see [`cell_uv_by_col`]).
 pub fn face_cell_uv(row: usize, style: i32) -> [f32; 4] {
-    cell_uv_by_col(
-        row.min(FACE_ROWS - 1),
-        (style.max(0) as usize) % FACE_COLS,
-    )
+    cell_uv_by_col(row.min(FACE_ROWS - 1), (style.max(0) as usize) % FACE_COLS)
 }
 
 /// UV rect for a mole/wrinkle/blush overlay cell (sampler space, no flip).
@@ -63,12 +60,7 @@ fn cell_uv_by_col(row: usize, col: usize) -> [f32; 4] {
     let x0 = FACE_X + col * cw;
     let y0 = FACE_Y + row * ch;
     let s = ATLAS_SIZE as f32;
-    [
-        x0 as f32 / s,
-        y0 as f32 / s,
-        (x0 + cw) as f32 / s,
-        (y0 + ch) as f32 / s,
-    ]
+    [x0 as f32 / s, y0 as f32 / s, (x0 + cw) as f32 / s, (y0 + ch) as f32 / s]
 }
 
 /// Unpack an ARGB long to RGBA bytes.
@@ -76,23 +68,11 @@ fn argb_to_rgba(argb: u64, fallback: [u8; 3]) -> [u8; 4] {
     if argb == 0 {
         return [fallback[0], fallback[1], fallback[2], 0xFF];
     }
-    [
-        ((argb >> 16) & 0xFF) as u8,
-        ((argb >> 8) & 0xFF) as u8,
-        (argb & 0xFF) as u8,
-        0xFF,
-    ]
+    [((argb >> 16) & 0xFF) as u8, ((argb >> 8) & 0xFF) as u8, (argb & 0xFF) as u8, 0xFF]
 }
 
 /// Fill a rect in the pixel buffer (clipped).
-fn fill_rect(
-    px: &mut [u8],
-    x: usize,
-    y: usize,
-    w: usize,
-    h: usize,
-    color: [u8; 4],
-) {
+fn fill_rect(px: &mut [u8], x: usize, y: usize, w: usize, h: usize, color: [u8; 4]) {
     for j in y..(y + h).min(ATLAS_SIZE) {
         for i in x..(x + w).min(ATLAS_SIZE) {
             let o = (j * ATLAS_SIZE + i) * 4;
@@ -102,14 +82,7 @@ fn fill_rect(
 }
 
 /// Fill an ellipse in the pixel buffer (clipped).
-fn fill_ellipse(
-    px: &mut [u8],
-    cx: usize,
-    cy: usize,
-    rx: usize,
-    ry: usize,
-    color: [u8; 4],
-) {
+fn fill_ellipse(px: &mut [u8], cx: usize, cy: usize, rx: usize, ry: usize, color: [u8; 4]) {
     let rx = rx.max(1);
     let ry = ry.max(1);
     for j in cy.saturating_sub(ry)..(cy + ry).min(ATLAS_SIZE) {
@@ -179,14 +152,7 @@ pub fn generate_atlas(traits: &YuuTraits) -> Vec<u8> {
             let cx = x0 + 2 + side * (w / 2) + (w / 4) % 3;
             fill_ellipse(&mut px, cx, cy, ew, eh, white);
             let pox = (cx as i32 + ((eye_col % 3) as i32 - 1)).max(x0 as i32 + 1) as usize;
-            fill_ellipse(
-                &mut px,
-                pox,
-                cy,
-                (ew / 2).max(1),
-                (eh / 2).max(1),
-                eye_tint,
-            );
+            fill_ellipse(&mut px, pox, cy, (ew / 2).max(1), (eh / 2).max(1), eye_tint);
         }
     }
     // Row 1 — brows: selected column only. Bar thickness/tilt vary.
@@ -239,40 +205,19 @@ pub fn generate_atlas(traits: &YuuTraits) -> Vec<u8> {
     // Overlays: mole / wrinkle / blush on spare brow-row cells (cols 8..11).
     if traits.mole_style > 0 {
         let col = 8 + (traits.mole_style.max(0) as usize % 4);
-        fill_ellipse(
-            &mut px,
-            FACE_X + col * cw + cw / 2,
-            FACE_Y + ch + ch / 2,
-            2,
-            2,
-            dark,
-        );
+        fill_ellipse(&mut px, FACE_X + col * cw + cw / 2, FACE_Y + ch + ch / 2, 2, 2, dark);
     }
     if traits.wrinkle_style != 0 {
         let col = 8 + (traits.wrinkle_style.max(0) as usize % 4);
         for k in 0..3 {
-            fill_rect(
-                &mut px,
-                FACE_X + col * cw + 3,
-                FACE_Y + ch + 4 + k * 4,
-                cw - 6,
-                1,
-                dark,
-            );
+            fill_rect(&mut px, FACE_X + col * cw + 3, FACE_Y + ch + 4 + k * 4, cw - 6, 1, dark);
         }
     }
     if traits.blush_style > 0 {
         let col = 8 + (traits.blush_style.max(0) as usize % 4);
         let pink = [0xE8, 0x8A, 0x7A, 0xFF];
         fill_ellipse(&mut px, FACE_X + col * cw + 4, FACE_Y + ch + ch / 2, 3, 2, pink);
-        fill_ellipse(
-            &mut px,
-            FACE_X + col * cw + cw - 4,
-            FACE_Y + ch + ch / 2,
-            3,
-            2,
-            pink,
-        );
+        fill_ellipse(&mut px, FACE_X + col * cw + cw - 4, FACE_Y + ch + ch / 2, 3, 2, pink);
     }
     let _ = white;
     px

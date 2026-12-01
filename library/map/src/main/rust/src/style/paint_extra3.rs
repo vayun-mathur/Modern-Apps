@@ -40,11 +40,7 @@ fn the_vendored_flat_style_parses() {
     // `the_poi_colour_groups_partition_the_kinds_the_reference_admits` pins the
     // arithmetic that makes the omission safe.
     let count = |kind: LayerKind, optional: bool| {
-        style
-            .layers
-            .iter()
-            .filter(|l| l.kind == kind && l.toggle.is_some() == optional)
-            .count()
+        style.layers.iter().filter(|l| l.kind == kind && l.toggle.is_some() == optional).count()
     };
     // The 30 fills are `earth`, `landcover` + 5 covers, 11 `landuse_*` greens,
     // `water`, 6 v8 landuse arms (pedestrian/orchard/vineyard/quarry/
@@ -85,10 +81,7 @@ fn the_poi_colour_groups_partition_the_kinds_the_reference_admits() {
     let authored = authored_layer(&root, "pois");
     // `["all", ["in", ["get","kind"], ["literal", [...]]], [">=", ["zoom"], ...]]`
     let mut admitted: Vec<String> = Vec::new();
-    let filter = authored
-        .get("filter")
-        .and_then(Json::as_array)
-        .expect("a filter");
+    let filter = authored.get("filter").and_then(Json::as_array).expect("a filter");
     for clause in filter {
         let Some(clause) = clause.as_array() else {
             continue;
@@ -121,28 +114,18 @@ fn the_poi_colour_groups_partition_the_kinds_the_reference_admits() {
     // as an explicit extension rather than folded into the count, so this test still fails
     // if a kind is added to a POI layer by accident.
     const LOCAL: &[&str] = &["atm", "bank", "fuel", "hotel"];
-    let (local, reference): (Vec<String>, Vec<String>) = drawn
-        .into_iter()
-        .partition(|kind| LOCAL.contains(&kind.as_str()));
-    assert_eq!(
-        local, LOCAL,
-        "the local POI extension is exactly these four kinds"
-    );
+    let (local, reference): (Vec<String>, Vec<String>) =
+        drawn.into_iter().partition(|kind| LOCAL.contains(&kind.as_str()));
+    assert_eq!(local, LOCAL, "the local POI extension is exactly these four kinds");
     admitted.sort_unstable();
-    assert_eq!(
-        reference, admitted,
-        "the POI layers do not cover the reference filter"
-    );
+    assert_eq!(reference, admitted, "the POI layers do not cover the reference filter");
 }
 
 #[test]
 fn a_malformed_style_fails_to_load_rather_than_loading_partly() {
     let cases = [
         (r##"{}"##, "no background"),
-        (
-            r##"{"background":{"light":"#fff","dark":"#000"},"layers":[]}"##,
-            "a bad colour",
-        ),
+        (r##"{"background":{"light":"#fff","dark":"#000"},"layers":[]}"##, "a bad colour"),
         (
             r##"{"background":{"light":"#ffffff","dark":"#000000"},
                     "layers":[{"id":"x","authored":"x","source":"s","type":"blob",
@@ -190,21 +173,9 @@ fn a_malformed_style_fails_to_load_rather_than_loading_partly() {
 #[test]
 fn a_hex_colour_parses_and_anything_else_does_not() {
     assert_eq!(parse_hex("#80deea"), Some(0xFF80DEEA));
-    assert_eq!(
-        parse_hex("#E2DFDA"),
-        Some(0xFFE2DFDA),
-        "case does not matter"
-    );
+    assert_eq!(parse_hex("#E2DFDA"), Some(0xFFE2DFDA), "case does not matter");
     assert_eq!(parse_hex("#11223380"), Some(0x80112233));
-    for source in [
-        "",
-        "#",
-        "#abc",
-        "#12345",
-        "#gg0000",
-        "cornflowerblue",
-        "rgb(1,2,3)",
-    ] {
+    for source in ["", "#", "#abc", "#12345", "#gg0000", "cornflowerblue", "rgb(1,2,3)"] {
         assert_eq!(parse_hex(source), None, "{source:?} must not parse");
     }
     // `from_str_radix` would take these; a colour column must not.
@@ -216,10 +187,7 @@ fn a_hex_colour_parses_and_anything_else_does_not() {
 
 #[test]
 fn a_ramp_clamps_outside_its_stops_and_interpolates_inside() {
-    let ramp = Ramp {
-        base: 1.0,
-        stops: vec![(5.0, 1.0), (7.0, 0.0)],
-    };
+    let ramp = Ramp { base: 1.0, stops: vec![(5.0, 1.0), (7.0, 0.0)] };
     assert_eq!(ramp.at(0.0), 1.0, "clamped below the first stop");
     assert_eq!(ramp.at(5.0), 1.0);
     assert_eq!(ramp.at(6.0), 0.5, "halfway, linearly");
@@ -230,21 +198,11 @@ fn a_ramp_clamps_outside_its_stops_and_interpolates_inside() {
 
 #[test]
 fn an_exponential_ramp_grows_slowly_at_first_as_the_spec_defines_it() {
-    let ramp = Ramp {
-        base: 1.6,
-        stops: vec![(0.0, 0.0), (2.0, 1.0)],
-    };
+    let ramp = Ramp { base: 1.6, stops: vec![(0.0, 0.0), (2.0, 1.0)] };
     // (1.6^1 - 1) / (1.6^2 - 1) = 0.6 / 1.56.
     assert!((ramp.at(1.0) - 0.3846).abs() < 1e-4, "{}", ramp.at(1.0));
     assert!(ramp.at(1.0) < 0.5, "an exponential curve lags a linear one");
-    assert_eq!(
-        Ramp {
-            base: 1.0,
-            stops: vec![(0.0, 0.0), (2.0, 1.0)]
-        }
-        .at(1.0),
-        0.5
-    );
+    assert_eq!(Ramp { base: 1.0, stops: vec![(0.0, 0.0), (2.0, 1.0)] }.at(1.0), 0.5);
 }
 
 #[test]
@@ -258,10 +216,7 @@ fn a_constant_is_a_ramp_with_one_stop() {
 
 #[test]
 fn a_ramp_picks_the_right_segment_of_several() {
-    let ramp = Ramp {
-        base: 1.0,
-        stops: vec![(0.0, 0.0), (10.0, 10.0), (20.0, 0.0)],
-    };
+    let ramp = Ramp { base: 1.0, stops: vec![(0.0, 0.0), (10.0, 10.0), (20.0, 0.0)] };
     assert_eq!(ramp.at(5.0), 5.0, "the rising segment");
     assert_eq!(ramp.at(15.0), 5.0, "the falling one");
     assert_eq!(ramp.at(10.0), 10.0, "the shared stop");
@@ -273,9 +228,7 @@ fn a_ramp_picks_the_right_segment_of_several() {
 #[test]
 fn every_line_layer_draws_something_somewhere_in_the_zoom_range() {
     for layer in line_layers() {
-        let drawn = ZOOMS
-            .into_iter()
-            .any(|zoom| layer.stroke(zoom as f64).visible());
+        let drawn = ZOOMS.into_iter().any(|zoom| layer.stroke(zoom as f64).visible());
         assert!(drawn, "`{}` is invisible at every zoom", layer.id);
     }
 }
@@ -285,10 +238,7 @@ fn every_line_layer_draws_something_somewhere_in_the_zoom_range() {
 fn a_highway_at_world_zoom_is_a_small_fraction_of_its_width_at_street_zoom() {
     let highway = find("roads-highway");
     let (world, street) = (highway.stroke(4.0).width_dp, highway.stroke(14.0).width_dp);
-    assert!(
-        world > 0.0 && street > 0.0,
-        "world {world}, street {street}"
-    );
+    assert!(world > 0.0 && street > 0.0, "world {world}, street {street}");
     assert!(
         world < street * 0.15,
         "a highway is {world} Dp at z4 against {street} Dp at z14, which is not a \
@@ -305,11 +255,7 @@ fn no_line_layer_is_more_than_a_couple_of_dp_wide_below_street_zoom() {
             let zoom = tenth as f64 / 10.0;
             let stroke = layer.stroke(zoom);
             let total = stroke.width_dp * 2.0 + stroke.gap_width_dp * 2.0;
-            assert!(
-                total <= 10.0,
-                "`{}` is {total} Dp across at z{zoom}",
-                layer.id
-            );
+            assert!(total <= 10.0, "`{}` is {total} Dp across at z{zoom}", layer.id);
         }
     }
 }
@@ -319,14 +265,10 @@ fn width_grows_continuously_with_zoom_rather_than_stepping_per_level() {
     // Across an integer boundary the ramp is inside one segment, so a width quantised to
     // the tile zoom would repeat itself here.
     let highway = find("roads-highway");
-    let widths: Vec<f32> = (0..=10)
-        .map(|step| highway.stroke(13.5 + step as f64 / 10.0).width_dp)
-        .collect();
+    let widths: Vec<f32> =
+        (0..=10).map(|step| highway.stroke(13.5 + step as f64 / 10.0).width_dp).collect();
     for pair in widths.windows(2) {
-        assert!(
-            pair[1] > pair[0],
-            "width stepped rather than grew: {widths:?}"
-        );
+        assert!(pair[1] > pair[0], "width stepped rather than grew: {widths:?}");
     }
     assert!(widths[4] < widths[5] && widths[5] < widths[6], "{widths:?}");
 }
@@ -347,10 +289,7 @@ fn a_highway_grows_monotonically_across_the_whole_zoom_range() {
 #[test]
 fn an_ungated_road_layer_is_still_not_drawn_at_world_zoom() {
     let highway = find("roads-highway");
-    assert_eq!(
-        highway.min_zoom, 0,
-        "this asserts the ramp gates, not `min_zoom`"
-    );
+    assert_eq!(highway.min_zoom, 0, "this asserts the ramp gates, not `min_zoom`");
     for tenth in 0..=30 {
         let zoom = tenth as f64 / 10.0;
         assert!(!highway.stroke(zoom).visible(), "drawn at z{zoom}");
@@ -364,38 +303,19 @@ fn an_ungated_road_layer_is_still_not_drawn_at_world_zoom() {
 fn a_layer_is_gapped_exactly_when_its_gap_ramp_is_ever_non_zero() {
     for layer in layers() {
         let ever = (0..=220).any(|tenth| layer.stroke(tenth as f64 / 10.0).gap_width_dp > 0.0);
-        assert_eq!(
-            layer.gapped(),
-            ever,
-            "`{}` disagrees with its gap ramp",
-            layer.id
-        );
+        assert_eq!(layer.gapped(), ever, "`{}` disagrees with its gap ramp", layer.id);
     }
     assert!(find("roads-major-casing").gapped());
-    assert!(
-        find("roads-link-casing").gapped(),
-        "a link casing is still a casing"
-    );
+    assert!(find("roads-link-casing").gapped(), "a link casing is still a casing");
     assert!(!find("roads-major").gapped());
-    assert!(
-        !find("roads-link").gapped(),
-        "a link fill is a single centred stroke"
-    );
+    assert!(!find("roads-link").gapped(), "a link fill is a single centred stroke");
     assert!(!find("earth").gapped());
 }
 
 #[test]
 fn a_stroke_with_a_gap_but_no_width_is_not_visible() {
-    assert!(!Stroke {
-        width_dp: 0.0,
-        gap_width_dp: 8.0
-    }
-    .visible());
-    assert!(Stroke {
-        width_dp: 0.5,
-        gap_width_dp: 0.0
-    }
-    .visible());
+    assert!(!Stroke { width_dp: 0.0, gap_width_dp: 8.0 }.visible());
+    assert!(Stroke { width_dp: 0.5, gap_width_dp: 0.0 }.visible());
     assert!(!Stroke::NONE.visible());
 }
 

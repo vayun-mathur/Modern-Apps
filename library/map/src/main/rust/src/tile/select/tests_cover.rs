@@ -9,21 +9,12 @@ use super::*;
 use std::collections::HashSet;
 
 fn keys(tiles: &[(u8, u32, u32)]) -> HashSet<u64> {
-    tiles
-        .iter()
-        .map(|&(z, x, y)| TileId { z, x, y }.key())
-        .collect()
+    tiles.iter().map(|&(z, x, y)| TileId { z, x, y }.key()).collect()
 }
 
 /// All four children of z10 5/5, plus z10 5/5 itself: the full stand-in stack.
 fn full_stack() -> (HashSet<u64>, HashSet<u64>) {
-    let resident = keys(&[
-        (10, 5, 5),
-        (11, 10, 10),
-        (11, 11, 10),
-        (11, 10, 11),
-        (11, 11, 11),
-    ]);
+    let resident = keys(&[(10, 5, 5), (11, 10, 10), (11, 11, 10), (11, 10, 11), (11, 11, 11)]);
     let relevant = relevant_keys(&resident);
     (resident, relevant)
 }
@@ -34,10 +25,7 @@ fn a_tile_covered_by_four_settled_children_is_redundant() {
     let settled = resident.clone();
     let redundant = redundant_tiles(&resident, &settled, &relevant, &|_| true);
     let coarse = TileId { z: 10, x: 5, y: 5 }.key();
-    assert!(
-        redundant.contains(&coarse),
-        "the coarse tile draws nothing its children do not"
-    );
+    assert!(redundant.contains(&coarse), "the coarse tile draws nothing its children do not");
     // The children cover nothing — they are the finest level, so nothing is
     // finer than them and they always draw.
     for &(z, x, y) in &[(11, 10, 10), (11, 11, 10), (11, 10, 11), (11, 11, 11)] {
@@ -105,10 +93,7 @@ fn coverage_without_the_content_suppresses_nothing() {
     // Now nothing carries the content: coverage without content suppresses
     // nothing.
     let no_content = redundant_tiles(&resident, &settled, &relevant, &|_| false);
-    assert!(
-        no_content.is_empty(),
-        "no tile carries the content — nothing may be suppressed"
-    );
+    assert!(no_content.is_empty(), "no tile carries the content — nothing may be suppressed");
 }
 
 #[test]
@@ -165,11 +150,7 @@ fn a_coarser_tile_never_covers_a_finer_one() {
 fn deep_keys_that_would_alias_never_suppress() {
     // Past the packing width the child keys alias other tiles. The round-trip
     // rejects them, so coverage fails closed: the tile keeps drawing.
-    let tile = TileId {
-        z: 22,
-        x: (1 << 22) - 1,
-        y: (1 << 22) - 1,
-    };
+    let tile = TileId { z: 22, x: (1 << 22) - 1, y: (1 << 22) - 1 };
     let resident = keys(&[(22, tile.x, tile.y)]);
     let relevant = relevant_keys(&resident);
     let settled = resident.clone();

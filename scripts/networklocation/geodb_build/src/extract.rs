@@ -31,9 +31,11 @@ use rayon::prelude::*;
 
 use crate::codec::Interner;
 use crate::extract_extra::STREET_SAMPLE_E7;
+use crate::format::{
+    e7_to_e5, in_range, DICTS, D_CITY, D_COUNTRY, D_HOUSE, D_NAME, D_POSTCODE, D_STATE, D_STREET,
+    K_ADDRESS, K_PLACE, K_POI, K_STREET,
+};
 use crate::progress::Progress;
-use crate::format::{e7_to_e5, in_range, DICTS, D_CITY, D_COUNTRY, D_HOUSE, D_NAME, D_POSTCODE,
-    D_STATE, D_STREET, K_ADDRESS, K_PLACE, K_POI, K_STREET};
 
 /// Cap on samples per street way, so one enormous way cannot dominate the database.
 const STREET_MAX_SAMPLES: usize = 32;

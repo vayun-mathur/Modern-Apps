@@ -293,7 +293,8 @@ fn pyr_up_3ch(src: &Img3, dst_w: usize, dst_h: usize) -> Img3 {
         let y1 = (y0 + 1).min(eh - 1);
         let ay = fy - y0 as f32;
         for x in 0..dst_w {
-            let fx = ((x as f32 + 0.5) * ew as f32 / dst_w as f32 - 0.5).clamp(0.0, (ew - 1) as f32);
+            let fx =
+                ((x as f32 + 0.5) * ew as f32 / dst_w as f32 - 0.5).clamp(0.0, (ew - 1) as f32);
             let x0 = fx.floor() as usize;
             let x1 = (x0 + 1).min(ew - 1);
             let ax = fx - x0 as f32;
@@ -312,7 +313,15 @@ fn pyr_up_3ch(src: &Img3, dst_w: usize, dst_h: usize) -> Img3 {
 // Feather fallback (original) – kept and used if multiband fails
 // ---------------------------------------------------------------------------
 
-fn feather_blend(tiles: &[WarpedTile], masks: &[Vec<u8>], gain_maps: &[Vec<f32>], gx0: i32, gy0: i32, cw: usize, ch: usize) -> Option<Rgba> {
+fn feather_blend(
+    tiles: &[WarpedTile],
+    masks: &[Vec<u8>],
+    gain_maps: &[Vec<f32>],
+    gx0: i32,
+    gy0: i32,
+    cw: usize,
+    ch: usize,
+) -> Option<Rgba> {
     let num = tiles.len();
     let mut acc = vec![0f32; cw * ch * 3];
     let mut accw = vec![0f32; cw * ch];

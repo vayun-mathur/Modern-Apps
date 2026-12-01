@@ -71,19 +71,13 @@ pub fn is_city(t: &AdminTags) -> bool {
 /// `build_city`, plus the `"name" not in props` drop the Python applied afterwards:
 /// `None` when the boundary is unnamed, since an unnamed border is useless for both
 /// the mask and the labels.
-pub fn feature<'a>(
-    t: &AdminTags<'a>,
-    geometry: Geometry,
-    relation_id: i64,
-) -> Option<Feature<'a>> {
+pub fn feature<'a>(t: &AdminTags<'a>, geometry: Geometry, relation_id: i64) -> Option<Feature<'a>> {
     let name = first([t.name_en_tag, t.name])?;
     // No fallback to plain `name` -- see the module docs.
     let name_en = first([t.name_en_tag]);
 
-    let mut props: Vec<(&'a str, Value)> = vec![
-        ("admin_level", Value::num(CITY_LEVEL)),
-        ("name", Value::str(name)),
-    ];
+    let mut props: Vec<(&'a str, Value)> =
+        vec![("admin_level", Value::num(CITY_LEVEL)), ("name", Value::str(name))];
     if let Some(v) = name_en {
         props.push(("name_en", Value::str(v)));
     }
@@ -106,13 +100,7 @@ mod tests {
     }
 
     fn poly() -> Geometry {
-        Geometry::Polygon(vec![vec![
-            (0.0, 0.0),
-            (1.0, 0.0),
-            (1.0, 1.0),
-            (0.0, 1.0),
-            (0.0, 0.0),
-        ]])
+        Geometry::Polygon(vec![vec![(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)]])
     }
 
     fn props_of(t: &AdminTags) -> Vec<(String, String)> {
@@ -137,10 +125,7 @@ mod tests {
     fn only_admin_level_8_is_kept() {
         assert!(is_city(&city(Some("San Francisco"), None)));
         assert!(is_city(&city(Some("Oakland"), None)));
-        let county = AdminTags {
-            admin_level: Some("6"),
-            ..city(Some("Alameda County"), None)
-        };
+        let county = AdminTags { admin_level: Some("6"), ..city(Some("Alameda County"), None) };
         assert!(!is_city(&county), "a county is not a city");
     }
 
@@ -170,10 +155,8 @@ mod tests {
         // The city level's one asymmetry, and the trap: a region tagged only `name`
         // gets a `name_en` too, a city does not. Adding the fallback would be a
         // silent change to what the layer contains.
-        let keys: Vec<String> = props_of(&city(Some("Oakland"), None))
-            .into_iter()
-            .map(|(k, _)| k)
-            .collect();
+        let keys: Vec<String> =
+            props_of(&city(Some("Oakland"), None)).into_iter().map(|(k, _)| k).collect();
         assert_eq!(keys, ["admin_level", "name", "osm_id"]);
         assert!(!keys.contains(&"name_en".to_string()));
 

@@ -4,7 +4,7 @@
 
 use jni::objects::{JDoubleArray, JIntArray, JObject, JObjectArray, JString, JValue};
 use jni::sys::{jdouble, jint, jobjectArray};
-use jni::{EnvUnowned, jni_sig, jni_str};
+use jni::{jni_sig, jni_str, EnvUnowned};
 
 use super::cache::transit_index;
 use super::overlay::read_delay_entries;
@@ -83,14 +83,17 @@ pub extern "system" fn Java_com_vayunmathur_maps_util_OfflineRouter_getStopDepar
             max.max(0) as usize,
         );
 
-        let class = match env.find_class(jni_str!("com/vayunmathur/maps/util/OfflineRouter$RawDeparture")) {
+        let class = match env
+            .find_class(jni_str!("com/vayunmathur/maps/util/OfflineRouter$RawDeparture"))
+        {
             Ok(c) => c,
             Err(_) => return Ok(null),
         };
         // MUST match the RawDeparture ctor: 4 strings, 4 ints, 2 bools, then the
         // packed trip id (J) LAST so older descriptors never renumber.
-        let ctor =
-            jni_sig!("(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIIZZJ)V");
+        let ctor = jni_sig!(
+            "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIIZZJ)V"
+        );
         let array = match env.new_object_array(deps.len() as i32, &class, JObject::null()) {
             Ok(a) => a,
             Err(_) => return Ok(null),

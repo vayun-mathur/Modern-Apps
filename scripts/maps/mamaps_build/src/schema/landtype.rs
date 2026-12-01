@@ -57,8 +57,18 @@ use super::{kind, Class, TagSource};
 /// rules accept, so a screen that lets something through is harmless and one that rejects
 /// something is a bug.
 pub const FILTERS: &[&str] = &[
-    "place", "natural", "waterway", "landuse", "water", "leisure", "amenity", "tourism",
-    "aeroway", "man_made", "boundary", "public_transport",
+    "place",
+    "natural",
+    "waterway",
+    "landuse",
+    "water",
+    "leisure",
+    "amenity",
+    "tourism",
+    "aeroway",
+    "man_made",
+    "boundary",
+    "public_transport",
 ];
 
 /// Every `kind` this module can emit, for the dictionary-closure test.
@@ -68,22 +78,76 @@ pub const FILTERS: &[&str] = &[
 #[cfg_attr(not(test), allow(dead_code))]
 pub const KINDS: &[&str] = &[
     // earth
-    "island", "earth", "cliff",
+    "island",
+    "earth",
+    "cliff",
     // water
-    "bay", "fjord", "lake", "ocean", "river", "sea", "strait", "stream", "water", "canal",
-    "dock", "reef",
+    "bay",
+    "fjord",
+    "lake",
+    "ocean",
+    "river",
+    "sea",
+    "strait",
+    "stream",
+    "water",
+    "canal",
+    "dock",
+    "reef",
     // landcover
-    "grassland", "barren", "urban_area", "farmland", "glacier", "scrub", "forest", "wetland",
-    "sand", "bare_rock",
+    "grassland",
+    "barren",
+    "urban_area",
+    "farmland",
+    "glacier",
+    "scrub",
+    "forest",
+    "wetland",
+    "sand",
+    "bare_rock",
     // landuse
-    "national_park", "park", "cemetery", "protected_area", "nature_reserve", "golf_course",
-    "wood", "grass", "meadow", "military", "naval_base", "airfield", "allotments",
-    "village_green", "playground", "garden", "dog_park", "pitch", "recreation_ground",
-    "hospital", "industrial", "commercial", "residential", "railway", "school", "university",
-    "college", "kindergarten", "beach", "zoo", "aerodrome", "runway", "taxiway", "pedestrian",
-    "dam", "pier", "platform",
+    "national_park",
+    "park",
+    "cemetery",
+    "protected_area",
+    "nature_reserve",
+    "golf_course",
+    "wood",
+    "grass",
+    "meadow",
+    "military",
+    "naval_base",
+    "airfield",
+    "allotments",
+    "village_green",
+    "playground",
+    "garden",
+    "dog_park",
+    "pitch",
+    "recreation_ground",
+    "hospital",
+    "industrial",
+    "commercial",
+    "residential",
+    "railway",
+    "school",
+    "university",
+    "college",
+    "kindergarten",
+    "beach",
+    "zoo",
+    "aerodrome",
+    "runway",
+    "taxiway",
+    "pedestrian",
+    "dam",
+    "pier",
+    "platform",
     // v8: what the wash used to drop (`swimming_pool` already had an id — paint only).
-    "orchard", "vineyard", "quarry", "swimming_pool",
+    "orchard",
+    "vineyard",
+    "quarry",
+    "swimming_pool",
 ];
 
 /// The early half: islands, cliffs, then water. Called before roads/buildings/boundaries.
@@ -92,10 +156,7 @@ pub fn classify_early(tags: &(impl TagSource + ?Sized), is_way: bool) -> Option<
     // whatever its geometry says, carried from z6: an island big enough to be tagged is big
     // enough to see, and the minimum area filters the rest.
     if matches!(tags.get("place"), Some("island" | "islet")) {
-        return Some(Class {
-            min_area_px: 1.0,
-            ..Class::area(LAYER_LANDTYPE, kind("island"), 6)
-        });
+        return Some(Class { min_area_px: 1.0, ..Class::area(LAYER_LANDTYPE, kind("island"), 6) });
     }
     // A cliff is a line in this layer, and it is what makes a coastal relief map read as relief.
     if tags.get("natural") == Some("cliff") {
@@ -138,11 +199,7 @@ fn classify_water(tags: &(impl TagSource + ?Sized), is_way: bool) -> Option<Clas
             // is visible from orbit while a tidal cove is not, and gating them at z6
             // painted earth over whole inlets — land visibly extending into the sea.
             // Same floor as generic water (see `WATER_MIN_AREA_PX`).
-            "bay" | "strait" | "fjord" => Some(with_area(
-                kind(natural),
-                0,
-                WATER_MIN_AREA_PX,
-            )),
+            "bay" | "strait" | "fjord" => Some(with_area(kind(natural), 0, WATER_MIN_AREA_PX)),
             "reef" => Some(Class::area(LAYER_LANDTYPE, kind("reef"), 10)),
             // The generic one, and by far the most common. A lake if `water` says so.
             // Carried from z0 with an area floor: the floor (not the zoom) is what keeps
@@ -150,11 +207,7 @@ fn classify_water(tags: &(impl TagSource + ?Sized), is_way: bool) -> Option<Clas
             // is sub-pixel, and gating the lakes at z6/z12 painted earth over the whole
             // basin at every zoom a user actually looks at them from. See
             // `WATER_MIN_AREA_PX` and `water_min_zoom`.
-            "water" => Some(with_area(
-                water_kind(tags),
-                water_min_zoom(tags),
-                WATER_MIN_AREA_PX,
-            )),
+            "water" => Some(with_area(water_kind(tags), water_min_zoom(tags), WATER_MIN_AREA_PX)),
             _ => None,
         };
         if class.is_some() {
@@ -343,10 +396,8 @@ pub fn stream_prepared(
     sink: &mut crate::store::Sink,
 ) -> Result<u64> {
     let class = Class::area(LAYER_LANDTYPE, tilecodec::mamaps::dict::NONE, 0);
-    let is_shapefile = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("shp"));
+    let is_shapefile =
+        path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("shp"));
 
     let mut written = 0u64;
     if is_shapefile {
@@ -364,15 +415,15 @@ pub fn stream_prepared(
             // One mamaps feature per polygon, not per record: a record can hold several islands, and
             // the tessellator wants one exterior with its own holes.
             for polygon in crate::shapefile::group(rings) {
-                sink.push(&class, &crate::store::EncodedGeom::live(&Geometry::Polygons(vec![polygon]))?)?;
+                sink.push(
+                    &class,
+                    &crate::store::EncodedGeom::live(&Geometry::Polygons(vec![polygon]))?,
+                )?;
                 written += 1;
             }
         }
         bar.finish("record(s)");
-        println!(
-            "  {} land polygon(s) kept, {} outside the extract",
-            written, reader.skipped,
-        );
+        println!("  {} land polygon(s) kept, {} outside the extract", written, reader.skipped,);
     } else {
         let text = std::fs::read_to_string(path).map_err(|e| {
             osm_ingest::proto::Error(format!("cannot read {}: {e}", path.display()))
@@ -382,8 +433,7 @@ pub fn stream_prepared(
         // a malformed line is a fail-fast error naming its line, and
         // parallel parse would reorder that diagnostic.
         let total_lines = text.lines().filter(|line| !line.trim().is_empty()).count();
-        let mut bar =
-            Progress::new("Land: coastline".to_string(), total_lines, "line(s)", true);
+        let mut bar = Progress::new("Land: coastline".to_string(), total_lines, "line(s)", true);
         for (line_number, line) in text.lines().enumerate() {
             if line.trim().is_empty() {
                 continue;
@@ -403,7 +453,10 @@ pub fn stream_prepared(
                 if polygon.is_empty() || !meets(&polygon, bbox) {
                     continue;
                 }
-                sink.push(&class, &crate::store::EncodedGeom::live(&Geometry::Polygons(vec![polygon]))?)?;
+                sink.push(
+                    &class,
+                    &crate::store::EncodedGeom::live(&Geometry::Polygons(vec![polygon]))?,
+                )?;
                 written += 1;
             }
         }
@@ -524,15 +577,13 @@ mod tests {
         .expect("write");
         let scratch = std::env::temp_dir().join("mamaps_land_out.features");
         let mut sink = crate::store::Sink::create(&scratch).expect("sink");
-        assert_eq!(stream_prepared(&path, (-180.0, -90.0, 180.0, 90.0), &mut sink).expect("read"), 1);
+        assert_eq!(
+            stream_prepared(&path, (-180.0, -90.0, 180.0, 90.0), &mut sink).expect("read"),
+            1
+        );
         let store = sink.finish(&scratch).expect("finish");
 
-        let feature = store
-            .reader()
-            .expect("reader")
-            .next()
-            .expect("read")
-            .expect("a feature");
+        let feature = store.reader().expect("reader").next().expect("read").expect("a feature");
         assert_eq!(feature.class.layer, dict::LAYER_LANDTYPE);
         // No kind, so the style's unfiltered `landtype` earth arm draws it.
         assert_eq!(feature.class.kind, dict::NONE);
@@ -614,7 +665,8 @@ mod tests {
     /// basins at exactly the zooms users look at them from.
     #[test]
     fn a_named_water_body_is_carried_from_world_zoom_and_a_pond_hits_the_floor() {
-        let named = classify_tags(&[("natural", "water"), ("name", "Lake Tahoe")], true).expect("named");
+        let named =
+            classify_tags(&[("natural", "water"), ("name", "Lake Tahoe")], true).expect("named");
         let pond = classify_tags(&[("natural", "water")], true).expect("unnamed");
         assert_eq!(named.min_zoom, 0, "great water starts at the world tile");
         assert_eq!(pond.min_zoom, 6, "unnamed water still starts below street zoom");
@@ -642,7 +694,8 @@ mod tests {
     fn the_water_tag_picks_the_kind() {
         let lake = classify_tags(&[("natural", "water"), ("water", "lake")], true).expect("lake");
         assert_eq!(kind_name(&lake), "lake");
-        let river = classify_tags(&[("natural", "water"), ("water", "river")], true).expect("river");
+        let river =
+            classify_tags(&[("natural", "water"), ("water", "river")], true).expect("river");
         assert_eq!(kind_name(&river), "river");
         // Anything else, including an absent tag, is the generic kind rather than dropped.
         let pond = classify_tags(&[("natural", "water"), ("water", "pond")], true).expect("pond");
@@ -694,7 +747,8 @@ mod tests {
     /// a lake with a boathouse on its edge is still a lake.
     #[test]
     fn natural_is_asked_before_waterway() {
-        let both = classify_tags(&[("waterway", "stream"), ("natural", "water")], true).expect("both");
+        let both =
+            classify_tags(&[("waterway", "stream"), ("natural", "water")], true).expect("both");
         assert_eq!(kind_name(&both), "water", "the natural rule won");
     }
 
@@ -747,11 +801,9 @@ mod tests {
         assert_eq!(min_area_units(2.0, 4096), 512.0);
         assert_eq!(min_area_units(1.0, 4096), 256.0);
         // Every classified polygon carries one.
-        for pairs in [
-            vec![("natural", "wood")],
-            vec![("leisure", "park")],
-            vec![("landuse", "residential")],
-        ] {
+        for pairs in
+            [vec![("natural", "wood")], vec![("leisure", "park")], vec![("landuse", "residential")]]
+        {
             assert!(late_tags(&pairs).expect("classified").min_area_px > 0.0);
         }
     }
@@ -776,8 +828,8 @@ mod tests {
     #[test]
     fn the_late_rules_are_ordered() {
         // A forest inside a national park is the national park, which is the bigger statement.
-        let both = late_tags(&[("landuse", "forest"), ("boundary", "national_park")])
-            .expect("both");
+        let both =
+            late_tags(&[("landuse", "forest"), ("boundary", "national_park")]).expect("both");
         assert_eq!(kind_name(&both), "national_park");
         // And a natural surface beats a use, because the surface rules run first.
         let surface = late_tags(&[("natural", "wood"), ("leisure", "park")]).expect("surface");

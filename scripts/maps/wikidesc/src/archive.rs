@@ -122,7 +122,10 @@ impl Archive {
         let count = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
         let blob_at = HEADER_LEN + count * ENTRY_LEN;
         if bytes.len() < blob_at {
-            return Err(format!("index of {count} needs {blob_at} bytes, file has {}", bytes.len()));
+            return Err(format!(
+                "index of {count} needs {blob_at} bytes, file has {}",
+                bytes.len()
+            ));
         }
         let mut index = Vec::with_capacity(count);
         for i in 0..count {

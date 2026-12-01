@@ -294,11 +294,7 @@ fn decode_int_geometry(kind: GeomKind, b: &[u8]) -> Result<IntGeometry> {
         }
     };
     if !c.at_end() {
-        return err(format!(
-            "spill geometry decoded {} of {} byte(s)",
-            c.consumed(),
-            b.len()
-        ));
+        return err(format!("spill geometry decoded {} of {} byte(s)", c.consumed(), b.len()));
     }
     Ok(g)
 }
@@ -392,11 +388,7 @@ fn decode_geometry(kind: GeomKind, b: &[u8]) -> Result<Geometry> {
         }
     };
     if !c.at_end() {
-        return err(format!(
-            "spill geometry decoded {} of {} byte(s)",
-            c.consumed(),
-            b.len()
-        ));
+        return err(format!("spill geometry decoded {} of {} byte(s)", c.consumed(), b.len()));
     }
     Ok(g)
 }

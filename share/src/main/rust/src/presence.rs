@@ -59,12 +59,8 @@ fn build_with_name_bytes(name_bytes: &[u8], truncated: bool) -> Option<Vec<u8>> 
     let device_info = DeviceInfo::try_from((DeviceType::Phone, truncated, name_bytes)).ok()?;
     let mut builder = AdvBuilder::new(UnencryptedEncoder);
     let tx = TxPower::try_from(0i8).ok()?;
-    builder
-        .add_data_element(TxPowerDataElement::from(tx))
-        .ok()?;
-    builder
-        .add_data_element(DeviceInfoDataElement::from(device_info))
-        .ok()?;
+    builder.add_data_element(TxPowerDataElement::from(tx)).ok()?;
+    builder.add_data_element(DeviceInfoDataElement::from(device_info)).ok()?;
     let adv = builder.into_advertisement().ok()?;
     Some(adv.as_slice().to_vec())
 }
@@ -81,7 +77,9 @@ pub fn parse_presence_advert_name(advert_bytes: &[u8]) -> Option<String> {
     >(&[], &[]);
     let arena = deserialization_arena!();
     let adv = deserialize_advertisement::<_, crypto_provider_default::CryptoProviderImpl>(
-        arena, advert_bytes, &cred_book,
+        arena,
+        advert_bytes,
+        &cred_book,
     )
     .ok()?;
     let v0 = adv.into_v0()?;
@@ -119,7 +117,9 @@ pub fn parse_presence_advert_json(advert_bytes: &[u8]) -> Option<Vec<u8>> {
     >(&[], &[]);
     let arena = deserialization_arena!();
     let adv = deserialize_advertisement::<_, crypto_provider_default::CryptoProviderImpl>(
-        arena, advert_bytes, &cred_book,
+        arena,
+        advert_bytes,
+        &cred_book,
     )
     .ok()?;
     let v0 = adv.into_v0()?;
@@ -134,9 +134,7 @@ pub fn parse_presence_advert_json(advert_bytes: &[u8]) -> Option<Vec<u8>> {
                     Ok(np_adv::legacy::deserialize::DeserializedDataElement::DeviceInfo(di)) => {
                         let di_ref = &di.device_info;
                         device_name = Some(
-                            String::from_utf8_lossy(di_ref.device_name())
-                                .trim_end()
-                                .to_string(),
+                            String::from_utf8_lossy(di_ref.device_name()).trim_end().to_string(),
                         );
                         device_type = di_ref.device_type() as i32;
                         is_truncated = di_ref.name_truncated();
@@ -183,10 +181,7 @@ mod tests {
             let got = parsed.unwrap();
             if name.as_bytes().len() <= 9 {
                 let expected = String::from_utf8_lossy(name.as_bytes()).to_string();
-                assert!(
-                    got.starts_with(expected.trim()),
-                    "got {got} expected prefix of {name}"
-                );
+                assert!(got.starts_with(expected.trim()), "got {got} expected prefix of {name}");
             } else {
                 assert_eq!(got.as_bytes().len(), 9, "truncated name should be 9 bytes");
             }

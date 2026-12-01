@@ -28,7 +28,8 @@ fn empty_and_truncated_ops_are_identity() {
     assert_eq!(liquify(&src, 8, 8, &[PUSH], &[0.5, 0.5, 0.2]), src);
     // Extra tool beyond complete param blocks is dropped.
     let one = liquify(&src, 8, 8, &[PUSH], &[0.5, 0.5, 0.0625, 0.0, 0.5, 1.0]);
-    let two_tools_one_block = liquify(&src, 8, 8, &[PUSH, BLOAT], &[0.5, 0.5, 0.0625, 0.0, 0.5, 1.0]);
+    let two_tools_one_block =
+        liquify(&src, 8, 8, &[PUSH, BLOAT], &[0.5, 0.5, 0.0625, 0.0, 0.5, 1.0]);
     assert_eq!(one, two_tools_one_block);
 }
 
@@ -56,7 +57,9 @@ fn push_centre_samples_exactly_one_pixel_upstream() {
     assert_eq!(out[8 * w + 8], src[7 * w + 8]);
     // Two identical pushes accumulate to a -2px sample offset.
     let out = liquify(
-        &src, w, h,
+        &src,
+        w,
+        h,
         &[PUSH, PUSH],
         &[0.5, 0.5, 0.0625, 0.0, 0.5, 1.0, 0.5, 0.5, 0.0625, 0.0, 0.5, 1.0],
     );
@@ -114,7 +117,9 @@ fn reconstruct_at_centre_cancels_prior_push() {
     // Reconstruct with strength 1 at the same centre: falloff 1 there, so
     // factor = 1 - 1*1 = 0 wipes the displacement at the centre exactly.
     let healed = liquify(
-        &src, w, h,
+        &src,
+        w,
+        h,
         &[PUSH, RECONSTRUCT],
         &[0.5, 0.5, 0.0625, 0.0, 0.5, 1.0, 0.5, 0.5, 0.0, 0.0, 0.5, 1.0],
     );

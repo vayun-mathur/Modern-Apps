@@ -14,7 +14,9 @@ fn count_id(chunk: &Chunk, id: Id) -> usize {
     for y in 0..CHUNK_HEIGHT {
         for z in 0..16 {
             for x in 0..16 {
-                if chunk.get_block(x, y, z) == id { n += 1; }
+                if chunk.get_block(x, y, z) == id {
+                    n += 1;
+                }
             }
         }
     }
@@ -34,12 +36,16 @@ fn in_chunk_and_hash3_are_exact() {
 #[test]
 fn level_column_lays_foundation_floor_and_clearing() {
     let mut c = empty_chunk(0, 0);
-    for y in 7..=14 { c.set_block(4, y, 4, 1); }
+    for y in 7..=14 {
+        c.set_block(4, y, 4, 1);
+    }
     level_column(&mut c, 4, 4, 10, 3, 8);
     assert_eq!(c.get_block(4, 7, 4), 2, "foundation is dirt below the floor");
     assert_eq!(c.get_block(4, 9, 4), 2);
     assert_eq!(c.get_block(4, 10, 4), 8, "the floor itself is the given block");
-    for y in 11..=13 { assert_eq!(c.get_block(4, y, 4), 0, "y={y} above the floor must be cleared"); }
+    for y in 11..=13 {
+        assert_eq!(c.get_block(4, y, 4), 0, "y={y} above the floor must be cleared");
+    }
     assert_eq!(c.get_block(4, 14, 4), 1, "clearing stops at clear_to");
     // At the very bottom the foundation must clamp instead of underflowing.
     let mut low = empty_chunk(0, 0);
@@ -72,7 +78,12 @@ fn village_buildings_write_their_footprint() {
     assert_eq!(farm.get_block(2, 21, 1), 0, "odd plots stay bare");
     // House: cobble floor, plank walls, a doorway gap, glass window, roof, lamp inside.
     let mut house = empty_chunk(0, 0);
-    render_building(&mut house, 0, 0, Building { bx: 2, bz: 2, w: 4, d: 4, base: 20, kind: B_HOUSE });
+    render_building(
+        &mut house,
+        0,
+        0,
+        Building { bx: 2, bz: 2, w: 4, d: 4, base: 20, kind: B_HOUSE },
+    );
     assert_eq!(house.get_block(3, 20, 3), 8);
     assert_eq!(house.get_block(2, 21, 3), 10, "edge columns are walls");
     assert_eq!(house.get_block(4, 21, 2), 0, "the doorway (front middle) stays open");
@@ -82,14 +93,29 @@ fn village_buildings_write_their_footprint() {
     assert_eq!(house.get_block(4, 20, 4), 77, "a plain house is lit by glowstone");
     // Big house / church / blacksmith variants.
     let mut big = empty_chunk(0, 0);
-    render_building(&mut big, 0, 0, Building { bx: 1, bz: 1, w: 5, d: 5, base: 20, kind: B_BIGHOUSE });
+    render_building(
+        &mut big,
+        0,
+        0,
+        Building { bx: 1, bz: 1, w: 5, d: 5, base: 20, kind: B_BIGHOUSE },
+    );
     assert_eq!(big.get_block(3, 20, 3), 81, "a big house centres on a warding stone");
     assert_eq!(big.get_block(3, 26, 3), 10, "big houses are six tall");
     let mut church = empty_chunk(0, 0);
-    render_building(&mut church, 0, 0, Building { bx: 1, bz: 1, w: 5, d: 5, base: 20, kind: B_CHURCH });
+    render_building(
+        &mut church,
+        0,
+        0,
+        Building { bx: 1, bz: 1, w: 5, d: 5, base: 20, kind: B_CHURCH },
+    );
     assert_eq!(church.get_block(3, 30, 3), 67, "the church beacon sits above its nine-tall roof");
     let mut smith = empty_chunk(0, 0);
-    render_building(&mut smith, 0, 0, Building { bx: 1, bz: 1, w: 6, d: 6, base: 20, kind: B_BLACKSMITH });
+    render_building(
+        &mut smith,
+        0,
+        0,
+        Building { bx: 1, bz: 1, w: 6, d: 6, base: 20, kind: B_BLACKSMITH },
+    );
     assert_eq!(smith.get_block(2, 21, 2), 35);
     assert_eq!(smith.get_block(3, 20, 2), 76);
     assert_eq!(smith.get_block(4, 21, 2), 23);
@@ -106,7 +132,12 @@ fn buildings_clip_at_chunk_borders_and_the_sky() {
     assert_eq!(c.get_block(15, 21, 3), 0, "the out-of-chunk half of the house is not built");
     // A building whose roof would leave the world builds nothing at all.
     let mut sky = empty_chunk(0, 0);
-    render_building(&mut sky, 0, 0, Building { bx: 2, bz: 2, w: 4, d: 4, base: CHUNK_HEIGHT - 7, kind: B_HOUSE });
+    render_building(
+        &mut sky,
+        0,
+        0,
+        Building { bx: 2, bz: 2, w: 4, d: 4, base: CHUNK_HEIGHT - 7, kind: B_HOUSE },
+    );
     assert_eq!(count_id(&sky, 10), 0);
     assert_eq!(count_id(&sky, 8), 0);
 }
@@ -115,7 +146,11 @@ fn buildings_clip_at_chunk_borders_and_the_sky() {
 fn ruined_portal_dungeon_and_temple_have_their_loot() {
     let mut portal = empty_chunk(0, 0);
     build_ruined_portal(&mut portal, 2, 5, 30);
-    assert_eq!(portal.get_block(2, 30, 5), 76, "the broken frame corner is covered by magma rubble");
+    assert_eq!(
+        portal.get_block(2, 30, 5),
+        76,
+        "the broken frame corner is covered by magma rubble"
+    );
     assert_eq!(portal.get_block(3, 30, 5), 78);
     assert_eq!(portal.get_block(6, 31, 5), 83, "the loot chest stands beside the frame");
     let mut clipped = empty_chunk(0, 0);
@@ -147,7 +182,11 @@ fn stronghold_fortress_and_end_city_are_built() {
     let mut hold = empty_chunk(0, 0);
     build_stronghold(&mut hold, 2, 2, 10);
     assert_eq!(hold.get_block(3, 11, 3), 83);
-    assert_eq!(hold.get_block(5, 13, 5), 78, "the portal frame's top rail overwrites the light at its centre");
+    assert_eq!(
+        hold.get_block(5, 13, 5),
+        78,
+        "the portal frame's top rail overwrites the light at its centre"
+    );
     assert_eq!(hold.get_block(4, 10, 4), 85, "end-stone rim under the portal");
     assert_eq!(hold.get_block(4, 11, 4), 87, "the End portal itself");
     assert_eq!(hold.get_block(5, 12, 5), 0, "interior stays hollow");
@@ -202,9 +241,18 @@ fn terrain_classification_is_deterministic_and_bounded() {
         }
     }
     // Elevation bands win over the lowland climate grid.
-    assert!(matches!(gen.biome_at(0.0, 0.0, 200), Biome::FrozenPeaks | Biome::StonyPeaks | Biome::JaggedPeaks));
-    assert!(matches!(gen.biome_at(0.0, 0.0, 110), Biome::SnowySlopes | Biome::Grove | Biome::WindsweptHills));
-    assert!(!gen.cave_at(0.0, 0.0, 0.0) && !gen.cave_at(0.0, 200.0, 0.0), "caves stay inside 6..=112");
+    assert!(matches!(
+        gen.biome_at(0.0, 0.0, 200),
+        Biome::FrozenPeaks | Biome::StonyPeaks | Biome::JaggedPeaks
+    ));
+    assert!(matches!(
+        gen.biome_at(0.0, 0.0, 110),
+        Biome::SnowySlopes | Biome::Grove | Biome::WindsweptHills
+    ));
+    assert!(
+        !gen.cave_at(0.0, 0.0, 0.0) && !gen.cave_at(0.0, 200.0, 0.0),
+        "caves stay inside 6..=112"
+    );
     assert_eq!(gen.cave_kind(0.0, 0.0, 10), 0, "the deep dark owns y<20");
     assert!(gen.cave_kind(0.0, 0.0, 60) <= 2 && gen.ocean_kind(0.0, 0.0) <= 3);
 }
@@ -217,7 +265,11 @@ fn surface_and_stone_selection_follow_the_tables() {
     assert_eq!(gen.surface_blocks(Biome::IceSpikes, 70, 0.0, 0.0), (11, 42));
     assert_eq!(gen.surface_blocks(Biome::FrozenPeaks, 130, 0.0, 0.0), (42, 42));
     assert_eq!(gen.surface_blocks(Biome::StonyPeaks, 130, 0.0, 0.0), (1, 1));
-    assert_eq!(gen.surface_blocks(Biome::JaggedPeaks, 130, 0.0, 0.0), (11, 1), "high jagged peaks wear snow");
+    assert_eq!(
+        gen.surface_blocks(Biome::JaggedPeaks, 130, 0.0, 0.0),
+        (11, 1),
+        "high jagged peaks wear snow"
+    );
     assert_eq!(gen.surface_blocks(Biome::JaggedPeaks, 100, 0.0, 0.0), (1, 1));
     assert_eq!(gen.surface_blocks(Biome::MushroomFields, 70, 0.0, 0.0), (41, 2));
     assert_eq!(gen.surface_blocks(Biome::Swamp, 70, 0.0, 0.0), (45, 45));
@@ -257,7 +309,9 @@ fn dimension_fills_have_their_signatures() {
     let over = TerrainGen::new(42);
     let mut oc = empty_chunk(0, 0);
     over.fill_chunk(&mut oc);
-    for x in 0..16 { assert_eq!(oc.get_block(x, 0, 0), 13); }
+    for x in 0..16 {
+        assert_eq!(oc.get_block(x, 0, 0), 13);
+    }
     assert!(count_id(&oc, 1) > 100, "the overworld has stone");
     // A different dimension value falls back to the overworld.
     let other = TerrainGen::new_dim(42, 9);
@@ -287,7 +341,8 @@ fn grass_tint_and_ensure_water_behave() {
                     let wx = (cx * 16 + dx as i32) as f64;
                     let wz = (cz * 16 + dz as i32) as f64;
                     if gen.height_at(wx, wz) < TerrainGen::SEA_LEVEL as i32
-                        && matches!(c.get_block(dx, TerrainGen::SEA_LEVEL, dz), 12 | 43) {
+                        && matches!(c.get_block(dx, TerrainGen::SEA_LEVEL, dz), 12 | 43)
+                    {
                         flooded = Some(c.get_block(dx, TerrainGen::SEA_LEVEL, dz));
                         break 'scan;
                     }

@@ -7,10 +7,10 @@
 //! [`tick_surface`] uploads the bone-matrix UBO and draws one surface per call.
 
 use crate::avatar::{compute_bone_matrices, MAX_BONES};
-use crate::pose::{preset_by_id, preset_poses, YuuPose};
-use crate::traits::YuuTraits;
 use crate::mesh::{assemble_pack, build_avatar_mesh, load_gltf_mesh, GltfPack, YuuVertex};
+use crate::pose::{preset_by_id, preset_poses, YuuPose};
 use crate::renderer::Renderer;
+use crate::traits::YuuTraits;
 use glam::Mat4;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -130,9 +130,7 @@ impl Engine {
 
     /// Get or create the state for a surface.
     fn surface_mut(&mut self, surface_id: i32, width: u32, height: u32) -> &mut SurfaceState {
-        self.surfaces
-            .entry(surface_id)
-            .or_insert_with(|| SurfaceState::new(width, height))
+        self.surfaces.entry(surface_id).or_insert_with(|| SurfaceState::new(width, height))
     }
 }
 

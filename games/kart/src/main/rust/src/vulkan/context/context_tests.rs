@@ -4,10 +4,7 @@ use super::*;
 #[test]
 fn required_extensions_are_surface_and_android_surface() {
     let exts = VulkanContext::required_instance_extensions();
-    let names: Vec<String> = exts
-        .iter()
-        .map(|s| s.to_string_lossy().into_owned())
-        .collect();
+    let names: Vec<String> = exts.iter().map(|s| s.to_string_lossy().into_owned()).collect();
     assert_eq!(names.len(), 2);
     assert!(names.iter().any(|n| n.contains("VK_KHR_surface")), "{names:?}");
     assert!(names.iter().any(|n| n.contains("android_surface")), "{names:?}");

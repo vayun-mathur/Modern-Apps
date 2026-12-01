@@ -27,7 +27,6 @@ pub struct Quad {
 /// The four corners of the unit square, in the −1..1 the puck shaders read as a local
 /// coordinate. Three floats per corner to match the shared fill stride (the puck vertex
 /// shader reads only the first two; the z is 0.0 and ignored).
-pub const QUAD_VERTICES: [f32; 12] = [
-    -1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0,
-];
+pub const QUAD_VERTICES: [f32; 12] =
+    [-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0];
 pub const QUAD_INDICES: [u32; 6] = [0, 1, 2, 0, 2, 3];

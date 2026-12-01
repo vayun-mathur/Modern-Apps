@@ -8,7 +8,7 @@ use super::{TunnResult, WireGuardError};
 use crate::packet::{Packet, WgData, WgHandshakeInit, WgKind};
 use crate::x25519;
 use bytes::BytesMut;
-use rand::{SeedableRng, rngs::StdRng};
+use rand::{rngs::StdRng, SeedableRng};
 use std::collections::HashSet;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use zerocopy::{FromBytes, IntoBytes};
@@ -120,25 +120,19 @@ fn session_encrypt_decrypt_roundtrip_and_replay() {
 fn session_wrong_receiver_index_rejected() {
     let (a, _b) = session_pair();
     let (_a2, b2) = session_pair();
-    let enc = a
-        .format_packet_data(Packet::from_bytes(BytesMut::from(&b"x"[..])))
-        .expect("format");
+    let enc = a.format_packet_data(Packet::from_bytes(BytesMut::from(&b"x"[..]))).expect("format");
     // b2 has a different receiving index (different seeded table value may collide
     // only with negligible probability; assert on error kind if index differs).
     if enc.header.receiver_idx.get() != b2.receiving_index.value() {
-        assert!(matches!(
-            b2.receive_packet_data(enc),
-            Err(WireGuardError::WrongIndex)
-        ));
+        assert!(matches!(b2.receive_packet_data(enc), Err(WireGuardError::WrongIndex)));
     }
 }
 
 #[test]
 fn session_tampered_ciphertext_rejected() {
     let (a, b) = session_pair();
-    let enc = a
-        .format_packet_data(Packet::from_bytes(BytesMut::from(&b"data"[..])))
-        .expect("format");
+    let enc =
+        a.format_packet_data(Packet::from_bytes(BytesMut::from(&b"data"[..]))).expect("format");
     // Flip a ciphertext/tag byte.
     let mut raw: Packet = enc.into();
     let n = raw.as_bytes().len();
@@ -147,9 +141,6 @@ fn session_tampered_ciphertext_rejected() {
         WgKind::Data(d) => d,
         _ => unreachable!(),
     };
-    assert!(matches!(
-        b.receive_packet_data(enc),
-        Err(WireGuardError::InvalidAeadTag)
-    ));
+    assert!(matches!(b.receive_packet_data(enc), Err(WireGuardError::InvalidAeadTag)));
     let _ = WgData::mut_from_bytes;
 }

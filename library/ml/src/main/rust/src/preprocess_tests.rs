@@ -34,8 +34,17 @@ fn the_resize_paths_refuse_mismatched_bitmaps() {
     assert!(to_letterboxed_f16(&[0; 16], 4, 4, &fit, &norm, &mut [0u16; 4]).is_err(), "short dst");
 
     let mut dst = vec![0u16; 3 * 16];
-    assert!(to_planar_f16(&[0; 16], 4, 4, Shape::new(1, 4, 4), &norm, &mut dst).is_err(), "one channel");
+    assert!(
+        to_planar_f16(&[0; 16], 4, 4, Shape::new(1, 4, 4), &norm, &mut dst).is_err(),
+        "one channel"
+    );
     assert!(to_planar_f16(&[], 0, 4, Shape::new(3, 4, 4), &norm, &mut dst).is_err(), "zero bitmap");
-    assert!(to_planar_f16(&[0; 3], 4, 4, Shape::new(3, 4, 4), &norm, &mut dst).is_err(), "short pixels");
-    assert!(to_planar_f16(&[0; 16], 4, 4, Shape::new(3, 4, 4), &norm, &mut [0u16; 4]).is_err(), "short dst");
+    assert!(
+        to_planar_f16(&[0; 3], 4, 4, Shape::new(3, 4, 4), &norm, &mut dst).is_err(),
+        "short pixels"
+    );
+    assert!(
+        to_planar_f16(&[0; 16], 4, 4, Shape::new(3, 4, 4), &norm, &mut [0u16; 4]).is_err(),
+        "short dst"
+    );
 }

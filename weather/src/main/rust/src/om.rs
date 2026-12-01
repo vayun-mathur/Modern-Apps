@@ -21,9 +21,10 @@ use om_file_format_sys::{
     om_decoder_decode_chunks, om_decoder_init, om_decoder_init_data_read,
     om_decoder_init_index_read, om_decoder_next_data_read, om_decoder_next_index_read,
     om_decoder_read_buffer_size, om_error_string, om_header_size, om_header_type, om_trailer_read,
-    om_trailer_size, om_variable_get_children, om_variable_get_children_count, om_variable_get_name,
-    om_variable_get_type, om_variable_init, om_variable_validate, OmDecoder_dataRead_t,
-    OmDecoder_indexRead_t, OmDecoder_t, OmError_t, OmHeaderType_t, OmVariable_t,
+    om_trailer_size, om_variable_get_children, om_variable_get_children_count,
+    om_variable_get_name, om_variable_get_type, om_variable_init, om_variable_validate,
+    OmDecoder_dataRead_t, OmDecoder_indexRead_t, OmDecoder_t, OmError_t, OmHeaderType_t,
+    OmVariable_t,
 };
 
 /// Synchronous byte-range source backing a `.om` file (e.g. HTTP Range fetches).

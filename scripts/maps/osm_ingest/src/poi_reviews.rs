@@ -109,9 +109,8 @@ impl ReviewTable {
             pos = end;
         }
 
-        let parsed: Vec<(usize, ChunkRows)> = crate::par::install(|| {
-            chunks.par_iter().map(|c| parse_chunk(c)).collect()
-        });
+        let parsed: Vec<(usize, ChunkRows)> =
+            crate::par::install(|| chunks.par_iter().map(|c| parse_chunk(c)).collect());
 
         let mut first_line = 0usize;
         let mut total = 0usize;
@@ -142,10 +141,7 @@ impl ReviewTable {
     }
 
     pub fn get(&self, element: u8, id: i64) -> Option<&Review> {
-        self.rows
-            .binary_search_by_key(&(element, id), |r| r.0)
-            .ok()
-            .map(|i| &self.rows[i].1)
+        self.rows.binary_search_by_key(&(element, id), |r| r.0).ok().map(|i| &self.rows[i].1)
     }
 
     pub fn len(&self) -> usize {
@@ -208,9 +204,8 @@ fn parse_line(line: &str) -> ParsedLine {
     let review_count = match cols[3].trim() {
         "" => None,
         c => {
-            let v: u32 = c
-                .parse()
-                .map_err(|_| "review_count is not a positive integer".to_string())?;
+            let v: u32 =
+                c.parse().map_err(|_| "review_count is not a positive integer".to_string())?;
             (v > 0).then(|| v.to_string())
         }
     };
@@ -238,7 +233,11 @@ mod tests {
         let node = t.get(ELEMENT_NODE, 148855851).unwrap();
         assert_eq!(
             node.fields(),
-            vec![(KEY_RATING, &b"3.9"[..]), (KEY_REVIEW_COUNT, &b"3480"[..]), (KEY_REVIEW_SUMMARY, &b"Classic diner fare."[..])]
+            vec![
+                (KEY_RATING, &b"3.9"[..]),
+                (KEY_REVIEW_COUNT, &b"3480"[..]),
+                (KEY_REVIEW_SUMMARY, &b"Classic diner fare."[..])
+            ]
         );
         assert_eq!(t.get(ELEMENT_WAY, 30636913).unwrap().fields(), vec![(KEY_RATING, &b"4.2"[..])]);
         assert_eq!(
@@ -264,13 +263,19 @@ mod tests {
 
     #[test]
     fn an_over_long_summary_is_dropped_not_truncated() {
-        let t = ReviewTable::parse(&format!("node\t1\t4.0\t10\t{}\n", "x".repeat(MAX_SUMMARY_BYTES + 1))).unwrap();
+        let t = ReviewTable::parse(&format!(
+            "node\t1\t4.0\t10\t{}\n",
+            "x".repeat(MAX_SUMMARY_BYTES + 1)
+        ))
+        .unwrap();
         assert_eq!(t.get(ELEMENT_NODE, 1).unwrap().fields().len(), 2);
     }
 
     /// Serial reference: the `HashMap` parse this module used before it went
     /// parallel, kept here to pin the parallel one to it.
-    fn reference(text: &str) -> std::result::Result<std::collections::HashMap<(u8, i64), Review>, String> {
+    fn reference(
+        text: &str,
+    ) -> std::result::Result<std::collections::HashMap<(u8, i64), Review>, String> {
         let mut map = std::collections::HashMap::new();
         for (n, line) in text.lines().enumerate() {
             match parse_line(line) {

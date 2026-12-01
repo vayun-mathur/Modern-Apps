@@ -165,13 +165,14 @@ pub fn build_dir_lanes(turn_spec: Option<&str>, count_hint: u32) -> Vec<u16> {
 
 /// True for the `highway`/`railway`/`public_transport` values that mark a node
 /// as a transit stop worth pinning into the road graph.
-pub fn is_stop_node(highway: Option<&str>, railway: Option<&str>, public_transport: Option<&str>) -> bool {
+pub fn is_stop_node(
+    highway: Option<&str>,
+    railway: Option<&str>,
+    public_transport: Option<&str>,
+) -> bool {
     matches!(highway, Some("bus_stop" | "bus_station" | "tram_stop"))
         || matches!(railway, Some("station" | "halt" | "tram_stop" | "stop"))
-        || matches!(
-            public_transport,
-            Some("stop_position" | "platform" | "station")
-        )
+        || matches!(public_transport, Some("stop_position" | "platform" | "station"))
 }
 
 // ================================ POI TYPES ================================
@@ -244,7 +245,9 @@ fn shop_type(v: &str) -> Option<u16> {
 fn tourism_type(v: &str) -> Option<u16> {
     Some(match v {
         "hotel" | "motel" | "hostel" | "guest_house" | "apartment" => 8,
-        "attraction" | "theme_park" | "zoo" | "viewpoint" | "artwork" | "gallery" | "aquarium" => 15,
+        "attraction" | "theme_park" | "zoo" | "viewpoint" | "artwork" | "gallery" | "aquarium" => {
+            15
+        }
         "museum" => 38,
         "information" => 40,
         _ => return None,
@@ -425,14 +428,8 @@ mod tests {
             build_dir_lanes(Some("left|through"), 4),
             vec![LANE_LEFT, LANE_THROUGH, LANE_NONE, LANE_NONE]
         );
-        assert_eq!(
-            build_dir_lanes(Some("left|through|right"), 2),
-            vec![LANE_LEFT, LANE_THROUGH]
-        );
-        assert_eq!(
-            build_dir_lanes(Some("left|through"), 0),
-            vec![LANE_LEFT, LANE_THROUGH]
-        );
+        assert_eq!(build_dir_lanes(Some("left|through|right"), 2), vec![LANE_LEFT, LANE_THROUGH]);
+        assert_eq!(build_dir_lanes(Some("left|through"), 0), vec![LANE_LEFT, LANE_THROUGH]);
         // No turn:lanes means no lane data at all, hint or not.
         assert!(build_dir_lanes(None, 3).is_empty());
     }
@@ -441,10 +438,7 @@ mod tests {
     fn lane_count_hint_is_clamped() {
         // A mistagged lanes=* must not become a multi-GB allocation, and the
         // result must stay within the u16 count the lane record stores.
-        assert_eq!(
-            build_dir_lanes(Some("left|through"), u32::MAX).len(),
-            MAX_LANES as usize
-        );
+        assert_eq!(build_dir_lanes(Some("left|through"), u32::MAX).len(), MAX_LANES as usize);
         // A pathological turn:lanes value is capped the same way.
         let wide = vec!["through"; 500].join("|");
         assert_eq!(build_dir_lanes(Some(&wide), 0).len(), MAX_LANES as usize);
@@ -474,22 +468,10 @@ mod tests {
     #[test]
     fn classify_follows_key_precedence() {
         // amenity beats shop beats tourism beats leisure beats office.
-        assert_eq!(
-            classify(&tags(&[("amenity", "cafe"), ("shop", "bakery")])),
-            Some(1)
-        );
-        assert_eq!(
-            classify(&tags(&[("shop", "bakery"), ("tourism", "hotel")])),
-            Some(29)
-        );
-        assert_eq!(
-            classify(&tags(&[("tourism", "museum"), ("leisure", "park")])),
-            Some(38)
-        );
-        assert_eq!(
-            classify(&tags(&[("leisure", "park"), ("office", "company")])),
-            Some(12)
-        );
+        assert_eq!(classify(&tags(&[("amenity", "cafe"), ("shop", "bakery")])), Some(1));
+        assert_eq!(classify(&tags(&[("shop", "bakery"), ("tourism", "hotel")])), Some(29));
+        assert_eq!(classify(&tags(&[("tourism", "museum"), ("leisure", "park")])), Some(38));
+        assert_eq!(classify(&tags(&[("leisure", "park"), ("office", "company")])), Some(12));
         assert_eq!(classify(&tags(&[("healthcare", "dentist")])), Some(34));
         assert_eq!(classify(&tags(&[("office", "company")])), Some(39));
         assert_eq!(classify(&tags(&[("office", "government")])), Some(23));
@@ -500,10 +482,7 @@ mod tests {
         assert_eq!(classify(&tags(&[("railway", "station")])), Some(50));
         assert_eq!(classify(&tags(&[("public_transport", "station")])), Some(50));
         // A station tag outranks amenity.
-        assert_eq!(
-            classify(&tags(&[("railway", "halt"), ("amenity", "cafe")])),
-            Some(50)
-        );
+        assert_eq!(classify(&tags(&[("railway", "halt"), ("amenity", "cafe")])), Some(50));
         // Bare transit infrastructure is not a POI at all.
         assert_eq!(classify(&tags(&[("railway", "rail")])), None);
         assert_eq!(classify(&tags(&[("public_transport", "platform")])), None);
@@ -542,13 +521,7 @@ mod tests {
         }
         assert_eq!(classify(&tags(&[("place", "city")])), Some(51));
         // Stations still win over place; place wins over amenity.
-        assert_eq!(
-            classify(&tags(&[("railway", "station"), ("place", "town")])),
-            Some(50)
-        );
-        assert_eq!(
-            classify(&tags(&[("place", "town"), ("amenity", "cafe")])),
-            Some(TYPE_PLACE)
-        );
+        assert_eq!(classify(&tags(&[("railway", "station"), ("place", "town")])), Some(50));
+        assert_eq!(classify(&tags(&[("place", "town"), ("amenity", "cafe")])), Some(TYPE_PLACE));
     }
 }

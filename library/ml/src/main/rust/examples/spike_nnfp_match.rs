@@ -111,11 +111,7 @@ type EmbedAll = (Vec<(f32, Vec<f32>)>, Vec<f32>);
 ///
 /// Returns the L2-normalised embeddings for matching, and separately the raw pre-normalisation
 /// output, which is what an AC/DC reading has to be taken on.
-fn embed_all(
-    net: &mut Net,
-    frames: &[f32],
-    hop_frames: usize,
-) -> Result<EmbedAll, String> {
+fn embed_all(net: &mut Net, frames: &[f32], hop_frames: usize) -> Result<EmbedAll, String> {
     let bins = nnfp::MEL_BINS as usize;
     let window = nnfp::WINDOW_FRAMES as usize;
     let total = frames.len() / bins;

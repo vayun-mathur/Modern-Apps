@@ -93,8 +93,7 @@ impl Locs {
         crate::mem::mark_scratch_uncompressed(&file);
         // Sets the length without writing anything: on both platforms this leaves a sparse or
         // zero-filled file, so the 1.23 GB is not touched until a page is used.
-        file.set_len(bytes)
-            .map_err(|e| Error(format!("cannot size {}: {e}", path.display())))?;
+        file.set_len(bytes).map_err(|e| Error(format!("cannot size {}: {e}", path.display())))?;
         // SAFETY: this process owns `path` exclusively — it is named after the pid and a counter, was
         // just created with `truncate`, and is deleted in `Drop`. Nothing else can resize it while the
         // mapping is live, which is the one thing that would make the slice dangle.
@@ -104,12 +103,7 @@ impl Locs {
         // OOM kill, a SIGKILL -- leaves nothing behind (an orphaned 83 GB table in /tmp once
         // failed the next planet build's disk gate). Where that is impossible, drop deletes it.
         let path = if crate::mem::unlink_open_scratch(&path) { None } else { Some(path) };
-        Ok(Locs {
-            map: Some(map),
-            resolved: vec![0u64; len.div_ceil(64)],
-            path,
-            len,
-        })
+        Ok(Locs { map: Some(map), resolved: vec![0u64; len.div_ceil(64)], path, len })
     }
 
     fn set(&mut self, index: usize, lat_e7: i32, lon_e7: i32) {

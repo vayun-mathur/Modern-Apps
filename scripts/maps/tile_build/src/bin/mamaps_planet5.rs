@@ -76,8 +76,10 @@ struct Ent {
 }
 
 fn entries(map: &[u8], hdr: &Header) -> Result<Vec<Ent>, String> {
-    let root = index::parse_root(&map[hdr.root_offset as usize..(hdr.root_offset + hdr.root_len as u64) as usize])
-        .map_err(|e| e.0)?;
+    let root = index::parse_root(
+        &map[hdr.root_offset as usize..(hdr.root_offset + hdr.root_len as u64) as usize],
+    )
+    .map_err(|e| e.0)?;
     let per: Vec<Result<Vec<Ent>, String>> = root
         .par_iter()
         .map(|re| {
@@ -86,7 +88,8 @@ fn entries(map: &[u8], hdr: &Header) -> Result<Vec<Ent>, String> {
             let raw = if re.stored_len == 0 {
                 map[at..at + raw_len].to_vec()
             } else {
-                index::decompress_leaf(&map[at..at + re.stored_len as usize], raw_len).map_err(|e| e.0)?
+                index::decompress_leaf(&map[at..at + re.stored_len as usize], raw_len)
+                    .map_err(|e| e.0)?
             };
             Ok(index::parse_leaf(&raw)
                 .map_err(|e| e.0)?
@@ -218,16 +221,29 @@ fn superblock_groups(ents: &[Ent]) -> Vec<Option<u32>> {
     group
 }
 
-fn run(input: &str, output: &str, dict_bytes: usize, per_band: usize, verify: bool, superblocks: bool) -> Result<(), String> {
+fn run(
+    input: &str,
+    output: &str,
+    dict_bytes: usize,
+    per_band: usize,
+    verify: bool,
+    superblocks: bool,
+) -> Result<(), String> {
     let t0 = Instant::now();
     let f = File::open(input).map_err(|e| format!("open {input}: {e}"))?;
     let map = unsafe { memmap2::Mmap::map(&f) }.map_err(|e| format!("mmap {input}: {e}"))?;
-    let hdr = Header::parse(&map[..tilecodec::stream::OPEN_PREFIX_BYTES as usize]).map_err(|e| e.0)?;
+    let hdr =
+        Header::parse(&map[..tilecodec::stream::OPEN_PREFIX_BYTES as usize]).map_err(|e| e.0)?;
     if hdr.compression == tile_build::mamaps::header::COMPRESSION_ZSTD_DICT {
         return Err("the input is already a planet5 archive".into());
     }
     let ents = entries(&map, &hdr)?;
-    println!("input: {} leaf entries, {} bytes of tile data ({:.1}s)", ents.len(), hdr.data_len, t0.elapsed().as_secs_f64());
+    println!(
+        "input: {} leaf entries, {} bytes of tile data ({:.1}s)",
+        ents.len(),
+        hdr.data_len,
+        t0.elapsed().as_secs_f64()
+    );
 
     // 1. Training: a fixed stride over each band's distinct bodies.
     let mut uniq: Vec<Vec<(u64, u32)>> = vec![Vec::new(); BANDS];
@@ -251,10 +267,18 @@ fn run(input: &str, output: &str, dict_bytes: usize, per_band: usize, verify: bo
             let samples: Vec<Vec<u8>> = v
                 .iter()
                 .step_by(step)
-                .map(|&(off, len)| to_v11(&map, &hdr, off, len).map(|(r, _)| r[BODY_HEADER_LEN..].to_vec()))
+                .map(|&(off, len)| {
+                    to_v11(&map, &hdr, off, len).map(|(r, _)| r[BODY_HEADER_LEN..].to_vec())
+                })
                 .collect::<Result<_, _>>()?;
-            let d = zstd::dict::from_samples(&samples, dict_bytes).map_err(|e| format!("train band {b}: {e}"))?;
-            println!("  band {b}: {} distinct bodies, trained on {} -> {} B dictionary", v.len(), samples.len(), d.len());
+            let d = zstd::dict::from_samples(&samples, dict_bytes)
+                .map_err(|e| format!("train band {b}: {e}"))?;
+            println!(
+                "  band {b}: {} distinct bodies, trained on {} -> {} B dictionary",
+                v.len(),
+                samples.len(),
+                d.len()
+            );
             Ok(d)
         })
         .collect::<Result<_, _>>()?;
@@ -267,11 +291,17 @@ fn run(input: &str, output: &str, dict_bytes: usize, per_band: usize, verify: bo
             if d.is_empty() {
                 return Ok(None);
             }
-            let dd = zstd_rs::Dictionary::new(d, zstd_rs::DictionaryFormat::Zstd).map_err(|e| format!("{e:?}"))?;
+            let dd = zstd_rs::Dictionary::new(d, zstd_rs::DictionaryFormat::Zstd)
+                .map_err(|e| format!("{e:?}"))?;
             Ok(Some(zstd_rs::EncoderDictionary::new(&dd, 19).map_err(|e| format!("{e:?}"))?))
         })
         .collect::<Result<_, _>>()?;
-    println!("trained {} dictionaries ({} B section) in {:.1}s", kept.len(), section.len(), t0.elapsed().as_secs_f64());
+    println!(
+        "trained {} dictionaries ({} B section) in {:.1}s",
+        kept.len(),
+        section.len(),
+        t0.elapsed().as_secs_f64()
+    );
 
     // 2. Re-encode and append, in tile id order, in batches.
     let out_path = PathBuf::from(output);
@@ -302,7 +332,9 @@ fn run(input: &str, output: &str, dict_bytes: usize, per_band: usize, verify: bo
     let mut ranges: Vec<(usize, usize)> = Vec::new();
     let mut start = 0usize;
     for i in 1..=ents.len() {
-        if i == ents.len() || (i - start >= BATCH && (groups[i].is_none() || groups[i] != groups[i - 1])) {
+        if i == ents.len()
+            || (i - start >= BATCH && (groups[i].is_none() || groups[i] != groups[i - 1]))
+        {
             ranges.push((start, i));
             start = i;
         }

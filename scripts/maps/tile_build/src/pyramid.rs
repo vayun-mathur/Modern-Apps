@@ -171,12 +171,7 @@ struct EncodedTile {
 /// vector it is still sorting. One function either way, so the two producers cannot
 /// disagree about which features a tight budget drops -- a disagreement no test
 /// comparing anything less than whole bytes would catch.
-fn by_importance_keys(
-    a_extent: i64,
-    a_seq: u64,
-    b_extent: i64,
-    b_seq: u64,
-) -> std::cmp::Ordering {
+fn by_importance_keys(a_extent: i64, a_seq: u64, b_extent: i64, b_seq: u64) -> std::cmp::Ordering {
     b_extent.cmp(&a_extent).then_with(|| a_seq.cmp(&b_seq))
 }
 
@@ -257,10 +252,7 @@ fn bucket_feature(
         out.blob.extend_from_slice(rec);
         out.spans.push((id, at, out.blob.len() - at));
     });
-    BUCKET_NANOS.fetch_add(
-        t0.elapsed().as_nanos() as u64,
-        std::sync::atomic::Ordering::Relaxed,
-    );
+    BUCKET_NANOS.fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
     match failed {
         Some(e) => Err(e),
         None => Ok(out),
@@ -351,7 +343,8 @@ pub fn build_archive(features: &[Feature], opts: &Options) -> Result<(Vec<u8>, V
         // and `pmtiles::StreamBuilder` hard-errors on a non-ascending id.
         let mut tiles: Vec<u64> = by_tile.keys().copied().collect();
         tiles.sort_unstable();
-        let mut bar = Progress::new(format!("{} z{z}", opts.layer), tiles.len(), TILES, opts.progress);
+        let mut bar =
+            Progress::new(format!("{} z{z}", opts.layer), tiles.len(), TILES, opts.progress);
         // Across tiles, not within one: a tile holds a handful of features, so mapping
         // its encode over the pool costs more in scheduling than the encoding is worth.
         // Tiles are independent and there are many, which is the seam. The fold below is

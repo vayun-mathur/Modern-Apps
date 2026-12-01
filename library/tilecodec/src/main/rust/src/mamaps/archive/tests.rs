@@ -58,7 +58,13 @@ fn assemble(header: &Header, payloads: &[(u8, Vec<u8>, u64)]) -> Vec<u8> {
         }
         let offset = out.len() as u64;
         out.extend_from_slice(bytes);
-        entries.push(ArchiveEntry { kind: *kind, flags: 0, offset, len: bytes.len() as u64, extra: *extra });
+        entries.push(ArchiveEntry {
+            kind: *kind,
+            flags: 0,
+            offset,
+            len: bytes.len() as u64,
+            extra: *extra,
+        });
     }
     while out.len() as u64 % ARCHIVE_ALIGN != 0 {
         out.push(0);
@@ -126,7 +132,8 @@ fn an_archive_with_an_unknown_section_still_opens() {
     let bytes = assemble(&header, &payloads);
     header.file_len = bytes.len() as u64;
     let bytes = assemble(&header, &payloads);
-    let view = ArchiveView::parse(&bytes, &header).expect("an unknown kind is skipped, not refused");
+    let view =
+        ArchiveView::parse(&bytes, &header).expect("an unknown kind is skipped, not refused");
     assert_eq!(view.section(&bytes, ARCHIVE_KIND_TRANSIT), Some(&transit[..]));
     assert_eq!(view.section(&bytes, 99), Some(&[7u8; 24][..]));
 }
@@ -202,25 +209,38 @@ fn a_sidecar_section_must_fit_without_overlapping() {
     let bad = assemble(&header, &[(ARCHIVE_KIND_GRAPH_META, bad_meta, 0)]);
     let mut h2 = header.clone();
     h2.file_len = bad.len() as u64;
-    let bad = assemble(&h2, &[(ARCHIVE_KIND_GRAPH_META, {
-        let mut m = graph_meta(4, 2, 0, 0);
-        m[0] = b'X';
-        m
-    }, 0)]);
+    let bad = assemble(
+        &h2,
+        &[(
+            ARCHIVE_KIND_GRAPH_META,
+            {
+                let mut m = graph_meta(4, 2, 0, 0);
+                m[0] = b'X';
+                m
+            },
+            0,
+        )],
+    );
     assert!(ArchiveView::parse(&bad, &h2).is_err(), "bad MARG magic");
 
     // Nodes length disagreeing with meta's N.
     let short_nodes = vec![0u8; 12];
-    let bad = assemble(&h2, &[
-        (ARCHIVE_KIND_GRAPH_META, graph_meta(4, 2, 0, 0), 0),
-        (ARCHIVE_KIND_GRAPH_NODES, short_nodes, 0),
-    ]);
+    let bad = assemble(
+        &h2,
+        &[
+            (ARCHIVE_KIND_GRAPH_META, graph_meta(4, 2, 0, 0), 0),
+            (ARCHIVE_KIND_GRAPH_NODES, short_nodes, 0),
+        ],
+    );
     let mut h3 = header.clone();
     h3.file_len = bad.len() as u64;
-    let bad = assemble(&h3, &[
-        (ARCHIVE_KIND_GRAPH_META, graph_meta(4, 2, 0, 0), 0),
-        (ARCHIVE_KIND_GRAPH_NODES, vec![0u8; 12], 0),
-    ]);
+    let bad = assemble(
+        &h3,
+        &[
+            (ARCHIVE_KIND_GRAPH_META, graph_meta(4, 2, 0, 0), 0),
+            (ARCHIVE_KIND_GRAPH_NODES, vec![0u8; 12], 0),
+        ],
+    );
     assert!(ArchiveView::parse(&bad, &h3).is_err(), "nodes count mismatch");
 }
 

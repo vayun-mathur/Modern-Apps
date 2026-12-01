@@ -21,10 +21,7 @@ fn readable(len: usize, row_stride: usize, pixel_stride: usize, w: usize, h: usi
     if w == 0 || h == 0 || row_stride == 0 || pixel_stride == 0 {
         return false;
     }
-    match (h - 1)
-        .checked_mul(row_stride)
-        .and_then(|v| v.checked_add((w - 1) * pixel_stride))
-    {
+    match (h - 1).checked_mul(row_stride).and_then(|v| v.checked_add((w - 1) * pixel_stride)) {
         Some(last) => last < len,
         None => false,
     }

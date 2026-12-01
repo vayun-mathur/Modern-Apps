@@ -5,8 +5,12 @@ use lopdf::content::Operation;
 fn op(operator: &str, operands: Vec<Object>) -> Operation {
     Operation { operator: operator.to_string(), operands }
 }
-fn txt(s: &str) -> Object { Object::string_literal(s) }
-fn i(n: i64) -> Object { Object::Integer(n) }
+fn txt(s: &str) -> Object {
+    Object::string_literal(s)
+}
+fn i(n: i64) -> Object {
+    Object::Integer(n)
+}
 
 #[test]
 fn approx_text_len_counts_string_bytes() {
@@ -24,9 +28,9 @@ fn approx_text_len_counts_string_bytes() {
 fn redact_operations_drops_text_inside_rect_keeps_outside() {
     let ops = vec![
         op("BT", vec![]),
-        op("Tm", vec![i(1),i(0),i(0),i(1),i(10),i(10)]),
+        op("Tm", vec![i(1), i(0), i(0), i(1), i(10), i(10)]),
         op("Tj", vec![txt("secret")]),
-        op("Tm", vec![i(1),i(0),i(0),i(1),i(500),i(500)]),
+        op("Tm", vec![i(1), i(0), i(0), i(1), i(500), i(500)]),
         op("Tj", vec![txt("public")]),
         op("ET", vec![]),
     ];
@@ -46,7 +50,7 @@ fn redact_operations_tracks_td_and_tstar() {
     let ops = vec![
         op("BT", vec![]),
         op("TL", vec![i(20)]),
-        op("Td", vec![i(10),i(100)]),
+        op("Td", vec![i(10), i(100)]),
         op("Tj", vec![txt("first")]),
         op("T*", vec![]),
         op("Tj", vec![txt("second")]),
@@ -91,7 +95,10 @@ fn read_matte_arities() {
     img.set("SMask", Object::Dictionary(sm3));
     assert_eq!(read_matte(&doc, &img), Some([1.0, 0.0, 0.0]));
     let mut sm4 = Dictionary::new();
-    sm4.set("Matte", Object::Array(vec![0.0f32.into(), 0.0f32.into(), 0.0f32.into(), 0.0f32.into()]));
+    sm4.set(
+        "Matte",
+        Object::Array(vec![0.0f32.into(), 0.0f32.into(), 0.0f32.into(), 0.0f32.into()]),
+    );
     img.set("SMask", Object::Dictionary(sm4));
     assert_eq!(read_matte(&doc, &img), Some([1.0, 1.0, 1.0]), "CMYK matte");
     let mut sm2 = Dictionary::new();

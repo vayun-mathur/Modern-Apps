@@ -3,7 +3,9 @@
 //!
 //! Pure moves out of the former single-file header module; nothing here changed.
 
-use super::consts::{FLAG_BODIES_COMPRESSED, FLAG_LEAVES_COMPRESSED, FLAG_RINGS_VALIDATED, HEADER_LEN};
+use super::consts::{
+    FLAG_BODIES_COMPRESSED, FLAG_LEAVES_COMPRESSED, FLAG_RINGS_VALIDATED, HEADER_LEN,
+};
 
 /// What a reader must know before it can address anything.
 ///

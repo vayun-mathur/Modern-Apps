@@ -73,10 +73,16 @@ pub fn classify(tags: &(impl TagSource + ?Sized)) -> Option<Class> {
     // A part first: a way carrying both is a part of a larger footprint, and drawing it as a
     // footprint too would double-paint the courtyard.
     if tags.truthy("building:part") {
-        return Some(Class { min_area_px: MIN_AREA_PX, ..Class::area(LAYER_BUILDINGS, kind("building_part"), MIN_ZOOM) });
+        return Some(Class {
+            min_area_px: MIN_AREA_PX,
+            ..Class::area(LAYER_BUILDINGS, kind("building_part"), MIN_ZOOM)
+        });
     }
     if tags.truthy("building") {
-        return Some(Class { min_area_px: MIN_AREA_PX, ..Class::area(LAYER_BUILDINGS, kind("building"), MIN_ZOOM) });
+        return Some(Class {
+            min_area_px: MIN_AREA_PX,
+            ..Class::area(LAYER_BUILDINGS, kind("building"), MIN_ZOOM)
+        });
     }
     None
 }
@@ -96,9 +102,8 @@ const METRES_PER_LEVEL: f64 = 3.0;
 pub fn attrs(tags: &(impl TagSource + ?Sized)) -> BuildingAttrs {
     // `height` wins over `building:levels`; a building with neither leaves 0 for the renderer's
     // own default rather than guessing a storey count.
-    let height = metres_dm(tags, "height")
-        .or_else(|| levels_dm(tags, "building:levels"))
-        .unwrap_or(0);
+    let height =
+        metres_dm(tags, "height").or_else(|| levels_dm(tags, "building:levels")).unwrap_or(0);
     let min_height = metres_dm(tags, "min_height")
         .or_else(|| levels_dm(tags, "building:min_level"))
         .unwrap_or(0);
@@ -396,11 +401,7 @@ mod tests {
 
     #[test]
     fn min_height_and_roof_height_parse_with_their_level_fallbacks() {
-        let a = attrs_of(&[
-            ("building:part", "yes"),
-            ("min_height", "8"),
-            ("roof:height", "3.5"),
-        ]);
+        let a = attrs_of(&[("building:part", "yes"), ("min_height", "8"), ("roof:height", "3.5")]);
         assert_eq!(a.min_height, 80);
         assert_eq!(a.roof_height, 35);
         let levels = attrs_of(&[

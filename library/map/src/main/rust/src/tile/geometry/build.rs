@@ -98,14 +98,10 @@ pub fn build_toggled(
     // otherwise this is a walk over every road feature in the tile for a result nothing reads.
     // An empty scan tapers nothing, so getting this condition wrong costs a step, not a blank map.
     // Written as the layer loop's own zoom test rather than a helper, so the two cannot drift.
-    let carriageway_here = layers
-        .iter()
-        .any(|l| l.carriageway && l.min_zoom <= deepest && l.max_zoom >= z);
-    let transitions = if carriageway_here {
-        taper::Nodes::scan(tile)
-    } else {
-        taper::Nodes::default()
-    };
+    let carriageway_here =
+        layers.iter().any(|l| l.carriageway && l.min_zoom <= deepest && l.max_zoom >= z);
+    let transitions =
+        if carriageway_here { taper::Nodes::scan(tile) } else { taper::Nodes::default() };
     let taper_run = taper::taper_run(ground_width_m);
     let extent = tile.extent as u32;
 
@@ -194,10 +190,8 @@ pub fn build_toggled(
                     // A feature's parts are exactly one exterior and its holes, which is what the
                     // tessellator takes: the encoder splits a multipolygon into one feature per
                     // ring group rather than making every consumer regroup them.
-                    let rings: Vec<Vec<(i32, i32)>> = parts
-                        .iter()
-                        .map(|part| widen(source.points(part)))
-                        .collect();
+                    let rings: Vec<Vec<(i32, i32)>> =
+                        parts.iter().map(|part| widen(source.points(part))).collect();
                     if layer.source_layer_id == LAYER_BUILDINGS {
                         // Buildings extrude into 3D instead of drawing a flat footprint: the
                         // side-table attrs (height, roof shape, colours) plus this tile's ground
@@ -390,7 +384,11 @@ pub fn build_toggled(
         // they cut chords through the ball. Before draping, so new vertices get their own height.
         if z <= crate::camera::GLOBE_FLAT_THRESHOLD as u8 && layer.kind != LayerKind::Symbol {
             let edge = subdivide::globe_max_edge(z);
-            let fpv = if layer.kind == LayerKind::Fill { fill::FLOATS_PER_VERTEX } else { stroke::FLOATS_PER_VERTEX };
+            let fpv = if layer.kind == LayerKind::Fill {
+                fill::FLOATS_PER_VERTEX
+            } else {
+                stroke::FLOATS_PER_VERTEX
+            };
             subdivide::subdivide(&mut vertices, &mut indices, fpv, edge);
             for (_, v, i) in coloured.iter_mut() {
                 subdivide::subdivide(v, i, stroke::FLOATS_PER_VERTEX, edge);
@@ -467,10 +465,7 @@ pub fn build_toggled(
         x,
         y,
         meshes,
-        buildings: BuildingMesh {
-            vertices: building_vertices,
-            indices: building_indices,
-        },
+        buildings: BuildingMesh { vertices: building_vertices, indices: building_indices },
         terrain: terrain_mesh(tile, ground_width_m),
         labels,
         regions: region_meshes(tile, extent, rings_validated, ground_width_m),
@@ -479,11 +474,7 @@ pub fn build_toggled(
         yellow_centre: tile.convention.is_some_and(|c| c.yellow_centre),
         arrows: arrow_meshes(tile, z, left_hand),
         generation,
-        toggle_stamp: ToggleStamp {
-            toggles,
-            kinds: kinds.clone(),
-            gated,
-        },
+        toggle_stamp: ToggleStamp { toggles, kinds: kinds.clone(), gated },
         heightmap: tile.heightmap.clone(),
     }
 }

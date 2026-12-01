@@ -9,8 +9,7 @@ fn checker_f(w: usize, h: usize, sx: f32, sy: f32) -> Gray {
     let mut g = Gray::new(w, h);
     for y in 0..h {
         for x in 0..w {
-            let v = (((x as f32 - sx) * 0.35).sin() * ((y as f32 - sy) * 0.27).cos() + 1.0)
-                * 110.0;
+            let v = (((x as f32 - sx) * 0.35).sin() * ((y as f32 - sy) * 0.27).cos() + 1.0) * 110.0;
             g.px[y * w + x] = v as u8;
         }
     }

@@ -44,18 +44,19 @@ impl Renderer {
         let rect = if globe {
             placement::globe_anchored_rect(
                 camera,
-                placement::TileRef {
-                    z: tile.z,
-                    x: tile.x,
-                    y: tile.y,
-                },
+                placement::TileRef { z: tile.z, x: tile.x, y: tile.y },
                 label.anchor,
-                extent_wh, &box_inputs(layer, label, camera), anchor,
+                extent_wh,
+                &box_inputs(layer, label, camera),
+                anchor,
             )
         } else {
             placement::anchored_rect(
-                label.anchor, tile_clip, extent_wh,
-                &box_inputs(layer, label, camera), anchor,
+                label.anchor,
+                tile_clip,
+                extent_wh,
+                &box_inputs(layer, label, camera),
+                anchor,
             )
         }?;
         // Anchor tile-local → lon/lat. Globe: the sphere basis inverts through

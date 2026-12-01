@@ -129,19 +129,11 @@ pub fn resolve_region(
     for s in registry.get("sources").map(Json::as_array).unwrap_or_default() {
         out.considered += 1;
         let atlas_id = s.get("transitland-atlas-id").and_then(Json::as_str);
-        let name = s
-            .get("name")
-            .and_then(Json::as_str)
-            .or(atlas_id)
-            .unwrap_or("")
-            .to_string();
+        let name = s.get("name").and_then(Json::as_str).or(atlas_id).unwrap_or("").to_string();
         let mut skip = |why: String| out.skipped.push(Skipped { name: name.clone(), why });
 
         if s.get("skip").is_some_and(Json::is_truthy) {
-            let reason = s
-                .get("skip-reason")
-                .and_then(Json::as_str)
-                .unwrap_or("no reason given");
+            let reason = s.get("skip-reason").and_then(Json::as_str).unwrap_or("no reason given");
             skip(format!("registry says skip: {reason}"));
             continue;
         }
@@ -200,9 +192,7 @@ pub fn resolve_region(
                     .map(|u| (u, "registry url"))
             })
             .or_else(|| {
-                current
-                    .filter(|u| !u.is_empty() && !needs_key)
-                    .map(|u| (u, "atlas static_current"))
+                current.filter(|u| !u.is_empty() && !needs_key).map(|u| (u, "atlas static_current"))
             })
             .or_else(|| {
                 historic.map(|u| {
@@ -448,10 +438,7 @@ mod tests {
             Resolved { name: "c".into(), source: "r-C".into(), url: "u3".into(), via: "x" },
         ];
         dedup(&mut feeds);
-        assert_eq!(
-            feeds.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(),
-            ["a", "c"]
-        );
+        assert_eq!(feeds.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["a", "c"]);
         // The first of each is the one kept, so the result is order-stable.
         assert_eq!(feeds[0].source, "r-A");
     }

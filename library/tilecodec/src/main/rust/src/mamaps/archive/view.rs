@@ -10,9 +10,7 @@ use crate::proto::{err, Result};
 fn check_blocked(b: &[u8], want: u64, stride: usize, what: &str) -> Result<()> {
     match crate::blocked::Blocked::parse(b) {
         Ok(v) if v.unpacked_len() == want && v.record_len() == stride => Ok(()),
-        _ => err(format!(
-            "a single-archive {what} section is not the blocked records it claims"
-        )),
+        _ => err(format!("a single-archive {what} section is not the blocked records it claims")),
     }
 }
 
@@ -34,10 +32,7 @@ impl ArchiveView {
     /// `header` is the tile header parsed from the same bytes (so its
     /// `file_len` and `build_id` are the expectations); `file_len` is the
     /// file's own length, which must equal `header.file_len`.
-    pub fn parse(
-        bytes: &[u8],
-        header: &crate::mamaps::header::Header,
-    ) -> Result<ArchiveView> {
+    pub fn parse(bytes: &[u8], header: &crate::mamaps::header::Header) -> Result<ArchiveView> {
         if bytes.len() as u64 != header.file_len {
             return err(format!(
                 "a single-archive file declares {} bytes but is {}",
@@ -114,16 +109,10 @@ impl ArchiveView {
                 crate::proto::Error("a single-archive section extent overflows".to_string())
             })?;
             if e.offset < tile_end {
-                return err(format!(
-                    "single-archive section {} overlaps the tile data",
-                    e.kind
-                ));
+                return err(format!("single-archive section {} overlaps the tile data", e.kind));
             }
             if end > footer_at as u64 {
-                return err(format!(
-                    "single-archive section {} runs past its directory",
-                    e.kind
-                ));
+                return err(format!("single-archive section {} runs past its directory", e.kind));
             }
         }
         for (i, a) in entries.iter().enumerate() {
@@ -149,9 +138,10 @@ impl ArchiveView {
     /// not zero-length — when the build carries none. Callers match on `None`
     /// to degrade (flat profile, topology lanes, scan fallback), never to fail.
     pub fn section<'b>(&self, bytes: &'b [u8], kind: u8) -> Option<&'b [u8]> {
-        self.entries.iter().find(|e| e.kind == kind).map(|e| {
-            &bytes[e.offset as usize..(e.offset + e.len) as usize]
-        })
+        self.entries
+            .iter()
+            .find(|e| e.kind == kind)
+            .map(|e| &bytes[e.offset as usize..(e.offset + e.len) as usize])
     }
 
     /// `(offset, len)` of `kind` for a loader that maps rather than copies.
@@ -164,11 +154,7 @@ impl ArchiveView {
     /// Each check mirrors the multi-file loader's own (`Graph::load`,
     /// `PoiIndex::open*`, `TransitIndex::parse`) so a vintage mismatch the old
     /// layout refused by length is refused here by the same numbers.
-    fn check_counts(
-        &self,
-        bytes: &[u8],
-        header: &crate::mamaps::header::Header,
-    ) -> Result<()> {
+    fn check_counts(&self, bytes: &[u8], header: &crate::mamaps::header::Header) -> Result<()> {
         let slice = |kind: u8| -> Result<Option<&[u8]>> {
             match self.entries.iter().find(|e| e.kind == kind) {
                 None => Ok(None),
@@ -201,12 +187,16 @@ impl ArchiveView {
                         m.len()
                     ));
                 }
-                let u32_at = |o: usize| {
-                    u32::from_le_bytes([m[o], m[o + 1], m[o + 2], m[o + 3]])
-                };
+                let u32_at = |o: usize| u32::from_le_bytes([m[o], m[o + 1], m[o + 2], m[o + 3]]);
                 let u64_at = |o: usize| {
                     u64::from_le_bytes([
-                        m[o], m[o + 1], m[o + 2], m[o + 3], m[o + 4], m[o + 5], m[o + 6],
+                        m[o],
+                        m[o + 1],
+                        m[o + 2],
+                        m[o + 3],
+                        m[o + 4],
+                        m[o + 5],
+                        m[o + 6],
                         m[o + 7],
                     ])
                 };
@@ -227,7 +217,14 @@ impl ArchiveView {
                     return err("a single-archive graph node count overflows u32");
                 }
                 let _ = header;
-                (n, e, esc, named, graph_version >= GRAPH_VERSION_BLOCKED, graph_version >= GRAPH_VERSION_ZSEC)
+                (
+                    n,
+                    e,
+                    esc,
+                    named,
+                    graph_version >= GRAPH_VERSION_BLOCKED,
+                    graph_version >= GRAPH_VERSION_ZSEC,
+                )
             }
         };
         // Nodes: (N+1) 12-byte records (the sentinel). Under v7 a ZBLK
@@ -250,10 +247,7 @@ impl ArchiveView {
             let escape_blocks = edge_count.div_ceil(1024) + 1;
             let (rec_end, rec_ok) = if blocked_v7 {
                 match crate::blocked::Blocked::parse(b) {
-                    Ok(v)
-                        if v.unpacked_len() == edge_count * 7
-                            && v.record_len() == 7 =>
-                    {
+                    Ok(v) if v.unpacked_len() == edge_count * 7 && v.record_len() == 7 => {
                         (v.block_offset(v.block_count()).unwrap_or(b.len() as u64), true)
                     }
                     _ => (0, false),
@@ -262,7 +256,10 @@ impl ArchiveView {
                 (edge_count * 7, true)
             };
             if !rec_ok {
-                return err("a single-archive edges records section is not the blocked records it claims".to_string());
+                return err(
+                    "a single-archive edges records section is not the blocked records it claims"
+                        .to_string(),
+                );
             }
             let first_off = align_up(rec_end);
             let escapes_off = first_off + escape_blocks * 4;
@@ -293,7 +290,13 @@ impl ArchiveView {
             }
             let at = b.len() - 8;
             let g = u64::from_le_bytes([
-                b[at], b[at + 1], b[at + 2], b[at + 3], b[at + 4], b[at + 5], b[at + 6],
+                b[at],
+                b[at + 1],
+                b[at + 2],
+                b[at + 3],
+                b[at + 4],
+                b[at + 5],
+                b[at + 6],
                 b[at + 7],
             ]);
             if g > edge_count {

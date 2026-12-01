@@ -241,10 +241,7 @@ pub fn is_sound(plan: &Plan, schedule: &Schedule) -> Result<(), String> {
                 .reads
                 .as_ref()
                 .is_none_or(|r| r.iter().any(|r| earlier.writes.iter().any(|w| overlaps(*r, *w))));
-            let waw = later
-                .writes
-                .iter()
-                .any(|w| earlier.writes.iter().any(|p| overlaps(*w, *p)));
+            let waw = later.writes.iter().any(|w| earlier.writes.iter().any(|p| overlaps(*w, *p)));
             let war = earlier.reads.as_ref().is_none_or(|reads| {
                 later.writes.iter().any(|w| reads.iter().any(|r| overlaps(*w, *r)))
             });
@@ -355,10 +352,7 @@ mod tests {
     fn a_recycled_offset_is_a_hazard_even_though_the_graph_says_otherwise() {
         // Three ops. The third reuses the first's output range for its own output, which is what
         // the best-fit arena does once a tensor dies. Nothing connects them in the graph.
-        let p = plan(
-            vec![dispatch(0, 8, 8, 8), dispatch(16, 8, 24, 8), dispatch(32, 8, 8, 8)],
-            64,
-        );
+        let p = plan(vec![dispatch(0, 8, 8, 8), dispatch(16, 8, 24, 8), dispatch(32, 8, 8, 8)], 64);
         let s = schedule(&p);
         assert!(s.steps[2].barrier, "the recycled write must be ordered: {s:?}");
         is_sound(&p, &s).expect("sound");
@@ -379,10 +373,7 @@ mod tests {
 
     #[test]
     fn a_copy_makes_its_barrier_name_the_transfer_stage() {
-        let p = plan(
-            vec![Op::Copy { src: 0, dst: 8, elems: 8 }, dispatch(8, 8, 24, 8)],
-            64,
-        );
+        let p = plan(vec![Op::Copy { src: 0, dst: 8, elems: 8 }, dispatch(8, 8, 24, 8)], 64);
         let s = schedule(&p);
         assert!(s.steps[1].barrier);
         assert!(s.steps[1].transfer, "a copy on either side needs the transfer stage");

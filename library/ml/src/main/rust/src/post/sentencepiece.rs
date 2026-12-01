@@ -64,7 +64,6 @@ pub struct Flavour {
     pub tidy_whitespace: bool,
 }
 
-
 /// fairseq's specials, which the table is checked against rather than assumed to hold.
 pub const BOS: u32 = 0;
 /// The padding id.
@@ -126,9 +125,8 @@ impl<'a> Table<'a> {
         let mut by_piece = HashMap::with_capacity(count);
         let mut at = 8usize;
         for id in 0..count {
-            let head = bytes
-                .get(at..at + 6)
-                .ok_or_else(|| format!("the table ends inside piece {id}"))?;
+            let head =
+                bytes.get(at..at + 6).ok_or_else(|| format!("the table ends inside piece {id}"))?;
             let score = i32::from_le_bytes([head[0], head[1], head[2], head[3]]);
             let length = u16::from_le_bytes([head[4], head[5]]);
             at += 6;
@@ -214,10 +212,8 @@ impl<'a> Table<'a> {
         }
         // Symbols as byte ranges into `prepared`, so a merge is a range join rather than a
         // string concatenation. A sentence of 200 characters does 200 merges of 200 lookups.
-        let mut symbols: Vec<(usize, usize)> = prepared
-            .char_indices()
-            .map(|(at, c)| (at, at + c.len_utf8()))
-            .collect();
+        let mut symbols: Vec<(usize, usize)> =
+            prepared.char_indices().map(|(at, c)| (at, at + c.len_utf8())).collect();
         loop {
             let mut best: Option<(i32, usize)> = None;
             for index in 0..symbols.len().saturating_sub(1) {

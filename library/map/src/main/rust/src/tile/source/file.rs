@@ -80,22 +80,13 @@ impl RangeReader for FileRangeReader {
         // Entirely past the end is empty, not an error — as the trait's
         // contract requires and as an HTTP server would answer it.
         let Ok(start) = usize::try_from(offset) else {
-            return err(format!(
-                "read offset {offset} out of range for {}",
-                self.path.display()
-            ));
+            return err(format!("read offset {offset} out of range for {}", self.path.display()));
         };
         if start >= bytes.len() {
             return Ok(Vec::new());
         }
-        let Some(end) = start
-            .checked_add(length as usize)
-            .map(|e| e.min(bytes.len()))
-        else {
-            return err(format!(
-                "read offset overflow reading {}",
-                self.path.display()
-            ));
+        let Some(end) = start.checked_add(length as usize).map(|e| e.min(bytes.len())) else {
+            return err(format!("read offset overflow reading {}", self.path.display()));
         };
         let Some(slice) = bytes.get(start..end) else {
             return err(format!(

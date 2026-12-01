@@ -36,7 +36,8 @@ fn main() {
         return;
     }
     let mut args = std::env::args().skip(1);
-    let (Some(text), Some(embed), Some(out)) = (args.next().map(PathBuf::from), args.next().map(PathBuf::from), args.next())
+    let (Some(text), Some(embed), Some(out)) =
+        (args.next().map(PathBuf::from), args.next().map(PathBuf::from), args.next())
     else {
         println!("usage: dump_gemma4_hidden <text.maml> <embed.maml> <out.bin>");
         return;
@@ -58,7 +59,8 @@ fn main() {
     let mut hidden = Vec::new();
     for (step, &token) in TOKENS.iter().enumerate() {
         let position = step as u32;
-        let (hidden_in, per_layer) = gemma4::gather_input(&reader, token, gemma4::combines_in_plan(&weights)).unwrap();
+        let (hidden_in, per_layer) =
+            gemma4::gather_input(&reader, token, gemma4::combines_in_plan(&weights)).unwrap();
         let angles_local = rotary_row(&rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position);
         let angles_global =
             rotary_row(&rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position);
@@ -68,10 +70,15 @@ fn main() {
             window_start: position.saturating_sub(gemma4::WINDOW - 1),
         })
         .unwrap();
-        let out = at.infer_raw_many(&[&hidden_in, &per_layer, &angles_local, &angles_global]).unwrap();
+        let out =
+            at.infer_raw_many(&[&hidden_in, &per_layer, &angles_local, &angles_global]).unwrap();
         hidden = out.into_iter().next().unwrap_or_default();
     }
-    println!("hidden len {} rms {:.4}", hidden.len(), (hidden.iter().map(|x| x * x).sum::<f32>() / hidden.len() as f32).sqrt());
+    println!(
+        "hidden len {} rms {:.4}",
+        hidden.len(),
+        (hidden.iter().map(|x| x * x).sum::<f32>() / hidden.len() as f32).sqrt()
+    );
     let bytes: Vec<u8> = hidden.iter().flat_map(|v| v.to_le_bytes()).collect();
     std::fs::write(&out, bytes).unwrap();
     println!("wrote {out}");

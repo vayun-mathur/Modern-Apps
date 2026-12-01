@@ -124,12 +124,8 @@ impl KartBody {
             self.speed = (self.speed - TOP_SPEED * 1.5 * dt).max(0.0);
             self.yaw += 7.0 * dt;
         } else {
-            let grip_loss = steering.abs()
-                * if input.drift {
-                    1.0 - DRIFT_KEEP
-                } else {
-                    GRIP_SCRUB
-                };
+            let grip_loss =
+                steering.abs() * if input.drift { 1.0 - DRIFT_KEEP } else { GRIP_SCRUB };
             let mut top = TOP_SPEED * (1.0 - grip_loss);
             let boosting = self.boost_left > 0.0;
             if boosting {
@@ -231,10 +227,7 @@ mod tests {
     use super::*;
 
     fn flat_out() -> DriveInput {
-        DriveInput {
-            throttle: 1.0,
-            ..Default::default()
-        }
+        DriveInput { throttle: 1.0, ..Default::default() }
     }
 
     #[test]
@@ -266,12 +259,7 @@ mod tests {
     fn drift_charges_then_boosts() {
         let mut k = KartBody::spawn(0.0, 0.0);
         k.speed = TOP_SPEED;
-        let drift = DriveInput {
-            throttle: 1.0,
-            steering: 0.8,
-            drift: true,
-            ..Default::default()
-        };
+        let drift = DriveInput { throttle: 1.0, steering: 0.8, drift: true, ..Default::default() };
         for _ in 0..90 {
             k.tick(&drift, 1.0 / 60.0);
         }

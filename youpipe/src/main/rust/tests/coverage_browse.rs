@@ -1,6 +1,6 @@
 //! Coverage for browse.rs / browse_part1.rs via public API with a stub transport.
-use std::sync::{Mutex, MutexGuard};
 use serde_json::json;
+use std::sync::{Mutex, MutexGuard};
 use youpipe_extractor::browse;
 use youpipe_extractor::decoder::clear_caches;
 use youpipe_extractor::http::{HttpClient, Request, Response, Result};
@@ -8,23 +8,62 @@ use youpipe_extractor::innertube::reset_client_version;
 use youpipe_extractor::model::SearchItem;
 
 static LOCK: Mutex<()> = Mutex::new(());
-fn lock() -> MutexGuard<'static, ()> { let g = LOCK.lock().unwrap_or_else(|e| e.into_inner()); reset_client_version(); clear_caches(); g }
-fn resp(url: &str, body: String) -> Response { Response { code: 200, body: body.into_bytes(), latest_url: url.to_string(), headers: [("Content-Type".into(), vec!["application/json".into()])].into_iter().collect() } }
+fn lock() -> MutexGuard<'static, ()> {
+    let g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    reset_client_version();
+    clear_caches();
+    g
+}
+fn resp(url: &str, body: String) -> Response {
+    Response {
+        code: 200,
+        body: body.into_bytes(),
+        latest_url: url.to_string(),
+        headers: [("Content-Type".into(), vec!["application/json".into()])].into_iter().collect(),
+    }
+}
 
 #[derive(Default, Clone)]
-struct Client { browse: String, browse_cont: String, next: String, next_cont: String }
+struct Client {
+    browse: String,
+    browse_cont: String,
+    next: String,
+    next_cont: String,
+}
 impl HttpClient for Client {
     fn execute(&self, req: Request<'_>) -> Result<Response> {
-        if req.url.contains("sw.js") { return Ok(resp(&req.url, r#"{"INNERTUBE_CONTEXT_CLIENT_VERSION":"2.20260120.01.00"}"#.into())); }
-        if req.url.contains("latest-player") { return Ok(resp(&req.url, r#"{"player":"testplayer","signatureTimestamp":12345}"#.into())); }
+        if req.url.contains("sw.js") {
+            return Ok(resp(
+                &req.url,
+                r#"{"INNERTUBE_CONTEXT_CLIENT_VERSION":"2.20260120.01.00"}"#.into(),
+            ));
+        }
+        if req.url.contains("latest-player") {
+            return Ok(resp(
+                &req.url,
+                r#"{"player":"testplayer","signatureTimestamp":12345}"#.into(),
+            ));
+        }
         let body = req.body.map(|b| String::from_utf8_lossy(b).into_owned()).unwrap_or_default();
         let is_cont = body.contains("\"continuation\"");
-        if req.url.contains("youtubei/v1/browse") { return Ok(resp(&req.url, if is_cont { self.browse_cont.clone() } else { self.browse.clone() })); }
-        if req.url.contains("youtubei/v1/next") { return Ok(resp(&req.url, if is_cont { self.next_cont.clone() } else { self.next.clone() })); }
+        if req.url.contains("youtubei/v1/browse") {
+            return Ok(resp(
+                &req.url,
+                if is_cont { self.browse_cont.clone() } else { self.browse.clone() },
+            ));
+        }
+        if req.url.contains("youtubei/v1/next") {
+            return Ok(resp(
+                &req.url,
+                if is_cont { self.next_cont.clone() } else { self.next.clone() },
+            ));
+        }
         Ok(resp(&req.url, "{}".into()))
     }
 }
-fn vid(id: &str, title: &str) -> serde_json::Value { json!({"videoRenderer":{"videoId":id,"title":{"simpleText":title},"lengthText":{"simpleText":"4:20"},"viewCountText":{"simpleText":"1,234 views"},"publishedTimeText":{"simpleText":"2 days ago"},"longBylineText":{"runs":[{"text":"Chan","navigationEndpoint":{"browseEndpoint":{"browseId":"UC12345678901234567890"}}}]},"thumbnail":{"thumbnails":[{"url":"//i.ytimg.com/a.jpg","width":120,"height":90}]},"ownerBadges":[{"metadataBadgeRenderer":{"style":"BADGE_STYLE_TYPE_VERIFIED"}}]}}) }
+fn vid(id: &str, title: &str) -> serde_json::Value {
+    json!({"videoRenderer":{"videoId":id,"title":{"simpleText":title},"lengthText":{"simpleText":"4:20"},"viewCountText":{"simpleText":"1,234 views"},"publishedTimeText":{"simpleText":"2 days ago"},"longBylineText":{"runs":[{"text":"Chan","navigationEndpoint":{"browseEndpoint":{"browseId":"UC12345678901234567890"}}}]},"thumbnail":{"thumbnails":[{"url":"//i.ytimg.com/a.jpg","width":120,"height":90}]},"ownerBadges":[{"metadataBadgeRenderer":{"style":"BADGE_STYLE_TYPE_VERIFIED"}}]}})
+}
 
 fn channel_fixture() -> String {
     json!({
@@ -61,7 +100,18 @@ fn channel_info_full() {
     assert_eq!(info.banners.len(), 1);
     assert_eq!(info.items.len(), 5, "items: {:?}", info.items);
     assert_eq!(info.next_page_token.as_deref(), Some("CONT1"));
-    match &info.items[0] { SearchItem::Stream(s) => { assert_eq!(s.duration_seconds, Some(260)); assert_eq!(s.view_count, 1234); assert!(s.uploader_verified); assert_eq!(s.uploader_url.as_deref(), Some("https://www.youtube.com/channel/UC12345678901234567890")); } _ => panic!("stream") }
+    match &info.items[0] {
+        SearchItem::Stream(s) => {
+            assert_eq!(s.duration_seconds, Some(260));
+            assert_eq!(s.view_count, 1234);
+            assert!(s.uploader_verified);
+            assert_eq!(
+                s.uploader_url.as_deref(),
+                Some("https://www.youtube.com/channel/UC12345678901234567890")
+            );
+        }
+        _ => panic!("stream"),
+    }
 }
 
 #[test]
@@ -99,11 +149,23 @@ fn playlist_info_header_and_fallbacks() {
     assert_eq!(info.url, "https://www.youtube.com/playlist?list=PLabc");
     // sidebar fallback (no header title)
     let fixture2 = json!({"microformat":{"microformatDataRenderer":{"title":"Micro Title"}},"sidebar":{"playlistSidebarRenderer":{"items":[{"playlistSidebarPrimaryInfoRenderer":{"title":{"simpleText":"Sidebar Title"}}}]}},"header":{"playlistHeaderRenderer":{}},"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[]}}}).to_string();
-    let info2 = browse::playlist_info(&Client{browse: fixture2, ..Default::default()}, "PLx", "en", "US").unwrap();
+    let info2 = browse::playlist_info(
+        &Client { browse: fixture2, ..Default::default() },
+        "PLx",
+        "en",
+        "US",
+    )
+    .unwrap();
     assert_eq!(info2.name, "Sidebar Title");
     // microformat fallback
     let fixture3 = json!({"microformat":{"microformatDataRenderer":{"title":"Micro Title"}},"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[]}}}).to_string();
-    let info3 = browse::playlist_info(&Client{browse: fixture3, ..Default::default()}, "PLx", "en", "US").unwrap();
+    let info3 = browse::playlist_info(
+        &Client { browse: fixture3, ..Default::default() },
+        "PLx",
+        "en",
+        "US",
+    )
+    .unwrap();
     assert_eq!(info3.name, "Micro Title");
     assert_eq!(info3.stream_count, -1);
 }
@@ -123,7 +185,13 @@ fn trending_and_browse_continuation() {
       ]}}],
       "onResponseReceivedEndpoints":[{"appendContinuationItemsAction":{"continuationItems":[vid("ccccccccccc","C3")]}}]
     }).to_string();
-    let page2 = browse::browse_continuation(&Client{browse_cont: cont, ..Default::default()}, "tok", "en", "US").unwrap();
+    let page2 = browse::browse_continuation(
+        &Client { browse_cont: cont, ..Default::default() },
+        "tok",
+        "en",
+        "US",
+    )
+    .unwrap();
     assert_eq!(page2.items.len(), 3);
     assert_eq!(page2.next_page_token.as_deref(), Some("NEXTTOK"));
 }
@@ -152,11 +220,26 @@ fn comments_viewmodel_and_legacy() {
     assert_eq!(page.comments.len(), 3, "{:?}", page.comments);
     assert_eq!(page.next_page_token.as_deref(), Some("NEXTC"));
     let vm = &page.comments[0];
-    assert_eq!(vm.id, "c1"); assert_eq!(vm.text, "hello vm"); assert_eq!(vm.author_name.as_deref(), Some("Alice")); assert!(vm.author_verified); assert_eq!(vm.like_count, 1200); assert_eq!(vm.reply_count, 5);
+    assert_eq!(vm.id, "c1");
+    assert_eq!(vm.text, "hello vm");
+    assert_eq!(vm.author_name.as_deref(), Some("Alice"));
+    assert!(vm.author_verified);
+    assert_eq!(vm.like_count, 1200);
+    assert_eq!(vm.reply_count, 5);
     let legacy = &page.comments[1];
-    assert_eq!(legacy.id, "c2"); assert_eq!(legacy.text, "legacy hi"); assert!(legacy.is_pinned); assert!(legacy.is_hearted); assert_eq!(legacy.like_count, 42);
+    assert_eq!(legacy.id, "c2");
+    assert_eq!(legacy.text, "legacy hi");
+    assert!(legacy.is_pinned);
+    assert!(legacy.is_hearted);
+    assert_eq!(legacy.like_count, 42);
     // direct comments_page entry
-    let direct = browse::comments_page(&Client{next_cont: comments_page, ..Default::default()}, "tok", "en", "US").unwrap();
+    let direct = browse::comments_page(
+        &Client { next_cont: comments_page, ..Default::default() },
+        "tok",
+        "en",
+        "US",
+    )
+    .unwrap();
     assert_eq!(direct.comments.len(), 3);
 }
 
@@ -172,7 +255,13 @@ fn comments_disabled_returns_empty() {
         {"itemSectionRenderer":{"contents":[{"foo":1},{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"T2"}}}}]}}
     ]}}}}}).to_string();
     let cont_page = json!({"onResponseReceivedActions":[{"appendContinuationItemsAction":{"continuationItems":[]}}]}).to_string();
-    let page2 = browse::comments(&Client{next: next2, next_cont: cont_page, ..Default::default()}, "aaaaaaaaaaa", "en", "US").unwrap();
+    let page2 = browse::comments(
+        &Client { next: next2, next_cont: cont_page, ..Default::default() },
+        "aaaaaaaaaaa",
+        "en",
+        "US",
+    )
+    .unwrap();
     assert!(page2.comments.is_empty());
 }
 
@@ -182,8 +271,20 @@ fn browse_error_paths() {
     struct Code(u16, String);
     impl HttpClient for Code {
         fn execute(&self, req: Request<'_>) -> Result<Response> {
-            if req.url.contains("sw.js") { return Ok(resp(&req.url, r#"{"INNERTUBE_CONTEXT_CLIENT_VERSION":"2.20260120.01.00"}"#.into())); }
-            Ok(Response{code: self.0, body: self.1.as_bytes().to_vec(), latest_url: req.url.clone(), headers: [("Content-Type".into(), vec!["application/json".into()])].into_iter().collect()})
+            if req.url.contains("sw.js") {
+                return Ok(resp(
+                    &req.url,
+                    r#"{"INNERTUBE_CONTEXT_CLIENT_VERSION":"2.20260120.01.00"}"#.into(),
+                ));
+            }
+            Ok(Response {
+                code: self.0,
+                body: self.1.as_bytes().to_vec(),
+                latest_url: req.url.clone(),
+                headers: [("Content-Type".into(), vec!["application/json".into()])]
+                    .into_iter()
+                    .collect(),
+            })
         }
     }
     assert!(browse::channel_info(&Code(404, "x".repeat(100)), "UC", "en", "US").is_err());
@@ -194,7 +295,8 @@ fn browse_error_paths() {
         {"richItemRenderer":{"content":{"someFutureRenderer":{"x":1}}}},
         {"richItemRenderer":{"content": vid("aaaaaaaaaaa","Good")}}
     ]}}}}]}}}).to_string();
-    let page = browse::trending(&Client{browse: fixture, ..Default::default()}, "en", "US").unwrap();
+    let page =
+        browse::trending(&Client { browse: fixture, ..Default::default() }, "en", "US").unwrap();
     assert_eq!(page.items.len(), 1);
     assert_eq!(page.errors.len(), 1);
 }

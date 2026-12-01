@@ -7,8 +7,8 @@ use crate::innertube::{client_version, desktop_body, endpoint_url, youtube_heade
 use crate::json::JsonExt;
 use crate::model::{ChannelItem, PlaylistItem, SearchItem, SearchResult, StreamItem};
 use crate::parsing::{
-    channel_url_from_navigation_endpoint, is_verified, parse_duration, parse_view_count,
-    parse_abbreviated_count, playlist_url, stream_url, text_from_object, thumbnails_from_array,
+    channel_url_from_navigation_endpoint, is_verified, parse_abbreviated_count, parse_duration,
+    parse_view_count, playlist_url, stream_url, text_from_object, thumbnails_from_array,
     thumbnails_from_info_item,
 };
 
@@ -135,12 +135,7 @@ fn continuation_token(renderer: &Value) -> Option<String> {
 /// Both renderers are absent on an ordinary search — the case the Kotlin port asserted on and
 /// threw for on essentially every query — so this returns `None` rather than failing.
 fn extract_search_suggestion(sections: &[Value]) -> Option<String> {
-    let first = sections
-        .first()?
-        .obj("itemSectionRenderer")
-        .arr("contents")
-        .first()?
-        .clone();
+    let first = sections.first()?.obj("itemSectionRenderer").arr("contents").first()?.clone();
 
     let did_you_mean = first.obj("didYouMeanRenderer");
     if !did_you_mean.is_blank() {
@@ -203,17 +198,16 @@ fn parse_stream(renderer: &Value) -> std::result::Result<StreamItem, String> {
         .ok_or_else(|| format!("no title for video {video_id}"))?;
 
     // Live streams carry a badge and no duration.
-    let is_live = renderer.arr("badges").iter().any(|b| {
-        b.obj("metadataBadgeRenderer").str("style") == Some("BADGE_STYLE_TYPE_LIVE_NOW")
-    });
+    let is_live = renderer
+        .arr("badges")
+        .iter()
+        .any(|b| b.obj("metadataBadgeRenderer").str("style") == Some("BADGE_STYLE_TYPE_LIVE_NOW"));
 
-    let duration_seconds = text_from_object(renderer.obj("lengthText"))
-        .as_deref()
-        .and_then(parse_duration);
+    let duration_seconds =
+        text_from_object(renderer.obj("lengthText")).as_deref().and_then(parse_duration);
 
-    let view_count = text_from_object(renderer.obj("viewCountText"))
-        .as_deref()
-        .map_or(-1, parse_view_count);
+    let view_count =
+        text_from_object(renderer.obj("viewCountText")).as_deref().map_or(-1, parse_view_count);
 
     let uploader_endpoint = renderer
         .obj("longBylineText")
@@ -255,9 +249,8 @@ fn parse_channel(renderer: &Value) -> std::result::Result<ChannelItem, String> {
         .as_deref()
         .map_or(-1, parse_abbreviated_count);
 
-    let stream_count = text_from_object(renderer.obj("videoCountText"))
-        .as_deref()
-        .map_or(-1, parse_view_count);
+    let stream_count =
+        text_from_object(renderer.obj("videoCountText")).as_deref().map_or(-1, parse_view_count);
 
     Ok(ChannelItem {
         url,
@@ -284,10 +277,7 @@ fn parse_playlist(renderer: &Value) -> std::result::Result<PlaylistItem, String>
         name,
         uploader_name: text_from_object(renderer.obj("longBylineText"))
             .or_else(|| text_from_object(renderer.obj("shortBylineText"))),
-        stream_count: renderer
-            .str("videoCount")
-            .and_then(|c| c.parse().ok())
-            .unwrap_or(-1),
+        stream_count: renderer.str("videoCount").and_then(|c| c.parse().ok()).unwrap_or(-1),
         thumbnails: thumbnails_from_info_item(renderer),
     })
 }
@@ -328,7 +318,6 @@ fn parse_lockup(model: &Value) -> std::result::Result<SearchItem, String> {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -337,7 +326,8 @@ mod tests {
     #[test]
     fn suggestion_absent_on_an_ordinary_search() {
         // Shape taken from a live response: contents[0] has only a videoRenderer.
-        let sections = json!([{ "itemSectionRenderer": { "contents": [{ "videoRenderer": {} }] } }]);
+        let sections =
+            json!([{ "itemSectionRenderer": { "contents": [{ "videoRenderer": {} }] } }]);
         assert_eq!(extract_search_suggestion(sections.as_array().unwrap()), None);
         assert!(!is_corrected_search(sections.as_array().unwrap()));
     }

@@ -1,11 +1,11 @@
 use super::writer::StreamWriter;
 use crate::mamaps::dict;
 use crate::mamaps::header::{
-    COMPRESSION_DEFLATE, COMPRESSION_NONE, FLAG_BODIES_COMPRESSED, FLAG_LEAVES_COMPRESSED,
-    FLAG_RINGS_VALIDATED, FLAG_RUN_LENGTH_PRESENT, HEADER_LEN, Header,
+    Header, COMPRESSION_DEFLATE, COMPRESSION_NONE, FLAG_BODIES_COMPRESSED, FLAG_LEAVES_COMPRESSED,
+    FLAG_RINGS_VALIDATED, FLAG_RUN_LENGTH_PRESENT, HEADER_LEN,
 };
 use crate::mamaps::index::{self};
-use crate::proto::{Result, err};
+use crate::proto::{err, Result};
 use crate::stream::OPEN_PREFIX_BYTES;
 
 impl StreamWriter {
@@ -81,7 +81,11 @@ impl StreamWriter {
             let raw = index::serialize_leaf(leaf);
             if compress_leaves {
                 let frame = index::compress_leaf(&raw);
-                if frame.len() < raw.len() { frame } else { raw }
+                if frame.len() < raw.len() {
+                    frame
+                } else {
+                    raw
+                }
             } else {
                 raw
             }

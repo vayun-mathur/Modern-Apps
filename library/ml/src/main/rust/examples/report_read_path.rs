@@ -56,11 +56,22 @@ fn report(context: &Arc<Context>) {
     };
 
     println!();
-    println!("median  storage buffer {b:.2} GB/s   texel buffer {t:.2} GB/s   {:.2}x", t / b.max(1e-9));
-    println!("spread  storage {:.2}-{:.2}   texel {:.2}-{:.2}", low(&ssbo), high(&ssbo), low(&texel), high(&texel));
+    println!(
+        "median  storage buffer {b:.2} GB/s   texel buffer {t:.2} GB/s   {:.2}x",
+        t / b.max(1e-9)
+    );
+    println!(
+        "spread  storage {:.2}-{:.2}   texel {:.2}-{:.2}",
+        low(&ssbo),
+        high(&ssbo),
+        low(&texel),
+        high(&texel)
+    );
     println!();
     println!("The storage-buffer figure is itself a read-bandwidth ceiling over 256 MB, so it is");
-    println!("the denominator for every kernel number: a shader cannot beat it reading the same way.");
+    println!(
+        "the denominator for every kernel number: a shader cannot beat it reading the same way."
+    );
 }
 
 /// The middle sample, or `None` when nothing succeeded. Sorts `values` in place.

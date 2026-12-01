@@ -9,21 +9,14 @@ use crate::http::{HttpClient, Request, Result};
 use crate::innertube::{client_version, desktop_body, endpoint_url, youtube_headers};
 use crate::json::JsonExt;
 use crate::linkhandler;
-use crate::model::{
-    ChannelInfo, Comment, CommentsPage, ItemsPage, PlaylistInfo, SearchItem,
-};
+use crate::model::{ChannelInfo, Comment, CommentsPage, ItemsPage, PlaylistInfo, SearchItem};
 use crate::parsing::{
     channel_url_from_navigation_endpoint, is_verified, parse_abbreviated_count, parse_duration,
     parse_view_count, text_from_object, thumbnails_from_array, thumbnails_from_info_item,
 };
 use crate::response::parse_innertube;
 
-fn browse(
-    http: &dyn HttpClient,
-    extra: &[(&str, Value)],
-    hl: &str,
-    gl: &str,
-) -> Result<Value> {
+fn browse(http: &dyn HttpClient, extra: &[(&str, Value)], hl: &str, gl: &str) -> Result<Value> {
     let version = client_version(http);
     let body = desktop_body(&version, hl, gl, extra);
     let response = http.execute(
@@ -95,11 +88,7 @@ fn resolve_browse_id(id_or_handle: &str) -> String {
 /// The header renderer moved between layouts; try each shape YouTube still serves.
 fn channel_header(root: &Value) -> &Value {
     let header = root.obj("header");
-    for key in [
-        "c4TabbedHeaderRenderer",
-        "carouselHeaderRenderer",
-        "pageHeaderRenderer",
-    ] {
+    for key in ["c4TabbedHeaderRenderer", "carouselHeaderRenderer", "pageHeaderRenderer"] {
         let candidate = header.obj(key);
         if !candidate.is_blank() {
             return candidate;
@@ -188,11 +177,8 @@ pub fn playlist_info(
 
     let mut page = ItemsPage::default();
     for tab in root.obj("contents").obj("twoColumnBrowseResultsRenderer").arr("tabs") {
-        let contents = tab
-            .obj("tabRenderer")
-            .obj("content")
-            .obj("sectionListRenderer")
-            .arr("contents");
+        let contents =
+            tab.obj("tabRenderer").obj("content").obj("sectionListRenderer").arr("contents");
         for section in contents {
             let items = section
                 .obj("itemSectionRenderer")
@@ -234,15 +220,18 @@ pub fn browse_continuation(
     let root = browse(http, &[("continuation", json!(token))], hl, gl)?;
     let mut page = ItemsPage::default();
 
-    for action in root.arr("onResponseReceivedActions").iter().chain(root.arr("onResponseReceivedEndpoints")) {
-        let items = action
-            .obj("appendContinuationItemsAction")
-            .arr("continuationItems");
+    for action in
+        root.arr("onResponseReceivedActions").iter().chain(root.arr("onResponseReceivedEndpoints"))
+    {
+        let items = action.obj("appendContinuationItemsAction").arr("continuationItems");
         for item in items {
             if item.has("continuationItemRenderer") {
                 page.next_page_token = find_continuation(item.obj("continuationItemRenderer"));
             } else if item.has("richItemRenderer") {
-                collect_stream_items(&[item.obj("richItemRenderer").obj("content").clone()], &mut page);
+                collect_stream_items(
+                    &[item.obj("richItemRenderer").obj("content").clone()],
+                    &mut page,
+                );
             } else {
                 collect_stream_items(std::slice::from_ref(item), &mut page);
             }
@@ -254,10 +243,7 @@ pub fn browse_continuation(
 /// Continuation token from a `continuationItemRenderer`, covering both the endpoint and the
 /// newer command-executor spelling.
 fn find_continuation(renderer: &Value) -> Option<String> {
-    let direct = renderer
-        .obj("continuationEndpoint")
-        .obj("continuationCommand")
-        .str("token");
+    let direct = renderer.obj("continuationEndpoint").obj("continuationCommand").str("token");
     if let Some(token) = direct.filter(|t| !t.is_empty()) {
         return Some(token.to_string());
     }
@@ -303,10 +289,10 @@ fn parse_list_video(renderer: &Value) -> std::result::Result<SearchItem, String>
     let name = text_from_object(renderer.obj("title"))
         .ok_or_else(|| format!("no title for video {video_id}"))?;
 
-    let duration_seconds = renderer
-        .str("lengthSeconds")
-        .and_then(|s| s.parse().ok())
-        .or_else(|| text_from_object(renderer.obj("lengthText")).as_deref().and_then(parse_duration));
+    let duration_seconds =
+        renderer.str("lengthSeconds").and_then(|s| s.parse().ok()).or_else(|| {
+            text_from_object(renderer.obj("lengthText")).as_deref().and_then(parse_duration)
+        });
 
     let uploader_endpoint = renderer
         .obj("longBylineText")
@@ -344,7 +330,11 @@ fn parse_list_video(renderer: &Value) -> std::result::Result<SearchItem, String>
 pub fn comments(http: &dyn HttpClient, video_id: &str, hl: &str, gl: &str) -> Result<CommentsPage> {
     let root = next(
         http,
-        &[("videoId", json!(video_id)), ("contentCheckOk", json!(true)), ("racyCheckOk", json!(true))],
+        &[
+            ("videoId", json!(video_id)),
+            ("contentCheckOk", json!(true)),
+            ("racyCheckOk", json!(true)),
+        ],
         hl,
         gl,
     )?;
@@ -356,13 +346,20 @@ pub fn comments(http: &dyn HttpClient, video_id: &str, hl: &str, gl: &str) -> Re
         .obj("results")
         .arr("contents")
         .iter()
-        .find_map(|item| find_continuation(item.obj("itemSectionRenderer").obj("contents").at(0).obj("continuationItemRenderer"))
+        .find_map(|item| {
+            find_continuation(
+                item.obj("itemSectionRenderer")
+                    .obj("contents")
+                    .at(0)
+                    .obj("continuationItemRenderer"),
+            )
             .or_else(|| {
                 item.obj("itemSectionRenderer")
                     .arr("contents")
                     .iter()
                     .find_map(|c| find_continuation(c.obj("continuationItemRenderer")))
-            }));
+            })
+        });
 
     match token {
         Some(token) => comments_page(http, &token, hl, gl),
@@ -381,10 +378,8 @@ pub fn comments_page(
     let root = next(http, &[("continuation", json!(token))], hl, gl)?;
     let mut page = CommentsPage::default();
 
-    for action in root
-        .arr("onResponseReceivedEndpoints")
-        .iter()
-        .chain(root.arr("onResponseReceivedActions"))
+    for action in
+        root.arr("onResponseReceivedEndpoints").iter().chain(root.arr("onResponseReceivedActions"))
     {
         let items = if action.has("reloadContinuationItemsCommand") {
             action.obj("reloadContinuationItemsCommand").arr("continuationItems")
@@ -398,10 +393,8 @@ pub fn comments_page(
                 continue;
             }
             // Comments moved from commentThreadRenderer to the view-model shape.
-            let view_model = item
-                .obj("commentThreadRenderer")
-                .obj("commentViewModel")
-                .obj("commentViewModel");
+            let view_model =
+                item.obj("commentThreadRenderer").obj("commentViewModel").obj("commentViewModel");
             if !view_model.is_blank() {
                 if let Some(comment) = parse_comment_view_model(&root, view_model) {
                     page.comments.push(comment);
@@ -434,10 +427,19 @@ fn parse_comment_view_model(root: &Value, view_model: &Value) -> Option<Comment>
         text: entity.obj("properties").obj("content").str_or("content", "").to_string(),
         author_name: author.str("displayName").map(str::to_string),
         author_url: author.str("channelId").map(linkhandler::channel_url),
-        author_thumbnails: thumbnails_from_array(author.obj("avatarThumbnailUrl").arr("thumbnails")),
+        author_thumbnails: thumbnails_from_array(
+            author.obj("avatarThumbnailUrl").arr("thumbnails"),
+        ),
         author_verified: author.bool("isVerified"),
-        like_count: entity.obj("toolbar").str("likeCountNotliked").map_or(-1, parse_abbreviated_count),
-        reply_count: entity.obj("toolbar").str("replyCount").and_then(|v| v.parse().ok()).unwrap_or(0),
+        like_count: entity
+            .obj("toolbar")
+            .str("likeCountNotliked")
+            .map_or(-1, parse_abbreviated_count),
+        reply_count: entity
+            .obj("toolbar")
+            .str("replyCount")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0),
         published_time: entity.obj("properties").str("publishedTime").map(str::to_string),
         is_pinned: false,
         is_hearted: false,

@@ -73,9 +73,7 @@ fn extract_client_version_from_sw_js(http: &dyn HttpClient) -> Result<String> {
     // "INNERTUBE_CONTEXT_CLIENT_VERSION":"2.2026...."
     find_json_string_field(&body, "INNERTUBE_CONTEXT_CLIENT_VERSION")
         .or_else(|| find_json_string_field(&body, "clientVersion"))
-        .ok_or_else(|| {
-            crate::http::Error::Parse("no client version in sw.js".into())
-        })
+        .ok_or_else(|| crate::http::Error::Parse("no client version in sw.js".into()))
 }
 
 /// Pulls `"<field>":"<value>"` out of a blob without a regex engine.

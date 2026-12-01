@@ -32,7 +32,9 @@ use std::fmt::Write as _;
 use std::io::Write as _;
 
 use offlinerouter::geometry::{accurate_dist_mm, TrafficSpeeds};
-use offlinerouter::graph::{archive_path, get_pt_at, Graph, LatLon, BICYCLE, DRIVING, NO_NAME, WALK};
+use offlinerouter::graph::{
+    archive_path, get_pt_at, Graph, LatLon, BICYCLE, DRIVING, NO_NAME, WALK,
+};
 use offlinerouter::routing::{perform_search_loop, prepare_routing, reconstruct_path};
 use offlinerouter::state::{RadixHeap, RoutingScratchpad};
 
@@ -101,18 +103,29 @@ fn transit(args: &[String]) -> Result<bool, String> {
     let point = |name: &str| -> Result<(f64, f64), String> {
         let v = need(args, name)?;
         let (a, b) = v.split_once(',').ok_or_else(|| format!("{name} wants LAT,LON"))?;
-        Ok((a.trim().parse().map_err(|e| format!("{name}: {e}"))?, b.trim().parse().map_err(|e| format!("{name}: {e}"))?))
+        Ok((
+            a.trim().parse().map_err(|e| format!("{name}: {e}"))?,
+            b.trim().parse().map_err(|e| format!("{name}: {e}"))?,
+        ))
     };
-    let num = |name: &str| -> Result<u32, String> { need(args, name)?.parse().map_err(|e| format!("{name}: {e}")) };
+    let num = |name: &str| -> Result<u32, String> {
+        need(args, name)?.parse().map_err(|e| format!("{name}: {e}"))
+    };
     let (from, to) = (point("--from")?, point("--to")?);
     let (dep, date, weekday) = (num("--dep")?, num("--date")?, num("--weekday")?);
     let started = std::time::Instant::now();
-    let idx = TransitIndex::load_archive(&archive_path(&dir)).ok_or("no transit section in the archive")?;
+    let idx = TransitIndex::load_archive(&archive_path(&dir))
+        .ok_or("no transit section in the archive")?;
     println!("  load                   {:>10.1} ms", started.elapsed().as_secs_f64() * 1e3);
     let sched = Schedule { day: QueryDay::for_date(weekday, date), overlay: None };
     let hhmm = |s: u32| {
         let (d, r) = (s / 86_400, s % 86_400);
-        format!("{:02}:{:02}{}", r / 3600, r % 3600 / 60, if d > 0 { format!(" +{d}d") } else { String::new() })
+        format!(
+            "{:02}:{:02}{}",
+            r / 3600,
+            r % 3600 / 60,
+            if d > 0 { format!(" +{d}d") } else { String::new() }
+        )
     };
     let mut first = None;
     for pass in ["cold", "warm"] {
@@ -145,7 +158,11 @@ fn transit(args: &[String]) -> Result<bool, String> {
         );
     }
     let total = legs.last().map_or(0, |l| l.arr_secs).saturating_sub(dep);
-    println!("  total {:.1} h, {} rides", f64::from(total) / 3600.0, legs.iter().filter(|l| l.kind == LegKind::Ride).count());
+    println!(
+        "  total {:.1} h, {} rides",
+        f64::from(total) / 3600.0,
+        legs.iter().filter(|l| l.kind == LegKind::Ride).count()
+    );
     Ok(true)
 }
 
@@ -164,7 +181,8 @@ fn sections(args: &[String]) -> Result<bool, String> {
     let footer = ArchiveFooter::parse(&read_at(SeekFrom::End(-32), 32)?).map_err(|e| e.0)?;
     let dir = read_at(SeekFrom::Start(footer.dir_offset), footer.dir_len as usize)?;
     let count = u32::from_le_bytes(dir[0..4].try_into().expect("4 bytes")) as usize;
-    let dump: Option<u8> = flag(args, "--dump").map(|k| k.parse().map_err(|e| format!("--dump: {e}"))).transpose()?;
+    let dump: Option<u8> =
+        flag(args, "--dump").map(|k| k.parse().map_err(|e| format!("--dump: {e}"))).transpose()?;
     for i in 0..count {
         let e = ArchiveEntry::parse(&dir[4 + i * 32..]).map_err(|e| e.0)?;
         match dump {
@@ -183,7 +201,9 @@ fn sections(args: &[String]) -> Result<bool, String> {
 
 fn load(dir: &str) -> Result<Graph, String> {
     Graph::load(dir).or_else(|| Graph::load_archive(&archive_path(dir))).ok_or_else(|| {
-        format!("cannot load a graph from {dir} (missing/short files, or a bad metadata.bin header)")
+        format!(
+            "cannot load a graph from {dir} (missing/short files, or a bad metadata.bin header)"
+        )
     })
 }
 
@@ -330,7 +350,15 @@ fn report(args: &[String]) -> Result<bool, String> {
         // would make the differential depend on when it ran.
         let mut ensure = |_lat_e7: i32, _lon_e7: i32| {};
         let ctx = prepare_routing(
-            &g, &speeds, &mut ensure, p.s_lat, p.s_lon, p.e_lat, p.e_lon, p.mode, &mut scratch,
+            &g,
+            &speeds,
+            &mut ensure,
+            p.s_lat,
+            p.s_lon,
+            p.e_lat,
+            p.e_lon,
+            p.mode,
+            &mut scratch,
             &mut heap,
         );
         let mut ctx = match ctx {
@@ -547,11 +575,7 @@ fn dump_compare(args: &[String]) -> Result<bool, String> {
         );
         return Ok(false);
     }
-    println!(
-        "DUMP  {} edge(s), {} node record(s)",
-        b.edge_count,
-        b.node_count + 1
-    );
+    println!("DUMP  {} edge(s), {} node record(s)", b.edge_count, b.node_count + 1);
 
     let mut shown = 0usize;
     let mut edge_diffs = 0u64;
@@ -711,13 +735,27 @@ fn bench(args: &[String]) -> Result<bool, String> {
             let one = std::time::Instant::now();
             let mut ensure = |_lat_e7: i32, _lon_e7: i32| {};
             let ctx = prepare_routing(
-                &g, &speeds, &mut ensure, pair.s_lat, pair.s_lon, pair.e_lat, pair.e_lon,
-                pair.mode, &mut scratch, &mut heap,
+                &g,
+                &speeds,
+                &mut ensure,
+                pair.s_lat,
+                pair.s_lon,
+                pair.e_lat,
+                pair.e_lon,
+                pair.mode,
+                &mut scratch,
+                &mut heap,
             );
             if let Some(mut ctx) = ctx {
                 let hierarchical = ctx.hierarchy;
                 perform_search_loop(
-                    &g, &speeds, &mut ensure, pair.mode, &mut ctx, &mut scratch, &mut heap,
+                    &g,
+                    &speeds,
+                    &mut ensure,
+                    pair.mode,
+                    &mut ctx,
+                    &mut scratch,
+                    &mut heap,
                 );
                 if verbose {
                     println!(
@@ -1027,10 +1065,7 @@ fn compare(args: &[String]) -> Result<bool, String> {
     if fails.len() > 20 {
         println!("  ({} further finding(s) suppressed)", fails.len() - 20);
     }
-    println!(
-        "{}",
-        if fails.is_empty() { "DIFFERENTIAL CLEAN" } else { "DIFFERENTIAL FAILED" }
-    );
+    println!("{}", if fails.is_empty() { "DIFFERENTIAL CLEAN" } else { "DIFFERENTIAL FAILED" });
     Ok(fails.is_empty())
 }
 
@@ -1106,9 +1141,7 @@ fn road_seq(lines: &Vec<String>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for l in lines {
         // Zero-length steps are reconstruction artefacts, not roads.
-        if kv(&l.split_whitespace().map(str::to_string).collect::<Vec<_>>(), "dist_mm")
-            == Some(0)
-        {
+        if kv(&l.split_whitespace().map(str::to_string).collect::<Vec<_>>(), "dist_mm") == Some(0) {
             continue;
         }
         let name = match l.find(" name=") {
@@ -1330,7 +1363,10 @@ fn scan_geometry(g: &Graph) -> GeomScan {
                 }
                 out.hops += 1;
                 out.length_mm += u128::from(accurate_dist_mm(
-                    w[0].lat_e7, w[0].lon_e7, w[1].lat_e7, w[1].lon_e7,
+                    w[0].lat_e7,
+                    w[0].lon_e7,
+                    w[1].lat_e7,
+                    w[1].lon_e7,
                 ));
             }
         }

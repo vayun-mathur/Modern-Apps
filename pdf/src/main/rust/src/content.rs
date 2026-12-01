@@ -196,11 +196,7 @@ pub(crate) fn strict_operations(bytes: &[u8]) -> Option<Vec<Operation>> {
             // lopdf attaches the decoded image as a Stream operand; without one
             // the image was skipped and the lenient path must run instead.
             let dropped_image = ops.iter().any(|o| {
-                o.operator == "BI"
-                    && !o
-                        .operands
-                        .iter()
-                        .any(|x| matches!(x, Object::Stream(_)))
+                o.operator == "BI" && !o.operands.iter().any(|x| matches!(x, Object::Stream(_)))
             });
             if dropped_image {
                 return None;
@@ -238,10 +234,7 @@ fn repair_d0_d1(mut ops: Vec<Operation>) -> Vec<Operation> {
     for i in 0..ops.len() {
         let mangled = ops[i].operator == "d"
             && matches!(ops[i].operands.len(), 2 | 6)
-            && ops[i]
-                .operands
-                .iter()
-                .all(|o| matches!(o, Object::Integer(_) | Object::Real(_)));
+            && ops[i].operands.iter().all(|o| matches!(o, Object::Integer(_) | Object::Real(_)));
         if !mangled {
             continue;
         }

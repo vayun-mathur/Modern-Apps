@@ -39,10 +39,7 @@ pub fn clear_threads() {
 /// `--threads` beats `MAPS_THREADS` beats the box. A single-process run sets
 /// neither and is therefore unchanged.
 pub fn threads() -> usize {
-    resolve(
-        OVERRIDE.load(Ordering::Relaxed),
-        std::env::var("MAPS_THREADS").ok().as_deref(),
-    )
+    resolve(OVERRIDE.load(Ordering::Relaxed), std::env::var("MAPS_THREADS").ok().as_deref())
 }
 
 /// The precedence rule, split out so it can be tested without mutating the
@@ -54,9 +51,7 @@ fn resolve(override_n: usize, env: Option<&str>) -> usize {
     if let Some(n) = env_threads(env) {
         return n;
     }
-    std::thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(4)
+    std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4)
 }
 
 /// A malformed or non-positive `MAPS_THREADS` is ignored rather than fatal: it
@@ -169,12 +164,7 @@ where
         }
     });
 
-    slots
-        .into_inner()
-        .expect("chunk slot mutex")
-        .into_iter()
-        .flatten()
-        .collect()
+    slots.into_inner().expect("chunk slot mutex").into_iter().flatten().collect()
 }
 
 /// Apply `f(lo..hi)` to every fixed `chunk_len`-sized range of `0..n`,

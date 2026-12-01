@@ -1,13 +1,20 @@
-use super::consts::{BODY_FLAG_BUILDING_TABLE, BODY_FLAG_EXTENDED_COUNTS, BODY_FLAG_HEIGHTMAP, BODY_FLAG_ID_TABLE, BODY_FLAG_LANE_TABLE, BODY_FLAG_NAME_TABLE, BODY_FLAG_REGION_LINKS, BODY_FLAG_ROAD_LANES, BODY_HEADER_LEN, LAYER_INDEX_LEN};
-use super::model::{
-    Body, Layer, NAME_NONE, ROOF_ORIENT_MAX, ROOF_SHAPE_MAX,
+use super::consts::{
+    BODY_FLAG_BUILDING_TABLE, BODY_FLAG_EXTENDED_COUNTS, BODY_FLAG_HEIGHTMAP, BODY_FLAG_ID_TABLE,
+    BODY_FLAG_LANE_TABLE, BODY_FLAG_NAME_TABLE, BODY_FLAG_REGION_LINKS, BODY_FLAG_ROAD_LANES,
+    BODY_HEADER_LEN, LAYER_INDEX_LEN,
 };
 use super::emit_extra::write_full_layer_payload;
 use super::emit_extra::write_v10_layer_payload;
-use super::tables::{serialize_carriageways, serialize_heightmap, serialize_ids, serialize_lanes, serialize_names, serialize_region_links, align4};
+use super::model::{Body, Layer, NAME_NONE, ROOF_ORIENT_MAX, ROOF_SHAPE_MAX};
+use super::tables::{
+    align4, serialize_carriageways, serialize_heightmap, serialize_ids, serialize_lanes,
+    serialize_names, serialize_region_links,
+};
 use super::tables_extra::serialize_buildings;
-use super::tables_extra::{serialize_sparse_buildings, serialize_sparse_carriageways, serialize_sparse_lanes};
-use crate::proto::{Result, err};
+use super::tables_extra::{
+    serialize_sparse_buildings, serialize_sparse_carriageways, serialize_sparse_lanes,
+};
+use crate::proto::{err, Result};
 
 /// Serialise a body.
 ///
@@ -124,9 +131,7 @@ fn serialize_into_version<'s>(
             }
             // A name index must name something: index 0 is NAME_NONE and anything past the
             // table would decode to a different string (or nothing) on read.
-            if feature.name_idx != NAME_NONE
-                && (feature.name_idx as usize) > body.names.len()
-            {
+            if feature.name_idx != NAME_NONE && (feature.name_idx as usize) > body.names.len() {
                 return err(format!(
                     "layer {}'s feature names index {} of {} name(s)",
                     layer.layer_id,
@@ -297,7 +302,11 @@ fn serialize_into_version<'s>(
             || version == crate::mamaps::header::FORMAT_VERSION_V11
             || version == crate::mamaps::header::FORMAT_VERSION_V12
         {
-            write_v10_layer_payload(layer, out, version == crate::mamaps::header::FORMAT_VERSION_V12)?;
+            write_v10_layer_payload(
+                layer,
+                out,
+                version == crate::mamaps::header::FORMAT_VERSION_V12,
+            )?;
         } else {
             write_full_layer_payload(layer, out);
         }

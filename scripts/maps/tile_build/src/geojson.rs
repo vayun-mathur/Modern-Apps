@@ -270,7 +270,10 @@ pub fn parse_props(body: &str) -> Vec<(String, Value)> {
                     }
                     i += 1;
                 }
-                out.push((key, Value::String(crate::geojson_extra::unescape(&body[vs..i.min(body.len())]))));
+                out.push((
+                    key,
+                    Value::String(crate::geojson_extra::unescape(&body[vs..i.min(body.len())])),
+                ));
                 i += 1;
             }
             open @ (b'{' | b'[') => {
@@ -343,19 +346,13 @@ mod tests {
     fn reads_a_linestring_and_a_multilinestring() {
         let line = r#"{"type":"Feature","geometry":{"type":"LineString","coordinates":[[-122.42,37.77],[-122.41,37.78]]},"properties":{"maxspeed":"25 mph"}}"#;
         let f = parse_feature(line).unwrap();
-        assert_eq!(
-            f.geometry,
-            Geometry::Lines(vec![vec![(-122.42, 37.77), (-122.41, 37.78)]])
-        );
+        assert_eq!(f.geometry, Geometry::Lines(vec![vec![(-122.42, 37.77), (-122.41, 37.78)]]));
 
         let line = r#"{"type":"Feature","geometry":{"type":"MultiLineString","coordinates":[[[0,0],[1,1]],[[2,2],[3,3]]]},"properties":{}}"#;
         let f = parse_feature(line).unwrap();
         assert_eq!(
             f.geometry,
-            Geometry::Lines(vec![
-                vec![(0.0, 0.0), (1.0, 1.0)],
-                vec![(2.0, 2.0), (3.0, 3.0)]
-            ])
+            Geometry::Lines(vec![vec![(0.0, 0.0), (1.0, 1.0)], vec![(2.0, 2.0), (3.0, 3.0)]])
         );
     }
 
@@ -443,10 +440,7 @@ mod tests {
     #[test]
     fn scientific_notation_and_signs_parse() {
         let line = r#"{"type":"Feature","geometry":{"type":"Point","coordinates":[-1.22e2,+3.7e1]},"properties":{}}"#;
-        assert_eq!(
-            parse_feature(line).unwrap().geometry,
-            Geometry::Points(vec![(-122.0, 37.0)])
-        );
+        assert_eq!(parse_feature(line).unwrap().geometry, Geometry::Points(vec![(-122.0, 37.0)]));
     }
 
     #[test]

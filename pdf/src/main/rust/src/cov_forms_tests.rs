@@ -5,12 +5,15 @@ fn doc_with_dests() -> (Document, ObjectId) {
     let mut doc = Document::with_version("1.7");
     let pages_id = doc.new_object_id();
     let page_id = doc.add_object(dictionary! { "Type" => "Page", "Parent" => pages_id });
-    doc.objects.insert(pages_id, Object::Dictionary(dictionary! {
-        "Type" => "Pages", "Kids" => Object::Array(vec![page_id.into()]), "Count" => 1 }));
+    doc.objects.insert(
+        pages_id,
+        Object::Dictionary(dictionary! {
+        "Type" => "Pages", "Kids" => Object::Array(vec![page_id.into()]), "Count" => 1 }),
+    );
     let mut dests = Dictionary::new();
     dests.set("chap1", Object::Array(vec![Object::Reference(page_id), name_obj("XYZ")]));
     let catalog_id = doc.add_object(dictionary! {
-        "Type" => "Catalog", "Pages" => pages_id, "Dests" => Object::Dictionary(dests) });
+    "Type" => "Catalog", "Pages" => pages_id, "Dests" => Object::Dictionary(dests) });
     doc.trailer.set("Root", catalog_id);
     (doc, page_id)
 }
@@ -61,14 +64,17 @@ fn single_field_handle(ft: &str, opt: Option<Object>) -> (i64, ObjectId) {
         "MediaBox" => rect_obj([0.0, 0.0, 612.0, 792.0]),
         "Annots" => Object::Array(vec![Object::Reference(widget)]),
     });
-    doc.objects.insert(pages_id, Object::Dictionary(dictionary! {
+    doc.objects.insert(
+        pages_id,
+        Object::Dictionary(dictionary! {
         "Type" => name_obj("Pages"),
-        "Kids" => Object::Array(vec![Object::Reference(page)]), "Count" => 1 }));
+        "Kids" => Object::Array(vec![Object::Reference(page)]), "Count" => 1 }),
+    );
     let acro = doc.add_object(dictionary! {
-        "Fields" => Object::Array(vec![Object::Reference(widget)]) });
+    "Fields" => Object::Array(vec![Object::Reference(widget)]) });
     let cat = doc.add_object(dictionary! {
-        "Type" => name_obj("Catalog"), "Pages" => Object::Reference(pages_id),
-        "AcroForm" => Object::Reference(acro) });
+    "Type" => name_obj("Catalog"), "Pages" => Object::Reference(pages_id),
+    "AcroForm" => Object::Reference(acro) });
     doc.trailer.set("Root", cat);
     let handle = next_handle();
     registry().lock().unwrap_or_else(|e| e.into_inner()).insert(handle, doc);

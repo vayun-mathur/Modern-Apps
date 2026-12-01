@@ -55,7 +55,9 @@ pub fn stylize(pixels: &[i32], w: usize, h: usize, mode: i32) -> Vec<i32> {
                 }
             }
         }
-        _ => { output.copy_from_slice(pixels); }
+        _ => {
+            output.copy_from_slice(pixels);
+        }
     }
     output
 }

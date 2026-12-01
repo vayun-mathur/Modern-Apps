@@ -197,11 +197,7 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
     // do with the hypothesis under test.
     upload_activations(context, &acts)?;
 
-    let bindings = [
-        binding(0),
-        binding(1),
-        binding(2),
-    ];
+    let bindings = [binding(0), binding(1), binding(2)];
     let layout = unsafe {
         context
             .device
@@ -211,10 +207,8 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
             )
             .map_err(|e| format!("descriptor layout: {e:?}"))?
     };
-    let sizes = [vk::DescriptorPoolSize {
-        ty: vk::DescriptorType::STORAGE_BUFFER,
-        descriptor_count: 3,
-    }];
+    let sizes =
+        [vk::DescriptorPoolSize { ty: vk::DescriptorType::STORAGE_BUFFER, descriptor_count: 3 }];
     let pool = unsafe {
         context
             .device
@@ -308,14 +302,21 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
     // Refusing is the only safe behaviour: a silently wrong number here would be
     // indistinguishable from a real result and would be acted on.
     if gemv_bytes > BYTES {
-        println!("REFUSING TO RUN: GEMV_OUT={gemv_out} x GEMV_IN={gemv_in} needs {:.1} MB", gemv_bytes as f64 / 1e6);
+        println!(
+            "REFUSING TO RUN: GEMV_OUT={gemv_out} x GEMV_IN={gemv_in} needs {:.1} MB",
+            gemv_bytes as f64 / 1e6
+        );
         println!("  but the source allocation is {:.1} MB.", BYTES as f64 / 1e6);
         println!();
         println!("  The gemv variants would read past the buffer. Under robustBufferAccess that");
         println!("  returns zeros rather than faulting, so you would get a plausible number");
         println!("  computed from bytes that were never read.");
         println!();
-        println!("  Keep GEMV_OUT * GEMV_IN <= {}. Max GEMV_OUT for this GEMV_IN is {}.", BYTES * 2, (BYTES * 2) / u64::from(gemv_in));
+        println!(
+            "  Keep GEMV_OUT * GEMV_IN <= {}. Max GEMV_OUT for this GEMV_IN is {}.",
+            BYTES * 2,
+            (BYTES * 2) / u64::from(gemv_in)
+        );
         return Ok(());
     }
 
@@ -345,7 +346,18 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
     {
         let warm = Pipeline::new(context, pipeline_layout, A)?;
         for _ in 0..WARMUP {
-            let _ = time_pass(Pass { context, cb: command_buffer, fence, layout: pipeline_layout, set, pipeline: &warm }, quads, GROUPS)?;
+            let _ = time_pass(
+                Pass {
+                    context,
+                    cb: command_buffer,
+                    fence,
+                    layout: pipeline_layout,
+                    set,
+                    pipeline: &warm,
+                },
+                quads,
+                GROUPS,
+            )?;
         }
         warm.destroy(context);
     }
@@ -356,9 +368,7 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
         gemv_bytes as f64 / 1e6,
         gemv_out / 2,
     );
-    println!(
-        "       -> {iterations} loop iteration(s) a lane, {active_lanes} of 64 lanes active"
-    );
+    println!("       -> {iterations} loop iteration(s) a lane, {active_lanes} of 64 lanes active");
     println!("  {RUNS} timed passes each, INTERLEAVED round-robin");
     println!();
     println!("  variant             raw GB/s  corr GB/s      min      max   what changed");
@@ -382,15 +392,22 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
 
     // One discarded pass each, so no variant's first timed pass pays for driver setup.
     for (_, pipeline, _, groups, _) in &built {
-        let _ = time_pass(Pass { context, cb: command_buffer, fence, layout: pipeline_layout, set, pipeline }, quads, *groups)?;
+        let _ = time_pass(
+            Pass { context, cb: command_buffer, fence, layout: pipeline_layout, set, pipeline },
+            quads,
+            *groups,
+        )?;
     }
 
     let mut rates: Vec<Vec<f64>> = vec![Vec::with_capacity(RUNS); built.len()];
     let mut times: Vec<Vec<f64>> = vec![Vec::with_capacity(RUNS); built.len()];
     for _ in 0..RUNS {
         for (index, (_, pipeline, _, groups, bytes)) in built.iter().enumerate() {
-            let seconds =
-                time_pass(Pass { context, cb: command_buffer, fence, layout: pipeline_layout, set, pipeline }, quads, *groups)?;
+            let seconds = time_pass(
+                Pass { context, cb: command_buffer, fence, layout: pipeline_layout, set, pipeline },
+                quads,
+                *groups,
+            )?;
             if let Some(slot) = rates.get_mut(index) {
                 slot.push(*bytes as f64 / seconds / 1e9);
             }
@@ -460,14 +477,18 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
             CALL_FLOOR_S * 1000.0,
         );
         println!("  per-call host round trip is >10% of their time. Prefer the corrected column,");
-        println!("  and treat differences between flagged rows as weak. Raising GEMV_OUT is better.");
+        println!(
+            "  and treat differences between flagged rows as weak. Raising GEMV_OUT is better."
+        );
     }
     println!();
     println!("  raw  = bytes / t          comparable with report_gemv_scaling, which also does not correct");
-    println!("  corr = bytes / (t - {:.2} ms)   host round trip removed; the analysis below uses this", CALL_FLOOR_S * 1000.0);
+    println!(
+        "  corr = bytes / (t - {:.2} ms)   host round trip removed; the analysis below uses this",
+        CALL_FLOOR_S * 1000.0
+    );
 
     report(&medians);
-
 
     unsafe {
         let device = &context.device;
@@ -490,7 +511,10 @@ fn report(medians: &[(&str, f64)]) {
     println!("  B -> C  activations cost     {:.2}x   (inside a stream)", ratio(b, c));
     println!("  A -> D  depth is worth       {:.2}x   (light ALU)", ratio(a, d));
     println!("  C -> E  depth is worth       {:.2}x   (full ALU)", ratio(c, e));
-    println!("  A -> F  the SHAPE costs      {:.2}x   (same trivial ALU, one-shot vs stream)", ratio(a, f));
+    println!(
+        "  A -> F  the SHAPE costs      {:.2}x   (same trivial ALU, one-shot vs stream)",
+        ratio(a, f)
+    );
     println!("  F -> G  the ALU costs        {:.2}x   (inside the real shape)", ratio(f, g));
     println!();
 
@@ -556,7 +580,13 @@ fn binding(at: u32) -> vk::DescriptorSetLayoutBinding<'static> {
         .stage_flags(vk::ShaderStageFlags::COMPUTE)
 }
 
-fn write_set(context: &Arc<Context>, set: vk::DescriptorSet, source: &Buffer, sink: &Buffer, acts: &Buffer) {
+fn write_set(
+    context: &Arc<Context>,
+    set: vk::DescriptorSet,
+    source: &Buffer,
+    sink: &Buffer,
+    acts: &Buffer,
+) {
     let infos = [
         vk::DescriptorBufferInfo { buffer: source.buffer, offset: 0, range: vk::WHOLE_SIZE },
         vk::DescriptorBufferInfo { buffer: sink.buffer, offset: 0, range: vk::WHOLE_SIZE },
@@ -581,9 +611,8 @@ fn write_set(context: &Arc<Context>, set: vk::DescriptorSet, source: &Buffer, si
 fn upload_activations(context: &Arc<Context>, acts: &Buffer) -> Result<(), String> {
     // 0.5, 1.0, 1.5 ... as fp16 bit patterns, cycling. Any finite spread does; what matters
     // is that none of them is NaN, Inf or denormal.
-    let values: Vec<u16> = (0..act_elems())
-        .map(|i| f32_to_f16(0.5 + (i % 8) as f32 * 0.25))
-        .collect();
+    let values: Vec<u16> =
+        (0..act_elems()).map(|i| f32_to_f16(0.5 + (i % 8) as f32 * 0.25)).collect();
     let mut bytes = Vec::with_capacity(values.len() * 2);
     for value in &values {
         bytes.extend_from_slice(&value.to_le_bytes());
@@ -593,7 +622,9 @@ fn upload_activations(context: &Arc<Context>, acts: &Buffer) -> Result<(), Strin
     one_shot(context, |device, cb| {
         let region = vk::BufferCopy::default().size(bytes.len() as vk::DeviceSize);
         // SAFETY: both buffers are live and the region is exactly the staging size.
-        unsafe { device.cmd_copy_buffer(cb, staging.buffer, acts.buffer, std::slice::from_ref(&region)) };
+        unsafe {
+            device.cmd_copy_buffer(cb, staging.buffer, acts.buffer, std::slice::from_ref(&region))
+        };
     })
 }
 
@@ -620,7 +651,8 @@ fn one_shot(
     unsafe {
         let pool = device
             .create_command_pool(
-                &vk::CommandPoolCreateInfo::default().queue_family_index(context.queue_family_index),
+                &vk::CommandPoolCreateInfo::default()
+                    .queue_family_index(context.queue_family_index),
                 None,
             )
             .map_err(|e| format!("one-shot pool: {e:?}"))?;
@@ -668,17 +700,19 @@ struct Pipeline {
 }
 
 impl Pipeline {
-    fn new(context: &Arc<Context>, layout: vk::PipelineLayout, spirv: &[u8]) -> Result<Pipeline, String> {
+    fn new(
+        context: &Arc<Context>,
+        layout: vk::PipelineLayout,
+        spirv: &[u8],
+    ) -> Result<Pipeline, String> {
         if spirv.len() % (4) != 0 || spirv.len() < 20 {
             return Err(format!(
                 "{} bytes is not a SPIR-V module - did the glslc step run? See analysis/gemv_probe/README.md",
                 spirv.len()
             ));
         }
-        let words: Vec<u32> = spirv
-            .chunks_exact(4)
-            .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]))
-            .collect();
+        let words: Vec<u32> =
+            spirv.chunks_exact(4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])).collect();
         // SAFETY: both handles are destroyed by `destroy`, and the module outlives the
         // pipeline creation that reads it.
         unsafe {
@@ -747,13 +781,7 @@ fn time_pass(pass: Pass<'_>, quads: u32, groups: u32) -> Result<f64, String> {
             .map_err(|e| format!("begin: {e:?}"))?;
         device.cmd_bind_pipeline(cb, vk::PipelineBindPoint::COMPUTE, pipeline.pipeline);
         device.cmd_bind_descriptor_sets(cb, vk::PipelineBindPoint::COMPUTE, layout, 0, &[set], &[]);
-        device.cmd_push_constants(
-            cb,
-            layout,
-            vk::ShaderStageFlags::COMPUTE,
-            0,
-            &push,
-        );
+        device.cmd_push_constants(cb, layout, vk::ShaderStageFlags::COMPUTE, 0, &push);
         device.cmd_dispatch(cb, groups, 1, 1);
         device.end_command_buffer(cb).map_err(|e| format!("end: {e:?}"))?;
 

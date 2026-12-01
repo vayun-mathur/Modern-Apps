@@ -81,11 +81,7 @@ impl LeafCache {
         LeafCache {
             capacity: capacity.max(1),
             max_bytes,
-            state: Mutex::new(State {
-                entries: HashMap::new(),
-                order: VecDeque::new(),
-                bytes: 0,
-            }),
+            state: Mutex::new(State { entries: HashMap::new(), order: VecDeque::new(), bytes: 0 }),
         }
     }
 

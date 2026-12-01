@@ -143,7 +143,9 @@ impl Layers {
     }
 }
 
-pub use super::supertonic_vocoder_extra::{interleave_padded, padded_frames, unpack_latent, unpack_latent_padded};
+pub use super::supertonic_vocoder_extra::{
+    interleave_padded, padded_frames, unpack_latent, unpack_latent_padded,
+};
 
 /// Read the plan's `[512, 1, T]` output as a waveform: `sample[t * 512 + s] = out[s][t]`.
 pub fn interleave(channelled: &[f32]) -> Vec<f32> {
@@ -182,9 +184,7 @@ fn sequence(b: &mut Builder, l: &mut Layers, frames: u32) -> Result<Id, String> 
     if frames == 0 {
         return Err("a vocoder pass over no frames".into());
     }
-    let positions = frames
-        .checked_mul(COMPRESS)
-        .ok_or("a latent longer than an index can hold")?;
+    let positions = frames.checked_mul(COMPRESS).ok_or("a latent longer than an index can hold")?;
 
     // Every convolution in this network replicates its border. See the module docs.
     b.edge_padding();
@@ -205,13 +205,7 @@ fn sequence(b: &mut Builder, l: &mut Layers, frames: u32) -> Result<Id, String> 
             b,
             l,
             x,
-            Along {
-                out: CHANNELS,
-                kernel: DEPTHWISE,
-                dilation,
-                group: CHANNELS,
-                act: Act::None,
-            },
+            Along { out: CHANNELS, kernel: DEPTHWISE, dilation, group: CHANNELS, act: Act::None },
         );
         let normed = b.layer_norm(depthwise, l.take(), EPSILON);
         let widened = point_int8(b, l, normed, INNER, Act::Gelu);
@@ -303,15 +297,15 @@ mod tests {
         // than failing outright.
         let frames = 2usize;
         let packed = PACKED as usize;
-        let latent: Vec<f32> =
-            (0..packed * frames).map(|i| (i / frames) as f32 * 100.0 + (i % frames) as f32).collect();
+        let latent: Vec<f32> = (0..packed * frames)
+            .map(|i| (i / frames) as f32 * 100.0 + (i % frames) as f32)
+            .collect();
         let got = unpack_latent(&latent, frames).expect("unpacks");
         let positions = frames * COMPRESS as usize;
         assert_eq!(got.len(), LATENT as usize * positions);
         // Channel 0, position 0..12: source channel `p % 6`, source frame `p / 6`.
-        let want: Vec<f32> = (0..positions)
-            .map(|p| (p % 6) as f32 * 100.0 + (p / 6) as f32)
-            .collect();
+        let want: Vec<f32> =
+            (0..positions).map(|p| (p % 6) as f32 * 100.0 + (p / 6) as f32).collect();
         assert_eq!(&got[0..positions], &want[..]);
         // Channel 3 starts at packed channel 18, so its first position is 1800.
         assert_eq!(got[3 * positions], 1800.0);

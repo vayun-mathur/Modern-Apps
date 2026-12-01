@@ -56,12 +56,14 @@ pub unsafe fn compile_program(gl: &glow::Context) -> Result<glow::Program, Strin
 /// survive this, it is broken for all programs (fail cleanly) rather than
 /// our source being at fault.
 unsafe fn link_probe(gl: &glow::Context) -> Result<(), String> {
-    const PROBE_VERT: &str = "#version 300 es\nlayout(location=0) in vec3 p;void main(){gl_Position=vec4(p,1.0);}\n";
+    const PROBE_VERT: &str =
+        "#version 300 es\nlayout(location=0) in vec3 p;void main(){gl_Position=vec4(p,1.0);}\n";
     const PROBE_FRAG: &str =
         "#version 300 es\nprecision mediump float;\nout vec4 o;\nvoid main(){o=vec4(1.0);}\n";
     let vert = unsafe { compile_stage(gl, glow::VERTEX_SHADER, "probe.vert", PROBE_VERT)? };
     let frag = unsafe { compile_stage(gl, glow::FRAGMENT_SHADER, "probe.frag", PROBE_FRAG)? };
-    let program = unsafe { gl.create_program() }.map_err(|e| format!("glCreateProgram (probe): {e}"))?;
+    let program =
+        unsafe { gl.create_program() }.map_err(|e| format!("glCreateProgram (probe): {e}"))?;
     unsafe {
         gl.attach_shader(program, vert);
         gl.attach_shader(program, frag);
@@ -86,8 +88,8 @@ unsafe fn compile_stage(
     name: &str,
     src: &str,
 ) -> Result<glow::Shader, String> {
-    let shader = unsafe { gl.create_shader(stage) }
-        .map_err(|e| format!("glCreateShader {name}: {e}"))?;
+    let shader =
+        unsafe { gl.create_shader(stage) }.map_err(|e| format!("glCreateShader {name}: {e}"))?;
     unsafe {
         gl.shader_source(shader, src);
         gl.compile_shader(shader);
@@ -108,15 +110,9 @@ mod tests {
     #[test]
     fn gles_shaders_are_300_es_with_matching_uniforms() {
         for src in [VERT_SRC, FRAG_SRC] {
-            assert!(
-                src.trim_start().starts_with("#version 300 es"),
-                "missing ES 3.0 preamble"
-            );
+            assert!(src.trim_start().starts_with("#version 300 es"), "missing ES 3.0 preamble");
         }
-        assert!(
-            !VERT_SRC.contains("clip.y = -clip.y"),
-            "Vulkan Y flip must not ship on GLES"
-        );
+        assert!(!VERT_SRC.contains("clip.y = -clip.y"), "Vulkan Y flip must not ship on GLES");
         for uniform in [U_VIEW_PROJ, U_SUN_DIR, U_CAM_POS] {
             assert!(
                 VERT_SRC.contains(uniform) || FRAG_SRC.contains(uniform),

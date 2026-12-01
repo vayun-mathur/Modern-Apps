@@ -19,16 +19,16 @@
 //! DEFLATE is deterministic, so a body the new build wrote compresses to
 //! the same stored bytes here — the segment carries what the new archive
 //! carries, byte for byte.
-use crate::churn::{FileReader, Snapshot, snapshot};
+use crate::churn::{snapshot, FileReader, Snapshot};
 
 use tilecodec::stream::RangeReader;
 
-use crate::mamaps::archive::{ArchiveView, unified_build_id};
+use crate::mamaps::archive::{unified_build_id, ArchiveView};
 use crate::mamaps::read::MamapsArchive;
 use crate::mamaps::write::Options;
 use crate::manifest::SEGMENT_CAP_BYTES;
 use crate::pmtiles::tile_zxy;
-use crate::proto::{Result, err};
+use crate::proto::{err, Result};
 
 /// One tile the overlay must carry: its id and its new stored length (for
 /// segment packing); the bytes are fetched at emit time.
@@ -240,13 +240,12 @@ pub struct SectionPayload {
 
 /// Slice every sidecar section out of the new archive (tiles-only archives
 /// yield none). Payloads are verbatim — no re-encode, no re-compress.
-pub fn section_payloads(
-    new_bytes_prefix_info: &NewArchiveSections,
-) -> Vec<SectionPayload> {
-    new_bytes_prefix_info.payloads.iter().map(|(kind, bytes)| SectionPayload {
-        kind: *kind,
-        bytes: bytes.clone(),
-    }).collect()
+pub fn section_payloads(new_bytes_prefix_info: &NewArchiveSections) -> Vec<SectionPayload> {
+    new_bytes_prefix_info
+        .payloads
+        .iter()
+        .map(|(kind, bytes)| SectionPayload { kind: *kind, bytes: bytes.clone() })
+        .collect()
 }
 
 /// The new archive's sidecar sections, read whole (they stream at publish

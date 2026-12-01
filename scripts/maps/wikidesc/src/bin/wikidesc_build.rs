@@ -113,8 +113,8 @@ fn run() -> Result<(), String> {
     }
 
     // Pass 2.
-    let dump = File::open(&args.abstracts)
-        .map_err(|e| format!("{}: {e}", args.abstracts.display()))?;
+    let dump =
+        File::open(&args.abstracts).map_err(|e| format!("{}: {e}", args.abstracts.display()))?;
     // A big reader because this is one long sequential scan of several gigabytes.
     let dump = BufReader::with_capacity(1 << 22, dump);
     let (builder, stats) = wikidesc::join(&wanted, Abstracts::new(dump));
@@ -134,10 +134,6 @@ fn run() -> Result<(), String> {
     builder.write(&mut out).map_err(|e| e.to_string())?;
     drop(out);
     let bytes = std::fs::metadata(&args.out).map(|m| m.len()).unwrap_or(0);
-    println!(
-        "wikidesc_build: wrote {} ({:.1} MB)",
-        args.out.display(),
-        bytes as f64 / 1_048_576.0,
-    );
+    println!("wikidesc_build: wrote {} ({:.1} MB)", args.out.display(), bytes as f64 / 1_048_576.0,);
     Ok(())
 }

@@ -142,9 +142,8 @@ const DENSE_TENSORS: usize = 2;
 const PLAIN_PER_LAYER: usize = 7;
 
 /// Tensors one layer contributes, in file order.
-const LAYER_TENSORS: usize = PLAIN_PER_LAYER
-    + CLIPS_PER_LAYER * CLIP_TENSORS
-    + PROJECTIONS_PER_LAYER * PROJECTION_TENSORS;
+const LAYER_TENSORS: usize =
+    PLAIN_PER_LAYER + CLIPS_PER_LAYER * CLIP_TENSORS + PROJECTIONS_PER_LAYER * PROJECTION_TENSORS;
 
 /// The patch projection, `[768, 768]` in the export, held at **fp16**.
 ///
@@ -273,12 +272,7 @@ fn projection(
 }
 
 /// One **unquantised** `1x1` projection: kernel and bias, the pair [`Builder::conv`] reads.
-fn dense(
-    weights: &dyn WeightSource,
-    next: &mut usize,
-    out: u32,
-    inp: u32,
-) -> Result<(), String> {
+fn dense(weights: &dyn WeightSource, next: &mut usize, out: u32, inp: u32) -> Result<(), String> {
     weights.shaped(*next, &[out, inp, 1, 1])?;
     weights.shaped(*next + 1, &[out])?;
     *next += DENSE_TENSORS;

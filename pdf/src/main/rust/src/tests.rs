@@ -56,11 +56,7 @@ fn interprets_rect_and_text() {
     assert_eq!(page.width, 612.0);
     assert_eq!(page.height, 792.0);
 
-    let fills: Vec<&Prim> = page
-        .prims
-        .iter()
-        .filter(|p| matches!(p, Prim::Fill { .. }))
-        .collect();
+    let fills: Vec<&Prim> = page.prims.iter().filter(|p| matches!(p, Prim::Fill { .. })).collect();
     assert_eq!(fills.len(), 1, "expected one filled rectangle");
     if let Prim::Fill { argb, contours, .. } = fills[0] {
         assert_eq!(*argb, 0xFFFF0000, "fill should be red");
@@ -70,11 +66,7 @@ fn interprets_rect_and_text() {
         assert_eq!(pts[0], (100.0, 100.0));
     }
 
-    let texts: Vec<&Prim> = page
-        .prims
-        .iter()
-        .filter(|p| matches!(p, Prim::Text { .. }))
-        .collect();
+    let texts: Vec<&Prim> = page.prims.iter().filter(|p| matches!(p, Prim::Text { .. })).collect();
     // Per-glyph emission: "Hi" -> two glyph primitives.
     assert_eq!(texts.len(), 2, "expected two glyph runs for \"Hi\"");
     if let Prim::Text { x, y, size, text, .. } = texts[0] {
@@ -132,24 +124,35 @@ fn transparency_group_alpha_applied_once() {
         "Contents" => content_id,
         "Resources" => resources,
     });
-    doc.objects.insert(pages_id, Object::Dictionary(dictionary! {
-        "Type" => "Pages", "Kids" => vec![page_id.into()], "Count" => 1,
-    }));
+    doc.objects.insert(
+        pages_id,
+        Object::Dictionary(dictionary! {
+            "Type" => "Pages", "Kids" => vec![page_id.into()], "Count" => 1,
+        }),
+    );
     let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
     doc.trailer.set("Root", catalog_id);
 
     let page = interpret_page(&doc, page_id).expect("interpret");
 
-    let group_alpha = page.prims.iter().find_map(|p| match p {
-        Prim::GroupPush { alpha, .. } => Some(*alpha),
-        _ => None,
-    }).expect("a transparency GroupPush should be emitted");
+    let group_alpha = page
+        .prims
+        .iter()
+        .find_map(|p| match p {
+            Prim::GroupPush { alpha, .. } => Some(*alpha),
+            _ => None,
+        })
+        .expect("a transparency GroupPush should be emitted");
     assert!((group_alpha - 0.05).abs() < 1e-4, "group alpha should be ca=0.05, got {group_alpha}");
 
-    let fill_alpha = page.prims.iter().find_map(|p| match p {
-        Prim::Fill { argb, .. } => Some((argb >> 24) & 0xFF),
-        _ => None,
-    }).expect("a fill should be emitted inside the group");
+    let fill_alpha = page
+        .prims
+        .iter()
+        .find_map(|p| match p {
+            Prim::Fill { argb, .. } => Some((argb >> 24) & 0xFF),
+            _ => None,
+        })
+        .expect("a fill should be emitted inside the group");
     assert_eq!(fill_alpha, 0xFF, "inner fill keeps full alpha (0.05 applied once via the group)");
 }
 
@@ -199,11 +202,7 @@ fn text_advances_by_glyph_widths() {
     let mut fonts = HashMap::new();
     fonts.insert(b"F1".to_vec(), fi);
 
-    let gs = GraphicsState {
-        font_key: b"F1".to_vec(),
-        font_size: 10.0,
-        ..Default::default()
-    };
+    let gs = GraphicsState { font_key: b"F1".to_vec(), font_size: 10.0, ..Default::default() };
 
     let mut prims = Vec::new();
     let mut tm = translate(0.0, 100.0);
@@ -278,10 +277,8 @@ fn mode3_text_emits_no_ink_but_stays_searchable() {
     // paint — mode 3 never reaches the fill/stroke calls at all. The `rm == 1 ||
     // rm == 5` test at :2855 is a different mechanism (it suppresses the FILL for
     // stroke-only modes) and does not apply to mode 3.
-    let non_conforming = prims
-        .iter()
-        .filter(|p| !matches!(p, Prim::Text { render_mode: 3, argb: 0, .. }))
-        .count();
+    let non_conforming =
+        prims.iter().filter(|p| !matches!(p, Prim::Text { render_mode: 3, argb: 0, .. })).count();
     assert_eq!(
         non_conforming,
         0,
@@ -333,11 +330,7 @@ fn type3_glyph_emits_prims() {
     assert!(fi.t3.is_some(), "should parse as Type3");
     let mut fonts = HashMap::new();
     fonts.insert(b"F1".to_vec(), fi);
-    let gs = GraphicsState {
-        font_key: b"F1".to_vec(),
-        font_size: 12.0,
-        ..Default::default()
-    };
+    let gs = GraphicsState { font_key: b"F1".to_vec(), font_size: 12.0, ..Default::default() };
     let mut prims = Vec::new();
     let adv = show_string(&doc, &mut prims, &gs, &fonts, &IDENTITY, b"A", 0);
     assert!(adv > 0.0, "advance should be positive");
@@ -387,12 +380,11 @@ fn type3_mode3_emits_invisible_text_only() {
     let adv = show_string(&doc, &mut prims, &gs, &fonts, &IDENTITY, b"A", 0);
     assert!(adv > 0.0, "mode 3 still advances the pen");
     // The CharProc must not be interpreted: no ink of any kind.
-    let non_conforming = prims
-        .iter()
-        .filter(|p| !matches!(p, Prim::Text { render_mode: 3, argb: 0, .. }))
-        .count();
+    let non_conforming =
+        prims.iter().filter(|p| !matches!(p, Prim::Text { render_mode: 3, argb: 0, .. })).count();
     assert_eq!(
-        non_conforming, 0,
+        non_conforming,
+        0,
         "Type 3 mode 3 must emit only non-painting transparent Text; \
          {non_conforming} of {} prims violate that",
         prims.len()
@@ -424,10 +416,8 @@ fn no_metrics_mode3_emits_invisible_text() {
     let mut prims = Vec::new();
     let adv = show_string(&doc, &mut prims, &gs, &fonts, &IDENTITY, b"ocr", 0);
     assert!(adv > 0.0);
-    let non_conforming = prims
-        .iter()
-        .filter(|p| !matches!(p, Prim::Text { render_mode: 3, argb: 0, .. }))
-        .count();
+    let non_conforming =
+        prims.iter().filter(|p| !matches!(p, Prim::Text { render_mode: 3, argb: 0, .. })).count();
     assert_eq!(non_conforming, 0, "no-metrics mode 3 must not paint");
     let recovered: String = prims
         .iter()

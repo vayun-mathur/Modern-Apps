@@ -103,10 +103,7 @@ fn resident_demand_fits_the_cap_with_headroom() {
     // The measurement, printed for the tuning note below. Run with `--nocapture` to read it.
     println!("worst visible: {} ({})", worst_visible.0, worst_visible.1);
     println!("worst flat keep set: {} ({})", worst.0, worst.1);
-    println!(
-        "worst unfogged keep set: {} ({})",
-        worst_flat.0, worst_flat.1
-    );
+    println!("worst unfogged keep set: {} ({})", worst_flat.0, worst_flat.1);
     println!("worst globe keep set: {} ({})", worst_globe.0, worst_globe.1);
     // Flat-path bound. A keep set at the cap would evict visible tiles (rank is no
     // defence past the limit — see `retain`), so this must hold with headroom for
@@ -166,12 +163,7 @@ fn eviction_drops_unrelated_and_never_visible() {
 #[test]
 fn eviction_spends_the_byte_budget_on_descendants_last() {
     // Visible + ancestors already fill the budget: descendants go, ancestors stay.
-    let mut ranked = vec![
-        (2, 30, 8 * MIB),
-        (1, 20, 4 * MIB),
-        (0, 10, 40 * MIB),
-        (2, 31, MIB),
-    ];
+    let mut ranked = vec![(2, 30, 8 * MIB), (1, 20, 4 * MIB), (0, 10, 40 * MIB), (2, 31, MIB)];
     let doomed = evict(&mut ranked, 64, 48 * MIB);
     assert_eq!(doomed, vec![30]);
 }

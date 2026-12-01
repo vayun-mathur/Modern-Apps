@@ -2,10 +2,14 @@
 //! matches, checking focal fallback and rotation validity.
 fn mdiff(a: &Matrix3<f64>, b: &Matrix3<f64>) -> f64 {
     let mut s = 0.0f64;
-    for r in 0..3 { for c in 0..3 { let d = a[(r, c)] - b[(r, c)]; s += d * d; } }
+    for r in 0..3 {
+        for c in 0..3 {
+            let d = a[(r, c)] - b[(r, c)];
+            s += d * d;
+        }
+    }
     s.sqrt()
 }
-
 
 use super::*;
 use crate::linalg::Matrix3;
@@ -53,11 +57,15 @@ fn estimate_cameras_disconnected_images_all_identity() {
 fn estimate_cameras_identity_homography_chain_keeps_identity() {
     // Identity homographies carry no focal, so the fallback focal applies
     // and CalcRotation yields identity relative rotations.
-    let matches = vec![mi(0, 1, Matrix3::identity(), 50, 0.9), mi(1, 2, Matrix3::identity(), 40, 0.9)];
+    let matches =
+        vec![mi(0, 1, Matrix3::identity(), 50, 0.9), mi(1, 2, Matrix3::identity(), 40, 0.9)];
     let cams = estimate_cameras(3, 640, 480, &matches, None);
     assert_eq!(cams.len(), 3);
     for c in &cams {
-        assert!(approx(mdiff(&(c.r), &(Matrix3::identity())), 0.0, 1e-6), "identity chain must stay identity");
+        assert!(
+            approx(mdiff(&(c.r), &(Matrix3::identity())), 0.0, 1e-6),
+            "identity chain must stay identity"
+        );
         assert_rotation(&c.r);
     }
 }

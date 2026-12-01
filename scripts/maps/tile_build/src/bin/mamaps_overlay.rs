@@ -63,9 +63,14 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(before: &std::path::Path, after: &std::path::Path, out_dir: &std::path::Path) -> Result<String, String> {
+fn run(
+    before: &std::path::Path,
+    after: &std::path::Path,
+    out_dir: &std::path::Path,
+) -> Result<String, String> {
     let pair = open_pair(before, after).map_err(|e| e.to_string())?;
-    let overlay = plan(&pair.old_snapshot, &pair.new_snapshot, &pair.old_archive, &pair.new_archive);
+    let overlay =
+        plan(&pair.old_snapshot, &pair.new_snapshot, &pair.old_archive, &pair.new_archive);
     std::fs::create_dir_all(out_dir)
         .map_err(|e| format!("cannot write {}: {e}", out_dir.display()))?;
     let mut total = 0u64;

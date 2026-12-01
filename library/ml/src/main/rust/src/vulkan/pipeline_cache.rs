@@ -65,7 +65,8 @@ pub(crate) unsafe fn open(device: &ash::Device) -> (vk::PipelineCache, Vec<u8>) 
     match device.create_pipeline_cache(&info, None) {
         Ok(cache) => (cache, seed),
         // A driver that rejects the seed outright rather than ignoring it: start empty.
-        Err(_) => match device.create_pipeline_cache(&vk::PipelineCacheCreateInfo::default(), None) {
+        Err(_) => match device.create_pipeline_cache(&vk::PipelineCacheCreateInfo::default(), None)
+        {
             Ok(cache) => (cache, Vec::new()),
             Err(_) => (vk::PipelineCache::null(), Vec::new()),
         },

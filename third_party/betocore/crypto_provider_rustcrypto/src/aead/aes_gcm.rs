@@ -29,25 +29,18 @@ use aes_gcm::aead::{inout::InOutBuf, AeadInOut, KeyInit};
 // CryptoProvider traits and types
 use crypto_provider::aead::{Aead, AeadError, AeadInit};
 
-pub struct AesGcm<A: BlockCipherEncrypt<BlockSize = U16> + KeyInit>(
-    aes_gcm::AesGcm<A, U12>,
-);
+pub struct AesGcm<A: BlockCipherEncrypt<BlockSize = U16> + KeyInit>(aes_gcm::AesGcm<A, U12>);
 
-impl<A: BlockCipherEncrypt<BlockSize = U16> + KeyInit> crypto_provider::aead::AesGcm
+impl<A: BlockCipherEncrypt<BlockSize = U16> + KeyInit> crypto_provider::aead::AesGcm for AesGcm<A> {}
+
+impl<K: crypto_provider::aes::AesKey, A: BlockCipherEncrypt<BlockSize = U16> + KeyInit> AeadInit<K>
     for AesGcm<A>
-{
-}
-
-impl<K: crypto_provider::aes::AesKey, A: BlockCipherEncrypt<BlockSize = U16> + KeyInit>
-    AeadInit<K> for AesGcm<A>
 {
     #[allow(clippy::unwrap_used)]
     fn new(key: &K) -> Self {
         // `try_from(...).unwrap()` preserves the old `from_slice` behavior, which
         // panicked on length mismatch. In practice `K` is always the correctly-sized key.
-        Self(aes_gcm::AesGcm::<A, U12>::new(
-            <&aes_gcm::Key<A>>::try_from(key.as_slice()).unwrap(),
-        ))
+        Self(aes_gcm::AesGcm::<A, U12>::new(<&aes_gcm::Key<A>>::try_from(key.as_slice()).unwrap()))
     }
 }
 
@@ -71,11 +64,7 @@ impl<A: aes::cipher::BlockCipherEncrypt<BlockSize = U16> + KeyInit> Aead for Aes
     ) -> Result<Self::Tag, AeadError> {
         let tag = self
             .0
-            .encrypt_inout_detached(
-                <&aes_gcm::Nonce<U12>>::from(nonce),
-                aad,
-                InOutBuf::from(msg),
-            )
+            .encrypt_inout_detached(<&aes_gcm::Nonce<U12>>::from(nonce), aad, InOutBuf::from(msg))
             .map_err(|_| AeadError)?;
         let mut out_tag = [0u8; 16];
         out_tag.copy_from_slice(&tag);

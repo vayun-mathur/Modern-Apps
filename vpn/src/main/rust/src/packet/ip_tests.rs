@@ -7,7 +7,12 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use zerocopy::IntoBytes;
 
 fn v4_packet() -> Vec<u8> {
-    let h = Ipv4Header::new_for_length(Ipv4Addr::new(10, 0, 0, 1), Ipv4Addr::new(10, 0, 0, 2), IpNextProtocol::Udp, 3);
+    let h = Ipv4Header::new_for_length(
+        Ipv4Addr::new(10, 0, 0, 1),
+        Ipv4Addr::new(10, 0, 0, 2),
+        IpNextProtocol::Udp,
+        3,
+    );
     let mut v = h.as_bytes().to_vec();
     v.extend_from_slice(&[1, 2, 3]);
     v

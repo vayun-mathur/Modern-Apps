@@ -1,9 +1,6 @@
-use super::{
-    Frame, Renderer, RouteBuffers, TransientBuffers, FRAMES_IN_FLIGHT,
-};
 use super::quad::Quad;
-use crate::vulkan::renderer::quad::{QUAD_INDICES, QUAD_VERTICES};
 use super::upload_pool::UploadPool;
+use super::{Frame, Renderer, RouteBuffers, TransientBuffers, FRAMES_IN_FLIGHT};
 use crate::overlay::RouteMesh;
 use crate::vulkan::buffers::{Buffer, ScratchRing};
 use crate::vulkan::cache::ShaderCache;
@@ -11,6 +8,7 @@ use crate::vulkan::context::{ANativeWindow, Context};
 use crate::vulkan::images::AtlasSet;
 use crate::vulkan::pick::Pick;
 use crate::vulkan::pipeline::Pipelines;
+use crate::vulkan::renderer::quad::{QUAD_INDICES, QUAD_VERTICES};
 use crate::vulkan::swapchain::Swapchain;
 use ash::vk;
 use std::cell::Cell;
@@ -176,9 +174,7 @@ impl Renderer {
             retiring: Vec::new(),
             pipeline_cache,
             transients: Vec::new(),
-            scratch: (0..FRAMES_IN_FLIGHT)
-                .map(|_| ScratchRing::default())
-                .collect(),
+            scratch: (0..FRAMES_IN_FLIGHT).map(|_| ScratchRing::default()).collect(),
             window,
             width,
             height,

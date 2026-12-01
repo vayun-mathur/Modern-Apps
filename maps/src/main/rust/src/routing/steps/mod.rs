@@ -12,7 +12,7 @@ mod lanes;
 mod model;
 mod reconstruct;
 
-pub use model::StepData;
 pub use elevation::{ascent_descent, route_ascent_descent};
 pub(crate) use elevation::{edge_point_elevations, proj_elevation};
+pub use model::StepData;
 pub use reconstruct::reconstruct_path;

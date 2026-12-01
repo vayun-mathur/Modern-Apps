@@ -70,10 +70,7 @@ impl Camera {
             return None;
         }
         let r = crate::camera::globe_radius(self.zoom, self.center_lat);
-        Some((
-            self.width_dp as f64 / 2.0 + x * r,
-            self.height_dp as f64 / 2.0 - y * r,
-        ))
+        Some((self.width_dp as f64 / 2.0 + x * r, self.height_dp as f64 / 2.0 - y * r))
     }
 
     /// Whether the globe disc covers the whole viewport, corners included.

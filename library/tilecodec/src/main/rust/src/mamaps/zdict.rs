@@ -101,10 +101,12 @@ impl ZDicts {
                 None => {
                     let mut dec = ruzstd::decoding::FrameDecoder::new();
                     for d in &self.raw {
-                        let dict = ruzstd::decoding::Dictionary::decode_dict(d)
-                            .map_err(|e| Error(format!("a .mamaps dictionary will not load: {e:?}")))?;
-                        dec.add_dict(dict)
-                            .map_err(|e| Error(format!("a .mamaps dictionary will not register: {e:?}")))?;
+                        let dict = ruzstd::decoding::Dictionary::decode_dict(d).map_err(|e| {
+                            Error(format!("a .mamaps dictionary will not load: {e:?}"))
+                        })?;
+                        dec.add_dict(dict).map_err(|e| {
+                            Error(format!("a .mamaps dictionary will not register: {e:?}"))
+                        })?;
                     }
                     // A thread serving many archives over its life keeps a few decoders, not all.
                     if decs.len() >= 4 {
@@ -115,8 +117,9 @@ impl ZDicts {
                 }
             };
             let dec = &mut decs[pos].1;
-            dec.decode_all(frame, out)
-                .map_err(|e| Error(format!("a .mamaps dictionary-zstd body will not decode: {e:?}")))
+            dec.decode_all(frame, out).map_err(|e| {
+                Error(format!("a .mamaps dictionary-zstd body will not decode: {e:?}"))
+            })
         })
     }
 }

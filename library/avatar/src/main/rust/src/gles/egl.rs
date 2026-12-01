@@ -107,17 +107,13 @@ impl Egl {
     /// # Safety
     /// `window` must be a live `ANativeWindow`; ownership stays with the
     /// caller (the engine releases it, as on the Vulkan path).
-    pub unsafe fn new(
-        window: *mut crate::vulkan::context::ANativeWindow,
-    ) -> Result<Self, String> {
-        let api =
-            unsafe { Api::load_required() }.map_err(|e| format!("load libEGL: {e:?}"))?;
+    pub unsafe fn new(window: *mut crate::vulkan::context::ANativeWindow) -> Result<Self, String> {
+        let api = unsafe { Api::load_required() }.map_err(|e| format!("load libEGL: {e:?}"))?;
         step_log("libEGL loaded");
         let display = unsafe { api.get_display(egl::DEFAULT_DISPLAY) }
             .ok_or_else(|| "eglGetDisplay failed".to_string())?;
         step_log("eglGetDisplay ok");
-        api.initialize(display)
-            .map_err(|e| format!("eglInitialize: {e:?}"))?;
+        api.initialize(display).map_err(|e| format!("eglInitialize: {e:?}"))?;
         step_log("eglInitialize ok");
         // Try configs richest-first: a single hard-coded config dies inside
         // some Mali drivers when the window system cannot back it (SIGSEGV in
@@ -126,11 +122,9 @@ impl Egl {
         let mut configs = Vec::with_capacity(1);
         let mut config = None;
         let mut config_name = "none";
-        for (label, attribs) in [
-            ("D24", CONFIG_ATTRIBS_D24),
-            ("D16", CONFIG_ATTRIBS_D16),
-            ("565", CONFIG_ATTRIBS_565),
-        ] {
+        for (label, attribs) in
+            [("D24", CONFIG_ATTRIBS_D24), ("D16", CONFIG_ATTRIBS_D16), ("565", CONFIG_ATTRIBS_565)]
+        {
             configs.clear();
             if api.choose_config(display, attribs, &mut configs).is_err() {
                 continue;
@@ -143,14 +137,8 @@ impl Egl {
         }
         let config = config.ok_or_else(|| "no ES3 window EGL config".to_string())?;
         step_log(&format!("eglChooseConfig ok ({config_name})"));
-        let mut egl = Self {
-            api,
-            display,
-            config,
-            surface: None,
-            context: None,
-            terminated: false,
-        };
+        let mut egl =
+            Self { api, display, config, surface: None, context: None, terminated: false };
         unsafe { egl.create_surface(window)? };
         step_log("eglCreateWindowSurface ok");
         let context = egl
@@ -160,9 +148,7 @@ impl Egl {
         egl.context = Some(context);
         egl.make_current()?;
         step_log("eglMakeCurrent ok");
-        egl.api
-            .swap_interval(display, 1)
-            .map_err(|e| format!("eglSwapInterval: {e:?}"))?;
+        egl.api.swap_interval(display, 1).map_err(|e| format!("eglSwapInterval: {e:?}"))?;
         // Prove the context is really usable BEFORE glow touches it: query
         // the surface size and the GL version string through directly
         // resolved pointers. If glGetString crashes here, the context (not
@@ -187,9 +173,7 @@ impl Egl {
         }
         unsafe { self.create_surface(window)? };
         self.make_current()?;
-        self.api
-            .swap_interval(self.display, 1)
-            .map_err(|e| format!("eglSwapInterval: {e:?}"))?;
+        self.api.swap_interval(self.display, 1).map_err(|e| format!("eglSwapInterval: {e:?}"))?;
         Ok(())
     }
 
@@ -207,10 +191,7 @@ impl Egl {
     /// Resolve a GL entry point for the glow loader (null when absent — glow
     /// treats a null loader result as a missing function).
     pub fn proc_address(&self, name: &str) -> *const c_void {
-        self.api
-            .get_proc_address(name)
-            .map(|f| f as *const c_void)
-            .unwrap_or(std::ptr::null())
+        self.api.get_proc_address(name).map(|f| f as *const c_void).unwrap_or(std::ptr::null())
     }
 
     /// Fail cleanly when the driver did not resolve a core entry point.
@@ -251,15 +232,17 @@ impl Egl {
             .get_proc_address("glGetString")
             .ok_or_else(|| "eglGetProcAddress(glGetString) returned null".to_string())?;
         let version_ptr = unsafe {
-            let callable: unsafe extern "C" fn(u32) -> *const std::os::raw::c_uchar = std::mem::transmute(f);
+            let callable: unsafe extern "C" fn(u32) -> *const std::os::raw::c_uchar =
+                std::mem::transmute(f);
             callable(GL_VERSION)
         };
         if version_ptr.is_null() {
             return Err("glGetString(GL_VERSION) returned null".to_string());
         }
-        let version = unsafe { std::ffi::CStr::from_ptr(version_ptr as *const std::os::raw::c_char) }
-            .to_string_lossy()
-            .into_owned();
+        let version =
+            unsafe { std::ffi::CStr::from_ptr(version_ptr as *const std::os::raw::c_char) }
+                .to_string_lossy()
+                .into_owned();
         step_log(&format!("GL_VERSION: {version}"));
         Ok(())
     }
@@ -330,7 +313,12 @@ pub(crate) fn step_log(step: &str) {
         use std::ffi::CString;
         use std::os::raw::{c_char, c_int};
         extern "C" {
-            fn __android_log_print(prio: c_int, tag: *const c_char, fmt: *const c_char, ...) -> c_int;
+            fn __android_log_print(
+                prio: c_int,
+                tag: *const c_char,
+                fmt: *const c_char,
+                ...
+            ) -> c_int;
         }
         // ANDROID_LOG_INFO = 4.
         if let (Ok(tag), Ok(line), Ok(fmt)) = (
@@ -346,4 +334,3 @@ pub(crate) fn step_log(step: &str) {
         eprintln!("yuu_egl: {step}");
     }
 }
-

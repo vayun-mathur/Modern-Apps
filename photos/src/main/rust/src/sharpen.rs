@@ -24,7 +24,14 @@ fn round_to_int(x: f32) -> i32 {
 }
 
 /// Port of `UnsharpMask.applyToBitmap`.
-pub fn unsharp(pixels: &[i32], w: usize, h: usize, amount: f32, radius: f32, threshold: i32) -> Vec<i32> {
+pub fn unsharp(
+    pixels: &[i32],
+    w: usize,
+    h: usize,
+    amount: f32,
+    radius: f32,
+    threshold: i32,
+) -> Vec<i32> {
     let strength = amount / 100f32;
     let int_radius = round_to_int(radius).max(1);
     let blurred = gaussian_blur(pixels, w, h, int_radius);

@@ -103,10 +103,7 @@ impl DocumentTreeCrdt {
         for n in s.nodes {
             let c = n.clone();
             self.order.push(c.id.clone());
-            self.children_by_parent
-                .entry(c.parent.clone())
-                .or_default()
-                .push(c.id.clone());
+            self.children_by_parent.entry(c.parent.clone()).or_default().push(c.id.clone());
             self.nodes.insert(c.id.clone(), c);
         }
         self.clock = s.clock;
@@ -128,10 +125,7 @@ impl DocumentTreeCrdt {
         if !self.nodes.contains_key(&id) {
             self.order.push(id.clone());
         }
-        self.children_by_parent
-            .entry(parent)
-            .or_default()
-            .push(id.clone());
+        self.children_by_parent.entry(parent).or_default().push(id.clone());
         self.nodes.insert(id, node);
     }
 
@@ -197,9 +191,7 @@ impl DocumentTreeCrdt {
             group.sort_by(|a, b| {
                 let na = &self.nodes[a];
                 let nb = &self.nodes[b];
-                nb.lamport
-                    .cmp(&na.lamport)
-                    .then_with(|| nb.dev.cmp(&na.dev))
+                nb.lamport.cmp(&na.lamport).then_with(|| nb.dev.cmp(&na.dev))
             });
         }
         let mut result: Vec<String> = Vec::with_capacity(kids.len());
@@ -376,11 +368,8 @@ fn lcs(a: &[String], b: &[String]) -> Vec<(usize, usize)> {
     let mut dp = vec![vec![0i32; m + 1]; n + 1];
     for i in (0..n).rev() {
         for j in (0..m).rev() {
-            dp[i][j] = if a[i] == b[j] {
-                dp[i + 1][j + 1] + 1
-            } else {
-                dp[i + 1][j].max(dp[i][j + 1])
-            };
+            dp[i][j] =
+                if a[i] == b[j] { dp[i + 1][j + 1] + 1 } else { dp[i + 1][j].max(dp[i][j + 1]) };
         }
     }
     let mut out: Vec<(usize, usize)> = Vec::new();

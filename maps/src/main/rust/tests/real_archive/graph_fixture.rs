@@ -62,11 +62,7 @@ fn edges() -> Vec<(u32, u32, u32)> {
         }
         targets.sort_unstable();
         for target in targets {
-            out.push((
-                id as u32,
-                target as u32,
-                dist_mm(node_lat_lon(id), node_lat_lon(target)),
-            ));
+            out.push((id as u32, target as u32, dist_mm(node_lat_lon(id), node_lat_lon(target))));
         }
     }
     out
@@ -248,7 +244,13 @@ fn assemble(payloads: &[(u8, Vec<u8>, u64)]) -> Vec<u8> {
         }
         let offset = out.len() as u64;
         out.extend_from_slice(bytes);
-        entries.push(ArchiveEntry { kind: *kind, flags: 0, offset, len: bytes.len() as u64, extra: *extra });
+        entries.push(ArchiveEntry {
+            kind: *kind,
+            flags: 0,
+            offset,
+            len: bytes.len() as u64,
+            extra: *extra,
+        });
     }
     while out.len() as u64 % sidecar::ARCHIVE_ALIGN != 0 {
         out.push(0);

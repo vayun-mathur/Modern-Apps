@@ -178,16 +178,27 @@ fn parse_response_helpers() {
 
 #[test]
 fn handle_response_status_and_body_rules() {
-    assert!(handle_response("f", "https://x/y", 500, b"{}", true).unwrap_err().contains("HTTP 500"));
+    assert!(handle_response("f", "https://x/y", 500, b"{}", true)
+        .unwrap_err()
+        .contains("HTTP 500"));
     assert!(handle_response("f", "https://x/y", 199, b"{}", true).is_err());
     assert!(handle_response("f", "https://x/y", 300, b"{}", true).is_err());
-    assert_eq!(handle_response("handleNotification", "https://x/y", 204, b"", false).unwrap(), Value::Null);
-    assert!(handle_response("initiateAuthentication", "https://x/y", 200, b"", true).unwrap_err().contains("empty body"));
-    assert!(handle_response("f", "https://x/y", 200, b"not json", true).unwrap_err().contains("parse response"));
+    assert_eq!(
+        handle_response("handleNotification", "https://x/y", 204, b"", false).unwrap(),
+        Value::Null
+    );
+    assert!(handle_response("initiateAuthentication", "https://x/y", 200, b"", true)
+        .unwrap_err()
+        .contains("empty body"));
+    assert!(handle_response("f", "https://x/y", 200, b"not json", true)
+        .unwrap_err()
+        .contains("parse response"));
     let ok = br#"{"header":{"functionExecutionStatus":{"status":"Executed-Success"}},"k":1}"#;
     assert_eq!(handle_response("f", "https://x/y", 200, ok, true).unwrap()["k"], 1);
     let failed = br#"{"header":{"functionExecutionStatus":{"status":"Failed","statusCodeData":{"subjectCode":"8.1","reasonCode":"4.8"}}}}"#;
-    assert!(handle_response("f", "https://x/y", 200, failed, true).unwrap_err().contains("sufficient space"));
+    assert!(handle_response("f", "https://x/y", 200, failed, true)
+        .unwrap_err()
+        .contains("sufficient space"));
     assert_eq!(summarize_scalar(&Value::Null), "null");
 }
 

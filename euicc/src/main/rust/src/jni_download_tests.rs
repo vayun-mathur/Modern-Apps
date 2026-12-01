@@ -15,9 +15,7 @@ fn session_survives_take_on_another_thread() {
     session_put("tx-cross-thread".to_string(), session("tx-cross-thread"));
     // Dispatchers.IO does not pin authenticate/finish to one thread; the
     // take must succeed from a different OS thread than the put.
-    let taken = std::thread::spawn(|| session_take("tx-cross-thread"))
-        .join()
-        .unwrap();
+    let taken = std::thread::spawn(|| session_take("tx-cross-thread")).join().unwrap();
     assert_eq!(taken.unwrap().transaction_id, "tx-cross-thread");
     assert!(session_take("tx-cross-thread").is_none());
 }
@@ -58,7 +56,15 @@ fn session_put_replaces_same_handle_and_take_missing() {
 
 #[test]
 fn download_helpers_json_and_options() {
-    let ok = es10b::InstallResult { success: true, message: "Profile installed".into(), seq_number: 1, installed_iccid: "abcd".into(), bpp_command_id: None, error_reason: None, notification: vec![] };
+    let ok = es10b::InstallResult {
+        success: true,
+        message: "Profile installed".into(),
+        seq_number: 1,
+        installed_iccid: "abcd".into(),
+        bpp_command_id: None,
+        error_reason: None,
+        notification: vec![],
+    };
     let v = download_result_json(Ok(ok.clone()));
     assert_eq!(v["success"], true);
     assert_eq!(v["iccid"], "abcd");
@@ -80,7 +86,11 @@ fn download_helpers_json_and_options() {
     assert_eq!(o.confirmation_code, None);
     assert_eq!(o.imei, None);
     assert_eq!(o.tac, Some(es10b::DEFAULT_TAC));
-    let o = download_options_from(Some("1234".into()), Some("35290611".into()), Some("490154203237518".into()));
+    let o = download_options_from(
+        Some("1234".into()),
+        Some("35290611".into()),
+        Some("490154203237518".into()),
+    );
     assert_eq!(o.confirmation_code.as_deref(), Some("1234"));
     assert_eq!(o.tac, Some([0x35, 0x29, 0x06, 0x11]));
     assert!(o.imei.is_some());
@@ -106,7 +116,17 @@ fn run_flows_with_mock_transport() {
     let _guard = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
     sessions().clear();
     // run_download: bad code, success, failure.
-    let mut ok_fn = |_: &mut (), _c: &str| Ok(es10b::InstallResult { success: true, message: "m".into(), seq_number: 0, installed_iccid: "aa".into(), bpp_command_id: None, error_reason: None, notification: vec![] });
+    let mut ok_fn = |_: &mut (), _c: &str| {
+        Ok(es10b::InstallResult {
+            success: true,
+            message: "m".into(),
+            seq_number: 0,
+            installed_iccid: "aa".into(),
+            bpp_command_id: None,
+            error_reason: None,
+            notification: vec![],
+        })
+    };
     assert_eq!(run_download(&mut (), None, &mut ok_fn)["message"], "Invalid activation code");
     assert_eq!(run_download(&mut (), Some("LPA:1".into()), &mut ok_fn)["iccid"], "aa");
     let mut err_fn = |_: &mut (), _c: &str| Err::<es10b::InstallResult, String>("down".into());
@@ -116,23 +136,49 @@ fn run_flows_with_mock_transport() {
     let v = run_authenticate(&mut (), "code", &download::DownloadOptions::default(), &mut auth_ok);
     assert_eq!(v["transactionId"], "tx-flow");
     assert!(session_take("tx-flow").is_some());
-    let mut auth_err = |_: &mut (), _c: &str, _o: &download::DownloadOptions| Err::<download::DownloadSession, String>("bad".into());
-    assert_eq!(run_authenticate(&mut (), "code", &download::DownloadOptions::default(), &mut auth_err)["error"], "bad");
+    let mut auth_err = |_: &mut (), _c: &str, _o: &download::DownloadOptions| {
+        Err::<download::DownloadSession, String>("bad".into())
+    };
+    assert_eq!(
+        run_authenticate(&mut (), "code", &download::DownloadOptions::default(), &mut auth_err)
+            ["error"],
+        "bad"
+    );
     // run_finish: expired, success (with nickname seeding), failure.
-    let mut fin_ok = |_: &mut (), _s: &download::DownloadSession, _c: Option<&str>| Ok(es10b::InstallResult { success: true, message: "m".into(), seq_number: 0, installed_iccid: "abcd".into(), bpp_command_id: None, error_reason: None, notification: vec![] });
+    let mut fin_ok = |_: &mut (), _s: &download::DownloadSession, _c: Option<&str>| {
+        Ok(es10b::InstallResult {
+            success: true,
+            message: "m".into(),
+            seq_number: 0,
+            installed_iccid: "abcd".into(),
+            bpp_command_id: None,
+            error_reason: None,
+            notification: vec![],
+        })
+    };
     let applied = std::cell::RefCell::new(Vec::<Vec<u8>>::new());
     let mut apply = |_: &mut (), req: &[u8]| applied.borrow_mut().push(req.to_vec());
-    assert_eq!(run_finish(&mut (), "missing", None, None, &mut fin_ok, &mut apply)["message"], "Download session expired — start again");
+    assert_eq!(
+        run_finish(&mut (), "missing", None, None, &mut fin_ok, &mut apply)["message"],
+        "Download session expired — start again"
+    );
     session_put("tx-fin".into(), session("tx-fin"));
     let v = run_finish(&mut (), "tx-fin", Some("1234"), Some("Carrier"), &mut fin_ok, &mut apply);
     assert_eq!(v["success"], true);
     assert_eq!(applied.borrow().len(), 1, "nickname seeded once");
     session_put("tx-fin2".into(), session("tx-fin2"));
-    let mut fin_err = |_: &mut (), _s: &download::DownloadSession, _c: Option<&str>| Err::<es10b::InstallResult, String>("install broke".into());
-    assert_eq!(run_finish(&mut (), "tx-fin2", None, None, &mut fin_err, &mut apply)["message"], "install broke");
+    let mut fin_err = |_: &mut (), _s: &download::DownloadSession, _c: Option<&str>| {
+        Err::<es10b::InstallResult, String>("install broke".into())
+    };
+    assert_eq!(
+        run_finish(&mut (), "tx-fin2", None, None, &mut fin_err, &mut apply)["message"],
+        "install broke"
+    );
     // run_cancel: bad handle false; present session cancelled + consumed; absent still true.
     let cancelled = std::cell::RefCell::new(Vec::<i32>::new());
-    let mut cancel_fn = |_: &mut (), _s: &download::DownloadSession, r: es10b::CancelReason| cancelled.borrow_mut().push(r as i32);
+    let mut cancel_fn = |_: &mut (), _s: &download::DownloadSession, r: es10b::CancelReason| {
+        cancelled.borrow_mut().push(r as i32)
+    };
     assert!(!run_cancel(&mut (), None, 0, &mut cancel_fn));
     session_put("tx-cancel".into(), session("tx-cancel"));
     assert!(run_cancel(&mut (), Some("tx-cancel".into()), 2, &mut cancel_fn));

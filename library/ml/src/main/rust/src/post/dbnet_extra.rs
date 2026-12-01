@@ -13,11 +13,8 @@ pub(crate) fn convex_hull(points: &[(f32, f32)]) -> Vec<(f32, f32)> {
     let mut hull: Vec<(f32, f32)> = Vec::with_capacity(sorted.len() + 1);
     for pass in 0..2 {
         let lower = hull.len();
-        let iter: Box<dyn Iterator<Item = &(f32, f32)>> = if pass == 0 {
-            Box::new(sorted.iter())
-        } else {
-            Box::new(sorted.iter().rev())
-        };
+        let iter: Box<dyn Iterator<Item = &(f32, f32)>> =
+            if pass == 0 { Box::new(sorted.iter()) } else { Box::new(sorted.iter().rev()) };
         for &point in iter {
             while hull.len() >= lower + 2 {
                 let (a, b) = match (hull.get(hull.len() - 2), hull.last()) {

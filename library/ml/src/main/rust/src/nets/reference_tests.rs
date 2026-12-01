@@ -44,10 +44,7 @@ fn instance_norm_centres_and_scales_each_channel_independently() {
     // Channel 0: [1,2,3,4], mean 2.5, biased variance 1.25.
     // Channel 1: [10,10,20,20], mean 15, biased variance 25.
     let out = run(&plan, &[], &[1.0, 2.0, 3.0, 4.0, 10.0, 10.0, 20.0, 20.0]).expect("runs");
-    let want0: Vec<f32> = [1.0, 2.0, 3.0, 4.0]
-        .iter()
-        .map(|v| (v - 2.5) / 1.25f32.sqrt())
-        .collect();
+    let want0: Vec<f32> = [1.0, 2.0, 3.0, 4.0].iter().map(|v| (v - 2.5) / 1.25f32.sqrt()).collect();
     for (got, want) in out[..4].iter().zip(&want0) {
         assert!((got - want).abs() < 1e-3, "channel 0: {got} vs {want}");
     }

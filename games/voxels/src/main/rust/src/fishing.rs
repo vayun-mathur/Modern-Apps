@@ -39,16 +39,25 @@ impl Fishing {
         self.wait = 0.0;
         self.bite = 0.0;
     }
-    pub fn is_cast(&self) -> bool { self.bobber.is_some() }
-    pub fn biting(&self) -> bool { self.bite > 0.0 }
+    pub fn is_cast(&self) -> bool {
+        self.bobber.is_some()
+    }
+    pub fn biting(&self) -> bool {
+        self.bite > 0.0
+    }
 
     /// Advance the line. Returns true on the frame a bite starts, so the caller can splash.
     pub fn tick(&mut self, dt: f32) -> bool {
-        if self.bobber.is_none() { return false; }
+        if self.bobber.is_none() {
+            return false;
+        }
         if self.bite > 0.0 {
             self.bite -= dt;
             // The fish got away; go back to waiting rather than ending the cast.
-            if self.bite <= 0.0 { self.bite = 0.0; self.wait = WAIT_MIN; }
+            if self.bite <= 0.0 {
+                self.bite = 0.0;
+                self.wait = WAIT_MIN;
+            }
             return false;
         }
         self.wait -= dt;
@@ -70,10 +79,10 @@ pub fn catch_of_the_day(roll: f32, lucky: bool) -> Id {
     if r < treasure {
         // Four treasures, evenly split within the treasure band.
         match ((r / treasure) * 4.0) as u32 {
-            0 => 1087,                                  // ender pearl
-            1 => 1052,                                  // emerald
+            0 => 1087, // ender pearl
+            1 => 1052, // emerald
             2 => crate::world::block::Block::SeaLantern as Id,
-            _ => 1033,                                  // leather (a waterlogged boot, near enough)
+            _ => 1033, // leather (a waterlogged boot, near enough)
         }
     } else if r < treasure + junk {
         crate::world::block::Block::Kelp as Id
@@ -97,17 +106,25 @@ mod tests {
 
         // Nothing bites before the wait is up.
         let mut bit = false;
-        for _ in 0..(WAIT_MIN as i32 * 60 - 5) { bit |= f.tick(1.0 / 60.0); }
+        for _ in 0..(WAIT_MIN as i32 * 60 - 5) {
+            bit |= f.tick(1.0 / 60.0);
+        }
         assert!(!bit, "it bit early");
 
         // Then it does, exactly once.
         let mut bites = 0;
-        for _ in 0..60 { if f.tick(1.0 / 60.0) { bites += 1; } }
+        for _ in 0..60 {
+            if f.tick(1.0 / 60.0) {
+                bites += 1;
+            }
+        }
         assert_eq!(bites, 1, "a bite must be a single edge, not a held state");
         assert!(f.biting());
 
         // Miss the window and it goes back to waiting rather than ending the cast.
-        for _ in 0..(BITE_WINDOW * 60.0) as i32 + 5 { f.tick(1.0 / 60.0); }
+        for _ in 0..(BITE_WINDOW * 60.0) as i32 + 5 {
+            f.tick(1.0 / 60.0);
+        }
         assert!(!f.biting());
         assert!(f.is_cast(), "missing a fish shouldn't reel the line in");
 
@@ -120,7 +137,11 @@ mod tests {
         for r in [0.0f32, 0.5, 1.0, -2.0, 4.0] {
             let mut f = Fishing::default();
             f.cast([0.0; 3], r);
-            assert!((WAIT_MIN..=WAIT_MAX).contains(&f.wait), "wait {} out of range for {r}", f.wait);
+            assert!(
+                (WAIT_MIN..=WAIT_MAX).contains(&f.wait),
+                "wait {} out of range for {r}",
+                f.wait
+            );
         }
     }
 
@@ -133,10 +154,17 @@ mod tests {
             for i in 0..n {
                 let id = catch_of_the_day(i as f32 / n as f32, lucky);
                 assert!(id != 0, "the hook came up with nothing");
-                assert!(id <= crate::world::block::MAX_BLOCK_ID || crate::item::is_item(id), "{id} is not an id");
-                if id == RAW_FISH { fish += 1; }
-                else if id == crate::world::block::Block::Kelp as Id { junk += 1; }
-                else { treasure += 1; }
+                assert!(
+                    id <= crate::world::block::MAX_BLOCK_ID || crate::item::is_item(id),
+                    "{id} is not an id"
+                );
+                if id == RAW_FISH {
+                    fish += 1;
+                } else if id == crate::world::block::Block::Kelp as Id {
+                    junk += 1;
+                } else {
+                    treasure += 1;
+                }
             }
             (fish, junk, treasure)
         };

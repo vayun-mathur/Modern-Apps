@@ -37,8 +37,13 @@ fn main() {
         let bytes = std::fs::read(dir.join(file)).expect("read");
         let z = Blocked::parse(&bytes).expect("ZBLK");
         assert_eq!(z.record_len(), w);
-        let (cur, rows_c, plan_c, cols_c, raw) =
-            (AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0));
+        let (cur, rows_c, plan_c, cols_c, raw) = (
+            AtomicU64::new(0),
+            AtomicU64::new(0),
+            AtomicU64::new(0),
+            AtomicU64::new(0),
+            AtomicU64::new(0),
+        );
         let blocks: Vec<usize> = (0..z.block_count()).step_by(stride).collect();
         blocks.par_iter().for_each(|&b| {
             let start = z.block_offset(b).unwrap();
@@ -52,7 +57,9 @@ fn main() {
             let cols;
             if w == 12 {
                 // lat, lon: delta from the previous node (curve-sorted); edge_ptr: delta (= degree)
-                let rd = |i: usize, o: usize| i32::from_le_bytes(rows[i * 12 + o..i * 12 + o + 4].try_into().unwrap());
+                let rd = |i: usize, o: usize| {
+                    i32::from_le_bytes(rows[i * 12 + o..i * 12 + o + 4].try_into().unwrap())
+                };
                 let mut t = Vec::with_capacity(rows.len());
                 let (mut pa, mut po, mut pe) = (0i32, 0i32, 0i32);
                 for i in 0..n {

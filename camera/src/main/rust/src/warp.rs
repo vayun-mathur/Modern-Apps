@@ -16,7 +16,11 @@ pub fn mean_luma(f: &Rgba) -> f32 {
         sum += 0.299 * r + 0.587 * g + 0.114 * b;
         n += 1.0;
     }
-    if n > 0.0 { (sum / n) as f32 } else { 0.0 }
+    if n > 0.0 {
+        (sum / n) as f32
+    } else {
+        0.0
+    }
 }
 
 #[cfg(test)]

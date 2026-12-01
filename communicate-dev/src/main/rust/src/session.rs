@@ -31,10 +31,7 @@ impl ChainKey {
     }
 
     pub fn next(&self) -> ChainKey {
-        ChainKey {
-            key: self.base_material(crypto::CHAIN_KEY_SEED),
-            index: self.index + 1,
-        }
+        ChainKey { key: self.base_material(crypto::CHAIN_KEY_SEED), index: self.index + 1 }
     }
 
     pub fn message_keys(&self) -> MessageKeys {

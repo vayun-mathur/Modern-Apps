@@ -9,14 +9,9 @@ fn civil_date_arithmetic() {
     assert_eq!(days_from_civil(2000, 1, 1), 10957);
     assert_eq!(civil_from_days(0), (1970, 1, 1));
     assert_eq!(civil_from_days(10957), (2000, 1, 1));
-    for &(y, m, d) in &[
-        (1900, 3, 1),
-        (1999, 12, 31),
-        (2000, 2, 29),
-        (2020, 2, 29),
-        (2023, 11, 14),
-        (2400, 2, 29),
-    ] {
+    for &(y, m, d) in
+        &[(1900, 3, 1), (1999, 12, 31), (2000, 2, 29), (2020, 2, 29), (2023, 11, 14), (2400, 2, 29)]
+    {
         assert_eq!(civil_from_days(days_from_civil(y, m, d)), (y, m, d));
     }
     assert!(is_leap(2000));
@@ -169,14 +164,8 @@ fn let_and_compare_helpers() {
     assert!(!is_let_name("X1"));
     assert!(!is_let_name("TRUE"));
     assert!(!is_let_name("1x"));
-    assert_eq!(
-        substitute_let_names("x+1", &[("X".to_string(), "2".to_string())]),
-        "(2)+1"
-    );
-    assert_eq!(
-        substitute_let_names("\"x\"&x", &[("X".to_string(), "2".to_string())]),
-        "\"x\"&(2)"
-    );
+    assert_eq!(substitute_let_names("x+1", &[("X".to_string(), "2".to_string())]), "(2)+1");
+    assert_eq!(substitute_let_names("\"x\"&x", &[("X".to_string(), "2".to_string())]), "\"x\"&(2)");
     assert_eq!(value_literal(&Value::Num(2.5)).unwrap(), "2.5");
     assert_eq!(value_literal(&Value::Str("a\"b".into())).unwrap(), "\"a\"\"b\"");
     assert_eq!(value_literal(&Value::Bool(true)).unwrap(), "TRUE");
@@ -185,7 +174,10 @@ fn let_and_compare_helpers() {
     assert_eq!(format_scalar(&Value::Blank), "");
     // Excel ordering: numbers < text < logicals < blanks < errors.
     assert_eq!(cmp_values(&Value::Num(1.0), &Value::Str("a".into())), std::cmp::Ordering::Less);
-    assert_eq!(cmp_values(&Value::Str("b".into()), &Value::Str("A".into())), std::cmp::Ordering::Greater);
+    assert_eq!(
+        cmp_values(&Value::Str("b".into()), &Value::Str("A".into())),
+        std::cmp::Ordering::Greater
+    );
     assert_eq!(cmp_values(&Value::Bool(false), &Value::Bool(true)), std::cmp::Ordering::Less);
     assert!(wildcard_match(&Value::Str("a*".into()), &Value::Str("abc".into())).unwrap());
     assert!(!wildcard_match(&Value::Str("a*".into()), &Value::Str("xbc".into())).unwrap());
@@ -237,14 +229,8 @@ fn address_and_wildcard_helpers() {
 
 #[test]
 fn text_before_after_helper() {
-    assert_eq!(
-        text_before_after("a,b,c", ",", 1, true).unwrap(),
-        Value::Str("a".to_string())
-    );
-    assert_eq!(
-        text_before_after("a,b,c", ",", 2, false).unwrap(),
-        Value::Str("c".to_string())
-    );
+    assert_eq!(text_before_after("a,b,c", ",", 1, true).unwrap(), Value::Str("a".to_string()));
+    assert_eq!(text_before_after("a,b,c", ",", 2, false).unwrap(), Value::Str("c".to_string()));
     assert!(text_before_after("abc", ",", 1, true).is_err());
     assert_eq!(
         text_before_after("a--b--c", "--", 1, false).unwrap(),

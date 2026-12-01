@@ -88,10 +88,7 @@ mod blend_mode_tests {
 
         // The two array cases the distinction exists to separate.
         let first_recognised = |names: &[&[u8]]| -> BlendMode {
-            names
-                .iter()
-                .find_map(|n| BlendMode::from_name_checked(n))
-                .unwrap_or(BlendMode::Normal)
+            names.iter().find_map(|n| BlendMode::from_name_checked(n)).unwrap_or(BlendMode::Normal)
         };
         assert_eq!(
             first_recognised(&[b"Normal", b"Multiply"]),
@@ -110,9 +107,23 @@ mod blend_mode_tests {
     #[test]
     fn all_table_136_and_137_names_are_recognised() {
         for n in [
-            &b"Normal"[..], b"Compatible", b"Multiply", b"Screen", b"Overlay", b"Darken",
-            b"Lighten", b"ColorDodge", b"ColorBurn", b"HardLight", b"SoftLight",
-            b"Difference", b"Exclusion", b"Hue", b"Saturation", b"Color", b"Luminosity",
+            &b"Normal"[..],
+            b"Compatible",
+            b"Multiply",
+            b"Screen",
+            b"Overlay",
+            b"Darken",
+            b"Lighten",
+            b"ColorDodge",
+            b"ColorBurn",
+            b"HardLight",
+            b"SoftLight",
+            b"Difference",
+            b"Exclusion",
+            b"Hue",
+            b"Saturation",
+            b"Color",
+            b"Luminosity",
         ] {
             assert!(
                 BlendMode::from_name_checked(n).is_some(),

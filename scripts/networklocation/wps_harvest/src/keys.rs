@@ -44,7 +44,9 @@ impl RadioType {
     /// Parse the spellings the open datasets use in their `radio` column.
     pub fn parse(s: &str) -> Option<RadioType> {
         match s.trim().to_ascii_uppercase().as_str() {
-            "GSM" | "2G" | "CDMA" => (!s.trim().eq_ignore_ascii_case("CDMA")).then_some(RadioType::Gsm),
+            "GSM" | "2G" | "CDMA" => {
+                (!s.trim().eq_ignore_ascii_case("CDMA")).then_some(RadioType::Gsm)
+            }
             "UMTS" | "WCDMA" | "3G" | "HSPA" => Some(RadioType::Umts),
             "LTE" | "4G" => Some(RadioType::Lte),
             "NR" | "5G" | "NRNSA" => Some(RadioType::Nr),
@@ -160,13 +162,8 @@ mod tests {
 
     #[test]
     fn cell_key_layout_is_mcc10_mnc10_radio4_area24_cid36() {
-        let id = CellId {
-            mcc: 310,
-            mnc: 260,
-            radio: RadioType::Lte,
-            cell_id: 0xABCDEF123,
-            area: 12345,
-        };
+        let id =
+            CellId { mcc: 310, mnc: 260, radio: RadioType::Lte, cell_id: 0xABCDEF123, area: 12345 };
         let key = cell_key(&id);
         assert_eq!((key >> 64) as u64, 0x4D904);
         assert_eq!(key as u64, 0x3003039ABCDEF123);
@@ -174,13 +171,7 @@ mod tests {
 
     #[test]
     fn radio_type_discriminates_otherwise_identical_cells() {
-        let base = CellId {
-            mcc: 234,
-            mnc: 15,
-            radio: RadioType::Gsm,
-            cell_id: 4242,
-            area: 999,
-        };
+        let base = CellId { mcc: 234, mnc: 15, radio: RadioType::Gsm, cell_id: 4242, area: 999 };
         let mut keys: Vec<u128> = [RadioType::Gsm, RadioType::Umts, RadioType::Lte, RadioType::Nr]
             .iter()
             .map(|&r| cell_key(&CellId { radio: r, ..base }))
@@ -192,13 +183,7 @@ mod tests {
 
     #[test]
     fn full_36_bit_nci_survives_packing() {
-        let id = CellId {
-            mcc: 1,
-            mnc: 1,
-            radio: RadioType::Nr,
-            cell_id: 0xFFFFFFFFF,
-            area: 0,
-        };
+        let id = CellId { mcc: 1, mnc: 1, radio: RadioType::Nr, cell_id: 0xFFFFFFFFF, area: 0 };
         assert_eq!(cell_key(&id) as u64 & 0xFFFFFFFFF, 0xFFFFFFFFF);
         let truncated = CellId { cell_id: 0x0FFFFFFF, ..id };
         assert_ne!(cell_key(&id), cell_key(&truncated));
@@ -206,13 +191,7 @@ mod tests {
 
     #[test]
     fn wide_5g_tac_survives_packing() {
-        let id = CellId {
-            mcc: 505,
-            mnc: 1,
-            radio: RadioType::Nr,
-            cell_id: 1,
-            area: 0xFFFFFF,
-        };
+        let id = CellId { mcc: 505, mnc: 1, radio: RadioType::Nr, cell_id: 1, area: 0xFFFFFF };
         assert_eq!((cell_key(&id) as u64 >> 36) & 0xFFFFFF, 0xFFFFFF);
     }
 
@@ -231,13 +210,7 @@ mod tests {
 
     #[test]
     fn identities_that_do_not_fit_are_rejected_not_truncated() {
-        let ok = CellId {
-            mcc: 310,
-            mnc: 260,
-            radio: RadioType::Lte,
-            cell_id: 42,
-            area: 7,
-        };
+        let ok = CellId { mcc: 310, mnc: 260, radio: RadioType::Lte, cell_id: 42, area: 7 };
         assert!(cell_fits(&ok));
         assert!(!cell_fits(&CellId { mcc: 1000, ..ok }));
         assert!(!cell_fits(&CellId { mnc: 1000, ..ok }));

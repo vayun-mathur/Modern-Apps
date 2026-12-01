@@ -44,7 +44,18 @@ fn body_for(seed: i16) -> Body {
     });
     roads.parts.push(Part { coord_start: 0, point_count: 2, winding: WINDING_OUTER });
     roads.coords = vec![(0, 0), (seed, seed)];
-    Body { extent: DEFAULT_EXTENT, layers: vec![roads], names: Vec::new(), ids: Vec::new() , turn_lanes: Vec::new(), buildings: Vec::new(), heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new() }
+    Body {
+        extent: DEFAULT_EXTENT,
+        layers: vec![roads],
+        names: Vec::new(),
+        ids: Vec::new(),
+        turn_lanes: Vec::new(),
+        buildings: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
+    }
 }
 
 /// An archive of `(z, x, y, seed)` tiles, fed in ascending id order as the writer requires.
@@ -142,8 +153,9 @@ fn stored_ids_are_ascending_and_land_in_their_own_zooms_range() {
 fn a_root_too_large_for_the_prefix_grows_its_leaves_instead() {
     // 4096 z6 tiles at one entry per leaf would need 4096 root entries, which is 128 KiB. The
     // writer must double the capacity until the root fits.
-    let tiles: Vec<(u8, u64, u64, i16)> =
-        (0..64u64).flat_map(|x| (0..64u64).map(move |y| (6u8, x, y, (x * 64 + y) as i16))).collect();
+    let tiles: Vec<(u8, u64, u64, i16)> = (0..64u64)
+        .flat_map(|x| (0..64u64).map(move |y| (6u8, x, y, (x * 64 + y) as i16)))
+        .collect();
     let options = Options { leaf_entry_capacity: 1, max_zoom: 6, ..Options::default() };
     let bytes = archive(&tiles, options);
     let header = Header::parse(&bytes).expect("header");
@@ -215,7 +227,8 @@ fn a_zstd_body_decodes_to_the_bytes_it_was_encoded_from() {
     assert_eq!(back, raw);
     // And the DEFLATE path is untouched by the new arm.
     let d_stored = compress_body(&raw);
-    let d_back = decompress(crate::mamaps::header::COMPRESSION_DEFLATE, &d_stored).expect("inflate");
+    let d_back =
+        decompress(crate::mamaps::header::COMPRESSION_DEFLATE, &d_stored).expect("inflate");
     assert_eq!(d_back, raw);
 }
 
@@ -288,10 +301,7 @@ fn raw_leaves_stay_byte_identical_and_still_open() {
     let (_, _, root) = read::open_prefix(&raw).expect("open_prefix");
     assert!(root.iter().all(|e| e.stored_len == 0), "zero stored words");
     // Legacy determinism holds: two builds are still byte-identical.
-    let raw2 = archive(
-        &tiles,
-        Options { compress_leaves: false, ..Options::default() },
-    );
+    let raw2 = archive(&tiles, Options { compress_leaves: false, ..Options::default() });
     assert_eq!(raw, raw2);
     // And compressed builds are deterministic too.
     let c1 = archive(&tiles, Options::default());
@@ -321,19 +331,34 @@ fn a_leaf_whose_data_span_would_exceed_u32_max_is_split_and_common_case_stays_by
         let cap = 4096u32;
         // Offsets grow linearly ~1 KiB per entry → 5000 KiB ≈5 MB span < 4 GiB
         let entries: Vec<Pending> = (0..n)
-            .map(|i| Pending { tile_id: crate::pmtiles::tile_id(4, (i%32) as u64, (i/32) as u64), offset: i as u64 * 1024, run_length: 1, length: 100 })
+            .map(|i| Pending {
+                tile_id: crate::pmtiles::tile_id(4, (i % 32) as u64, (i / 32) as u64),
+                offset: i as u64 * 1024,
+                run_length: 1,
+                length: 100,
+            })
             .collect();
-        let split = crate::mamaps::write::StreamWriter::partition_for_test(&entries, cap).expect("partition").expect("split");
+        let split = crate::mamaps::write::StreamWriter::partition_for_test(&entries, cap)
+            .expect("partition")
+            .expect("split");
         let expected_leaves = n.div_ceil(cap as usize);
         assert_eq!(split.0.len(), expected_leaves, "common case must use count-only split");
         assert_eq!(split.1.iter().map(|l| l.len()).sum::<usize>(), n);
         // Every leaf leaf_offset must be byte-identical to old count-only: leaf_offset = leaf_index * cap*16
         for (i, re) in split.0.iter().enumerate() {
-            assert_eq!(re.leaf_offset, (i * cap as usize * crate::mamaps::index::LEAF_ENTRY_LEN) as u64);
+            assert_eq!(
+                re.leaf_offset,
+                (i * cap as usize * crate::mamaps::index::LEAF_ENTRY_LEN) as u64
+            );
         }
         // Every delta fits u32 and reconstructs
         for (re, leaf) in split.0.iter().zip(split.1.iter()) {
-            for e in leaf { assert!((e.offset_delta as u64 + re.base_data_offset) <= u32::MAX as u64 + re.base_data_offset); }
+            for e in leaf {
+                assert!(
+                    (e.offset_delta as u64 + re.base_data_offset)
+                        <= u32::MAX as u64 + re.base_data_offset
+                );
+            }
         }
     }
 
@@ -342,17 +367,42 @@ fn a_leaf_whose_data_span_would_exceed_u32_max_is_split_and_common_case_stays_by
     {
         let cap = 4096u32;
         let entries = vec![
-            Pending { tile_id: crate::pmtiles::tile_id(4,0,0), offset: 0, run_length: 1, length: 10 },
-            Pending { tile_id: crate::pmtiles::tile_id(4,1,0), offset: 1_000_000, run_length: 1, length: 10 },
-            Pending { tile_id: crate::pmtiles::tile_id(4,2,0), offset: u32::MAX as u64 + 5000, run_length: 1, length: 10 },
+            Pending {
+                tile_id: crate::pmtiles::tile_id(4, 0, 0),
+                offset: 0,
+                run_length: 1,
+                length: 10,
+            },
+            Pending {
+                tile_id: crate::pmtiles::tile_id(4, 1, 0),
+                offset: 1_000_000,
+                run_length: 1,
+                length: 10,
+            },
+            Pending {
+                tile_id: crate::pmtiles::tile_id(4, 2, 0),
+                offset: u32::MAX as u64 + 5000,
+                run_length: 1,
+                length: 10,
+            },
         ];
-        let split = crate::mamaps::write::StreamWriter::partition_for_test(&entries, cap).expect("partition").expect("split");
-        assert!(split.0.len() >= 2, "span > u32::MAX must force an extra leaf split (got {} leaves)", split.0.len());
+        let split = crate::mamaps::write::StreamWriter::partition_for_test(&entries, cap)
+            .expect("partition")
+            .expect("split");
+        assert!(
+            split.0.len() >= 2,
+            "span > u32::MAX must force an extra leaf split (got {} leaves)",
+            split.0.len()
+        );
         let total: usize = split.1.iter().map(|l| l.len()).sum();
         assert_eq!(total, 3);
         for (re, leaf) in split.0.iter().zip(split.1.iter()) {
             let max_delta = leaf.iter().map(|e| e.offset_delta as u64).max().unwrap_or(0);
-            assert!(max_delta <= u32::MAX as u64, "every delta must fit u32 (max_delta={})", max_delta);
+            assert!(
+                max_delta <= u32::MAX as u64,
+                "every delta must fit u32 (max_delta={})",
+                max_delta
+            );
             // Absolute offset reconstructs
             for e in leaf {
                 let abs = re.base_data_offset + e.offset_delta as u64;
@@ -368,18 +418,54 @@ fn a_leaf_whose_data_span_would_exceed_u32_max_is_split_and_common_case_stays_by
     // Also smoke a real archive (5000 tiles, 2 leaves) to ensure end-to-end still works.
     // z8: 256x256 tiles, so (i%32, i/32) for i in 0..5000 stays in range and unique (z4
     // only has 16 rows — y past 15 wraps tile_id into duplicates the writer refuses).
-    let tiles: Vec<(u8,u64,u64,i16)> = (0..5000u64).map(|i| (8u8, i%32, i/32, i as i16)).collect();
+    let tiles: Vec<(u8, u64, u64, i16)> =
+        (0..5000u64).map(|i| (8u8, i % 32, i / 32, i as i16)).collect();
     let opts = Options { leaf_entry_capacity: 4096, ..Options::default() };
-    let mut rows: Vec<(u64,i16)> = tiles.iter().map(|(z,x,y,s)| (crate::pmtiles::tile_id(*z,*x,*y),*s)).collect();
-    rows.sort_by_key(|(id,_)| *id);
+    let mut rows: Vec<(u64, i16)> =
+        tiles.iter().map(|(z, x, y, s)| (crate::pmtiles::tile_id(*z, *x, *y), *s)).collect();
+    rows.sort_by_key(|(id, _)| *id);
     let mut w = StreamWriter::new(opts).expect("opts");
-    for (id, seed) in rows { w.append(id, &crate::mamaps::body::Body { extent: 4096, layers: {
-        let mut l = crate::mamaps::body::Layer::new(crate::mamaps::dict::LAYER_ROADS);
-        l.features.push(crate::mamaps::body::Feature{kind:1,kind_detail:0,geom_type:1,flags:0,name_idx:0,parts_offset:0,part_count:1,transit_color:0,transit_ordinal:0,transit_lanes:0,transit_taper:0,lane_count:0});
-        l.parts.push(crate::mamaps::body::Part{coord_start:0,point_count:2,winding:0});
-        l.coords = vec![(0,0),(seed,seed)];
-        vec![l]
-    }, names: Vec::new(), ids: Vec::new(), turn_lanes: Vec::new(), buildings: Vec::new(), heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new() }).expect("append"); }
+    for (id, seed) in rows {
+        w.append(
+            id,
+            &crate::mamaps::body::Body {
+                extent: 4096,
+                layers: {
+                    let mut l = crate::mamaps::body::Layer::new(crate::mamaps::dict::LAYER_ROADS);
+                    l.features.push(crate::mamaps::body::Feature {
+                        kind: 1,
+                        kind_detail: 0,
+                        geom_type: 1,
+                        flags: 0,
+                        name_idx: 0,
+                        parts_offset: 0,
+                        part_count: 1,
+                        transit_color: 0,
+                        transit_ordinal: 0,
+                        transit_lanes: 0,
+                        transit_taper: 0,
+                        lane_count: 0,
+                    });
+                    l.parts.push(crate::mamaps::body::Part {
+                        coord_start: 0,
+                        point_count: 2,
+                        winding: 0,
+                    });
+                    l.coords = vec![(0, 0), (seed, seed)];
+                    vec![l]
+                },
+                names: Vec::new(),
+                ids: Vec::new(),
+                turn_lanes: Vec::new(),
+                buildings: Vec::new(),
+                heightmap: None,
+                carriageways: Vec::new(),
+                convention: None,
+                region_links: Vec::new(),
+            },
+        )
+        .expect("append");
+    }
     let bytes = w.finish().expect("finish");
     let hdr = crate::mamaps::Header::parse(&bytes).expect("hdr");
     assert_eq!(hdr.leaf_count as usize, 5000_usize.div_ceil(4096));
@@ -395,8 +481,8 @@ fn a_v11_heightmap_round_trips_through_its_residuals() {
     let dim = 9u16;
     let samples: Vec<u16> = (0..81u32)
         .map(|i| match i {
-            40 => 0,           // a pit at the bottom of the u16 range
-            41 => u16::MAX,    // beside a spike at the top: residual wraps
+            40 => 0,        // a pit at the bottom of the u16 range
+            41 => u16::MAX, // beside a spike at the top: residual wraps
             _ => (32768 + (i % 9) * 7 + (i / 9) * 3) as u16,
         })
         .collect();
@@ -424,7 +510,8 @@ fn a_dictionary_archive_round_trips() {
     // a dictionary id. The tile_build planet5 transcoder tests the trained path end to end.
     let section = ZDicts::serialize(&[]);
     let mut writer =
-        StreamWriter::new(Options { zdicts: Some(section.clone()), ..Options::default() }).expect("options");
+        StreamWriter::new(Options { zdicts: Some(section.clone()), ..Options::default() })
+            .expect("options");
     let tiles = [(0u8, 0u64, 0u64, 1i16), (1, 0, 0, 2), (1, 1, 1, 3), (2, 3, 1, 2)];
     for &(z, x, y, seed) in &tiles {
         let raw = serialize(&body_for(seed)).expect("serialize");
@@ -432,8 +519,9 @@ fn a_dictionary_archive_round_trips() {
     }
     let bytes = writer.finish().expect("finish");
     assert_eq!(bytes[7], crate::mamaps::header::FORMAT_VERSION_HEADER_V10, "header v10");
-    let a = MamapsArchive::open(Counting { bytes: bytes.clone(), requests: RefCell::new(Vec::new()) })
-        .expect("open");
+    let a =
+        MamapsArchive::open(Counting { bytes: bytes.clone(), requests: RefCell::new(Vec::new()) })
+            .expect("open");
     assert_eq!(a.header.compression, crate::mamaps::header::COMPRESSION_ZSTD_DICT);
     assert_eq!(a.zdicts().expect("dicts").dictionaries().len(), 0);
     assert_eq!(a.reader().requests.borrow().len(), 1, "the section fits the prefix: no extra read");
@@ -454,35 +542,51 @@ fn a_superblock_archive_round_trips_through_every_reader() {
     use crate::mamaps::write::compress_body_zstd;
     use crate::mamaps::zdict::ZDicts;
     let section = ZDicts::serialize(&[]);
-    let mut writer = StreamWriter::new(Options { zdicts: Some(section), superblocks: true, ..Options::default() })
-        .expect("options");
+    let mut writer = StreamWriter::new(Options {
+        zdicts: Some(section),
+        superblocks: true,
+        ..Options::default()
+    })
+    .expect("options");
     // An aligned 2x2 block at z2 (Hilbert-contiguous ids) as one superblock, plus one plain tile.
     let block: Vec<(u64, u64, i16)> = vec![(2, 0, 1), (3, 0, 2), (2, 1, 3), (3, 1, 4)];
-    let mut members: Vec<(u64, Vec<u8>)> =
-        block.iter().map(|&(x, y, s)| (tile_id(2, x, y), serialize(&body_for(s)).expect("serialize"))).collect();
+    let mut members: Vec<(u64, Vec<u8>)> = block
+        .iter()
+        .map(|&(x, y, s)| (tile_id(2, x, y), serialize(&body_for(s)).expect("serialize")))
+        .collect();
     members.sort_by_key(|m| m.0);
     let sb = crate::mamaps::superblock::assemble(&members);
     let frame = compress_body_zstd(&sb);
     let plain = (0u64, 0u64, 9i16);
     let mut appends: Vec<(u64, Vec<u8>)> = members.iter().map(|m| (m.0, frame.clone())).collect();
-    appends.push((tile_id(2, plain.0, plain.1), compress_body_zstd(&serialize(&body_for(plain.2)).expect("s"))));
+    appends.push((
+        tile_id(2, plain.0, plain.1),
+        compress_body_zstd(&serialize(&body_for(plain.2)).expect("s")),
+    ));
     appends.sort_by_key(|a| a.0);
     for (id, stored) in &appends {
         writer.append_stored(*id, stored).expect("append");
     }
     let bytes = writer.finish().expect("finish");
     assert_eq!(bytes[7], crate::mamaps::header::FORMAT_VERSION_HEADER_V11, "header v11");
-    let a = MamapsArchive::open(Counting { bytes: bytes.clone(), requests: RefCell::new(Vec::new()) }).expect("open");
+    let a =
+        MamapsArchive::open(Counting { bytes: bytes.clone(), requests: RefCell::new(Vec::new()) })
+            .expect("open");
     assert!(a.header.flags & crate::mamaps::header::FLAG_SUPERBLOCKS != 0);
     for &(x, y, s) in &block {
         assert_eq!(a.tile(2, x as u32, y as u32).expect("tile").expect("present"), body_for(s));
     }
     assert_eq!(a.tile(2, 0, 0).expect("tile").expect("present"), body_for(9));
     // Batched: every member resolves, sharing one fetch.
-    let want: Vec<(u8, u32, u32)> = block.iter().map(|&(x, y, _)| (2u8, x as u32, y as u32)).chain([(2, 0, 0)]).collect();
+    let want: Vec<(u8, u32, u32)> =
+        block.iter().map(|&(x, y, _)| (2u8, x as u32, y as u32)).chain([(2, 0, 0)]).collect();
     let got = a.tiles(&want);
     for (i, &(x, y, s)) in block.iter().enumerate() {
-        assert_eq!(got[i].as_ref().expect("ok").as_ref().expect("present"), &body_for(s), "{x},{y}");
+        assert_eq!(
+            got[i].as_ref().expect("ok").as_ref().expect("present"),
+            &body_for(s),
+            "{x},{y}"
+        );
     }
     assert_eq!(got[4].as_ref().expect("ok").as_ref().expect("present"), &body_for(9));
     // read_all expands the members, one entry each.
@@ -505,7 +609,11 @@ fn a_v12_body_shares_runs_between_adjacent_polygons_and_round_trips() {
     let lid = crate::mamaps::dict::LAYER_LANDTYPE;
     let mut layer = crate::mamaps::body::Layer::new(lid);
     let rings: Vec<Vec<(i16, i16)>> = vec![
-        (0..40).map(|i| (i * 10, 0)).chain((0..40).map(|i| (400, i * 10))).chain([(0, 400)]).collect(),
+        (0..40)
+            .map(|i| (i * 10, 0))
+            .chain((0..40).map(|i| (400, i * 10)))
+            .chain([(0, 400)])
+            .collect(),
         (0..40).rev().map(|i| (400, i * 10)).chain([(800, 0), (800, 400)]).collect(),
         (5..30).map(|i| (i * 10, 0)).chain([(100, -50)]).collect(),
     ];
@@ -532,6 +640,11 @@ fn a_v12_body_shares_runs_between_adjacent_polygons_and_round_trips() {
     let b11 = serialize_into_v11(&body, &mut s11).expect("v11").to_vec();
     let b12 = serialize_into_v12(&body, &mut s12).expect("v12").to_vec();
     assert_eq!(b12[3], crate::mamaps::header::FORMAT_VERSION_V12);
-    assert!(b12.len() < b11.len(), "shared runs must shrink the body ({} vs {})", b12.len(), b11.len());
+    assert!(
+        b12.len() < b11.len(),
+        "shared runs must shrink the body ({} vs {})",
+        b12.len(),
+        b11.len()
+    );
     assert_eq!(Body::parse(&b12).expect("parse v12"), Body::parse(&b11).expect("parse v11"));
 }

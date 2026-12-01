@@ -15,9 +15,15 @@ use crate::linalg::{Matrix3, Vector3};
 pub fn focals_from_homography(h: &Matrix3<f64>) -> (Option<f64>, Option<f64>) {
     // Row-major access matching OpenCV's h[0..8].
     let hh = [
-        h[(0, 0)], h[(0, 1)], h[(0, 2)],
-        h[(1, 0)], h[(1, 1)], h[(1, 2)],
-        h[(2, 0)], h[(2, 1)], h[(2, 2)],
+        h[(0, 0)],
+        h[(0, 1)],
+        h[(0, 2)],
+        h[(1, 0)],
+        h[(1, 1)],
+        h[(1, 2)],
+        h[(2, 0)],
+        h[(2, 1)],
+        h[(2, 2)],
     ];
 
     // f1 (from the "to" image)
@@ -97,11 +103,7 @@ pub fn estimate_focal_with_prior(
     }
     all.sort_by(|a, b| a.total_cmp(b));
     let m = all.len() / 2;
-    let median = if all.len() % 2 == 1 {
-        all[m]
-    } else {
-        (all[m - 1] + all[m]) / 2.0
-    };
+    let median = if all.len() % 2 == 1 { all[m] } else { (all[m - 1] + all[m]) / 2.0 };
     match prior {
         Some(p) => median.clamp(0.5 * p, 2.0 * p),
         None => median,
@@ -135,13 +137,7 @@ impl Proj {
     pub fn new(k: &Matrix3<f64>, r: &Matrix3<f64>, scale: f64) -> Option<Proj> {
         let k_inv = k.try_inverse()?;
         let rinv = r.transpose();
-        Some(Proj {
-            r_kinv: r * k_inv,
-            k_rinv: k * rinv,
-            rinv,
-            k: *k,
-            scale,
-        })
+        Some(Proj { r_kinv: r * k_inv, k_rinv: k * rinv, rinv, k: *k, scale })
     }
 
     /// source (x,y) -> sphere (u,v). Spherical handles large vertical FOV (tall
@@ -258,7 +254,13 @@ fn tile_bounds(proj: &Proj, w: usize, h: usize) -> (f64, f64, f64, f64) {
 
 /// Cheap (u,v) bounds of a warped image (border walk only, no pixels), for
 /// sizing the output canvas before committing to a full warp.
-pub fn warped_bounds(fw: usize, fh: usize, k: &Matrix3<f64>, r: &Matrix3<f64>, scale: f64) -> Option<(f64, f64, f64, f64)> {
+pub fn warped_bounds(
+    fw: usize,
+    fh: usize,
+    k: &Matrix3<f64>,
+    r: &Matrix3<f64>,
+    scale: f64,
+) -> Option<(f64, f64, f64, f64)> {
     let p = Proj::new(k, r, scale)?;
     let b = tile_bounds(&p, fw, fh);
     if b.0.is_finite() && b.1.is_finite() && b.2.is_finite() && b.3.is_finite() {
@@ -291,10 +293,16 @@ fn sample_reflect_101(frame: &Rgba, fx: f32, fy: f32) -> Option<[f32; 4]> {
 
     fn refl(i: isize, n: usize) -> usize {
         let m = n as isize;
-        if m <= 1 { return 0; }
+        if m <= 1 {
+            return 0;
+        }
         let mut v = i;
         while v < 0 || v >= m {
-            if v < 0 { v = -v; } else { v = 2 * m - v - 2; }
+            if v < 0 {
+                v = -v;
+            } else {
+                v = 2 * m - v - 2;
+            }
         }
         v as usize
     }
@@ -323,7 +331,12 @@ fn sample_reflect_101(frame: &Rgba, fx: f32, fy: f32) -> Option<[f32; 4]> {
 /// Warp one image onto the sphere with camera intrinsics `k`/rotation `r` and
 /// warp `scale`. Mirrors SphericalWarper::warp (buildMaps + remap) with
 /// BORDER_REFLECT_101 sampling (not clamp) and pole ROI already handled in tile_bounds.
-pub fn warp_one(frame: &Rgba, k: &Matrix3<f64>, r: &Matrix3<f64>, scale: f64) -> Option<WarpedTile> {
+pub fn warp_one(
+    frame: &Rgba,
+    k: &Matrix3<f64>,
+    r: &Matrix3<f64>,
+    scale: f64,
+) -> Option<WarpedTile> {
     let p = Proj::new(k, r, scale)?;
     let (u0, v0, u1, v1) = tile_bounds(&p, frame.w, frame.h);
     if !u0.is_finite() || !u1.is_finite() {
@@ -345,12 +358,16 @@ pub fn warp_one(frame: &Rgba, k: &Matrix3<f64>, r: &Matrix3<f64>, scale: f64) ->
                 // Use reflect_101 sampling for spherical quality like OpenCV INTER_LINEAR BORDER_REFLECT
                 if let Some(c) = sample_reflect_101(frame, sx as f32, sy as f32) {
                     if c[3] >= 8.0 {
-                        img.set(tx, ty, [
-                            c[0].round().clamp(0.0, 255.0) as u8,
-                            c[1].round().clamp(0.0, 255.0) as u8,
-                            c[2].round().clamp(0.0, 255.0) as u8,
-                            255,
-                        ]);
+                        img.set(
+                            tx,
+                            ty,
+                            [
+                                c[0].round().clamp(0.0, 255.0) as u8,
+                                c[1].round().clamp(0.0, 255.0) as u8,
+                                c[2].round().clamp(0.0, 255.0) as u8,
+                                255,
+                            ],
+                        );
                     }
                 }
             }

@@ -46,7 +46,5 @@ pub fn arrow_for(mask: u16) -> Option<TurnArrow> {
         (LANE_MERGE_TO_RIGHT, TurnArrow::MergeRight),
         (LANE_REVERSE, TurnArrow::Reverse),
     ];
-    RANK.iter()
-        .find(|(bit, _)| mask & bit != 0)
-        .map(|(_, arrow)| *arrow)
+    RANK.iter().find(|(bit, _)| mask & bit != 0).map(|(_, arrow)| *arrow)
 }

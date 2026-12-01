@@ -126,7 +126,8 @@ pub fn country_zoom(area_deg2: f64, mid_lat_deg: f64, population: u64) -> u8 {
     /// of ground area. 2.0: people are the point of a label, and without it no
     /// microstate could ever leave the backstop on headcount alone.
     const AOI_COVERAGE_WEIGHT: f64 = 2.0;
-    let area_m2 = area_deg2.max(0.0) * M_PER_DEG * M_PER_DEG * mid_lat_deg.to_radians().cos().max(0.05);
+    let area_m2 =
+        area_deg2.max(0.0) * M_PER_DEG * M_PER_DEG * mid_lat_deg.to_radians().cos().max(0.05);
     let score = area_m2.log10() + AOI_COVERAGE_WEIGHT * (population as f64 + 1.0).log10();
     if score >= 26.0 {
         0
@@ -195,9 +196,7 @@ impl Boundary {
             for &(lon, lat) in ring {
                 bbox = Some(match bbox {
                     None => (lon, lat, lon, lat),
-                    Some((x0, y0, x1, y1)) => {
-                        (x0.min(lon), y0.min(lat), x1.max(lon), y1.max(lat))
-                    }
+                    Some((x0, y0, x1, y1)) => (x0.min(lon), y0.min(lat), x1.max(lon), y1.max(lat)),
                 });
             }
         }
@@ -263,10 +262,7 @@ impl Grid {
 
     /// Boundary indices that may contain `point`: its cell plus the overflow list.
     fn candidates_for(&self, point: (f64, f64)) -> impl Iterator<Item = usize> + '_ {
-        self.cells[cell_of(point.0, point.1)]
-            .iter()
-            .copied()
-            .chain(self.overflow.iter().copied())
+        self.cells[cell_of(point.0, point.1)].iter().copied().chain(self.overflow.iter().copied())
     }
 }
 
@@ -421,34 +417,35 @@ pub fn extend_region_links_with(
                 && ((class.layer == LAYER_BOUNDARIES && class.area) || class.layer == LAYER_PLACES)
         },
         |feature| {
-        if feature.id == ID_NONE {
-            return None;
-        }
-        if feature.class.layer == LAYER_BOUNDARIES && feature.class.area {
-            let Geometry::Polygons(polygons) = feature.geometry else {
-                return None;
-            };
-            if polygons.is_empty() {
+            if feature.id == ID_NONE {
                 return None;
             }
-            Some(Kept::Boundary(Boundary::new(feature.id, feature.class.kind_detail, polygons)))
-        } else if feature.class.layer == LAYER_PLACES {
-            let Geometry::Points(points) = feature.geometry else {
-                return None;
-            };
-            let &point = points.first()?;
-            let kind_name = place_kind_name(feature.class.kind)?;
-            let band = band_for_place_kind(kind_name)?;
-            Some(Kept::Place(PlacePoint {
-                id: feature.id,
-                point,
-                kind: band,
-                kind_name: kind_name.to_string(),
-            }))
-        } else {
-            None
-        }
-    })?;
+            if feature.class.layer == LAYER_BOUNDARIES && feature.class.area {
+                let Geometry::Polygons(polygons) = feature.geometry else {
+                    return None;
+                };
+                if polygons.is_empty() {
+                    return None;
+                }
+                Some(Kept::Boundary(Boundary::new(feature.id, feature.class.kind_detail, polygons)))
+            } else if feature.class.layer == LAYER_PLACES {
+                let Geometry::Points(points) = feature.geometry else {
+                    return None;
+                };
+                let &point = points.first()?;
+                let kind_name = place_kind_name(feature.class.kind)?;
+                let band = band_for_place_kind(kind_name)?;
+                Some(Kept::Place(PlacePoint {
+                    id: feature.id,
+                    point,
+                    kind: band,
+                    kind_name: kind_name.to_string(),
+                }))
+            } else {
+                None
+            }
+        },
+    )?;
     let mut boundaries: Vec<Boundary> = Vec::new();
     let mut places: Vec<PlacePoint> = Vec::new();
     for item in kept {
@@ -504,8 +501,7 @@ pub fn extend_region_links_with(
     // drain cannot double-insert. The bar ticks in the drain per place, so
     // it spans the whole pass even though the expensive half runs on the
     // pool.
-    let mut bar =
-        Progress::new("Fallback: places".to_string(), places.len(), "place(s)", true);
+    let mut bar = Progress::new("Fallback: places".to_string(), places.len(), "place(s)", true);
     const FALLBACK_BATCH: usize = 16 * 1024;
     let mut batch: Vec<usize> = Vec::with_capacity(FALLBACK_BATCH);
     let mut built: Vec<Option<u64>> = Vec::with_capacity(FALLBACK_BATCH);
@@ -532,10 +528,8 @@ pub fn extend_region_links_with(
                 .par_iter()
                 .map(|&pi| {
                     let place = &places[pi];
-                    let candidates: Vec<&Boundary> = grid
-                        .candidates_for(place.point)
-                        .map(|i| &boundaries[i])
-                        .collect();
+                    let candidates: Vec<&Boundary> =
+                        grid.candidates_for(place.point).map(|i| &boundaries[i]).collect();
                     select_link(place.point, place.kind, &candidates)
                 })
                 .collect_into_vec(&mut built)
@@ -565,10 +559,8 @@ pub fn extend_region_links_with(
                         let mid_lat =
                             boundary.bbox.map(|(_, y0, _, y1)| (y0 + y1) / 2.0).unwrap_or(0.0);
                         let population = populations.get(&place.id).copied().unwrap_or(0);
-                        country_zooms.insert(
-                            place.id,
-                            country_zoom(boundary.area, mid_lat, population),
-                        );
+                        country_zooms
+                            .insert(place.id, country_zoom(boundary.area, mid_lat, population));
                         stats.country_zooms += 1;
                     }
                 }
@@ -579,10 +571,8 @@ pub fn extend_region_links_with(
     bar.finish("place(s)");
     stats.fallback_missed =
         stats.places_total.saturating_sub(stats.member_linked + stats.fallback_linked);
-    let mut kinds: Vec<(String, u64, u64)> = per_kind
-        .into_iter()
-        .map(|(kind, (total, linked))| (kind, total, linked))
-        .collect();
+    let mut kinds: Vec<(String, u64, u64)> =
+        per_kind.into_iter().map(|(kind, (total, linked))| (kind, total, linked)).collect();
     kinds.sort_by(|a, b| a.0.cmp(&b.0));
     stats.per_kind = kinds;
     Ok(stats)

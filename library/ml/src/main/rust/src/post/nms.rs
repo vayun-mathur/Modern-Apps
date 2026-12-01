@@ -97,12 +97,7 @@ pub struct Maps<'a> {
 ///
 /// Iterates anchor, then row, then column — the reference's order, which is what fixes
 /// the order of equal-scoring proposals under the stable sort in [`suppress`].
-pub fn decode(
-    maps: &Maps,
-    stride: u32,
-    threshold: f32,
-    out: &mut Vec<Face>,
-) -> Result<(), String> {
+pub fn decode(maps: &Maps, stride: u32, threshold: f32, out: &mut Vec<Face>) -> Result<(), String> {
     let (h, w) = (maps.shape.h, maps.shape.w);
     let cells = (h * w) as usize;
     if maps.shape.c as usize != ANCHORS {
@@ -224,7 +219,8 @@ mod tests {
         let (row, column) = (1usize, 2usize);
         let index = row * 4 + column;
         let score = map(2, 4, 4, &[(0, index, 0.9)]);
-        let bbox = map(8, 4, 4, &[(0, index, 1.0), (1, index, 1.0), (2, index, 1.0), (3, index, 1.0)]);
+        let bbox =
+            map(8, 4, 4, &[(0, index, 1.0), (1, index, 1.0), (2, index, 1.0), (3, index, 1.0)]);
         let keypoints = map(20, 4, 4, &[]);
         let mut out = Vec::new();
         decode(
@@ -273,9 +269,8 @@ mod tests {
         let shape = Shape::new(2, 1, 2);
         let score = map(2, 1, 2, &[(0, 1, 1.0)]);
         let bbox = map(8, 1, 2, &[]);
-        let offsets: Vec<(usize, usize, f32)> = (0..10)
-            .map(|k| (k, 1usize, (k as f32 + 1.0) / 8.0))
-            .collect();
+        let offsets: Vec<(usize, usize, f32)> =
+            (0..10).map(|k| (k, 1usize, (k as f32 + 1.0) / 8.0)).collect();
         let keypoints = map(20, 1, 2, &offsets);
         let mut out = Vec::new();
         decode(
@@ -315,10 +310,7 @@ mod tests {
 
     #[test]
     fn suppression_keeps_the_best_of_an_overlapping_pair() {
-        let mut faces = vec![
-            face(0.6, [0.0, 0.0, 10.0, 10.0]),
-            face(0.9, [1.0, 1.0, 11.0, 11.0]),
-        ];
+        let mut faces = vec![face(0.6, [0.0, 0.0, 10.0, 10.0]), face(0.9, [1.0, 1.0, 11.0, 11.0])];
         suppress(&mut faces, 0.45);
         assert_eq!(faces.len(), 1);
         assert_eq!(faces.first().map(|f| f.score), Some(0.9));
@@ -327,10 +319,8 @@ mod tests {
     #[test]
     fn suppression_keeps_two_faces_that_barely_overlap() {
         // 100-unit boxes sharing a 10x100 strip: IoU is 1000 / 19000, well under 0.45.
-        let mut faces = vec![
-            face(0.9, [0.0, 0.0, 100.0, 100.0]),
-            face(0.8, [90.0, 0.0, 190.0, 100.0]),
-        ];
+        let mut faces =
+            vec![face(0.9, [0.0, 0.0, 100.0, 100.0]), face(0.8, [90.0, 0.0, 190.0, 100.0])];
         suppress(&mut faces, 0.45);
         assert_eq!(faces.len(), 2);
     }
@@ -339,8 +329,7 @@ mod tests {
     fn suppression_is_strictly_greater_than_the_threshold() {
         // Two boxes whose IoU is exactly 1/3. At a threshold of 1/3 the reference's
         // `>` keeps both; a `>=` would drop one.
-        let mut faces =
-            vec![face(0.9, [0.0, 0.0, 2.0, 1.0]), face(0.8, [1.0, 0.0, 3.0, 1.0])];
+        let mut faces = vec![face(0.9, [0.0, 0.0, 2.0, 1.0]), face(0.8, [1.0, 0.0, 3.0, 1.0])];
         let exactly = 1.0 / 3.0;
         suppress(&mut faces, exactly);
         assert_eq!(faces.len(), 2, "an IoU equal to the threshold must not suppress");

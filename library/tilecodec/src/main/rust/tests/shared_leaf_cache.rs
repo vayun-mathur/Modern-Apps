@@ -10,12 +10,7 @@ use tilecodec::mamaps::index::LeafEntry;
 use tilecodec::mamaps::read::{LeafCache, DEFAULT_LEAF_CACHE_CAPACITY};
 
 fn leaf(first: u32) -> Vec<LeafEntry> {
-    vec![LeafEntry {
-        tile_id_lo: first,
-        run_length: 1,
-        offset_delta: 0,
-        length: 8,
-    }]
+    vec![LeafEntry { tile_id_lo: first, run_length: 1, offset_delta: 0, length: 8 }]
 }
 
 #[test]
@@ -95,7 +90,9 @@ fn the_cache_shares_across_threads() {
 /// second view paid two.
 #[test]
 fn two_archives_over_one_cache_fetch_a_shared_leaf_once() {
-    use tilecodec::mamaps::body::{Body, Feature, Layer, Part, DEFAULT_EXTENT, GEOM_LINE, WINDING_OUTER};
+    use tilecodec::mamaps::body::{
+        Body, Feature, Layer, Part, DEFAULT_EXTENT, GEOM_LINE, WINDING_OUTER,
+    };
     use tilecodec::mamaps::dict;
     use tilecodec::mamaps::read::MamapsArchive;
     use tilecodec::mamaps::write::{Options, StreamWriter};
@@ -217,7 +214,10 @@ fn planet_sized_leaves_are_bounded_by_bytes_not_count() {
 #[test]
 fn one_oversize_leaf_is_still_kept() {
     let cache = LeafCache::with_limits(64, 1024);
-    cache.insert(1, vec![LeafEntry { tile_id_lo: 1, run_length: 1, offset_delta: 0, length: 1 }; 1000]);
+    cache.insert(
+        1,
+        vec![LeafEntry { tile_id_lo: 1, run_length: 1, offset_delta: 0, length: 1 }; 1000],
+    );
     assert!(cache.get(1).is_some());
     assert_eq!(cache.len(), 1);
 }

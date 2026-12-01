@@ -112,10 +112,7 @@ struct Cursor<'a> {
 
 impl<'a> Cursor<'a> {
     fn weights(&mut self, count: usize) -> Vec<i32> {
-        let out = self.data[self.at..self.at + count]
-            .iter()
-            .map(|&b| b as i8 as i32)
-            .collect();
+        let out = self.data[self.at..self.at + count].iter().map(|&b| b as i8 as i32).collect();
         self.at += count;
         out
     }

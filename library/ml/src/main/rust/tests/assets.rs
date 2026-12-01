@@ -100,10 +100,7 @@ fn the_shipped_ppocr_det_asset_builds_the_ppocr_det_forward_pass() {
     let plan = ppocr_det::build(&weights, ppocr_det::LONG_SIDE, ppocr_det::LONG_SIDE)
         .expect("the shipped asset matches nets::ppocr_det");
     // Full-resolution probability map, which is what DBNet thresholds.
-    assert_eq!(
-        plan.output().expect("one output").shape.h,
-        ppocr_det::LONG_SIDE
-    );
+    assert_eq!(plan.output().expect("one output").shape.h, ppocr_det::LONG_SIDE);
 }
 
 #[test]
@@ -114,8 +111,7 @@ fn the_shipped_ppocr_rec_asset_builds_the_ppocr_rec_forward_pass() {
     // `Builder::weight` asks for each by index *and* dimensions — so a converter that
     // transposed a linear, split the fused QKV projection the wrong way, or emitted a
     // layer norm's gamma and beta in the wrong order fails here rather than on device.
-    let plan = ppocr_rec::build(&weights, 320)
-        .expect("the shipped asset matches nets::ppocr_rec");
+    let plan = ppocr_rec::build(&weights, 320).expect("the shipped asset matches nets::ppocr_rec");
     assert_eq!(
         plan.output().expect("one output").shape,
         modelrunner::nets::Shape::new(ppocr_rec::LOGITS, 1, 40)
@@ -128,8 +124,8 @@ fn the_shipped_ppocr_rec_asset_builds_at_every_padded_line_width() {
     // lower at whatever width the batcher lands on.
     let weights = load("library/ocr/src/main/assets/ppocr_rec.maml", graph::PPOCR_REC);
     for width in [8u32, 64, 160, 320, 640, 1024] {
-        let plan = ppocr_rec::build(&weights, width)
-            .unwrap_or_else(|e| panic!("at width {width}: {e}"));
+        let plan =
+            ppocr_rec::build(&weights, width).unwrap_or_else(|e| panic!("at width {width}: {e}"));
         assert_eq!(plan.output().expect("one output").shape.w, width / 8);
     }
 }
@@ -163,8 +159,7 @@ fn the_shipped_maia_asset_builds_the_maia_forward_pass() {
     assert_eq!(weights.len(), maia::TENSORS);
 
     let plan = maia::build(&weights).expect("the shipped asset matches nets::maia");
-    let shapes: Vec<modelrunner::nets::Shape> =
-        plan.outputs.iter().map(|out| out.shape).collect();
+    let shapes: Vec<modelrunner::nets::Shape> = plan.outputs.iter().map(|out| out.shape).collect();
     assert_eq!(
         shapes,
         vec![
@@ -186,11 +181,9 @@ fn the_shipped_maia_asset_blends_the_two_elo_embeddings_on_the_host() {
 
     let low = maia::elo_embedding(modelrunner::weights::Reader::new(&table, &weights), 0.0)
         .expect("the blend at elo 0");
-    let high = maia::elo_embedding(
-        modelrunner::weights::Reader::new(&table, &weights),
-        maia::ELO_MAX,
-    )
-    .expect("the blend at elo 5000");
+    let high =
+        maia::elo_embedding(modelrunner::weights::Reader::new(&table, &weights), maia::ELO_MAX)
+            .expect("the blend at elo 5000");
     let middle = maia::elo_embedding(
         modelrunner::weights::Reader::new(&table, &weights),
         maia::ELO_MAX / 2.0,
@@ -311,10 +304,7 @@ fn the_shipped_whisper_asset_builds_both_passes() {
     // The decode plan is recorded once at `MAX_POSITIONS` and the step supplies how much of the
     // cache is live, so there is one plan per transcript rather than one per token.
     let step = whisper::build(&weights, whisper::Mode::DecodeStep).expect("the decode step builds");
-    assert_eq!(
-        step.outputs[0].shape,
-        modelrunner::nets::Shape::new(whisper::VOCAB, 1, 1),
-    );
+    assert_eq!(step.outputs[0].shape, modelrunner::nets::Shape::new(whisper::VOCAB, 1, 1),);
     // The logits and nothing else: the self-attention caches stay on the device.
     assert_eq!(step.outputs.len(), 1);
 }
@@ -339,9 +329,8 @@ fn the_shipped_whisper_asset_embeds_a_token_on_the_host() {
     // contiguously instead, so this also pins the transpose.
     let at_zero = whisper::embed_positions(reader, &[50_258], 0).expect("the gather succeeds");
     let at_one = whisper::embed_positions(reader, &[50_258], 1).expect("the gather succeeds");
-    let moved = (0..whisper::D_MODEL as usize)
-        .filter(|&c| (at_zero[c] - at_one[c]).abs() > 1e-4)
-        .count();
+    let moved =
+        (0..whisper::D_MODEL as usize).filter(|&c| (at_zero[c] - at_one[c]).abs() > 1e-4).count();
     assert!(moved > whisper::D_MODEL as usize / 2, "only {moved} channels move with the position");
     // And position 0 of the four-token gather must be exactly the single-token gather at 0.
     for channel in 0..whisper::D_MODEL as usize {
@@ -378,12 +367,9 @@ fn report_the_device_memory_each_net_needs() {
         (
             "selfie",
             load("camera/src/main/assets/selfie_segmentation.maml", graph::SELFIE),
-            selfie::build(&load(
-                "camera/src/main/assets/selfie_segmentation.maml",
-                graph::SELFIE,
-            ))
-            .expect("selfie")
-            .arena_elems,
+            selfie::build(&load("camera/src/main/assets/selfie_segmentation.maml", graph::SELFIE))
+                .expect("selfie")
+                .arena_elems,
         ),
         (
             "u2netp",
@@ -466,7 +452,10 @@ fn the_bundled_supertonic_assets_build_all_four_forward_passes() {
         return;
     };
     assert_eq!(duration.len(), supertonic_duration::TENSORS);
-    assert!(!supertonic_duration::build(&duration, chars).expect("the duration pass").ops.is_empty());
+    assert!(!supertonic_duration::build(&duration, chars)
+        .expect("the duration pass")
+        .ops
+        .is_empty());
 
     let text = supertonic("supertonic_ttl.maml", graph::SUPERTONIC_TTL).expect("the text encoder");
     assert_eq!(text.len(), supertonic_text::TENSORS);
@@ -474,9 +463,10 @@ fn the_bundled_supertonic_assets_build_all_four_forward_passes() {
 
     let sampler = supertonic("supertonic_ve.maml", graph::SUPERTONIC_VE).expect("the sampler");
     assert_eq!(sampler.len(), supertonic_sampler::TENSORS);
-    assert!(
-        !supertonic_sampler::build(&sampler, frames, chars).expect("the sampler pass").ops.is_empty()
-    );
+    assert!(!supertonic_sampler::build(&sampler, frames, chars)
+        .expect("the sampler pass")
+        .ops
+        .is_empty());
 
     let vocoder = supertonic("supertonic_voc.maml", graph::SUPERTONIC_VOC).expect("the vocoder");
     assert_eq!(vocoder.len(), supertonic_vocoder::TENSORS);

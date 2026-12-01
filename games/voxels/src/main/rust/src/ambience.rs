@@ -41,7 +41,9 @@ pub fn step_material(id: Id) -> u8 {
         11 | 42 | 43 | 44 => STEP_SNOW,
         6 | 14 | 36 | 37 | 38 | 79 => STEP_SAND,
         4 | 10 | 26 | 27 | 29 | 30 | 33 | 34 | 47 | 49 | 50 | 51 | 52 | 82 => STEP_WOOD,
-        2 | 3 | 5 | 28 | 31 | 39 | 40 | 41 | 45 | 46 | 48 | 58 | 59 | 60 | 66 | 71 | 72 | 80 => STEP_GRASS,
+        2 | 3 | 5 | 28 | 31 | 39 | 40 | 41 | 45 | 46 | 48 | 58 | 59 | 60 | 66 | 71 | 72 | 80 => {
+            STEP_GRASS
+        }
         _ => STEP_STONE,
     }
 }
@@ -79,7 +81,16 @@ pub struct Ambience {
 impl Ambience {
     /// `walked` is the distance covered this tick, `under` the block being stood on.
     #[allow(clippy::too_many_arguments)]
-    pub fn tick(&mut self, dt: f32, walked: f32, on_ground: bool, under: Id, dark: bool, deep: bool, roll: f32) {
+    pub fn tick(
+        &mut self,
+        dt: f32,
+        walked: f32,
+        on_ground: bool,
+        under: Id,
+        dark: bool,
+        deep: bool,
+        roll: f32,
+    ) {
         if on_ground && under != 0 {
             self.step_dist += walked;
             if self.step_dist >= STRIDE {
@@ -97,8 +108,16 @@ impl Ambience {
         if self.cue_cd <= 0.0 {
             self.cue_cd = cue_gap(self.eerie) * (0.6 + 0.8 * roll);
             // Deep and dark gets cave ambience; genuine dread gets something following you.
-            self.cue_kind = if self.eerie >= STALK_AT { CUE_STALK } else if deep { CUE_CAVE } else { CUE_NONE };
-            if self.cue_kind != CUE_NONE { self.cue_n = self.cue_n.wrapping_add(1); }
+            self.cue_kind = if self.eerie >= STALK_AT {
+                CUE_STALK
+            } else if deep {
+                CUE_CAVE
+            } else {
+                CUE_NONE
+            };
+            if self.cue_kind != CUE_NONE {
+                self.cue_n = self.cue_n.wrapping_add(1);
+            }
         }
     }
 }
@@ -111,7 +130,9 @@ mod tests {
     fn dread_builds_in_the_dark_and_burns_off_in_daylight() {
         // A night above ground fills the meter, but not instantly.
         let mut s = 0.0;
-        for _ in 0..10 { s = eerie_step(s, true, false, 1.0); }
+        for _ in 0..10 {
+            s = eerie_step(s, true, false, 1.0);
+        }
         assert!(s > 0.0 && s < 0.9, "ten seconds of dark shouldn't max it out, got {s}");
 
         // Underground in the dark is worse than either alone.
@@ -121,12 +142,16 @@ mod tests {
 
         // It saturates rather than running away.
         let mut s = 0.0;
-        for _ in 0..10_000 { s = eerie_step(s, true, true, 1.0); }
+        for _ in 0..10_000 {
+            s = eerie_step(s, true, true, 1.0);
+        }
         assert_eq!(s, 1.0);
 
         // And daylight clears it, down to zero and no further.
         let mut s = 1.0;
-        for _ in 0..10_000 { s = eerie_step(s, false, false, 1.0); }
+        for _ in 0..10_000 {
+            s = eerie_step(s, false, false, 1.0);
+        }
         assert_eq!(s, 0.0);
     }
 
@@ -143,7 +168,9 @@ mod tests {
     fn footsteps_land_one_stride_apart() {
         let mut a = Ambience::default();
         // Walking on grass.
-        for _ in 0..100 { a.tick(1.0 / 60.0, 0.05, true, 3, false, false, 0.5); }
+        for _ in 0..100 {
+            a.tick(1.0 / 60.0, 0.05, true, 3, false, false, 0.5);
+        }
         assert_eq!(a.step_mat, STEP_GRASS);
         let walked = 100.0 * 0.05;
         let expected = (walked / STRIDE) as u32;
@@ -151,24 +178,28 @@ mod tests {
 
         // Standing still makes no sound.
         let before = a.step_n;
-        for _ in 0..600 { a.tick(1.0 / 60.0, 0.0, true, 3, false, false, 0.5); }
+        for _ in 0..600 {
+            a.tick(1.0 / 60.0, 0.0, true, 3, false, false, 0.5);
+        }
         assert_eq!(a.step_n, before);
 
         // Neither does being airborne, however far you travel.
-        for _ in 0..600 { a.tick(1.0 / 60.0, 0.2, false, 3, false, false, 0.5); }
+        for _ in 0..600 {
+            a.tick(1.0 / 60.0, 0.2, false, 3, false, false, 0.5);
+        }
         assert_eq!(a.step_n, before);
     }
 
     #[test]
     fn the_surface_underfoot_picks_the_sound() {
-        assert_eq!(step_material(1), STEP_STONE);   // stone
-        assert_eq!(step_material(8), STEP_STONE);   // cobble
-        assert_eq!(step_material(10), STEP_WOOD);   // planks
-        assert_eq!(step_material(3), STEP_GRASS);   // grass
-        assert_eq!(step_material(6), STEP_SAND);    // sand
-        assert_eq!(step_material(11), STEP_SNOW);   // snow
-        assert_eq!(step_material(12), STEP_WATER);  // water
-        // Anything unrecognised still makes a noise rather than silence.
+        assert_eq!(step_material(1), STEP_STONE); // stone
+        assert_eq!(step_material(8), STEP_STONE); // cobble
+        assert_eq!(step_material(10), STEP_WOOD); // planks
+        assert_eq!(step_material(3), STEP_GRASS); // grass
+        assert_eq!(step_material(6), STEP_SAND); // sand
+        assert_eq!(step_material(11), STEP_SNOW); // snow
+        assert_eq!(step_material(12), STEP_WATER); // water
+                                                   // Anything unrecognised still makes a noise rather than silence.
         assert_eq!(step_material(200), STEP_STONE);
     }
 
@@ -176,11 +207,15 @@ mod tests {
     #[test]
     fn stalking_only_starts_once_the_dread_is_real() {
         let mut calm = Ambience::default();
-        for _ in 0..60 * 300 { calm.tick(1.0 / 60.0, 0.0, true, 3, false, false, 0.5); }
+        for _ in 0..60 * 300 {
+            calm.tick(1.0 / 60.0, 0.0, true, 3, false, false, 0.5);
+        }
         assert_eq!(calm.cue_n, 0, "nothing should stalk a player standing in daylight");
 
         let mut spooked = Ambience::default();
-        for _ in 0..60 * 300 { spooked.tick(1.0 / 60.0, 0.0, true, 1, true, true, 0.5); }
+        for _ in 0..60 * 300 {
+            spooked.tick(1.0 / 60.0, 0.0, true, 1, true, true, 0.5);
+        }
         assert!(spooked.eerie >= STALK_AT);
         assert!(spooked.cue_n > 0, "five minutes alone in the dark should produce something");
         assert_eq!(spooked.cue_kind, CUE_STALK);

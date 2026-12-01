@@ -186,9 +186,8 @@ fn merge_with_homographies(
             }
             let mut px = [0u8; 4];
             for ch in 0..3 {
-                px[ch] = trimmed_mean(sum[ch], min[ch], max[ch], count)
-                    .round()
-                    .clamp(0.0, 255.0) as u8;
+                px[ch] =
+                    trimmed_mean(sum[ch], min[ch], max[ch], count).round().clamp(0.0, 255.0) as u8;
             }
             px[3] = 255;
             out.set(x, y, px);
@@ -252,7 +251,8 @@ pub fn align_and_merge(frames: &[Rgba]) -> Option<Rgba> {
             continue;
         }
         let a: Vec<Pt> = matches.iter().map(|&(ia, _)| (feat.kps[ia].x, feat.kps[ia].y)).collect();
-        let b: Vec<Pt> = matches.iter().map(|&(_, ib)| (ref_feat.kps[ib].x, ref_feat.kps[ib].y)).collect();
+        let b: Vec<Pt> =
+            matches.iter().map(|&(_, ib)| (ref_feat.kps[ib].x, ref_feat.kps[ib].y)).collect();
         let h_small = match find_homography_ransac(&a, &b, RANSAC_ITERS, RANSAC_THRESH) {
             Some((hm, inl)) if inl >= MIN_INLIERS => hm,
             _ => continue,

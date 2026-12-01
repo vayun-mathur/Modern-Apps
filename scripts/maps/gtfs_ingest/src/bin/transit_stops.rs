@@ -149,16 +149,10 @@ fn read_feed(spec: &FeedSpec) -> Result<FeedStops, String> {
     }
 
     let stop_route_type = derive_stop_modes(&routes_csv, &trips_csv, dir).ok_or_else(|| {
-        format!(
-            "feed '{name}' ({}) missing required GTFS file: stop_times.txt",
-            dir.display()
-        )
+        format!("feed '{name}' ({}) missing required GTFS file: stop_times.txt", dir.display())
     })?;
 
-    let mut out = FeedStops {
-        candidates: Vec::new(),
-        rows: 0,
-    };
+    let mut out = FeedStops { candidates: Vec::new(), rows: 0 };
     for row in &stops_csv.rows {
         out.rows += 1;
         let id = stops_csv.get(row, "stop_id");
@@ -174,22 +168,16 @@ fn read_feed(spec: &FeedSpec) -> Result<FeedStops, String> {
             continue;
         };
         let stop_name = stops_csv.get(row, "stop_name").trim();
-        let motis_id = if motis_prefix.is_empty() {
-            String::new()
-        } else {
-            format!("{motis_prefix}_{id}")
-        };
+        let motis_id =
+            if motis_prefix.is_empty() { String::new() } else { format!("{motis_prefix}_{id}") };
 
         // Dedup key: Transitous ships merged regional feeds (`SF-bayarea`) *and* the
         // member agencies (`SFMTA`), so one physical platform appears several times.
         // Keying on a coarsened position plus the name collapses those without
         // merging genuinely distinct stops: 1e-4 deg is ~11 m, well under the gap
         // between the two sides of a street.
-        let key = (
-            (lat * 1e4).round() as i32,
-            (lon * 1e4).round() as i32,
-            stop_name.to_lowercase(),
-        );
+        let key =
+            ((lat * 1e4).round() as i32, (lon * 1e4).round() as i32, stop_name.to_lowercase());
         out.candidates.push((
             key,
             Stop {
@@ -225,16 +213,11 @@ pub(crate) fn run(geojson: &Path, specs: &[FeedSpec]) -> Result<(), String> {
             vec![read_feed(&chunk[0])]
         } else {
             std::thread::scope(|scope| {
-                let handles: Vec<_> = chunk
-                    .iter()
-                    .map(|spec| scope.spawn(|| read_feed(spec)))
-                    .collect();
+                let handles: Vec<_> =
+                    chunk.iter().map(|spec| scope.spawn(|| read_feed(spec))).collect();
                 handles
                     .into_iter()
-                    .map(|h| {
-                        h.join()
-                            .unwrap_or_else(|_| Err("a feed reader panicked".to_string()))
-                    })
+                    .map(|h| h.join().unwrap_or_else(|_| Err("a feed reader panicked".to_string())))
                     .collect()
             })
         };
@@ -248,8 +231,8 @@ pub(crate) fn run(geojson: &Path, specs: &[FeedSpec]) -> Result<(), String> {
                     // Prefer the duplicate we can name in MOTIS's id space, so the
                     // surviving pin is the one that can fetch live departures.
                     Some(&existing) => {
-                        let keep = stops[existing].motis_id.is_empty()
-                            && !candidate.motis_id.is_empty();
+                        let keep =
+                            stops[existing].motis_id.is_empty() && !candidate.motis_id.is_empty();
                         if keep {
                             stops[existing] = candidate;
                         }
@@ -268,10 +251,7 @@ pub(crate) fn run(geojson: &Path, specs: &[FeedSpec]) -> Result<(), String> {
     // Deterministic output, so a rebuild produces a byte-identical layer and the
     // tile diff is empty when nothing changed.
     stops.sort_by(|a, b| {
-        a.lat_e7
-            .cmp(&b.lat_e7)
-            .then(a.lon_e7.cmp(&b.lon_e7))
-            .then_with(|| a.name.cmp(&b.name))
+        a.lat_e7.cmp(&b.lat_e7).then(a.lon_e7.cmp(&b.lon_e7)).then_with(|| a.name.cmp(&b.name))
     });
 
     let file = std::fs::File::create(geojson)
@@ -382,15 +362,15 @@ pub(crate) fn fold_stop_mode(
 pub(crate) fn normalize_route_type(rt: u32) -> u32 {
     match rt {
         0..=7 | 11 | 12 => rt,
-        100..=199 => 2,  // railway service
-        200..=299 => 3,  // coach service
-        300..=399 => 2,  // suburban / regional rail
-        400..=499 => 1,  // urban railway / metro
-        500..=599 => 1,  // metro
-        600..=699 => 1,  // underground
-        700..=799 => 3,  // bus service
-        800..=899 => 11, // trolleybus service
-        900..=999 => 0,  // tram service
+        100..=199 => 2,   // railway service
+        200..=299 => 3,   // coach service
+        300..=399 => 2,   // suburban / regional rail
+        400..=499 => 1,   // urban railway / metro
+        500..=599 => 1,   // metro
+        600..=699 => 1,   // underground
+        700..=799 => 3,   // bus service
+        800..=899 => 11,  // trolleybus service
+        900..=999 => 0,   // tram service
         1000..=1099 => 4, // water transport
         1200..=1299 => 4, // ferry service
         1300..=1399 => 6, // aerial lift

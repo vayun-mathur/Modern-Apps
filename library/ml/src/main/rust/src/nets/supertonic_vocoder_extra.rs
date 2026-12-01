@@ -56,7 +56,10 @@ pub fn interleave_padded(channelled: &[f32], frames: usize) -> Result<Vec<f32>, 
     let real = frames * compress;
     let padded = padded_frames(frames as u32) as usize * compress;
     if real == 0 || channelled.len() != channels * padded {
-        return Err(format!("{} values are not {channels} rows of {padded} positions", channelled.len()));
+        return Err(format!(
+            "{} values are not {channels} rows of {padded} positions",
+            channelled.len()
+        ));
     }
     let mut out = vec![0.0f32; channels * real];
     for (channel, row) in channelled.chunks_exact(padded).enumerate() {
@@ -86,11 +89,15 @@ mod padded_tests {
         let (real, padded) = (frames * COMPRESS as usize, 4 * COMPRESS as usize);
         assert_eq!(wide.len(), LATENT as usize * padded);
         for row in 0..LATENT as usize {
-            assert_eq!(&wide[row * padded..row * padded + real], &plain[row * real..(row + 1) * real]);
+            assert_eq!(
+                &wide[row * padded..row * padded + real],
+                &plain[row * real..(row + 1) * real]
+            );
             assert!(wide[row * padded + real..(row + 1) * padded].iter().all(|&v| v == 0.0));
         }
         let out: Vec<f32> = (0..SAMPLES_PER_POSITION as usize * padded).map(|v| v as f32).collect();
-        let real_rows: Vec<f32> = out.chunks_exact(padded).flat_map(|row| &row[..real]).copied().collect();
+        let real_rows: Vec<f32> =
+            out.chunks_exact(padded).flat_map(|row| &row[..real]).copied().collect();
         assert_eq!(
             interleave_padded(&out, frames).expect("interleaves"),
             super::super::supertonic_vocoder::interleave(&real_rows)

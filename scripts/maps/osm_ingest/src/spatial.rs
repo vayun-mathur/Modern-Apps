@@ -74,9 +74,9 @@ mod tests {
     fn spatial_key_matches_the_router() {
         let coords = [
             (0.0, 0.0),
-            (37.7749, -122.4194),   // San Francisco
-            (35.2828, -120.6596),   // San Luis Obispo
-            (-33.8688, 151.2093),   // Sydney
+            (37.7749, -122.4194), // San Francisco
+            (35.2828, -120.6596), // San Luis Obispo
+            (-33.8688, 151.2093), // Sydney
             (90.0, 180.0),
             (-90.0, -180.0),
             (0.0000001, -0.0000001),
@@ -148,10 +148,7 @@ mod tests {
         ];
         for ((la1, lo1), (la2, lo2), expect) in cases {
             let got = accurate_dist_mm(la1, lo1, la2, lo2);
-            assert!(
-                got.abs_diff(expect) < expect / 200,
-                "expected ~{expect} mm, got {got} mm"
-            );
+            assert!(got.abs_diff(expect) < expect / 200, "expected ~{expect} mm, got {got} mm");
         }
     }
 

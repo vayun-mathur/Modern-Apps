@@ -74,7 +74,14 @@ fn query_over_empty_ground_is_covered_by_nothing_and_honest() {
     // that is not a failure.
     let out = query_geometry(
         &archive,
-        &GeometryQuery { west: -150.0, south: 30.0, east: -149.0, north: 31.0, kinds_mask: KIND_ALL, max_features: 256 },
+        &GeometryQuery {
+            west: -150.0,
+            south: 30.0,
+            east: -149.0,
+            north: 31.0,
+            kinds_mask: KIND_ALL,
+            max_features: 256,
+        },
     );
     assert!(out.features.is_empty());
     assert_eq!(out.covered_tiles, 0);
@@ -87,16 +94,11 @@ fn query_over_empty_ground_is_covered_by_nothing_and_honest() {
 fn kind_mask_and_feature_cap_are_respected() {
     let (path, _) = sf_archive("geometry-caps");
     let archive = open(&path);
-    let water_only = query_geometry(
-        &archive,
-        &GeometryQuery { kinds_mask: KIND_WATER, ..sf_query() },
-    );
+    let water_only =
+        query_geometry(&archive, &GeometryQuery { kinds_mask: KIND_WATER, ..sf_query() });
     assert!(!water_only.features.is_empty());
     assert!(water_only.features.iter().all(|f| f.kind == KIND_WATER));
-    let capped = query_geometry(
-        &archive,
-        &GeometryQuery { max_features: 1, ..sf_query() },
-    );
+    let capped = query_geometry(&archive, &GeometryQuery { max_features: 1, ..sf_query() });
     assert_eq!(capped.features.len(), 1);
     assert!(capped.truncated);
     let _ = std::fs::remove_file(&path);

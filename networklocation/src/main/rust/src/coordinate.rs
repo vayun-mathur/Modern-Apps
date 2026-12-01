@@ -18,20 +18,12 @@ pub struct Coordinate {
 impl Coordinate {
     /// new real coordinate
     pub fn new_real(value: f64, six_sigma_squared: f64) -> Self {
-        Coordinate {
-            real: true,
-            value,
-            six_sigma_squared,
-        }
+        Coordinate { real: true, value, six_sigma_squared }
     }
 
     /// new fake coordinate
     pub fn new_fake() -> Self {
-        Coordinate {
-            real: false,
-            value: 0.0,
-            six_sigma_squared: 0.0,
-        }
+        Coordinate { real: false, value: 0.0, six_sigma_squared: 0.0 }
     }
 }
 

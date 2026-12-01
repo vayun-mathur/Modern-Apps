@@ -92,7 +92,8 @@ fn rate_limiter_under_load_cookie_challenge_then_accept() {
     let init = valid_init(&pub_);
     let mac1 = *init.mac1();
     // No valid mac2 yet -> cookie reply challenge.
-    let err = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(init.as_bytes()))).unwrap_err();
+    let err =
+        rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(init.as_bytes()))).unwrap_err();
     let pkt = match err {
         TunnResult::WriteToNetwork(k) => {
             let p: Packet = k.into();
@@ -113,9 +114,17 @@ fn rate_limiter_under_load_cookie_challenge_then_accept() {
     let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(init2.as_bytes())));
     assert!(matches!(res, Ok(WgKind::HandshakeInit(_))));
     // A second challenge has a different nonce (nonce counter advances).
-    let err2 = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(valid_init(&pub_).as_bytes()))).unwrap_err();
-    let pkt2: Packet = match err2 { TunnResult::WriteToNetwork(k) => k.into(), o => panic!("{o:?}") };
-    let reply2 = match pkt2.try_into_wg().unwrap() { WgKind::CookieReply(r) => r, o => panic!("{o:?}") };
+    let err2 = rl
+        .verify_packet(addr, Packet::from_bytes(BytesMut::from(valid_init(&pub_).as_bytes())))
+        .unwrap_err();
+    let pkt2: Packet = match err2 {
+        TunnResult::WriteToNetwork(k) => k.into(),
+        o => panic!("{o:?}"),
+    };
+    let reply2 = match pkt2.try_into_wg().unwrap() {
+        WgKind::CookieReply(r) => r,
+        o => panic!("{o:?}"),
+    };
     assert_ne!(reply.nonce, reply2.nonce);
 }
 
@@ -127,11 +136,17 @@ fn tunn_error_paths_and_queued_packets() {
     data[0] = 4;
     data[4..8].copy_from_slice(&12345u32.to_le_bytes());
     let wg = Packet::from_bytes(BytesMut::from(&data[..])).try_into_wg().unwrap();
-    assert!(matches!(a.handle_incoming_packet(wg), TunnResult::Err(WireGuardError::NoCurrentSession)));
+    assert!(matches!(
+        a.handle_incoming_packet(wg),
+        TunnResult::Err(WireGuardError::NoCurrentSession)
+    ));
     // Cookie reply with no outstanding handshake -> UnexpectedPacket.
     let cookie = WgCookieReply::new();
     let wg = Packet::from_bytes(BytesMut::from(cookie.as_bytes())).try_into_wg().unwrap();
-    assert!(matches!(a.handle_incoming_packet(wg), TunnResult::Err(WireGuardError::UnexpectedPacket)));
+    assert!(matches!(
+        a.handle_incoming_packet(wg),
+        TunnResult::Err(WireGuardError::UnexpectedPacket)
+    ));
     // Queue a packet before the session exists, then drain after handshake.
     let payload = Packet::from_bytes(BytesMut::from(&b"queued-data!"[..]));
     let init = a.handle_outgoing_packet(payload, None).expect("initiation");
@@ -139,10 +154,16 @@ fn tunn_error_paths_and_queued_packets() {
     let init_pkt: Packet = init.into();
     assert_eq!(init_pkt.as_bytes()[0], 1);
     let wg = init_pkt.try_into_wg().unwrap();
-    let resp = match b.handle_incoming_packet(wg) { TunnResult::WriteToNetwork(k) => k, o => panic!("{o:?}") };
+    let resp = match b.handle_incoming_packet(wg) {
+        TunnResult::WriteToNetwork(k) => k,
+        o => panic!("{o:?}"),
+    };
     let resp_pkt: Packet = resp.into();
     let wg = resp_pkt.try_into_wg().unwrap();
-    let _ka = match a.handle_incoming_packet(wg) { TunnResult::WriteToNetwork(k) => k, o => panic!("{o:?}") };
+    let _ka = match a.handle_incoming_packet(wg) {
+        TunnResult::WriteToNetwork(k) => k,
+        o => panic!("{o:?}"),
+    };
     let mut mtu = MtuWatcher::new(1280);
     let drained = a.get_queued_packets(&mut mtu);
     assert_eq!(drained.len(), 1);

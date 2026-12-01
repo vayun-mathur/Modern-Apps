@@ -37,7 +37,8 @@ fn str_array(value: &Value) -> Vec<String> {
 #[test]
 fn blocked_domain_rule_reports_blocked_true() {
     let engine = create_engine("||ads.example.com^", "[]");
-    let v = check_json(&engine, "https://ads.example.com/banner.js", "https://news.example/", "script");
+    let v =
+        check_json(&engine, "https://ads.example.com/banner.js", "https://news.example/", "script");
     assert_eq!(v["blocked"], json!(true));
     assert_eq!(v["exception"], json!(false));
 }
@@ -45,7 +46,8 @@ fn blocked_domain_rule_reports_blocked_true() {
 #[test]
 fn unrelated_request_is_not_blocked() {
     let engine = create_engine("||ads.example.com^", "[]");
-    let v = check_json(&engine, "https://cdn.example.com/app.js", "https://news.example/", "script");
+    let v =
+        check_json(&engine, "https://cdn.example.com/app.js", "https://news.example/", "script");
     assert_eq!(v["blocked"], json!(false));
 }
 
@@ -120,10 +122,14 @@ fn cosmetic_on_unrelated_domain_has_empty_hide() {
 fn generichide_rule_sets_generichide_true() {
     // $generichide only takes effect as an exception network rule (adblock
     // rejects a non-exception $generichide); it suppresses generic hides.
-    let engine = create_engine("##.promo\nexample.com##.specific\n@@||example.com^$generichide", "[]");
+    let engine =
+        create_engine("##.promo\nexample.com##.specific\n@@||example.com^$generichide", "[]");
     let v = cosmetic_json(&engine, "https://example.com/article");
     assert_eq!(v["generichide"], json!(true), "cosmetic: {v}");
-    assert!(str_array(&v["hide"]).iter().any(|s| s.contains(".specific")), "specific hide kept: {v}");
+    assert!(
+        str_array(&v["hide"]).iter().any(|s| s.contains(".specific")),
+        "specific hide kept: {v}"
+    );
 }
 
 #[test]
@@ -176,7 +182,8 @@ fn invalid_resources_json_leaves_engine_working_and_blocking() {
     let mut engine2 = create_engine("", "[]");
     apply_resources(&mut engine2, "not json");
     let engine3 = create_engine("||ads.example.com^", "{invalid");
-    let v3 = check_json(&engine3, "https://ads.example.com/x.js", "https://news.example/", "script");
+    let v3 =
+        check_json(&engine3, "https://ads.example.com/x.js", "https://news.example/", "script");
     assert_eq!(v3["blocked"], json!(true));
 }
 
@@ -190,7 +197,8 @@ fn valid_empty_resources_parse_and_engine_blocks() {
 #[test]
 fn valid_redirect_resource_returns_redirect_body() {
     // Resource: name noop.txt, kind {"mime":"text/plain"}, content base64("hello").
-    let resources = r#"[{"name":"noop.txt","aliases":[],"kind":{"mime":"text/plain"},"content":"aGVsbG8="}]"#;
+    let resources =
+        r#"[{"name":"noop.txt","aliases":[],"kind":{"mime":"text/plain"},"content":"aGVsbG8="}]"#;
     let engine = create_engine("||ads.example.com^$redirect=noop.txt", resources);
     let v = check_json(&engine, "https://ads.example.com/x.js", "https://news.example/", "script");
     let redirect = v["redirect"].as_str().expect("redirect body must be present");
@@ -216,9 +224,11 @@ fn serialize_then_create_from_cache_preserves_blocking() {
     let bytes = serialize_engine(&engine);
     assert!(!bytes.is_empty());
     let restored = create_engine_from_cache(&bytes, "[]").expect("cache must restore");
-    let v = check_json(&restored, "https://ads.example.com/x.js", "https://news.example/", "script");
+    let v =
+        check_json(&restored, "https://ads.example.com/x.js", "https://news.example/", "script");
     assert_eq!(v["blocked"], json!(true));
-    let v2 = check_json(&restored, "https://cdn.example.com/app.js", "https://news.example/", "script");
+    let v2 =
+        check_json(&restored, "https://cdn.example.com/app.js", "https://news.example/", "script");
     assert_eq!(v2["blocked"], json!(false));
 }
 
@@ -251,22 +261,44 @@ fn check_shape_has_all_expected_keys() {
 
 #[test]
 fn handle_dispatchers_round_trip_through_create_check_serialize_destroy() {
-    let handle = create_handle(Some("||ads.example.com^\nexample.com##.adbox\n##.promo".to_string()), Some("[]".to_string()));
+    let handle = create_handle(
+        Some("||ads.example.com^\nexample.com##.adbox\n##.promo".to_string()),
+        Some("[]".to_string()),
+    );
     assert_ne!(handle, 0);
-    let raw = check_handle(handle, Some("https://ads.example.com/x.js".to_string()), Some("https://news.example/".to_string()), Some("script".to_string())).expect("check via handle");
+    let raw = check_handle(
+        handle,
+        Some("https://ads.example.com/x.js".to_string()),
+        Some("https://news.example/".to_string()),
+        Some("script".to_string()),
+    )
+    .expect("check via handle");
     let v: Value = serde_json::from_str(&raw).unwrap();
     assert_eq!(v["blocked"], json!(true));
-    let raw = cosmetic_handle(handle, Some("https://example.com/".to_string())).expect("cosmetic via handle");
+    let raw = cosmetic_handle(handle, Some("https://example.com/".to_string()))
+        .expect("cosmetic via handle");
     let v: Value = serde_json::from_str(&raw).unwrap();
     assert!(str_array(&v["hide"]).iter().any(|s| s.contains(".adbox")));
-    let raw = hidden_handle(handle, Some(r#"["promo"]"#.to_string()), Some("[]".to_string()), Some("[]".to_string())).expect("hidden via handle");
+    let raw = hidden_handle(
+        handle,
+        Some(r#"["promo"]"#.to_string()),
+        Some("[]".to_string()),
+        Some("[]".to_string()),
+    )
+    .expect("hidden via handle");
     let v: Value = serde_json::from_str(&raw).unwrap();
     assert!(str_array(&v).iter().any(|s| s.contains("promo")));
     let bytes = serialize_handle(handle).expect("serialize via handle");
     assert!(!bytes.is_empty());
     let restored = create_cache_handle(bytes, Some("[]".to_string()));
     assert_ne!(restored, 0);
-    let raw = check_handle(restored, Some("https://ads.example.com/x.js".to_string()), Some("https://news.example/".to_string()), Some("script".to_string())).expect("restored check");
+    let raw = check_handle(
+        restored,
+        Some("https://ads.example.com/x.js".to_string()),
+        Some("https://news.example/".to_string()),
+        Some("script".to_string()),
+    )
+    .expect("restored check");
     let v: Value = serde_json::from_str(&raw).unwrap();
     assert_eq!(v["blocked"], json!(true));
     destroy_handle(restored);
@@ -275,17 +307,41 @@ fn handle_dispatchers_round_trip_through_create_check_serialize_destroy() {
 
 #[test]
 fn handle_dispatchers_reject_null_handle_and_missing_args() {
-    assert!(check_handle(0, Some("https://x.example/".to_string()), Some("https://y.example/".to_string()), Some("script".to_string())).is_none());
+    assert!(check_handle(
+        0,
+        Some("https://x.example/".to_string()),
+        Some("https://y.example/".to_string()),
+        Some("script".to_string())
+    )
+    .is_none());
     assert!(cosmetic_handle(0, Some("https://x.example/".to_string())).is_none());
-    assert!(hidden_handle(0, Some("[]".to_string()), Some("[]".to_string()), Some("[]".to_string())).is_none());
+    assert!(hidden_handle(
+        0,
+        Some("[]".to_string()),
+        Some("[]".to_string()),
+        Some("[]".to_string())
+    )
+    .is_none());
     assert!(serialize_handle(0).is_none());
     destroy_handle(0);
     assert_eq!(create_handle(None, Some("[]".to_string())), 0);
     assert_eq!(create_cache_handle(b"garbage".to_vec(), Some("[]".to_string())), 0);
     let handle = create_handle(Some("||ads.example.com^".to_string()), None);
     assert_ne!(handle, 0);
-    assert!(check_handle(handle, None, Some("https://y.example/".to_string()), Some("script".to_string())).is_none());
-    assert!(check_handle(handle, Some("https://ads.example.com/x.js".to_string()), None, Some("script".to_string())).is_none());
+    assert!(check_handle(
+        handle,
+        None,
+        Some("https://y.example/".to_string()),
+        Some("script".to_string())
+    )
+    .is_none());
+    assert!(check_handle(
+        handle,
+        Some("https://ads.example.com/x.js".to_string()),
+        None,
+        Some("script".to_string())
+    )
+    .is_none());
     assert!(cosmetic_handle(handle, None).is_none());
     assert!(hidden_handle(handle, None, Some("[]".to_string()), Some("[]".to_string())).is_none());
     assert!(hidden_handle(handle, Some("[]".to_string()), None, Some("[]".to_string())).is_none());

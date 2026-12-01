@@ -261,7 +261,8 @@ impl SignalMessage {
             return false;
         }
         let split = self.serialized.len() - MAC_LENGTH;
-        let expected = Self::mac(mac_key, sender_identity, receiver_identity, &self.serialized[..split]);
+        let expected =
+            Self::mac(mac_key, sender_identity, receiver_identity, &self.serialized[..split]);
         crypto::ct_eq(&self.serialized[split..], &expected)
     }
 }
@@ -366,12 +367,7 @@ impl SenderKeyMessage {
         let sig = crypto::sign(signing_private, &out, random);
         out.extend_from_slice(&sig);
 
-        SenderKeyMessage {
-            key_id,
-            iteration,
-            ciphertext: ciphertext.to_vec(),
-            serialized: out,
-        }
+        SenderKeyMessage { key_id, iteration, ciphertext: ciphertext.to_vec(), serialized: out }
     }
 
     pub fn parse(data: &[u8]) -> Result<SenderKeyMessage> {

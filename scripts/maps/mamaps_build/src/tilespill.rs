@@ -73,12 +73,11 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
-use tilecodec::mamaps::body::{
-    BuildingAttrs, Carriageway, Feature as BodyFeature, Part,
-    consts::CARRIAGEWAY_RECORD_LEN,
-};
 #[cfg(test)]
 use tilecodec::mamaps::body::Layer as BodyLayer;
+use tilecodec::mamaps::body::{
+    consts::CARRIAGEWAY_RECORD_LEN, BuildingAttrs, Carriageway, Feature as BodyFeature, Part,
+};
 use tilecodec::proto::{err, Error, Result};
 
 use crate::tiler::ChunkEntry;
@@ -261,7 +260,10 @@ impl ChunkSpill {
     /// budget gate picks `File` when anon commit does not fit, and `File` stages through the
     /// scratch path (truncated like [`create`](Self::create), removed on drop). Same chunks,
     /// same offsets, same bytes -- the backend never changes a hash.
-    pub fn create_planned(path: impl Into<PathBuf>, plan: osm_ingest::mem::SpillPlan) -> Result<ChunkSpill> {
+    pub fn create_planned(
+        path: impl Into<PathBuf>,
+        plan: osm_ingest::mem::SpillPlan,
+    ) -> Result<ChunkSpill> {
         match plan {
             osm_ingest::mem::SpillPlan::Anon => Ok(ChunkSpill {
                 unlinked: false,
@@ -352,10 +354,7 @@ impl ChunkSpill {
         let cursor = at + self.flush(&mut buf, at)?;
 
         if cursor != at + len {
-            return err(format!(
-                "a tile chunk reserved {len} byte(s) and wrote {}",
-                cursor - at
-            ));
+            return err(format!("a tile chunk reserved {len} byte(s) and wrote {}", cursor - at));
         }
         self.written.fetch_add(len, Ordering::Relaxed);
         self.written_entries.fetch_add(entries, Ordering::Relaxed);
@@ -383,9 +382,9 @@ impl ChunkSpill {
                 // Positional: the cursor reservation above hands each chunk a
                 // back-to-back range, flushed here in pieces. `write_at`
                 // refuses gaps (a lost chunk) but accepts piece-wise fills.
-                store.write_at(offset, buf).map_err(|e| {
-                    Error(format!("staging anon tile chunk: {e}"))
-                })?;
+                store
+                    .write_at(offset, buf)
+                    .map_err(|e| Error(format!("staging anon tile chunk: {e}")))?;
             }
             _ => return err("a tile chunk spill has no backend".to_string()),
         }

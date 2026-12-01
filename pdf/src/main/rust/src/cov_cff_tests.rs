@@ -8,15 +8,19 @@ fn idx1(data: &[u8]) -> Vec<u8> {
     v.extend_from_slice(data);
     v
 }
-fn empty_idx() -> Vec<u8> { vec![0u8, 0] }
-fn int16_op(v: i16, op: u8) -> [u8; 4] { [28, (v >> 8) as u8, v as u8, op] }
+fn empty_idx() -> Vec<u8> {
+    vec![0u8, 0]
+}
+fn int16_op(v: i16, op: u8) -> [u8; 4] {
+    [28, (v >> 8) as u8, v as u8, op]
+}
 
 /// Minimal name-keyed CFF: StandardEncoding (default), 1 glyph.
 fn minimal_cff(top_extra: &[u8]) -> Vec<u8> {
     let mut out = vec![1u8, 0, 4, 1];
     out.extend(idx1(b"F")); // Name INDEX
-    // CharStrings INDEX will go after header+name+top+string; compute its offset.
-    // Top DICT: CharStrings offset (op 17) + caller extras.
+                            // CharStrings INDEX will go after header+name+top+string; compute its offset.
+                            // Top DICT: CharStrings offset (op 17) + caller extras.
     let name_len = 2 + 1 + 2 + 1; // count(2)+offsize(1)+2 offsets+data(1) = 6
     let top_dict_guess_len = 4 + top_extra.len();
     let top_idx_len = 2 + 1 + 2 + top_dict_guess_len;
@@ -33,8 +37,16 @@ fn minimal_cff(top_extra: &[u8]) -> Vec<u8> {
 
 #[test]
 fn malformed_cff_never_panics_and_yields_nothing() {
-    for bytes in [&[][..], &[1], &[1, 0, 4], &[2, 0, 4, 1, 0, 0], &[9, 9, 9, 9, 9],
-                  &[1, 0, 255, 1, 0, 0], &[1, 0, 2, 1], &[1, 0, 4, 9, 0xff, 0xff]] {
+    for bytes in [
+        &[][..],
+        &[1],
+        &[1, 0, 4],
+        &[2, 0, 4, 1, 0, 0],
+        &[9, 9, 9, 9, 9],
+        &[1, 0, 255, 1, 0, 0],
+        &[1, 0, 2, 1],
+        &[1, 0, 4, 9, 0xff, 0xff],
+    ] {
         assert!(builtin_encoding(bytes).is_empty(), "bytes {bytes:?}");
         assert!(cid_to_gid_map(bytes).is_none(), "bytes {bytes:?}");
     }
@@ -47,7 +59,8 @@ fn malformed_cff_never_panics_and_yields_nothing() {
     // Every single-byte mutation must be safe.
     for i in 0..valid.len() {
         for v in [0u8, 0xff, 0x80] {
-            let mut m = valid.clone(); m[i] = v;
+            let mut m = valid.clone();
+            m[i] = v;
             let _ = builtin_encoding(&m);
             let _ = cid_to_gid_map(&m);
         }

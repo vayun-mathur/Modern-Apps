@@ -136,4 +136,3 @@ fn wg_kind_into_packet_preserves_bytes() {
     let back: Packet = kind.into();
     assert_eq!(back.as_bytes(), raw.as_slice());
 }
-

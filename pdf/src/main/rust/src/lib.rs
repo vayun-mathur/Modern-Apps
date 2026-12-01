@@ -31,18 +31,18 @@ pub(crate) use std::sync::{Mutex, OnceLock};
 pub(crate) use lopdf::content::Content;
 pub(crate) use lopdf::{dictionary, Dictionary, Document, Object, ObjectId, Stream};
 
-mod pdf_cbc;
 mod crypto;
 mod filters;
 mod functions;
+mod pdf_cbc;
 pub(crate) use functions::*;
-mod cff;
 mod afm;
-mod type1;
-mod outlines;
+mod cff;
 mod glyphlist;
 mod jbig2;
+mod outlines;
 mod shading;
+mod type1;
 mod type3;
 
 mod registry;
@@ -79,33 +79,45 @@ pub(crate) use draw::*;
 mod images;
 pub(crate) use images::*;
 
-mod wire;
-mod jni_bindings;
 #[cfg(test)]
-mod tests;
+mod cov_annotations_tests;
 #[cfg(test)]
-mod golden_tests;
+mod cov_cff_tests;
+#[cfg(test)]
+mod cov_decrypt_tests;
+#[cfg(test)]
+mod cov_docedit_tests;
+#[cfg(test)]
+mod cov_fonts_tests;
+#[cfg(test)]
+mod cov_forms_tests;
+#[cfg(test)]
+mod cov_geometry_tests;
+#[cfg(test)]
+mod cov_interpret_tests;
+#[cfg(test)]
+mod cov_more_tests;
+#[cfg(test)]
+mod cov_outlines_tests;
 #[cfg(test)]
 mod debug_ishi_test;
 #[cfg(test)]
-mod issue321_tests;
-#[cfg(test)]
 mod differential_tests;
 #[cfg(test)]
-mod reference_diff_tests;
+mod golden_tests;
+#[cfg(test)]
+mod issue321_interpolate_tests;
+#[cfg(test)]
+mod issue321_tests;
+#[cfg(test)]
+mod issue942_tests;
+mod jni_bindings;
 #[cfg(test)]
 mod perf_tests;
 #[cfg(test)]
+mod reference_diff_tests;
+#[cfg(test)]
 mod robustness_tests;
-#[cfg(test)] mod issue942_tests;
-#[cfg(test)] mod issue321_interpolate_tests;
-#[cfg(test)] mod cov_geometry_tests;
-#[cfg(test)] mod cov_outlines_tests;
-#[cfg(test)] mod cov_interpret_tests;
-#[cfg(test)] mod cov_cff_tests;
-#[cfg(test)] mod cov_docedit_tests;
-#[cfg(test)] mod cov_decrypt_tests;
-#[cfg(test)] mod cov_annotations_tests;
-#[cfg(test)] mod cov_forms_tests;
-#[cfg(test)] mod cov_more_tests;
-#[cfg(test)] mod cov_fonts_tests;
+#[cfg(test)]
+mod tests;
+mod wire;

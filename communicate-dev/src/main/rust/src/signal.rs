@@ -42,7 +42,9 @@ fn aes_gcm_encrypt(key: &[u8; 32], plaintext: &[u8], aad: &[u8]) -> Vec<u8> {
         cipher.encrypt_block(&mut enc);
         keystream.copy_from_slice(&enc);
         let take = std::cmp::min(16, plaintext.len() - pos);
-        for i in 0..take { out.push(plaintext[pos + i] ^ keystream[i]); }
+        for i in 0..take {
+            out.push(plaintext[pos + i] ^ keystream[i]);
+        }
         pos += take;
         counter = counter.wrapping_add(1);
     }
@@ -64,8 +66,12 @@ fn aes_gcm_decrypt(key: &[u8; 32], sealed: &[u8], aad: &[u8]) -> Result<Vec<u8>>
     use aes::cipher::Array;
     use aes::cipher::{BlockCipherEncrypt, KeyInit};
     use aes::Aes256;
-    if sealed.is_empty() || sealed[0] != SEALED_VERSION { return Err(CryptoError("bad sealed version")); }
-    if sealed.len() < 1 + 12 + 16 { return Err(CryptoError("sealed too short")); }
+    if sealed.is_empty() || sealed[0] != SEALED_VERSION {
+        return Err(CryptoError("bad sealed version"));
+    }
+    if sealed.len() < 1 + 12 + 16 {
+        return Err(CryptoError("sealed too short"));
+    }
     let iv = &sealed[1..13];
     let tag = &sealed[sealed.len() - 16..];
     let ct = &sealed[13..sealed.len() - 16];
@@ -74,7 +80,9 @@ fn aes_gcm_decrypt(key: &[u8; 32], sealed: &[u8], aad: &[u8]) -> Result<Vec<u8>>
     mac_input.extend_from_slice(aad);
     mac_input.extend_from_slice(ct);
     let expected = &crypto::hmac_sha256(key, &mac_input)[..16];
-    if !crypto::ct_eq(tag, expected) { return Err(CryptoError("sealed tag mismatch")); }
+    if !crypto::ct_eq(tag, expected) {
+        return Err(CryptoError("sealed tag mismatch"));
+    }
     let cipher = Aes256::new(&Array::from(*key));
     let mut out = Vec::with_capacity(ct.len());
     let mut counter: u32 = 0;
@@ -86,7 +94,9 @@ fn aes_gcm_decrypt(key: &[u8; 32], sealed: &[u8], aad: &[u8]) -> Result<Vec<u8>>
         let mut enc = Array::from(block);
         cipher.encrypt_block(&mut enc);
         let take = std::cmp::min(16, ct.len() - pos);
-        for i in 0..take { out.push(ct[pos + i] ^ enc[i]); }
+        for i in 0..take {
+            out.push(ct[pos + i] ^ enc[i]);
+        }
         pos += take;
         counter = counter.wrapping_add(1);
     }
@@ -122,20 +132,26 @@ static KYBER_REPLAY: Mutex<Option<KyberReplayState>> = Mutex::new(None);
 struct KyberReplayState {
     base_keys_seen: HashMap<(i32, i32), HashSet<Vec<u8>>>,
 }
-fn replay() -> std::sync::MutexGuard<'static, Option<KyberReplayState>> { KYBER_REPLAY.lock().unwrap() }
+fn replay() -> std::sync::MutexGuard<'static, Option<KyberReplayState>> {
+    KYBER_REPLAY.lock().unwrap()
+}
 
 /// Returns true on success, false if replay detected. Mirrors
 /// storage/traits.rs:129 mark_kyber_pre_key_used(kyberId, ecId, baseKey).
 pub fn mark_kyber_pre_key_used(kyber_id: i32, signed_ec_id: i32, base_key: &[u8]) -> bool {
     let mut g = replay();
-    if g.is_none() { *g = Some(KyberReplayState { base_keys_seen: HashMap::new() }); }
+    if g.is_none() {
+        *g = Some(KyberReplayState { base_keys_seen: HashMap::new() });
+    }
     let s = g.as_mut().unwrap();
     // Last-resort vs one-time is not tracked in this stub — we treat negative kyber_id as one-time for demo
     // Real logic needs KyberPreKeyStore to know isLastResort; caller passes appropriate id.
     // Stub: if kyber_id already used and base key seen, reject.
     let key = (kyber_id, signed_ec_id);
     let entry = s.base_keys_seen.entry(key).or_default();
-    if entry.contains(base_key) { return false; }
+    if entry.contains(base_key) {
+        return false;
+    }
     entry.insert(base_key.to_vec());
     true
 }

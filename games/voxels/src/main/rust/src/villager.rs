@@ -220,7 +220,13 @@ impl Profession {
 
 /// How far a profession has been levelled by `done` completed trades.
 pub fn level_for(done: u32) -> usize {
-    if done >= LEVEL_3_AT { 3 } else if done >= LEVEL_2_AT { 2 } else { 1 }
+    if done >= LEVEL_3_AT {
+        3
+    } else if done >= LEVEL_2_AT {
+        2
+    } else {
+        1
+    }
 }
 
 /// The trade count that unlocks the tier after `level`, or None once it's maxed.
@@ -243,14 +249,20 @@ pub fn level_of_offer(prof: Profession, idx: usize) -> usize {
     let mut seen = 0;
     for (i, l) in prof.levels().iter().enumerate() {
         seen += l.len();
-        if idx < seen { return i + 1; }
+        if idx < seen {
+            return i + 1;
+        }
     }
     MAX_LEVEL
 }
 
 /// Tools and armour always arrive at full durability; stacks arrive as a count.
 pub fn give_count(offer: &Offer) -> i32 {
-    if has_durability(offer.give) { max_durability(offer.give) } else { offer.give_n }
+    if has_durability(offer.give) {
+        max_durability(offer.give)
+    } else {
+        offer.give_n
+    }
 }
 
 #[cfg(test)]
@@ -269,8 +281,15 @@ mod tests {
                 let where_ = format!("{} offer {i}", p.name());
                 assert!(is_real_id(o.cost), "{where_}: cost {} is not an id", o.cost);
                 assert!(is_real_id(o.give), "{where_}: gives {} which is not an id", o.give);
-                assert!(o.cost2 == 0 || is_real_id(o.cost2), "{where_}: second cost {} is not an id", o.cost2);
-                assert!(o.cost_n > 0 && o.give_n > 0, "{where_}: a trade must cost and give something");
+                assert!(
+                    o.cost2 == 0 || is_real_id(o.cost2),
+                    "{where_}: second cost {} is not an id",
+                    o.cost2
+                );
+                assert!(
+                    o.cost_n > 0 && o.give_n > 0,
+                    "{where_}: a trade must cost and give something"
+                );
                 assert!(o.cost2 == 0 || o.cost2_n > 0, "{where_}: a second cost needs a count");
                 assert_ne!(o.cost, o.give, "{where_}: trades {} for itself", o.give);
                 assert_ne!(o.cost2, o.give, "{where_}: trades {} for itself", o.give);
@@ -285,8 +304,14 @@ mod tests {
         let mut sellers = 0;
         for &p in ALL.iter() {
             let all = offers(p, MAX_LEVEL);
-            assert!(all.iter().any(|o| o.cost == EMERALD), "{} gives nothing for emeralds", p.name());
-            if all.iter().any(|o| o.give == EMERALD) { sellers += 1; }
+            assert!(
+                all.iter().any(|o| o.cost == EMERALD),
+                "{} gives nothing for emeralds",
+                p.name()
+            );
+            if all.iter().any(|o| o.give == EMERALD) {
+                sellers += 1;
+            }
             // Level 1 has to be usable on its own, since that's where every villager starts.
             assert!(!offers(p, 1).is_empty(), "{} is mute until it levels up", p.name());
         }
@@ -298,7 +323,11 @@ mod tests {
     fn levelling_only_appends_offers() {
         for &p in ALL.iter() {
             let (l1, l2, l3) = (offers(p, 1), offers(p, 2), offers(p, 3));
-            assert!(l1.len() <= l2.len() && l2.len() <= l3.len(), "{} shrinks as it levels", p.name());
+            assert!(
+                l1.len() <= l2.len() && l2.len() <= l3.len(),
+                "{} shrinks as it levels",
+                p.name()
+            );
             for (i, o) in l1.iter().enumerate() {
                 assert_eq!(o.give, l3[i].give, "{} offer {i} moved when it levelled", p.name());
             }
@@ -306,7 +335,12 @@ mod tests {
                 assert_eq!(o.give, l3[i].give, "{} offer {i} moved when it levelled", p.name());
             }
             assert_eq!(level_of_offer(p, 0), 1);
-            assert_eq!(level_of_offer(p, l1.len()), 2, "{} mislabels its first level-2 offer", p.name());
+            assert_eq!(
+                level_of_offer(p, l1.len()),
+                2,
+                "{} mislabels its first level-2 offer",
+                p.name()
+            );
         }
     }
 
@@ -326,11 +360,17 @@ mod tests {
         let mut seen = [0usize; ALL.len()];
         let mut s = 0x9E37_79B9u32;
         for _ in 0..4000 {
-            s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+            s ^= s << 13;
+            s ^= s >> 17;
+            s ^= s << 5;
             seen[Profession::from_seed(s).index()] += 1;
         }
         for (i, n) in seen.iter().enumerate() {
-            assert!(*n > 100, "{} almost never spawns ({n} of 4000)", Profession::from_index(i).name());
+            assert!(
+                *n > 100,
+                "{} almost never spawns ({n} of 4000)",
+                Profession::from_index(i).name()
+            );
         }
     }
 
@@ -340,7 +380,11 @@ mod tests {
             assert_eq!(p.index(), i);
             assert_eq!(Profession::from_index(i), p);
         }
-        assert_eq!(Profession::from_index(999), Profession::Farmer, "a corrupt save falls back, not panics");
+        assert_eq!(
+            Profession::from_index(999),
+            Profession::Farmer,
+            "a corrupt save falls back, not panics"
+        );
     }
 }
 

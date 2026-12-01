@@ -2,8 +2,8 @@ use super::consts::{
     FEATURE_RECORD_LEN, FEATURE_RECORD_MIN_LEN, FEATURE_RECORD_ROAD_LEN, PART_ENTRY_LEN,
     PART_ENTRY_V10_LEN,
 };
-use crate::mamaps::dict;
 use super::model::Layer;
+use crate::mamaps::dict;
 
 pub(crate) fn push_uvarint(out: &mut Vec<u8>, mut value: u64) {
     while value >= 0x80 {
@@ -246,11 +246,7 @@ pub(crate) fn write_v10_layer_payload(
         out.extend_from_slice(&(part.point_count as u16).to_le_bytes());
         // Bit 0 is the winding (outer/hole); bit 1 (v12) a shared-run token part; the rest is
         // reserved zero.
-        let mut flags = if part.winding == super::consts::WINDING_HOLE {
-            1u8
-        } else {
-            0u8
-        };
+        let mut flags = if part.winding == super::consts::WINDING_HOLE { 1u8 } else { 0u8 };
         if *tokens {
             flags |= PART_FLAG_SHARED_RUNS;
         }
@@ -332,7 +328,10 @@ pub(crate) fn encode_layer_shared_runs(layer: &Layer) -> Vec<(Vec<u8>, bool)> {
                         let q = layer.points(&layer.parts[qp as usize]);
                         let (start, len) = if !reverse {
                             let mut l = 0usize;
-                            while j + l < c.len() && (qi as usize) + l < q.len() && c[j + l] == q[qi as usize + l] {
+                            while j + l < c.len()
+                                && (qi as usize) + l < q.len()
+                                && c[j + l] == q[qi as usize + l]
+                            {
                                 l += 1;
                             }
                             (qi, l)

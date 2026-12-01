@@ -18,9 +18,7 @@ const WATER_KINDS: [&str; 12] = [
 /// [`WATER_KINDS`] — no hard-coded ids to drift when the dictionary grows.
 fn is_water_kind(kind: u16) -> bool {
     kind != NONE
-        && dict::KINDS
-            .get((kind - 1) as usize)
-            .is_some_and(|name| WATER_KINDS.contains(name))
+        && dict::KINDS.get((kind - 1) as usize).is_some_and(|name| WATER_KINDS.contains(name))
 }
 
 /// The DEM-displaced ground grid for this tile, or an empty mesh when the tile carries no
@@ -194,20 +192,14 @@ pub(crate) fn sample_ground_metres(heightmap: &Option<Heightmap>, u: f32, v: f32
     let y0 = (gy.floor() as usize).min(dim - 2);
     let (fx, fy) = (gx - x0 as f32, gy - y0 as f32);
     let at = |col: usize, row: usize| -> f32 {
-        hm.sample(col as u16, row as u16)
-            .map_or(0.0, |s| Heightmap::metres(s) as f32)
+        hm.sample(col as u16, row as u16).map_or(0.0, |s| Heightmap::metres(s) as f32)
     };
     // The cell renders as triangles `[a, b, d]` (top-left, top-right, bottom-right) and
     // `[a, d, c]` (top-left, bottom-right, bottom-left): the fold runs from `a` to `d`
     // along `fx == fy`. Sample the covering triangle's plane — an affine blend of its
     // three corners, exact against the drawn surface — rather than the bilinear average,
     // which sags between the two planes on a saddle (diagonal-fold burial).
-    let (a, b, c, d) = (
-        at(x0, y0),
-        at(x0 + 1, y0),
-        at(x0, y0 + 1),
-        at(x0 + 1, y0 + 1),
-    );
+    let (a, b, c, d) = (at(x0, y0), at(x0 + 1, y0), at(x0, y0 + 1), at(x0 + 1, y0 + 1));
     if fx >= fy {
         // Triangle `[a, b, d]`: `(fx, fy) = a + (b - a) * s + (d - a) * t` with `s = fx - fy`
         // along the top edge and `t = fy` along the diagonal, so the fold endpoint `d`
@@ -241,11 +233,7 @@ pub(crate) fn drape_vertices(
     heightmap: &Option<Heightmap>,
     ground_width_m: f64,
 ) {
-    let factor = if ground_width_m > 0.0 {
-        1.0 / ground_width_m
-    } else {
-        0.0
-    };
+    let factor = if ground_width_m > 0.0 { 1.0 / ground_width_m } else { 0.0 };
     let lift = (0.5 / ground_width_m.max(f64::MIN_POSITIVE)) as f32;
     for c in vertices.chunks_exact_mut(floats_per_vertex) {
         // Without a sample the tessellator's z stands untouched — in particular the guarded

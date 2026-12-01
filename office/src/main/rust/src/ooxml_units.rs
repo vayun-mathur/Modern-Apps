@@ -341,9 +341,18 @@ mod tests {
     #[test]
     fn alpha_is_a_percentage_of_255() {
         let opaque = 0xFF00_0000u32 as i64;
-        assert_eq!((apply_transforms(opaque, None, None, None, None, None, Some(100000)) >> 24) & 0xFF, 255);
-        assert_eq!((apply_transforms(opaque, None, None, None, None, None, Some(50000)) >> 24) & 0xFF, 127);
-        assert_eq!((apply_transforms(opaque, None, None, None, None, None, Some(0)) >> 24) & 0xFF, 0);
+        assert_eq!(
+            (apply_transforms(opaque, None, None, None, None, None, Some(100000)) >> 24) & 0xFF,
+            255
+        );
+        assert_eq!(
+            (apply_transforms(opaque, None, None, None, None, None, Some(50000)) >> 24) & 0xFF,
+            127
+        );
+        assert_eq!(
+            (apply_transforms(opaque, None, None, None, None, None, Some(0)) >> 24) & 0xFF,
+            0
+        );
     }
 
     #[test]
@@ -352,7 +361,10 @@ mod tests {
         // lumMod 100% + lumOff 0 is identity, proving the HSL round trip is stable.
         let same = apply_transforms(gray, Some(100000), Some(0), None, None, None, None);
         let (r, g, b) = ((same >> 16) & 0xFF, (same >> 8) & 0xFF, same & 0xFF);
-        assert!((r - 0x80).abs() <= 1 && (g - 0x80).abs() <= 1 && (b - 0x80).abs() <= 1, "{same:#x}");
+        assert!(
+            (r - 0x80).abs() <= 1 && (g - 0x80).abs() <= 1 && (b - 0x80).abs() <= 1,
+            "{same:#x}"
+        );
 
         // Halving luminance darkens.
         let darker = apply_transforms(gray, Some(50000), None, None, None, None, None);
@@ -363,7 +375,15 @@ mod tests {
     fn transforms_stay_in_range() {
         // Values well past 100% must clamp rather than wrap into another channel.
         for lum in [0, 200000, 500000] {
-            let c = apply_transforms(0xFFFF_FFFFu32 as i64, Some(lum), Some(lum), None, None, None, None);
+            let c = apply_transforms(
+                0xFFFF_FFFFu32 as i64,
+                Some(lum),
+                Some(lum),
+                None,
+                None,
+                None,
+                None,
+            );
             for shift in [0, 8, 16, 24] {
                 let channel = (c >> shift) & 0xFF;
                 assert!((0..=255).contains(&channel), "channel out of range in {c:#x}");

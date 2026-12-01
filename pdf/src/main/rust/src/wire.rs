@@ -148,7 +148,23 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
     buf.extend_from_slice(&prim_count.to_le_bytes());
     for prim in &page.prims {
         match prim {
-            Prim::Text { x, y, size, argb, text, stroke_argb, stroke_width, advance, render_mode, blend, is_bold, is_italic, font_family, outline, h_scale } => {
+            Prim::Text {
+                x,
+                y,
+                size,
+                argb,
+                text,
+                stroke_argb,
+                stroke_width,
+                advance,
+                render_mode,
+                blend,
+                is_bold,
+                is_italic,
+                font_family,
+                outline,
+                h_scale,
+            } => {
                 buf.push(TAG_TEXT);
                 buf.extend_from_slice(&x.to_le_bytes());
                 buf.extend_from_slice(&y.to_le_bytes());
@@ -174,12 +190,18 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
                 buf.push(*blend as u8); // v5
                 buf.extend_from_slice(&advance.to_le_bytes()); // v7: device-space glyph advance
                 let mut font_flags = 0u8;
-                if *is_bold { font_flags |= 1; }
-                if *is_italic { font_flags |= 2; }
+                if *is_bold {
+                    font_flags |= 1;
+                }
+                if *is_italic {
+                    font_flags |= 2;
+                }
                 // v8 bits 2-3 carry the generic family (0 sans, 1 serif, 2 mono);
                 // bit 4 marks a glyph already drawn as outline fills (don't paint).
                 font_flags |= (*font_family & 0x3) << 2;
-                if *outline { font_flags |= 1 << 4; }
+                if *outline {
+                    font_flags |= 1 << 4;
+                }
                 buf.push(font_flags); // v8: bold/italic + family + outline
                 buf.extend_from_slice(&h_scale.to_le_bytes()); // v8
             }
@@ -236,8 +258,8 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
                 buf.extend_from_slice(&alpha.to_le_bytes()); // v9
                 buf.push(*blend as u8); // v10: image blend mode
                 buf.push(if *interpolate { 1 } else { 0 }); // v11: /Interpolate decision
-                // FIX #9: data.len() as u32 truncates >4GB crafted image -> Kotlin OOB read.
-                // Use try_from and cap data to u32::MAX, ensuring length field matches actual bytes written.
+                                                            // FIX #9: data.len() as u32 truncates >4GB crafted image -> Kotlin OOB read.
+                                                            // Use try_from and cap data to u32::MAX, ensuring length field matches actual bytes written.
                 let (len_u32, data_slice) = match u32::try_from(data.len()) {
                     Ok(l) => (l, data.as_slice()),
                     Err(_) => {
@@ -309,8 +331,8 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
             }
             Prim::GroupPush { isolated, knockout, alpha, blend } => {
                 buf.push(TAG_GROUP_PUSH);
-                buf.push(if *isolated {1} else {0});
-                buf.push(if *knockout {1} else {0});
+                buf.push(if *isolated { 1 } else { 0 });
+                buf.push(if *knockout { 1 } else { 0 });
                 buf.extend_from_slice(&alpha.to_le_bytes());
                 buf.push(*blend as u8);
             }

@@ -1,8 +1,8 @@
 //! Edge snapping, A* search, and the on-edge direct path.
+use super::steps::{edge_point_elevations, proj_elevation};
 use crate::geometry::*;
 use crate::graph::*;
 use crate::state::{RadixHeap, RoutingScratchpad};
-use super::steps::{edge_point_elevations, proj_elevation};
 
 pub struct SnappedEdge {
     pub node_a: u32,
@@ -132,7 +132,8 @@ pub fn find_nearest_edge(g: &Graph, lat: f64, lon: f64, mode: i32) -> SnappedEdg
                 continue;
             }
 
-            if let Some((count, is_reversed)) = g.get_edge_coordinates_from(u_global, j, &mut coords)
+            if let Some((count, is_reversed)) =
+                g.get_edge_coordinates_from(u_global, j, &mut coords)
             {
                 if count >= 2 {
                     let num_pts = count;
@@ -141,8 +142,9 @@ pub fn find_nearest_edge(g: &Graph, lat: f64, lon: f64, mode: i32) -> SnappedEdg
                         let p1 = get_pt_at(&coords, count, is_reversed, p);
                         let p2 = get_pt_at(&coords, count, is_reversed, p + 1);
 
-                        let proj =
-                            get_projection(g, p_lat, p_lon, p1.lat_e7, p1.lon_e7, p2.lat_e7, p2.lon_e7);
+                        let proj = get_projection(
+                            g, p_lat, p_lon, p1.lat_e7, p1.lon_e7, p2.lat_e7, p2.lon_e7,
+                        );
                         if proj.dist_mm < min_snap_dist {
                             min_snap_dist = proj.dist_mm;
                             best.node_a = u_global;
@@ -170,7 +172,13 @@ pub fn find_nearest_edge(g: &Graph, lat: f64, lon: f64, mode: i32) -> SnappedEdg
             // No geometry: snap to the straight node-to-node segment.
             let node_v = g.node(e.target);
             let p = get_projection(
-                g, p_lat, p_lon, node_u.lat_e7, node_u.lon_e7, node_v.lat_e7, node_v.lon_e7,
+                g,
+                p_lat,
+                p_lon,
+                node_u.lat_e7,
+                node_u.lon_e7,
+                node_v.lat_e7,
+                node_v.lon_e7,
             );
             if p.dist_mm < min_snap_dist {
                 min_snap_dist = p.dist_mm;
@@ -217,7 +225,13 @@ pub fn prepare_routing(
     heap.clear();
 
     if let Some(max) = max_trip_mm(mode) {
-        if accurate_dist_mm((s_lat * 1e7) as i32, (s_lon * 1e7) as i32, (e_lat * 1e7) as i32, (e_lon * 1e7) as i32) > max {
+        if accurate_dist_mm(
+            (s_lat * 1e7) as i32,
+            (s_lon * 1e7) as i32,
+            (e_lat * 1e7) as i32,
+            (e_lon * 1e7) as i32,
+        ) > max
+        {
             return None;
         }
     }
@@ -239,14 +253,7 @@ pub fn prepare_routing(
         && accurate_dist_mm(start.proj_lat, start.proj_lon, end.proj_lat, end.proj_lon)
             >= HIERARCHY_MIN_MM;
 
-    Some(RoutingContext {
-        start,
-        end,
-        target_node: 0xFFFF_FFFF,
-        iterations: 0,
-        direct,
-        hierarchy,
-    })
+    Some(RoutingContext { start, end, target_node: 0xFFFF_FFFF, iterations: 0, direct, hierarchy })
 }
 
 /// Whether any directed edge runs `from -> to` (the road is traversable that
@@ -289,11 +296,18 @@ pub(super) fn seed(
 ) {
     let mut push = |node: u32, travel_dist_mm: u32| {
         let t_actual = get_edge_time_10ms(
-            g, traffic, INVALID_EDGE, travel_dist_mm, start.type_, start.speed_limit, mode,
+            g,
+            traffic,
+            INVALID_EDGE,
+            travel_dist_mm,
+            start.type_,
+            start.speed_limit,
+            mode,
         );
         scratch.get_entry(node).g_fwd = t_actual;
         let n_data = g.get_node(node);
-        let h = heuristic_time_10ms(g, n_data.lat_e7, n_data.lon_e7, end.proj_lat, end.proj_lon, mode);
+        let h =
+            heuristic_time_10ms(g, n_data.lat_e7, n_data.lon_e7, end.proj_lat, end.proj_lon, mode);
         heap.push(t_actual.wrapping_add(h), node);
     };
     if stub_reverse_allowed(g, start, mode) {
@@ -417,11 +431,8 @@ fn direct_path(
     // exists when the road is not one-way. The twin leaves the *other* end, so the
     // source has to be chosen with the edge, not recovered afterwards.
     let forward = s_at <= e_at;
-    let (edge_idx, edge_source) = if forward {
-        (start.edge_idx, start.node_a)
-    } else {
-        (twin?, start.node_b)
-    };
+    let (edge_idx, edge_source) =
+        if forward { (start.edge_idx, start.node_a) } else { (twin?, start.node_b) };
     let e = g.edge(edge_source, edge_idx);
     if !is_mode_allowed(e.type_, mode) {
         return None;
@@ -437,8 +448,13 @@ fn direct_path(
 
     let mut dist_mm: u32 = 0;
     for w in coords.windows(2) {
-        dist_mm = dist_mm
-            .saturating_add(fast_dist_mm(g, w[0].lat_e7, w[0].lon_e7, w[1].lat_e7, w[1].lon_e7));
+        dist_mm = dist_mm.saturating_add(fast_dist_mm(
+            g,
+            w[0].lat_e7,
+            w[0].lon_e7,
+            w[1].lat_e7,
+            w[1].lon_e7,
+        ));
     }
     let type_ = e.type_ & ROAD_TYPE_MASK;
     // Elevation ramps from the start projection to the end projection: each is itself an
@@ -458,4 +474,3 @@ fn direct_path(
         edge_idx,
     })
 }
-

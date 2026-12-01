@@ -24,18 +24,8 @@ use tilecodec::mamaps::dict::LAYER_POI;
 use super::{kind, Class, TagSource};
 
 pub const FILTERS: &[&str] = &[
-    "amenity",
-    "shop",
-    "leisure",
-    "tourism",
-    "aeroway",
-    "railway",
-    "natural",
-    "highway",
-    "building",
-    "station",
-    "name",
-    "name:en",
+    "amenity", "shop", "leisure", "tourism", "aeroway", "railway", "natural", "highway",
+    "building", "station", "name", "name:en",
 ];
 
 /// Every `kind` this module can emit: exactly the reference style's `pois` filter set.
@@ -100,10 +90,7 @@ pub fn classify(tags: &(impl TagSource + ?Sized)) -> Option<Class> {
     // transit-station tag the renderer reads with POIs off and Transit on. Nothing else on the
     // layer carries a detail, so the field's presence alone is the signal.
     if kind_name == "station" {
-        Some(Class {
-            kind_detail: super::detail(super::transit::station_detail(tags)),
-            ..class
-        })
+        Some(Class { kind_detail: super::detail(super::transit::station_detail(tags)), ..class })
     } else {
         Some(class)
     }
@@ -350,11 +337,9 @@ mod tests {
     /// and there are a great many of them.
     #[test]
     fn street_furniture_stays_at_the_deepest_level() {
-        for tags in [
-            vec![("amenity", "bench")],
-            vec![("amenity", "toilets")],
-            vec![("amenity", "atm")],
-        ] {
+        for tags in
+            [vec![("amenity", "bench")], vec![("amenity", "toilets")], vec![("amenity", "atm")]]
+        {
             assert_eq!(zoom_of(&tags), 14, "{tags:?} should stay at z14");
         }
     }
@@ -431,7 +416,10 @@ mod tests {
         let class = classify_tags(&[("amenity", "cafe"), ("name", "Blue Bottle")]).expect("cafe");
         assert_eq!(class.layer, dict::LAYER_POI);
         assert!(!class.area, "an icon anchors at one coordinate");
-        assert_eq!(display_name(&[("name:en", "Cafe"), ("name", "Café")][..]), Some("Cafe".to_string()));
+        assert_eq!(
+            display_name(&[("name:en", "Cafe"), ("name", "Café")][..]),
+            Some("Cafe".to_string())
+        );
     }
 
     #[test]

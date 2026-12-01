@@ -70,10 +70,7 @@ mod issue321 {
         }
         // CARGO_MANIFEST_DIR = <repo>/pdf/src/main/rust ; repo root is 4 levels up.
         let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let candidate = manifest
-            .ancestors()
-            .nth(4)
-            .map(|root| root.join("issue321_pdfs"));
+        let candidate = manifest.ancestors().nth(4).map(|root| root.join("issue321_pdfs"));
         candidate.filter(|c| c.is_dir())
     }
 
@@ -103,10 +100,7 @@ mod issue321 {
              ############################################################\n",
             what = what,
             n = FIXTURES.len(),
-            list = FIXTURES
-                .iter()
-                .map(|f| format!("#   - {f}.pdf\n"))
-                .collect::<String>(),
+            list = FIXTURES.iter().map(|f| format!("#   - {f}.pdf\n")).collect::<String>(),
         );
         println!("{banner}");
         if std::env::var_os("ISSUE321_REQUIRE_FIXTURES").is_some() {
@@ -129,7 +123,7 @@ mod issue321 {
         groups: usize,
         soft_masks: usize,
         total: usize,
-        max_img_w: u32,          // largest single decoded image (RGBA) dimensions
+        max_img_w: u32, // largest single decoded image (RGBA) dimensions
         max_img_h: u32,
         decoded_img_bytes: usize, // sum of RGBA bytes across format-0 images
     }
@@ -258,10 +252,25 @@ mod issue321 {
                         "  p{} (#{}) {:.0}x{:.0} {}ms prims={} fill={} stroke={} \
                          txt(paint={},outline={}) img(ok={},jpeg={},empty={}) \
                          clip={}(d{}) grp={} smask={} maximg={}x{} imgMB={:.1}",
-                        idx, page_num, pd.width, pd.height, ms, st.total, st.fills, st.strokes,
-                        st.text_paint, st.text_outline, st.images_ok, st.images_jpeg,
-                        st.images_empty, st.clip_push, st.max_clip_depth, st.groups,
-                        st.soft_masks, st.max_img_w, st.max_img_h,
+                        idx,
+                        page_num,
+                        pd.width,
+                        pd.height,
+                        ms,
+                        st.total,
+                        st.fills,
+                        st.strokes,
+                        st.text_paint,
+                        st.text_outline,
+                        st.images_ok,
+                        st.images_jpeg,
+                        st.images_empty,
+                        st.clip_push,
+                        st.max_clip_depth,
+                        st.groups,
+                        st.soft_masks,
+                        st.max_img_w,
+                        st.max_img_h,
                         st.decoded_img_bytes as f64 / (1024.0 * 1024.0),
                     );
                 }
@@ -279,8 +288,14 @@ mod issue321 {
         println!(
             "  summary: opened={} pages={} panics={} interp_errs={} empty_img_pages={} \
              total={}ms slowest=p{}({}ms)",
-            report.opened, report.page_count, report.panics.len(), report.interp_errs.len(),
-            report.empty_image_pages, report.total_ms, report.slowest_page, report.slowest_ms,
+            report.opened,
+            report.page_count,
+            report.panics.len(),
+            report.interp_errs.len(),
+            report.empty_image_pages,
+            report.total_ms,
+            report.slowest_page,
+            report.slowest_ms,
         );
 
         report
@@ -301,7 +316,8 @@ mod issue321 {
             }
         };
         let name = std::env::var("FILL_PDF").unwrap_or_else(|_| "colorrenderexample".to_string());
-        let page_idx: usize = std::env::var("FILL_PAGE").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
+        let page_idx: usize =
+            std::env::var("FILL_PAGE").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
         let path = dir.join(format!("{}.pdf", name));
         let bytes = std::fs::read(&path).expect("read fixture");
         let doc = load_document_lenient(&bytes).expect("load");
@@ -322,7 +338,12 @@ mod issue321 {
         for (argb, n) in v.iter().take(25) {
             println!(
                 "  #{:08X}  a={} r={} g={} b={}  ×{}",
-                argb, (argb >> 24) & 0xFF, (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, n
+                argb,
+                (argb >> 24) & 0xFF,
+                (argb >> 16) & 0xFF,
+                (argb >> 8) & 0xFF,
+                argb & 0xFF,
+                n
             );
         }
         // Dump the first text runs with their page-space origins so content
@@ -359,7 +380,10 @@ mod issue321 {
                         if i + 3 < data.len() {
                             row += &format!(
                                 " ({:3},{:3},{:3},{:3})",
-                                data[i], data[i + 1], data[i + 2], data[i + 3]
+                                data[i],
+                                data[i + 1],
+                                data[i + 2],
+                                data[i + 3]
                             );
                         }
                     }
@@ -455,7 +479,8 @@ mod issue321 {
             panicked.is_empty(),
             "interpret_page panicked; a malformed PDF must degrade, never panic: {panicked:?}"
         );
-        let unopened: Vec<&str> = reports.iter().filter(|r| !r.opened).map(|r| r.name.as_str()).collect();
+        let unopened: Vec<&str> =
+            reports.iter().filter(|r| !r.opened).map(|r| r.name.as_str()).collect();
         if !unopened.is_empty() {
             // Every fixture opening is a round-1 acceptance criterion (that is what
             // `doesntopenexample` is), but this harness cannot see the files in a

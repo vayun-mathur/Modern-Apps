@@ -191,8 +191,8 @@ mod jni_bindings {
             };
             let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 blur::blur_params(
-                    &buf, w as usize, h as usize, mode, center_x, center_y, radius, intensity, feather,
-                    angle,
+                    &buf, w as usize, h as usize, mode, center_x, center_y, radius, intensity,
+                    feather, angle,
                 )
             })) {
                 Ok(r) => r,
@@ -226,7 +226,9 @@ mod jni_bindings {
                 _ => return Ok(null),
             };
             let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                blur::filter_blur(&buf, w as usize, h as usize, mode, amount, angle, center_x, center_y)
+                blur::filter_blur(
+                    &buf, w as usize, h as usize, mode, amount, angle, center_x, center_y,
+                )
             })) {
                 Ok(r) => r,
                 Err(_) => return Ok(null),

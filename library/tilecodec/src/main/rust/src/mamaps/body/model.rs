@@ -1,5 +1,7 @@
-use super::consts::{FLAG_DETAIL_NUMERIC, FLAG_IS_BRIDGE, FLAG_IS_LINK, FLAG_IS_ONEWAY, FLAG_IS_TUNNEL, WINDING_HOLE};
-use crate::proto::{Result, err};
+use super::consts::{
+    FLAG_DETAIL_NUMERIC, FLAG_IS_BRIDGE, FLAG_IS_LINK, FLAG_IS_ONEWAY, FLAG_IS_TUNNEL, WINDING_HOLE,
+};
+use crate::proto::{err, Result};
 
 /// One feature.
 ///

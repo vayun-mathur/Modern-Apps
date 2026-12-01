@@ -36,9 +36,7 @@ pub struct X25519EphemeralSecret<R: CryptoRng + Rng + SeedableRng> {
     marker: PhantomData<R>,
 }
 
-impl<R: CryptoRng + Rng + SeedableRng + Send> EphemeralSecret<X25519>
-    for X25519EphemeralSecret<R>
-{
+impl<R: CryptoRng + Rng + SeedableRng + Send> EphemeralSecret<X25519> for X25519EphemeralSecret<R> {
     type Impl = X25519Ecdh<R>;
     type Error = Error;
     type Rng = RcRng<R>;

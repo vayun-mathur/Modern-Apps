@@ -149,12 +149,7 @@ fn report(
     Ok(())
 }
 
-fn report_many(
-    label: &str,
-    net: &mut Net,
-    inputs: &[&[f32]],
-    passes: u32,
-) -> Result<(), String> {
+fn report_many(label: &str, net: &mut Net, inputs: &[&[f32]], passes: u32) -> Result<(), String> {
     let mut ms = Vec::new();
     net.infer_raw_many(inputs)?;
     for _ in 0..passes {
@@ -274,20 +269,36 @@ fn profile_rec_batch(path: &str, passes: u32) -> Result<(), String> {
     let weights = load(path, graph::PPOCR_REC)?;
     let context = context::shared()?;
     let t = Instant::now();
-    let mut single = Net::new(context.clone(), ppocr_rec::build(&weights, REC_WIDTH)?, &weights, PPOCR_REC)?;
+    let mut single =
+        Net::new(context.clone(), ppocr_rec::build(&weights, REC_WIDTH)?, &weights, PPOCR_REC)?;
     println!("load      single {:.1} ms", since(t));
     for lines in [2u32, 4] {
         let t = Instant::now();
-        let _net = Net::new(context.clone(), ppocr_rec::build_batch(&weights, REC_WIDTH, lines)?, &weights, PPOCR_REC)?;
+        let _net = Net::new(
+            context.clone(),
+            ppocr_rec::build_batch(&weights, REC_WIDTH, lines)?,
+            &weights,
+            PPOCR_REC,
+        )?;
         println!("load      batch of {lines} {:.1} ms", since(t));
     }
     let t = Instant::now();
-    let mut batch =
-        Net::new(context, ppocr_rec::build_batch(&weights, REC_WIDTH, LINES)?, &weights, PPOCR_REC)?;
+    let mut batch = Net::new(
+        context,
+        ppocr_rec::build_batch(&weights, REC_WIDTH, LINES)?,
+        &weights,
+        PPOCR_REC,
+    )?;
     println!("load      batch of {LINES} {:.1} ms", since(t));
     let len = ppocr_rec::HEIGHT as usize * REC_WIDTH as usize;
     let strips: Vec<Vec<i32>> = (0..LINES as usize)
-        .map(|i| (0..len).map(|p| (0xff00_0000u32 | (((p * 37 + i * 101) as u32 * 2_654_435_761) >> 8)) as i32).collect())
+        .map(|i| {
+            (0..len)
+                .map(|p| {
+                    (0xff00_0000u32 | (((p * 37 + i * 101) as u32 * 2_654_435_761) >> 8)) as i32
+                })
+                .collect()
+        })
         .collect();
     let shape = modelrunner::nets::Shape::new(3, ppocr_rec::HEIGHT, REC_WIDTH);
     let mut half = vec![0u16; shape.len() as usize];
@@ -388,12 +399,18 @@ fn print_kinds(label: &str, net: &Net) {
     let mut rows: Vec<_> = kinds.into_iter().collect();
     rows.sort_by(|a, b| b.1 .1.total_cmp(&a.1 .1));
     println!();
-    println!("{label}: {} dispatches, {:.2} ms in shaders, {:.2} ms in gaps", times.len(), total / 1e3, gaps / 1e3);
+    println!(
+        "{label}: {} dispatches, {:.2} ms in shaders, {:.2} ms in gaps",
+        times.len(),
+        total / 1e3,
+        gaps / 1e3
+    );
     println!("  {:<22} {:>6} {:>10} {:>10}", "kind", "count", "total ms", "mean us");
     for (kind, (count, us)) in rows {
         println!("  {kind:<22} {count:>6} {:>10.3} {:>10.1}", us / 1e3, us / count as f64);
     }
-    let top: usize = std::env::var("MODELRUNNER_TOP").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+    let top: usize =
+        std::env::var("MODELRUNNER_TOP").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
     let mut slowest: Vec<_> = times.iter().collect();
     slowest.sort_by(|a, b| b.1.total_cmp(&a.1));
     for (name, us, _) in slowest.into_iter().take(top) {

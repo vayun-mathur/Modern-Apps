@@ -93,11 +93,48 @@ pub(crate) enum PsToken {
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum PsOp {
-    Abs, Add, Atan, Ceiling, Cos, Cvi, Cvr, Div, Exp, Floor, Idiv, Ln, Log,
-    Mod, Mul, Neg, Round, Sin, Sqrt, Sub, Truncate,
-    And, Bitshift, Eq, False, Ge, Gt, Le, Lt, Ne, Not, Or, True, Xor,
-    If, Ifelse,
-    Copy, Dup, Exch, Index, Pop, Roll,
+    Abs,
+    Add,
+    Atan,
+    Ceiling,
+    Cos,
+    Cvi,
+    Cvr,
+    Div,
+    Exp,
+    Floor,
+    Idiv,
+    Ln,
+    Log,
+    Mod,
+    Mul,
+    Neg,
+    Round,
+    Sin,
+    Sqrt,
+    Sub,
+    Truncate,
+    And,
+    Bitshift,
+    Eq,
+    False,
+    Ge,
+    Gt,
+    Le,
+    Lt,
+    Ne,
+    Not,
+    Or,
+    True,
+    Xor,
+    If,
+    Ifelse,
+    Copy,
+    Dup,
+    Exch,
+    Index,
+    Pop,
+    Roll,
 }
 
 fn read_pairs(obj: Option<&Object>) -> Vec<[f64; 2]> {
@@ -106,13 +143,7 @@ fn read_pairs(obj: Option<&Object>) -> Vec<[f64; 2]> {
         _ => return Vec::new(),
     };
     arr.chunks(2)
-        .filter_map(|c| {
-            if c.len() == 2 {
-                Some([num(&c[0])?, num(&c[1])?])
-            } else {
-                None
-            }
-        })
+        .filter_map(|c| if c.len() == 2 { Some([num(&c[0])?, num(&c[1])?]) } else { None })
         .collect()
 }
 

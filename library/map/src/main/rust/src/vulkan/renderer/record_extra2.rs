@@ -1,11 +1,11 @@
+use super::bind_state::BindState;
+use super::fog::tile_offscreen;
 use super::{
     anchors_for, argb_to_rgba, scale_alpha, Overlay, Renderer, RouteBuffers, UserPuck, ARROW_COLOR,
     ARROW_DP, BUILDINGS_DRAW_MIN_ZOOM, IDENTITY, PUCK_COLOR, PUCK_CONE_DP,
     PUCK_CONE_HALF_STROKE_DP, PUCK_DOT_DP, PUCK_QUAD_DP, PUCK_RIM_DP, QUAD_INDICES, SCRIM_COLOR,
     TRAFFIC_WIDTH_DP, VEHICLE_RING_DP, VEHICLE_RING_QUAD_DP,
 };
-use super::fog::tile_offscreen;
-use super::bind_state::BindState;
 use crate::camera::Camera;
 use crate::marker::{Marker, MARKER_SIZE_DP};
 use crate::style::paint::Stroke;
@@ -74,10 +74,8 @@ impl Renderer {
             // The line pool, bound at its offsets; each segment draws its slice by
             // firstIndex. Fresh pools bind at 0, arena ranges at their committed offsets.
             // Handles are raw `vk::Buffer`s now (see `ResidentTile`): copy by value.
-            let Some((pool_v, pool_vo, pool_i, pool_io)) = tile
-                .lines
-                .as_ref()
-                .map(|(v, vo, i, io)| (*v, *vo, *i, *io))
+            let Some((pool_v, pool_vo, pool_i, pool_io)) =
+                tile.lines.as_ref().map(|(v, vo, i, io)| (*v, *vo, *i, *io))
             else {
                 continue;
             };
@@ -94,11 +92,7 @@ impl Renderer {
                 binds.bind_pipeline(
                     device,
                     command_buffer,
-                    if globe {
-                        self.pipelines.line_globe
-                    } else {
-                        self.pipelines.line
-                    },
+                    if globe { self.pipelines.line_globe } else { self.pipelines.line },
                 );
                 // Globe and flat share this block (see the layer loop): the
                 // globe matrix carries the centre and radius; `misc`/`morph`
@@ -130,7 +124,12 @@ impl Renderer {
                     push.as_bytes(),
                 );
                 device.cmd_bind_vertex_buffers(command_buffer, 0, &[pool_v], &[pool_vo]);
-                device.cmd_bind_index_buffer(command_buffer, pool_i, pool_io, vk::IndexType::UINT32);
+                device.cmd_bind_index_buffer(
+                    command_buffer,
+                    pool_i,
+                    pool_io,
+                    vk::IndexType::UINT32,
+                );
                 device.cmd_draw_indexed(
                     command_buffer,
                     segment.index_count,
@@ -179,10 +178,8 @@ impl Renderer {
             // The flat pool, bound at its offsets; each region piece draws its slice by
             // firstIndex. Fresh pools bind at 0, arena ranges at their committed offsets.
             // Handles are raw `vk::Buffer`s now (see `ResidentTile`): copy by value.
-            let Some((pool_v, pool_vo, pool_i, pool_io)) = tile
-                .flat
-                .as_ref()
-                .map(|(v, vo, i, io)| (*v, *vo, *i, *io))
+            let Some((pool_v, pool_vo, pool_i, pool_io)) =
+                tile.flat.as_ref().map(|(v, vo, i, io)| (*v, *vo, *i, *io))
             else {
                 continue;
             };
@@ -206,7 +203,12 @@ impl Renderer {
                     push.as_bytes(),
                 );
                 device.cmd_bind_vertex_buffers(command_buffer, 0, &[pool_v], &[pool_vo]);
-                device.cmd_bind_index_buffer(command_buffer, pool_i, pool_io, vk::IndexType::UINT32);
+                device.cmd_bind_index_buffer(
+                    command_buffer,
+                    pool_i,
+                    pool_io,
+                    vk::IndexType::UINT32,
+                );
                 device.cmd_draw_indexed(
                     command_buffer,
                     region.index_count,
@@ -328,19 +330,13 @@ impl Renderer {
         // carry a scrolling marching-ants, which was removed as unwanted motion. It carried no
         // meaning — `RouteOverlay` has no per-segment dashed flag, so walking, transit and
         // driving legs were all dashed alike and the mode is conveyed by colour.
-        let casing = route.placement.casing_half(camera.density).map(|half| {
-            (
-                route.placement.style.casing_color,
-                half,
-                route.index_count,
-                0u32,
-            )
-        });
+        let casing = route
+            .placement
+            .casing_half(camera.density)
+            .map(|half| (route.placement.style.casing_color, half, route.index_count, 0u32));
         let fill_half = route.placement.fill_half(camera.density);
-        let fills = route
-            .segments
-            .iter()
-            .map(|s| (s.color, fill_half, s.index_count, s.index_offset));
+        let fills =
+            route.segments.iter().map(|s| (s.color, fill_half, s.index_count, s.index_offset));
         for (color, half_width_px, index_count, first_index) in casing.into_iter().chain(fills) {
             let push = Push {
                 tile_to_clip: matrix,
@@ -439,8 +435,12 @@ impl Renderer {
         // is culled above.
         let Some(puck) = puck else { return };
         if globe {
-            let (_, _, z) =
-                crate::camera::globe_point(camera.center_lon, camera.center_lat, puck.lon, puck.lat);
+            let (_, _, z) = crate::camera::globe_point(
+                camera.center_lon,
+                camera.center_lat,
+                puck.lon,
+                puck.lat,
+            );
             if z < 0.0 {
                 return;
             }
@@ -450,7 +450,9 @@ impl Renderer {
         let puck_matrix = if globe {
             // Re-derived defensively: a far-side race with the cull above skips, not panics.
             match camera.globe_anchor_to_screen(puck.lon, puck.lat) {
-                Some((sx, sy)) => super::placement::globe_screen_quad(camera, sx, sy, PUCK_QUAD_DP as f64),
+                Some((sx, sy)) => {
+                    super::placement::globe_screen_quad(camera, sx, sy, PUCK_QUAD_DP as f64)
+                }
                 None => return,
             }
         } else {

@@ -3,8 +3,8 @@
 // File-length split from `record_extra.rs`: `record_arrows` and its `draw_fill_batch`
 // helper live here so that file stays under the 500-line lint. The sequence itself is
 // unchanged.
-use super::fog::tile_offscreen;
 use super::bind_state::BindState;
+use super::fog::tile_offscreen;
 use super::{argb_to_rgba, Renderer, ARROW_COLOR, ARROW_DP};
 use crate::camera::Camera;
 use crate::style::Layer;

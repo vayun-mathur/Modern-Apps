@@ -8,8 +8,14 @@
 use ash::vk;
 use std::ffi::CString;
 
-const YUU_VERT_SPV: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/yuu_avatar.vert.spv"));
-const YUU_FRAG_SPV: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/yuu_avatar.frag.spv"));
+const YUU_VERT_SPV: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../build/spirv/yuu_avatar.vert.spv"
+));
+const YUU_FRAG_SPV: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../build/spirv/yuu_avatar.frag.spv"
+));
 
 /// Convert SPIR-V bytes to aligned words for `create_shader_module`.
 ///
@@ -94,9 +100,7 @@ impl Pipelines {
         ];
         let pool = device
             .create_descriptor_pool(
-                &vk::DescriptorPoolCreateInfo::default()
-                    .pool_sizes(&pool_sizes)
-                    .max_sets(1),
+                &vk::DescriptorPoolCreateInfo::default().pool_sizes(&pool_sizes).max_sets(1),
                 None,
             )
             .map_err(|e| format!("pool {e:?}"))?;
@@ -108,10 +112,8 @@ impl Pipelines {
             )
             .map_err(|e| format!("alloc {e:?}"))?;
         let set = sets[0];
-        let buf_info = vk::DescriptorBufferInfo::default()
-            .buffer(ubo_buffer)
-            .offset(0)
-            .range(ubo_size);
+        let buf_info =
+            vk::DescriptorBufferInfo::default().buffer(ubo_buffer).offset(0).range(ubo_size);
         let writes = [vk::WriteDescriptorSet::default()
             .dst_set(set)
             .dst_binding(0)
@@ -139,9 +141,8 @@ impl Pipelines {
             .vertex_attribute_descriptions(&attrs);
         let ia = vk::PipelineInputAssemblyStateCreateInfo::default()
             .topology(vk::PrimitiveTopology::TRIANGLE_LIST);
-        let vp_state = vk::PipelineViewportStateCreateInfo::default()
-            .viewport_count(1)
-            .scissor_count(1);
+        let vp_state =
+            vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);
         // CULL_NONE: the shader's Y flip inverts winding; BACK culled everything.
         let raster = vk::PipelineRasterizationStateCreateInfo::default()
             .polygon_mode(vk::PolygonMode::FILL)

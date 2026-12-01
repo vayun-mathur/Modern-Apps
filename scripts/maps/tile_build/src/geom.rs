@@ -166,9 +166,9 @@ impl IntGeometry {
         match self {
             IntGeometry::Points(p) => p.is_empty(),
             IntGeometry::Lines(l) => l.iter().all(|p| p.len() < 2),
-            IntGeometry::Polygons(p) => p.iter().all(|rings| {
-                rings.first().is_none_or(|r| r.len() < 3)
-            }),
+            IntGeometry::Polygons(p) => {
+                p.iter().all(|rings| rings.first().is_none_or(|r| r.len() < 3))
+            }
         }
     }
 }
@@ -401,26 +401,13 @@ const MAX_SEGMENT_TILES: u64 = 2;
 /// filling its box is the safe answer.
 const MAX_BISECT_DEPTH: u32 = 24;
 
-fn push_segment(
-    out: &mut Vec<(u64, u64)>,
-    a: Pt,
-    b: Pt,
-    z: u8,
-    extent: u32,
-    pad: f64,
-    depth: u32,
-) {
+fn push_segment(out: &mut Vec<(u64, u64)>, a: Pt, b: Pt, z: u8, extent: u32, pad: f64, depth: u32) {
     let (ax, ay) = a;
     let (bx, by) = b;
     if !ax.is_finite() || !ay.is_finite() || !bx.is_finite() || !by.is_finite() {
         return;
     }
-    let rect = Rect {
-        min_x: ax.min(bx),
-        min_y: ay.min(by),
-        max_x: ax.max(bx),
-        max_y: ay.max(by),
-    };
+    let rect = Rect { min_x: ax.min(bx), min_y: ay.min(by), max_x: ax.max(bx), max_y: ay.max(by) };
     let Some(r) = tile_range(&rect, z, extent, pad) else { return };
     let spans_many = (r.x1 - r.x0) >= MAX_SEGMENT_TILES || (r.y1 - r.y0) >= MAX_SEGMENT_TILES;
     if spans_many && depth < MAX_BISECT_DEPTH {

@@ -71,11 +71,7 @@ fn ancestors_are_distinct_and_bounded() {
     assert_eq!(count, keys.len(), "a tile is listed twice");
     // Residency is GPU memory, so this must stay proportional to the viewport rather
     // than growing with depth.
-    assert!(
-        all.len() < bound(&c) * 3,
-        "{} tiles is too many to keep resident",
-        all.len()
-    );
+    assert!(all.len() < bound(&c) * 3, "{} tiles is too many to keep resident", all.len());
 }
 
 #[test]
@@ -106,10 +102,7 @@ fn tile_keys_do_not_collide_across_the_archives_zoom_range() {
         coords.dedup();
         for &x in &coords {
             for &y in &coords {
-                assert!(
-                    seen.insert(TileId { z, x, y }.key()),
-                    "z{z}/{x}/{y} collided"
-                );
+                assert!(seen.insert(TileId { z, x, y }.key()), "z{z}/{x}/{y} collided");
             }
         }
     }
@@ -134,11 +127,7 @@ fn a_tilted_viewport_pulls_in_the_trapezoid_toward_the_horizon() {
     // trapezoid larger than the flat viewport box. A pitched camera must ask for strictly more
     // tiles than the same level camera, and every level-camera tile must still be present.
     let level = camera(-122.4194, 37.7749, 14.0, 411.0, 891.0);
-    let tilted = Camera {
-        pitch_deg: 55.0,
-        pivot_dp: 0.0,
-        ..level
-    };
+    let tilted = Camera { pitch_deg: 55.0, pivot_dp: 0.0, ..level };
     let flat = visible(&level, 0, 16);
     let pitched = visible(&tilted, 0, 16);
     assert!(
@@ -150,10 +139,7 @@ fn a_tilted_viewport_pulls_in_the_trapezoid_toward_the_horizon() {
     for tile in &flat {
         assert!(pitched.contains(tile), "{tile:?} was dropped by the tilt");
     }
-    assert!(
-        pitched.len() <= bound(&tilted),
-        "the bound must grow with the tilt too"
-    );
+    assert!(pitched.len() <= bound(&tilted), "the bound must grow with the tilt too");
 }
 
 #[test]
@@ -169,16 +155,8 @@ fn every_on_screen_ground_point_of_a_tilted_view_lands_in_a_selected_tile() {
     };
     let tiles = visible(&c, 0, 16);
     let span = c.tile_span_dp(13);
-    for &(sx, sy) in &[
-        (0.0, 0.0),
-        (411.0, 0.0),
-        (411.0, 891.0),
-        (0.0, 891.0),
-        (205.0, 20.0),
-    ] {
-        let ground = c
-            .screen_to_world(sx, sy)
-            .expect("below the horizon under the cap");
+    for &(sx, sy) in &[(0.0, 0.0), (411.0, 0.0), (411.0, 891.0), (0.0, 891.0), (205.0, 20.0)] {
+        let ground = c.screen_to_world(sx, sy).expect("below the horizon under the cap");
         let tx = (ground.x / span).floor() as i64;
         let ty = (ground.y / span).floor() as i64;
         assert!(
@@ -193,141 +171,43 @@ fn a_zero_pitch_selection_is_unchanged() {
     // The regression guard: adding tilt coverage must not perturb the flat/phone path. At pitch
     // 0 the coverage box is exactly the viewport bounds, so the selection is what it always was.
     let c = camera(-122.4194, 37.7749, 14.0, 411.0, 891.0);
-    let turned = Camera {
-        bearing_deg: 37.0,
-        ..c
-    };
-    assert_eq!(
-        visible(&c, 0, 16),
-        visible(
-            &Camera {
-                pitch_deg: 0.0,
-                pivot_dp: 0.0,
-                ..c
-            },
-            0,
-            16
-        )
-    );
+    let turned = Camera { bearing_deg: 37.0, ..c };
+    assert_eq!(visible(&c, 0, 16), visible(&Camera { pitch_deg: 0.0, pivot_dp: 0.0, ..c }, 0, 16));
     assert_eq!(
         visible(&turned, 0, 16),
-        visible(
-            &Camera {
-                pitch_deg: 0.0,
-                pivot_dp: 0.0,
-                ..turned
-            },
-            0,
-            16
-        )
+        visible(&Camera { pitch_deg: 0.0, pivot_dp: 0.0, ..turned }, 0, 16)
     );
 }
 
 #[test]
 fn a_tile_descends_from_its_ancestors_and_from_itself() {
-    let tile = TileId {
-        z: 12,
-        x: 2048,
-        y: 1362,
-    };
+    let tile = TileId { z: 12, x: 2048, y: 1362 };
     assert!(tile.descends_from(&tile, 2), "a tile stands in for itself");
-    assert!(tile.descends_from(
-        &TileId {
-            z: 11,
-            x: 1024,
-            y: 681
-        },
-        2
-    ));
-    assert!(tile.descends_from(
-        &TileId {
-            z: 10,
-            x: 512,
-            y: 340
-        },
-        2
-    ));
+    assert!(tile.descends_from(&TileId { z: 11, x: 1024, y: 681 }, 2));
+    assert!(tile.descends_from(&TileId { z: 10, x: 512, y: 340 }, 2));
 }
 
 #[test]
 fn descent_stops_at_the_depth_and_never_goes_upwards() {
-    let tile = TileId {
-        z: 12,
-        x: 2048,
-        y: 1362,
-    };
+    let tile = TileId { z: 12, x: 2048, y: 1362 };
     // Three levels up is a real ancestor, but past the depth we are willing to hold.
-    assert!(!tile.descends_from(
-        &TileId {
-            z: 9,
-            x: 256,
-            y: 170
-        },
-        2
-    ));
+    assert!(!tile.descends_from(&TileId { z: 9, x: 256, y: 170 }, 2));
     // An ancestor does not descend from its own descendant.
-    assert!(!TileId {
-        z: 10,
-        x: 512,
-        y: 340
-    }
-    .descends_from(&tile, 2));
+    assert!(!TileId { z: 10, x: 512, y: 340 }.descends_from(&tile, 2));
     // A neighbour at the same zoom shares no ground.
-    assert!(!tile.descends_from(
-        &TileId {
-            z: 11,
-            x: 1025,
-            y: 681
-        },
-        2
-    ));
+    assert!(!tile.descends_from(&TileId { z: 11, x: 1025, y: 681 }, 2));
 }
 
 #[test]
 fn a_resident_descendant_stands_in_for_a_visible_tile() {
     // The zoom-out case: the camera has pulled back to z10 and those tiles are still in
     // flight, but the z12 tiles from a moment ago are resident and cover the same ground.
-    let visible = vec![TileId {
-        z: 10,
-        x: 512,
-        y: 340,
-    }];
-    assert!(stands_in_for_visible(
-        TileId {
-            z: 12,
-            x: 2048,
-            y: 1362
-        }
-        .key(),
-        &visible,
-        2
-    ));
-    assert!(stands_in_for_visible(
-        TileId {
-            z: 11,
-            x: 1024,
-            y: 681
-        }
-        .key(),
-        &visible,
-        2
-    ));
+    let visible = vec![TileId { z: 10, x: 512, y: 340 }];
+    assert!(stands_in_for_visible(TileId { z: 12, x: 2048, y: 1362 }.key(), &visible, 2));
+    assert!(stands_in_for_visible(TileId { z: 11, x: 1024, y: 681 }.key(), &visible, 2));
     // Deeper than we hold, and elsewhere in the world.
-    assert!(!stands_in_for_visible(
-        TileId {
-            z: 13,
-            x: 4096,
-            y: 2724
-        }
-        .key(),
-        &visible,
-        2
-    ));
-    assert!(!stands_in_for_visible(
-        TileId { z: 12, x: 8, y: 8 }.key(),
-        &visible,
-        2
-    ));
+    assert!(!stands_in_for_visible(TileId { z: 13, x: 4096, y: 2724 }.key(), &visible, 2));
+    assert!(!stands_in_for_visible(TileId { z: 12, x: 8, y: 8 }.key(), &visible, 2));
 }
 
 #[test]
@@ -339,10 +219,7 @@ fn the_keep_list_stays_free_of_descendants() {
     let exact = visible(&c, 0, 16);
     let deepest = exact.iter().map(|t| t.z).max().expect("a tile");
     for tile in resident_set(&c, 0, 16) {
-        assert!(
-            tile.z <= deepest,
-            "{tile:?} is deeper than any visible tile"
-        );
+        assert!(tile.z <= deepest, "{tile:?} is deeper than any visible tile");
     }
 }
 
@@ -401,10 +278,8 @@ fn a_missing_tile_falls_back_through_its_parent_to_the_water_background() {
     );
     // And the `water` fill arm agrees with it: a stored water polygon and the bare
     // background paint the same sea, which is what makes dropping the tile invisible.
-    let water = crate::style::layers()
-        .iter()
-        .find(|l| l.id == "water")
-        .expect("the water fill arm");
+    let water =
+        crate::style::layers().iter().find(|l| l.id == "water").expect("the water fill arm");
     assert_eq!(water.light, water_light, "water fill matches the light backdrop");
     assert_eq!(water.dark, water_dark, "water fill matches the dark backdrop");
 }

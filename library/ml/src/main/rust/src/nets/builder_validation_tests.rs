@@ -50,7 +50,9 @@ fn softmax_and_position_validations_refuse_bad_shapes() {
     assert!(fails(Shape::new(3, 1, 1), |b, x| b.slice_channels(x, 2, 2)).contains("channels"));
     assert!(fails(Shape::new(3, 1, 1), |b, x| b.slice_channels(x, 0, 0)).contains("channels"));
     // A reshape may not change the element count.
-    assert!(fails(Shape::new(1, 2, 2), |b, x| b.reshaped(x, Shape::new(1, 1, 3))).contains("reshaping"));
+    assert!(
+        fails(Shape::new(1, 2, 2), |b, x| b.reshaped(x, Shape::new(1, 1, 3))).contains("reshaping")
+    );
     // Max pooling needs even extents.
     assert!(fails(Shape::new(1, 3, 4), |b, x| b.max_pool_2x2(x)).contains("odd"));
 }
@@ -117,8 +119,11 @@ fn cache_and_copy_validations_refuse_bad_targets() {
 #[test]
 fn norm_and_attention_validations_refuse_bad_head_counts() {
     // Grouped rms norm needs the groups to divide the channels.
-    assert!(fails(Shape::new(3, 1, 1), |b, x| b.rms_norm_grouped(x, 0, 0.0, 2)).contains("groups")
-        || fails(Shape::new(3, 1, 1), |b, x| b.rms_norm_grouped(x, 0, 0.0, 2)).contains("split"));
+    assert!(
+        fails(Shape::new(3, 1, 1), |b, x| b.rms_norm_grouped(x, 0, 0.0, 2)).contains("groups")
+            || fails(Shape::new(3, 1, 1), |b, x| b.rms_norm_grouped(x, 0, 0.0, 2))
+                .contains("split")
+    );
     // Attention scores need the heads to divide the channels.
     let source = Shapes::new(16);
     let mut builder = Builder::new(&source);
@@ -192,7 +197,20 @@ fn conv_raw_takes_resolved_offsets_directly() {
     let bias = weights.shaped(1, &[1]).expect("bias").elem_offset();
     let mut builder = Builder::new(&weights);
     let input = builder.input(Shape::new(1, 1, 1));
-    let out = builder.conv_raw(input, weight, bias, u32::MAX, 1, Act::None, (1, 1), (1, 1), (1, 1), (0, 0, 0, 0), 1, false);
+    let out = builder.conv_raw(
+        input,
+        weight,
+        bias,
+        u32::MAX,
+        1,
+        Act::None,
+        (1, 1),
+        (1, 1),
+        (1, 1),
+        (0, 0, 0, 0),
+        1,
+        false,
+    );
     builder.host_tensor(0, &[1, 1, 1, 1]);
     builder.host_tensor(1, &[1]);
     let plan = builder.finish(&[out]).expect("builds");
@@ -201,11 +219,7 @@ fn conv_raw_takes_resolved_offsets_directly() {
 }
 
 /// Run `record` on a fresh builder over two inputs; return the error.
-fn fails2(
-    q: Shape,
-    k: Shape,
-    record: impl FnOnce(&mut Builder, Id, Id) -> Id,
-) -> String {
+fn fails2(q: Shape, k: Shape, record: impl FnOnce(&mut Builder, Id, Id) -> Id) -> String {
     let source = Shapes::new(16);
     let mut builder = Builder::new(&source);
     let a = builder.input(q);
@@ -222,66 +236,77 @@ fn banded_attention_validations_refuse_bad_windows() {
     // Same sequence on both sides.
     assert!(fails2(Shape::new(4, 1, 3), Shape::new(2, 1, 3), |b, q, k| {
         b.attn_scores_banded(q, k, valid)
-    }).contains("same"));
+    })
+    .contains("same"));
     assert!(fails2(Shape::new(4, 2, 3), Shape::new(4, 2, 3), |b, q, k| {
         b.attn_scores_banded(q, k, valid)
-    }).contains("[d_model, 1, T]"));
+    })
+    .contains("[d_model, 1, T]"));
     // Heads must divide the channels.
     assert!(fails2(Shape::new(5, 1, 3), Shape::new(5, 1, 3), |b, q, k| {
         b.attn_scores_banded(q, k, BandedScores { heads: 2, ..valid })
-    }).contains("heads"));
+    })
+    .contains("heads"));
     // The band is between one and the whole sequence.
     assert!(fails2(Shape::new(4, 1, 3), Shape::new(4, 1, 3), |b, q, k| {
         b.attn_scores_banded(q, k, BandedScores { band: 0, offsets: 1, ..valid })
-    }).contains("band"));
+    })
+    .contains("band"));
     assert!(fails2(Shape::new(4, 1, 3), Shape::new(4, 1, 3), |b, q, k| {
         b.attn_scores_banded(q, k, BandedScores { band: 4, offsets: 5, ..valid })
-    }).contains("band"));
+    })
+    .contains("band"));
     // Column j reads offset j + 1, so offsets must exceed the band.
     assert!(fails2(Shape::new(4, 1, 3), Shape::new(4, 1, 3), |b, q, k| {
         b.attn_scores_banded(q, k, BandedScores { offsets: 2, ..valid })
-    }).contains("offset"));
+    })
+    .contains("offset"));
     // The fused logit cap must be positive.
     assert!(fails2(Shape::new(4, 1, 3), Shape::new(4, 1, 3), |b, q, k| {
         b.attn_scores_banded(q, k, BandedScores { cap: 0.0, ..valid })
-    }).contains("cap"));
+    })
+    .contains("cap"));
     assert!(fails2(Shape::new(4, 1, 3), Shape::new(4, 1, 3), |b, q, k| {
         b.attn_scores_banded(q, k, BandedScores { cap: -2.0, ..valid })
-    }).contains("cap"));
+    })
+    .contains("cap"));
 }
 
 #[test]
 fn attention_apply_validations_refuse_bad_operands() {
     // The value mix needs one row per query over the same sequence.
-    assert!(fails2(Shape::new(2, 3, 3), Shape::new(4, 1, 4), |b, p, v| {
-        b.attn_apply(p, v, 2)
-    }).contains("match"));
-    assert!(fails2(Shape::new(1, 2, 2), Shape::new(2, 2, 2), |b, p, v| {
-        b.attn_apply(p, v, 1)
-    }).contains("[d_model, 1, T]"));
-    assert!(fails2(Shape::new(2, 2, 2), Shape::new(3, 1, 2), |b, p, v| {
-        b.attn_apply(p, v, 2)
-    }).contains("heads"));
+    assert!(fails2(Shape::new(2, 3, 3), Shape::new(4, 1, 4), |b, p, v| { b.attn_apply(p, v, 2) })
+        .contains("match"));
+    assert!(fails2(Shape::new(1, 2, 2), Shape::new(2, 2, 2), |b, p, v| { b.attn_apply(p, v, 1) })
+        .contains("[d_model, 1, T]"));
+    assert!(fails2(Shape::new(2, 2, 2), Shape::new(3, 1, 2), |b, p, v| { b.attn_apply(p, v, 2) })
+        .contains("heads"));
     // The banded value mix reads its geometry off the probs shape.
     assert!(fails2(Shape::new(2, 2, 3), Shape::new(4, 1, 2), |b, p, v| {
         b.attn_apply_banded(p, v, 2, 4)
-    }).contains("band"));
+    })
+    .contains("band"));
     assert!(fails2(Shape::new(2, 2, 3), Shape::new(4, 2, 2), |b, p, v| {
         b.attn_apply_banded(p, v, 2, 3)
-    }).contains("value mix"));
+    })
+    .contains("value mix"));
     assert!(fails2(Shape::new(2, 1, 1), Shape::new(3, 1, 1), |b, p, v| {
         b.attn_apply_banded(p, v, 2, 1)
-    }).contains("heads"));
+    })
+    .contains("heads"));
     // The relative value mix needs a square map and a centred table.
     assert!(fails2(Shape::new(1, 2, 3), Shape::new(4, 1, 3), |b, p, v| {
         b.attn_apply_relative(p, v, 1, 0, 3)
-    }).contains("same sequence"));
+    })
+    .contains("same sequence"));
     assert!(fails2(Shape::new(1, 3, 3), Shape::new(4, 1, 3), |b, p, v| {
         b.attn_apply_relative(p, v, 1, 0, 2)
-    }).contains("centre"));
+    })
+    .contains("centre"));
     assert!(fails2(Shape::new(1, 3, 3), Shape::new(4, 1, 3), |b, p, v| {
         b.attn_apply_relative(p, v, 1, 0, 0)
-    }).contains("centre"));
+    })
+    .contains("centre"));
 }
 
 #[test]
@@ -289,20 +314,25 @@ fn cached_attention_validations_refuse_bad_geometry() {
     // A decode step's query is exactly one position.
     assert!(fails2(Shape::new(4, 1, 2), Shape::new(8, 1, 2), |b, q, c| {
         b.attn_scores_cached_grouped(q, c, 2, 1)
-    }).contains("one query"));
+    })
+    .contains("one query"));
     // The cache is [keys, 1, kv_heads * head_dim].
     assert!(fails2(Shape::new(4, 1, 1), Shape::new(8, 2, 2), |b, q, c| {
         b.attn_scores_cached_grouped(q, c, 2, 1)
-    }).contains("cache is"));
+    })
+    .contains("cache is"));
     assert!(fails2(Shape::new(5, 1, 1), Shape::new(8, 1, 2), |b, q, c| {
         b.attn_scores_cached_grouped(q, c, 2, 1)
-    }).contains("heads"));
+    })
+    .contains("heads"));
     assert!(fails2(Shape::new(4, 1, 1), Shape::new(8, 1, 2), |b, q, c| {
         b.attn_scores_cached_grouped(q, c, 2, 3)
-    }).contains("group into"));
+    })
+    .contains("group into"));
     assert!(fails2(Shape::new(4, 1, 1), Shape::new(8, 1, 3), |b, q, c| {
         b.attn_scores_cached_grouped(q, c, 2, 1)
-    }).contains("width should be"));
+    })
+    .contains("width should be"));
 }
 
 #[test]
@@ -358,26 +388,32 @@ fn cached_apply_and_grouped_score_validations_refuse_bad_geometry() {
     // Probs not [heads, 1, keys].
     assert!(fails2(Shape::new(2, 2, 2), Shape::new(2, 1, 2), |b, p, c| {
         b.attn_apply_cached_grouped(p, c, 2, 2, false)
-    }).contains("cached attention over probs"));
+    })
+    .contains("cached attention over probs"));
     // Key counts differ (cache channels c != probs width w).
     assert!(fails2(Shape::new(2, 1, 3), Shape::new(4, 1, 8), |b, p, c| {
         b.attn_apply_cached_grouped(p, c, 2, 2, false)
-    }).contains("key counts differ"));
+    })
+    .contains("key counts differ"));
     // Query heads do not group into the KV heads.
     assert!(fails2(Shape::new(3, 1, 2), Shape::new(2, 1, 4), |b, p, c| {
         b.attn_apply_cached_grouped(p, c, 3, 2, false)
-    }).contains("do not group into"));
+    })
+    .contains("do not group into"));
     // Cache channels do not split across the KV heads.
     assert!(fails2(Shape::new(2, 1, 2), Shape::new(2, 1, 3), |b, p, c| {
         b.attn_apply_cached_grouped(p, c, 2, 2, false)
-    }).contains("do not split into"));
+    })
+    .contains("do not split into"));
     // Grouped score map: head grouping and head-dim agreement.
     assert!(fails2(Shape::new(4, 1, 2), Shape::new(4, 1, 2), |b, q, k| {
         b.attn_scores_grouped_prescaled(q, k, 3, 2)
-    }).contains("do not group into"));
+    })
+    .contains("do not group into"));
     assert!(fails2(Shape::new(4, 1, 2), Shape::new(6, 1, 2), |b, q, k| {
         b.attn_scores_grouped_prescaled(q, k, 2, 1)
-    }).contains("attention over q"));
+    })
+    .contains("attention over q"));
 }
 
 #[test]
@@ -402,13 +438,16 @@ fn copy_into_and_rotary_validations_refuse_bad_targets() {
     // and with an angle table of the wrong head width.
     assert!(fails2(Shape::new(4, 2, 2), Shape::new(4, 1, 2), |b, x, a| {
         b.rotary_axes(x, a, 1, 2)
-    }).contains("a sequence is"));
+    })
+    .contains("a sequence is"));
     assert!(fails2(Shape::new(4, 1, 2), Shape::new(4, 1, 2), |b, x, a| {
         b.rotary_axes(x, a, 1, 3)
-    }).contains("does not divide"));
+    })
+    .contains("does not divide"));
     assert!(fails2(Shape::new(4, 1, 2), Shape::new(2, 1, 2), |b, x, a| {
         b.rotary_axes(x, a, 1, 2)
-    }).contains("the table is"));
+    })
+    .contains("the table is"));
 }
 
 #[test]
@@ -442,10 +481,6 @@ fn a_broadcast_shift_folds_into_an_int8_conv_but_not_into_a_norm() {
     let norm = builder.rms_norm(x, 0, 0.0);
     let out = builder.add_channel(norm, shift);
     let plan = builder.finish(&[out]).expect("builds");
-    let count = plan
-        .ops
-        .iter()
-        .filter(|op| matches!(op, crate::nets::Op::Dispatch { .. }))
-        .count();
+    let count = plan.ops.iter().filter(|op| matches!(op, crate::nets::Op::Dispatch { .. })).count();
     assert_eq!(count, 2, "the norm keeps its separate add: {:?}", plan.ops);
 }

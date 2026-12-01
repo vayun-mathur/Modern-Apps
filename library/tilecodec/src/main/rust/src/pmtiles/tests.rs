@@ -19,9 +19,8 @@ fn a_body_offset_beyond_four_gigabytes_is_not_truncated() {
 
     // What `tile_offsets` does to an entry, in isolation.
     let e = Entry { tile_id: 7, offset: big, length: 128, run_length: 3 };
-    let rows: Vec<(u64, u64, u32)> = (0..e.run_length as u64)
-        .map(|k| (e.tile_id + k, e.offset, e.length))
-        .collect();
+    let rows: Vec<(u64, u64, u32)> =
+        (0..e.run_length as u64).map(|k| (e.tile_id + k, e.offset, e.length)).collect();
     assert_eq!(
         rows,
         vec![(7, big, 128), (8, big, 128), (9, big, 128)],
@@ -36,10 +35,7 @@ fn a_body_offset_beyond_four_gigabytes_is_not_truncated() {
     b.add_tile(1, 0, 0, b"body");
     let bytes = b.build().unwrap();
     let a = Archive::parse(&bytes).unwrap();
-    assert!(
-        a.body_at(big, 128).is_err(),
-        "an out-of-range offset must error, not index"
-    );
+    assert!(a.body_at(big, 128).is_err(), "an out-of-range offset must error, not index");
 }
 
 #[test]
@@ -75,7 +71,8 @@ fn tile_ids_are_contiguous_within_a_zoom() {
     // repeats, which is what makes run-length encoding work.
     for z in 0..=6u8 {
         let n = 1u64 << z;
-        let mut ids: Vec<u64> = (0..n).flat_map(|x| (0..n).map(move |y| (x, y)))
+        let mut ids: Vec<u64> = (0..n)
+            .flat_map(|x| (0..n).map(move |y| (x, y)))
             .map(|(x, y)| tile_id(z, x, y))
             .collect();
         ids.sort_unstable();
@@ -276,11 +273,7 @@ fn a_large_archive_spills_into_leaf_directories() {
     // Spot-check across leaf boundaries.
     for k in [0u64, 1, 4095, 4096, 4097, 9999, n - 1] {
         let (z, x, y) = tile_zxy(base + k);
-        assert_eq!(
-            a.tile(z, x, y).unwrap().unwrap(),
-            format!("tile {k}").as_bytes(),
-            "tile {k}"
-        );
+        assert_eq!(a.tile(z, x, y).unwrap().unwrap(), format!("tile {k}").as_bytes(), "tile {k}");
     }
     assert_eq!(a.iter_tiles().unwrap().len(), n as usize, "every tile enumerated");
 }

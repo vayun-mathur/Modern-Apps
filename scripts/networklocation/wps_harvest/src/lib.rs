@@ -49,10 +49,7 @@ pub fn open_input(path: &str) -> io::Result<Box<dyn BufRead>> {
     if path == "-" {
         Ok(Box::new(BufReader::new(io::stdin())))
     } else {
-        Ok(Box::new(BufReader::with_capacity(
-            1 << 20,
-            std::fs::File::open(Path::new(path))?,
-        )))
+        Ok(Box::new(BufReader::with_capacity(1 << 20, std::fs::File::open(Path::new(path))?)))
     }
 }
 

@@ -44,8 +44,8 @@ impl TileProj {
     fn wgs84_to_tile_px(&self, lat: f64, lon: f64) -> (i32, i32) {
         let lat_rad = lat * std::f64::consts::PI / 180.0;
         let tx = (lon + 180.0) / 360.0 * self.n;
-        let ty =
-            (1.0 - (lat_rad.tan() + (1.0 / lat_rad.cos())).ln() / std::f64::consts::PI) / 2.0 * self.n;
+        let ty = (1.0 - (lat_rad.tan() + (1.0 / lat_rad.cos())).ln() / std::f64::consts::PI) / 2.0
+            * self.n;
         let px = ((tx - self.x as f64) * 4096.0) as i32;
         let py = ((ty - self.y as f64) * 4096.0) as i32;
         (px, py)

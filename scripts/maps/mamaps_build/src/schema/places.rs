@@ -80,8 +80,7 @@ pub fn classify(tags: &(impl TagSource + ?Sized)) -> Option<Class> {
 /// Mirrors the reference style's `coalesce(get(name:en), get(name), ...)`. The `pgf:name`
 /// fallback is upstream's own preprocessing and has no OSM source, so it is not read here.
 pub fn display_name(tags: &(impl TagSource + ?Sized)) -> Option<String> {
-    tags
-        .get("name:en")
+    tags.get("name:en")
         .or_else(|| tags.get("name"))
         .map(str::trim)
         .filter(|name| !name.is_empty())
@@ -104,7 +103,11 @@ fn city_zoom(tags: &(impl TagSource + ?Sized)) -> u8 {
     } else {
         5
     };
-    if capital { zoom.saturating_sub(1) } else { zoom }
+    if capital {
+        zoom.saturating_sub(1)
+    } else {
+        zoom
+    }
 }
 
 /// A 0-15 population rank for `kind_detail`: millions at the top, unknown at zero.
@@ -153,8 +156,7 @@ fn rank_of(tags: &(impl TagSource + ?Sized)) -> u16 {
 /// `pub` for pass 1, which reads it off place relations while the tags are in hand
 /// (country label zoom scoring); the spill record never carries tags.
 pub fn population_of(tags: &(impl TagSource + ?Sized)) -> u64 {
-    tags
-        .get("population")
+    tags.get("population")
         .map(str::trim)
         .and_then(|raw| raw.replace([' ', ','], "").parse::<u64>().ok())
         .unwrap_or(0)
@@ -231,8 +233,10 @@ mod tests {
     #[test]
     fn the_rank_is_numeric_and_sorts_by_weight() {
         let rank = |tags: &[(&str, &str)]| classify_tags(tags).expect("place").kind_detail;
-        assert!(rank(&[("place", "city"), ("population", "8000000")])
-            > rank(&[("place", "city"), ("population", "100000")]));
+        assert!(
+            rank(&[("place", "city"), ("population", "8000000")])
+                > rank(&[("place", "city"), ("population", "100000")])
+        );
         assert_eq!(rank(&[("place", "city")]), 0, "unknown sorts last");
         let class = classify_tags(&[("place", "city"), ("population", "8000000")]).expect("city");
         // Numeric, like boundaries' admin level: the renderer compares, not matches.

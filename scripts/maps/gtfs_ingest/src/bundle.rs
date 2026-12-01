@@ -285,7 +285,8 @@ pub fn assign_with_timer(
                         // Interned locally, in first-seen order within this range; see the
                         // merge below for why that composes into the global first-seen ids
                         // exactly.
-                        let mut local: std::collections::HashMap<Vec<u32>, u32> = std::collections::HashMap::new();
+                        let mut local: std::collections::HashMap<Vec<u32>, u32> =
+                            std::collections::HashMap::new();
                         let mut ids: Vec<u32> = Vec::with_capacity(hi - lo);
                         let mut values: Vec<u32> = Vec::new();
                         let mut ends: Vec<u32> = Vec::new();
@@ -457,7 +458,11 @@ pub fn assign_with_timer(
             );
             let n = cut_done.fetch_add(1, AtomicOrdering::Relaxed) + 1;
             if n % 64 == 0 {
-                eprint!("\r{:<28} [{:>3}%] {total} line(s)", "Corridor cut", n * 100 / total.max(1));
+                eprint!(
+                    "\r{:<28} [{:>3}%] {total} line(s)",
+                    "Corridor cut",
+                    n * 100 / total.max(1)
+                );
             }
             (at, spans)
         })

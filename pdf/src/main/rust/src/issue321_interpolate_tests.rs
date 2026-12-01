@@ -14,9 +14,9 @@
 
 #[cfg(test)]
 mod issue321_interpolate {
+    use crate::wire::serialize;
     use crate::*;
     use lopdf::content::Operation;
-    use crate::wire::serialize;
 
     /// One-page document painting image XObject `/Im0` at 100x100pt, with
     /// optional page `/Rotate` and `/CropBox` extras.

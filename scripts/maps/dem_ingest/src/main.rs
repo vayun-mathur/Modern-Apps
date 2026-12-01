@@ -228,12 +228,18 @@ fn parse_args() -> Result<Args, String> {
             // kept under the old flag name so existing invocations still parse.
             "--tiles-dir" => tiles_dir = Some(PathBuf::from(next(&mut it, "--tiles-dir")?)),
             "--out" => out = Some(PathBuf::from(next(&mut it, "--out")?)),
-            "--out-zoom" => out_zoom = next(&mut it, "--out-zoom")?.parse().map_err(|_| "--out-zoom must be a number")?,
+            "--out-zoom" => {
+                out_zoom = next(&mut it, "--out-zoom")?
+                    .parse()
+                    .map_err(|_| "--out-zoom must be a number")?
+            }
             // Accepted for compatibility; COP90 samples at its native ~90 m everywhere.
             "--dem-zoom" => {
                 next(&mut it, "--dem-zoom")?;
             }
-            "--dim" => dim = next(&mut it, "--dim")?.parse().map_err(|_| "--dim must be a number")?,
+            "--dim" => {
+                dim = next(&mut it, "--dim")?.parse().map_err(|_| "--dim must be a number")?
+            }
             "--bbox" => bbox = Some(parse_bbox(&next(&mut it, "--bbox")?)?),
             "--skip-flat" => skip_flat = true,
             "--no-skip-flat" => skip_flat = false,

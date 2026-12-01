@@ -310,14 +310,8 @@ mod tests {
         // rather than a wrong answer, which is the point of checking it here.
         let (_, plan) = plan(CHARS);
         let inputs: Vec<Shape> = plan.inputs.iter().map(|b| b.shape).collect();
-        assert_eq!(
-            inputs,
-            vec![Shape::new(2, 1, CHARS), Shape::new(D_MODEL, 1, STYLE_TOKENS)]
-        );
-        assert_eq!(
-            plan.output().expect("one output").shape,
-            Shape::new(D_MODEL, 1, CHARS)
-        );
+        assert_eq!(inputs, vec![Shape::new(2, 1, CHARS), Shape::new(D_MODEL, 1, STYLE_TOKENS)]);
+        assert_eq!(plan.output().expect("one output").shape, Shape::new(D_MODEL, 1, CHARS));
     }
 
     #[test]
@@ -401,8 +395,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        let want: Vec<(u32, u32)> =
-            DILATIONS.iter().map(|&d| (d, d * (KERNEL - 1) / 2)).collect();
+        let want: Vec<(u32, u32)> = DILATIONS.iter().map(|&d| (d, d * (KERNEL - 1) / 2)).collect();
         assert_eq!(found, want);
     }
 
@@ -441,20 +434,12 @@ mod tests {
         assert_eq!(counts.get("AttnApplyRelative"), Some(&ATTN_LAYERS), "{counts:?}");
         assert_eq!(counts.get("AttnScores"), Some(&STYLE_ATTENTIONS), "{counts:?}");
         assert_eq!(counts.get("AttnApply"), Some(&STYLE_ATTENTIONS), "{counts:?}");
-        assert_eq!(
-            counts.get("Softmax"),
-            Some(&(ATTN_LAYERS + STYLE_ATTENTIONS)),
-            "{counts:?}"
-        );
+        assert_eq!(counts.get("Softmax"), Some(&(ATTN_LAYERS + STYLE_ATTENTIONS)), "{counts:?}");
         // Six block residuals, two per attention layer, the whole-stack skip, and one per
         // style attention — minus the thirteen whose skip side is already written when
         // the producing convolution runs, which fold into its store. See `Builder::add`.
         assert_eq!(counts.get("Add"), Some(&4), "{counts:?}");
-        assert_eq!(
-            counts.get("LayerNorm"),
-            Some(&(BLOCKS + ATTN_LAYERS * 2 + 1)),
-            "{counts:?}"
-        );
+        assert_eq!(counts.get("LayerNorm"), Some(&(BLOCKS + ATTN_LAYERS * 2 + 1)), "{counts:?}");
         assert_eq!(counts.len(), 10, "{counts:?}");
     }
 

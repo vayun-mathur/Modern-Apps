@@ -7,44 +7,19 @@ use super::paint_extra2::dash_drawn;
 
 #[test]
 fn a_sub_pixel_stroke_keeps_its_true_width() {
-    let hair = Stroke {
-        width_dp: 0.18,
-        gap_width_dp: 0.0,
-    };
+    let hair = Stroke { width_dp: 0.18, gap_width_dp: 0.0 };
     let (half_width, _) = hair.half_px(3.0);
     assert!(
         (half_width - 0.27).abs() < 1e-6,
         "0.18 Dp at density 3 is 0.27 px of half-width, got {half_width}",
     );
-    assert!(
-        half_width < MIN_HALF_WIDTH_PX,
-        "and it is under the shader's floor"
-    );
+    assert!(half_width < MIN_HALF_WIDTH_PX, "and it is under the shader's floor");
     // A stroke already wider than a pixel is unaffected either way.
-    let solid = Stroke {
-        width_dp: 4.0,
-        gap_width_dp: 3.0,
-    };
+    let solid = Stroke { width_dp: 4.0, gap_width_dp: 3.0 };
     assert_eq!(solid.half_px(3.0), (6.0, 4.5));
     // Density still scales it.
-    assert_eq!(
-        Stroke {
-            width_dp: 0.4,
-            gap_width_dp: 0.0
-        }
-        .half_px(1.0)
-        .0,
-        0.2
-    );
-    assert_eq!(
-        Stroke {
-            width_dp: 0.4,
-            gap_width_dp: 0.0
-        }
-        .half_px(3.0)
-        .0,
-        0.6
-    );
+    assert_eq!(Stroke { width_dp: 0.4, gap_width_dp: 0.0 }.half_px(1.0).0, 0.2);
+    assert_eq!(Stroke { width_dp: 0.4, gap_width_dp: 0.0 }.half_px(3.0).0, 0.6);
 }
 
 /// Both line shaders hardcode the floor because GLSL cannot include a Rust
@@ -58,10 +33,7 @@ fn the_shader_width_floor_matches_this_constant() {
         ("line.vert", include_str!("../../shaders/line.vert")),
         ("line.frag", include_str!("../../shaders/line.frag")),
     ] {
-        assert!(
-            source.contains(&declared),
-            "{name} does not declare `{declared}`"
-        );
+        assert!(source.contains(&declared), "{name} does not declare `{declared}`");
     }
 }
 
@@ -69,15 +41,7 @@ fn the_shader_width_floor_matches_this_constant() {
 /// is correct, whereas forcing them apart would widen a road the style wanted narrow.
 #[test]
 fn a_sub_pixel_gap_is_left_alone() {
-    assert_eq!(
-        Stroke {
-            width_dp: 2.0,
-            gap_width_dp: 0.1
-        }
-        .half_px(3.0)
-        .1,
-        0.15
-    );
+    assert_eq!(Stroke { width_dp: 2.0, gap_width_dp: 0.1 }.half_px(3.0).1, 0.15);
 }
 /// The no-regression guarantee: a static road (`morph.y = 0`) or a stopped clock makes the
 /// phase 0, and the dash then has to be exactly what the pre-WS-B shader drew.
@@ -97,10 +61,7 @@ fn a_static_dash_is_byte_identical_with_a_zero_phase() {
     // A solid line (non-positive gap) is untouched too.
     for i in 0..480 {
         let d = i as f32 * 0.25;
-        assert!(
-            dash_drawn(d, 2.0, 0.0, 12.0),
-            "a [2, 0] line stays solid under any phase"
-        );
+        assert!(dash_drawn(d, 2.0, 0.0, 12.0), "a [2, 0] line stays solid under any phase");
     }
 }
 

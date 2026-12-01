@@ -26,15 +26,8 @@ fn scene(n: usize, seed0: u64) -> Vec<Vector3<f64>> {
     pts
 }
 
-fn bearings(
-    pts: &[Vector3<f64>],
-    r: &Matrix3<f64>,
-    t: &Vector3<f64>,
-) -> (Vec<NPt>, Vec<NPt>) {
-    let a = pts
-        .iter()
-        .map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p))
-        .collect();
+fn bearings(pts: &[Vector3<f64>], r: &Matrix3<f64>, t: &Vector3<f64>) -> (Vec<NPt>, Vec<NPt>) {
+    let a = pts.iter().map(|&p| project(&Matrix3::identity(), &Vector3::zeros(), p)).collect();
     let b = pts.iter().map(|&p| project(r, t, p)).collect();
     (a, b)
 }
@@ -46,9 +39,7 @@ fn add_noise(b: &[NPt], seed0: u64, amp: f64) -> Vec<NPt> {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         ((seed >> 33) as f64 / (1u64 << 31) as f64) - 0.5
     };
-    b.iter()
-        .map(|&(x, y)| (x + (u() + u()) * amp, y + (u() + u()) * amp))
-        .collect()
+    b.iter().map(|&(x, y)| (x + (u() + u()) * amp, y + (u() + u()) * amp)).collect()
 }
 
 fn t_dir_dot(t1: &Vector3<f64>, t2: &Vector3<f64>) -> f64 {
@@ -166,9 +157,15 @@ fn enforce_constraints_is_idempotent_and_ignores_positive_scale() {
     let once = enforce_essential_constraints(&e);
     let twice = enforce_essential_constraints(&once);
     let scaled = enforce_essential_constraints(&Matrix3::new(
-        7.0 * e[(0, 0)], 7.0 * e[(0, 1)], 7.0 * e[(0, 2)],
-        7.0 * e[(1, 0)], 7.0 * e[(1, 1)], 7.0 * e[(1, 2)],
-        7.0 * e[(2, 0)], 7.0 * e[(2, 1)], 7.0 * e[(2, 2)],
+        7.0 * e[(0, 0)],
+        7.0 * e[(0, 1)],
+        7.0 * e[(0, 2)],
+        7.0 * e[(1, 0)],
+        7.0 * e[(1, 1)],
+        7.0 * e[(1, 2)],
+        7.0 * e[(2, 0)],
+        7.0 * e[(2, 1)],
+        7.0 * e[(2, 2)],
     ));
     for i in 0..3 {
         for j in 0..3 {

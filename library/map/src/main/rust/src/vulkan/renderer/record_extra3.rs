@@ -1,9 +1,9 @@
-use super::{
-    argb_to_rgba, Renderer, IDENTITY, QUAD_INDICES, VEHICLE_RING_DP, VEHICLE_RING_QUAD_DP,
-};
 use super::bind_state::BindState;
 use super::record_markers::{
     emit_marker_corners, emit_marker_label, marker_screen_geom, upright_offset,
+};
+use super::{
+    argb_to_rgba, Renderer, IDENTITY, QUAD_INDICES, VEHICLE_RING_DP, VEHICLE_RING_QUAD_DP,
 };
 use crate::camera::Camera;
 use crate::marker::{
@@ -164,23 +164,14 @@ impl Renderer {
         // are the neutral locality recipe (grey text, theme halo) since markers span kinds.
         let dark = palette.variant == crate::style::Variant::Dark;
         let text_argb = if dark { MARKER_LABEL_DARK } else { MARKER_LABEL_LIGHT };
-        let halo_argb = if dark {
-            MARKER_LABEL_HALO_DARK
-        } else {
-            MARKER_LABEL_HALO_LIGHT
-        };
+        let halo_argb = if dark { MARKER_LABEL_HALO_DARK } else { MARKER_LABEL_HALO_LIGHT };
         let text_rgba = argb_to_rgba(text_argb);
         let halo_rgb = argb_to_rgba(halo_argb);
         let text_px = MARKER_LABEL_DP * camera.density;
         let label_push = Push {
             tile_to_clip: IDENTITY,
             color: text_rgba,
-            line: [
-                text_px,
-                1.0 * camera.density,
-                glyph_atlas.sdf_per_em,
-                0.0,
-            ],
+            line: [text_px, 1.0 * camera.density, glyph_atlas.sdf_per_em, 0.0],
             misc: [0.0, halo_rgb[0], halo_rgb[1], halo_rgb[2]],
             morph: MORPH_NONE,
         };
@@ -252,12 +243,7 @@ impl Renderer {
                 // Dot only: rim 0 hides the white ring, cone sizes 0 and
                 // misc.y 0 hide the bearing cone.
                 line: [0.0, VEHICLE_RING_DP * density, 0.0, 0.0],
-                misc: [
-                    0.0,
-                    0.0,
-                    VEHICLE_RING_QUAD_DP * density,
-                    camera.time_seconds,
-                ],
+                misc: [0.0, 0.0, VEHICLE_RING_QUAD_DP * density, camera.time_seconds],
                 morph: MORPH_NONE,
             };
             device.cmd_push_constants(
@@ -271,7 +257,6 @@ impl Renderer {
             *submitted += 1;
         }
     }
-
 
     /// Suballocate one vertex/index pair out of this frame's scratch ring, bind `pipeline` with
     /// `set`, and draw it.
@@ -317,13 +302,7 @@ impl Renderer {
         // One bind per (pipeline, atlas) pair no matter how many batches share it:
         // consecutive text batches at one size collapse to a single bind.
         let symbol_layout = self.pipelines.symbol_layout;
-        binds.bind_pipeline_with_set(
-            device,
-            command_buffer,
-            symbol_layout,
-            pipeline,
-            set,
-        );
+        binds.bind_pipeline_with_set(device, command_buffer, symbol_layout, pipeline, set);
         device.cmd_push_constants(
             command_buffer,
             self.pipelines.symbol_layout,

@@ -145,8 +145,8 @@ impl D2DConnectionContextV1<rand::rngs::StdRng> {
     pub fn from_saved_session<C: CryptoProvider>(session: &[u8]) -> Result<Self, DeserializeError> {
         use rand::SeedableRng;
         let mut sys = rand::rngs::SysRng;
-        let rng = rand::rngs::StdRng::try_from_rng(&mut sys)
-            .map_err(|_| DeserializeError::BadData)?;
+        let rng =
+            rand::rngs::StdRng::try_from_rng(&mut sys).map_err(|_| DeserializeError::BadData)?;
         Self::from_saved_session_with_rng::<C>(session, rng)
     }
 }
@@ -258,9 +258,10 @@ where
         }
         use nom::Parser;
         type NomErr<'a> = nom::error::Error<&'a [u8]>;
-        let (rem, _) = nom::bytes::complete::tag::<_, _, NomErr<'_>>(&PROTOCOL_VERSION.to_be_bytes()[..])
-            .parse(session)
-            .map_err(|_: nom::Err<NomErr<'_>>| DeserializeError::BadProtocolVersion)?;
+        let (rem, _) =
+            nom::bytes::complete::tag::<_, _, NomErr<'_>>(&PROTOCOL_VERSION.to_be_bytes()[..])
+                .parse(session)
+                .map_err(|_: nom::Err<NomErr<'_>>| DeserializeError::BadProtocolVersion)?;
         let (
             _,
             (encode_sequence_num, decode_sequence_num, encode_key, decode_key, next_protocol_int),
@@ -501,7 +502,8 @@ where
         };
         let (ciphertext, header) = match self.protocol {
             NextProtocol::Aes256GcmSiv => {
-                let mut nonce = [0u8; 12]; self.rng.fill_bytes(&mut nonce);
+                let mut nonce = [0u8; 12];
+                self.rng.fill_bytes(&mut nonce);
                 let ciphertext = crypto_utils::encrypt_gcm_siv::<C::Aes256GcmSiv>(
                     &self.encryption_key,
                     &message,

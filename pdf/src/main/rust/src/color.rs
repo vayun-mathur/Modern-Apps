@@ -26,23 +26,56 @@ pub(crate) enum CsKind {
     DeviceGray,
     DeviceRGB,
     DeviceCMYK,
-    Lab { white: [f64;3], range: [[f64;2];2] },
-    Separation { name: Vec<u8>, alt: Box<CsKind>, tint_fn: Option<PdfFunction> },
-    DeviceN { names: Vec<Vec<u8>>, alt: Box<CsKind>, tint_fn: Option<PdfFunction> },
-    Pattern { base: Option<Box<CsKind>> },
-    Indexed { base: Box<CsKind>, lookup: Vec<u8>, base_ncomp: u8, hival: u16 },
-    ICCBased { n: u8, alt: Option<Box<CsKind>> },
-    CalRGB { white: [f64;3], gamma: [f64;3], matrix: [[f64;3];3] },
+    Lab {
+        white: [f64; 3],
+        range: [[f64; 2]; 2],
+    },
+    Separation {
+        name: Vec<u8>,
+        alt: Box<CsKind>,
+        tint_fn: Option<PdfFunction>,
+    },
+    DeviceN {
+        names: Vec<Vec<u8>>,
+        alt: Box<CsKind>,
+        tint_fn: Option<PdfFunction>,
+    },
+    Pattern {
+        base: Option<Box<CsKind>>,
+    },
+    Indexed {
+        base: Box<CsKind>,
+        lookup: Vec<u8>,
+        base_ncomp: u8,
+        hival: u16,
+    },
+    ICCBased {
+        n: u8,
+        alt: Option<Box<CsKind>>,
+    },
+    CalRGB {
+        white: [f64; 3],
+        gamma: [f64; 3],
+        matrix: [[f64; 3]; 3],
+    },
     /// CIE-based grey (§8.6.5.2). `/BlackPoint` is parsed by nobody and ignored: the
     /// conversion below adapts from `/WhitePoint` only, so a non-default black point
     /// shifts the darkest tones slightly. Recorded here rather than kept as an
     /// always-`None` field that reads as if the support were half-written.
-    CalGray { white: [f64;3], gamma: f64 },
+    CalGray {
+        white: [f64; 3],
+        gamma: f64,
+    },
 }
 
-pub(crate) fn colorspaces_from_resources(doc: &Document, res_dict: &lopdf::Dictionary) -> HashMap<Vec<u8>, ObjectId> {
+pub(crate) fn colorspaces_from_resources(
+    doc: &Document,
+    res_dict: &lopdf::Dictionary,
+) -> HashMap<Vec<u8>, ObjectId> {
     let mut out = HashMap::new();
-    if let Some(Object::Dictionary(cs)) = res_dict.get(b"ColorSpace").ok().and_then(|o| deref(doc, o)) {
+    if let Some(Object::Dictionary(cs)) =
+        res_dict.get(b"ColorSpace").ok().and_then(|o| deref(doc, o))
+    {
         for (name, v) in cs.iter() {
             if let Ok(id) = v.as_reference() {
                 out.insert(name.clone(), id);
@@ -52,9 +85,13 @@ pub(crate) fn colorspaces_from_resources(doc: &Document, res_dict: &lopdf::Dicti
     out
 }
 
-pub(crate) fn shadings_from_resources(doc: &Document, res_dict: &lopdf::Dictionary) -> HashMap<Vec<u8>, ObjectId> {
+pub(crate) fn shadings_from_resources(
+    doc: &Document,
+    res_dict: &lopdf::Dictionary,
+) -> HashMap<Vec<u8>, ObjectId> {
     let mut out = HashMap::new();
-    if let Some(Object::Dictionary(sh)) = res_dict.get(b"Shading").ok().and_then(|o| deref(doc, o)) {
+    if let Some(Object::Dictionary(sh)) = res_dict.get(b"Shading").ok().and_then(|o| deref(doc, o))
+    {
         for (name, v) in sh.iter() {
             if let Ok(id) = v.as_reference() {
                 out.insert(name.clone(), id);
@@ -67,9 +104,13 @@ pub(crate) fn shadings_from_resources(doc: &Document, res_dict: &lopdf::Dictiona
 /// Map `/Pattern` resource names to their object ids (mirrors
 /// [`shadings_from_resources`]). Both tiling (PatternType 1) and shading
 /// (PatternType 2) patterns are indirect objects.
-pub(crate) fn patterns_from_resources(doc: &Document, res_dict: &lopdf::Dictionary) -> HashMap<Vec<u8>, ObjectId> {
+pub(crate) fn patterns_from_resources(
+    doc: &Document,
+    res_dict: &lopdf::Dictionary,
+) -> HashMap<Vec<u8>, ObjectId> {
     let mut out = HashMap::new();
-    if let Some(Object::Dictionary(pat)) = res_dict.get(b"Pattern").ok().and_then(|o| deref(doc, o)) {
+    if let Some(Object::Dictionary(pat)) = res_dict.get(b"Pattern").ok().and_then(|o| deref(doc, o))
+    {
         for (name, v) in pat.iter() {
             if let Ok(id) = v.as_reference() {
                 out.insert(name.clone(), id);
@@ -110,11 +151,20 @@ pub(crate) fn resolve_named_resource<'a>(
 /// stack overflowed, which unlike a panic cannot be caught and takes the process with it.
 const MAX_CS_DEPTH: u32 = 16;
 
-pub(crate) fn parse_cs_kind(doc: &Document, cs_obj: Option<&Object>, cs_resources: &HashMap<Vec<u8>, ObjectId>) -> Option<CsKind> {
+pub(crate) fn parse_cs_kind(
+    doc: &Document,
+    cs_obj: Option<&Object>,
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+) -> Option<CsKind> {
     parse_cs_kind_at(doc, cs_obj, cs_resources, 0)
 }
 
-fn parse_cs_kind_at(doc: &Document, cs_obj: Option<&Object>, cs_resources: &HashMap<Vec<u8>, ObjectId>, depth: u32) -> Option<CsKind> {
+fn parse_cs_kind_at(
+    doc: &Document,
+    cs_obj: Option<&Object>,
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+    depth: u32,
+) -> Option<CsKind> {
     if depth >= MAX_CS_DEPTH {
         return None;
     }
@@ -128,7 +178,9 @@ fn parse_cs_kind_at(doc: &Document, cs_obj: Option<&Object>, cs_resources: &Hash
         if let Some(&id) = cs_resources.get(name) {
             if let Ok(resolved) = doc.get_object(id) {
                 match resolved {
-                    Object::Array(arr) => return parse_cs_array_at(doc, arr, cs_resources, depth + 1),
+                    Object::Array(arr) => {
+                        return parse_cs_array_at(doc, arr, cs_resources, depth + 1)
+                    }
                     // Guard against a name that resolves to itself.
                     Object::Name(n2) if n2 != name => {
                         return parse_cs_kind_at(doc, Some(resolved), cs_resources, depth + 1);
@@ -144,7 +196,7 @@ fn parse_cs_kind_at(doc: &Document, cs_obj: Option<&Object>, cs_resources: &Hash
             b"DeviceGray" | b"Gray" | b"G" => Some(CsKind::DeviceGray),
             b"Pattern" => Some(CsKind::Pattern { base: None }),
             _ => None,
-        }
+        };
     }
     if let Object::Array(arr) = obj {
         return parse_cs_array_at(doc, arr, cs_resources, depth + 1);
@@ -177,7 +229,9 @@ pub(crate) fn parse_named_cs(
             _ => {}
         }
         if let Some(res) = resources {
-            if let Some(Object::Dictionary(csd)) = res.get(b"ColorSpace").ok().and_then(|o| deref(doc, o)) {
+            if let Some(Object::Dictionary(csd)) =
+                res.get(b"ColorSpace").ok().and_then(|o| deref(doc, o))
+            {
                 if let Ok(entry) = csd.get(name) {
                     if let Some(k) = parse_cs_kind(doc, Some(entry), cs_resources) {
                         return Some(k);
@@ -189,7 +243,12 @@ pub(crate) fn parse_named_cs(
     parse_cs_kind(doc, Some(cs_obj), cs_resources)
 }
 
-fn parse_cs_array_at(doc: &Document, arr: &[Object], cs_resources: &HashMap<Vec<u8>, ObjectId>, depth: u32) -> Option<CsKind> {
+fn parse_cs_array_at(
+    doc: &Document,
+    arr: &[Object],
+    cs_resources: &HashMap<Vec<u8>, ObjectId>,
+    depth: u32,
+) -> Option<CsKind> {
     if depth >= MAX_CS_DEPTH {
         return None;
     }
@@ -212,9 +271,13 @@ fn parse_cs_array_at(doc: &Document, arr: &[Object], cs_resources: &HashMap<Vec<
             // [ /CalRGB dict ]
             let dict = arr.get(1).and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok());
             if let Some(d) = dict {
-                let white = read_white_point(d).unwrap_or([0.9505,1.0,1.0890]);
-                let gamma = read_gamma_rgb(d).unwrap_or([1.0,1.0,1.0]);
-                let matrix = read_matrix_cal(d).unwrap_or([[1.0,0.0,0.0],[0.0,1.0,0.0],[0.0,0.0,1.0]]);
+                let white = read_white_point(d).unwrap_or([0.9505, 1.0, 1.0890]);
+                let gamma = read_gamma_rgb(d).unwrap_or([1.0, 1.0, 1.0]);
+                let matrix = read_matrix_cal(d).unwrap_or([
+                    [1.0, 0.0, 0.0],
+                    [0.0, 1.0, 0.0],
+                    [0.0, 0.0, 1.0],
+                ]);
                 Some(CsKind::CalRGB { white, gamma, matrix })
             } else {
                 Some(CsKind::DeviceRGB)
@@ -223,8 +286,9 @@ fn parse_cs_array_at(doc: &Document, arr: &[Object], cs_resources: &HashMap<Vec<
         b"CalGray" => {
             let dict = arr.get(1).and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok());
             if let Some(d) = dict {
-                let white = read_white_point(d).unwrap_or([0.9505,1.0,1.0890]);
-                let gamma = d.get(b"Gamma").ok().and_then(num).filter(|g| g.is_finite()).unwrap_or(1.0);
+                let white = read_white_point(d).unwrap_or([0.9505, 1.0, 1.0890]);
+                let gamma =
+                    d.get(b"Gamma").ok().and_then(num).filter(|g| g.is_finite()).unwrap_or(1.0);
                 Some(CsKind::CalGray { white, gamma })
             } else {
                 Some(CsKind::DeviceGray)
@@ -234,11 +298,14 @@ fn parse_cs_array_at(doc: &Document, arr: &[Object], cs_resources: &HashMap<Vec<
             // [ /Lab dict ]
             let dict = arr.get(1).and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok());
             if let Some(d) = dict {
-                let white = read_white_point(d).unwrap_or([0.9505,1.0,1.0890]);
-                let range = read_lab_range(d).unwrap_or([[ -100.0, 100.0],[ -100.0, 100.0]]);
+                let white = read_white_point(d).unwrap_or([0.9505, 1.0, 1.0890]);
+                let range = read_lab_range(d).unwrap_or([[-100.0, 100.0], [-100.0, 100.0]]);
                 Some(CsKind::Lab { white, range })
             } else {
-                Some(CsKind::Lab { white: [0.9505,1.0,1.0890], range: [[ -100.0,100.0],[ -100.0,100.0]] })
+                Some(CsKind::Lab {
+                    white: [0.9505, 1.0, 1.0890],
+                    range: [[-100.0, 100.0], [-100.0, 100.0]],
+                })
             }
         }
         b"ICCBased" => {
@@ -276,12 +343,20 @@ fn parse_cs_array_at(doc: &Document, arr: &[Object], cs_resources: &HashMap<Vec<
         }
         b"Indexed" | b"I" => {
             // [ /Indexed base hival lookup ]
-            let base = arr.get(1).and_then(|o| parse_cs_kind(doc, Some(o), cs_resources)).unwrap_or(CsKind::DeviceRGB);
+            let base = arr
+                .get(1)
+                .and_then(|o| parse_cs_kind(doc, Some(o), cs_resources))
+                .unwrap_or(CsKind::DeviceRGB);
             let base_n = cs_kind_ncomp(&base);
-            let hival = arr.get(2).and_then(|o| deref(doc, o)).as_ref().and_then(|o| o.as_i64().ok())
-                .unwrap_or(255).clamp(0, 65535) as u16;
+            let hival = arr
+                .get(2)
+                .and_then(|o| deref(doc, o))
+                .as_ref()
+                .and_then(|o| o.as_i64().ok())
+                .unwrap_or(255)
+                .clamp(0, 65535) as u16;
             let lookup = match arr.get(3).and_then(|o| deref(doc, o)) {
-                Some(Object::String(s,_)) => s.clone(),
+                Some(Object::String(s, _)) => s.clone(),
                 // NOT `decompressed_content()`. lopdf 0.36 implements only
                 // Flate/LZW/ASCII85, so RunLength or ASCIIHex hits the `Err` arm and the
                 // old fallback handed back the still-ENCODED bytes AS THE PALETTE. Worse,
@@ -298,13 +373,26 @@ fn parse_cs_array_at(doc: &Document, arr: &[Object], cs_resources: &HashMap<Vec<
         b"Separation" => {
             // [ /Separation name alt tintTransform ]
             let name = arr.get(1).and_then(|o| o.as_name().ok()).unwrap_or(b"").to_vec();
-            let alt = arr.get(2).and_then(|o| parse_cs_kind(doc, Some(o), cs_resources)).unwrap_or(CsKind::DeviceGray);
+            let alt = arr
+                .get(2)
+                .and_then(|o| parse_cs_kind(doc, Some(o), cs_resources))
+                .unwrap_or(CsKind::DeviceGray);
             let tint_fn = arr.get(3).and_then(|o| PdfFunction::parse(doc, o));
             Some(CsKind::Separation { name, alt: Box::new(alt), tint_fn })
         }
         b"DeviceN" => {
-            let names = arr.get(1).and_then(|o| deref(doc, o)).and_then(|o| o.as_array().ok()).map(|a| a.iter().filter_map(|obj| obj.as_name().ok().map(|n| n.to_vec())).collect()).unwrap_or_default();
-            let alt = arr.get(2).and_then(|o| parse_cs_kind(doc, Some(o), cs_resources)).unwrap_or(CsKind::DeviceGray);
+            let names = arr
+                .get(1)
+                .and_then(|o| deref(doc, o))
+                .and_then(|o| o.as_array().ok())
+                .map(|a| {
+                    a.iter().filter_map(|obj| obj.as_name().ok().map(|n| n.to_vec())).collect()
+                })
+                .unwrap_or_default();
+            let alt = arr
+                .get(2)
+                .and_then(|o| parse_cs_kind(doc, Some(o), cs_resources))
+                .unwrap_or(CsKind::DeviceGray);
             let tint_fn = arr.get(3).and_then(|o| PdfFunction::parse(doc, o));
             Some(CsKind::DeviceN { names, alt: Box::new(alt), tint_fn })
         }
@@ -347,7 +435,11 @@ pub(crate) fn cs_kind_image_ncomp(kind: &CsKind) -> u8 {
 /// Initial color value when a color space is selected via `cs`/`CS` (PDF 8.6.8):
 /// black for device/CIE/ICC spaces, index 0 for Indexed, full tint (all 1.0) for
 /// Separation/DeviceN. Returns `None` for Pattern (color unchanged).
-pub(crate) fn cs_initial_color(doc: &Document, kind: &CsKind, resources: &HashMap<Vec<u8>, ObjectId>) -> Option<u32> {
+pub(crate) fn cs_initial_color(
+    doc: &Document,
+    kind: &CsKind,
+    resources: &HashMap<Vec<u8>, ObjectId>,
+) -> Option<u32> {
     let comps: Vec<f64> = match kind {
         CsKind::Separation { .. } => vec![1.0],
         CsKind::DeviceN { names, .. } => vec![1.0; names.len().max(1)],
@@ -363,11 +455,9 @@ pub(crate) fn cs_initial_color(doc: &Document, kind: &CsKind, resources: &HashMa
 /// [0,100] and a*/b* follow the space's /Range.
 pub(crate) fn cs_kind_default_decode(kind: &CsKind) -> Vec<(f64, f64)> {
     match kind {
-        CsKind::Lab { range, .. } => vec![
-            (0.0, 100.0),
-            (range[0][0], range[0][1]),
-            (range[1][0], range[1][1]),
-        ],
+        CsKind::Lab { range, .. } => {
+            vec![(0.0, 100.0), (range[0][0], range[0][1]), (range[1][0], range[1][1])]
+        }
         _ => vec![(0.0, 1.0); cs_kind_ncomp(kind) as usize],
     }
 }
@@ -383,9 +473,9 @@ fn all_finite(v: &[f64]) -> bool {
     v.iter().all(|x| x.is_finite())
 }
 
-pub(crate) fn read_white_point(dict: &lopdf::Dictionary) -> Option<[f64;3]> {
+pub(crate) fn read_white_point(dict: &lopdf::Dictionary) -> Option<[f64; 3]> {
     let arr = dict.get(b"WhitePoint").ok().and_then(|o| o.as_array().ok())?;
-    if arr.len()>=3 {
+    if arr.len() >= 3 {
         let wp = [num(&arr[0])?, num(&arr[1])?, num(&arr[2])?];
         // A zero or negative Y also breaks the adaptation; §8.6.5.2 requires X and Z
         // positive and Y exactly 1.
@@ -394,20 +484,28 @@ pub(crate) fn read_white_point(dict: &lopdf::Dictionary) -> Option<[f64;3]> {
         } else {
             None
         }
-    } else { None }
+    } else {
+        None
+    }
 }
 
-pub(crate) fn read_gamma_rgb(dict: &lopdf::Dictionary) -> Option<[f64;3]> {
+pub(crate) fn read_gamma_rgb(dict: &lopdf::Dictionary) -> Option<[f64; 3]> {
     let arr = dict.get(b"Gamma").ok().and_then(|o| o.as_array().ok())?;
-    if arr.len()>=3 {
+    if arr.len() >= 3 {
         let g = [num(&arr[0])?, num(&arr[1])?, num(&arr[2])?];
-        if all_finite(&g) { Some(g) } else { None }
-    } else { None }
+        if all_finite(&g) {
+            Some(g)
+        } else {
+            None
+        }
+    } else {
+        None
+    }
 }
 
-pub(crate) fn read_matrix_cal(dict: &lopdf::Dictionary) -> Option<[[f64;3];3]> {
+pub(crate) fn read_matrix_cal(dict: &lopdf::Dictionary) -> Option<[[f64; 3]; 3]> {
     let arr = dict.get(b"Matrix").ok().and_then(|o| o.as_array().ok())?;
-    if arr.len()>=9 {
+    if arr.len() >= 9 {
         // PDF stores the CalRGB Matrix column-major as
         // [XA YA ZA  XB YB ZB  XC YC ZC], defining
         //   X = XA·A + XB·B + XC·C, Y = YA·A + …, Z = ZA·A + …
@@ -420,18 +518,30 @@ pub(crate) fn read_matrix_cal(dict: &lopdf::Dictionary) -> Option<[[f64;3];3]> {
             [num(&arr[1])?, num(&arr[4])?, num(&arr[7])?],
             [num(&arr[2])?, num(&arr[5])?, num(&arr[8])?],
         ];
-        if m.iter().all(|row| all_finite(row)) { Some(m) } else { None }
-    } else { None }
+        if m.iter().all(|row| all_finite(row)) {
+            Some(m)
+        } else {
+            None
+        }
+    } else {
+        None
+    }
 }
 
-pub(crate) fn read_lab_range(dict: &lopdf::Dictionary) -> Option<[[f64;2];2]> {
+pub(crate) fn read_lab_range(dict: &lopdf::Dictionary) -> Option<[[f64; 2]; 2]> {
     let arr = dict.get(b"Range").ok().and_then(|o| o.as_array().ok())?;
-    if arr.len()>=4 {
+    if arr.len() >= 4 {
         let r = [num(&arr[0])?, num(&arr[1])?, num(&arr[2])?, num(&arr[3])?];
         // /Range also seeds the default /Decode for a Lab image (§8.9.5.2 Table 90),
         // so a non-finite bound would scale every sample to NaN.
-        if all_finite(&r) { Some([[r[0], r[1]],[r[2], r[3]]]) } else { None }
-    } else { None }
+        if all_finite(&r) {
+            Some([[r[0], r[1]], [r[2], r[3]]])
+        } else {
+            None
+        }
+    } else {
+        None
+    }
 }
 
 include!("color_part1.rs");

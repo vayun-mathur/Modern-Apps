@@ -7,10 +7,7 @@ fn kart_vertex_layout_and_bytes_match_shader_contract() {
     assert_eq!(std::mem::offset_of!(KartVertex, pos), 0);
     assert_eq!(std::mem::offset_of!(KartVertex, color), 12);
     assert!(bytes_of(&[]).is_empty());
-    let mesh = vec![
-        KartVertex { pos: [1.0, 2.0, 3.0], color: [0.5, 0.25, 1.0] };
-        2
-    ];
+    let mesh = vec![KartVertex { pos: [1.0, 2.0, 3.0], color: [0.5, 0.25, 1.0] }; 2];
     let bytes = bytes_of(&mesh);
     assert_eq!(bytes.len(), 2 * 24);
     assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes());

@@ -33,7 +33,11 @@ pub(crate) fn translate(tx: f64, ty: f64) -> Mat {
 
 /// Look up `key` on the page dict, walking up `/Parent` for inherited
 /// attributes (`MediaBox`, `Resources`).
-pub(crate) fn inherited<'a>(doc: &'a Document, page_id: ObjectId, key: &[u8]) -> Option<&'a Object> {
+pub(crate) fn inherited<'a>(
+    doc: &'a Document,
+    page_id: ObjectId,
+    key: &[u8],
+) -> Option<&'a Object> {
     let mut current = page_id;
     for _ in 0..32 {
         let dict = doc.get_dictionary(current).ok()?;
@@ -159,12 +163,7 @@ pub(crate) fn page_visible_box(doc: &Document, page_id: ObjectId) -> [f64; 4] {
         // puts the architectural page-size limit at 14400 units, so this only
         // fires on malformed files, where a cropped renderable page beats the
         // permanent loading spinner the consumer used to produce.
-        [
-            vb[0],
-            vb[1],
-            vb[2].min(vb[0] + MAX_PAGE_DIMENSION),
-            vb[3].min(vb[1] + MAX_PAGE_DIMENSION),
-        ]
+        [vb[0], vb[1], vb[2].min(vb[0] + MAX_PAGE_DIMENSION), vb[3].min(vb[1] + MAX_PAGE_DIMENSION)]
     } else {
         [0.0, 0.0, 612.0, 792.0]
     }
@@ -172,10 +171,9 @@ pub(crate) fn page_visible_box(doc: &Document, page_id: ObjectId) -> [f64; 4] {
 
 /// Normalized page rotation in {0,90,180,270}, inherited via `/Parent`.
 pub(crate) fn page_rotation(doc: &Document, page_id: ObjectId) -> i64 {
-    let r = inherited(doc, page_id, b"Rotate")
-        .and_then(|o| deref(doc, o))
-        .and_then(num)
-        .unwrap_or(0.0) as i64;
+    let r =
+        inherited(doc, page_id, b"Rotate").and_then(|o| deref(doc, o)).and_then(num).unwrap_or(0.0)
+            as i64;
     (((r % 360) + 360) % 360 / 90) * 90
 }
 
@@ -228,7 +226,9 @@ pub(crate) fn page_display_size(doc: &Document, page_id: ObjectId) -> (f32, f32)
 /// Inverse with Option: None if singular (determinant < eps)
 pub(crate) fn mat_inverse_checked(m: &Mat) -> Option<Mat> {
     let det = m[0] * m[3] - m[1] * m[2];
-    if det.abs() < 1e-12 { return None; }
+    if det.abs() < 1e-12 {
+        return None;
+    }
     let inv = 1.0 / det;
     let a = m[3] * inv;
     let b = -m[1] * inv;

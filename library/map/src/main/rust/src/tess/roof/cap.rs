@@ -37,14 +37,7 @@ pub(crate) fn emit_roof(
         ROOF_GABLED | ROOF_HIPPED | ROOF_PYRAMIDAL | ROOF_SKILLION | ROOF_DOME
     );
     if !pitched || rise <= 0.0 {
-        flat_cap(
-            rings,
-            extent,
-            validated,
-            &FlatCap { apex, rgba, ground },
-            out_v,
-            out_i,
-        );
+        flat_cap(rings, extent, validated, &FlatCap { apex, rgba, ground }, out_v, out_i);
         return;
     }
 
@@ -80,45 +73,11 @@ pub(crate) fn emit_roof(
         ROOF_GABLED => {
             let (ridge0, ridge1) = (p(0.5, 0.0, a), p(0.5, 1.0, a));
             // Two slopes down to the long edges.
-            roof_quad(
-                p(0.0, 0.0, e),
-                ridge0,
-                ridge1,
-                p(0.0, 1.0, e),
-                centre,
-                rgba,
-                out_v,
-                out_i,
-            );
-            roof_quad(
-                ridge0,
-                p(1.0, 0.0, e),
-                p(1.0, 1.0, e),
-                ridge1,
-                centre,
-                rgba,
-                out_v,
-                out_i,
-            );
+            roof_quad(p(0.0, 0.0, e), ridge0, ridge1, p(0.0, 1.0, e), centre, rgba, out_v, out_i);
+            roof_quad(ridge0, p(1.0, 0.0, e), p(1.0, 1.0, e), ridge1, centre, rgba, out_v, out_i);
             // The two vertical gable ends.
-            roof_tri(
-                p(0.0, 0.0, e),
-                p(1.0, 0.0, e),
-                ridge0,
-                centre,
-                rgba,
-                out_v,
-                out_i,
-            );
-            roof_tri(
-                p(0.0, 1.0, e),
-                ridge1,
-                p(1.0, 1.0, e),
-                centre,
-                rgba,
-                out_v,
-                out_i,
-            );
+            roof_tri(p(0.0, 0.0, e), p(1.0, 0.0, e), ridge0, centre, rgba, out_v, out_i);
+            roof_tri(p(0.0, 1.0, e), ridge1, p(1.0, 1.0, e), centre, rgba, out_v, out_i);
         }
         ROOF_HIPPED => {
             // The ridge is inset from both ends; a square building hips to a point (a pyramid).
@@ -219,11 +178,7 @@ pub(crate) fn roof_tri(
     out_v: &mut Vec<f32>,
     out_i: &mut Vec<u32>,
 ) {
-    let face = [
-        (a[0] + b[0] + c[0]) / 3.0,
-        (a[1] + b[1] + c[1]) / 3.0,
-        (a[2] + b[2] + c[2]) / 3.0,
-    ];
+    let face = [(a[0] + b[0] + c[0]) / 3.0, (a[1] + b[1] + c[1]) / 3.0, (a[2] + b[2] + c[2]) / 3.0];
     let normal = orient(face_normal(a, b, c), face, centre);
     push_tri(out_v, out_i, a, b, c, normal, rgba);
 }

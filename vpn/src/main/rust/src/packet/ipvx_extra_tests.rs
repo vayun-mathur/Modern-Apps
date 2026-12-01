@@ -28,7 +28,7 @@ fn udp_seg(payload: &[u8]) -> Vec<u8> {
 fn ipv4_decoder_rejects_bad_version() {
     let mut b = v4_udp_bytes(IpNextProtocol::Udp, &udp_seg(b"x"));
     b[0] = 0x65; // version 6, ihl 5
-    // fix checksum so only version can fail
+                 // fix checksum so only version can fail
     let mut h = Ipv4Header::ref_from_bytes(&b[..20]).unwrap().to_owned();
     h.header_checksum.set(0);
     h.header_checksum = h.compute_checksum().into();
@@ -76,7 +76,10 @@ fn ipv4_payload_decoder_rejects_wrong_protocol_and_fragment() {
     let b = v4_udp_bytes(IpNextProtocol::Tcp, &udp_seg(b"x"));
     let ip: &Ipv4 = Ipv4Decoder::CHECK_ALL.decode_ref(&b[..]).unwrap();
     assert!(matches!(
-        Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(&Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL, ip),
+        Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(
+            &Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL,
+            ip
+        ),
         Err(DecodeError::InvalidValue("protocol"))
     ));
     // Fragmented: set MF flag (byte 6: 0x20)
@@ -88,7 +91,10 @@ fn ipv4_payload_decoder_rejects_wrong_protocol_and_fragment() {
     b2[..20].copy_from_slice(h.as_bytes());
     let ip2: &Ipv4 = Ipv4Decoder::CHECK_ALL.decode_ref(&b2[..]).unwrap();
     assert!(matches!(
-        Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(&Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL, ip2),
+        Decoder::<Ipv4<[u8]>, Ipv4<Udp>>::decode_ref(
+            &Ipv4PayloadDecoder::<UdpDecoder>::CHECK_ALL,
+            ip2
+        ),
         Err(DecodeError::InvalidValue("fragment_offset / more_fragments"))
     ));
 }

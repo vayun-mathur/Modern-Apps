@@ -60,8 +60,8 @@ use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
-use crate::compact::{self, Seg, REMOVED};
 use crate::chains;
+use crate::compact::{self, Seg, REMOVED};
 use crate::geom;
 use crate::names::{LocalNames, NamePool, NO_NAME};
 use crate::osm::{visit_block, Element};
@@ -69,8 +69,8 @@ use crate::par;
 use crate::pbf::{self, KIND_NODES, KIND_WAYS};
 use crate::proto::{Error, Result};
 use crate::spatial::{accurate_dist_mm, spatial_from_e7};
-use rayon::prelude::*;
 use crate::tags;
+use rayon::prelude::*;
 
 /// Node ids at or above this are skipped, exactly as in the C++. The bitset that
 /// tracks "is this node part of the graph" is sized from it (2.5 GB).
@@ -342,10 +342,7 @@ pub(crate) struct Bitset {
 
 impl Bitset {
     pub(crate) fn new(size_bits: u64) -> Bitset {
-        Bitset {
-            bits: vec![0u8; (size_bits / 8 + 1) as usize],
-            rank: Vec::new(),
-        }
+        Bitset { bits: vec![0u8; (size_bits / 8 + 1) as usize], rank: Vec::new() }
     }
 
     /// Returns true when this call is what set the bit.
@@ -500,8 +497,9 @@ include!("graph_build_part5.rs");
 include!("graph_build_part11.rs");
 #[cfg(test)]
 mod tests {
-include!("graph_build_part6.rs");
-include!("graph_build_part7.rs");
-include!("graph_build_part8.rs");
-include!("graph_build_part9.rs");
-include!("graph_build_part10.rs");}
+    include!("graph_build_part6.rs");
+    include!("graph_build_part7.rs");
+    include!("graph_build_part8.rs");
+    include!("graph_build_part9.rs");
+    include!("graph_build_part10.rs");
+}

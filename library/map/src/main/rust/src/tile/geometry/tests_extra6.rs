@@ -30,11 +30,7 @@ fn real() -> Body {
         transit_taper: 0,
         lane_count: 0,
     });
-    landtype.parts.push(Part {
-        coord_start: 0,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
+    landtype.parts.push(Part { coord_start: 0, point_count: 4, winding: WINDING_OUTER });
     landtype.coords = vec![(0, 0), (4096, 0), (4096, 4096), (0, 4096)];
     landtype.features.push(Feature {
         kind: crate::style::kind_id_for_test("lake"),
@@ -50,14 +46,8 @@ fn real() -> Body {
         transit_taper: 0,
         lane_count: 0,
     });
-    landtype.parts.push(Part {
-        coord_start: 4,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
-    landtype
-        .coords
-        .extend_from_slice(&[(500, 3000), (1100, 3000), (1100, 3400), (500, 3400)]);
+    landtype.parts.push(Part { coord_start: 4, point_count: 4, winding: WINDING_OUTER });
+    landtype.coords.extend_from_slice(&[(500, 3000), (1100, 3000), (1100, 3400), (500, 3400)]);
     body.layers.push(landtype);
     let mut roads = BodyLayer::new(dict::LAYER_ROADS);
     roads.features.push(Feature {
@@ -74,11 +64,7 @@ fn real() -> Body {
         transit_taper: 0,
         lane_count: 1,
     });
-    roads.parts.push(Part {
-        coord_start: 0,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
+    roads.parts.push(Part { coord_start: 0, point_count: 4, winding: WINDING_OUTER });
     roads.coords = vec![(100, 100), (1500, 900), (2600, 1800), (3900, 2700)];
     body.layers.push(roads);
     body
@@ -160,43 +146,21 @@ fn a_tile_read_out_of_a_mamaps_archive_tessellates() {
     }
 
     let id = tilecodec::pmtiles::tile_id(11, 339, 770);
-    let options = Options {
-        min_zoom: 0,
-        max_zoom: 14,
-        ..Options::default()
-    };
+    let options = Options { min_zoom: 0, max_zoom: 14, ..Options::default() };
     let mut writer = StreamWriter::new(options).expect("options");
     writer.append(id, &real()).expect("append");
     let bytes = writer.finish().expect("finish");
 
-    let archive = MamapsArchive::open(Memory {
-        bytes,
-        requests: RefCell::new(0),
-    })
-    .expect("open");
-    assert_eq!(
-        *archive.reader().requests.borrow(),
-        1,
-        "a cold open is one request"
-    );
+    let archive = MamapsArchive::open(Memory { bytes, requests: RefCell::new(0) }).expect("open");
+    assert_eq!(*archive.reader().requests.borrow(), 1, "a cold open is one request");
 
     let layers = style::layers();
     let body = archive.tile(11, 339, 770).expect("read").expect("present");
-    let mesh = build(
-        &body,
-        layers,
-        11,
-        339,
-        770,
-        archive.header.rings_validated(),
-    );
+    let mesh = build(&body, layers, 11, 339, 770, archive.header.rings_validated());
     // The same layers the fixture produces when tessellated directly, so nothing was lost
     // between the encoder and the reader.
     for id in ["earth", "water", "roads-major", "roads-major-casing"] {
         assert!(mesh_for(&mesh, layers, id).is_some(), "{id} should draw");
     }
-    assert!(
-        mesh_for(&mesh, layers, "buildings").is_none(),
-        "the tile has no buildings"
-    );
+    assert!(mesh_for(&mesh, layers, "buildings").is_none(), "the tile has no buildings");
 }

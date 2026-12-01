@@ -119,10 +119,7 @@ pub fn extrude(
             while n >= 2 && ring[0] == ring[n - 1] {
                 n -= 1;
             }
-            ring[..n]
-                .iter()
-                .map(|&(x, y)| (x as f32 * scale, y as f32 * scale))
-                .collect()
+            ring[..n].iter().map(|&(x, y)| (x as f32 * scale, y as f32 * scale)).collect()
         })
         .filter(|r: &Vec<(f32, f32)>| r.len() >= 3)
         .collect();
@@ -135,9 +132,7 @@ pub fn extrude(
     let wall_rgba = pack_argb(wall_colour);
     let roof_rgba = pack_argb(roof_colour);
 
-    emit_walls(
-        &local, base, wall_top, wall_rgba, skirt, ground, out_v, out_i,
-    );
+    emit_walls(&local, base, wall_top, wall_rgba, skirt, ground, out_v, out_i);
     emit_roof(
         rings,
         extent,

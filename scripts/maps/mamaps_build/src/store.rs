@@ -51,9 +51,9 @@
 //! with the coordinate table after materialise, before the externals.
 
 use std::fs::File;
-use std::io::{BufWriter, Write};
 #[cfg(test)]
 use std::io::{BufRead, BufReader};
+use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use osm_ingest::proto::{err, zigzag, Error, Result};
@@ -185,8 +185,7 @@ fn unpack_lanes(packed: &str) -> Result<Vec<u16>> {
     packed
         .split('|')
         .map(|t| {
-            t.parse::<u16>()
-                .map_err(|_| Error(format!("a spilled turn mask `{t}` is not a u16")))
+            t.parse::<u16>().map_err(|_| Error(format!("a spilled turn mask `{t}` is not a u16")))
         })
         .collect()
 }
@@ -214,10 +213,7 @@ fn pack(class: &Class) -> Result<u64> {
         return err(format!("min_zoom {} does not fit the packed class", class.min_zoom));
     }
     // Refused rather than rounded: a threshold quietly changed is a layer quietly wrong.
-    if class.min_area_px < 0.0
-        || class.min_area_px > 255.0
-        || class.min_area_px.fract() != 0.0
-    {
+    if class.min_area_px < 0.0 || class.min_area_px > 255.0 || class.min_area_px.fract() != 0.0 {
         return err(format!(
             "min_area_px {} is not a whole number of square pixels in 0..=255",
             class.min_area_px,
@@ -300,9 +296,7 @@ fn ebbx_of(geometry: &Geometry) -> Option<(i32, i32, i32, i32)> {
     match geometry {
         Geometry::Points(points) => points.iter().for_each(&mut visit),
         Geometry::Lines(lines) => lines.iter().flatten().for_each(&mut visit),
-        Geometry::Polygons(polygons) => {
-            polygons.iter().flatten().flatten().for_each(&mut visit)
-        }
+        Geometry::Polygons(polygons) => polygons.iter().flatten().flatten().for_each(&mut visit),
     }
     acc
 }

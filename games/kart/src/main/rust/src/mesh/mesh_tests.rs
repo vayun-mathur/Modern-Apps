@@ -10,8 +10,7 @@ fn build(s: KartMeshSpec) -> Vec<KartVertex> {
     out
 }
 fn same_mesh(a: &[KartVertex], b: &[KartVertex]) -> bool {
-    a.len() == b.len()
-        && a.iter().zip(b).all(|(u, v)| u.pos == v.pos && u.color == v.color)
+    a.len() == b.len() && a.iter().zip(b).all(|(u, v)| u.pos == v.pos && u.color == v.color)
 }
 
 #[test]
@@ -108,7 +107,9 @@ fn box_and_shell_markers_have_expected_shape() {
     assert_eq!(out.len(), 30);
     // box_at darkens side faces; the top keeps the base colour.
     assert!(out.iter().any(|v| v.color == BOX_COLOR));
-    assert!(out.iter().all(|v| v.color[0] <= BOX_COLOR[0] && v.color[1] <= BOX_COLOR[1] && v.color[2] <= BOX_COLOR[2]));
+    assert!(out.iter().all(|v| v.color[0] <= BOX_COLOR[0]
+        && v.color[1] <= BOX_COLOR[1]
+        && v.color[2] <= BOX_COLOR[2]));
     // At ticks=0 the bob is 0.9, box is 1.2 tall starting there.
     assert!(out.iter().all(|v| (0.9..=2.1 + 1e-4).contains(&v.pos[1])));
     assert!(out.iter().all(|v| (3.4..=4.6).contains(&v.pos[0])));

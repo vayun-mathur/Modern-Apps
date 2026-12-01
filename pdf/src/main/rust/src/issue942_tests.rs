@@ -52,7 +52,11 @@ mod issue942 {
             out.extend_from_slice(format!("{off:010} 00000 n \n").as_bytes());
         }
         out.extend_from_slice(
-            format!("trailer\n<< /Size {} {trailer_extra} >>\nstartxref\n{xref_at}\n%%EOF\n", max + 1).as_bytes(),
+            format!(
+                "trailer\n<< /Size {} {trailer_extra} >>\nstartxref\n{xref_at}\n%%EOF\n",
+                max + 1
+            )
+            .as_bytes(),
         );
         out
     }
@@ -88,8 +92,13 @@ mod issue942 {
             let mut content = b"BT /F1 11 Tf ".to_vec();
             for line in 0..30 {
                 content.extend_from_slice(
-                    format!("1 0 0 1 40 {} Tm (page {} line {} of a long book) Tj ", 740 - line * 12, i, line)
-                        .as_bytes(),
+                    format!(
+                        "1 0 0 1 40 {} Tm (page {} line {} of a long book) Tj ",
+                        740 - line * 12,
+                        i,
+                        line
+                    )
+                    .as_bytes(),
                 );
             }
             content.extend_from_slice(b"ET");
@@ -98,10 +107,7 @@ mod issue942 {
                 raw_stream(&format!("<< /Length {} >>", content.len()), &content),
             ));
         }
-        objs.push((
-            2,
-            format!("<< /Type /Pages /Kids [{kids}] /Count {pages} >>").into_bytes(),
-        ));
+        objs.push((2, format!("<< /Type /Pages /Kids [{kids}] /Count {pages} >>").into_bytes()));
         raw_pdf(&objs, "/Root 1 0 R")
     }
 

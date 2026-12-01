@@ -52,8 +52,7 @@ impl Drop for Renderer {
             let tiles: Vec<super::ResidentTile> =
                 std::mem::take(&mut self.tiles).into_values().collect();
             super::upload_tail::free_tile_set(self, tiles, &self.context.device);
-            let retiring: Vec<(usize, super::ResidentTile)> =
-                std::mem::take(&mut self.retiring);
+            let retiring: Vec<(usize, super::ResidentTile)> = std::mem::take(&mut self.retiring);
             for (_, tile) in &retiring {
                 super::upload_tail::free_retired_tile(self, tile, &self.context.device);
             }
@@ -78,16 +77,10 @@ impl Drop for Renderer {
             super::upload_pool::destroy_pool(&mut self.upload_pool, &self.context.device);
             for frame in &self.frames {
                 self.context.device.destroy_fence(frame.in_flight, None);
-                self.context
-                    .device
-                    .destroy_semaphore(frame.image_available, None);
-                self.context
-                    .device
-                    .destroy_semaphore(frame.render_finished, None);
+                self.context.device.destroy_semaphore(frame.image_available, None);
+                self.context.device.destroy_semaphore(frame.render_finished, None);
             }
-            self.context
-                .device
-                .destroy_command_pool(self.command_pool, None);
+            self.context.device.destroy_command_pool(self.command_pool, None);
             if let Some(image) = &self.glyph_atlas {
                 image.destroy(&self.context.device);
             }
@@ -108,10 +101,9 @@ impl Drop for Renderer {
                     super::upload_moon::MoonRetired::Image(image) => {
                         image.destroy(&self.context.device)
                     }
-                    super::upload_moon::MoonRetired::Pool(pool) => self
-                        .context
-                        .device
-                        .destroy_descriptor_pool(*pool, None),
+                    super::upload_moon::MoonRetired::Pool(pool) => {
+                        self.context.device.destroy_descriptor_pool(*pool, None)
+                    }
                 }
             }
             self.moon_retiring.clear();

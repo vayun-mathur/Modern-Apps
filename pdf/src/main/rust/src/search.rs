@@ -50,20 +50,16 @@ pub(crate) fn build_index(doc: &Document) -> Vec<PageIndex> {
     for (_, page_id) in doc.get_pages() {
         let (ops, _) = crate::content::page_operations(doc, page_id);
         if ops.is_empty() {
-            out.push(PageIndex { text: String::new(), text_orig: String::new(), spans: Vec::new() });
+            out.push(PageIndex {
+                text: String::new(),
+                text_orig: String::new(),
+                spans: Vec::new(),
+            });
             continue;
         }
         let res = resources_dict(doc, page_id);
         let mut prims = Vec::new();
-        interpret_content(
-            doc,
-            &ops,
-            res.as_ref(),
-            GraphicsState::default(),
-            &mut prims,
-            0,
-            true,
-        );
+        interpret_content(doc, &ops, res.as_ref(), GraphicsState::default(), &mut prims, 0, true);
         let mut text = String::new();
         let mut text_orig = String::new();
         let mut spans = Vec::new();
@@ -80,8 +76,9 @@ pub(crate) fn build_index(doc: &Document) -> Vec<PageIndex> {
                 // already supplies its own whitespace.
                 if let Some((prev_x, prev_y, prev_size, prev_adv)) = prev {
                     let em = prev_size.max(*size);
-                    let has_ws = text_orig.chars().next_back().map(|c| c.is_whitespace()).unwrap_or(true)
-                        || t.chars().next().map(|c| c.is_whitespace()).unwrap_or(false);
+                    let has_ws =
+                        text_orig.chars().next_back().map(|c| c.is_whitespace()).unwrap_or(true)
+                            || t.chars().next().map(|c| c.is_whitespace()).unwrap_or(false);
                     // `Prim::Text` carries the advance's LENGTH but not its
                     // direction (draw.rs also clamps it to `.max(size * 0.1)`, so
                     // the sign is gone even for RTL), so a 90-degree text matrix
@@ -191,14 +188,22 @@ pub(crate) fn invalidate_index(handle: i64) {
     if cache.len() > MAX {
         let extra = cache.len() - MAX;
         let keys: Vec<i64> = cache.keys().copied().take(extra).collect();
-        for k in keys { cache.remove(&k); }
+        for k in keys {
+            cache.remove(&k);
+        }
     }
 }
 
-pub(crate) fn search_document_inner(index: &[PageIndex], needle: &str, case_sensitive: bool) -> Vec<(i32, f32, f32, f32, f32)> {
+pub(crate) fn search_document_inner(
+    index: &[PageIndex],
+    needle: &str,
+    case_sensitive: bool,
+) -> Vec<(i32, f32, f32, f32, f32)> {
     let needle_processed = if case_sensitive { needle.to_string() } else { lower_aligned(needle) };
     let mut matches: Vec<(i32, f32, f32, f32, f32)> = Vec::new();
-    if needle_processed.is_empty() { return matches; }
+    if needle_processed.is_empty() {
+        return matches;
+    }
     'pages: for (pi, page) in index.iter().enumerate() {
         // Case-sensitive search uses the original-case text; case-insensitive
         // uses the byte-aligned lowercased text.
@@ -227,9 +232,13 @@ pub(crate) fn search_document_inner(index: &[PageIndex], needle: &str, case_sens
                     maxy = maxy.max(*y + *size);
                 }
             }
-            if any { matches.push((pi as i32, minx, miny, maxx, maxy)); }
+            if any {
+                matches.push((pi as i32, minx, miny, maxx, maxy));
+            }
             from = me;
-            if matches.len() > 2000 { break 'pages; }
+            if matches.len() > 2000 {
+                break 'pages;
+            }
         }
     }
     matches
@@ -357,9 +366,8 @@ mod tests {
         // the tight x window and the advance distance distinguishes it from a
         // rotated run. `W` is the widest glyph in the face, so its advance is as
         // close to the leading as this can get.
-        let column = build_index(&doc_with_content(
-            "BT /F1 12 Tf 72 700 Td (W) Tj 0 -13 Td (W) Tj ET\n",
-        ));
+        let column =
+            build_index(&doc_with_content("BT /F1 12 Tf 72 700 Td (W) Tj 0 -13 Td (W) Tj ET\n"));
         assert_eq!(column[0].text_orig, "W\nW", "a narrow column still breaks");
 
         let gap = build_index(&doc_with_content(

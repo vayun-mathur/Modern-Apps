@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod tests {
-    use tile_build::clip::*; use tile_build::geom::{Pt, Rect, Geometry};
+    use tile_build::clip::*;
+    use tile_build::geom::{Geometry, Pt, Rect};
 
     /// A 10x10 rect at the origin, so every expected coordinate is readable.
     fn r() -> Rect {
@@ -30,14 +31,14 @@ mod tests {
         // without ever entering (the case a naive "both endpoints outside" test
         // gets wrong is covered separately below).
         for (a, b) in [
-            ((-5.0, 5.0), (-1.0, 5.0)),    // west
-            ((11.0, 5.0), (20.0, 5.0)),    // east
-            ((5.0, -5.0), (5.0, -1.0)),    // south
-            ((5.0, 11.0), (5.0, 20.0)),    // north
-            ((-5.0, -5.0), (-1.0, -1.0)),  // south-west
-            ((11.0, -5.0), (20.0, -1.0)),  // south-east
-            ((-5.0, 11.0), (-1.0, 20.0)),  // north-west
-            ((11.0, 11.0), (20.0, 20.0)),  // north-east
+            ((-5.0, 5.0), (-1.0, 5.0)),   // west
+            ((11.0, 5.0), (20.0, 5.0)),   // east
+            ((5.0, -5.0), (5.0, -1.0)),   // south
+            ((5.0, 11.0), (5.0, 20.0)),   // north
+            ((-5.0, -5.0), (-1.0, -1.0)), // south-west
+            ((11.0, -5.0), (20.0, -1.0)), // south-east
+            ((-5.0, 11.0), (-1.0, 20.0)), // north-west
+            ((11.0, 11.0), (20.0, 20.0)), // north-east
             // Spans the rect's x range entirely above it.
             ((-5.0, 15.0), (15.0, 15.0)),
             // Passes diagonally past the north-west corner without touching: it is
@@ -398,5 +399,3 @@ mod tests {
         assert_eq!(out.first(), out.last(), "closed, on the same vertex exactly");
     }
 }
-
-

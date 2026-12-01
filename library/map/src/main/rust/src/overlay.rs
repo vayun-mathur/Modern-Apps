@@ -145,13 +145,7 @@ impl RoutePlacement {
     /// camera needs to place a mesh built at zoom 0.
     pub fn at_zoom(&self, zoom: f64) -> (WorldPx, f64) {
         let scale = 2f64.powf(zoom);
-        (
-            WorldPx {
-                x: self.origin.x * scale,
-                y: self.origin.y * scale,
-            },
-            self.span * scale,
-        )
+        (WorldPx { x: self.origin.x * scale, y: self.origin.y * scale }, self.span * scale)
     }
 
     /// [`at_zoom`](Self::at_zoom) at the camera's zoom, shifted to the world copy nearest the

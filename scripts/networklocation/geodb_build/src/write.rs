@@ -170,7 +170,9 @@ pub fn write(out_path: &Path, rows: &mut Vec<Row>, strings: &mut Strings) -> io:
     // Compression is the slow step, so it gets a meter over every block.
     let p = Progress::coarse(
         "compress + write",
-        COLUMNS as u64 * column_blocks(n) + column_blocks(fwd.len()) + 2 * column_blocks(nm_name.len()),
+        COLUMNS as u64 * column_blocks(n)
+            + column_blocks(fwd.len())
+            + 2 * column_blocks(nm_name.len()),
     );
     let mut out = BufWriter::with_capacity(1 << 22, File::create(out_path)?);
     out.write_all(&MAGIC.to_be_bytes())?;
@@ -257,9 +259,8 @@ pub fn verify(path: &Path, expected: &[Row]) -> io::Result<()> {
     p.finish();
     let bad = |m: String| io::Error::new(io::ErrorKind::InvalidData, m);
 
-    let rd32 = |p: usize| -> u32 {
-        u32::from_be_bytes([buf[p], buf[p + 1], buf[p + 2], buf[p + 3]])
-    };
+    let rd32 =
+        |p: usize| -> u32 { u32::from_be_bytes([buf[p], buf[p + 1], buf[p + 2], buf[p + 3]]) };
     if rd32(0) != MAGIC {
         return Err(bad("bad magic".into()));
     }
@@ -320,7 +321,11 @@ pub fn verify(path: &Path, expected: &[Row]) -> io::Result<()> {
     for c in 0..COLUMNS {
         let col = decode_column_with(col_sections[c], DELTA[c], Some(&p))?;
         if col.len() != n {
-            return Err(bad(format!("column {} has {} values, expected {n}", COL_NAME[c], col.len())));
+            return Err(bad(format!(
+                "column {} has {} values, expected {n}",
+                COL_NAME[c],
+                col.len()
+            )));
         }
         let dict = (C_NAME..=C_POSTCODE).contains(&c).then(|| &dicts[c - C_NAME]);
         let mismatch = col.par_iter().zip(expected.par_iter()).position_first(|(&v, e)| {
@@ -386,7 +391,8 @@ pub fn verify(path: &Path, expected: &[Row]) -> io::Result<()> {
             return Err(bad(format!("forward index points at record {i}, which has no street")));
         }
         seen[i] = true;
-        let key = [e.ids[D_COUNTRY], e.ids[D_STATE], e.ids[D_CITY], e.ids[D_STREET], e.ids[D_HOUSE]];
+        let key =
+            [e.ids[D_COUNTRY], e.ids[D_STATE], e.ids[D_CITY], e.ids[D_STREET], e.ids[D_HOUSE]];
         if prev_key.is_some_and(|p| key < p) {
             return Err(bad("forward index is not sorted by its key".into()));
         }
@@ -443,7 +449,8 @@ pub(crate) fn decode_dict(body: &[u8]) -> io::Result<Vec<String>> {
     for b in 0..blocks {
         let start = if b == 0 { 0 } else { rd32(block_dir + (b - 1) * 4)? };
         let end = rd32(block_dir + b * 4)?;
-        let comp = body.get(data + start..data + end).ok_or_else(|| bad("dictionary block truncated"))?;
+        let comp =
+            body.get(data + start..data + end).ok_or_else(|| bad("dictionary block truncated"))?;
         let raw = zstd::decode_all(comp)?;
         let want = per.min(count - b * per);
         let mut p = 0usize;
@@ -452,7 +459,8 @@ pub(crate) fn decode_dict(body: &[u8]) -> io::Result<Vec<String>> {
             let len = u32::from_be_bytes(len.try_into().map_err(|_| bad("short dict"))?) as usize;
             p += 4;
             let s = raw.get(p..p + len).ok_or_else(|| bad("dictionary block ran out"))?;
-            let s = String::from_utf8(s.to_vec()).map_err(|_| bad("dictionary entry is not UTF-8"))?;
+            let s =
+                String::from_utf8(s.to_vec()).map_err(|_| bad("dictionary entry is not UTF-8"))?;
             p += len;
             if k == 0 {
                 let f0 = if b == 0 { 0 } else { rd32(first_dir + (b - 1) * 4)? };
@@ -477,11 +485,14 @@ pub(crate) fn decode_column(body: &[u8], delta: bool) -> io::Result<Vec<i32>> {
     decode_column_with(body, delta, None)
 }
 
-fn decode_column_with(body: &[u8], delta: bool, progress: Option<&Progress>) -> io::Result<Vec<i32>> {
+fn decode_column_with(
+    body: &[u8],
+    delta: bool,
+    progress: Option<&Progress>,
+) -> io::Result<Vec<i32>> {
     let bad = |m: &str| io::Error::new(io::ErrorKind::InvalidData, m.to_string());
-    let rd32 = |p: usize| -> u32 {
-        u32::from_be_bytes([body[p], body[p + 1], body[p + 2], body[p + 3]])
-    };
+    let rd32 =
+        |p: usize| -> u32 { u32::from_be_bytes([body[p], body[p + 1], body[p + 2], body[p + 3]]) };
     if body.len() < 8 {
         return Err(bad("column section too short"));
     }
@@ -492,7 +503,8 @@ fn decode_column_with(body: &[u8], delta: bool, progress: Option<&Progress>) -> 
     let mut start = 0usize;
     for b in 0..blocks {
         let end = rd32(8 + b * 8 + 4) as usize;
-        let comp = body.get(data + start..data + end).ok_or_else(|| bad("column block out of range"))?;
+        let comp =
+            body.get(data + start..data + end).ok_or_else(|| bad("column block out of range"))?;
         let raw = zstd::decode_all(comp)?;
         start = end;
         let mut p = 0usize;
@@ -523,9 +535,9 @@ fn decode_column_with(body: &[u8], delta: bool, progress: Option<&Progress>) -> 
 }
 
 fn decode_grid(body: &[u8]) -> io::Result<Vec<(i64, u32)>> {
-    let count = u32::from_be_bytes(
-        body[0..4].try_into().map_err(|_| io::Error::other("short grid"))?,
-    ) as usize;
+    let count =
+        u32::from_be_bytes(body[0..4].try_into().map_err(|_| io::Error::other("short grid"))?)
+            as usize;
     let mut out = Vec::with_capacity(count);
     let mut p = 4usize;
     for _ in 0..count {

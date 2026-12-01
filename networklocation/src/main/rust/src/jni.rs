@@ -128,12 +128,9 @@ mod tests {
         // Four beacons tightly around a centre plus one far outlier; the
         // robust solver should land near the cluster, not the mean.
         let mut beacons = Vec::new();
-        for (lat, lon) in [
-            (37.7750, -122.4195),
-            (37.7748, -122.4193),
-            (37.7750, -122.4193),
-            (37.7748, -122.4195),
-        ] {
+        for (lat, lon) in
+            [(37.7750, -122.4195), (37.7748, -122.4193), (37.7750, -122.4193), (37.7748, -122.4195)]
+        {
             beacons.extend_from_slice(&[lat, lon, 15.0]);
         }
         beacons.extend_from_slice(&[38.5000, -121.5000, 15.0]);
@@ -159,10 +156,8 @@ mod tests {
         // this returned None (the solver saw two clusters a world apart);
         // the identical geometry shifted to lon 170 estimated fine.
         let beacons = [
-            -17.0, 179.9999, 20.0,
-            -17.0, 179.9998, 20.0,
-            -17.0, -179.9999, 20.0,
-            -17.0, -179.9998, 20.0,
+            -17.0, 179.9999, 20.0, -17.0, 179.9998, 20.0, -17.0, -179.9999, 20.0, -17.0, -179.9998,
+            20.0,
         ];
         let [lat, lon, acc] = estimate_lat_lon(&beacons).expect("estimate across the antimeridian");
         assert!((lat - -17.0).abs() < 0.001, "lat {lat}");

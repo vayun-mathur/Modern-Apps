@@ -38,11 +38,11 @@
 //! on host: 603 vs 603 GB/s, 1.00x). The decision number comes from P8, not
 //! host. Host runs here only prove the probe RUNS (both paths sane, bit-parity
 //! on the sink fold).
-use std::sync::Arc;
-use std::time::Instant;
 use ash::vk;
 use modelrunner::vulkan::buffers::Buffer;
 use modelrunner::vulkan::context::{self, Context};
+use std::sync::Arc;
+use std::time::Instant;
 
 const G: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gemv_g_shape_full.comp.spv"));
 const TEX: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gemv_tex_gemv.comp.spv"));
@@ -78,7 +78,10 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
     let gemv_in = gemv_in();
     let gemv_bytes: u64 = u64::from(gemv_out) * u64::from(gemv_in) / 2;
     if gemv_bytes > BYTES {
-        println!("REFUSING TO RUN: GEMV_OUT={gemv_out} x GEMV_IN={gemv_in} needs {:.1} MB", gemv_bytes as f64 / 1e6);
+        println!(
+            "REFUSING TO RUN: GEMV_OUT={gemv_out} x GEMV_IN={gemv_in} needs {:.1} MB",
+            gemv_bytes as f64 / 1e6
+        );
         println!("  but the source allocation is {:.1} MB.", BYTES as f64 / 1e6);
         return Ok(());
     }
@@ -146,7 +149,17 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
     {
         let warm = make_pipeline(context, g_layout, G)?;
         for _ in 0..3 {
-            let _ = time_pass(context, command_buffer, fence, g_layout, g_set, warm, quads, gemv_in, count)?;
+            let _ = time_pass(
+                context,
+                command_buffer,
+                fence,
+                g_layout,
+                g_set,
+                warm,
+                quads,
+                gemv_in,
+                count,
+            )?;
         }
         destroy_pipeline(context, warm);
     }
@@ -157,8 +170,28 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
     let g_pipe = make_pipeline(context, g_layout, G)?;
     let tex_pipe = make_pipeline(context, tex_layout, TEX)?;
     for _ in 0..RUNS {
-        g_times.push(time_pass(context, command_buffer, fence, g_layout, g_set, g_pipe, quads, gemv_in, count)?);
-        tex_times.push(time_pass(context, command_buffer, fence, tex_layout, tex_set, tex_pipe, quads, gemv_in, count)?);
+        g_times.push(time_pass(
+            context,
+            command_buffer,
+            fence,
+            g_layout,
+            g_set,
+            g_pipe,
+            quads,
+            gemv_in,
+            count,
+        )?);
+        tex_times.push(time_pass(
+            context,
+            command_buffer,
+            fence,
+            tex_layout,
+            tex_set,
+            tex_pipe,
+            quads,
+            gemv_in,
+            count,
+        )?);
     }
     // SAFETY: both probes finished (fence-waited); nothing in flight.
     unsafe { context.device.destroy_buffer_view(view, None) };
@@ -169,8 +202,16 @@ fn run(context: &Arc<Context>) -> Result<(), String> {
     let (gb, tb) = (gemv_bytes as f64 / g / 1e9, gemv_bytes as f64 / t / 1e9);
     println!();
     println!("  variant             raw GB/s      median s    spread");
-    println!("  G  SSBO gemv          {gb:8.2}   {g:.6}   {:.6}-{:.6}", g_times[0], g_times[RUNS - 1]);
-    println!("  TEX texel gemv        {tb:8.2}   {t:.6}   {:.6}-{:.6}", tex_times[0], tex_times[RUNS - 1]);
+    println!(
+        "  G  SSBO gemv          {gb:8.2}   {g:.6}   {:.6}-{:.6}",
+        g_times[0],
+        g_times[RUNS - 1]
+    );
+    println!(
+        "  TEX texel gemv        {tb:8.2}   {t:.6}   {:.6}-{:.6}",
+        tex_times[0],
+        tex_times[RUNS - 1]
+    );
     println!();
     println!("  TEX/G ratio: {:.2}x", tb / gb.max(1e-9));
     println!();
@@ -215,13 +256,28 @@ fn upload_activations(context: &Arc<Context>, acts: &Buffer) -> Result<(), Strin
         device
             .begin_command_buffer(buf, &vk::CommandBufferBeginInfo::default())
             .map_err(|e| format!("begin: {e:?}"))?;
-        device.cmd_copy_buffer(buf, staging.buffer, acts.buffer, &[vk::BufferCopy::default().size(acts.size)]);
+        device.cmd_copy_buffer(
+            buf,
+            staging.buffer,
+            acts.buffer,
+            &[vk::BufferCopy::default().size(acts.size)],
+        );
         device.end_command_buffer(buf).map_err(|e| format!("end: {e:?}"))?;
-        let fence = device.create_fence(&vk::FenceCreateInfo::default(), None).map_err(|e| format!("fence: {e:?}"))?;
+        let fence = device
+            .create_fence(&vk::FenceCreateInfo::default(), None)
+            .map_err(|e| format!("fence: {e:?}"))?;
         let guard = context.lock_queue();
-        device.queue_submit(context.queue, &[vk::SubmitInfo::default().command_buffers(&[buf])], fence).map_err(|e| format!("submit: {e:?}"))?;
+        device
+            .queue_submit(
+                context.queue,
+                &[vk::SubmitInfo::default().command_buffers(&[buf])],
+                fence,
+            )
+            .map_err(|e| format!("submit: {e:?}"))?;
         drop(guard);
-        device.wait_for_fences(&[fence], true, 20_000_000_000).map_err(|e| format!("wait: {e:?}"))?;
+        device
+            .wait_for_fences(&[fence], true, 20_000_000_000)
+            .map_err(|e| format!("wait: {e:?}"))?;
         device.destroy_fence(fence, None);
         device.free_command_buffers(pool, &[buf]);
         device.destroy_command_pool(pool, None);
@@ -251,7 +307,10 @@ fn make_set(
                 None,
             )
             .map_err(|e| format!("layout: {e:?}"))?;
-        let tys: Vec<_> = bindings.iter().map(|(_, ty)| vk::DescriptorPoolSize { ty: *ty, descriptor_count: 1 }).collect();
+        let tys: Vec<_> = bindings
+            .iter()
+            .map(|(_, ty)| vk::DescriptorPoolSize { ty: *ty, descriptor_count: 1 })
+            .collect();
         let pool = device
             .create_descriptor_pool(
                 &vk::DescriptorPoolCreateInfo::default().max_sets(1).pool_sizes(&tys),
@@ -260,7 +319,9 @@ fn make_set(
             .map_err(|e| format!("pool: {e:?}"))?;
         let set = device
             .allocate_descriptor_sets(
-                &vk::DescriptorSetAllocateInfo::default().descriptor_pool(pool).set_layouts(&[layout]),
+                &vk::DescriptorSetAllocateInfo::default()
+                    .descriptor_pool(pool)
+                    .set_layouts(&[layout]),
             )
             .map_err(|e| format!("set: {e:?}"))?[0];
         // NOTE: layout+pool leak by design here (probe runs once); matches imageprobe Probe docs.
@@ -269,7 +330,13 @@ fn make_set(
     }
 }
 
-fn write_buffers(context: &Arc<Context>, set: vk::DescriptorSet, source: &Buffer, sink: &Buffer, acts: &Buffer) {
+fn write_buffers(
+    context: &Arc<Context>,
+    set: vk::DescriptorSet,
+    source: &Buffer,
+    sink: &Buffer,
+    acts: &Buffer,
+) {
     let infos = [
         vk::DescriptorBufferInfo { buffer: source.buffer, offset: 0, range: vk::WHOLE_SIZE },
         vk::DescriptorBufferInfo { buffer: sink.buffer, offset: 0, range: vk::WHOLE_SIZE },
@@ -369,9 +436,14 @@ fn make_layout(
     }
 }
 
-fn make_pipeline(context: &Arc<Context>, layout: vk::PipelineLayout, spirv: &[u8]) -> Result<vk::Pipeline, String> {
+fn make_pipeline(
+    context: &Arc<Context>,
+    layout: vk::PipelineLayout,
+    spirv: &[u8],
+) -> Result<vk::Pipeline, String> {
     unsafe {
-        let words: Vec<u32> = spirv.chunks_exact(4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])).collect();
+        let words: Vec<u32> =
+            spirv.chunks_exact(4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])).collect();
         let module = context
             .device
             .create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&words), None)
@@ -395,21 +467,32 @@ fn make_pipeline(context: &Arc<Context>, layout: vk::PipelineLayout, spirv: &[u8
     }
 }
 
-fn make_cmd(context: &Arc<Context>) -> Result<(vk::CommandPool, vk::CommandBuffer, vk::Fence), String> {
+fn make_cmd(
+    context: &Arc<Context>,
+) -> Result<(vk::CommandPool, vk::CommandBuffer, vk::Fence), String> {
     unsafe {
-        let pool = context.device.create_command_pool(
-            &vk::CommandPoolCreateInfo::default()
-                .queue_family_index(context.queue_family_index)
-                .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER),
-            None,
-        ).map_err(|e| format!("pool: {e:?}"))?;
-        let buf = context.device.allocate_command_buffers(
-            &vk::CommandBufferAllocateInfo::default()
-                .command_pool(pool)
-                .level(vk::CommandBufferLevel::PRIMARY)
-                .command_buffer_count(1),
-        ).map_err(|e| format!("alloc: {e:?}"))?[0];
-        let fence = context.device.create_fence(&vk::FenceCreateInfo::default(), None).map_err(|e| format!("fence: {e:?}"))?;
+        let pool = context
+            .device
+            .create_command_pool(
+                &vk::CommandPoolCreateInfo::default()
+                    .queue_family_index(context.queue_family_index)
+                    .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER),
+                None,
+            )
+            .map_err(|e| format!("pool: {e:?}"))?;
+        let buf = context
+            .device
+            .allocate_command_buffers(
+                &vk::CommandBufferAllocateInfo::default()
+                    .command_pool(pool)
+                    .level(vk::CommandBufferLevel::PRIMARY)
+                    .command_buffer_count(1),
+            )
+            .map_err(|e| format!("alloc: {e:?}"))?[0];
+        let fence = context
+            .device
+            .create_fence(&vk::FenceCreateInfo::default(), None)
+            .map_err(|e| format!("fence: {e:?}"))?;
         Ok((pool, buf, fence))
     }
 }
@@ -427,13 +510,29 @@ fn time_pass(
     count: u32,
 ) -> Result<f64, String> {
     unsafe {
-        context.device.begin_command_buffer(command_buffer, &vk::CommandBufferBeginInfo::default()).map_err(|e| format!("begin: {e:?}"))?;
+        context
+            .device
+            .begin_command_buffer(command_buffer, &vk::CommandBufferBeginInfo::default())
+            .map_err(|e| format!("begin: {e:?}"))?;
         context.device.cmd_bind_pipeline(command_buffer, vk::PipelineBindPoint::COMPUTE, pipeline);
-        context.device.cmd_bind_descriptor_sets(command_buffer, vk::PipelineBindPoint::COMPUTE, layout, 0, &[set], &[]);
+        context.device.cmd_bind_descriptor_sets(
+            command_buffer,
+            vk::PipelineBindPoint::COMPUTE,
+            layout,
+            0,
+            &[set],
+            &[],
+        );
         // Push: (quads, in_c, count), 12 bytes — matches both shaders' Push blocks.
         let words = [quads, in_c, count];
         let bytes: &[u8] = std::slice::from_raw_parts(words.as_ptr().cast::<u8>(), 12);
-        context.device.cmd_push_constants(command_buffer, layout, vk::ShaderStageFlags::COMPUTE, 0, bytes);
+        context.device.cmd_push_constants(
+            command_buffer,
+            layout,
+            vk::ShaderStageFlags::COMPUTE,
+            0,
+            bytes,
+        );
         // G dispatches count workgroups (one per ROWS=2 channels); TEX same grid.
         let groups = count;
         context.device.cmd_dispatch(command_buffer, groups.min(65535), groups.div_ceil(65535), 1);
@@ -443,10 +542,20 @@ fn time_pass(
     unsafe {
         context.device.reset_fences(&[fence]).map_err(|e| format!("reset: {e:?}"))?;
         let guard = context.lock_queue();
-        let sent = context.device.queue_submit(context.queue, &[vk::SubmitInfo::default().command_buffers(&[command_buffer])], fence).map_err(|e| format!("submit: {e:?}"));
+        let sent = context
+            .device
+            .queue_submit(
+                context.queue,
+                &[vk::SubmitInfo::default().command_buffers(&[command_buffer])],
+                fence,
+            )
+            .map_err(|e| format!("submit: {e:?}"));
         drop(guard);
         sent?;
-        context.device.wait_for_fences(&[fence], true, 20_000_000_000).map_err(|e| format!("wait: {e:?}"))?;
+        context
+            .device
+            .wait_for_fences(&[fence], true, 20_000_000_000)
+            .map_err(|e| format!("wait: {e:?}"))?;
     }
     Ok(started.elapsed().as_secs_f64())
 }

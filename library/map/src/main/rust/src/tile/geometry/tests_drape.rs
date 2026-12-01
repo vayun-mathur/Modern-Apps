@@ -66,16 +66,8 @@ fn drape_without_a_heightmap_leaves_vertices_bit_identical() {
     // Guarded callers skip the walk, but even an unguarded call over `None` (or a
     // degenerate grid) must not move a vertex: the sampler returns `None` and the
     // tessellator's 0.0 stands.
-    let before = vec![
-        0.25f32, 0.5, 7.0, 0.0, 0.0, 1.0, 2.0, 3.0, 0.0, 4.0, 5.0, 6.0, 0.5, 9.0,
-    ];
-    for hm in [
-        None,
-        Some(Heightmap {
-            dim: 1,
-            samples: vec![32768],
-        }),
-    ] {
+    let before = vec![0.25f32, 0.5, 7.0, 0.0, 0.0, 1.0, 2.0, 3.0, 0.0, 4.0, 5.0, 6.0, 0.5, 9.0];
+    for hm in [None, Some(Heightmap { dim: 1, samples: vec![32768] })] {
         let mut v = before.clone();
         drape_vertices(&mut v, stroke::FLOATS_PER_VERTEX, 7, &hm, 1000.0);
         // Slot 7 (z) keeps its old value; every other float is untouched.
@@ -94,21 +86,9 @@ fn drape_at_tile_edges_matches_terrain_edge_samples() {
     let mut v = vec![0.0, 0.5, 0.0, 1.0, 0.5, 0.0, 0.5, 0.5, 0.0];
     drape_vertices(&mut v, fill::FLOATS_PER_VERTEX, 2, &hm, ground_width_m);
     let lift = (0.5 / ground_width_m) as f32;
-    assert!(
-        (v[2] - (100.0 / ground_width_m as f32 + lift)).abs() < 1e-5,
-        "west edge: {}",
-        v[2]
-    );
-    assert!(
-        (v[5] - (300.0 / ground_width_m as f32 + lift)).abs() < 1e-5,
-        "east edge: {}",
-        v[5]
-    );
-    assert!(
-        (v[8] - (200.0 / ground_width_m as f32 + lift)).abs() < 1e-5,
-        "centre: {}",
-        v[8]
-    );
+    assert!((v[2] - (100.0 / ground_width_m as f32 + lift)).abs() < 1e-5, "west edge: {}", v[2]);
+    assert!((v[5] - (300.0 / ground_width_m as f32 + lift)).abs() < 1e-5, "east edge: {}", v[5]);
+    assert!((v[8] - (200.0 / ground_width_m as f32 + lift)).abs() < 1e-5, "centre: {}", v[8]);
 }
 
 /// A plain (non-carriageway) stroke layer over `LAYER_ROADS` matching `major_road`, so the
@@ -163,11 +143,7 @@ fn straight_road_body(heightmap: Option<Heightmap>) -> Body {
     use tilecodec::mamaps::dict;
     let mut body = Body::new(4096);
     let mut source = BodyLayer::new(dict::LAYER_ROADS);
-    source.parts.push(Part {
-        coord_start: 0,
-        point_count: 2,
-        winding: WINDING_OUTER,
-    });
+    source.parts.push(Part { coord_start: 0, point_count: 2, winding: WINDING_OUTER });
     source.coords.extend_from_slice(&[(0, 2048), (4096, 2048)]);
     source.features.push(Feature {
         kind: crate::style::kind_id_for_test("major_road"),
@@ -219,19 +195,11 @@ fn a_degenerate_heightmap_keeps_the_flat_earth_fill() {
     });
     landtype.coords = vec![(0, 0), (4096, 0), (4096, 4096), (0, 4096)];
     body.layers.push(landtype);
-    body.heightmap = Some(Heightmap {
-        dim: 1,
-        samples: vec![32768],
-    });
+    body.heightmap = Some(Heightmap { dim: 1, samples: vec![32768] });
     let mesh = build(&body, layers, 11, 339, 770, false);
+    assert!(mesh.terrain.indices.is_empty(), "a degenerate grid tessellates to nothing");
     assert!(
-        mesh.terrain.indices.is_empty(),
-        "a degenerate grid tessellates to nothing"
-    );
-    assert!(
-        mesh.meshes
-            .iter()
-            .any(|m| layers[m.layer_index].id == "earth"),
+        mesh.meshes.iter().any(|m| layers[m.layer_index].id == "earth"),
         "and the flat earth fill stays as backstop",
     );
 }
@@ -247,15 +215,8 @@ fn a_built_road_sits_on_the_terrain_grid_below_it() {
     let body = straight_road_body(Some(hm));
     let mesh = build(&body, &[stroke_roads_layer(0)], z, 339, y, false);
 
-    assert!(
-        !mesh.terrain.vertices.is_empty(),
-        "the heightmap builds a terrain grid"
-    );
-    let road = mesh
-        .meshes
-        .iter()
-        .find(|m| m.kind == LayerKind::Line)
-        .expect("a road mesh");
+    assert!(!mesh.terrain.vertices.is_empty(), "the heightmap builds a terrain grid");
+    let road = mesh.meshes.iter().find(|m| m.kind == LayerKind::Line).expect("a road mesh");
     assert!(!road.vertices.is_empty());
     let lift = (0.5 / ground) as f32;
     // Terrain grid z at the nearest grid vertex to (u, v): the grid is 9x9 at 1/8 steps.
@@ -271,10 +232,7 @@ fn a_built_road_sits_on_the_terrain_grid_below_it() {
         // Stroke vertices stand off the centreline by the join normal; accept the nearest
         // grid vertex, which is at most half a cell (1/16 tile) away in each axis.
         let want = terrain_z(u, v) + lift;
-        assert!(
-            (road_z - want).abs() < 0.02,
-            "road z {road_z} vs terrain {want} at ({u}, {v})"
-        );
+        assert!((road_z - want).abs() < 0.02, "road z {road_z} vs terrain {want} at ({u}, {v})");
         checked += 1;
     }
     assert!(checked > 0);

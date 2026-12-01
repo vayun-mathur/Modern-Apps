@@ -30,7 +30,7 @@
 //! ([`Blocked`]) share this layout and nothing else: the MARG version gates
 //! which layout a file holds, and the magic cross-checks it.
 
-use crate::proto::{Error, Result, err};
+use crate::proto::{err, Error, Result};
 
 /// Magic opening every blocked section.
 pub const BLOCKED_MAGIC: u32 = 0x4B4C_425A; // "ZBLK" LE
@@ -146,13 +146,18 @@ impl<'a> Blocked<'a> {
         if bytes.len() < 24 {
             return err("a blocked section ends before its header");
         }
-        let u32_at = |o: usize| {
-            u32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]])
-        };
+        let u32_at =
+            |o: usize| u32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]]);
         let u64_at = |o: usize| {
             u64::from_le_bytes([
-                bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3], bytes[o + 4],
-                bytes[o + 5], bytes[o + 6], bytes[o + 7],
+                bytes[o],
+                bytes[o + 1],
+                bytes[o + 2],
+                bytes[o + 3],
+                bytes[o + 4],
+                bytes[o + 5],
+                bytes[o + 6],
+                bytes[o + 7],
             ])
         };
         if u32_at(0) != BLOCKED_MAGIC {
@@ -173,11 +178,12 @@ impl<'a> Blocked<'a> {
         }
         let block_count = u32_at(24) as usize;
         let table_at = 28usize;
-        let table_end = table_at
-            .checked_add((block_count + 1).checked_mul(8).ok_or_else(|| {
-                Error("a blocked section's offset table overflows".to_string())
-            })?)
-            .ok_or_else(|| Error("a blocked section's offset table overflows".to_string()))?;
+        let table_end =
+            table_at
+                .checked_add((block_count + 1).checked_mul(8).ok_or_else(|| {
+                    Error("a blocked section's offset table overflows".to_string())
+                })?)
+                .ok_or_else(|| Error("a blocked section's offset table overflows".to_string()))?;
         if table_end > bytes.len() {
             return err("a blocked section's offset table runs past the file");
         }
@@ -219,9 +225,7 @@ impl<'a> Blocked<'a> {
         if b > self.block_count {
             return None;
         }
-        Some(u64::from_le_bytes(
-            self.offsets[b * 8..b * 8 + 8].try_into().ok()?,
-        ))
+        Some(u64::from_le_bytes(self.offsets[b * 8..b * 8 + 8].try_into().ok()?))
     }
 
     /// Record stride.
@@ -316,11 +320,7 @@ pub struct BlockCache {
 impl BlockCache {
     /// An empty cache holding up to `spill_cap` older blocks besides the last.
     pub fn new(spill_cap: usize) -> BlockCache {
-        BlockCache {
-            last: None,
-            spill: std::collections::HashMap::new(),
-            spill_cap,
-        }
+        BlockCache { last: None, spill: std::collections::HashMap::new(), spill_cap }
     }
 
     /// The bytes of block `b`, inflating once and caching after.
@@ -380,10 +380,8 @@ pub fn write_blocked_with(records: &[u8], record_len: usize, per_block: u32) -> 
     assert_eq!(records.len() % record_len, 0, "whole records only");
     let count = records.len() / record_len;
     let block_count = count.div_ceil(per_block as usize);
-    let cfg = zstd_rs::CompressionConfig {
-        level: BLOCK_LEVEL,
-        ..zstd_rs::CompressionConfig::DEFAULT
-    };
+    let cfg =
+        zstd_rs::CompressionConfig { level: BLOCK_LEVEL, ..zstd_rs::CompressionConfig::DEFAULT };
     let mut enc = zstd_rs::Compressor::new(cfg).expect("valid zstd level");
     let mut frames: Vec<Vec<u8>> = Vec::with_capacity(block_count);
     for b in 0..block_count {
@@ -425,8 +423,7 @@ pub fn compress_block(block: &[u8]) -> Vec<u8> {
             .expect("valid zstd level")
         });
         let mut frame = Vec::new();
-        enc.compress(block, None, &mut frame)
-            .expect("zstd encode of an in-memory block");
+        enc.compress(block, None, &mut frame).expect("zstd encode of an in-memory block");
         frame
     })
 }
@@ -657,7 +654,8 @@ mod tests {
     fn the_column_transform_round_trips_every_stride() {
         for w in [2usize, 3, 7, 8, 12, 16, 20] {
             for n in [0usize, 1, 5, 4096] {
-                let rows: Vec<u8> = (0..n * w).map(|i| (i * 7919 % 251) as u8 ^ (i >> 5) as u8).collect();
+                let rows: Vec<u8> =
+                    (0..n * w).map(|i| (i * 7919 % 251) as u8 ^ (i >> 5) as u8).collect();
                 assert_eq!(columns_inverse(&columns_forward(&rows, w), w), rows, "w {w} n {n}");
             }
         }
@@ -737,14 +735,8 @@ mod tests {
         assert_eq!(s.block_count(), 2);
         let mut cache = BlockCache::new(0);
         // First record of the last block and the very last record.
-        assert_eq!(
-            s.record(4096, &mut cache).expect("first of last"),
-            records[4096 * 7..4097 * 7]
-        );
-        assert_eq!(
-            s.record(4096, &mut cache).expect("cached"),
-            records[4096 * 7..4097 * 7]
-        );
+        assert_eq!(s.record(4096, &mut cache).expect("first of last"), records[4096 * 7..4097 * 7]);
+        assert_eq!(s.record(4096, &mut cache).expect("cached"), records[4096 * 7..4097 * 7]);
     }
 
     #[test]
@@ -767,10 +759,7 @@ mod tests {
         let s = Blocked::parse(&streamed).expect("parse");
         assert_eq!(s.block_count(), 3);
         let mut cache = BlockCache::new(4);
-        assert_eq!(
-            s.record(9999, &mut cache).expect("last"),
-            records[9999 * 12..10_000 * 12]
-        );
+        assert_eq!(s.record(9999, &mut cache).expect("last"), records[9999 * 12..10_000 * 12]);
     }
 
     #[test]

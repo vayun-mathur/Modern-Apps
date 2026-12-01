@@ -27,12 +27,13 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use tile_build::mamaps::archive::{
-    unified_build_id, is_known_kind, ArchiveEntry, ArchiveFooter, ARCHIVE_ALIGN,
+    is_known_kind, unified_build_id, ArchiveEntry, ArchiveFooter, ARCHIVE_ALIGN,
     ARCHIVE_KIND_GRAPH_EDGES, ARCHIVE_KIND_GRAPH_ELEVATION, ARCHIVE_KIND_GRAPH_INTERMEDIATE,
     ARCHIVE_KIND_GRAPH_LANES, ARCHIVE_KIND_GRAPH_META, ARCHIVE_KIND_GRAPH_NAMES,
-    ARCHIVE_KIND_GRAPH_NODES, ARCHIVE_KIND_GRAPH_OVERLAY, ARCHIVE_KIND_POI_ATTRS, ARCHIVE_KIND_POI_INDEX,
-    ARCHIVE_KIND_POI_ADMIN, ARCHIVE_KIND_POI_NAMES, ARCHIVE_KIND_POI_REGION,
-    ARCHIVE_KIND_POI_SPATIAL, ARCHIVE_KIND_POI_WORDS, ARCHIVE_KIND_TRANSIT,
+    ARCHIVE_KIND_GRAPH_NODES, ARCHIVE_KIND_GRAPH_OVERLAY, ARCHIVE_KIND_POI_ADMIN,
+    ARCHIVE_KIND_POI_ATTRS, ARCHIVE_KIND_POI_INDEX, ARCHIVE_KIND_POI_NAMES,
+    ARCHIVE_KIND_POI_REGION, ARCHIVE_KIND_POI_SPATIAL, ARCHIVE_KIND_POI_WORDS,
+    ARCHIVE_KIND_TRANSIT,
 };
 use tile_build::mamaps::header::Header;
 use tile_build::timing::PhaseTimer;
@@ -80,7 +81,8 @@ const TRANSIT_HEADER_LEN: usize = 80;
 /// written last, so everything the device reads sits before the cut. Returns `(head, len)`;
 /// `head` is empty and `len` the whole file when there is nothing to leave out.
 fn transit_without_host_sections(path: &Path, file_len: u64) -> Result<(Vec<u8>, u64), String> {
-    let mut f = std::fs::File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let mut f =
+        std::fs::File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let mut head = vec![0u8; TRANSIT_HEADER_LEN.min(file_len as usize)];
     f.read_exact(&mut head).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     if head.len() < TRANSIT_HEADER_LEN {
@@ -95,17 +97,22 @@ fn transit_without_host_sections(path: &Path, file_len: u64) -> Result<(Vec<u8>,
         return Err(format!("{}'s section directory runs past the file", path.display()));
     }
     head.resize(dir_end, 0);
-    f.read_exact(&mut head[TRANSIT_HEADER_LEN..]).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    f.read_exact(&mut head[TRANSIT_HEADER_LEN..])
+        .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let entry = |head: &[u8], i: usize| {
         let at = TRANSIT_HEADER_LEN + i * 16;
         let u = |o: usize| u64::from_le_bytes(head[o..o + 8].try_into().expect("8 bytes"));
         (u(at), u(at + 8))
     };
-    let cut = (TRANSIT_HOST_SECTIONS_FROM..count).map(|i| entry(&head, i).0).min().unwrap_or(file_len);
+    let cut =
+        (TRANSIT_HOST_SECTIONS_FROM..count).map(|i| entry(&head, i).0).min().unwrap_or(file_len);
     for i in 0..TRANSIT_HOST_SECTIONS_FROM {
         let (off, len) = entry(&head, i);
         if off + len > cut {
-            return Err(format!("{}: section {i} runs past the host-only sections at {cut}", path.display()));
+            return Err(format!(
+                "{}: section {i} runs past the host-only sections at {cut}",
+                path.display()
+            ));
         }
     }
     for i in TRANSIT_HOST_SECTIONS_FROM..count {
@@ -207,20 +214,25 @@ fn load_sidecars_impl(
     timer.switch("read-transit");
     let mut transit_prefix = Vec::new();
     if let Some(t) = transit {
-        let file_len = std::fs::metadata(t)
-            .map_err(|e| format!("cannot stat {}: {e}", t.display()))?
-            .len();
+        let file_len =
+            std::fs::metadata(t).map_err(|e| format!("cannot stat {}: {e}", t.display()))?.len();
         let (head, len) = transit_without_host_sections(t, file_len)?;
         // The build id hashes only the first 1 KiB (see `derive_build_id`), as shipped.
-        let mut f = std::fs::File::open(t)
-            .map_err(|e| format!("cannot read {}: {e}", t.display()))?;
+        let mut f =
+            std::fs::File::open(t).map_err(|e| format!("cannot read {}: {e}", t.display()))?;
         let mut buf = vec![0u8; (len.min(1024)) as usize];
-        f.read_exact(&mut buf)
-            .map_err(|e| format!("cannot read {}: {e}", t.display()))?;
+        f.read_exact(&mut buf).map_err(|e| format!("cannot read {}: {e}", t.display()))?;
         let patched = head.len().min(buf.len());
         buf[..patched].copy_from_slice(&head[..patched]);
         transit_prefix = buf;
-        staged.push(Staged { kind: ARCHIVE_KIND_TRANSIT, path: t.to_path_buf(), len, extra: 0, file_len, head });
+        staged.push(Staged {
+            kind: ARCHIVE_KIND_TRANSIT,
+            path: t.to_path_buf(),
+            len,
+            extra: 0,
+            file_len,
+            head,
+        });
     }
     // The highway overlay (`road_overlay`) is optional and sorts after transit.
     let overlay = graph.join("overlay.bin");
@@ -274,7 +286,8 @@ fn file_len(path: &Path) -> Result<u64, String> {
 
 /// Up to the first `n` bytes of a file (fewer only if the file is shorter).
 fn read_head(path: &Path, n: usize) -> Result<Vec<u8>, String> {
-    let f = std::fs::File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let f =
+        std::fs::File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let mut buf = Vec::with_capacity(n);
     f.take(n as u64)
         .read_to_end(&mut buf)
@@ -284,7 +297,8 @@ fn read_head(path: &Path, n: usize) -> Result<Vec<u8>, String> {
 
 /// FNV-1a 64 over a whole file, streamed.
 fn fnv64_file(path: &Path) -> Result<[u8; 8], String> {
-    let mut f = std::fs::File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let mut f =
+        std::fs::File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let mut buf = vec![0u8; 1 << 20];
     let mut h = 0xcbf2_9ce4_8422_2325u64;
     loop {
@@ -324,7 +338,13 @@ fn validate_sidecars(
     let u32_at = |b: &[u8], at: usize| u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]]);
     let u64_at = |b: &[u8], at: usize| {
         u64::from_le_bytes([
-            b[at], b[at + 1], b[at + 2], b[at + 3], b[at + 4], b[at + 5], b[at + 6],
+            b[at],
+            b[at + 1],
+            b[at + 2],
+            b[at + 3],
+            b[at + 4],
+            b[at + 5],
+            b[at + 6],
             b[at + 7],
         ])
     };
@@ -375,14 +395,15 @@ fn validate_sidecars(
                 .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
             let mut head = [0u8; 28];
             use std::io::Read as _;
-            f.read_exact(&mut head)
-                .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+            f.read_exact(&mut head).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
             let unpacked = u64::from_le_bytes(head[16..24].try_into().unwrap());
             if unpacked != want {
                 return Err(format!("nodes.bin unpacks to {unpacked} bytes, expected {want}"));
             }
         } else if len != want {
-            return Err(format!("nodes.bin is {len} bytes, expected {want} for {node_count}+1 records"));
+            return Err(format!(
+                "nodes.bin is {len} bytes, expected {want} for {node_count}+1 records"
+            ));
         }
     }
     // Edges: records + escape index + escape rows + name bitmap + name offs (mirrors
@@ -400,8 +421,7 @@ fn validate_sidecars(
                 .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
             let mut head = [0u8; 28];
             use std::io::Read as _;
-            f.read_exact(&mut head)
-                .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+            f.read_exact(&mut head).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
             let unpacked = u64::from_le_bytes(head[16..24].try_into().unwrap());
             if unpacked != edge_count * 7 {
                 return Err(format!(
@@ -415,9 +435,7 @@ fn validate_sidecars(
             f.read_exact(&mut offbytes)
                 .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
             let end = u64::from_le_bytes(
-                offbytes[blocks as usize * 8..(blocks as usize + 1) * 8]
-                    .try_into()
-                    .unwrap(),
+                offbytes[blocks as usize * 8..(blocks as usize + 1) * 8].try_into().unwrap(),
             );
             (end, true)
         } else {
@@ -443,8 +461,11 @@ fn validate_sidecars(
             let mut zh = [0u8; 24];
             f.read_exact(&mut zh)
                 .map_err(|e| format!("edges.bin ends before its name-offset table: {e}"))?;
-            if &zh[..4] != b"ZSEC" || u64::from_le_bytes(zh[8..16].try_into().unwrap()) != named_edges * 4 {
-                return Err("edges.bin (v9) name-offset table is not a ZSEC section of the table".to_string());
+            if &zh[..4] != b"ZSEC"
+                || u64::from_le_bytes(zh[8..16].try_into().unwrap()) != named_edges * 4
+            {
+                return Err("edges.bin (v9) name-offset table is not a ZSEC section of the table"
+                    .to_string());
             }
         } else if len != want {
             return Err(format!("edges.bin is {len} bytes, want {want}"));
@@ -461,16 +482,12 @@ fn validate_sidecars(
         }
         let mut f = std::fs::File::open(&path)
             .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-        f.seek(SeekFrom::End(-8))
-            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        f.seek(SeekFrom::End(-8)).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         let mut tail = [0u8; 8];
-        f.read_exact(&mut tail)
-            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        f.read_exact(&mut tail).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         let trailer_g = u64::from_le_bytes(tail);
         if trailer_g > edge_count {
-            return Err(format!(
-                "intermediate names {trailer_g} geometry edges of {edge_count}"
-            ));
+            return Err(format!("intermediate names {trailer_g} geometry edges of {edge_count}"));
         }
     }
     // POI index/names/attrs/spatial/words: small, read whole and cross-check counts.
@@ -557,8 +574,8 @@ struct CopyTask<'a> {
 /// the kernel; elsewhere std falls back to a plain read/write loop. All three put the same
 /// bytes at the same offsets; only the cost differs.
 fn run_copy(t: &CopyTask, dst: &mut std::fs::File, out_path: &Path) -> Result<(), String> {
-    let mut src = std::fs::File::open(t.src)
-        .map_err(|e| format!("cannot read {}: {e}", t.src.display()))?;
+    let mut src =
+        std::fs::File::open(t.src).map_err(|e| format!("cannot read {}: {e}", t.src.display()))?;
     src.seek(SeekFrom::Start(t.src_off))
         .map_err(|e| format!("cannot seek {}: {e}", t.src.display()))?;
     dst.seek(SeekFrom::Start(t.dst_off))
@@ -577,11 +594,15 @@ fn run_copy(t: &CopyTask, dst: &mut std::fs::File, out_path: &Path) -> Result<()
 }
 
 /// `bytes` at `offset` of the output.
-fn write_at(out: &mut std::fs::File, offset: u64, bytes: &[u8], out_path: &Path) -> Result<(), String> {
+fn write_at(
+    out: &mut std::fs::File,
+    offset: u64,
+    bytes: &[u8],
+    out_path: &Path,
+) -> Result<(), String> {
     out.seek(SeekFrom::Start(offset))
         .map_err(|e| format!("cannot write {}: {e}", out_path.display()))?;
-    out.write_all(bytes)
-        .map_err(|e| format!("cannot write {}: {e}", out_path.display()))
+    out.write_all(bytes).map_err(|e| format!("cannot write {}: {e}", out_path.display()))
 }
 
 /// [`pack_streaming_with`] for a build id already known and no inline hash (the unit tests).
@@ -799,10 +820,8 @@ where
     // header is read here -- the tile bodies are copied below.
     let mut tiles = std::fs::File::open(tiles_path)
         .map_err(|e| format!("cannot read {}: {e}", tiles_path.display()))?;
-    let tiles_len = tiles
-        .metadata()
-        .map_err(|e| format!("cannot stat {}: {e}", tiles_path.display()))?
-        .len();
+    let tiles_len =
+        tiles.metadata().map_err(|e| format!("cannot stat {}: {e}", tiles_path.display()))?.len();
     let mut head = [0u8; 128];
     tiles
         .read_exact(&mut head)
@@ -810,10 +829,7 @@ where
     drop(tiles);
     let header = Header::parse(&head).map_err(|e| format!("tile header does not parse: {e:?}"))?;
     if header.file_len != tiles_len {
-        return Err(format!(
-            "tile file declares {} bytes but is {tiles_len}",
-            header.file_len,
-        ));
+        return Err(format!("tile file declares {} bytes but is {tiles_len}", header.file_len,));
     }
     let staged = &validated.staged;
 
@@ -824,7 +840,13 @@ where
     for s in staged {
         // Every sidecar payload starts 8-byte aligned; padding is zeroes.
         at = align(at);
-        entries.push(ArchiveEntry { kind: s.kind, flags: 0, offset: at, len: s.len, extra: s.extra });
+        entries.push(ArchiveEntry {
+            kind: s.kind,
+            flags: 0,
+            offset: at,
+            len: s.len,
+            extra: s.extra,
+        });
         at += s.len;
     }
     let dir_offset = align(at);
@@ -865,18 +887,22 @@ where
     }
 
     let tmp = out.with_extension("pack.tmp");
-    let mut writer = std::fs::File::create(&tmp)
-        .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+    let mut writer =
+        std::fs::File::create(&tmp).map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
     // Sized up front: every write below lands at a precomputed offset.
-    writer
-        .set_len(final_len)
-        .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+    writer.set_len(final_len).map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
 
     // The payload bytes: tile prefix, then each sidecar after its head (written below).
-    let mut tasks: Vec<CopyTask> = vec![CopyTask { src: tiles_path, src_off: 0, dst_off: 0, len: tiles_len }];
+    let mut tasks: Vec<CopyTask> =
+        vec![CopyTask { src: tiles_path, src_off: 0, dst_off: 0, len: tiles_len }];
     for (s, e) in staged.iter().zip(&entries) {
         let head = s.head.len() as u64;
-        tasks.push(CopyTask { src: &s.path, src_off: head, dst_off: e.offset + head, len: s.len - head });
+        tasks.push(CopyTask {
+            src: &s.path,
+            src_off: head,
+            dst_off: e.offset + head,
+            len: s.len - head,
+        });
     }
     let progress = Progress::default();
     // The id (and, when asked, the archive digest) on one side thread; the copy here.
@@ -943,13 +969,10 @@ where
         return Err("rewritten v7 header is not 128 bytes".to_string());
     }
     write_at(&mut writer, 0, &header_bytes, &tmp)?;
-    writer
-        .flush()
-        .map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+    writer.flush().map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
     drop(writer);
-    let written = std::fs::metadata(&tmp)
-        .map_err(|e| format!("cannot stat {}: {e}", tmp.display()))?
-        .len();
+    let written =
+        std::fs::metadata(&tmp).map_err(|e| format!("cannot stat {}: {e}", tmp.display()))?.len();
     if written != final_len {
         return Err(format!("{} is {written} bytes, laid out {final_len}", tmp.display()));
     }
@@ -957,8 +980,7 @@ where
     // alignment, overlap, build equality, per-kind counts). Streams the footer + directory
     // + the small sidecars it checks; the large payloads were length-checked above.
     verify_packed(&tmp, staged.len())?;
-    std::fs::rename(&tmp, out)
-        .map_err(|e| format!("cannot write {}: {e}", out.display()))?;
+    std::fs::rename(&tmp, out).map_err(|e| format!("cannot write {}: {e}", out.display()))?;
     Ok((final_len, build_id, digest))
 }
 
@@ -990,19 +1012,17 @@ fn write_sha256_file(path: &Path, archive: &Path, digest: &[u8; 32]) -> Result<(
 /// before the copy (the copy verified them byte-for-byte by length), and the magic checks ran
 /// in `validate_sidecars` before anything was written.
 fn verify_packed(tmp: &Path, entry_count: usize) -> Result<(), String> {
-    use tile_build::mamaps::archive::{ARCHIVE_DIR_HEADER_LEN, ARCHIVE_ENTRY_LEN, ARCHIVE_FOOTER_LEN};
-    let mut f = std::fs::File::open(tmp)
-        .map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
-    let len = f
-        .metadata()
-        .map_err(|e| format!("cannot stat {}: {e}", tmp.display()))?
-        .len();
+    use tile_build::mamaps::archive::{
+        ARCHIVE_DIR_HEADER_LEN, ARCHIVE_ENTRY_LEN, ARCHIVE_FOOTER_LEN,
+    };
+    let mut f =
+        std::fs::File::open(tmp).map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
+    let len = f.metadata().map_err(|e| format!("cannot stat {}: {e}", tmp.display()))?.len();
     if len < 128 + ARCHIVE_FOOTER_LEN as u64 {
         return Err("packed archive ends inside its header".to_string());
     }
     let mut head = [0u8; 128];
-    f.read_exact(&mut head)
-        .map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
+    f.read_exact(&mut head).map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
     let header = Header::parse(&head).map_err(|e| format!("rewritten header: {e:?}"))?;
     if header.file_len != len {
         return Err(format!("packed archive declares {} bytes but is {len}", header.file_len));
@@ -1010,10 +1030,9 @@ fn verify_packed(tmp: &Path, entry_count: usize) -> Result<(), String> {
     let mut foot = vec![0u8; ARCHIVE_FOOTER_LEN];
     f.seek(SeekFrom::End(-(ARCHIVE_FOOTER_LEN as i64)))
         .map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
-    f.read_exact(&mut foot)
-        .map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
-    let footer = ArchiveFooter::parse(&foot)
-        .map_err(|e| format!("packed archive footer: {e:?}"))?;
+    f.read_exact(&mut foot).map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
+    let footer =
+        ArchiveFooter::parse(&foot).map_err(|e| format!("packed archive footer: {e:?}"))?;
     if footer.build_id != header.build_id {
         return Err(format!(
             "packed footer carries build {:#018x} but its header carries {:#018x}",
@@ -1038,8 +1057,7 @@ fn verify_packed(tmp: &Path, entry_count: usize) -> Result<(), String> {
     let mut dir = vec![0u8; aligned];
     f.seek(SeekFrom::Start(footer.dir_offset))
         .map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
-    f.read_exact(&mut dir)
-        .map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
+    f.read_exact(&mut dir).map_err(|e| format!("cannot read {}: {e}", tmp.display()))?;
     let count = u32::from_le_bytes([dir[0], dir[1], dir[2], dir[3]]) as usize;
     if count != entry_count {
         return Err(format!("packed directory names {count} sections, staged {entry_count}"));
@@ -1100,11 +1118,17 @@ const POI_ZSEC_LEVEL: u8 = 10;
 
 /// Replace each staged POI section of a kind in `kinds` with a DEFLATE ZSEC copy written next
 /// to `out` (`<out>.poi<kind>.zsec.tmp`); returns the temporaries for the caller to delete.
-fn block_compress_poi(validated: &mut Validated, kinds: &[u8], out: &Path) -> Result<Vec<PathBuf>, String> {
+fn block_compress_poi(
+    validated: &mut Validated,
+    kinds: &[u8],
+    out: &Path,
+) -> Result<Vec<PathBuf>, String> {
     let mut temps = Vec::new();
     for s in validated.staged.iter_mut().filter(|s| kinds.contains(&s.kind)) {
-        let raw = std::fs::read(&s.path).map_err(|e| format!("cannot read {}: {e}", s.path.display()))?;
-        let z = tilecodec::zsec::write_zsec_deflate(&raw, tilecodec::zsec::ZSEC_BLOCK, POI_ZSEC_LEVEL);
+        let raw =
+            std::fs::read(&s.path).map_err(|e| format!("cannot read {}: {e}", s.path.display()))?;
+        let z =
+            tilecodec::zsec::write_zsec_deflate(&raw, tilecodec::zsec::ZSEC_BLOCK, POI_ZSEC_LEVEL);
         let tmp = out.with_extension(format!("poi{}.zsec.tmp", s.kind));
         std::fs::write(&tmp, &z).map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
         println!("poi kind {} block-compressed: {} -> {} bytes", s.kind, raw.len(), z.len());
@@ -1353,16 +1377,29 @@ mod tests {
         let packed = std::fs::read(&out).expect("read packed");
         let header = Header::parse(&packed).expect("packed header");
         let view = ArchiveView::parse(&packed, &header).expect("the archive validates");
-        let entry = view.entries.iter().find(|e| e.kind == ARCHIVE_KIND_TRANSIT).expect("a transit entry");
+        let entry =
+            view.entries.iter().find(|e| e.kind == ARCHIVE_KIND_TRANSIT).expect("a transit entry");
         let shipped = &packed[entry.offset as usize..(entry.offset + entry.len) as usize];
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(shipped.len(), source.len() - 8, "everything but RAIL_LINES");
         assert!(!shipped.windows(4).any(|w| w == b"RAIL"));
         let (rail_entry, data) = (80 + 27 * 16, 80 + 28 * 16);
-        assert_eq!(&shipped[..rail_entry], &source[..rail_entry], "header and device entries unchanged");
-        assert_eq!(&shipped[rail_entry..rail_entry + 8], &(shipped.len() as u64).to_le_bytes(), "at the cut");
+        assert_eq!(
+            &shipped[..rail_entry],
+            &source[..rail_entry],
+            "header and device entries unchanged"
+        );
+        assert_eq!(
+            &shipped[rail_entry..rail_entry + 8],
+            &(shipped.len() as u64).to_le_bytes(),
+            "at the cut"
+        );
         assert_eq!(&shipped[rail_entry + 8..data], &[0u8; 8], "and empty");
-        assert_eq!(&shipped[data..], &source[data..source.len() - 8], "device sections byte-identical");
+        assert_eq!(
+            &shipped[data..],
+            &source[data..source.len() - 8],
+            "device sections byte-identical"
+        );
     }
 
     #[test]
@@ -1399,15 +1436,21 @@ mod tests {
         let transit_path = dir.join("feed.transit");
         std::fs::write(&transit_path, transit_pack()).expect("fixture transit");
         let before = Header::parse(&v7_tiles()).expect("fixture header");
-        let validated =
-            load_sidecars(&dir, &poi, Some(&transit_path)).expect("stage fixtures");
-        assert_eq!(validated.staged.len(), 7, "meta+nodes+edges+intermediate+poi-index+poi-names+transit");
+        let validated = load_sidecars(&dir, &poi, Some(&transit_path)).expect("stage fixtures");
+        assert_eq!(
+            validated.staged.len(),
+            7,
+            "meta+nodes+edges+intermediate+poi-index+poi-names+transit"
+        );
         let mut osm_id = [0u8; 8];
         osm_id.copy_from_slice(&v7_tiles()[16..24]);
-        let id = derive_build_id(&osm_id, &validated.poi_attrs_digest().unwrap(), &validated.transit_prefix);
+        let id = derive_build_id(
+            &osm_id,
+            &validated.poi_attrs_digest().unwrap(),
+            &validated.transit_prefix,
+        );
         let out = dir.join("packed.mamaps");
-        let final_len =
-            pack_streaming(&tiles_path, &validated, 0xBEEF, &out).expect("pack");
+        let final_len = pack_streaming(&tiles_path, &validated, 0xBEEF, &out).expect("pack");
         let packed = std::fs::read(&out).expect("read packed");
         assert_eq!(final_len, packed.len() as u64);
         let after = Header::parse(&packed).expect("packed header");
@@ -1435,8 +1478,10 @@ mod tests {
         let mut inter = vec![0u8; 8];
         inter.extend_from_slice(&1u64.to_le_bytes());
         std::fs::write(dir.join("intermediate.bin"), inter).expect("fixture intermediate");
-        std::fs::write(dir.join("poi").join("poi_index.bin"), vec![0u8; 14]).expect("fixture poi index");
-        std::fs::write(dir.join("poi").join("poi_names.bin"), vec![0u8; 8]).expect("fixture poi names");
+        std::fs::write(dir.join("poi").join("poi_index.bin"), vec![0u8; 14])
+            .expect("fixture poi index");
+        std::fs::write(dir.join("poi").join("poi_names.bin"), vec![0u8; 8])
+            .expect("fixture poi names");
         let poi = dir.join("poi");
         (dir, poi)
     }
@@ -1466,9 +1511,14 @@ mod tests {
         let mut seen = Vec::new();
         for threads in [1usize, 3, 8] {
             tile_build::par::set_threads(threads);
-            let (len, id, digest) =
-                pack_streaming_with(&dir.join("tiles.mamaps"), &validated, || Ok(0xBEEF), &out, true)
-                    .expect("pack");
+            let (len, id, digest) = pack_streaming_with(
+                &dir.join("tiles.mamaps"),
+                &validated,
+                || Ok(0xBEEF),
+                &out,
+                true,
+            )
+            .expect("pack");
             let packed = std::fs::read(&out).expect("read packed");
             assert_eq!(len, packed.len() as u64);
             assert_eq!(id, 0xBEEF);
@@ -1539,7 +1589,8 @@ mod tests {
         std::fs::write(poi.join("poi_region.bin"), &region).expect("fixture region");
         let mut validated = load_sidecars(&dir, &poi, None).expect("stage fixtures");
         let out = dir.join("packed.mamaps");
-        let temps = block_compress_poi(&mut validated, &[ARCHIVE_KIND_POI_REGION], &out).expect("compress");
+        let temps =
+            block_compress_poi(&mut validated, &[ARCHIVE_KIND_POI_REGION], &out).expect("compress");
         assert_eq!(temps.len(), 1);
         pack_streaming(&dir.join("tiles.mamaps"), &validated, 0xBEEF, &out).expect("pack");
         let packed = std::fs::read(&out).expect("read packed");
@@ -1572,8 +1623,12 @@ mod tests {
     #[test]
     fn an_admin_sidecar_packs_after_the_region_and_moves_the_build_id() {
         let (dir, poi) = overlay_fixture("admin");
-        std::fs::write(poi.join("poi_region.bin"), region_payload((300u64 << 2) | 3)).expect("fixture region");
-        let before = load_sidecars(&dir, &poi, None).expect("stage without admin").poi_attrs_digest().unwrap();
+        std::fs::write(poi.join("poi_region.bin"), region_payload((300u64 << 2) | 3))
+            .expect("fixture region");
+        let before = load_sidecars(&dir, &poi, None)
+            .expect("stage without admin")
+            .poi_attrs_digest()
+            .unwrap();
         let admin = admin_payload();
         std::fs::write(poi.join("poi_admin.bin"), &admin).expect("fixture admin");
         let validated = load_sidecars(&dir, &poi, None).expect("stage fixtures");
@@ -1594,7 +1649,8 @@ mod tests {
     fn a_truncated_admin_sidecar_fails_the_pack() {
         let (dir, poi) = overlay_fixture("admin_short");
         let admin = admin_payload();
-        std::fs::write(poi.join("poi_admin.bin"), &admin[..admin.len() - 1]).expect("fixture admin");
+        std::fs::write(poi.join("poi_admin.bin"), &admin[..admin.len() - 1])
+            .expect("fixture admin");
         let err = load_sidecars(&dir, &poi, None).expect_err("a short admin table");
         assert!(err.contains("poi_admin.bin"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
@@ -1630,8 +1686,7 @@ mod tests {
         std::fs::create_dir_all(&poi).expect("fixture poi");
         std::fs::write(poi.join("poi_index.bin"), vec![0u8; 14]).expect("fixture poi index");
         std::fs::write(poi.join("poi_names.bin"), vec![0u8; 8]).expect("fixture poi names");
-        let err =
-            load_sidecars(&dir, &poi, None).expect_err("bad MARG magic refuses");
+        let err = load_sidecars(&dir, &poi, None).expect_err("bad MARG magic refuses");
         assert!(err.contains("MARG"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -1658,8 +1713,7 @@ mod tests {
         std::fs::create_dir_all(&poi).expect("fixture poi");
         std::fs::write(poi.join("poi_index.bin"), vec![0u8; 14]).expect("fixture poi index");
         std::fs::write(poi.join("poi_names.bin"), vec![0u8; 8]).expect("fixture poi names");
-        let err =
-            load_sidecars(&dir, &poi, None).expect_err("nodes length mismatch refuses");
+        let err = load_sidecars(&dir, &poi, None).expect_err("nodes length mismatch refuses");
         assert!(err.contains("nodes.bin"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -1670,11 +1724,9 @@ mod tests {
         let mut osm_id = [0u8; 8];
         osm_id.copy_from_slice(&tiles[16..24]);
         let base = derive_build_id(&osm_id, &[], &[]);
-        let with_transit = derive_build_id(&osm_id, &[], &transit_pack()[..1024.min(transit_pack().len())]);
-        assert_ne!(
-            base, with_transit,
-            "adding a transit pack moves the derived id"
-        );
+        let with_transit =
+            derive_build_id(&osm_id, &[], &transit_pack()[..1024.min(transit_pack().len())]);
+        assert_ne!(base, with_transit, "adding a transit pack moves the derived id");
     }
 
     #[test]
@@ -1693,14 +1745,19 @@ mod tests {
     #[test]
     fn the_attrs_digest_is_read_from_the_staged_file() {
         let (dir, poi) = overlay_fixture("attrs_digest");
-        assert!(load_sidecars(&dir, &poi, None).expect("no attrs").poi_attrs_digest().unwrap().is_empty());
+        assert!(load_sidecars(&dir, &poi, None)
+            .expect("no attrs")
+            .poi_attrs_digest()
+            .unwrap()
+            .is_empty());
         let mut attrs = Vec::new();
         attrs.extend_from_slice(b"MAPA");
         attrs.extend_from_slice(&[1, 0, 0, 0]);
         attrs.extend_from_slice(&1u32.to_le_bytes());
         attrs.extend_from_slice(&u32::MAX.to_le_bytes());
         std::fs::write(poi.join("poi_attrs.bin"), &attrs).expect("fixture attrs");
-        let digest = load_sidecars(&dir, &poi, None).expect("with attrs").poi_attrs_digest().unwrap();
+        let digest =
+            load_sidecars(&dir, &poi, None).expect("with attrs").poi_attrs_digest().unwrap();
         assert_eq!(digest, fnv64_file(&poi.join("poi_attrs.bin")).unwrap().to_vec());
         assert_eq!(digest.len(), 8);
         let _ = std::fs::remove_dir_all(&dir);

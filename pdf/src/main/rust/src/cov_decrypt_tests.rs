@@ -15,15 +15,25 @@ fn crypt_object_transforms_strings_streams_and_nesting() {
     crypt_object(&mut obj, &rev);
     let d = obj.as_dict().unwrap();
     // Transformed strings become hex format (binary safety).
-    match d.get(b"S").unwrap() { Object::String(s, fmt) => {
-        assert_eq!(s, b"olleh"); assert_eq!(*fmt, lopdf::StringFormat::Hexadecimal);
-    } _ => panic!("expected string") }
+    match d.get(b"S").unwrap() {
+        Object::String(s, fmt) => {
+            assert_eq!(s, b"olleh");
+            assert_eq!(*fmt, lopdf::StringFormat::Hexadecimal);
+        }
+        _ => panic!("expected string"),
+    }
     assert_eq!(d.get(b"N").unwrap(), &Object::Integer(42), "scalars untouched");
     let arr = d.get(b"Arr").unwrap().as_array().unwrap();
-    match &arr[1] { Object::Stream(s) => {
-        assert_eq!(s.content, vec![3, 2, 1]);
-        match s.dict.get(b"K").unwrap() { Object::String(s, _) => assert_eq!(s, b"ba"), _ => panic!() }
-    } _ => panic!("expected stream") }
+    match &arr[1] {
+        Object::Stream(s) => {
+            assert_eq!(s.content, vec![3, 2, 1]);
+            match s.dict.get(b"K").unwrap() {
+                Object::String(s, _) => assert_eq!(s, b"ba"),
+                _ => panic!(),
+            }
+        }
+        _ => panic!("expected stream"),
+    }
     let _ = &mut st;
 }
 
@@ -38,9 +48,13 @@ fn trailer_id_lifecycle() {
     assert_eq!(id1, id2, "existing ID is preserved");
     // Pre-seeded ID is honoured verbatim.
     let mut doc2 = Document::with_version("1.7");
-    doc2.trailer.set("ID", Object::Array(vec![
-        Object::String(b"0123456789abcdef".to_vec(), lopdf::StringFormat::Hexadecimal),
-        Object::String(b"0123456789abcdef".to_vec(), lopdf::StringFormat::Hexadecimal)]));
+    doc2.trailer.set(
+        "ID",
+        Object::Array(vec![
+            Object::String(b"0123456789abcdef".to_vec(), lopdf::StringFormat::Hexadecimal),
+            Object::String(b"0123456789abcdef".to_vec(), lopdf::StringFormat::Hexadecimal),
+        ]),
+    );
     assert_eq!(ensure_trailer_id(&mut doc2, b"x"), b"0123456789abcdef".to_vec());
 }
 

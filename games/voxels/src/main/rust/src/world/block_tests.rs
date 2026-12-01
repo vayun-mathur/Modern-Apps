@@ -37,7 +37,11 @@ fn crop_seed_and_yield_form_a_cycle() {
         assert!(crop.is_crop());
         let seed = crop.crop_seed();
         assert_ne!(seed, 0, "{crop:?} has no seed");
-        assert_eq!(Block::crop_from_seed(seed), Some(crop), "seed {seed} does not replant {crop:?}");
+        assert_eq!(
+            Block::crop_from_seed(seed),
+            Some(crop),
+            "seed {seed} does not replant {crop:?}"
+        );
         assert_ne!(crop.crop_yield(), 0, "{crop:?} yields nothing");
     }
     assert_eq!(Block::Stone.crop_seed(), 0);
@@ -67,7 +71,11 @@ fn slab_and_stair_families_are_closed_under_parent() {
         // Every shaped block resolves back to a cube parent that names it.
         if b.shape() != Shape::Cube {
             assert_eq!(b.parent().shape(), Shape::Cube, "{b:?} parent is not a cube");
-            let back = if b.shape() == Shape::Slab { b.parent().slab_of() } else { b.parent().stairs_of() };
+            let back = if b.shape() == Shape::Slab {
+                b.parent().slab_of()
+            } else {
+                b.parent().stairs_of()
+            };
             assert_eq!(back, Some(b), "{b:?} is not the shape its parent claims");
         } else {
             assert_eq!(b.parent(), b, "cube {b:?} changed under parent()");
@@ -88,22 +96,33 @@ fn collision_boxes_stay_inside_the_cell() {
             assert!(!boxes.as_slice().is_empty(), "solid {b:?} must collide");
             for a in boxes.as_slice() {
                 for i in 0..3 {
-                    assert!(a.min[i] >= 0.0 && a.max[i] <= 1.0 && a.min[i] < a.max[i],
-                        "{b:?} meta {meta} box {a:?} escapes its cell");
+                    assert!(
+                        a.min[i] >= 0.0 && a.max[i] <= 1.0 && a.min[i] < a.max[i],
+                        "{b:?} meta {meta} box {a:?} escapes its cell"
+                    );
                 }
             }
         }
     }
     // Exact shapes: full cube, bottom/top slab.
     assert_eq!(Block::Stone.collision_boxes(0).as_slice(), &[FULL_CUBE]);
-    assert_eq!(Block::StoneSlab.collision_boxes(0).as_slice()[0], Aabb::new([0.0, 0.0, 0.0], [1.0, 0.5, 1.0]));
-    assert_eq!(Block::StoneSlab.collision_boxes(META_TOP).as_slice()[0], Aabb::new([0.0, 0.5, 0.0], [1.0, 1.0, 1.0]));
+    assert_eq!(
+        Block::StoneSlab.collision_boxes(0).as_slice()[0],
+        Aabb::new([0.0, 0.0, 0.0], [1.0, 0.5, 1.0])
+    );
+    assert_eq!(
+        Block::StoneSlab.collision_boxes(META_TOP).as_slice()[0],
+        Aabb::new([0.0, 0.5, 0.0], [1.0, 1.0, 1.0])
+    );
     // Every stair, in every facing and half, spans the full cell height somewhere.
     for facing in 0..=3u8 {
         for meta in [facing, facing | META_TOP] {
             let boxes = Block::StoneStairs.collision_boxes(meta);
             assert_eq!(boxes.as_slice().len(), 2, "a stair is base + step");
-            let (lo, hi) = boxes.as_slice().iter().fold((1.0f32, 0.0f32), |(lo, hi), a| (lo.min(a.min[1]), hi.max(a.max[1])));
+            let (lo, hi) = boxes
+                .as_slice()
+                .iter()
+                .fold((1.0f32, 0.0f32), |(lo, hi), a| (lo.min(a.min[1]), hi.max(a.max[1])));
             assert_eq!((lo, hi), (0.0, 1.0), "stair meta {meta} does not span the cell");
         }
     }
@@ -140,7 +159,10 @@ fn atlas_tiles_fit_the_atlas_and_follow_the_parent() {
     let max_tile = (ATLAS_COLS * ATLAS_ROWS) as u32;
     for b in all_blocks() {
         for tile in [b.tile_top(), b.tile_bottom(), b.tile_side()] {
-            assert!(tile < max_tile, "{b:?} tile {tile} is outside the {ATLAS_COLS}x{ATLAS_ROWS} atlas");
+            assert!(
+                tile < max_tile,
+                "{b:?} tile {tile} is outside the {ATLAS_COLS}x{ATLAS_ROWS} atlas"
+            );
         }
         assert_eq!(b.tile_for_dir(0, 1, 0), b.parent().tile_top());
         assert_eq!(b.tile_for_dir(0, -1, 0), b.parent().tile_bottom());
@@ -175,9 +197,16 @@ fn tile_uv_maps_corners_and_stays_in_unit_space() {
 #[test]
 fn light_and_shadow_predicates_agree_with_material() {
     for (b, want) in [
-        (Block::Glowstone, 15u8), (Block::SeaLantern, 15), (Block::Lava, 15), (Block::Beacon, 15),
-        (Block::WardingStone, 13), (Block::NetherPortal, 12), (Block::EndPortal, 12),
-        (Block::Magma, 11), (Block::Stone, 0), (Block::Air, 0),
+        (Block::Glowstone, 15u8),
+        (Block::SeaLantern, 15),
+        (Block::Lava, 15),
+        (Block::Beacon, 15),
+        (Block::WardingStone, 13),
+        (Block::NetherPortal, 12),
+        (Block::EndPortal, 12),
+        (Block::Magma, 11),
+        (Block::Stone, 0),
+        (Block::Air, 0),
     ] {
         assert_eq!(b.light_emission(), want, "{b:?} emits the wrong light");
     }
@@ -204,8 +233,11 @@ fn menus_pickaxes_and_solidity_are_pinned() {
     assert!(!Block::Dirt.needs_pickaxe() && !Block::Planks.needs_pickaxe());
     for b in all_blocks() {
         if b.shape() != Shape::Cube {
-            assert_eq!(b.needs_pickaxe(), b.parent().needs_pickaxe(),
-                "{b:?} pickaxe rule differs from its parent material");
+            assert_eq!(
+                b.needs_pickaxe(),
+                b.parent().needs_pickaxe(),
+                "{b:?} pickaxe rule differs from its parent material"
+            );
         }
     }
     assert!(Block::Stone.is_solid() && Block::Glass.is_solid() == false);
@@ -215,8 +247,10 @@ fn menus_pickaxes_and_solidity_are_pinned() {
 #[test]
 fn aabb_overlap_is_strict_on_touching_faces() {
     assert!(FULL_CUBE.overlaps_at([0.0, 0.0, 0.0], [0.5, 0.5, 0.5], [2.0, 2.0, 2.0]));
-    assert!(!FULL_CUBE.overlaps_at([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 1.0, 1.0]),
-        "boxes that only share a face do not overlap");
+    assert!(
+        !FULL_CUBE.overlaps_at([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 1.0, 1.0]),
+        "boxes that only share a face do not overlap"
+    );
     assert!(!FULL_CUBE.overlaps_at([3.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]));
     assert!(FULL_CUBE.overlaps_at([3.0, 0.0, 0.0], [3.25, 0.0, 0.0], [4.0, 1.0, 1.0]));
 }

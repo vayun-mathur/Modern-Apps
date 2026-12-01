@@ -225,12 +225,10 @@ fn strided_path_matches_the_byte_array_path_frame_for_frame() {
     let a2 = via_array.process_frame(&f2);
 
     let mut via_strided = CvSession::new(300.0, 300.0, 160.0, 120.0);
-    let b1 = via_strided
-        .process_frame_strided(&p1, f1.w, f1.h, stride1)
-        .expect("padded first frame");
-    let b2 = via_strided
-        .process_frame_strided(&p2, f2.w, f2.h, stride2)
-        .expect("padded second frame");
+    let b1 =
+        via_strided.process_frame_strided(&p1, f1.w, f1.h, stride1).expect("padded first frame");
+    let b2 =
+        via_strided.process_frame_strided(&p2, f2.w, f2.h, stride2).expect("padded second frame");
 
     assert_eq!(b1.first_frame, a1.first_frame);
     assert_eq!(b1.point_count, a1.point_count);

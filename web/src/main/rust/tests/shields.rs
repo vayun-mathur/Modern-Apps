@@ -132,4 +132,3 @@ fn invalid_resources_json_leaves_the_engine_working() {
         check("https://ads.example.com/x.js", "https://news.example/", "script", &engine);
     assert!(blocked);
 }
-

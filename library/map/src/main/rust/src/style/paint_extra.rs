@@ -60,11 +60,7 @@ pub(crate) fn layer(json: &Json) -> Result<Layer, String> {
         "browse_minzoom",
         "maxzoom",
     ];
-    for key in json
-        .as_object()
-        .ok_or_else(|| format!("`{id}` is not an object"))?
-        .keys()
-    {
+    for key in json.as_object().ok_or_else(|| format!("`{id}` is not an object"))?.keys() {
         if !KNOWN.contains(&key.as_str()) {
             return Err(format!("`{id}` has an unknown property `{key}`"));
         }
@@ -85,11 +81,7 @@ pub(crate) fn layer(json: &Json) -> Result<Layer, String> {
                 .ok_or_else(|| format!("`{id}`'s {key} must be a whole zoom in 0..={MAX_ZOOM}")),
         }
     };
-    let dash = match json
-        .get("dash")
-        .and_then(Json::as_array)
-        .map(|d| d.as_slice())
-    {
+    let dash = match json.get("dash").and_then(Json::as_array).map(|d| d.as_slice()) {
         None => (0.0, 0.0),
         Some([on, off]) => match (on.as_f64(), off.as_f64()) {
             (Some(on), Some(off)) => (on as f32, off as f32),
@@ -112,12 +104,9 @@ pub(crate) fn layer(json: &Json) -> Result<Layer, String> {
     // Both halves of the schema closure the plan asks for: a `source` or a `kind` the archive
     // cannot carry is a build failure, not a layer that quietly draws nothing on device.
     let source = string("source")?;
-    let source_layer_id = dict::LAYERS
-        .iter()
-        .position(|name| *name == source)
-        .ok_or_else(|| {
-            format!("`{id}` reads source layer `{source}`, which no .mamaps archive carries")
-        })? as u8;
+    let source_layer_id = dict::LAYERS.iter().position(|name| *name == source).ok_or_else(|| {
+        format!("`{id}` reads source layer `{source}`, which no .mamaps archive carries")
+    })? as u8;
     let mut kind_ids = kinds
         .iter()
         .map(|name| {
@@ -216,9 +205,7 @@ pub(crate) fn layer(json: &Json) -> Result<Layer, String> {
                 Some("center") => Ok(Anchor::Center),
                 Some("left") => Ok(Anchor::Left),
                 Some("right") => Ok(Anchor::Right),
-                other => Err(format!(
-                    "`{id}`'s variable_anchor names an unknown anchor {other:?}"
-                )),
+                other => Err(format!("`{id}`'s variable_anchor names an unknown anchor {other:?}")),
             })
             .collect::<Result<_, _>>()?,
         Some(_) => return Err(format!("`{id}`'s variable_anchor must be an array")),
@@ -243,10 +230,7 @@ pub(crate) fn layer(json: &Json) -> Result<Layer, String> {
         gap_width: Ramp::parse(json.get("gap_width"), &id, "gap_width", 0.0)?,
         spread: Ramp::parse(json.get("spread"), &id, "spread", 0.0)?,
         lanes: Ramp::parse(json.get("lanes"), &id, "lanes", 1.0)?,
-        carriageway: json
-            .get("carriageway")
-            .and_then(Json::as_bool)
-            .unwrap_or(false),
+        carriageway: json.get("carriageway").and_then(Json::as_bool).unwrap_or(false),
         dash,
         text_size: Ramp::parse(json.get("text_size"), &id, "text_size", 0.0)?,
         // Optional second arm: present only where the authored style's `text-size` is a
@@ -260,10 +244,7 @@ pub(crate) fn layer(json: &Json) -> Result<Layer, String> {
             Some(value) => Some(Ramp::parse(Some(value), &id, "rank_threshold", 0.0)?),
             None => None,
         },
-        uppercase: json
-            .get("uppercase")
-            .and_then(Json::as_bool)
-            .unwrap_or(false),
+        uppercase: json.get("uppercase").and_then(Json::as_bool).unwrap_or(false),
         medium: json.get("medium").and_then(Json::as_bool).unwrap_or(false),
         toggle,
         icon: json.get("icon").and_then(Json::as_bool).unwrap_or(false),
@@ -276,11 +257,7 @@ pub(crate) fn layer(json: &Json) -> Result<Layer, String> {
         variable_anchor,
         halo_light: color(json.get("halo_light"), &id).unwrap_or(0x00000000),
         halo_dark: color(json.get("halo_dark"), &id).unwrap_or(0x00000000),
-        halo_width: json
-            .get("halo_width")
-            .and_then(Json::as_f64)
-            .map(|v| v as f32)
-            .unwrap_or(1.0),
+        halo_width: json.get("halo_width").and_then(Json::as_f64).map(|v| v as f32).unwrap_or(1.0),
         min_zoom: zoom("minzoom", 0)?,
         // Defaults to the data floor, so a layer that does not set it is gated exactly as before.
         browse_min_zoom: zoom("browse_minzoom", zoom("minzoom", 0)?)?,

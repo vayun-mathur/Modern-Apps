@@ -21,8 +21,8 @@
 use std::sync::Arc;
 
 use modelrunner::nets::{Act, Builder, Shape, WeightSource};
-use modelrunner::vulkan::context;
 use modelrunner::preprocess::RESCALE_ONLY;
+use modelrunner::vulkan::context;
 use modelrunner::vulkan::run::Net;
 use modelrunner::weights::{Blob, Dtype, Tensor};
 
@@ -98,11 +98,7 @@ fn main() {
 }
 
 /// Time one int4 gemv of `out` by `inputs`, returning its weight bytes and the rate reached.
-fn measure(
-    context: &Arc<context::Context>,
-    out: u32,
-    inputs: u32,
-) -> Result<(u64, f64), String> {
+fn measure(context: &Arc<context::Context>, out: u32, inputs: u32) -> Result<(u64, f64), String> {
     let source = Invented;
     let mut builder = Builder::new(&source);
     let input = builder.input(Shape::new(inputs, 1, 1));

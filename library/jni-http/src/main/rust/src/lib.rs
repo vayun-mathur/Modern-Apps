@@ -23,7 +23,7 @@ pub mod frame;
 use std::sync::OnceLock;
 
 use jni::objects::{Global, JByteArray, JClass, JObject, JString, JValue};
-use jni::{Env, JavaVM, jni_sig, jni_str};
+use jni::{jni_sig, jni_str, Env, JavaVM};
 
 pub use frame::{Header, ResponseFrame};
 
@@ -90,7 +90,7 @@ pub fn init(env: &mut Env) -> bool {
     }
     let (Ok(vm), Ok(class)) = (
         env.get_java_vm(),
-        env.find_class(jni_str!("com/vayunmathur/library/network/NativeHttpBridge"))
+        env.find_class(jni_str!("com/vayunmathur/library/network/NativeHttpBridge")),
     ) else {
         let _ = env.exception_clear();
         return false;
@@ -108,9 +108,7 @@ pub fn init(env: &mut Env) -> bool {
         )
         .is_ok();
     let _ = env.exception_clear();
-    CACHED
-        .set(Cached { vm, class, batch_ok })
-        .is_ok() || CACHED.get().is_some()
+    CACHED.set(Cached { vm, class, batch_ok }).is_ok() || CACHED.get().is_some()
 }
 
 fn cached() -> Result<&'static Cached> {
@@ -131,17 +129,14 @@ pub fn request_with_env(
 ) -> Result<ResponseFrame> {
     let class = &cached()?.class;
 
-    let jurl: JString = env
-        .new_string(url)
-        .map_err(|e| Error::Bridge(format!("url: {e}")))?;
+    let jurl: JString = env.new_string(url).map_err(|e| Error::Bridge(format!("url: {e}")))?;
     let jheaders: JByteArray = env
         .byte_array_from_slice(&frame::encode_headers(headers))
         .map_err(|e| Error::Bridge(format!("headers: {e}")))?;
     let jbody: JObject = match body {
-        Some(b) => env
-            .byte_array_from_slice(b)
-            .map_err(|e| Error::Bridge(format!("body: {e}")))?
-            .into(),
+        Some(b) => {
+            env.byte_array_from_slice(b).map_err(|e| Error::Bridge(format!("body: {e}")))?.into()
+        }
         None => JObject::null(),
     };
 
@@ -190,9 +185,7 @@ pub fn request(
     body: Option<&[u8]>,
 ) -> Result<ResponseFrame> {
     let cached = cached()?;
-    cached
-        .vm
-        .attach_current_thread(|env| request_with_env(env, method, url, headers, body))
+    cached.vm.attach_current_thread(|env| request_with_env(env, method, url, headers, body))
 }
 
 /// A wave of GETs against one URL in a single JNI crossing.
@@ -214,20 +207,13 @@ pub fn request_batch(url: &str, ranges: &[String]) -> Result<Vec<ResponseFrame>>
     }
     let outcome: Result<Vec<ResponseFrame>> = cached.vm.attach_current_thread(|env| {
         let class = &cached.class;
-        let jurl: JString = env
-            .new_string(url)
-            .map_err(|e| Error::Bridge(format!("url: {e}")))?;
+        let jurl: JString = env.new_string(url).map_err(|e| Error::Bridge(format!("url: {e}")))?;
         let jranges = env
-            .new_object_array(
-                ranges.len() as i32,
-                jni_str!("java/lang/String"),
-                JObject::null(),
-            )
+            .new_object_array(ranges.len() as i32, jni_str!("java/lang/String"), JObject::null())
             .map_err(|e| Error::Bridge(format!("ranges: {e}")))?;
         for (i, range) in ranges.iter().enumerate() {
-            let jrange: JString = env
-                .new_string(range)
-                .map_err(|e| Error::Bridge(format!("range: {e}")))?;
+            let jrange: JString =
+                env.new_string(range).map_err(|e| Error::Bridge(format!("range: {e}")))?;
             jranges
                 .set_element(env, i, jrange)
                 .map_err(|e| Error::Bridge(format!("ranges: {e}")))?;
@@ -300,9 +286,7 @@ fn request_batch_fallback(url: &str, ranges: &[String]) -> Vec<ResponseFrame> {
                         // `request_with_env` already reports transport failures as
                         // status-0 frames; this arm is only for bridge-level errors,
                         // which keep the same per-slot shape.
-                        Err(Error::Transport(_)) => {
-                            status_zero_frame(url, "transport failure")
-                        }
+                        Err(Error::Transport(_)) => status_zero_frame(url, "transport failure"),
                         Err(Error::Bridge(message)) => status_zero_frame(url, &message),
                     }
                 })
@@ -310,10 +294,7 @@ fn request_batch_fallback(url: &str, ranges: &[String]) -> Vec<ResponseFrame> {
             Ok::<Vec<ResponseFrame>, Error>(out)
         })
         .unwrap_or_else(|_| {
-            ranges
-                .iter()
-                .map(|_| status_zero_frame(url, "could not attach to the JVM"))
-                .collect()
+            ranges.iter().map(|_| status_zero_frame(url, "could not attach to the JVM")).collect()
         })
 }
 
@@ -404,10 +385,7 @@ mod tests {
     fn a_truncated_or_padded_batch_is_refused_not_partially_served() {
         let packed = pack_batch(&[frame(206, &[1]), frame(206, &[2])]);
         for cut in 0..packed.len() {
-            assert!(
-                decode_batch(&packed[..cut]).is_none(),
-                "prefix of {cut} bytes decoded",
-            );
+            assert!(decode_batch(&packed[..cut]).is_none(), "prefix of {cut} bytes decoded",);
         }
         let mut padded = packed.clone();
         padded.push(0);

@@ -205,11 +205,7 @@ impl<'a> XmlParser<'a> {
                 .unescape_value()
                 .map(|c| c.into_owned())
                 .unwrap_or_else(|_| attr.value.into_owned());
-            self.attrs.push(Attr {
-                local: local_name_of(key),
-                namespace,
-                value,
-            });
+            self.attrs.push(Attr { local: local_name_of(key), namespace, value });
         }
     }
 

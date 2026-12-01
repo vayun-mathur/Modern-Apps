@@ -47,10 +47,8 @@ use modelrunner::weights::{graph, Weights};
 /// gradient because a linear ramp is nearly rank-one, and a rank-one input hides exactly the
 /// errors above.
 fn synthetic_pixel(y: u32, x: u32, channel: u32) -> u32 {
-    let mut h = y
-        .wrapping_mul(73_856_093)
-        ^ x.wrapping_mul(19_349_663)
-        ^ channel.wrapping_mul(83_492_791);
+    let mut h =
+        y.wrapping_mul(73_856_093) ^ x.wrapping_mul(19_349_663) ^ channel.wrapping_mul(83_492_791);
     h ^= h >> 13;
     h = h.wrapping_mul(1_274_126_177);
     h ^= h >> 16;
@@ -128,13 +126,17 @@ fn main() {
     if let Some(repeats) = repeats {
         let mode = vision::Mode::Image(grid);
         let tick = std::time::Instant::now();
-        let built = Reshaped::new(Arc::clone(&context), &weights, mode, |offsets, mode| vision::build(offsets, mode));
+        let built = Reshaped::new(Arc::clone(&context), &weights, mode, |offsets, mode| {
+            vision::build(offsets, mode)
+        });
         let mut net = match built {
             Ok(net) => net,
             Err(why) => return println!("the image net does not build: {why}"),
         };
         println!("image net built in {:.0} ms", tick.elapsed().as_secs_f64() * 1000.0);
-        if let Err(why) = tower_time::time_runs(&mut net, mode, &[&inputs[0], &inputs[1], &inputs[2]], repeats) {
+        if let Err(why) =
+            tower_time::time_runs(&mut net, mode, &[&inputs[0], &inputs[1], &inputs[2]], repeats)
+        {
             println!("timing failed: {why}");
         }
         return;
@@ -157,8 +159,12 @@ fn main() {
         };
         match trace(&context, &weights, grid, layers, &inputs) {
             Ok((hidden, _)) => {
-                let got =
-                    gather_rows(&hidden, grid.patches() as usize, vision::D_MODEL as usize, &probes);
+                let got = gather_rows(
+                    &hidden,
+                    grid.patches() as usize,
+                    vision::D_MODEL as usize,
+                    &probes,
+                );
                 let control = field(&golden, &format!("{label}_int4"));
                 let (line, cosine) = against(&got, &exact, control.as_deref(), TRACE_FLOOR);
                 worst = worst.min(cosine);
@@ -243,9 +249,7 @@ fn trace(
     let mut net = Reshaped::new(Arc::clone(context), weights, mode, |offsets, mode| {
         vision::build(offsets, mode)
     })?;
-    let out = net
-        .at(mode)?
-        .infer_raw_many(&[&inputs[0], &inputs[1], &inputs[2]])?;
+    let out = net.at(mode)?.infer_raw_many(&[&inputs[0], &inputs[1], &inputs[2]])?;
     let mut it = out.into_iter();
     Ok((it.next().unwrap_or_default(), it.next().unwrap_or_default()))
 }
@@ -261,9 +265,7 @@ fn run(
     let mut net = Reshaped::new(Arc::clone(context), weights, mode, |offsets, mode| {
         vision::build(offsets, mode)
     })?;
-    let out = net
-        .at(mode)?
-        .infer_raw_many(&[&inputs[0], &inputs[1], &inputs[2]])?;
+    let out = net.at(mode)?.infer_raw_many(&[&inputs[0], &inputs[1], &inputs[2]])?;
     let features = out.into_iter().next().ok_or("the plan produced no output")?;
     let tokens = grid.soft_tokens() as usize;
     let width = vision::OUT_DIM as usize;

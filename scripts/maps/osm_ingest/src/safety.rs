@@ -60,11 +60,8 @@ impl Kind {
 
 /// The keys `osmium tags-filter` narrowed on, and which therefore have to be in
 /// the PBF pre-filter for this layer.
-pub const FILTERS: [&str; 3] = [
-    "highway=speed_camera,stop,traffic_signals",
-    "man_made=surveillance",
-    "enforcement=maxspeed",
-];
+pub const FILTERS: [&str; 3] =
+    ["highway=speed_camera,stop,traffic_signals", "man_made=surveillance", "enforcement=maxspeed"];
 
 /// Just the tags this layer reads, in the plain `Option<&str>` shape
 /// [`crate::tags`] uses, so classification is testable with no PBF.
@@ -123,7 +120,13 @@ pub fn classify(t: &SafetyTags) -> Option<Kind> {
 
 /// Build the emitted feature. Property order matches the Python's insertion
 /// order: `kind`, then the carried attributes, then `osm_id`.
-pub fn feature<'a>(kind: Kind, t: &SafetyTags<'a>, lon: f64, lat: f64, node_id: i64) -> Feature<'a> {
+pub fn feature<'a>(
+    kind: Kind,
+    t: &SafetyTags<'a>,
+    lon: f64,
+    lat: f64,
+    node_id: i64,
+) -> Feature<'a> {
     let mut props: Vec<(&'a str, Value)> = vec![("kind", Value::str(kind.as_str()))];
     for (key, value) in [
         ("name", t.name),
@@ -139,10 +142,7 @@ pub fn feature<'a>(kind: Kind, t: &SafetyTags<'a>, lon: f64, lat: f64, node_id: 
     // Always a string, as the Python's `str(osm_id)` made it, and always the
     // `node/N` form the harness pairs features on.
     props.push(("osm_id", osm_ref("node", node_id)));
-    Feature {
-        geometry: Geometry::Point((lon, lat)),
-        props,
-    }
+    Feature { geometry: Geometry::Point((lon, lat)), props }
 }
 
 #[cfg(test)]
@@ -169,14 +169,7 @@ mod tests {
                 true,
             ),
             // node/1002 -- enforcement=maxspeed, the second route to speed_camera.
-            (
-                "node/1002",
-                SafetyTags {
-                    enforcement: Some("maxspeed"),
-                    ..Default::default()
-                },
-                true,
-            ),
+            ("node/1002", SafetyTags { enforcement: Some("maxspeed"), ..Default::default() }, true),
             // node/1003 -- surveillance:type=ALPR, operator Flock Safety.
             (
                 "node/1003",
@@ -209,42 +202,18 @@ mod tests {
                 true,
             ),
             // node/1006 -- a stop sign.
-            (
-                "node/1006",
-                SafetyTags {
-                    highway: Some("stop"),
-                    ..Default::default()
-                },
-                true,
-            ),
+            ("node/1006", SafetyTags { highway: Some("stop"), ..Default::default() }, true),
             // node/1007 -- traffic signals.
             (
                 "node/1007",
-                SafetyTags {
-                    highway: Some("traffic_signals"),
-                    ..Default::default()
-                },
+                SafetyTags { highway: Some("traffic_signals"), ..Default::default() },
                 true,
             ),
             // node/1008 -- a cafe. Not safety furniture.
-            (
-                "node/1008",
-                SafetyTags {
-                    name: Some("Corner Cafe"),
-                    ..Default::default()
-                },
-                false,
-            ),
+            ("node/1008", SafetyTags { name: Some("Corner Cafe"), ..Default::default() }, false),
             // way/1009 -- highway=stop on a LineString. Classifies, but the
             // geometry filter drops it, which is why `emitted` is false.
-            (
-                "way/1009",
-                SafetyTags {
-                    highway: Some("stop"),
-                    ..Default::default()
-                },
-                false,
-            ),
+            ("way/1009", SafetyTags { highway: Some("stop"), ..Default::default() }, false),
         ]
     }
 
@@ -292,25 +261,16 @@ mod tests {
 
     #[test]
     fn nothing_non_safety_leaks_through() {
-        let cafe = fixture()
-            .into_iter()
-            .find(|(id, _, _)| *id == "node/1008")
-            .unwrap();
+        let cafe = fixture().into_iter().find(|(id, _, _)| *id == "node/1008").unwrap();
         assert_eq!(classify(&cafe.1), None, "a cafe is not road furniture");
     }
 
     #[test]
     fn alpr_keeps_its_operator() {
-        let (_, tags, _) = fixture()
-            .into_iter()
-            .find(|(id, _, _)| *id == "node/1003")
-            .unwrap();
+        let (_, tags, _) = fixture().into_iter().find(|(id, _, _)| *id == "node/1003").unwrap();
         let f = feature(classify(&tags).unwrap(), &tags, -122.417, 37.777, 1003);
-        let operator = f
-            .props
-            .iter()
-            .find(|(k, _)| *k == "operator")
-            .expect("operator carried through");
+        let operator =
+            f.props.iter().find(|(k, _)| *k == "operator").expect("operator carried through");
         match &operator.1 {
             Value::Str(s) => assert_eq!(s, b"Flock Safety"),
             _ => panic!("operator must be a string"),
@@ -379,29 +339,17 @@ mod tests {
 
     #[test]
     fn the_flock_heuristic_hits_operator_and_manufacturer() {
-        let base = SafetyTags {
-            man_made: Some("surveillance"),
-            ..Default::default()
-        };
+        let base = SafetyTags { man_made: Some("surveillance"), ..Default::default() };
         assert_eq!(
-            classify(&SafetyTags {
-                operator: Some("Flock Safety"),
-                ..base
-            }),
+            classify(&SafetyTags { operator: Some("Flock Safety"), ..base }),
             Some(Kind::Alpr)
         );
         assert_eq!(
-            classify(&SafetyTags {
-                manufacturer: Some("Flock Safety LLC"),
-                ..base
-            }),
+            classify(&SafetyTags { manufacturer: Some("Flock Safety LLC"), ..base }),
             Some(Kind::Alpr)
         );
         assert_eq!(
-            classify(&SafetyTags {
-                operator: Some("City of Oakland"),
-                ..base
-            }),
+            classify(&SafetyTags { operator: Some("City of Oakland"), ..base }),
             Some(Kind::Surveillance)
         );
     }
@@ -429,18 +377,10 @@ mod tests {
                 ..Default::default()
             };
             let f = feature(Kind::StopSign, &t, 0.0, 0.0, 1);
-            assert_eq!(
-                f.props.len(),
-                2,
-                "kind + osm_id only, but {v:?} was carried through"
-            );
+            assert_eq!(f.props.len(), 2, "kind + osm_id only, but {v:?} was carried through");
         }
         // Anything else is kept, including values that merely look falsey.
-        let t = SafetyTags {
-            highway: Some("stop"),
-            direction: Some("both"),
-            ..Default::default()
-        };
+        let t = SafetyTags { highway: Some("stop"), direction: Some("both"), ..Default::default() };
         assert_eq!(feature(Kind::StopSign, &t, 0.0, 0.0, 1).props.len(), 3);
     }
 
@@ -448,20 +388,11 @@ mod tests {
     fn untagged_and_unrelated_nodes_classify_to_nothing() {
         assert_eq!(classify(&SafetyTags::default()), None);
         assert_eq!(
-            classify(&SafetyTags {
-                highway: Some("residential"),
-                ..Default::default()
-            }),
+            classify(&SafetyTags { highway: Some("residential"), ..Default::default() }),
             None
         );
         // `man_made` that is not surveillance falls through to the highway rules.
-        assert_eq!(
-            classify(&SafetyTags {
-                man_made: Some("mast"),
-                ..Default::default()
-            }),
-            None
-        );
+        assert_eq!(classify(&SafetyTags { man_made: Some("mast"), ..Default::default() }), None);
     }
 
     #[test]

@@ -30,32 +30,26 @@ use super::pipeline_extra::{CONV_POINT_Q2K, CONV_Q2K, QUANTIZE, QUANTIZE_BLOCKS}
 use super::segment::Segment;
 
 const CONV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/conv.comp.spv"));
-const CONV_TRANSPOSE: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/conv_transpose.comp.spv"));
+const CONV_TRANSPOSE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/conv_transpose.comp.spv"));
 const MAXPOOL: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/maxpool.comp.spv"));
 const AVGPOOL: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/avgpool.comp.spv"));
 const RESIZE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/resize.comp.spv"));
-const RESIZE_NEAREST: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/resize_nearest.comp.spv"));
+const RESIZE_NEAREST: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/resize_nearest.comp.spv"));
 const GAP: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gap.comp.spv"));
 const ADD: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/add.comp.spv"));
 const MUL_BCAST: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/mul_bcast.comp.spv"));
 const AFFINE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/affine.comp.spv"));
 const LAYERNORM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/layernorm.comp.spv"));
-const INSTANCENORM: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/instancenorm.comp.spv"));
+const INSTANCENORM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/instancenorm.comp.spv"));
 const RMSNORM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/rmsnorm.comp.spv"));
 const ATTN_SCORES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/attn_scores.comp.spv"));
 const SOFTMAX: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/softmax.comp.spv"));
-const SOFTMAX_CAUSAL: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/softmax_causal.comp.spv"));
-const SOFTMAX_PREFIX: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/softmax_prefix.comp.spv"));
+const SOFTMAX_CAUSAL: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/softmax_causal.comp.spv"));
+const SOFTMAX_PREFIX: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/softmax_prefix.comp.spv"));
 const CACHE_WRITE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/cache_write.comp.spv"));
 const SOFTCAP: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/softcap.comp.spv"));
 const ACTIVATE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/activate.comp.spv"));
-const GATED_ACTIVATE: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/gated_activate.comp.spv"));
+const GATED_ACTIVATE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gated_activate.comp.spv"));
 const MUL_SCALAR: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/mul_scalar.comp.spv"));
 const CLAMP: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/clamp.comp.spv"));
 const ATTN_APPLY: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/attn_apply.comp.spv"));
@@ -80,10 +74,8 @@ const ATTN_SCORES_CACHED: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/attn_scores_cached.comp.spv"));
 const ATTN_APPLY_CACHED: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/attn_apply_cached.comp.spv"));
-const CONV_VEC_INT8: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/conv_vec_int8.comp.spv"));
-const CONV_VEC_INT4: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/conv_vec_int4.comp.spv"));
+const CONV_VEC_INT8: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/conv_vec_int8.comp.spv"));
+const CONV_VEC_INT4: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/conv_vec_int4.comp.spv"));
 const CONV_POINT_INT4: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/conv_point_int4.comp.spv"));
 const CONV_VEC_Q2K: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/conv_vec_q2k.comp.spv"));
@@ -336,14 +328,10 @@ impl Pipelines {
             ));
         }
 
-        let arena_info = vk::DescriptorBufferInfo::default()
-            .buffer(arena)
-            .offset(0)
-            .range(arena_size);
-        let params_info = vk::DescriptorBufferInfo::default()
-            .buffer(params)
-            .offset(0)
-            .range(vk::WHOLE_SIZE);
+        let arena_info =
+            vk::DescriptorBufferInfo::default().buffer(arena).offset(0).range(arena_size);
+        let params_info =
+            vk::DescriptorBufferInfo::default().buffer(params).offset(0).range(vk::WHOLE_SIZE);
         // Held outside the loop so the `buffer_info` borrows stay live until the one
         // `update_descriptor_sets` below.
         let weight_infos = segments

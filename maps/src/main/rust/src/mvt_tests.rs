@@ -51,7 +51,14 @@ fn parse_tile(gz: &[u8]) -> Layer {
     let tf = fields(&tile);
     assert_eq!(tf.len(), 1, "tile has exactly the layer field");
     assert_eq!(tf[0].0, 3, "tile field 3 is layers");
-    let mut l = Layer { name: String::new(), version: 0, extent: 0, keys: vec![], values: vec![], feats: vec![] };
+    let mut l = Layer {
+        name: String::new(),
+        version: 0,
+        extent: 0,
+        keys: vec![],
+        values: vec![],
+        feats: vec![],
+    };
     for (f, v, bytes) in fields(&tf[0].2) {
         match f {
             1 => l.name = String::from_utf8(bytes).unwrap(),
@@ -67,8 +74,18 @@ fn parse_tile(gz: &[u8]) -> Layer {
                 for (ff, vv, bb) in fields(&bytes) {
                     match ff {
                         3 => id = vv,
-                        2 => { let mut a = 0; while a < bb.len() { tags.push(varint(&bb, &mut a)); } }
-                        4 => { let mut a = 0; while a < bb.len() { geom.push(varint(&bb, &mut a)); } }
+                        2 => {
+                            let mut a = 0;
+                            while a < bb.len() {
+                                tags.push(varint(&bb, &mut a));
+                            }
+                        }
+                        4 => {
+                            let mut a = 0;
+                            while a < bb.len() {
+                                geom.push(varint(&bb, &mut a));
+                            }
+                        }
                         _ => panic!("unexpected feature field {ff}"),
                     }
                 }
@@ -89,8 +106,12 @@ fn square(lat: i32, lon: i32) -> i32 {
 #[test]
 fn varint_and_tag_encodings_match_the_wire_format() {
     for (v, want) in [
-        (0u64, vec![0u8]), (1, vec![1]), (127, vec![127]), (128, vec![0x80, 1]),
-        (300, vec![0xAC, 2]), (16_384, vec![0x80, 0x80, 1]),
+        (0u64, vec![0u8]),
+        (1, vec![1]),
+        (127, vec![127]),
+        (128, vec![0x80, 1]),
+        (300, vec![0xAC, 2]),
+        (16_384, vec![0x80, 0x80, 1]),
         (u64::MAX, vec![0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 1]),
     ] {
         let mut b = Vec::new();
@@ -170,19 +191,24 @@ fn a_segment_is_encoded_with_its_colour_and_geometry() {
     assert_eq!(geom[0], mvt_command(1, 1) as u64);
     assert_eq!((unzig(geom[1]), unzig(geom[2])), (i64::from(x1), i64::from(y1)), "MoveTo");
     assert_eq!(geom[3], mvt_command(2, 1) as u64);
-    assert_eq!((unzig(geom[4]), unzig(geom[5])), (i64::from(x2 - x1), i64::from(y2 - y1)), "LineTo delta");
+    assert_eq!(
+        (unzig(geom[4]), unzig(geom[5])),
+        (i64::from(x2 - x1), i64::from(y2 - y1)),
+        "LineTo delta"
+    );
 }
 
 #[test]
 fn colour_thresholds_and_value_interning() {
     let mut m = BTreeMap::new();
     // Four segments in one square: boundary ratios 0.5 and 0.9, plus a repeat.
-    m.insert(square(10, -10), vec![
-        10.0, -10.0, 10.5, -9.5, 0.49,
-        11.0, -10.0, 11.5, -9.5, 0.5,
-        12.0, -10.0, 12.5, -9.5, 0.9,
-        13.0, -10.0, 13.5, -9.5, 0.2,
-    ]);
+    m.insert(
+        square(10, -10),
+        vec![
+            10.0, -10.0, 10.5, -9.5, 0.49, 11.0, -10.0, 11.5, -9.5, 0.5, 12.0, -10.0, 12.5, -9.5,
+            0.9, 13.0, -10.0, 13.5, -9.5, 0.2,
+        ],
+    );
     let l = parse_tile(&generate_traffic_tile(&m, 1, 0, 0).unwrap());
     assert_eq!(l.values, ["#B71C1C", "#E65100", "#1B5E20"], "first-seen intern order");
     let got: Vec<u64> = l.feats.iter().map(|f| f.1[1]).collect();
@@ -192,12 +218,15 @@ fn colour_thresholds_and_value_interning() {
 #[test]
 fn dead_truncated_and_off_tile_segments_are_skipped() {
     let mut m = BTreeMap::new();
-    m.insert(square(10, -10), vec![
-        10.0, -10.0, 10.5, -9.5, 0.0,   // no live speed
-        11.0, -10.0, 11.5, -9.5, -1.0,  // negative ratio
-        -80.0, -10.0, -81.0, -9.0, 1.0, // projects far below the tile: culled
-        12.0, -10.0, 12.5,               // truncated tail group: ignored
-    ]);
+    m.insert(
+        square(10, -10),
+        vec![
+            10.0, -10.0, 10.5, -9.5, 0.0, // no live speed
+            11.0, -10.0, 11.5, -9.5, -1.0, // negative ratio
+            -80.0, -10.0, -81.0, -9.0, 1.0, // projects far below the tile: culled
+            12.0, -10.0, 12.5, // truncated tail group: ignored
+        ],
+    );
     let l = parse_tile(&generate_traffic_tile(&m, 1, 0, 0).unwrap());
     assert!(l.feats.is_empty(), "no feature survives: {:?}", l.feats);
     // A square outside the tile's floor range is never even visited.

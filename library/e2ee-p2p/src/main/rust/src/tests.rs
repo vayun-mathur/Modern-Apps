@@ -9,9 +9,7 @@ const VECTORS: &str = include_str!("../testvectors/bc_pqc_vectors.txt");
 
 fn unhex(s: &str) -> Vec<u8> {
     let s = s.trim();
-    (0..s.len() / 2)
-        .map(|i| u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).unwrap())
-        .collect()
+    (0..s.len() / 2).map(|i| u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).unwrap()).collect()
 }
 
 fn vectors() -> HashMap<String, String> {

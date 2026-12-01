@@ -175,8 +175,9 @@ pub(crate) fn inflate_all(view: &tilecodec::blocked::Blocked) -> Result<Vec<u8>>
     let mut start = 0usize;
     while start < n {
         let end = (start + GROUP).min(n);
-        let blocks: Vec<std::result::Result<Vec<u8>, _>> =
-            tile_build::par::install(|| (start..end).into_par_iter().map(|b| view.block(b)).collect());
+        let blocks: Vec<std::result::Result<Vec<u8>, _>> = tile_build::par::install(|| {
+            (start..end).into_par_iter().map(|b| view.block(b)).collect()
+        });
         for block in blocks {
             out.extend_from_slice(&block.map_err(|e| osm_ingest::proto::Error(e.0))?);
         }
@@ -290,9 +291,7 @@ impl Graph {
             return err(format!("edge_count {edge_count} does not fit u32"));
         }
         if escape_count > edge_count {
-            return err(format!(
-                "escape_count {escape_count} exceeds edge_count {edge_count}"
-            ));
+            return err(format!("escape_count {escape_count} exceeds edge_count {edge_count}"));
         }
 
         // The three tables open concurrently: three page-cache faults on
@@ -301,17 +300,16 @@ impl Graph {
         let (nodes, edges, inter) = std::thread::scope(|scope| {
             let open = |name: &'static str| {
                 scope.spawn(move || {
-                    osm_ingest::mem::Mapped::open(&dir.join(name))
-                        .map_err(osm_ingest::proto::Error)
+                    osm_ingest::mem::Mapped::open(&dir.join(name)).map_err(osm_ingest::proto::Error)
                 })
             };
             let (a, b, c) = (open("nodes.bin"), open("edges.bin"), open("intermediate.bin"));
             let nodes = a.join().expect("the nodes.bin opener");
             let edges = b.join().expect("the edges.bin opener");
             let inter = c.join().expect("the intermediate.bin opener");
-            nodes.and_then(|nodes| edges.map(|edges| (nodes, edges))).and_then(
-                |(nodes, edges)| inter.map(|inter| (nodes, edges, inter)),
-            )
+            nodes
+                .and_then(|nodes| edges.map(|edges| (nodes, edges)))
+                .and_then(|(nodes, edges)| inter.map(|inter| (nodes, edges, inter)))
         })?;
         let want_nodes = (node_count + 1)
             .checked_mul(12)
@@ -393,11 +391,14 @@ impl Graph {
         let blob_bytes = inter.len() - trailer;
         // v9: the blob is a ZSEC section; inflate it whole (a batch tool walks it all).
         let blob_owned = if zsec_v9 {
-            let z = tilecodec::zsec::ZSec::parse(&inter[..blob_bytes])
-                .map_err(|e| osm_ingest::proto::Error(format!("intermediate.bin v9 blob: {e:?}")))?;
+            let z = tilecodec::zsec::ZSec::parse(&inter[..blob_bytes]).map_err(|e| {
+                osm_ingest::proto::Error(format!("intermediate.bin v9 blob: {e:?}"))
+            })?;
             let mut raw = Vec::with_capacity(z.raw_len() as usize);
             for b in 0..z.block_count() {
-                raw.extend_from_slice(&z.block(b).map_err(|e| osm_ingest::proto::Error(format!("{e:?}")))?);
+                raw.extend_from_slice(
+                    &z.block(b).map_err(|e| osm_ingest::proto::Error(format!("{e:?}")))?,
+                );
             }
             raw
         } else {
@@ -449,9 +450,8 @@ impl Graph {
         let base = (idx as usize) * 7;
         let rb = self.rb();
         let delta = i16_at(rb, base);
-        let dist = (rb[base + 2] as u32)
-            | ((rb[base + 3] as u32) << 8)
-            | ((rb[base + 4] as u32) << 16);
+        let dist =
+            (rb[base + 2] as u32) | ((rb[base + 3] as u32) << 8) | ((rb[base + 4] as u32) << 16);
         if delta == TARGET_DELTA_ESCAPE || dist == DIST_MM_ESCAPE {
             self.escape_target(idx)
         } else {
@@ -519,9 +519,11 @@ impl Graph {
         if let Some((start, end)) = self.intermediate_range(idx) {
             if self.varint_v8 {
                 // Mirrors graph.rs decode_edge_coords (v8/v9).
-                let blob: &[u8] = if self.blob_owned.is_empty() { &self.inter } else { &self.blob_owned };
+                let blob: &[u8] =
+                    if self.blob_owned.is_empty() { &self.inter } else { &self.blob_owned };
                 let b = &blob[start..end.min(blob.len())];
-                let q = |v: i32| (v as i64).div_euclid(10) + i64::from((v as i64).rem_euclid(10) >= 5);
+                let q =
+                    |v: i32| (v as i64).div_euclid(10) + i64::from((v as i64).rem_euclid(10) >= 5);
                 let (mut qlat, mut qlon) = (q(slat), q(slon));
                 let mut at = 0usize;
                 let uvar = |at: &mut usize| -> Option<u64> {
@@ -636,11 +638,15 @@ pub fn stream_graph(dir: &Path, sink: &mut Sink) -> Result<u64> {
                     (a_lon as f64 * 1e-7, a_lat as f64 * 1e-7),
                     (b_lon as f64 * 1e-7, b_lat as f64 * 1e-7),
                 ]];
-                sink.push_named(&class, &crate::store::EncodedGeom::live(&Geometry::Lines(line))?, None, component_id)?;
+                sink.push_named(
+                    &class,
+                    &crate::store::EncodedGeom::live(&Geometry::Lines(line))?,
+                    None,
+                    component_id,
+                )?;
                 emitted += 1;
             }
         }
     }
     Ok(emitted)
 }
-

@@ -165,11 +165,7 @@ mod tests {
     }
 
     fn relation<'a>(route: &'a str) -> TransitTags<'a> {
-        TransitTags {
-            type_: Some("route"),
-            route: Some(route),
-            ..Default::default()
-        }
+        TransitTags { type_: Some("route"), route: Some(route), ..Default::default() }
     }
 
     /// The eight emitted features of
@@ -178,14 +174,14 @@ mod tests {
     /// route relation and station point are all dropped.
     fn fixture_kinds() -> Vec<&'static str> {
         [
-            way("subway"),        // way/5001 Market St Subway
-            way("light_rail"),    // way/5002
-            way("tram"),          // way/5003
-            way("monorail"),      // way/5004
-            way("rail"),          // way/5005
-            way("narrow_gauge"),  // way/5006 -> rail
-            relation("subway"),   // relation 9001 Red Line
-            relation("tram"),     // relation 9002 N Judah
+            way("subway"),       // way/5001 Market St Subway
+            way("light_rail"),   // way/5002
+            way("tram"),         // way/5003
+            way("monorail"),     // way/5004
+            way("rail"),         // way/5005
+            way("narrow_gauge"), // way/5006 -> rail
+            relation("subway"),  // relation 9001 Red Line
+            relation("tram"),    // relation 9002 N Judah
         ]
         .iter()
         .filter_map(classify)
@@ -227,10 +223,7 @@ mod tests {
         assert_eq!(classify(&way("platform")), None);
         assert_eq!(classify(&TransitTags::default()), None);
         // A highway way carries no railway tag at all.
-        assert_eq!(
-            classify(&TransitTags { route: None, ..Default::default() }),
-            None
-        );
+        assert_eq!(classify(&TransitTags { route: None, ..Default::default() }), None);
         // route=bus is in neither map: this layer is the rail-like modes.
         assert_eq!(classify(&relation("bus")), None);
         assert_eq!(classify(&relation("ferry")), None);
@@ -303,18 +296,10 @@ mod tests {
         let t = TransitTags { color: Some("blue"), ..Default::default() };
         assert_eq!(colour(&t), Some("blue"));
         // British wins when both are set.
-        let t = TransitTags {
-            colour: Some("#DA291C"),
-            color: Some("blue"),
-            ..Default::default()
-        };
+        let t = TransitTags { colour: Some("#DA291C"), color: Some("blue"), ..Default::default() };
         assert_eq!(colour(&t), Some("#DA291C"));
         // A falsey British value falls through to the American one.
-        let t = TransitTags {
-            colour: Some("no"),
-            color: Some("blue"),
-            ..Default::default()
-        };
+        let t = TransitTags { colour: Some("no"), color: Some("blue"), ..Default::default() };
         assert_eq!(colour(&t), Some("blue"));
         assert_eq!(colour(&TransitTags::default()), None);
     }
@@ -322,14 +307,12 @@ mod tests {
     #[test]
     fn a_ways_ref_comes_through_too() {
         // The fixture has a way with ref "F".
-        let t = TransitTags {
-            railway: Some("tram"),
-            reference: Some("F"),
-            ..Default::default()
-        };
+        let t = TransitTags { railway: Some("tram"), reference: Some("F"), ..Default::default() };
         let f = feature("tram", &t, Geometry::LineString(vec![]), "way", 5003);
-        assert!(f.props.iter().any(|(k, v)| *k == "ref"
-            && matches!(v, Value::Str(s) if s == b"F")));
+        assert!(f
+            .props
+            .iter()
+            .any(|(k, v)| *k == "ref" && matches!(v, Value::Str(s) if s == b"F")));
     }
 
     #[test]

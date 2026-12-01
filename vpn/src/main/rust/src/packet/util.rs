@@ -11,7 +11,7 @@
 
 use std::mem::offset_of;
 
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned, big_endian};
+use zerocopy::{big_endian, FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
 use crate::packet::{IpNextProtocol, Tcp, TcpHeader, Udp, UdpHeader};
 
@@ -63,13 +63,7 @@ impl PseudoHeaderV4 {
         protocol: IpNextProtocol,
         payload: &[u8],
     ) -> Self {
-        Self {
-            source,
-            destination,
-            _zero: 0,
-            protocol,
-            length: payload.len().try_into().unwrap(),
-        }
+        Self { source, destination, _zero: 0, protocol, length: payload.len().try_into().unwrap() }
     }
 }
 
@@ -110,13 +104,7 @@ impl PseudoHeaderV6 {
         protocol: IpNextProtocol,
         payload: &[u8],
     ) -> Self {
-        Self {
-            source,
-            destination,
-            _zero: 0,
-            protocol,
-            length: payload.len().try_into().unwrap(),
-        }
+        Self { source, destination, _zero: 0, protocol, length: payload.len().try_into().unwrap() }
     }
 }
 

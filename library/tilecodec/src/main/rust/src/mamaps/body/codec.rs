@@ -1,8 +1,18 @@
-use super::consts::{BODY_FLAG_BUILDING_TABLE, BODY_FLAG_EXTENDED_COUNTS, BODY_FLAG_HEIGHTMAP, BODY_FLAG_ID_TABLE, BODY_FLAG_LANE_TABLE, BODY_FLAG_NAME_TABLE, BODY_FLAG_REGION_LINKS, BODY_FLAG_ROAD_LANES, BODY_HEADER_LEN, FEATURE_RECORD_LEN, GEOM_LINE, GEOM_POINT, GEOM_POLYGON, KNOWN_BODY_FLAGS, KNOWN_FEATURE_FLAGS, LAYER_INDEX_LEN, PART_ENTRY_LEN, WINDING_HOLE, WINDING_OUTER};
-use super::model::{Body, BuildingAttrs, Carriageway, Feature, LaneTurns, Layer, NAME_NONE, Part};
-use super::tables::{align4, parse_carriageways, parse_heightmap, parse_ids, parse_lanes, parse_names, parse_region_links, payloads_end};
-use super::tables_extra::{parse_buildings, parse_sparse_buildings, parse_sparse_carriageways, parse_sparse_lanes};
-use crate::proto::{Result, err};
+use super::consts::{
+    BODY_FLAG_BUILDING_TABLE, BODY_FLAG_EXTENDED_COUNTS, BODY_FLAG_HEIGHTMAP, BODY_FLAG_ID_TABLE,
+    BODY_FLAG_LANE_TABLE, BODY_FLAG_NAME_TABLE, BODY_FLAG_REGION_LINKS, BODY_FLAG_ROAD_LANES,
+    BODY_HEADER_LEN, FEATURE_RECORD_LEN, GEOM_LINE, GEOM_POINT, GEOM_POLYGON, KNOWN_BODY_FLAGS,
+    KNOWN_FEATURE_FLAGS, LAYER_INDEX_LEN, PART_ENTRY_LEN, WINDING_HOLE, WINDING_OUTER,
+};
+use super::model::{Body, BuildingAttrs, Carriageway, Feature, LaneTurns, Layer, Part, NAME_NONE};
+use super::tables::{
+    align4, parse_carriageways, parse_heightmap, parse_ids, parse_lanes, parse_names,
+    parse_region_links, payloads_end,
+};
+use super::tables_extra::{
+    parse_buildings, parse_sparse_buildings, parse_sparse_carriageways, parse_sparse_lanes,
+};
+use crate::proto::{err, Result};
 
 impl Body {
     pub fn new(extent: u16) -> Body {
@@ -51,10 +61,7 @@ impl Body {
     /// `None` when the layer carries no id table at all; [`ID_NONE`] when it does but the
     /// generator could not attribute this feature to an OSM element.
     pub fn feature_id(&self, layer_id: u8, index: usize) -> Option<u64> {
-        self.ids
-            .iter()
-            .find(|(id, _)| *id == layer_id)
-            .and_then(|(_, ids)| ids.get(index).copied())
+        self.ids.iter().find(|(id, _)| *id == layer_id).and_then(|(_, ids)| ids.get(index).copied())
     }
 
     /// The tagged OSM relation id of the admin boundary the `index`-th feature of `layer_id` names,
@@ -81,9 +88,7 @@ impl Body {
 
     /// The display name for a `name_idx`, or `None` for [`NAME_NONE`] and anything past the table.
     pub fn name(&self, idx: u16) -> Option<&str> {
-        (idx != NAME_NONE)
-            .then(|| self.names.get(idx as usize - 1).map(String::as_str))
-            .flatten()
+        (idx != NAME_NONE).then(|| self.names.get(idx as usize - 1).map(String::as_str)).flatten()
     }
 
     /// The decompressed size a body's bytes will occupy, read without decoding anything else.
@@ -121,10 +126,7 @@ impl Body {
         let v10 = version == crate::mamaps::header::FORMAT_VERSION_V10 || v11;
         let raw_len = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]) as usize;
         if raw_len != buf.len() {
-            return err(format!(
-                "a .mamaps body declares {raw_len} bytes but is {}",
-                buf.len(),
-            ));
+            return err(format!("a .mamaps body declares {raw_len} bytes but is {}", buf.len(),));
         }
         let extent = u16::from_le_bytes([buf[8], buf[9]]);
         if extent == 0 {
@@ -149,9 +151,9 @@ impl Body {
         let has_extended = (body_flags & BODY_FLAG_EXTENDED_COUNTS) != 0;
         let mut index_end = BODY_HEADER_LEN + layer_count * LAYER_INDEX_LEN;
         if has_extended {
-            index_end = index_end.checked_add(layer_count * 4).ok_or_else(|| {
-                crate::proto::Error("extended counts overflow".to_string())
-            })?;
+            index_end = index_end
+                .checked_add(layer_count * 4)
+                .ok_or_else(|| crate::proto::Error("extended counts overflow".to_string()))?;
         }
         if index_end > buf.len() {
             return err("a .mamaps body's layer index runs past its end");
@@ -336,7 +338,9 @@ fn parse_layer_v8(layer_id: u8, feature_count: usize, buf: &[u8]) -> Result<Laye
         };
         let geom_type = buf[at + 4];
         if !matches!(geom_type, GEOM_LINE | GEOM_POLYGON | GEOM_POINT) {
-            return err(format!("a .mamaps feature has geometry type {geom_type}, which this format does not carry"));
+            return err(format!(
+                "a .mamaps feature has geometry type {geom_type}, which this format does not carry"
+            ));
         }
         let flags = buf[at + 5];
         if flags & !KNOWN_FEATURE_FLAGS != 0 {
@@ -380,15 +384,17 @@ fn parse_layer_v8(layer_id: u8, feature_count: usize, buf: &[u8]) -> Result<Laye
         };
         let winding = u16::from_le_bytes([buf[at + 8], buf[at + 9]]);
         if !matches!(winding, WINDING_OUTER | WINDING_HOLE) {
-            return err(format!("a .mamaps part has winding {winding}, which is neither outer nor hole"));
+            return err(format!(
+                "a .mamaps part has winding {winding}, which is neither outer nor hole"
+            ));
         }
         if u16::from_le_bytes([buf[at + 10], buf[at + 11]]) != 0 {
             return err("a .mamaps part has a non-zero reserved half-word");
         }
         let part = Part { coord_start: u32_at(0), point_count: u32_at(4), winding };
-        let end = (part.coord_start as usize)
-            .checked_add(part.point_count as usize)
-            .ok_or_else(|| crate::proto::Error("a .mamaps part's coordinates overflow".to_string()))?;
+        let end = (part.coord_start as usize).checked_add(part.point_count as usize).ok_or_else(
+            || crate::proto::Error("a .mamaps part's coordinates overflow".to_string()),
+        )?;
         coords_needed = coords_needed.max(end);
         parts.push(part);
     }
@@ -435,9 +441,14 @@ fn parse_layer_v8(layer_id: u8, feature_count: usize, buf: &[u8]) -> Result<Laye
 /// writer used without a wire bit. Dropped fields read back as their defaults
 /// (zero names/details/transit/lanes), and `coord_start` is reconstructed by
 /// the arena walk — v10 parts are validated contiguous exactly as v8 requires.
-pub(crate) fn parse_layer_v10(layer_id: u8, feature_count: usize, buf: &[u8], v12: bool) -> Result<Layer> {
+pub(crate) fn parse_layer_v10(
+    layer_id: u8,
+    feature_count: usize,
+    buf: &[u8],
+    v12: bool,
+) -> Result<Layer> {
     use super::consts::{FEATURE_RECORD_MIN_LEN, FEATURE_RECORD_ROAD_LEN, PART_ENTRY_V10_LEN};
-    use super::emit_extra::{RecordClass, is_mixed_layer, record_class};
+    use super::emit_extra::{is_mixed_layer, record_class, RecordClass};
     let class = record_class(layer_id);
     let mixed = is_mixed_layer(layer_id);
     // Uniform layers stride fixed-width records; mixed layers walk a tag
@@ -518,7 +529,9 @@ pub(crate) fn parse_layer_v10(layer_id: u8, feature_count: usize, buf: &[u8], v1
             }
         }
         if !matches!(geom_type, GEOM_LINE | GEOM_POLYGON | GEOM_POINT) {
-            return err(format!("a .mamaps feature has geometry type {geom_type}, which this format does not carry"));
+            return err(format!(
+                "a .mamaps feature has geometry type {geom_type}, which this format does not carry"
+            ));
         }
         if flags & !KNOWN_FEATURE_FLAGS != 0 {
             return err("a .mamaps feature sets unknown flags");
@@ -567,19 +580,15 @@ pub(crate) fn parse_layer_v10(layer_id: u8, feature_count: usize, buf: &[u8], v1
         if buf[at + 3] != 0 {
             return err("a .mamaps part has a non-zero reserved byte");
         }
-        let winding = if pflags & 0x01 != 0 {
-            WINDING_HOLE
-        } else {
-            WINDING_OUTER
-        };
+        let winding = if pflags & 0x01 != 0 { WINDING_HOLE } else { WINDING_OUTER };
         // coord_start is reconstructed: v10 parts are contiguous by
         // construction (the writer validates), so the Nth part starts where
         // the arena walk ends.
         token_parts.push(pflags & super::emit_extra::PART_FLAG_SHARED_RUNS != 0);
         let part = Part { coord_start: coords_needed as u32, point_count, winding };
-        let end = (part.coord_start as usize)
-            .checked_add(part.point_count as usize)
-            .ok_or_else(|| crate::proto::Error("a .mamaps part's coordinates overflow".to_string()))?;
+        let end = (part.coord_start as usize).checked_add(part.point_count as usize).ok_or_else(
+            || crate::proto::Error("a .mamaps part's coordinates overflow".to_string()),
+        )?;
         coords_needed = coords_needed.max(end);
         parts.push(part);
     }

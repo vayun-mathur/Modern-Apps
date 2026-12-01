@@ -23,10 +23,10 @@
 //! any nonzero names the path to fix. Pooled uploads record nothing.
 //!
 //! Split out (file-length limit); `upload.rs` calls in, never the reverse.
-use crate::range_alloc::{align_up, RangeAlloc};
-use crate::vulkan::buffers::Buffer;
-use crate::timing::Step;
 use super::Renderer;
+use crate::range_alloc::{align_up, RangeAlloc};
+use crate::timing::Step;
+use crate::vulkan::buffers::Buffer;
 use ash::vk;
 
 /// Vertex arena size: 8 MiB holds several dense z14 tiles' pooled vertices, so the steady
@@ -110,10 +110,7 @@ impl UploadPool {
     pub(super) unsafe fn release_empty_arenas(&mut self, device: &ash::Device, keep_first: bool) {
         let skip = usize::from(keep_first);
         for slot in self.arenas.iter_mut().skip(skip) {
-            if slot
-                .as_ref()
-                .is_some_and(|a| a.vert_alloc.is_empty() && a.index_alloc.is_empty())
-            {
+            if slot.as_ref().is_some_and(|a| a.vert_alloc.is_empty() && a.index_alloc.is_empty()) {
                 if let Some(arena) = slot.take() {
                     arena.vertices.destroy(device);
                     arena.indices.destroy(device);
@@ -132,10 +129,7 @@ impl UploadPool {
     /// only the handle comparison is exact. Destroying an arena buffer through a tile
     /// would double-free it at renderer teardown.
     pub(super) fn owns_buffer(&self, b: vk::Buffer) -> bool {
-        self.arenas
-            .iter()
-            .flatten()
-            .any(|a| a.vertices.buffer == b || a.indices.buffer == b)
+        self.arenas.iter().flatten().any(|a| a.vertices.buffer == b || a.indices.buffer == b)
     }
 
     /// Record fresh allocations into `Step::UploadAllocs`. Called by `upload.rs` for the
@@ -143,10 +137,7 @@ impl UploadPool {
     /// zero in the steady state.
     pub(super) fn record_allocs(renderer: &Renderer, allocs: u64) {
         if allocs > 0 {
-            renderer
-                .step_times
-                .borrow_mut()
-                .record(Step::UploadAllocs, allocs);
+            renderer.step_times.borrow_mut().record(Step::UploadAllocs, allocs);
         }
     }
 }

@@ -7,10 +7,7 @@ use super::*;
 fn poses_json_lists_every_preset_id_once() {
     let json = poses_json();
     let ids: Vec<String> = serde_json::from_str(&json).expect("poses json is a string array");
-    let expected: Vec<String> = crate::pose::preset_poses()
-        .iter()
-        .map(|p| p.id.clone())
-        .collect();
+    let expected: Vec<String> = crate::pose::preset_poses().iter().map(|p| p.id.clone()).collect();
     assert_eq!(ids, expected);
     assert!(ids.iter().any(|i| i == "idle"));
     assert!(ids.iter().any(|i| i == "wave"));

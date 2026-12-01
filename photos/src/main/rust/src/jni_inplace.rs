@@ -160,4 +160,3 @@ pub extern "system" fn Java_com_vayunmathur_photos_platform_PhotosNative_filterB
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
 }
-

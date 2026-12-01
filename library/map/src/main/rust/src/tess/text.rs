@@ -98,11 +98,7 @@ pub fn shape(
     let mut pen_x = 0.0f32;
     let mut previous: Option<char> = None;
     for ch in text.chars() {
-        let ch = if uppercase {
-            ch.to_ascii_uppercase()
-        } else {
-            ch
-        };
+        let ch = if uppercase { ch.to_ascii_uppercase() } else { ch };
         let Some(metrics) = atlas.metrics(weight, ch) else {
             continue;
         };
@@ -173,10 +169,7 @@ pub fn shape_wrapped(
         let trimmed: Vec<&ShapedGlyph> = {
             let lead = run.iter().position(|g| !is_whitespace(g.ch));
             let Some(lead) = lead else { continue };
-            let tail = run
-                .iter()
-                .rposition(|g| !is_whitespace(g.ch))
-                .unwrap_or(lead);
+            let tail = run.iter().rposition(|g| !is_whitespace(g.ch)).unwrap_or(lead);
             run.get(lead..=tail).unwrap_or_default().iter().collect()
         };
         // Pen positions restart per line, so `emit` can place each line independently.
@@ -187,10 +180,7 @@ pub fn shape_wrapped(
             pen_x += g.advance;
         }
         if !out.is_empty() {
-            lines.push(ShapedLine {
-                glyphs: out,
-                advance: pen_x,
-            });
+            lines.push(ShapedLine { glyphs: out, advance: pen_x });
         }
     }
     if lines.is_empty() {
@@ -248,11 +238,7 @@ fn badness(line_width: f32, target: f32, penalty: f32, last: bool) -> f32 {
     if last {
         // A final line shorter than average reads as a normal ragged edge; a long one
         // reads as a wrapping failure, so it is punished four times as hard.
-        return if line_width < target {
-            raggedness / 2.0
-        } else {
-            raggedness * 2.0
-        };
+        return if line_width < target { raggedness / 2.0 } else { raggedness * 2.0 };
     }
     // `abs(p) * p` keeps a negative penalty (the forced newline) negative after squaring.
     raggedness + penalty.abs() * penalty
@@ -288,12 +274,7 @@ fn evaluate(
             best = cost;
         }
     }
-    Candidate {
-        index,
-        x,
-        prior: best_prior,
-        badness: best,
-    }
+    Candidate { index, x, prior: best_prior, badness: best }
 }
 
 /// The glyph indices each line after the first starts at.
@@ -394,9 +375,7 @@ pub fn emit(
     let block_shift = (lines.len().saturating_sub(1)) as f32 * 0.5 * LINE_HEIGHT_EM * em;
     let first_baseline =
         point.1 + 0.5 * CAP_HEIGHT_EM * UP_EM as f32 * px_per_font_unit - block_shift;
-    let widest = lines
-        .iter()
-        .fold(0.0f32, |wide, line| wide.max(line.advance));
+    let widest = lines.iter().fold(0.0f32, |wide, line| wide.max(line.advance));
     // The ground height under the anchor, sampled once: every corner of every line hangs off
     // the same terrain height. 0.0 with no heightmap, so covered output is unchanged.
     let anchor_h = ground(point.0, point.1);

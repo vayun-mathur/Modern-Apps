@@ -25,15 +25,17 @@ impl ArchiveFooter {
         }
         let u64_at = |o: usize| {
             u64::from_le_bytes([
-                buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4], buf[o + 5], buf[o + 6],
+                buf[o],
+                buf[o + 1],
+                buf[o + 2],
+                buf[o + 3],
+                buf[o + 4],
+                buf[o + 5],
+                buf[o + 6],
                 buf[o + 7],
             ])
         };
-        Ok(ArchiveFooter {
-            dir_offset: u64_at(8),
-            dir_len: u64_at(16),
-            build_id: u64_at(24),
-        })
+        Ok(ArchiveFooter { dir_offset: u64_at(8), dir_len: u64_at(16), build_id: u64_at(24) })
     }
 
     pub fn serialize(&self) -> Vec<u8> {

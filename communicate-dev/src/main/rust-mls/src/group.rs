@@ -104,12 +104,7 @@ pub fn build_key_package(
     let (credential_with_key, signer) =
         keys::credential_and_signer(&identity).map_err(|_| GroupError::BadIdentity)?;
     let bundle: KeyPackageBundle = KeyPackage::builder()
-        .build(
-            keys::ciphersuite(),
-            &provider,
-            &signer,
-            credential_with_key,
-        )
+        .build(keys::ciphersuite(), &provider, &signer, credential_with_key)
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     let tls = bundle
         .key_package()
@@ -127,16 +122,9 @@ pub fn create_group(
     let identity = keys::parse_identity(identity_bytes).map_err(|_| GroupError::BadIdentity)?;
     let (credential_with_key, signer) =
         keys::credential_and_signer(&identity).map_err(|_| GroupError::BadIdentity)?;
-    let config = MlsGroupCreateConfig::builder()
-        .ciphersuite(keys::ciphersuite())
-        .build();
-    let group = MlsGroup::new(
-        &provider,
-        &signer,
-        &config,
-        credential_with_key,
-    )
-    .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    let config = MlsGroupCreateConfig::builder().ciphersuite(keys::ciphersuite()).build();
+    let group = MlsGroup::new(&provider, &signer, &config, credential_with_key)
+        .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     Ok(GroupCreated {
         storage: provider.snapshot(),
         group_id: group.group_id().as_slice().to_vec(),
@@ -172,15 +160,11 @@ pub fn add_members(
     let (commit_out, welcome_out, group_info) = group
         .add_members(&provider, &signer, &key_packages)
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    group
-        .merge_pending_commit(&provider)
-        .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    let commit = commit_out
-        .tls_serialize_detached()
-        .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    let welcome_msg = welcome_out
-        .tls_serialize_detached()
-        .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    group.merge_pending_commit(&provider).map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    let commit =
+        commit_out.tls_serialize_detached().map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    let welcome_msg =
+        welcome_out.tls_serialize_detached().map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     let tree_tls = group
         .export_ratchet_tree()
         .tls_serialize_detached()
@@ -192,11 +176,7 @@ pub fn add_members(
     welcome.extend_from_slice(&welcome_msg);
     push_u32(&mut welcome, tree_tls.len());
     welcome.extend_from_slice(&tree_tls);
-    Ok(MembersAdded {
-        storage: provider.snapshot(),
-        commit,
-        welcome,
-    })
+    Ok(MembersAdded { storage: provider.snapshot(), commit, welcome })
 }
 
 /// Join a group from a [`WELCOME_MAGIC`]-framed envelope. Returns the updated
@@ -218,9 +198,7 @@ pub fn join_group(
     let config = MlsGroupJoinConfig::builder().build();
     let staged = StagedWelcome::new_from_welcome(&provider, &config, welcome, Some(tree))
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    let group = staged
-        .into_group(&provider)
-        .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    let group = staged.into_group(&provider).map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     let group_id = group.group_id().as_slice().to_vec();
     Ok((provider.snapshot(), group_id))
 }
@@ -241,19 +219,14 @@ pub fn remove_members(
     let (_, signer) =
         keys::credential_and_signer(&identity).map_err(|_| GroupError::BadIdentity)?;
     let mut group = load_group(&provider, group_id)?;
-    let indices: Vec<openmls::prelude::LeafNodeIndex> = removed_indices
-        .iter()
-        .map(|i| openmls::prelude::LeafNodeIndex::new(*i))
-        .collect();
+    let indices: Vec<openmls::prelude::LeafNodeIndex> =
+        removed_indices.iter().map(|i| openmls::prelude::LeafNodeIndex::new(*i)).collect();
     let (commit_out, _, _) = group
         .remove_members(&provider, &signer, &indices)
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    group
-        .merge_pending_commit(&provider)
-        .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    let commit = commit_out
-        .tls_serialize_detached()
-        .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    group.merge_pending_commit(&provider).map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    let commit =
+        commit_out.tls_serialize_detached().map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     Ok((provider.snapshot(), commit))
 }
 
@@ -272,16 +245,11 @@ pub fn encrypt(
     let out: MlsMessageOut = group
         .create_message(&provider, &signer, plaintext)
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    let tls = out
-        .tls_serialize_detached()
-        .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    let tls = out.tls_serialize_detached().map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     let mut payload = Vec::with_capacity(8 + tls.len());
     payload.extend_from_slice(MESSAGE_MAGIC);
     payload.extend_from_slice(&tls);
-    Ok(Encrypted {
-        storage: provider.snapshot(),
-        payload,
-    })
+    Ok(Encrypted { storage: provider.snapshot(), payload })
 }
 
 /// Decrypt a [`MESSAGE_MAGIC`]-framed payload for [`group_id`].
@@ -298,9 +266,8 @@ pub fn decrypt(
     let mut group = load_group(&provider, group_id)?;
     let inbound = MlsMessageIn::tls_deserialize(&mut tls.as_slice())
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    let protocol: ProtocolMessage = inbound
-        .try_into()
-        .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    let protocol: ProtocolMessage =
+        inbound.try_into().map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     let processed = group
         .process_message(&provider, protocol)
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
@@ -319,17 +286,10 @@ pub fn decrypt(
         }
         _ => (Vec::new(), false),
     };
-    Ok(Decrypted {
-        storage: provider.snapshot(),
-        plaintext,
-        is_application,
-    })
+    Ok(Decrypted { storage: provider.snapshot(), plaintext, is_application })
 }
 
-fn load_group(
-    provider: &SnapshotProvider,
-    group_id: &[u8],
-) -> Result<MlsGroup, GroupError> {
+fn load_group(provider: &SnapshotProvider, group_id: &[u8]) -> Result<MlsGroup, GroupError> {
     if group_id.is_empty() {
         return Err(GroupError::InvalidInput("empty group id"));
     }
@@ -359,10 +319,7 @@ fn strip_message(framed: &[u8]) -> Result<Vec<u8>, GroupError> {
     if framed.get(..8) != Some(MESSAGE_MAGIC.as_slice()) {
         return Err(GroupError::InvalidInput("bad message magic"));
     }
-    framed
-        .get(8..)
-        .map(<[u8]>::to_vec)
-        .ok_or(GroupError::InvalidInput("bad message magic"))
+    framed.get(8..).map(<[u8]>::to_vec).ok_or(GroupError::InvalidInput("bad message magic"))
 }
 
 fn push_u32(out: &mut Vec<u8>, v: usize) {

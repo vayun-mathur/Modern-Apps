@@ -19,9 +19,7 @@ const YOUTUBE_HOSTS: &[&str] = &[
 /// A video id is exactly 11 chars of the URL-safe base64 alphabet.
 fn is_video_id(candidate: &str) -> bool {
     candidate.len() == 11
-        && candidate
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        && candidate.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 fn is_channel_id(candidate: &str) -> bool {
@@ -33,10 +31,7 @@ type UrlParts = (String, Vec<String>, Vec<(String, String)>);
 
 /// Splits a URL into (host, path segments, query pairs) without a URL crate.
 fn split_url(url: &str) -> Option<UrlParts> {
-    let rest = url
-        .strip_prefix("https://")
-        .or_else(|| url.strip_prefix("http://"))
-        .unwrap_or(url);
+    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")).unwrap_or(url);
     let (authority, remainder) = match rest.find(['/', '?', '#']) {
         Some(i) => (&rest[..i], &rest[i..]),
         None => (rest, ""),
@@ -59,11 +54,8 @@ fn split_url(url: &str) -> Option<UrlParts> {
         None => (without_fragment, ""),
     };
 
-    let segments: Vec<String> = path
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .map(percent_decode)
-        .collect();
+    let segments: Vec<String> =
+        path.split('/').filter(|s| !s.is_empty()).map(percent_decode).collect();
 
     let params: Vec<(String, String)> = query
         .split('&')
@@ -151,17 +143,16 @@ pub fn stream_id(url: &str) -> Option<String> {
 
 /// Playlist id from a URL, or from a bare id.
 pub fn playlist_id(url: &str) -> Option<String> {
-    if (url.starts_with("PL") || url.starts_with("UU") || url.starts_with("OL") || url.starts_with("RD"))
+    if (url.starts_with("PL")
+        || url.starts_with("UU")
+        || url.starts_with("OL")
+        || url.starts_with("RD"))
         && !url.contains('/')
     {
         return Some(url.to_string());
     }
     let (_, _, params) = split_url(url)?;
-    params
-        .iter()
-        .find(|(k, _)| k == "list")
-        .map(|(_, v)| v.clone())
-        .filter(|v| !v.is_empty())
+    params.iter().find(|(k, _)| k == "list").map(|(_, v)| v.clone()).filter(|v| !v.is_empty())
 }
 
 /// Channel id or handle from a URL. Returns the browse-ready id: `UC…` or `@handle`.
@@ -257,8 +248,14 @@ mod tests {
             channel_id("https://www.youtube.com/@RickAstleyYT").as_deref(),
             Some("@RickAstleyYT")
         );
-        assert_eq!(channel_id("https://www.youtube.com/c/RickAstley").as_deref(), Some("RickAstley"));
-        assert_eq!(channel_id("https://www.youtube.com/user/RickAstley").as_deref(), Some("RickAstley"));
+        assert_eq!(
+            channel_id("https://www.youtube.com/c/RickAstley").as_deref(),
+            Some("RickAstley")
+        );
+        assert_eq!(
+            channel_id("https://www.youtube.com/user/RickAstley").as_deref(),
+            Some("RickAstley")
+        );
     }
 
     #[test]

@@ -123,10 +123,7 @@ fn voronoi_masks_empty_and_single_tile() {
 
 #[test]
 fn voronoi_masks_partition_overlap_between_nearest_centres() {
-    let tiles = vec![
-        tile(10, 6, 0, 0, [255, 0, 0, 255]),
-        tile(10, 6, 6, 0, [0, 0, 255, 255]),
-    ];
+    let tiles = vec![tile(10, 6, 0, 0, [255, 0, 0, 255]), tile(10, 6, 6, 0, [0, 0, 255, 255])];
     let masks = voronoi_masks(&tiles);
     let total: usize = masks.iter().map(|m| m.iter().filter(|&&v| v != 0).count()).sum();
     assert_eq!(total, 16 * 6, "union covered exactly once");
@@ -137,10 +134,7 @@ fn voronoi_masks_partition_overlap_between_nearest_centres() {
 
 #[test]
 fn seam_masks_agree_with_voronoi_on_disjoint_tiles() {
-    let tiles = vec![
-        tile(5, 5, 0, 0, [255, 0, 0, 255]),
-        tile(5, 5, 30, 0, [0, 255, 0, 255]),
-    ];
+    let tiles = vec![tile(5, 5, 0, 0, [255, 0, 0, 255]), tile(5, 5, 30, 0, [0, 255, 0, 255])];
     let masks = seam_masks(&tiles);
     assert_eq!(masks.len(), 2);
     assert!(masks.iter().all(|m| m.iter().all(|&v| v == 1)));
@@ -149,10 +143,7 @@ fn seam_masks_agree_with_voronoi_on_disjoint_tiles() {
 
 #[test]
 fn seam_masks_partition_overlapping_coverage_exactly_once() {
-    let tiles = vec![
-        tile(12, 8, 0, 0, [200, 30, 30, 255]),
-        tile(12, 8, 6, 2, [30, 30, 200, 255]),
-    ];
+    let tiles = vec![tile(12, 8, 0, 0, [200, 30, 30, 255]), tile(12, 8, 6, 2, [30, 30, 200, 255])];
     let masks = seam_masks(&tiles);
     // Union is the bounding box minus the two uncovered corners: compute
     // coverage from alpha and compare counts.

@@ -104,11 +104,7 @@ pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeIni
         let local_name = str_in(env, &jLocalName).unwrap_or_else(|| "Share".to_string());
         let local_info = bytes_in(env, &jLocalEndpointInfo).unwrap_or_default();
         let local_endpoint_id = str_in(env, &jLocalEndpointId).unwrap_or_default();
-        let role = if isInitiator {
-            Role::Initiator
-        } else {
-            Role::Responder
-        };
+        let role = if isInitiator { Role::Initiator } else { Role::Responder };
         let id = {
             let mut guard = match next_id().lock() {
                 Ok(g) => g,
@@ -175,7 +171,9 @@ pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQue
 
 /// byte[] nativeQueryPendingFiles(long handle) -> JSON array of {name,sizeBytes,mimeType}
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQueryPendingFiles<'l>(
+pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQueryPendingFiles<
+    'l,
+>(
     mut env: EnvUnowned<'l>,
     _cls: JClass<'l>,
     handle: jlong,
@@ -241,7 +239,9 @@ pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeSet
 /// paired-key exchange finishes: the frame is held and emitted once the session is
 /// ready.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQueueIntroduction<'l>(
+pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQueueIntroduction<
+    'l,
+>(
     _env: EnvUnowned<'l>,
     _cls: JClass<'l>,
     handle: jlong,
@@ -264,7 +264,9 @@ pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeSen
 /// Null while the session is healthy, for an unknown handle, or when the failure
 /// carried no reason.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQueryFailureReason<'l>(
+pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQueryFailureReason<
+    'l,
+>(
     mut env: EnvUnowned<'l>,
     _cls: JClass<'l>,
     handle: jlong,
@@ -304,7 +306,6 @@ pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQue
     .resolve::<jni::errors::LogErrorAndDefault>()
 }
 
-
 // ---------------------------------------------------------------------------
 // Nearby Connections BleAdvertisement + service-id derivation (ble_adv.rs).
 // The remaining discovery codecs live in lib_part1.rs as
@@ -314,7 +315,9 @@ pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQue
 
 /// String nativeMdnsServiceType() -> `_FC9F5ED42C8A._tcp`
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNativeDiscovery_nativeMdnsServiceType<'l>(
+pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNativeDiscovery_nativeMdnsServiceType<
+    'l,
+>(
     mut env: EnvUnowned<'l>,
     _cls: JClass<'l>,
 ) -> jni::sys::jobject {
@@ -329,7 +332,9 @@ pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNativeDiscovery_
 
 /// byte[] nativeBleServiceIdHash() -> the 3-byte truncated SHA-256 of "NearbySharing"
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNativeDiscovery_nativeBleServiceIdHash<'l>(
+pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNativeDiscovery_nativeBleServiceIdHash<
+    'l,
+>(
     mut env: EnvUnowned<'l>,
     _cls: JClass<'l>,
 ) -> jbyteArray {
@@ -382,8 +387,8 @@ include!("lib_part2.rs");
 include!("lib_part3.rs");
 
 #[cfg(test)]
-#[path = "lib_tests.rs"]
-mod lib_tests;
-#[cfg(test)]
 #[path = "discovery_tests.rs"]
 mod discovery_tests;
+#[cfg(test)]
+#[path = "lib_tests.rs"]
+mod lib_tests;

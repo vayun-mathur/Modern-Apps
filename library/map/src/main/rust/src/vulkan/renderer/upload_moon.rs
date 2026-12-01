@@ -58,13 +58,7 @@ impl Renderer {
                     height,
                     vk::Format::R8G8B8A8_UNORM,
                 )?,
-                upload_moon_rg(
-                    &self.context,
-                    self.command_pool,
-                    dem_rg,
-                    dem_width,
-                    dem_height,
-                )?,
+                upload_moon_rg(&self.context, self.command_pool, dem_rg, dem_width, dem_height)?,
             )
         };
         // Moon-owned pool for exactly 2 combined-image-sampler descriptors.
@@ -75,14 +69,11 @@ impl Renderer {
             let info = vk::DescriptorPoolCreateInfo::default()
                 .pool_sizes(std::slice::from_ref(&size))
                 .max_sets(1);
-            self.context
-                .device
-                .create_descriptor_pool(&info, None)
-                .map_err(|e| {
-                    color.destroy(&self.context.device);
-                    dem.destroy(&self.context.device);
-                    format!("create_descriptor_pool(moon) {e:?}")
-                })?
+            self.context.device.create_descriptor_pool(&info, None).map_err(|e| {
+                color.destroy(&self.context.device);
+                dem.destroy(&self.context.device);
+                format!("create_descriptor_pool(moon) {e:?}")
+            })?
         };
         let set = unsafe {
             let alloc = vk::DescriptorSetAllocateInfo::default()

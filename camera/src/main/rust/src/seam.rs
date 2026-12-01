@@ -29,7 +29,9 @@ pub fn voronoi_masks(tiles: &[WarpedTile]) -> Vec<Vec<u8>> {
     let (gx0, gy0, gx1, gy1) = global_bounds(tiles);
     let centers: Vec<(f64, f64)> = tiles
         .iter()
-        .map(|t| (t.corner_x as f64 + t.img.w as f64 / 2.0, t.corner_y as f64 + t.img.h as f64 / 2.0))
+        .map(|t| {
+            (t.corner_x as f64 + t.img.w as f64 / 2.0, t.corner_y as f64 + t.img.h as f64 / 2.0)
+        })
         .collect();
     for gy in gy0..gy1 {
         for gx in gx0..gx1 {
@@ -196,7 +198,7 @@ fn graph_cut_masks(tiles: &[WarpedTile]) -> Option<Vec<Vec<u8>>> {
 
         mf.max_flow(src, snk);
         let cut = mf.min_cut_side(src); // true = source side (A keeps), false = sink (B=ti)
-        // Assign overlap pixels.
+                                        // Assign overlap pixels.
         for (k, &gi) in overlap.iter().enumerate() {
             if !cut[k] {
                 owner[gi] = ti as i32;
@@ -307,9 +309,14 @@ fn gradient_map(img: &Rgba) -> Vec<i64> {
             let yp_row = yp;
             // 3x3 luma matrix
             let get_l = |xx: usize, yy: usize| -> i32 { luma_i(img.get(xx, yy)) as i32 };
-            let l00 = get_l(xm, ym_row); let l01 = get_l(x, ym_row); let l02 = get_l(xp, ym_row);
-            let l10 = get_l(xm, y);      let l12 = get_l(xp, y);
-            let l20 = get_l(xm, yp_row); let l21 = get_l(x, yp_row); let l22 = get_l(xp, yp_row);
+            let l00 = get_l(xm, ym_row);
+            let l01 = get_l(x, ym_row);
+            let l02 = get_l(xp, ym_row);
+            let l10 = get_l(xm, y);
+            let l12 = get_l(xp, y);
+            let l20 = get_l(xm, yp_row);
+            let l21 = get_l(x, yp_row);
+            let l22 = get_l(xp, yp_row);
             let dx = -l00 + l02 - 2 * l10 + 2 * l12 - l20 + l22;
             let dy = -l00 - 2 * l01 - l02 + l20 + 2 * l21 + l22;
             let mag = dx.abs() + dy.abs(); // Manhattan approx of Sobel magnitude, scaled

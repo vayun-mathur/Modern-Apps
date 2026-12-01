@@ -33,11 +33,7 @@ pub(super) fn globe_pipelines(
     line_attributes: &[vk::VertexInputAttributeDescription],
     ribbon_attributes: &[vk::VertexInputAttributeDescription],
     cache: vk::PipelineCache,
-) -> (
-    Result<vk::Pipeline, String>,
-    Result<vk::Pipeline, String>,
-    Result<vk::Pipeline, String>,
-) {
+) -> (Result<vk::Pipeline, String>, Result<vk::Pipeline, String>, Result<vk::Pipeline, String>) {
     // SAFETY: same contract as every other `build` call — render pass outlives
     // the pipelines, layout matches the push block.
     unsafe {

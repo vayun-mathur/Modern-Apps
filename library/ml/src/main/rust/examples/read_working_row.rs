@@ -1,13 +1,12 @@
 //! Read one working-table row via the Rust reader and print it, for comparison
 //! against the Python decode of the same tensor.
-use std::path::PathBuf;
 use modelrunner::nets::gemma4;
 use modelrunner::weights::{graph, Weights};
+use std::path::PathBuf;
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let (Some(embed), Some(tok)) = (args.next().map(PathBuf::from), args.next())
-    else {
+    let (Some(embed), Some(tok)) = (args.next().map(PathBuf::from), args.next()) else {
         println!("usage: read_working_row <embed.maml> <token>");
         return;
     };

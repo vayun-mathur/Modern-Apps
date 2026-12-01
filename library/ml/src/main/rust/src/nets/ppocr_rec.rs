@@ -154,7 +154,13 @@ pub(crate) fn point(b: &mut Builder, l: &mut Layers, x: Id, out: u32, act: Act) 
 /// The per-axis stride is the point: four of these stride the height alone and one
 /// strides the width alone, which is how a 48-row crop becomes 3 rows while the width
 /// only halves once in the backbone. A single stride would collapse the two.
-pub(crate) fn depthwise(b: &mut Builder, l: &mut Layers, x: Id, kernel: u32, stride: (u32, u32)) -> Id {
+pub(crate) fn depthwise(
+    b: &mut Builder,
+    l: &mut Layers,
+    x: Id,
+    kernel: u32,
+    stride: (u32, u32),
+) -> Id {
     let channels = b.shape(x).c;
     let pad = kernel / 2;
     b.conv(
@@ -265,11 +271,7 @@ mod tests {
         // and would emit twice as many timesteps as the decode expects.
         for width in [8u32, 64, 320, 640] {
             let (_, plan) = plan(width);
-            assert_eq!(
-                plan.output().expect("one output").shape.w,
-                width / 8,
-                "at width {width}"
-            );
+            assert_eq!(plan.output().expect("one output").shape.w, width / 8, "at width {width}");
         }
     }
 
@@ -289,7 +291,9 @@ mod tests {
         let mut copies = 0;
         for op in &plan.ops {
             match op {
-                Op::Dispatch { kind, .. } => *counts.entry(super::super::tests::name_of(*kind)).or_insert(0) += 1,
+                Op::Dispatch { kind, .. } => {
+                    *counts.entry(super::super::tests::name_of(*kind)).or_insert(0) += 1
+                }
                 Op::Copy { .. } => copies += 1,
             }
         }
@@ -380,10 +384,7 @@ mod tests {
             assert_eq!(push.group, HEADS);
             assert_eq!(push.in_c / push.group, 15);
             // The score map is `[heads, T, T]`.
-            assert_eq!(
-                (push.out_c, push.out_h, push.out_w),
-                (HEADS, WIDTH / 8, WIDTH / 8)
-            );
+            assert_eq!((push.out_c, push.out_h, push.out_w), (HEADS, WIDTH / 8, WIDTH / 8));
             // `1 / sqrt(15)`, derived from the geometry rather than read from the file.
             let scale = f32::from_bits(push.param0_bits);
             assert!((scale - 1.0 / 15f32.sqrt()).abs() < 1e-6, "{scale}");

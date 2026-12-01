@@ -32,7 +32,9 @@ pub(super) fn transit_index(base: &str, feed: &str) -> Option<Arc<crate::transit
     if let Some(idx) = cache.get(&key) {
         return Some(Arc::clone(idx));
     }
-    if let Some(pack) = crate::transit::TransitIndex::load_archive(&crate::graph::archive_path(base)) {
+    if let Some(pack) =
+        crate::transit::TransitIndex::load_archive(&crate::graph::archive_path(base))
+    {
         let idx = Arc::new(pack);
         cache.insert(key, Arc::clone(&idx));
         return Some(idx);

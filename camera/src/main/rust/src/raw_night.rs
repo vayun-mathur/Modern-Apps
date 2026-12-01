@@ -92,7 +92,13 @@ impl RawMeta {
     /// Uniform-black convenience constructor (tests and scalar-black sensors).
     #[allow(dead_code)]
     pub fn scalar(black: f32, white: f32, cfa: Cfa) -> Self {
-        RawMeta { black_levels: [black; 4], white_level: white, cfa, gains: [1.0, 1.0, 1.0], exposure_scale: 1.0 }
+        RawMeta {
+            black_levels: [black; 4],
+            white_level: white,
+            cfa,
+            gains: [1.0, 1.0, 1.0],
+            exposure_scale: 1.0,
+        }
     }
 }
 
@@ -184,7 +190,11 @@ pub fn demosaic(frame: &RawFrame) -> LinearRgb {
             } else {
                 rgb[1] = (at(x - 1, y).0 + at(x + 1, y).0 + at(x, y - 1).0 + at(x, y + 1).0) * 0.25;
                 let other = 2 - ch;
-                rgb[other] = (at(x - 1, y - 1).0 + at(x + 1, y - 1).0 + at(x - 1, y + 1).0 + at(x + 1, y + 1).0) * 0.25;
+                rgb[other] = (at(x - 1, y - 1).0
+                    + at(x + 1, y - 1).0
+                    + at(x - 1, y + 1).0
+                    + at(x + 1, y + 1).0)
+                    * 0.25;
             }
             for c in 0..3 {
                 rgb[c] *= frame.meta.gains[c];
@@ -220,7 +230,17 @@ fn scale_homography(h: &Matrix3<f64>, s: f64) -> Matrix3<f64> {
     if (s - 1.0).abs() < 1e-6 {
         return *h;
     }
-    Matrix3::new(h[(0, 0)], h[(0, 1)], h[(0, 2)] / s, h[(1, 0)], h[(1, 1)], h[(1, 2)] / s, h[(2, 0)] * s, h[(2, 1)] * s, h[(2, 2)])
+    Matrix3::new(
+        h[(0, 0)],
+        h[(0, 1)],
+        h[(0, 2)] / s,
+        h[(1, 0)],
+        h[(1, 1)],
+        h[(1, 2)] / s,
+        h[(2, 0)] * s,
+        h[(2, 1)] * s,
+        h[(2, 2)],
+    )
 }
 
 /// Estimates, per frame, the warp from reference coordinates into that
@@ -244,7 +264,8 @@ fn estimate_warps(frames: &[LinearRgb]) -> Vec<Option<Matrix3<f64>>> {
             continue;
         }
         let a: Vec<Pt> = matches.iter().map(|&(ia, _)| (feat.kps[ia].x, feat.kps[ia].y)).collect();
-        let b: Vec<Pt> = matches.iter().map(|&(_, ib)| (ref_feat.kps[ib].x, ref_feat.kps[ib].y)).collect();
+        let b: Vec<Pt> =
+            matches.iter().map(|&(_, ib)| (ref_feat.kps[ib].x, ref_feat.kps[ib].y)).collect();
         if let Some((h_small, inl)) = find_homography_ransac(&a, &b, RANSAC_ITERS, RANSAC_THRESH) {
             if inl < MIN_INLIERS {
                 continue;
@@ -261,7 +282,11 @@ fn estimate_warps(frames: &[LinearRgb]) -> Vec<Option<Matrix3<f64>>> {
 #[inline]
 fn apply_h(h: &Matrix3<f64>, x: f64, y: f64) -> (f64, f64) {
     let v = h * crate::linalg::Vector3::new(x, y, 1.0);
-    if v.z.abs() < 1e-12 { (v.x, v.y) } else { (v.x / v.z, v.y / v.z) }
+    if v.z.abs() < 1e-12 {
+        (v.x, v.y)
+    } else {
+        (v.x / v.z, v.y / v.z)
+    }
 }
 
 #[inline]
@@ -326,7 +351,9 @@ pub fn merge_raw_linear(frames: &[RawFrame]) -> Option<LinearRgb> {
                 let (sx, sy) = apply_h(&warp, x as f64, y as f64);
                 let Some(mut c) = sample_linear_rgb(f, sx as f32, sy as f32) else { continue };
                 let norm = ref_scale / frames[i].meta.exposure_scale.max(1e-6);
-                for ch in 0..3 { c[ch] *= norm; }
+                for ch in 0..3 {
+                    c[ch] *= norm;
+                }
                 let diff = (c[0] - rp[0]).abs() + (c[1] - rp[1]).abs() + (c[2] - rp[2]).abs();
                 if diff > LINEAR_GHOST_THRESH {
                     continue;

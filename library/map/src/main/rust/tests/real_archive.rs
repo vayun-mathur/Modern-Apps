@@ -88,7 +88,8 @@ fn header_version_and_dictionary_are_accepted() {
         // planet4 is a v9 archive; planet5 a v10 one (dictionary-zstd bodies). Both must open.
         match head[7] {
             tilecodec::mamaps::header::FORMAT_VERSION_V9 => {}
-            tilecodec::mamaps::header::FORMAT_VERSION_HEADER_V10 | tilecodec::mamaps::header::FORMAT_VERSION_HEADER_V11 => {
+            tilecodec::mamaps::header::FORMAT_VERSION_HEADER_V10
+            | tilecodec::mamaps::header::FORMAT_VERSION_HEADER_V11 => {
                 assert_eq!(header.compression, tilecodec::mamaps::header::COMPRESSION_ZSTD_DICT);
             }
             v => panic!("planet4 is v9 and planet5 v10/v11 (superblocks), got v{v}"),
@@ -117,13 +118,25 @@ fn header_version_and_dictionary_are_accepted() {
     assert_eq!(
         archive.dictionary.layers,
         [
-            "landtype", "roads", "boundaries", "buildings", "places", "poi", "transit",
-            "traffic", "junction", "safety",
+            "landtype",
+            "roads",
+            "boundaries",
+            "buildings",
+            "places",
+            "poi",
+            "transit",
+            "traffic",
+            "junction",
+            "safety",
         ]
     );
     assert_eq!(header.layer_count as usize, archive.dictionary.layers.len());
-    println!("dictionary: {} layers, {} kinds, {} details",
-        archive.dictionary.layers.len(), archive.dictionary.kinds.len(), archive.dictionary.details.len());
+    println!(
+        "dictionary: {} layers, {} kinds, {} details",
+        archive.dictionary.layers.len(),
+        archive.dictionary.kinds.len(),
+        archive.dictionary.details.len()
+    );
 }
 
 #[test]
@@ -154,13 +167,17 @@ fn section_directory_carries_every_kind_the_app_reads() {
         (sidecar::ARCHIVE_KIND_POI_REGION, "poi region"),
     ];
     for (kind, name) in required {
-        let (off, len) = view.location(kind).unwrap_or_else(|| panic!("kind {kind} ({name}) missing"));
+        let (off, len) =
+            view.location(kind).unwrap_or_else(|| panic!("kind {kind} ({name}) missing"));
         let s = view.section(&bytes, kind).unwrap();
         println!("kind {kind:2} {name:<18} @{off} len {len} magic {:02x?}", &s[..4.min(s.len())]);
     }
     // Optional, and absent from planet4 (road_graph ran without --dem): the router reads
     // a missing elevation section as "no profile".
-    println!("kind  7 elevation present: {}", view.location(sidecar::ARCHIVE_KIND_GRAPH_ELEVATION).is_some());
+    println!(
+        "kind  7 elevation present: {}",
+        view.location(sidecar::ARCHIVE_KIND_GRAPH_ELEVATION).is_some()
+    );
 }
 
 #[derive(Default)]
@@ -186,8 +203,15 @@ fn every_layer_decodes_and_tessellates_in_four_cities() {
     let rings_validated = archive.header.rings_validated() && geometry::TRUST_RINGS_VALIDATED;
     let mut tally: BTreeMap<&'static str, LayerTally> = BTreeMap::new();
     let mut versions: BTreeMap<u8, usize> = BTreeMap::new();
-    let (mut tiles, mut meshes, mut labels, mut buildings, mut carriageways, mut traffic, mut regions) =
-        (0, 0, 0, 0, 0, 0, 0);
+    let (
+        mut tiles,
+        mut meshes,
+        mut labels,
+        mut buildings,
+        mut carriageways,
+        mut traffic,
+        mut regions,
+    ) = (0, 0, 0, 0, 0, 0, 0);
     let mut extra: BTreeMap<&'static str, usize> = BTreeMap::new();
     for &(city, lat, lon) in CITIES {
         for &z in ZOOMS {
@@ -224,7 +248,15 @@ fn every_layer_decodes_and_tessellates_in_four_cities() {
                 }
             }
             let mesh = geometry::build_toggled(
-                &body, layers, z, x, y, rings_validated, all_on(), &KindFilter::all(), 1,
+                &body,
+                layers,
+                z,
+                x,
+                y,
+                rings_validated,
+                all_on(),
+                &KindFilter::all(),
+                1,
             );
             assert_eq!((mesh.z, mesh.x, mesh.y), (z, x, y));
             meshes += mesh.meshes.iter().filter(|m| !m.indices.is_empty()).count();
@@ -276,7 +308,17 @@ fn every_layer_decodes_and_tessellates_in_four_cities() {
     } else {
         // The synthetic body carries every layer but `traffic` (which the
         // writer no longer emits, exactly as on the planet).
-        for name in ["landtype", "roads", "boundaries", "buildings", "places", "poi", "transit", "junction", "safety"] {
+        for name in [
+            "landtype",
+            "roads",
+            "boundaries",
+            "buildings",
+            "places",
+            "poi",
+            "transit",
+            "junction",
+            "safety",
+        ] {
             assert!(
                 tally.get(name).is_some_and(|t| t.features > 0),
                 "layer {name} never appeared in {tiles} synthetic tiles"
@@ -324,15 +366,24 @@ fn dem_heightmaps_sample_and_drape() {
     for &(name, lat, lon, z, min_peak, _) in cases {
         let (x, y) = tile_of(lat, lon, z);
         let body = archive.tile(z, x, y).unwrap().expect("tile present");
-        let hm = body.heightmap.as_ref().unwrap_or_else(|| panic!("{name} {z}/{x}/{y}: no heightmap"));
+        let hm =
+            body.heightmap.as_ref().unwrap_or_else(|| panic!("{name} {z}/{x}/{y}: no heightmap"));
         assert_eq!(hm.samples.len(), hm.dim as usize * hm.dim as usize);
-        let metres: Vec<i32> = hm.samples.iter().map(|&s| tilecodec::mamaps::body::Heightmap::metres(s)).collect();
+        let metres: Vec<i32> =
+            hm.samples.iter().map(|&s| tilecodec::mamaps::body::Heightmap::metres(s)).collect();
         let (lo, hi) = (*metres.iter().min().unwrap(), *metres.iter().max().unwrap());
         let mid = hm.sample(hm.dim / 2, hm.dim / 2).map(tilecodec::mamaps::body::Heightmap::metres);
         println!("{name:<14} {z}/{x}/{y} dim {} min {lo} m max {hi} m centre {mid:?}", hm.dim);
         assert!(hi >= min_peak, "{name}: max {hi} m below {min_peak} m");
         assert!(lo > -500 && hi < 9000, "{name}: implausible range {lo}..{hi}");
-        let mesh = geometry::build(&body, layers, z, x, y, archive.header.rings_validated() && geometry::TRUST_RINGS_VALIDATED);
+        let mesh = geometry::build(
+            &body,
+            layers,
+            z,
+            x,
+            y,
+            archive.header.rings_validated() && geometry::TRUST_RINGS_VALIDATED,
+        );
         assert!(!mesh.terrain.indices.is_empty(), "{name}: heightmap present but no terrain mesh");
     }
 }
@@ -341,17 +392,14 @@ fn dem_heightmaps_sample_and_drape() {
 fn an_overlay_segment_is_discovered_and_served_patch_first() {
     use tilecodec::mamaps::write::{Options, StreamWriter};
     let (path, _planet) = acquire("overlay-base", |p| {
-        let tiles: Vec<(u8, u32, u32, Body)> = [
-            (37.7749, -122.4194),
-            (51.5074, -0.1278),
-            (40.7580, -73.9855),
-        ]
-        .iter()
-        .map(|&(lat, lon)| {
-            let (x, y) = tile_of(lat, lon, 14);
-            (14, x, y, fixture::rich_body(120))
-        })
-        .collect();
+        let tiles: Vec<(u8, u32, u32, Body)> =
+            [(37.7749, -122.4194), (51.5074, -0.1278), (40.7580, -73.9855)]
+                .iter()
+                .map(|&(lat, lon)| {
+                    let (x, y) = tile_of(lat, lon, 14);
+                    (14, x, y, fixture::rich_body(120))
+                })
+                .collect();
         fixture::write_archive(p, &tiles);
     });
     let base = open(&path);
@@ -393,25 +441,39 @@ fn an_overlay_segment_is_discovered_and_served_patch_first() {
     );
     std::fs::write(dir.join("overlays/manifest.json"), manifest).unwrap();
 
-    let found = discover(&base_link, Arc::new(LeafCache::new())).expect("discover refused a valid overlay over the base");
+    let found = discover(&base_link, Arc::new(LeafCache::new()))
+        .expect("discover refused a valid overlay over the base");
     assert_eq!(found.seq, 1);
     let overlay = found.overlay;
     assert_eq!(overlay.header().build_id, build, "the overlay keeps the base identity");
     let served = overlay.tile(14, px, py).unwrap().expect("patched tile");
-    assert!(served.layers.iter().all(|l| layer_name(l.layer_id) != "buildings"), "segment not served first");
+    assert!(
+        served.layers.iter().all(|l| layer_name(l.layer_id) != "buildings"),
+        "segment not served first"
+    );
     assert!(overlay.tile(14, tx, ty).unwrap().is_none(), "tombstoned tile still served");
     let untouched = overlay.tile(14, ux, uy).unwrap().expect("base tile");
-    assert_eq!(untouched, base.tile(14, ux, uy).unwrap().unwrap(), "base tile changed under the overlay");
+    assert_eq!(
+        untouched,
+        base.tile(14, ux, uy).unwrap().unwrap(),
+        "base tile changed under the overlay"
+    );
     let batch = overlay.tiles(&[(14, px, py), (14, tx, ty), (14, ux, uy)]);
     assert!(batch[0].as_ref().unwrap().is_some() && batch[1].as_ref().unwrap().is_none());
-    println!("overlay: seq 1 segment {} B, patch-first + tombstone + base fall-through OK", seg.len());
+    println!(
+        "overlay: seq 1 segment {} B, patch-first + tombstone + base fall-through OK",
+        seg.len()
+    );
 
     // A manifest pinned to another base (planet3) must be refused: base alone.
     let stale = std::fs::read_to_string(dir.join("overlays/manifest.json"))
         .unwrap()
         .replace(&format!("{build:#018x}"), "0x0a90e5e4ab91159e");
     std::fs::write(dir.join("overlays/manifest.json"), stale).unwrap();
-    assert!(discover(&base_link, Arc::new(LeafCache::new())).is_none(), "an overlay for another base was accepted");
+    assert!(
+        discover(&base_link, Arc::new(LeafCache::new())).is_none(),
+        "an overlay for another base was accepted"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -476,14 +538,20 @@ fn live_planet4_reads_through_the_range_cache() {
     let origin = basemap_origin(BASEMAP_ARCHIVE_URL, header.build_id);
     let cache = RangeCache::open(&dir, &origin, DEFAULT_MAX_BYTES);
     let reader = CachingRangeReader::new(BASEMAP_ARCHIVE_URL, cache, CurlFetcher);
-    let live = MamapsArchive::open_with_cache(reader, Arc::new(LeafCache::new())).expect("live open");
+    let live =
+        MamapsArchive::open_with_cache(reader, Arc::new(LeafCache::new())).expect("live open");
     assert_eq!(live.header, header);
     let (x, y) = tile_of(37.7749, -122.4194, 14);
     let body = live.tile(14, x, y).expect("live tile").expect("SF z14 present");
-    let cached = std::fs::read_dir(&dir).unwrap().flatten().filter(|e| {
-        e.path().extension().is_some_and(|x| x == "data")
-    }).count();
-    println!("live: SF z14 has {} layers; {cached} ranges cached under {origin}", body.layers.len());
+    let cached = std::fs::read_dir(&dir)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "data"))
+        .count();
+    println!(
+        "live: SF z14 has {} layers; {cached} ranges cached under {origin}",
+        body.layers.len()
+    );
     assert!(cached > 0, "nothing landed in the range cache");
     assert_eq!(std::fs::read_to_string(dir.join(".origin")).unwrap().trim(), origin);
     if let Some(path) = fixture::planet_path() {

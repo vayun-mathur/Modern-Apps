@@ -56,12 +56,8 @@ fn nllb_profile(path: Option<&str>) -> Result<(), String> {
         Some(src_len) => nllb::Mode::DecodeStep { src_len },
         None => nllb::Mode::Encode { len: SRC_LEN },
     };
-    let mut net = Reshaped::new(
-        context,
-        &weights,
-        first,
-        |offsets, mode| nllb::build(offsets, mode),
-    )?;
+    let mut net =
+        Reshaped::new(context, &weights, first, |offsets, mode| nllb::build(offsets, mode))?;
     println!("load      {:>8.1} ms (upload + first record)", ms(started));
 
     // A plausible source
@@ -98,7 +94,10 @@ fn nllb_profile(path: Option<&str>) -> Result<(), String> {
             token = greedy(&out).unwrap_or(2).min(nllb::VOCAB - 1);
         }
     }
-    println!("encode    {} (includes the re-record into Encode after the first)", stats(&encode_ms));
+    println!(
+        "encode    {} (includes the re-record into Encode after the first)",
+        stats(&encode_ms)
+    );
     println!("switch    {} (re-record into DecodeStep)", stats(&switch_ms));
     println!("step      {}", stats(&step_ms));
 
@@ -239,7 +238,9 @@ fn madlad_profile(path: Option<&str>) -> Result<(), String> {
     let mut ids = Vec::new();
     for round in 0..3 {
         let t = Instant::now();
-        let out = net.at(madlad::Mode::Encode { len: SRC_LEN })?.infer_raw_many(&[&embedded, &enc_bias])?;
+        let out = net
+            .at(madlad::Mode::Encode { len: SRC_LEN })?
+            .infer_raw_many(&[&embedded, &enc_bias])?;
         encode_ms.push(ms(t));
         let encoded = out.into_iter().next().ok_or("the encoder returned nothing")?;
         if round == 0 {
@@ -251,7 +252,13 @@ fn madlad_profile(path: Option<&str>) -> Result<(), String> {
         for step in 0..STEPS {
             let row = madlad_part1::embed_positions(weights.reader(), &[token], step)?;
             let keys: Vec<u32> = (0..=step).collect();
-            let live = madlad_part1::relative_bias(weights.reader(), madlad::TABLE_DEC, &[step], &keys, false)?;
+            let live = madlad_part1::relative_bias(
+                weights.reader(),
+                madlad::TABLE_DEC,
+                &[step],
+                &keys,
+                false,
+            )?;
             let width = madlad::MAX_DECODE_POSITIONS as usize;
             let mut bias = vec![0.0f32; madlad::HEADS as usize * width];
             for head in 0..madlad::HEADS as usize {
@@ -283,7 +290,11 @@ fn madlad_profile(path: Option<&str>) -> Result<(), String> {
     let (planner, offsets) = net.planner();
     let decode = net.at(madlad::Mode::DecodeStep { src_len: SRC_LEN })?;
     print_kinds("decode step", decode);
-    print_shapes("decode step", decode, &planner(&offsets, madlad::Mode::DecodeStep { src_len: SRC_LEN })?);
+    print_shapes(
+        "decode step",
+        decode,
+        &planner(&offsets, madlad::Mode::DecodeStep { src_len: SRC_LEN })?,
+    );
     let encode = net.at(madlad::Mode::Encode { len: SRC_LEN })?;
     encode.infer_raw_many(&[&embedded, &enc_bias])?;
     print_kinds("encode", encode);
@@ -332,7 +343,12 @@ fn print_kinds(label: &str, net: &Net) {
     let mut rows: Vec<_> = kinds.into_iter().collect();
     rows.sort_by(|a, b| b.1 .1.total_cmp(&a.1 .1));
     println!();
-    println!("{label}: {} dispatches, {:.2} ms in shaders, {:.2} ms in gaps", times.len(), total / 1e3, gaps / 1e3);
+    println!(
+        "{label}: {} dispatches, {:.2} ms in shaders, {:.2} ms in gaps",
+        times.len(),
+        total / 1e3,
+        gaps / 1e3
+    );
     println!("  {:<22} {:>6} {:>10} {:>10}", "kind", "count", "total ms", "mean us");
     for (kind, (count, us)) in rows {
         println!("  {kind:<22} {count:>6} {:>10.3} {:>10.1}", us / 1e3, us / count as f64);
@@ -355,7 +371,13 @@ fn print_shapes(label: &str, net: &Net, plan: &Plan) {
         .collect();
     let mut shapes: BTreeMap<String, (usize, f64)> = BTreeMap::new();
     for ((_, us, _), (kind, push)) in times.iter().zip(&pushes) {
-        let key = format!("{kind:?} {}->{} x{} in1={}", push.in_c, push.out_c, push.out_h * push.out_w, push.in1);
+        let key = format!(
+            "{kind:?} {}->{} x{} in1={}",
+            push.in_c,
+            push.out_c,
+            push.out_h * push.out_w,
+            push.in1
+        );
         let entry = shapes.entry(key).or_default();
         entry.0 += 1;
         entry.1 += us;

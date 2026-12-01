@@ -1,5 +1,5 @@
 use super::types::Entry;
-use crate::proto::{Reader, Result, Writer, err};
+use crate::proto::{err, Reader, Result, Writer};
 
 /// Serialize a directory. Entries must be sorted ascending by `tile_id`.
 pub fn serialize_directory(entries: &[Entry]) -> Vec<u8> {
@@ -19,8 +19,7 @@ pub fn serialize_directory(entries: &[Entry]) -> Vec<u8> {
     for (i, e) in entries.iter().enumerate() {
         // 0 is the "picks up exactly where the last one ended" shorthand, which is
         // the common case in a clustered archive and saves several bytes per entry.
-        let contiguous = i > 0
-            && e.offset == entries[i - 1].offset + entries[i - 1].length as u64;
+        let contiguous = i > 0 && e.offset == entries[i - 1].offset + entries[i - 1].length as u64;
         if contiguous {
             w.uvarint(0);
         } else {
@@ -39,10 +38,7 @@ pub fn parse_directory(buf: &[u8]) -> Result<Vec<Entry>> {
     if n > buf.len() {
         return err(format!("PMTiles directory claims {n} entries in {} bytes", buf.len()));
     }
-    let mut entries = vec![
-        Entry { tile_id: 0, offset: 0, length: 0, run_length: 0 };
-        n
-    ];
+    let mut entries = vec![Entry { tile_id: 0, offset: 0, length: 0, run_length: 0 }; n];
     let mut last = 0u64;
     for e in entries.iter_mut() {
         last += r.uvarint()?;
@@ -70,4 +66,3 @@ pub fn parse_directory(buf: &[u8]) -> Result<Vec<Entry>> {
     }
     Ok(entries)
 }
-

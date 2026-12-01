@@ -93,7 +93,7 @@ fn parse_rejects_invalid_unicode_escapes() {
         r#"[{"k":"\uD800"}]"#,       // lone high surrogate
         r#"[{"k":"\uDC00"}]"#,       // lone low surrogate
         r#"[{"k":"\uD800abcd"}]"#,   // high surrogate, no \u escape after
-        r#"[{"k":"\uD800A"}]"#,  // high surrogate, non-surrogate after
+        r#"[{"k":"\uD800A"}]"#,      // high surrogate, non-surrogate after
         r#"[{"k":"\uD800\uZZZZ"}]"#, // high surrogate, invalid low hex
     ] {
         assert_eq!(parse(bad), None, "must reject {bad}");
@@ -141,9 +141,15 @@ fn parse_duplicate_keys_last_wins_and_escaped_keys() {
 #[test]
 fn parse_rejects_non_string_values_and_nesting() {
     for bad in [
-        r#"[{"k":123}]"#, r#"[{"k":true}]"#, r#"[{"k":null}]"#,
-        r#"[{"k":[]}]"#, r#"[{"k":{}}]"#, r#"[{"k":["x"]}]"#,
-        r#"["just a string"]"#, r#"[123]"#, r#"[[{"k":"v"}]]"#,
+        r#"[{"k":123}]"#,
+        r#"[{"k":true}]"#,
+        r#"[{"k":null}]"#,
+        r#"[{"k":[]}]"#,
+        r#"[{"k":{}}]"#,
+        r#"[{"k":["x"]}]"#,
+        r#"["just a string"]"#,
+        r#"[123]"#,
+        r#"[[{"k":"v"}]]"#,
     ] {
         assert_eq!(parse(bad), None, "must reject {bad}");
     }
@@ -152,15 +158,19 @@ fn parse_rejects_non_string_values_and_nesting() {
 #[test]
 fn parse_rejects_malformed_shapes() {
     for bad in [
-        "", "   ", "{}", "x", "[",
-        r#"[{"k" "v"}]"#,          // missing colon
-        r#"[{"k":"v" "a":"b"}]"#,  // missing comma between pairs
+        "",
+        "   ",
+        "{}",
+        "x",
+        "[",
+        r#"[{"k" "v"}]"#,           // missing colon
+        r#"[{"k":"v" "a":"b"}]"#,   // missing comma between pairs
         r#"[{"k":"v"} {"a":"b"}]"#, // missing comma between objects
-        r#"[{"k":"v"]"#,           // missing closing brace
-        r#"[{"k":"v"}"#,           // missing closing bracket
-        r#"[{"k":"v""#,            // truncated after value
-        r#"[{"k":"v"},]"#,         // trailing comma
-        r#"{ "k":"v" }"#,          // object without array
+        r#"[{"k":"v"]"#,            // missing closing brace
+        r#"[{"k":"v"}"#,            // missing closing bracket
+        r#"[{"k":"v""#,             // truncated after value
+        r#"[{"k":"v"},]"#,          // trailing comma
+        r#"{ "k":"v" }"#,           // object without array
     ] {
         assert_eq!(parse(bad), None, "must reject {bad:?}");
     }
@@ -199,7 +209,8 @@ fn deeply_nested_groups_three_levels_are_flattened() {
     let mut bytes = Vec::new();
     db.save(&mut bytes, DatabaseKey::new().with_password(PW)).unwrap();
     let parsed = parse(&import_kdbx(PW, &bytes).unwrap()).unwrap();
-    let titles: Vec<&str> = parsed.iter().filter_map(|e| e.get("Title").map(|s| s.as_str())).collect();
+    let titles: Vec<&str> =
+        parsed.iter().filter_map(|e| e.get("Title").map(|s| s.as_str())).collect();
     assert_eq!(parsed.len(), 4);
     for t in ["L0", "L1Entry", "L2Entry", "L3Entry"] {
         assert!(titles.contains(&t), "missing {t}: {titles:?}");
@@ -244,7 +255,8 @@ fn jni_dispatch_maps_none_inputs_to_none() {
 
 #[test]
 fn jni_dispatch_roundtrips_and_propagates_failures() {
-    let bytes = export_for_jni(Some(PW.into()), Some(r#"[{"Title":"x","Password":"p"}]"#.into())).expect("export via dispatch");
+    let bytes = export_for_jni(Some(PW.into()), Some(r#"[{"Title":"x","Password":"p"}]"#.into()))
+        .expect("export via dispatch");
     let out = import_for_jni(Some(PW.into()), Some(bytes)).expect("import via dispatch");
     assert_eq!(parse(&out).unwrap()[0]["Title"], "x");
     // Bad JSON and wrong password both propagate as None (Java null).

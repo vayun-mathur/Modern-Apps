@@ -6,8 +6,8 @@
 //! detection and homography estimation are all hand-rolled so the whole CV stack
 //! stays auditable and adds no transitive crates.
 
-pub mod linalg;
-pub mod imgbuf;
+pub mod camera;
 pub mod features;
 pub mod geometry;
-pub mod camera;
+pub mod imgbuf;
+pub mod linalg;

@@ -1,18 +1,26 @@
 //! Coverage tests for glyph_outline (Type1 program) and TTF code_to_unicode.
-use crate::*;
 use crate::outlines::{build_glyph_program, glyph_outline, GlyphProgram};
+use crate::*;
 use std::sync::Arc;
 
 fn font_info(program: GlyphProgram) -> FontInfo {
     let mut t1_names = HashMap::new();
     t1_names.insert(65u32, "A".to_string());
     FontInfo {
-        two_byte: false, wmode: 0,
-        vertical_metrics: Arc::new(HashMap::new()), default_vertical: (880.0, -1000.0),
-        cid_to_gid: None, to_unicode: None,
-        encoding: Arc::new(HashMap::new()), cmap_uni: Arc::new(HashMap::new()),
-        cmap: None, widths: Arc::new(HashMap::new()), default_width: 0.0,
-        t3: None, style: FontStyle { bold: false, italic: false }, family: 0,
+        two_byte: false,
+        wmode: 0,
+        vertical_metrics: Arc::new(HashMap::new()),
+        default_vertical: (880.0, -1000.0),
+        cid_to_gid: None,
+        to_unicode: None,
+        encoding: Arc::new(HashMap::new()),
+        cmap_uni: Arc::new(HashMap::new()),
+        cmap: None,
+        widths: Arc::new(HashMap::new()),
+        default_width: 0.0,
+        t3: None,
+        style: FontStyle { bold: false, italic: false },
+        family: 0,
         base_font: String::new(),
         glyph_program: Some(Arc::new(program)),
         glyph_names: Arc::new(t1_names),
@@ -23,7 +31,11 @@ fn font_info(program: GlyphProgram) -> FontInfo {
 fn glyph_outline_type1_by_name_and_builtin_encoding() {
     let mut glyphs: HashMap<String, Vec<Vec<(f64, f64)>>> = HashMap::new();
     glyphs.insert("A".to_string(), vec![vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)]]);
-    let t1 = crate::type1::Type1Font { glyphs, encoding: HashMap::new(), font_matrix: [0.001, 0.0, 0.0, 0.001, 0.0, 0.0] };
+    let t1 = crate::type1::Type1Font {
+        glyphs,
+        encoding: HashMap::new(),
+        font_matrix: [0.001, 0.0, 0.0, 0.001, 0.0, 0.0],
+    };
     let fi = font_info(GlyphProgram::Type1(t1));
     let (contours, upm) = glyph_outline(&fi, 65).expect("glyph A");
     assert_eq!(upm, 1000.0);
@@ -58,20 +70,30 @@ fn minimal_ttf() -> Vec<u8> {
     sub.extend(0u16.to_be_bytes()); // format 0
     sub.extend(262u16.to_be_bytes());
     sub.extend(0u16.to_be_bytes());
-    let mut g = [0u8; 256]; g[65] = 1; g[66] = 2;
+    let mut g = [0u8; 256];
+    g[65] = 1;
+    g[66] = 2;
     sub.extend(g);
     let mut cmap = Vec::new();
     cmap.extend(0u16.to_be_bytes());
     cmap.extend(2u16.to_be_bytes()); // two records, both -> same subtable
-    cmap.extend(3u16.to_be_bytes()); cmap.extend(1u16.to_be_bytes()); cmap.extend(20u32.to_be_bytes());
-    cmap.extend(3u16.to_be_bytes()); cmap.extend(0u16.to_be_bytes()); cmap.extend(20u32.to_be_bytes());
+    cmap.extend(3u16.to_be_bytes());
+    cmap.extend(1u16.to_be_bytes());
+    cmap.extend(20u32.to_be_bytes());
+    cmap.extend(3u16.to_be_bytes());
+    cmap.extend(0u16.to_be_bytes());
+    cmap.extend(20u32.to_be_bytes());
     cmap.extend(&sub);
     let mut ttf = Vec::new();
     ttf.extend(0x00010000u32.to_be_bytes());
-    ttf.extend(1u16.to_be_bytes()); ttf.extend(16u16.to_be_bytes());
-    ttf.extend(0u16.to_be_bytes()); ttf.extend(0u16.to_be_bytes());
-    ttf.extend(b"cmap"); ttf.extend(0u32.to_be_bytes());
-    ttf.extend(28u32.to_be_bytes()); ttf.extend((cmap.len() as u32).to_be_bytes());
+    ttf.extend(1u16.to_be_bytes());
+    ttf.extend(16u16.to_be_bytes());
+    ttf.extend(0u16.to_be_bytes());
+    ttf.extend(0u16.to_be_bytes());
+    ttf.extend(b"cmap");
+    ttf.extend(0u32.to_be_bytes());
+    ttf.extend(28u32.to_be_bytes());
+    ttf.extend((cmap.len() as u32).to_be_bytes());
     ttf.extend(&cmap);
     ttf
 }
@@ -87,5 +109,7 @@ fn code_to_unicode_from_synthetic_ttf() {
     assert!(code_to_unicode(b"not a font at all........").is_empty());
     // Truncations never panic.
     let t = minimal_ttf();
-    for n in 0..t.len() { let _ = code_to_unicode(&t[..n]); }
+    for n in 0..t.len() {
+        let _ = code_to_unicode(&t[..n]);
+    }
 }

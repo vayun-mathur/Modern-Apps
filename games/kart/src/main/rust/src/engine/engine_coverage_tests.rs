@@ -32,12 +32,13 @@ fn engine_global_lifecycle_inputs_and_standings() {
     assert!(ok, "standings must list the human seats: {}", standings_json());
     // Standings JSON is well-formed and escapes quotes/backslashes in ids.
     let json = standings_json();
-    let parsed: serde_json::Value =
-        serde_json::from_str(&json).expect("standings json must parse");
+    let parsed: serde_json::Value = serde_json::from_str(&json).expect("standings json must parse");
     let arr = parsed.as_array().expect("standings is an array");
     assert!(!arr.is_empty());
-    assert!(arr.iter().all(|e| e.get("player").is_some() && e.get("lap").is_some()
-        && e.get("progress").is_some() && e.get("place").is_some()));
+    assert!(arr.iter().all(|e| e.get("player").is_some()
+        && e.get("lap").is_some()
+        && e.get("progress").is_some()
+        && e.get("place").is_some()));
     assert!(json.contains("\\\"q\\\""), "quotes escaped: {json}");
     assert!(json.contains("\\\\z"), "backslashes escaped: {json}");
 

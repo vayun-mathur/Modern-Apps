@@ -132,7 +132,11 @@ pub(crate) fn count_degrees(
         let _ = pbf::run_pass_sink(
             input,
             blobs,
-            pbf::PassSpec { blob_kinds: Some(blob_kinds), want: KIND_WAYS, label: "Pass 3: node degrees" },
+            pbf::PassSpec {
+                blob_kinds: Some(blob_kinds),
+                want: KIND_WAYS,
+                label: "Pass 3: node degrees",
+            },
             DegreePass::default,
             |_state: &mut DegreePass, block| {
                 let mut kinds = 0u8;
@@ -233,16 +237,17 @@ pub(crate) fn build<W: Write + Send>(
         pbf::run_pass_sink(
             input,
             blobs,
-            pbf::PassSpec { blob_kinds: Some(blob_kinds), want: KIND_WAYS, label: "Pass 4: chains" },
+            pbf::PassSpec {
+                blob_kinds: Some(blob_kinds),
+                want: KIND_WAYS,
+                label: "Pass 4: chains",
+            },
             ChainPass::default,
             |state: &mut ChainPass, block| {
                 chain_blob(state, block, index, coords, degree, stop, filter, &ends)
             },
             |mut chunk| {
-                let name_map = chunk
-                    .names
-                    .flush(pool)
-                    .map_err(|e| Error(e.to_string()))?;
+                let name_map = chunk.names.flush(pool).map_err(|e| Error(e.to_string()))?;
                 let lane_base = lanes.len() as u32;
                 lanes.extend_from_slice(&chunk.lanes);
                 crate::graph_build::cap_lane_pool(lanes.len())?;
@@ -262,14 +267,7 @@ pub(crate) fn build<W: Write + Send>(
         )?
     };
     let chain_count = writer.finish()?;
-    Ok(Chains {
-        chain_count,
-        lanes,
-        endpoints,
-        splits,
-        raw_edge_count,
-        kinds,
-    })
+    Ok(Chains { chain_count, lanes, endpoints, splits, raw_edge_count, kinds })
 }
 
 /// Turn a worker-encoded header's chunk-local fields into global ones: exactly
@@ -281,11 +279,7 @@ fn rebase_header(rec: &mut [u8], points_base: u64, name_map: &[u32], lane_base: 
     let start = u64::from_le_bytes(rec[0..8].try_into().expect("8 bytes")) + points_base;
     rec[0..8].copy_from_slice(&start.to_le_bytes());
     let name = u32_at(rec, 24);
-    let name = if name == u32::MAX {
-        NO_NAME
-    } else {
-        name_map[name as usize]
-    };
+    let name = if name == u32::MAX { NO_NAME } else { name_map[name as usize] };
     rec[24..28].copy_from_slice(&name.to_le_bytes());
     if u16_at(rec, 36) > 0 {
         let off = u32_at(rec, 28) + lane_base;

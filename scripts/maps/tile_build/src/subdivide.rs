@@ -150,7 +150,12 @@ pub fn vertex_count<V>(g: &Geometry<V>) -> usize {
 /// inputs -- the clipper is a pure function), and the four results are concatenated in the
 /// `(0,0), (1,0), (0,1), (1,1)` order the sequential loop visits them. So a caller that
 /// replays the result through its `emit` sees exactly the sequential call sequence.
-pub fn subdivide_par<V>(g: &Geometry<V>, z: u8, extent: u32, buffer: f64) -> Vec<(u64, u64, Geometry<V>)>
+pub fn subdivide_par<V>(
+    g: &Geometry<V>,
+    z: u8,
+    extent: u32,
+    buffer: f64,
+) -> Vec<(u64, u64, Geometry<V>)>
 where
     V: Vertex + Send + Sync,
 {
@@ -203,7 +208,8 @@ fn walk_par<V>(
         .par_iter()
         .map(|&(dx, dy)| {
             let (nx, ny) = (cx * 2 + dx, cy * 2 + dy);
-            let clipped = clip_child(g, box_.as_ref(), &cell_rect(level + 1, nx, ny, z, extent, buffer));
+            let clipped =
+                clip_child(g, box_.as_ref(), &cell_rect(level + 1, nx, ny, z, extent, buffer));
             let mut sub = Vec::new();
             if !is_empty(&clipped) {
                 walk_par(&clipped, level + 1, nx, ny, z, extent, buffer, &mut sub);
@@ -258,7 +264,8 @@ fn walk<V, F>(
     let box_ = geom::bounds(g);
     for (dx, dy) in [(0u64, 0u64), (1, 0), (0, 1), (1, 1)] {
         let (nx, ny) = (cx * 2 + dx, cy * 2 + dy);
-        let clipped = clip_child(g, box_.as_ref(), &cell_rect(level + 1, nx, ny, z, extent, buffer));
+        let clipped =
+            clip_child(g, box_.as_ref(), &cell_rect(level + 1, nx, ny, z, extent, buffer));
         if is_empty(&clipped) {
             continue;
         }
@@ -368,8 +375,7 @@ where
         Geometry::Lines(lines) => {
             let mut out = Vec::with_capacity(lines.len());
             for line in lines {
-                let kept: Vec<V> =
-                    line.iter().copied().filter(|p| finite_pt(p.xy())).collect();
+                let kept: Vec<V> = line.iter().copied().filter(|p| finite_pt(p.xy())).collect();
                 // `clip_line`'s floors, replicated: a run under 2 vertices is
                 // never pushed (windows(2) yields nothing; the trailing push
                 // needs len > 1). An all-inside line is one gapless run, so
@@ -393,12 +399,15 @@ where
             // general path. (Revisit with measurements if rings dominate a
             // profile: replicate `clip_ring`'s normalisation on filtered
             // rings, pinned by the shape tests below.)
-            clip_geometry(g, &Rect {
-                min_x: f64::NEG_INFINITY,
-                min_y: f64::NEG_INFINITY,
-                max_x: f64::INFINITY,
-                max_y: f64::INFINITY,
-            })
+            clip_geometry(
+                g,
+                &Rect {
+                    min_x: f64::NEG_INFINITY,
+                    min_y: f64::NEG_INFINITY,
+                    max_x: f64::INFINITY,
+                    max_y: f64::INFINITY,
+                },
+            )
         }
     }
 }

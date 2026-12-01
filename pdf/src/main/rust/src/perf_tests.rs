@@ -142,11 +142,7 @@ fn bench<F: FnMut()>(iters: usize, mut f: F) -> Stats {
     Stats {
         median_ms: median,
         min_ms: samples[0],
-        spread_pct: if median > 0.0 {
-            (q3 - q1) / median * 100.0
-        } else {
-            0.0
-        },
+        spread_pct: if median > 0.0 { (q3 - q1) / median * 100.0 } else { 0.0 },
         iters,
     }
 }
@@ -162,10 +158,7 @@ fn verdict(base: &Stats, alt: &Stats, noise_pct: f64) -> String {
     // noise floor before calling it real.
     let threshold = noise_pct.max(base.spread_pct).max(alt.spread_pct);
     if delta_pct <= threshold {
-        format!(
-            "WITHIN NOISE (delta {:.1}% <= threshold {:.1}%)",
-            delta_pct, threshold
-        )
+        format!("WITHIN NOISE (delta {:.1}% <= threshold {:.1}%)", delta_pct, threshold)
     } else if ratio < 1.0 {
         format!("{:.2}x FASTER (delta {:.1}%)", 1.0 / ratio, delta_pct)
     } else {
@@ -180,16 +173,8 @@ fn scaling(ns: &[usize], meds: &[f64]) {
     println!("  scaling:");
     for i in 1..ns.len() {
         let nfac = ns[i] as f64 / ns[i - 1] as f64;
-        let tfac = if meds[i - 1] > 0.0 {
-            meds[i] / meds[i - 1]
-        } else {
-            0.0
-        };
-        let exponent = if nfac > 1.0 {
-            tfac.ln() / nfac.ln()
-        } else {
-            0.0
-        };
+        let tfac = if meds[i - 1] > 0.0 { meds[i] / meds[i - 1] } else { 0.0 };
+        let exponent = if nfac > 1.0 { tfac.ln() / nfac.ln() } else { 0.0 };
         let kind = if exponent < 0.4 {
             "constant-dominated"
         } else if exponent < 1.3 {
@@ -201,7 +186,12 @@ fn scaling(ns: &[usize], meds: &[f64]) {
         };
         println!(
             "    n {:>7} -> {:>7} ({:.1}x):  time {:.2}x  => O(n^{:.2})  {}",
-            ns[i - 1], ns[i], nfac, tfac, exponent, kind
+            ns[i - 1],
+            ns[i],
+            nfac,
+            tfac,
+            exponent,
+            kind
         );
     }
 }
@@ -275,7 +265,7 @@ fn synth_ttf(n_glyphs: u16, pts: u16) -> Vec<u8> {
         glyf.extend_from_slice(&u16b(700)); // yMax
         glyf.extend_from_slice(&u16b(np - 1)); // endPtsOfContours[0]
         glyf.extend_from_slice(&u16b(0)); // instructionLength
-        // flags: on-curve | x-short | y-short | x-positive | y-positive
+                                          // flags: on-curve | x-short | y-short | x-positive | y-positive
         for _ in 0..np {
             glyf.push(0x01 | 0x02 | 0x04 | 0x10 | 0x20);
         }
@@ -396,10 +386,7 @@ fn synth_ttf(n_glyphs: u16, pts: u16) -> Vec<u8> {
 fn embedded_font_res(doc: &mut Document, n_glyphs: u16, pts: u16) -> Dictionary {
     let prog = synth_ttf(n_glyphs, pts);
     let len = prog.len() as i64;
-    let ff = doc.add_object(Stream::new(
-        dictionary! { "Length1" => len },
-        prog,
-    ));
+    let ff = doc.add_object(Stream::new(dictionary! { "Length1" => len }, prog));
     let fd = doc.add_object(dictionary! {
         "Type" => "FontDescriptor",
         "FontName" => "BenchFont",

@@ -103,9 +103,11 @@ fn keypair_agreement_sign_verify_via_bridge() {
         assert!(verify_inner(&mut *env, p1, m2, s1a));
         let (p2, m3, s2) = (ba(&mut *env, &pub_a), ba(&mut *env, b"HELLO"), ba(&mut *env, &sig));
         assert!(!verify_inner(&mut *env, p2, m3, s2));
-        let (p3, m4, s3) = (ba(&mut *env, &pub_a), ba(&mut *env, b"hello"), ba(&mut *env, &sig[..63]));
+        let (p3, m4, s3) =
+            (ba(&mut *env, &pub_a), ba(&mut *env, b"hello"), ba(&mut *env, &sig[..63]));
         assert!(!verify_inner(&mut *env, p3, m4, s3));
-        let (p4, m5, s4) = (ba(&mut *env, &pub_a[..31]), ba(&mut *env, b"hello"), ba(&mut *env, &sig));
+        let (p4, m5, s4) =
+            (ba(&mut *env, &pub_a[..31]), ba(&mut *env, b"hello"), ba(&mut *env, &sig));
         assert!(!verify_inner(&mut *env, p4, m5, s4));
     });
 }
@@ -219,7 +221,8 @@ fn bundle_without_one_time_prekey_via_bridge() {
 
         let bundle = |env: &mut Env, sig: &[u8], local_priv_null: bool| {
             let a1 = if local_priv_null { JByteArray::null() } else { ba(env, &alice_priv) };
-            let (a2, a4, a5, a6) = (ba(env, &alice_pub), ba(env, &spk_pub), ba(env, sig), ba(env, &bob_pub));
+            let (a2, a4, a5, a6) =
+                (ba(env, &alice_pub), ba(env, &spk_pub), ba(env, sig), ba(env, &bob_pub));
             process_prekey_bundle_inner(env, a1, a2, 9, 7, -1, JByteArray::null(), 3, a4, a5, a6)
         };
         let raw = bundle(&mut *env, &sig, false);
@@ -282,7 +285,11 @@ fn extern_wrappers_via_jni() {
     }
     with_env(|env| {
         let cls = JClass::null();
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_generateKeyPair(un(&*env), cls);
+        let raw =
+            Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_generateKeyPair(
+                un(&*env),
+                cls,
+            );
         let pair = read(&mut *env, raw);
         let (alice_priv, alice_pub) = (pair[..32].to_vec(), pair[32..].to_vec());
         let (bob_priv, bob_pub) = kp();
@@ -291,57 +298,131 @@ fn extern_wrappers_via_jni() {
         let sig = crypto::sign(&bob_priv, &crypto::serialize_public(&spk_pub), &[0x66u8; 64]);
 
         let a = ba(&mut *env, &alice_priv);
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_publicFromPrivate(un(&*env), JClass::null(), a);
+        let raw =
+            Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_publicFromPrivate(
+                un(&*env),
+                JClass::null(),
+                a,
+            );
         assert_eq!(read(&mut *env, raw), alice_pub);
         let (a1, b1) = (ba(&mut *env, &alice_priv), ba(&mut *env, &bob_pub));
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_x25519Agreement(un(&*env), JClass::null(), a1, b1);
+        let raw =
+            Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_x25519Agreement(
+                un(&*env),
+                JClass::null(),
+                a1,
+                b1,
+            );
         assert_eq!(read(&mut *env, raw).len(), 32);
         let (s1, m1) = (ba(&mut *env, &alice_priv), ba(&mut *env, b"hi"));
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_sign(un(&*env), JClass::null(), s1, m1);
+        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_sign(
+            un(&*env),
+            JClass::null(),
+            s1,
+            m1,
+        );
         let sig_bytes = read(&mut *env, raw);
-        let (p1, m2, sg) = (ba(&mut *env, &alice_pub), ba(&mut *env, b"hi"), ba(&mut *env, &sig_bytes));
-        assert!(Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_verify(un(&*env), JClass::null(), p1, m2, sg));
-        let (p2, m3, sg2) = (ba(&mut *env, &alice_pub), ba(&mut *env, b"bye"), ba(&mut *env, &sig_bytes));
-        assert!(!Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_verify(un(&*env), JClass::null(), p2, m3, sg2));
+        let (p1, m2, sg) =
+            (ba(&mut *env, &alice_pub), ba(&mut *env, b"hi"), ba(&mut *env, &sig_bytes));
+        assert!(Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_verify(
+            un(&*env),
+            JClass::null(),
+            p1,
+            m2,
+            sg
+        ));
+        let (p2, m3, sg2) =
+            (ba(&mut *env, &alice_pub), ba(&mut *env, b"bye"), ba(&mut *env, &sig_bytes));
+        assert!(!Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_verify(
+            un(&*env),
+            JClass::null(),
+            p2,
+            m3,
+            sg2
+        ));
 
         // Session establishment + conversation via the WhatsApp symbols.
         let (w1, w2, w3, w4, w5, w6) = (
-            ba(&mut *env, &alice_priv), ba(&mut *env, &alice_pub), ba(&mut *env, &opk_pub),
-            ba(&mut *env, &spk_pub), ba(&mut *env, &sig), ba(&mut *env, &bob_pub),
+            ba(&mut *env, &alice_priv),
+            ba(&mut *env, &alice_pub),
+            ba(&mut *env, &opk_pub),
+            ba(&mut *env, &spk_pub),
+            ba(&mut *env, &sig),
+            ba(&mut *env, &bob_pub),
         );
         let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_processPreKeyBundle(
             un(&*env), JClass::null(), w1, w2, 9, 7, 11, w3, 3, w4, w5, w6,
         );
         let alice_sess = read(&mut *env, raw);
         let (e1, e2) = (ba(&mut *env, &alice_sess), ba(&mut *env, b"via wrappers"));
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_encrypt(un(&*env), JClass::null(), e1, e2);
+        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_encrypt(
+            un(&*env),
+            JClass::null(),
+            e1,
+            e2,
+        );
         let parts = read_elems(&mut *env, raw, 3);
         let alice_sess2 = parts[2].clone();
         let (d1, d2, d3, d4, d5) = (
-            ba(&mut *env, &bob_priv), ba(&mut *env, &bob_pub), ba(&mut *env, &spk_priv),
-            ba(&mut *env, &opk_priv), ba(&mut *env, &parts[1]),
+            ba(&mut *env, &bob_priv),
+            ba(&mut *env, &bob_pub),
+            ba(&mut *env, &spk_priv),
+            ba(&mut *env, &opk_priv),
+            ba(&mut *env, &parts[1]),
         );
         let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_decryptPreKeyMessage(un(&*env), JClass::null(), d1, d2, d3, d4, d5);
         let bob_parts = read_elems(&mut *env, raw, 2);
         assert_eq!(bob_parts[0], b"via wrappers");
         let (e3, e4) = (ba(&mut *env, &bob_parts[1]), ba(&mut *env, b"reply"));
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_encrypt(un(&*env), JClass::null(), e3, e4);
+        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_encrypt(
+            un(&*env),
+            JClass::null(),
+            e3,
+            e4,
+        );
         let parts = read_elems(&mut *env, raw, 3);
         let (d6, d7) = (ba(&mut *env, &alice_sess2), ba(&mut *env, &parts[1]));
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_decryptMessage(un(&*env), JClass::null(), d6, d7);
+        let raw =
+            Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_decryptMessage(
+                un(&*env),
+                JClass::null(),
+                d6,
+                d7,
+            );
         assert_eq!(read_elems(&mut *env, raw, 2)[0], b"reply");
 
         // Group symbols.
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_createSenderKey(un(&*env), JClass::null());
+        let raw =
+            Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_createSenderKey(
+                un(&*env),
+                JClass::null(),
+            );
         let gp = read_elems(&mut *env, raw, 2);
         let k1 = ba(&mut *env, &gp[1]);
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_processSenderKey(un(&*env), JClass::null(), k1);
+        let raw =
+            Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_processSenderKey(
+                un(&*env),
+                JClass::null(),
+                k1,
+            );
         let state_b = read(&mut *env, raw);
         let (g1, g2) = (ba(&mut *env, &gp[0]), ba(&mut *env, b"grp"));
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_encryptGroup(un(&*env), JClass::null(), g1, g2);
+        let raw =
+            Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_encryptGroup(
+                un(&*env),
+                JClass::null(),
+                g1,
+                g2,
+            );
         let ct = read_elems(&mut *env, raw, 2);
         let (g3, g4) = (ba(&mut *env, &state_b), ba(&mut *env, &ct[0]));
-        let raw = Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_decryptGroup(un(&*env), JClass::null(), g3, g4);
+        let raw =
+            Java_com_vayunmathur_communicate_data_whatsapp_e2e_RustWhatsAppCrypto_decryptGroup(
+                un(&*env),
+                JClass::null(),
+                g3,
+                g4,
+            );
         assert_eq!(read_elems(&mut *env, raw, 2)[0], b"grp");
 
         // Sealed sender under both class names (empty ACI round-trips).
@@ -365,18 +446,54 @@ fn extern_wrappers_via_jni() {
 
         // Signal bundle entry (Kyber args ignored by the stub) + replay guard.
         let (q1, q2, q3, q4, q5, q6) = (
-            ba(&mut *env, &alice_priv), ba(&mut *env, &alice_pub), ba(&mut *env, &opk_pub),
-            ba(&mut *env, &spk_pub), ba(&mut *env, &sig), ba(&mut *env, &bob_pub),
+            ba(&mut *env, &alice_priv),
+            ba(&mut *env, &alice_pub),
+            ba(&mut *env, &opk_pub),
+            ba(&mut *env, &spk_pub),
+            ba(&mut *env, &sig),
+            ba(&mut *env, &bob_pub),
         );
         let (q7, q8, q9) = (ba(&mut *env, &[]), ba(&mut *env, &[]), ba(&mut *env, &[]));
-        let raw = Java_com_vayunmathur_communicate_data_signal_e2e_RustSignalCrypto_processPreKeyBundle(
-            un(&*env), JClass::null(), q1, q2, 9, 7, 11, q3, 3, q4, q5, q6, 5, q7, q8, q9,
-        );
+        let raw =
+            Java_com_vayunmathur_communicate_data_signal_e2e_RustSignalCrypto_processPreKeyBundle(
+                un(&*env),
+                JClass::null(),
+                q1,
+                q2,
+                9,
+                7,
+                11,
+                q3,
+                3,
+                q4,
+                q5,
+                q6,
+                5,
+                q7,
+                q8,
+                q9,
+            );
         assert!(!raw.is_null());
         let bk = ba(&mut *env, b"base-key-wrapper-test");
-        assert!(Java_com_vayunmathur_communicate_data_signal_e2e_RustSignalCrypto_markKyberPreKeyUsed(un(&*env), JClass::null(), 4242, 777, bk));
+        assert!(
+            Java_com_vayunmathur_communicate_data_signal_e2e_RustSignalCrypto_markKyberPreKeyUsed(
+                un(&*env),
+                JClass::null(),
+                4242,
+                777,
+                bk
+            )
+        );
         let bk2 = ba(&mut *env, b"base-key-wrapper-test");
-        assert!(!Java_com_vayunmathur_communicate_data_signal_e2e_RustSignalCrypto_markKyberPreKeyUsed(un(&*env), JClass::null(), 4242, 777, bk2));
+        assert!(
+            !Java_com_vayunmathur_communicate_data_signal_e2e_RustSignalCrypto_markKyberPreKeyUsed(
+                un(&*env),
+                JClass::null(),
+                4242,
+                777,
+                bk2
+            )
+        );
         env.exception_clear();
     });
 }

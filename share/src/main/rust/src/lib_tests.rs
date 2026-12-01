@@ -6,7 +6,12 @@ use crate::payload::FileMeta;
 use crate::session::{Role, Session};
 
 fn meta(name: &str, size: u64, mime: &str) -> FileMeta {
-    FileMeta { name: name.to_string(), size_bytes: size, mime_type: mime.to_string(), payload_id: 0 }
+    FileMeta {
+        name: name.to_string(),
+        size_bytes: size,
+        mime_type: mime.to_string(),
+        payload_id: 0,
+    }
 }
 
 #[test]
@@ -34,10 +39,9 @@ fn file_list_json_writes_the_contract_shape() {
 fn parse_file_list_json_reads_the_contract_shape() {
     assert_eq!(parse_file_list_json("[]"), Some(Vec::new()));
     assert_eq!(parse_file_list_json("  [ ] "), Some(Vec::new()));
-    let parsed = parse_file_list_json(
-        "[{\"name\":\"a.txt\",\"sizeBytes\":12,\"mimeType\":\"text/plain\"}]",
-    )
-    .expect("parses");
+    let parsed =
+        parse_file_list_json("[{\"name\":\"a.txt\",\"sizeBytes\":12,\"mimeType\":\"text/plain\"}]")
+            .expect("parses");
     assert_eq!(parsed, vec![meta("a.txt", 12, "text/plain")]);
     // A missing mimeType defaults to empty; order of keys is irrelevant
     // to the field extraction.
@@ -71,11 +75,12 @@ fn the_file_list_codec_round_trips_awkward_names() {
 #[test]
 fn with_session_applies_to_a_live_handle_and_falls_back_for_a_dead_one() {
     const HANDLE: i64 = 0x5eed_0001;
-    let expected = Session::new(Role::Responder, "Registry".to_string(), Vec::new(), String::new()).query_state();
-    sessions()
-        .lock()
-        .unwrap()
-        .insert(HANDLE, Session::new(Role::Responder, "Registry".to_string(), Vec::new(), String::new()));
+    let expected = Session::new(Role::Responder, "Registry".to_string(), Vec::new(), String::new())
+        .query_state();
+    sessions().lock().unwrap().insert(
+        HANDLE,
+        Session::new(Role::Responder, "Registry".to_string(), Vec::new(), String::new()),
+    );
     assert_eq!(with_session(HANDLE, -9, |s| s.query_state()), expected);
     assert_eq!(with_session(HANDLE + 1, -9, |s| s.query_state()), -9);
     // The closure really receives the stored session, mutable.

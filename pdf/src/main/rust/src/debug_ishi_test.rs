@@ -11,9 +11,7 @@ mod ishi_tests {
             Err(_) => {
                 // Optional local fixture: skip when no home dir is set (e.g. HOME
                 // is not defined on Windows hosts) rather than panicking.
-                let home = std::env::var("HOME")
-                    .or_else(|_| std::env::var("USERPROFILE"))
-                    .ok();
+                let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).ok();
                 match home {
                     Some(h) => PathBuf::from(h).join("Downloads/Ishihara_Tests.pdf"),
                     None => {
@@ -29,7 +27,13 @@ mod ishi_tests {
         }
         let doc = Document::load(&path).expect("load pdf");
         for (page_num, page_id) in doc.get_pages().iter().take(40) {
-            if *page_num != 3 && *page_num != 4 && *page_num != 5 && *page_num != 27 && *page_num != 28 && *page_num != 40 {
+            if *page_num != 3
+                && *page_num != 4
+                && *page_num != 5
+                && *page_num != 27
+                && *page_num != 28
+                && *page_num != 40
+            {
                 // 3,4,5 are Arial plates; 27,28 are Times custom; 40 is last with Type0
                 continue;
             }
@@ -38,7 +42,11 @@ mod ishi_tests {
             if let Some(r) = &res {
                 let fonts = fonts_from_resources(&doc, r);
                 for (name, fi) in &fonts {
-                    let family_name = match fi.family { 1 => "serif", 2 => "mono", _ => "sans" };
+                    let family_name = match fi.family {
+                        1 => "serif",
+                        2 => "mono",
+                        _ => "sans",
+                    };
                     // Verify embedded outline extraction: how many known codes yield
                     // non-empty contours, and a couple of sample contour counts.
                     let has_program = fi.glyph_program.is_some();
@@ -82,7 +90,10 @@ mod ishi_tests {
                         })
                         .collect();
                     for (x, y, size, advance, text, fam) in texts.iter().take(50) {
-                        println!("  Text x={:.3} y={:.3} sz={:.2} adv={:.3} fam={} txt={:?}", x, y, size, advance, fam, text);
+                        println!(
+                            "  Text x={:.3} y={:.3} sz={:.2} adv={:.3} fam={} txt={:?}",
+                            x, y, size, advance, fam, text
+                        );
                     }
                     // Verify letter spacing corresponds to widths. Consecutive glyphs on
                     // the same baseline step by the previous glyph's advance, plus any TJ
@@ -107,21 +118,47 @@ mod ishi_tests {
                             if step < adv0 * 0.35 {
                                 degenerate += 1;
                                 if degenerate <= 10 {
-                                    println!("  SPACING BUG: x0={:.3} x1={:.3} step={:.3} adv={:.3}", x0, x1, step, adv0);
+                                    println!(
+                                        "  SPACING BUG: x0={:.3} x1={:.3} step={:.3} adv={:.3}",
+                                        x0, x1, step, adv0
+                                    );
                                 }
                             }
                         }
                     }
-                    let fills = pd.prims.iter().filter(|p| matches!(p, Prim::Fill{..})).count();
-                    let outline_texts = pd.prims.iter().filter(|p| matches!(p, Prim::Text{outline:true,..})).count();
-                    let paint_texts = pd.prims.iter().filter(|p| matches!(p, Prim::Text{outline:false,..})).count();
-                    let subst: String = pd.prims.iter().filter_map(|p| match p {
-                        Prim::Text{outline:false, text, render_mode, ..} if *render_mode != 3 => Some(text.clone()),
-                        _ => None,
-                    }).collect();
+                    let fills = pd.prims.iter().filter(|p| matches!(p, Prim::Fill { .. })).count();
+                    let outline_texts = pd
+                        .prims
+                        .iter()
+                        .filter(|p| matches!(p, Prim::Text { outline: true, .. }))
+                        .count();
+                    let paint_texts = pd
+                        .prims
+                        .iter()
+                        .filter(|p| matches!(p, Prim::Text { outline: false, .. }))
+                        .count();
+                    let subst: String = pd
+                        .prims
+                        .iter()
+                        .filter_map(|p| match p {
+                            Prim::Text { outline: false, text, render_mode, .. }
+                                if *render_mode != 3 =>
+                            {
+                                Some(text.clone())
+                            }
+                            _ => None,
+                        })
+                        .collect();
                     println!(" prims: {} fills, {} outline-texts (drawn as fills), {} paint-texts (substitute) subst_chars={:?}", fills, outline_texts, paint_texts, subst);
-                    println!(" spacing check: {} same-line pairs, {} kerned (ok), {} degenerate", checked, kerned, degenerate);
-                    assert_eq!(degenerate, 0, "page {}: {} glyphs do not advance by their width", page_num, degenerate);
+                    println!(
+                        " spacing check: {} same-line pairs, {} kerned (ok), {} degenerate",
+                        checked, kerned, degenerate
+                    );
+                    assert_eq!(
+                        degenerate, 0,
+                        "page {}: {} glyphs do not advance by their width",
+                        page_num, degenerate
+                    );
                 }
                 Err(e) => println!(" interpret err {}", e),
             }

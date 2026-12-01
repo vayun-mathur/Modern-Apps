@@ -77,7 +77,9 @@ pub fn resolve(raw: Vec<u8>, tile_id: u64) -> Result<Vec<u8>> {
     }
     match member(&raw, tile_id)? {
         Some(b) => Ok(b.to_vec()),
-        None => err(format!("tile {tile_id} is not a member of the superblock its leaf entry addresses")),
+        None => err(format!(
+            "tile {tile_id} is not a member of the superblock its leaf entry addresses"
+        )),
     }
 }
 
@@ -108,7 +110,11 @@ pub fn assemble(members: &[(u64, Vec<u8>)]) -> Vec<u8> {
 /// block costs one decompress, not one each. Bounded by decoded bytes.
 pub struct SuperblockCache {
     #[allow(clippy::type_complexity)]
-    inner: std::sync::Mutex<(std::collections::HashMap<(u64, u64), std::sync::Arc<Vec<u8>>>, std::collections::VecDeque<(u64, u64)>, usize)>,
+    inner: std::sync::Mutex<(
+        std::collections::HashMap<(u64, u64), std::sync::Arc<Vec<u8>>>,
+        std::collections::VecDeque<(u64, u64)>,
+        usize,
+    )>,
     cap_bytes: usize,
 }
 
@@ -160,7 +166,11 @@ mod tests {
 
     #[test]
     fn a_superblock_round_trips_and_resolves_members() {
-        let m = vec![(5u64, b"MBD\x0bbody-five".to_vec()), (9, b"MBD\x0bnine".to_vec()), (12, b"MBD\x0btwelve!".to_vec())];
+        let m = vec![
+            (5u64, b"MBD\x0bbody-five".to_vec()),
+            (9, b"MBD\x0bnine".to_vec()),
+            (12, b"MBD\x0btwelve!".to_vec()),
+        ];
         let raw = assemble(&m);
         assert!(is_superblock(&raw));
         let back = members(&raw).expect("members");

@@ -163,13 +163,7 @@ struct Ref {
 #[derive(Clone)]
 enum Arg {
     Scalar(Value),
-    RangeRef {
-        r1: i32,
-        c1: i32,
-        r2: i32,
-        c2: i32,
-        sheet: Option<String>,
-    },
+    RangeRef { r1: i32, c1: i32, r2: i32, c2: i32, sheet: Option<String> },
 }
 
 /// A lazily-evaluated function argument (re-parsed each access, like the Kotlin ArgThunk).
@@ -199,13 +193,7 @@ impl Workbook {
         }
         // Seed the PRNG deterministically from now_millis (splitmix64-style).
         let seed = (now_millis as u64) ^ 0x9E3779B97F4A7C15;
-        Some(Workbook {
-            sheets,
-            name_to_idx,
-            named,
-            now_millis,
-            rng: RefCell::new(seed.max(1)),
-        })
+        Some(Workbook { sheets, name_to_idx, named, now_millis, rng: RefCell::new(seed.max(1)) })
     }
 
     pub fn display_value(&self, sheet_idx: usize, row: i32, col: i32) -> String {
@@ -292,24 +280,29 @@ fn cell_at(sheet: &Sheet, row: i32, col: i32) -> Option<&Cell> {
     if row < 0 || col < 0 {
         return None;
     }
-    sheet
-        .rows
-        .get(row as usize)
-        .and_then(|r| r.get(col as usize))
+    sheet.rows.get(row as usize).and_then(|r| r.get(col as usize))
 }
 
 // ---- number / date formatting ---------------------------------------------
 
 const MONTHS: [&str; 12] = [
-    "January", "February", "March", "April", "May", "June", "July", "August", "September",
-    "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 ];
-const MONTHS_SHORT: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-const WEEKDAYS: [&str; 7] = [
-    "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
-];
+const MONTHS_SHORT: [&str; 12] =
+    ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS: [&str; 7] =
+    ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const WEEKDAYS_SHORT: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /// Java Math.round semantics: floor(x + 0.5) (rounds half toward +infinity).
@@ -404,11 +397,7 @@ fn format_scientific(value: f64, decimals: usize) -> String {
     let mant_str = format_fixed(mant, decimals, false);
     let sign = if exp < 0 { '-' } else { '+' };
     let ea = exp.abs();
-    let exp_str = if ea < 10 {
-        format!("0{}", ea)
-    } else {
-        ea.to_string()
-    };
+    let exp_str = if ea < 10 { format!("0{}", ea) } else { ea.to_string() };
     format!("{}{}E{}{}", if neg { "-" } else { "" }, mant_str, sign, exp_str)
 }
 
@@ -492,8 +481,8 @@ include!("formula_part12.rs");
 include!("formula_part13.rs");
 
 #[cfg(test)]
-#[path = "formula_tests.rs"]
-mod formula_tests;
-#[cfg(test)]
 #[path = "formula_helper_tests.rs"]
 mod formula_helper_tests;
+#[cfg(test)]
+#[path = "formula_tests.rs"]
+mod formula_tests;

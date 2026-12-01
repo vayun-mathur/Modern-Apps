@@ -51,12 +51,7 @@ impl BBox {
                 .parse()
                 .map_err(|_| Error(format!("--bbox field {} is not a number: {p}", i + 1)))?;
         }
-        let bbox = BBox {
-            min_lon: v[0],
-            min_lat: v[1],
-            max_lon: v[2],
-            max_lat: v[3],
-        };
+        let bbox = BBox { min_lon: v[0], min_lat: v[1], max_lon: v[2], max_lat: v[3] };
         if bbox.min_lon >= bbox.max_lon || bbox.min_lat >= bbox.max_lat {
             return Err(Error(format!(
                 "--bbox is empty or reversed: min ({}, {}) is not below max ({}, {})",
@@ -116,15 +111,7 @@ mod tests {
     #[test]
     fn parses_the_script_form() {
         let b = BBox::parse(SF).unwrap();
-        assert_eq!(
-            b,
-            BBox {
-                min_lon: -122.6,
-                min_lat: 37.2,
-                max_lon: -121.7,
-                max_lat: 37.9,
-            }
-        );
+        assert_eq!(b, BBox { min_lon: -122.6, min_lat: 37.2, max_lon: -121.7, max_lat: 37.9 });
         // Whitespace around the fields is tolerated.
         assert_eq!(BBox::parse(" -122.6 , 37.2 , -121.7 , 37.9 ").unwrap(), b);
     }

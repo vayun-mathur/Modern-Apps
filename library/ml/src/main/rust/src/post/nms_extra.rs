@@ -40,7 +40,14 @@ pub fn flatten(faces: &[Face]) -> Vec<f32> {
         let [left_eye, right_eye, nose, mouth_left, mouth_right] = face.keypoints;
         flat.extend_from_slice(&face.bounds);
         flat.extend_from_slice(&[left_eye.0, left_eye.1, right_eye.0, right_eye.1, face.score]);
-        flat.extend_from_slice(&[nose.0, nose.1, mouth_left.0, mouth_left.1, mouth_right.0, mouth_right.1]);
+        flat.extend_from_slice(&[
+            nose.0,
+            nose.1,
+            mouth_left.0,
+            mouth_left.1,
+            mouth_right.0,
+            mouth_right.1,
+        ]);
     }
     flat
 }

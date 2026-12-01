@@ -36,14 +36,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setMoonTexture
         log("moon textures: refusing a zero-sized upload");
         return;
     }
-    if width
-        .checked_mul(height)
-        .and_then(|n| n.checked_mul(4))
-        .is_none()
-        || dem_width
-            .checked_mul(dem_height)
-            .and_then(|n| n.checked_mul(2))
-            .is_none()
+    if width.checked_mul(height).and_then(|n| n.checked_mul(4)).is_none()
+        || dem_width.checked_mul(dem_height).and_then(|n| n.checked_mul(2)).is_none()
     {
         log("moon textures: refusing an overflowing size");
         return;
@@ -62,11 +56,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setMoonTexture
     let read_ok: bool = env
         .with_env(|env| {
             Ok::<bool, jni::errors::Error>(
-                env.get_byte_array_region(&color_rgba, 0, bytemuck_cast(&mut color_buf))
-                    .is_ok()
-                    && env
-                        .get_byte_array_region(&dem_rg, 0, bytemuck_cast(&mut dem_buf))
-                        .is_ok(),
+                env.get_byte_array_region(&color_rgba, 0, bytemuck_cast(&mut color_buf)).is_ok()
+                    && env.get_byte_array_region(&dem_rg, 0, bytemuck_cast(&mut dem_buf)).is_ok(),
             )
         })
         .resolve::<jni::errors::LogErrorAndDefault>();

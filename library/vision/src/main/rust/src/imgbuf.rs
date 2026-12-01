@@ -107,12 +107,16 @@ impl Rgba {
             for x in 0..nw {
                 let fx = ((x as f32 + 0.5) * sx - 0.5).max(0.0);
                 let c = self.sample(fx, fy).unwrap_or([0.0, 0.0, 0.0, 0.0]);
-                out.set(x, y, [
-                    c[0].round().clamp(0.0, 255.0) as u8,
-                    c[1].round().clamp(0.0, 255.0) as u8,
-                    c[2].round().clamp(0.0, 255.0) as u8,
-                    255,
-                ]);
+                out.set(
+                    x,
+                    y,
+                    [
+                        c[0].round().clamp(0.0, 255.0) as u8,
+                        c[1].round().clamp(0.0, 255.0) as u8,
+                        c[2].round().clamp(0.0, 255.0) as u8,
+                        255,
+                    ],
+                );
             }
         }
         out
@@ -283,4 +287,6 @@ pub fn to_gray(img: &Rgba) -> Gray {
     g
 }
 
-#[cfg(test)] #[path = "imgbuf_tests.rs"] mod imgbuf_tests;
+#[cfg(test)]
+#[path = "imgbuf_tests.rs"]
+mod imgbuf_tests;

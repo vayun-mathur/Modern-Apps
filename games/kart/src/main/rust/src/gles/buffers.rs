@@ -29,8 +29,8 @@ impl MeshBuffer {
     /// # Safety
     /// EGL context must be current on this thread.
     pub unsafe fn new(gl: &glow::Context) -> Result<Self, String> {
-        let vao = unsafe { gl.create_vertex_array() }
-            .map_err(|e| format!("glGenVertexArrays: {e}"))?;
+        let vao =
+            unsafe { gl.create_vertex_array() }.map_err(|e| format!("glGenVertexArrays: {e}"))?;
         let vbo = unsafe { gl.create_buffer() }.map_err(|e| format!("glGenBuffers: {e}"))?;
         unsafe {
             gl.bind_vertex_array(Some(vao));
@@ -53,11 +53,7 @@ impl MeshBuffer {
     pub unsafe fn upload(&mut self, gl: &glow::Context, mesh: &[KartVertex]) {
         unsafe {
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo));
-            gl.buffer_data_u8_slice(
-                glow::ARRAY_BUFFER,
-                bytes_of(mesh),
-                glow::STATIC_DRAW,
-            );
+            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes_of(mesh), glow::STATIC_DRAW);
             gl.bind_buffer(glow::ARRAY_BUFFER, None);
         }
         self.count = mesh.len();
@@ -96,23 +92,14 @@ fn bytes_of(mesh: &[KartVertex]) -> &[u8] {
     if mesh.is_empty() {
         return &[];
     }
-    unsafe {
-        std::slice::from_raw_parts(
-            mesh.as_ptr() as *const u8,
-            std::mem::size_of_val(mesh),
-        )
-    }
+    unsafe { std::slice::from_raw_parts(mesh.as_ptr() as *const u8, std::mem::size_of_val(mesh)) }
 }
 
 /// Upload the static track mesh (once per race; capped at `TRACK_VERT_CAP`).
 ///
 /// # Safety
 /// EGL context must be current on this thread.
-pub unsafe fn upload_track_mesh(
-    gl: &glow::Context,
-    buf: &mut MeshBuffer,
-    mesh: &[KartVertex],
-) {
+pub unsafe fn upload_track_mesh(gl: &glow::Context, buf: &mut MeshBuffer, mesh: &[KartVertex]) {
     let n = mesh.len().min(TRACK_VERT_CAP);
     unsafe { buf.upload(gl, &mesh[..n]) };
 }
@@ -121,11 +108,7 @@ pub unsafe fn upload_track_mesh(
 ///
 /// # Safety
 /// EGL context must be current on this thread.
-pub unsafe fn upload_dynamic_mesh(
-    gl: &glow::Context,
-    buf: &mut MeshBuffer,
-    mesh: &[KartVertex],
-) {
+pub unsafe fn upload_dynamic_mesh(gl: &glow::Context, buf: &mut MeshBuffer, mesh: &[KartVertex]) {
     let n = mesh.len().min(DYNAMIC_VERT_CAP);
     unsafe { buf.upload(gl, &mesh[..n]) };
 }

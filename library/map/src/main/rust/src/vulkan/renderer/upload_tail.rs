@@ -190,10 +190,7 @@ pub(super) fn build_traffic(
 }
 
 /// Build the carriageway slices from the ribbon pool's `firstIndex` list.
-pub(super) fn build_carriageways(
-    mesh: &TileMesh,
-    ribbon_first: &[u32],
-) -> Vec<CarriagewayBuffers> {
+pub(super) fn build_carriageways(mesh: &TileMesh, ribbon_first: &[u32]) -> Vec<CarriagewayBuffers> {
     let mut carriageways = Vec::with_capacity(mesh.carriageways.len());
     let mut ri = 0usize;
     for road in &mesh.carriageways {
@@ -334,11 +331,7 @@ pub(super) fn free_retired_tile_owned(tile: &ResidentTile, device: &ash::Device)
 
 /// Legacy renderer-taking form, kept for the teardown path (`free_tile_set`), which
 /// already holds no conflicting borrow. Forwards to [`free_retired_tile_owned`].
-pub(super) fn free_retired_tile(
-    renderer: &Renderer,
-    tile: &ResidentTile,
-    device: &ash::Device,
-) {
+pub(super) fn free_retired_tile(renderer: &Renderer, tile: &ResidentTile, device: &ash::Device) {
     let _ = renderer;
     free_retired_tile_owned(tile, device);
 }
@@ -360,14 +353,8 @@ pub(super) fn free_tile_set(
 pub(super) fn tile_gpu_bytes(tile: &ResidentTile) -> u64 {
     let ranges: u64 = tile.arena_ranges.iter().map(|r| r.bytes()).sum();
     let fresh: u64 = tile.fresh_owned.iter().map(|b| b.size).sum();
-    let buildings = tile
-        .buildings
-        .as_ref()
-        .map_or(0, |b| b.vertices.size + b.indices.size);
-    let terrain = tile
-        .terrain
-        .as_ref()
-        .map_or(0, |t| t.vertices.size + t.indices.size);
+    let buildings = tile.buildings.as_ref().map_or(0, |b| b.vertices.size + b.indices.size);
+    let terrain = tile.terrain.as_ref().map_or(0, |t| t.vertices.size + t.indices.size);
     ranges + fresh + buildings + terrain
 }
 

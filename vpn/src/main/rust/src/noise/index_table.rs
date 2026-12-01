@@ -1,7 +1,7 @@
-use std::collections::HashSet;
-use std::sync::{Arc, Mutex};
 use rand::rngs::StdRng;
 use rand::SeedableRng;
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex};
 
 pub struct IndexTable<Rng = StdRng>(Arc<Mutex<(Rng, HashSet<u32>)>>);
 
@@ -26,9 +26,15 @@ impl<Rng: rand::Rng> IndexTable<Rng> {
             }
         }
     }
-    pub(crate) fn next_id(rng: &mut Rng) -> u32 { rng.next_u32() }
-    pub fn from_rng(rng: Rng) -> Self { IndexTable(Arc::new(Mutex::new((rng, HashSet::new())))) }
-    pub fn in_use(&self, value: u32) -> bool { self.0.lock().unwrap().1.contains(&value) }
+    pub(crate) fn next_id(rng: &mut Rng) -> u32 {
+        rng.next_u32()
+    }
+    pub fn from_rng(rng: Rng) -> Self {
+        IndexTable(Arc::new(Mutex::new((rng, HashSet::new()))))
+    }
+    pub fn in_use(&self, value: u32) -> bool {
+        self.0.lock().unwrap().1.contains(&value)
+    }
 }
 
 impl<Rng: SeedableRng + rand::Rng> IndexTable<Rng> {
@@ -38,18 +44,28 @@ impl<Rng: SeedableRng + rand::Rng> IndexTable<Rng> {
 }
 
 impl<Rng> IndexTable<Rng> {
-    fn free_index(&self, index: u32) { self.0.lock().unwrap().1.remove(&index); }
+    fn free_index(&self, index: u32) {
+        self.0.lock().unwrap().1.remove(&index);
+    }
 }
 
 impl Index {
-    pub fn value(&self) -> u32 { self.value }
+    pub fn value(&self) -> u32 {
+        self.value
+    }
 }
 impl<Rng> Drop for Index<Rng> {
-    fn drop(&mut self) { self.table.free_index(self.value); }
+    fn drop(&mut self) {
+        self.table.free_index(self.value);
+    }
 }
 impl std::fmt::Debug for Index {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { self.value.fmt(f) }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.value.fmt(f)
+    }
 }
 impl std::fmt::Display for Index {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { self.value.fmt(f) }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.value.fmt(f)
+    }
 }

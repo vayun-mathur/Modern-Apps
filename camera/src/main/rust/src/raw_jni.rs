@@ -83,8 +83,7 @@ pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_mergeRa
         let null = std::ptr::null_mut();
         let bytes = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let frames = raw_night_registry().lock().unwrap().remove(&handle)?;
-            raw_night::merge_raw_burst(&frames, exposure_gain)
-                .and_then(|img| encode_jpeg(&img, 95))
+            raw_night::merge_raw_burst(&frames, exposure_gain).and_then(|img| encode_jpeg(&img, 95))
         }))
         .unwrap_or(None);
         match bytes {

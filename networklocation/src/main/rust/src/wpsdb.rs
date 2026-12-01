@@ -52,7 +52,7 @@ use std::os::unix::io::FromRawFd;
 
 use jni::objects::{JByteArray, JClass, JDoubleArray, JObjectArray, JString};
 use jni::sys::{jdoubleArray, jint, jlong};
-use jni::{Env, EnvUnowned, jni_str};
+use jni::{jni_str, Env, EnvUnowned};
 
 const MAGIC: &[u8; 8] = b"WPSDB2\x00\x00";
 
@@ -198,7 +198,10 @@ impl Reader {
             return None;
         }
         // `index` shifts a key right by `l` into a u64 bucket number.
-        if universe_bits == 0 || universe_bits > 127 || (universe_bits as u32).saturating_sub(l as u32) > 64 {
+        if universe_bits == 0
+            || universe_bits > 127
+            || (universe_bits as u32).saturating_sub(l as u32) > 64
+        {
             return None;
         }
         // `select0` scans at most one sample block, so an absurd stride would make lookups
@@ -342,7 +345,11 @@ impl Reader {
         let acc_u = extract_bits(&buf, first_bit + LAT_BITS + LON_BITS, ACC_BITS);
         let alt = if self.record_bits == LAT_BITS + LON_BITS + ACC_BITS + ALT_BITS {
             let alt_u = extract_bits(&buf, first_bit + LAT_BITS + LON_BITS + ACC_BITS, ALT_BITS);
-            if alt_u == 0 { ALT_UNKNOWN_OUT } else { (alt_u as i64 - ALT_BIAS) as f64 }
+            if alt_u == 0 {
+                ALT_UNKNOWN_OUT
+            } else {
+                (alt_u as i64 - ALT_BIAS) as f64
+            }
         } else {
             ALT_UNKNOWN_OUT
         };

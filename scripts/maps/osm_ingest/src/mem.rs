@@ -32,10 +32,7 @@ pub fn peak_rss_bytes() -> Option<u64> {
 #[cfg(any(target_os = "linux", test))]
 fn parse_vm_hwm(status: &str) -> Option<u64> {
     let line = status.lines().find(|l| l.starts_with("VmHWM:"))?;
-    let kb: u64 = line
-        .split_whitespace()
-        .nth(1)
-        .and_then(|v| v.parse().ok())?;
+    let kb: u64 = line.split_whitespace().nth(1).and_then(|v| v.parse().ok())?;
     Some(kb * 1024)
 }
 
@@ -68,10 +65,8 @@ impl Mapped {
     pub fn open(path: &std::path::Path) -> Result<Mapped, String> {
         let file = std::fs::File::open(path)
             .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-        let len = file
-            .metadata()
-            .map_err(|e| format!("cannot stat {}: {e}", path.display()))?
-            .len();
+        let len =
+            file.metadata().map_err(|e| format!("cannot stat {}: {e}", path.display()))?.len();
         // `memmap2` refuses an empty file; an empty graph file is a length error the caller
         // reports, not a mapping error here.
         let map = if len == 0 {
@@ -79,8 +74,10 @@ impl Mapped {
         } else {
             // SAFETY: read-only, and the file is never truncated while mapped -- every writer in
             // this tree creates with `truncate` and closes before any reader opens.
-            Some(unsafe { memmap2::Mmap::map(&file) }
-                .map_err(|e| format!("cannot map {}: {e}", path.display()))?)
+            Some(
+                unsafe { memmap2::Mmap::map(&file) }
+                    .map_err(|e| format!("cannot map {}: {e}", path.display()))?,
+            )
         };
         Ok(Mapped { _file: file, map })
     }
@@ -153,7 +150,12 @@ pub fn disk_free_bytes(path: &std::path::Path) -> Option<u64> {
         // SAFETY: `wide` is null-terminated and outlives the call; the three trailing
         // pointers are valid `*mut u64` or null, and null is accepted for the totals.
         let ok = unsafe {
-            platform::GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, std::ptr::null_mut(), std::ptr::null_mut())
+            platform::GetDiskFreeSpaceExW(
+                wide.as_ptr(),
+                &mut avail,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            )
         };
         (ok != 0).then_some(avail)
     }
@@ -314,7 +316,11 @@ impl SpillPlan {
     /// Fails fast with the numbers when *neither* backend fits: that build cannot succeed on this
     /// machine, and saying so in seconds beats `cannot commit anon segment` after 1767 s. `context`
     /// names the phase (`"stage A ways spill"`) so the message says where the bytes go.
-    pub fn decide(budget: &StageBudget, spill_path: &std::path::Path, context: &str) -> Result<SpillPlan, String> {
+    pub fn decide(
+        budget: &StageBudget,
+        spill_path: &std::path::Path,
+        context: &str,
+    ) -> Result<SpillPlan, String> {
         // Half the commit limit is the most anon staging may claim: the other half is the heap
         // (relations, members, rayon buffers), the mapped graph, and the OS itself. A build that
         // needs more anon than that is one bad estimate from 1455.
@@ -445,11 +451,7 @@ pub fn scratch_dir() -> std::path::PathBuf {
     if let Some(dir) = std::env::var_os("MAPS_SCRATCH_DIR").filter(|d| !d.is_empty()) {
         return std::path::PathBuf::from(dir);
     }
-    SCRATCH_DIR
-        .lock()
-        .expect("the scratch dir setting")
-        .clone()
-        .unwrap_or_else(std::env::temp_dir)
+    SCRATCH_DIR.lock().expect("the scratch dir setting").clone().unwrap_or_else(std::env::temp_dir)
 }
 
 /// Set the default for [`scratch_dir`] (the `MAPS_SCRATCH_DIR` override still wins).
@@ -531,7 +533,8 @@ mod tests {
 
     #[test]
     fn vm_hwm_is_read_in_kilobytes() {
-        let status = "Name:\troad_graph\nVmPeak:\t 9999999 kB\nVmHWM:\t 5212672 kB\nVmRSS:\t 12 kB\n";
+        let status =
+            "Name:\troad_graph\nVmPeak:\t 9999999 kB\nVmHWM:\t 5212672 kB\nVmRSS:\t 12 kB\n";
         assert_eq!(parse_vm_hwm(status), Some(5_212_672 * 1024));
         // VmRSS must not be mistaken for the high-water mark, and a status file
         // without the field (older kernels, or a sandbox) is absent, not zero.

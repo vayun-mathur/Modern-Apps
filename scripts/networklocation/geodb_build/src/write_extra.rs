@@ -148,24 +148,30 @@ mod tests {
     fn unicode_survives_the_dictionaries() {
         let d = TempDir::new("unicode");
         let mut strings = Strings::default();
-        let mut rows: Vec<Row> = ["Caf\u{e9} de Flore", "\u{6771}\u{4eac}\u{99c5}", "\u{395}\u{3bb}\u{3bb}", "\u{1f3d4} Peak", "\u{cd}safj\u{f6}r\u{f0}ur"]
-            .iter()
-            .enumerate()
-            .map(|(i, name)| Row {
-                lat: 3_700_000 + i as i32 * 10,
-                lon: -12_200_000,
-                kind: K_POI,
-                ids: [
-                    strings.dicts[D_NAME].intern(name),
-                    strings.dicts[D_HOUSE].intern(""),
-                    strings.dicts[D_STREET].intern(""),
-                    strings.dicts[D_CITY].intern("Somewhere"),
-                    strings.dicts[D_STATE].intern(""),
-                    strings.dicts[D_COUNTRY].intern("US"),
-                    strings.dicts[D_POSTCODE].intern(""),
-                ],
-            })
-            .collect();
+        let mut rows: Vec<Row> = [
+            "Caf\u{e9} de Flore",
+            "\u{6771}\u{4eac}\u{99c5}",
+            "\u{395}\u{3bb}\u{3bb}",
+            "\u{1f3d4} Peak",
+            "\u{cd}safj\u{f6}r\u{f0}ur",
+        ]
+        .iter()
+        .enumerate()
+        .map(|(i, name)| Row {
+            lat: 3_700_000 + i as i32 * 10,
+            lon: -12_200_000,
+            kind: K_POI,
+            ids: [
+                strings.dicts[D_NAME].intern(name),
+                strings.dicts[D_HOUSE].intern(""),
+                strings.dicts[D_STREET].intern(""),
+                strings.dicts[D_CITY].intern("Somewhere"),
+                strings.dicts[D_STATE].intern(""),
+                strings.dicts[D_COUNTRY].intern("US"),
+                strings.dicts[D_POSTCODE].intern(""),
+            ],
+        })
+        .collect();
         let out = d.0.join("u.geodb");
         let _ = write(&out, &mut rows, &mut strings).unwrap();
         verify(&out, &rows).unwrap();

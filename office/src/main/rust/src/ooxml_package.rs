@@ -141,14 +141,11 @@ pub fn parse_rels(xml: &str, part_path: &str) -> HashMap<String, Rel> {
                 let id = p.attr("Id").map(str::to_string);
                 let target = p.attr("Target").map(str::to_string);
                 let type_uri = p.attr("Type").map(str::to_string);
-                let external = p.attr("TargetMode").is_some_and(|m| m.eq_ignore_ascii_case("External"));
+                let external =
+                    p.attr("TargetMode").is_some_and(|m| m.eq_ignore_ascii_case("External"));
                 if let (Some(id), Some(target)) = (id, target) {
-                    let resolved =
-                        if external { target } else { normalize(part_path, &target) };
-                    out.insert(
-                        id.clone(),
-                        Rel { id, target: resolved, type_uri, external },
-                    );
+                    let resolved = if external { target } else { normalize(part_path, &target) };
+                    out.insert(id.clone(), Rel { id, target: resolved, type_uri, external });
                 }
             }
             _ => {}
@@ -202,7 +199,10 @@ mod tests {
         assert_eq!(normalize("word/document.xml", "media/image1.png"), "word/media/image1.png");
         assert_eq!(normalize("word/document.xml", "./styles.xml"), "word/styles.xml");
         // The `../` form is how xlsx references shared strings from a worksheet.
-        assert_eq!(normalize("xl/worksheets/sheet1.xml", "../sharedStrings.xml"), "xl/sharedStrings.xml");
+        assert_eq!(
+            normalize("xl/worksheets/sheet1.xml", "../sharedStrings.xml"),
+            "xl/sharedStrings.xml"
+        );
         assert_eq!(normalize("a/b/c/d.xml", "../../e.xml"), "a/e.xml");
     }
 
@@ -257,7 +257,11 @@ mod tests {
             <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
         </Types>"#;
         let ct = parse_content_types(xml);
-        assert_eq!(ct.defaults.get("png").map(String::as_str), Some("image/png"), "extensions are lowercased");
+        assert_eq!(
+            ct.defaults.get("png").map(String::as_str),
+            Some("image/png"),
+            "extensions are lowercased"
+        );
         assert_eq!(ct.defaults.len(), 2);
         assert!(ct.overrides.contains_key("/xl/worksheets/sheet1.xml"));
     }
@@ -267,14 +271,21 @@ mod tests {
         let mut entries = HashMap::new();
         entries.insert(
             "word/_rels/document.xml.rels".to_string(),
-            r#"<Relationships><Relationship Id="rId5" Target="media/pic.png"/></Relationships>"#.to_string(),
+            r#"<Relationships><Relationship Id="rId5" Target="media/pic.png"/></Relationships>"#
+                .to_string(),
         );
         entries.insert("word/document.xml".to_string(), "<w:document/>".to_string());
         let mut pkg = Package::new(entries);
 
-        assert_eq!(pkg.resolve("word/document.xml", Some("rId5")).as_deref(), Some("word/media/pic.png"));
+        assert_eq!(
+            pkg.resolve("word/document.xml", Some("rId5")).as_deref(),
+            Some("word/media/pic.png")
+        );
         // Second call comes from the cache and must agree.
-        assert_eq!(pkg.resolve("word/document.xml", Some("rId5")).as_deref(), Some("word/media/pic.png"));
+        assert_eq!(
+            pkg.resolve("word/document.xml", Some("rId5")).as_deref(),
+            Some("word/media/pic.png")
+        );
         assert_eq!(pkg.resolve("word/document.xml", Some("rId404")), None);
         assert_eq!(pkg.resolve("word/document.xml", None), None);
     }

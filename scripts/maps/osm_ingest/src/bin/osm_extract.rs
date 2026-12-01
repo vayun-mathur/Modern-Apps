@@ -16,10 +16,7 @@ fn main() -> ExitCode {
         Ok(v) => v,
         Err(e) => {
             eprintln!("ERROR: {e}\n{USAGE}");
-            eprintln!(
-                "Layers: {}",
-                osm_ingest::extract::Layer::names().join(", ")
-            );
+            eprintln!("Layers: {}", osm_ingest::extract::Layer::names().join(", "));
             return ExitCode::FAILURE;
         }
     };
@@ -28,10 +25,7 @@ fn main() -> ExitCode {
         osm_ingest::par::set_threads(n);
     }
 
-    let options = osm_ingest::extract::Options {
-        layer: args.layer,
-        bbox: args.bbox,
-    };
+    let options = osm_ingest::extract::Options { layer: args.layer, bbox: args.bbox };
     let started = std::time::Instant::now();
     match osm_ingest::extract::build(&args.input, &args.out, &options) {
         Ok(stats) => {
@@ -49,9 +43,7 @@ fn main() -> ExitCode {
                 // Not an error -- an extract really can hold no cameras -- but an
                 // empty layer is nearly always a wrong --bbox or a wrong PBF, and
                 // the tiler downstream only warns about it.
-                eprintln!(
-                    "WARN: 0 features. Check --bbox and that the PBF covers the area."
-                );
+                eprintln!("WARN: 0 features. Check --bbox and that the PBF covers the area.");
             }
             if let Some(why) = stats.missing_half(args.layer) {
                 eprintln!("WARN: {}: {why}", args.layer.name());

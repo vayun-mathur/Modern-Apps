@@ -51,5 +51,6 @@ pub use ukey2_rs::{HandshakeImplementation, NextProtocol};
 pub(crate) fn os_rng() -> rand::rngs::StdRng {
     use rand::SeedableRng;
     let mut sys = rand::rngs::SysRng;
-    rand::rngs::StdRng::try_from_rng(&mut sys).unwrap_or_else(|_| rand::rngs::StdRng::from_seed([0u8; 32]))
+    rand::rngs::StdRng::try_from_rng(&mut sys)
+        .unwrap_or_else(|_| rand::rngs::StdRng::from_seed([0u8; 32]))
 }

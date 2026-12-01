@@ -80,22 +80,17 @@ impl Swapchain {
             present_mode_name(present_mode),
             present_modes.len(),
         ));
-        let max = if capabilities.max_image_count == 0 {
-            u32::MAX
-        } else {
-            capabilities.max_image_count
-        };
+        let max =
+            if capabilities.max_image_count == 0 { u32::MAX } else { capabilities.max_image_count };
         let image_count = (capabilities.min_image_count + 1).min(max);
         // IDENTITY where offered, so the presentation engine does not rotate an image we
         // already produced in display orientation.
-        let pre_transform = if capabilities
-            .supported_transforms
-            .contains(vk::SurfaceTransformFlagsKHR::IDENTITY)
-        {
-            vk::SurfaceTransformFlagsKHR::IDENTITY
-        } else {
-            capabilities.current_transform
-        };
+        let pre_transform =
+            if capabilities.supported_transforms.contains(vk::SurfaceTransformFlagsKHR::IDENTITY) {
+                vk::SurfaceTransformFlagsKHR::IDENTITY
+            } else {
+                capabilities.current_transform
+            };
 
         let loader = ash::khr::swapchain::Device::new(&context.instance, &context.device);
 
@@ -108,13 +103,7 @@ impl Swapchain {
         // MSAA must still draw at 1x: the same render pass with the resolve
         // attachment dropped, at the cost of antialiasing rather than a blank map.
         let wanted = supported_samples(context);
-        let params = SwapchainParams {
-            chosen,
-            extent,
-            present_mode,
-            image_count,
-            pre_transform,
-        };
+        let params = SwapchainParams { chosen, extent, present_mode, image_count, pre_transform };
         match Self::with_samples(context, loader, &params, wanted) {
             Ok(built) => Ok(built),
             Err((loader, first)) if wanted != vk::SampleCountFlags::TYPE_1 => {
@@ -189,15 +178,15 @@ impl Swapchain {
         // An explicit match (not `map_err`): the failure branch moves `built`
         // into teardown and returns, so the success path below keeps using it.
         // A closure would capture `built` at creation and poison every later use.
-        let (views, framebuffers) =
-            match Self::build_framebuffers(context, params, &built, &images) {
-                Ok(pair) => pair,
-                Err(message) => {
-                    loader.destroy_swapchain(swapchain, None);
-                    destroy_attachments(&context.device, built);
-                    return Err((loader_clone(&loader), message));
-                }
-            };
+        let (views, framebuffers) = match Self::build_framebuffers(context, params, &built, &images)
+        {
+            Ok(pair) => pair,
+            Err(message) => {
+                loader.destroy_swapchain(swapchain, None);
+                destroy_attachments(&context.device, built);
+                return Err((loader_clone(&loader), message));
+            }
+        };
 
         // `loader` moves into the struct: it is only function pointers (ash
         // loaders are `Clone`), so no second `Device::new` is needed.
@@ -328,11 +317,8 @@ impl Swapchain {
             .stencil_store_op(vk::AttachmentStoreOp::DONT_CARE)
             .initial_layout(vk::ImageLayout::UNDEFINED)
             .final_layout(vk::ImageLayout::DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
-        let attachments: Vec<vk::AttachmentDescription> = if multisampled {
-            vec![color, resolve, stencil]
-        } else {
-            vec![color, stencil]
-        };
+        let attachments: Vec<vk::AttachmentDescription> =
+            if multisampled { vec![color, resolve, stencil] } else { vec![color, stencil] };
 
         let color_ref = vk::AttachmentReference::default()
             .attachment(0)
@@ -434,10 +420,7 @@ fn loader_clone(loader: &ash::khr::swapchain::Device) -> ash::khr::swapchain::De
 /// `build_attachments` created. Views and framebuffers allocated before the
 /// failure are intentionally not handled here — see the leak notes at those
 /// call sites (a broken-driver path, matching the old code).
-unsafe fn destroy_attachments(
-    device: &ash::Device,
-    built: BuiltAttachments,
-) {
+unsafe fn destroy_attachments(device: &ash::Device, built: BuiltAttachments) {
     let BuiltAttachments { render_pass, msaa, stencil, .. } = built;
     if let Some(target) = msaa {
         device.destroy_image_view(target.view, None);

@@ -3,10 +3,10 @@
 use super::errors::WireGuardError;
 use crate::noise::Tunn;
 use crate::packet::WgKind;
+use crate::sleepyinstant::Instant;
+use bytes::BytesMut;
 use std::ops::{Index, IndexMut, RangeInclusive};
 use std::time::Duration;
-use bytes::BytesMut;
-use crate::sleepyinstant::Instant;
 
 pub(crate) const REKEY_AFTER_TIME: Duration = Duration::from_secs(120);
 const REJECT_AFTER_TIME: Duration = Duration::from_secs(180);
@@ -71,9 +71,8 @@ pub struct Timers {
 
 impl Timers {
     pub(super) fn new(persistent_keepalive: Option<u16>) -> Timers {
-        let persistent_keepalive = persistent_keepalive
-            .filter(|&s| s > 0)
-            .map(|s| Duration::from_secs(s.into()));
+        let persistent_keepalive =
+            persistent_keepalive.filter(|&s| s > 0).map(|s| Duration::from_secs(s.into()));
         let mut timers = Timers {
             is_initiator: false,
             time_started: Instant::now(),
@@ -101,11 +100,15 @@ impl Timers {
         self.params = params;
     }
 
-    fn is_initiator(&self) -> bool { self.is_initiator }
+    fn is_initiator(&self) -> bool {
+        self.is_initiator
+    }
 
     pub(super) fn clear(&mut self) {
         let now = self.now();
-        for t in &mut self.timers[..] { *t = now; }
+        for t in &mut self.timers[..] {
+            *t = now;
+        }
         self.want_handshake = None;
         self.want_keepalive = None;
         self.persistent_keepalive_due = self.persistent_keepalive.is_some();
@@ -113,16 +116,23 @@ impl Timers {
     }
 
     fn now(&self) -> Duration {
-        Instant::now().checked_duration_since(self.time_started).unwrap_or(Duration::ZERO).max(self[TimeCurrent])
+        Instant::now()
+            .checked_duration_since(self.time_started)
+            .unwrap_or(Duration::ZERO)
+            .max(self[TimeCurrent])
     }
 }
 
 impl Index<TimerName> for Timers {
     type Output = Duration;
-    fn index(&self, index: TimerName) -> &Duration { &self.timers[index as usize] }
+    fn index(&self, index: TimerName) -> &Duration {
+        &self.timers[index as usize]
+    }
 }
 impl IndexMut<TimerName> for Timers {
-    fn index_mut(&mut self, index: TimerName) -> &mut Duration { &mut self.timers[index as usize] }
+    fn index_mut(&mut self, index: TimerName) -> &mut Duration {
+        &mut self.timers[index as usize]
+    }
 }
 
 impl<R: rand::Rng + Send> Tunn<R> {
@@ -154,26 +164,39 @@ impl<R: rand::Rng + Send> Tunn<R> {
         self.timers[timer_name] = time;
     }
 
-    pub(super) fn sample_timer(&mut self, range: impl FnOnce(&TimerParams) -> &RangeInclusive<Duration>) -> Duration {
+    pub(super) fn sample_timer(
+        &mut self,
+        range: impl FnOnce(&TimerParams) -> &RangeInclusive<Duration>,
+    ) -> Duration {
         let range = range(&self.timers.params).clone();
-        if range.start() >= range.end() { *range.start() }
-        else {
+        if range.start() >= range.end() {
+            *range.start()
+        } else {
             let span = range.end().as_millis() - range.start().as_millis();
-            if span == 0 { return *range.start(); }
+            if span == 0 {
+                return *range.start();
+            }
             let off = (self.jitter_rng.next_u64() as u128 % (span + 1)) as u64;
             *range.start() + Duration::from_millis(off)
         }
     }
 
-    pub(super) fn timer_tick_session_established(&mut self, is_initiator: bool, session_idx: usize) {
+    pub(super) fn timer_tick_session_established(
+        &mut self,
+        is_initiator: bool,
+        session_idx: usize,
+    ) {
         self.timer_tick(TimeSessionEstablished);
-        self.timers.session_timers[session_idx % crate::noise::N_SESSIONS] = self.timers[TimeCurrent];
+        self.timers.session_timers[session_idx % crate::noise::N_SESSIONS] =
+            self.timers[TimeCurrent];
         self.timers.is_initiator = is_initiator;
         self.timers.rekey_after_time = self.sample_timer(|p| &p.rekey_after_time);
     }
 
     pub(super) fn clear_all(&mut self) {
-        for s in &mut self.sessions { *s = None; }
+        for s in &mut self.sessions {
+            *s = None;
+        }
         self.packet_queue.clear();
         self.timers.clear();
     }
@@ -201,9 +224,13 @@ impl<R: rand::Rng + Send> Tunn<R> {
         let data_sent = self.timers[TimeLastDataPacketSent];
         let persistent_keepalive = self.timers.persistent_keepalive;
 
-        if self.handshake.is_expired() { return Err(WireGuardError::ConnectionExpired); }
+        if self.handshake.is_expired() {
+            return Err(WireGuardError::ConnectionExpired);
+        }
 
-        if self.handshake.has_cookie() && now - self.timers[TimeCookieReceived] >= COOKIE_EXPIRATION_TIME {
+        if self.handshake.has_cookie()
+            && now - self.timers[TimeCookieReceived] >= COOKIE_EXPIRATION_TIME
+        {
             self.handshake.clear_cookie();
         }
 
@@ -224,11 +251,14 @@ impl<R: rand::Rng + Send> Tunn<R> {
             }
         } else {
             if self.timers.is_initiator() {
-                if session_established < data_sent && now - session_established >= self.timers.rekey_after_time {
+                if session_established < data_sent
+                    && now - session_established >= self.timers.rekey_after_time
+                {
                     handshake_required = true;
                 }
                 if session_established < data_received
-                    && now - session_established >= REJECT_AFTER_TIME - KEEPALIVE_TIMEOUT - REKEY_TIMEOUT
+                    && now - session_established
+                        >= REJECT_AFTER_TIME - KEEPALIVE_TIMEOUT - REKEY_TIMEOUT
                 {
                     handshake_required = true;
                 }
@@ -262,7 +292,8 @@ impl<R: rand::Rng + Send> Tunn<R> {
             return Ok(self.format_handshake_initiation(true).map(Into::into));
         }
         if keepalive_required {
-            return Ok(self.handle_outgoing_packet(crate::packet::Packet::from_bytes(BytesMut::new()), None));
+            return Ok(self
+                .handle_outgoing_packet(crate::packet::Packet::from_bytes(BytesMut::new()), None));
         }
         Ok(None)
     }
@@ -271,20 +302,25 @@ impl<R: rand::Rng + Send> Tunn<R> {
         let current = self.current;
         if self.sessions[current % super::N_SESSIONS].is_some() {
             Some(self.timers.now().saturating_sub(self.timers[TimeSessionEstablished]))
-        } else { None }
+        } else {
+            None
+        }
     }
 
     pub fn persistent_keepalive(&self) -> Option<u16> {
         self.timers.persistent_keepalive.map(|d| d.as_secs() as u16).filter(|&v| v > 0)
     }
 
-    pub fn timer_params(&self) -> &TimerParams { &self.timers.params }
+    pub fn timer_params(&self) -> &TimerParams {
+        &self.timers.params
+    }
     pub fn dangerously_set_timer_params(&mut self, params: TimerParams) {
         self.timers.dangerously_set_params(params);
     }
     pub fn set_persistent_keepalive(&mut self, seconds: Option<u16>) {
         let was = self.timers.persistent_keepalive.is_some();
-        self.timers.persistent_keepalive = seconds.filter(|&s| s > 0).map(|s| Duration::from_secs(s.into()));
+        self.timers.persistent_keepalive =
+            seconds.filter(|&s| s > 0).map(|s| Duration::from_secs(s.into()));
         self.timers.persistent_keepalive_due = self.timers.persistent_keepalive.is_some()
             && (self.timers.persistent_keepalive_due || !was);
         if self.timers.persistent_keepalive.is_none() {

@@ -236,12 +236,12 @@ pub fn mldsa_verify_der(pub_der: &[u8], msg: &[u8], sig: &[u8]) -> bool {
     mldsa_verify_checked(pub_der, msg, sig).unwrap_or(false)
 }
 
-mod jni_bridge;
 mod c_bridge;
+mod jni_bridge;
 
-#[cfg(test)]
-mod tests;
 #[cfg(test)]
 mod c_bridge_tests;
 #[cfg(test)]
 mod lib_tests;
+#[cfg(test)]
+mod tests;

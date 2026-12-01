@@ -160,11 +160,7 @@ pub fn tessellate_masked(
     let is_land = |i: usize| land.is_none_or(|m| m.get(i).copied().unwrap_or(false));
     // Tile-normalised height per metre; a degenerate (polar) tile with zero width flattens rather
     // than dividing by zero, matching how buildings handle the same edge.
-    let factor = if ground_width_m > 0.0 {
-        1.0 / ground_width_m
-    } else {
-        0.0
-    };
+    let factor = if ground_width_m > 0.0 { 1.0 / ground_width_m } else { 0.0 };
     // A sample's height in tile-normalised units. Out-of-range reads back sea level (the bias),
     // which the grid never asks for but keeps the closure total.
     let height = |col: usize, row: usize| -> f32 {
@@ -226,7 +222,10 @@ pub fn tessellate_masked(
             // coastal cell drops out and the open water below shows the clear colour instead of
             // shaded earth. A land-only tile keeps every cell (the mask is all-true or absent).
             let cell = row * dim + col;
-            if !(is_land(cell) && is_land(cell + 1) && is_land(cell + dim) && is_land(cell + dim + 1))
+            if !(is_land(cell)
+                && is_land(cell + 1)
+                && is_land(cell + dim)
+                && is_land(cell + dim + 1))
             {
                 continue;
             }

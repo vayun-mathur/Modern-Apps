@@ -104,10 +104,7 @@ pub fn discover(base_path: &Path, base_leaves: Arc<LeafCache>) -> Option<Discove
         .map(|ids| ids.iter().filter_map(|id| id.as_u64()).collect())
         .unwrap_or_default();
     let pruned = tilecodec::mamaps::read::prune_tombstones(&base, tombstones);
-    Some(Discovered {
-        overlay: OverlayArchive::new(base, segments, pruned, base_leaves),
-        seq,
-    })
+    Some(Discovered { overlay: OverlayArchive::new(base, segments, pruned, base_leaves), seq })
 }
 
 /// Read the base file's own header `build_id` (bytes 16..24 LE) without mapping it.

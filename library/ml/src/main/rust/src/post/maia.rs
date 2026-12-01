@@ -74,8 +74,7 @@ mod tests {
     /// their own piece and square, so a transposed index is visible rather than plausible.
     fn fixture() -> (Vec<f32>, Vec<f32>) {
         let squares = SQUARES as usize;
-        let scores: Vec<f32> =
-            (0..squares * squares).map(|i| i as f32).collect();
+        let scores: Vec<f32> = (0..squares * squares).map(|i| i as f32).collect();
         let promo: Vec<f32> = (0..PROMOTIONS as usize * squares)
             .map(|i| (i as f32) / (HEAD_HIDDEN as f32).sqrt())
             .collect();
@@ -118,8 +117,8 @@ mod tests {
                 for piece in 0..PROMOTIONS as usize {
                     let at = 4096 + from_file * 32 + to_file * 4 + piece;
                     let base = scores[(48 + from_file) * squares + (56 + to_file)];
-                    let bias = promo[piece * squares + (56 + to_file)]
-                        * (HEAD_HIDDEN as f32).sqrt();
+                    let bias =
+                        promo[piece * squares + (56 + to_file)] * (HEAD_HIDDEN as f32).sqrt();
                     assert!(
                         (out[at] - (base + bias)).abs() < 1e-3,
                         "index {at}: {} vs {}",

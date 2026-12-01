@@ -3,10 +3,10 @@ use super::leaf_cache::LeafCache;
 use crate::mamaps::body::Body;
 use crate::mamaps::dict::Dictionary;
 use crate::mamaps::header::Header;
-use crate::mamaps::index::{LeafEntry, RootEntry, self};
+use crate::mamaps::index::{self, LeafEntry, RootEntry};
 use crate::pmtiles::tile_id;
-use crate::proto::{Error, Result, err};
-use crate::stream::{OPEN_PREFIX_BYTES, RangeReader};
+use crate::proto::{err, Error, Result};
+use crate::stream::{RangeReader, OPEN_PREFIX_BYTES};
 use std::sync::Arc;
 
 /// An open archive.
@@ -91,14 +91,20 @@ impl<R: RangeReader> MamapsArchive<R> {
             }
             Ok(&prefix[offset as usize..end as usize])
         };
-        let dictionary =
-            Dictionary::parse(section(header.dict_offset, header.dict_len as u64, "the dictionary")?)?;
+        let dictionary = Dictionary::parse(section(
+            header.dict_offset,
+            header.dict_len as u64,
+            "the dictionary",
+        )?)?;
         dictionary.check_matches_schema()?;
         if dictionary.layers.len() != header.layer_count as usize {
             return err("a .mamaps header and dictionary disagree on the layer count");
         }
-        let root =
-            index::parse_root(section(header.root_offset, header.root_len as u64, "the root index")?)?;
+        let root = index::parse_root(section(
+            header.root_offset,
+            header.root_len as u64,
+            "the root index",
+        )?)?;
         if root.len() != header.leaf_count as usize {
             return err(format!(
                 "a .mamaps header declares {} leaves but its root has {} entries",
@@ -150,7 +156,9 @@ impl<R: RangeReader> MamapsArchive<R> {
         let sb = crate::mamaps::superblock::shared_cache().get(self.header.build_id, abs_offset)?;
         Some(match crate::mamaps::superblock::member(&sb, tile_id) {
             Ok(Some(b)) => Ok(b.to_vec()),
-            Ok(None) => err(format!("tile {tile_id} is not a member of the superblock its leaf entry addresses")),
+            Ok(None) => err(format!(
+                "tile {tile_id} is not a member of the superblock its leaf entry addresses"
+            )),
             Err(e) => Err(e),
         })
     }
@@ -281,12 +289,10 @@ impl<R: RangeReader> MamapsArchive<R> {
                     Some(entry) => {
                         let at = root.base_data_offset + entry.offset_delta as u64;
                         if at + entry.length as u64 > self.header.data_len {
-                            done[slot] = Some(err(
-                                "a .mamaps leaf entry runs past the tile data section",
-                            ));
+                            done[slot] =
+                                Some(err("a .mamaps leaf entry runs past the tile data section"));
                         } else {
-                            bodies[slot] =
-                                Some((self.header.data_offset + at, entry.length));
+                            bodies[slot] = Some((self.header.data_offset + at, entry.length));
                         }
                     }
                     None => done[slot] = Some(Ok(None)),

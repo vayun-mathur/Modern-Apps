@@ -35,7 +35,7 @@ fn iccid_invalid_nibbles_are_dropped() {
 fn eid_parse_errors() {
     assert!(parse_eid(&[]).is_err());
     assert!(parse_eid(&[0xBF, 0x3E]).is_err()); // truncated header
-    // Wrong EID length (15 bytes) is an error naming the length.
+                                                // Wrong EID length (15 bytes) is an error naming the length.
     let mut inner = vec![0x5A, 0x0F];
     inner.extend(0..15u8);
     let resp = asn1::tlv(TAG_GET_EUICC_DATA, &inner);
@@ -87,7 +87,8 @@ fn profiles_error_and_degenerate_shapes() {
     assert_eq!(profiles[0].class, "unknown");
     assert_eq!(profiles[0].iccid, "");
     // Malformed list body errors, never panics.
-    let resp = asn1::tlv(TAG_PROFILE_INFO_LIST, &asn1::tlv(TAG_PROFILE_LIST_OK, &[0xE3, 0x05, 0x01]));
+    let resp =
+        asn1::tlv(TAG_PROFILE_INFO_LIST, &asn1::tlv(TAG_PROFILE_LIST_OK, &[0xE3, 0x05, 0x01]));
     assert!(parse_profiles(&resp).is_err());
     // State/class name table.
     for (byte, name) in [(0u8, "disabled"), (1, "enabled")] {
@@ -114,8 +115,12 @@ fn profiles_error_and_degenerate_shapes() {
 fn notifications_event_table_and_defaults() {
     let one = |event: Option<Vec<u8>>, seq: Option<Vec<u8>>| {
         let mut m = Vec::new();
-        if let Some(s) = seq { m.extend(asn1::tlv(TAG_SEQ_NUMBER, &s)); }
-        if let Some(e) = event { m.extend(asn1::tlv(TAG_NOTIFICATION_EVENT, &e)); }
+        if let Some(s) = seq {
+            m.extend(asn1::tlv(TAG_SEQ_NUMBER, &s));
+        }
+        if let Some(e) = event {
+            m.extend(asn1::tlv(TAG_NOTIFICATION_EVENT, &e));
+        }
         let resp = asn1::tlv(
             TAG_LIST_NOTIFICATION,
             &asn1::tlv(TAG_NOTIFICATION_LIST, &asn1::tlv(TAG_NOTIFICATION_METADATA, &m)),
@@ -132,10 +137,7 @@ fn notifications_event_table_and_defaults() {
     assert_eq!(n.seq_number, -1);
     assert_eq!(one(None, None).operation, "unknown");
     assert!(parse_notifications(&asn1::tlv(TAG_LIST_NOTIFICATION, &[])).is_err());
-    assert_eq!(
-        build_list_notifications(),
-        vec![0xBF, 0x28, 0x00]
-    );
+    assert_eq!(build_list_notifications(), vec![0xBF, 0x28, 0x00]);
     // Remove-result parse: success and missing-tag errors.
     let ok = asn1::tlv(TAG_REMOVE_NOTIFICATION, &asn1::tlv(TAG_SEQ_NUMBER, &[0x00]));
     assert_eq!(parse_remove_result(&ok).unwrap(), 0);

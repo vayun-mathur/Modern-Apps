@@ -27,9 +27,9 @@
 // (`vulkan::segment::for_op` refuses it: "Split the tensor in the
 // converter"). 16x16384 int8 chunks are ~25 MB each — inside the window with
 // margin on host and P8.
-use super::{Act, Builder, Id, Plan, Shape, WeightSource};
-use super::gemma4::{D_MODEL, LAYERS, PER_LAYER, VOCAB};
 use super::gemma4::embed;
+use super::gemma4::{D_MODEL, LAYERS, PER_LAYER, VOCAB};
+use super::{Act, Builder, Id, Plan, Shape, WeightSource};
 
 /// Vocab classes per chunk: 262144 / 16.
 pub const CLASSES_PER_CHUNK: u32 = 16384;
@@ -68,17 +68,7 @@ pub const TENSORS_WITH_HEAD8: usize = embed::TENSORS_WITH_HEAD8;
 
 /// A `1 x 1` fp16 convolution: the device-side dot of one vocab chunk.
 fn point(b: &mut Builder, at: usize, x: Id, out: u32) -> Id {
-    b.conv(
-        x,
-        at,
-        out,
-        (1, 1),
-        (1, 1),
-        (1, 1),
-        (0, 0, 0, 0),
-        1,
-        Act::None,
-    )
+    b.conv(x, at, out, (1, 1), (1, 1), (1, 1), (0, 0, 0, 0), 1, Act::None)
 }
 
 /// A `1 x 1` **int8** convolution: the device-side dot of one vocab chunk.
@@ -150,7 +140,10 @@ fn build_plan8(weights: &dyn WeightSource, greedy: bool) -> Result<Plan, String>
         outs.push(point8(b, at, x, CLASSES_PER_CHUNK));
     }
     if next != HEAD8_BASE + HEAD8_CHUNK_TENSORS {
-        return Err(format!("the int8 head claims {} tensors, not {HEAD8_CHUNK_TENSORS}", next - HEAD8_BASE));
+        return Err(format!(
+            "the int8 head claims {} tensors, not {HEAD8_CHUNK_TENSORS}",
+            next - HEAD8_BASE
+        ));
     }
     if greedy {
         finish_greedy(b, &mut outs);
@@ -192,7 +185,10 @@ fn build_plan_fp16(weights: &dyn WeightSource, greedy: bool) -> Result<Plan, Str
         outs.push(point(b, at, x, CLASSES_PER_CHUNK));
     }
     if next != HEAD_BASE + HEAD_CHUNK_TENSORS {
-        return Err(format!("the head claims {} tensors, not {HEAD_CHUNK_TENSORS}", next - HEAD_BASE));
+        return Err(format!(
+            "the head claims {} tensors, not {HEAD_CHUNK_TENSORS}",
+            next - HEAD_BASE
+        ));
     }
     if greedy {
         finish_greedy(b, &mut outs);
@@ -260,12 +256,7 @@ pub fn dims_of(index: usize) -> Vec<u32> {
         }
         if index < 6 {
             return match index {
-                3 => vec![
-                    LAYERS as u32 * PER_LAYER,
-                    D_MODEL,
-                    1,
-                    1,
-                ],
+                3 => vec![LAYERS as u32 * PER_LAYER, D_MODEL, 1, 1],
                 4 => vec![LAYERS as u32 * PER_LAYER],
                 _ => vec![LAYERS as u32 * PER_LAYER],
             };
@@ -301,7 +292,9 @@ pub fn dims_of(index: usize) -> Vec<u32> {
     }
 }
 
-#[cfg(test)] #[path = "gemma4_head_tests.rs"] mod gemma4_head_tests;
+#[cfg(test)]
+#[path = "gemma4_head_tests.rs"]
+mod gemma4_head_tests;
 
 #[cfg(test)]
 mod tests {

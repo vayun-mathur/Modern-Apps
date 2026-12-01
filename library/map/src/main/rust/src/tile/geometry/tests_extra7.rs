@@ -33,11 +33,7 @@ fn real() -> Body {
         transit_taper: 0,
         lane_count: 0,
     });
-    landtype.parts.push(Part {
-        coord_start: 0,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
+    landtype.parts.push(Part { coord_start: 0, point_count: 4, winding: WINDING_OUTER });
     landtype.coords = vec![(0, 0), (4096, 0), (4096, 4096), (0, 4096)];
     landtype.features.push(Feature {
         kind: crate::style::kind_id_for_test("lake"),
@@ -53,14 +49,8 @@ fn real() -> Body {
         transit_taper: 0,
         lane_count: 0,
     });
-    landtype.parts.push(Part {
-        coord_start: 4,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
-    landtype
-        .coords
-        .extend_from_slice(&[(500, 3000), (1100, 3000), (1100, 3400), (500, 3400)]);
+    landtype.parts.push(Part { coord_start: 4, point_count: 4, winding: WINDING_OUTER });
+    landtype.coords.extend_from_slice(&[(500, 3000), (1100, 3000), (1100, 3400), (500, 3400)]);
     body.layers.push(landtype);
     body
 }
@@ -94,15 +84,8 @@ fn a_heightmap_tile_builds_terrain_and_keeps_the_flat_earth_fill() {
     body.heightmap = Some(heightmap(9, |c, r| (c as i32 + r as i32) * 20));
     let mesh = build(&body, layers, 11, 339, 770, false);
 
-    assert!(
-        !mesh.terrain.indices.is_empty(),
-        "the heightmap tile builds a terrain grid"
-    );
-    assert_eq!(
-        mesh.terrain.indices.len() % 3,
-        0,
-        "terrain indices come in threes"
-    );
+    assert!(!mesh.terrain.indices.is_empty(), "the heightmap tile builds a terrain grid");
+    assert_eq!(mesh.terrain.indices.len() % 3, 0, "terrain indices come in threes");
     assert_eq!(
         mesh.terrain.vertices.len() % terrain::FLOATS_PER_VERTEX,
         0,
@@ -112,10 +95,7 @@ fn a_heightmap_tile_builds_terrain_and_keeps_the_flat_earth_fill() {
         mesh_for(&mesh, layers, "earth").is_some(),
         "the flat earth fill stays as backstop under the terrain grid",
     );
-    assert!(
-        mesh_for(&mesh, layers, "water").is_some(),
-        "water still draws flat over terrain"
-    );
+    assert!(mesh_for(&mesh, layers, "water").is_some(), "water still draws flat over terrain");
 }
 
 #[test]
@@ -124,14 +104,8 @@ fn a_tile_without_a_heightmap_stays_flat() {
     // exactly as it always was.
     let layers = style::layers();
     let mesh = build(&real(), layers, 11, 339, 770, false);
-    assert!(
-        mesh.terrain.indices.is_empty(),
-        "a tile with no heightmap builds no terrain"
-    );
-    assert!(
-        mesh_for(&mesh, layers, "earth").is_some(),
-        "and keeps its flat earth fill"
-    );
+    assert!(mesh.terrain.indices.is_empty(), "a tile with no heightmap builds no terrain");
+    assert!(mesh_for(&mesh, layers, "earth").is_some(), "and keeps its flat earth fill");
 }
 
 /// Open sea builds no relief even when a DEM is attached: a tile with no kind-less land
@@ -159,11 +133,7 @@ fn open_sea_with_a_heightmap_builds_no_terrain() {
         transit_taper: 0,
         lane_count: 0,
     });
-    water.parts.push(Part {
-        coord_start: 0,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
+    water.parts.push(Part { coord_start: 0, point_count: 4, winding: WINDING_OUTER });
     water.coords = vec![(0, 0), (4096, 0), (4096, 4096), (0, 4096)];
     body.layers.push(water);
     // A flat sea-level DEM, exactly what coastal tiles carry over their water half.
@@ -188,10 +158,7 @@ fn terrain_height_is_normalised_from_the_dem() {
     let peak_m = 500;
     let mut body = real();
     // Flat except one central sample, so the peak vertex is unambiguous.
-    body.heightmap = Some(heightmap(
-        5,
-        |c, r| if c == 2 && r == 2 { peak_m } else { 0 },
-    ));
+    body.heightmap = Some(heightmap(5, |c, r| if c == 2 && r == 2 { peak_m } else { 0 }));
     let mesh = build(&body, layers, z, 339, y, false);
 
     let ground = tile_ground_width_m(z, y);
@@ -237,11 +204,7 @@ fn a_coastal_tile_withholds_terrain_from_its_water_half() {
             lane_count: 0,
         });
         let base = landtype.coords.len() as u32;
-        landtype.parts.push(Part {
-            coord_start: base,
-            point_count: 4,
-            winding: WINDING_OUTER,
-        });
+        landtype.parts.push(Part { coord_start: base, point_count: 4, winding: WINDING_OUTER });
         landtype.coords.extend_from_slice(&[
             (x0, 0),
             (x0 + 2048, 0),
@@ -253,18 +216,12 @@ fn a_coastal_tile_withholds_terrain_from_its_water_half() {
     // Hilly DEM: relief must appear west, never east.
     body.heightmap = Some(heightmap(9, |c, r| (c as i32 + r as i32) * 20));
     let mesh = build(&body, layers, 11, 339, 770, false);
-    assert!(
-        !mesh.terrain.indices.is_empty(),
-        "the land half still builds relief"
-    );
+    assert!(!mesh.terrain.indices.is_empty(), "the land half still builds relief");
     // Every terrain triangle sits west of the shoreline (u < 0.5 in tile-local).
     for t in mesh.terrain.indices.chunks_exact(3) {
         for &i in t {
             let u = mesh.terrain.vertices[i as usize * terrain::FLOATS_PER_VERTEX];
-            assert!(
-                u < 0.5,
-                "a terrain vertex at u={u} sits over the water half"
-            );
+            assert!(u < 0.5, "a terrain vertex at u={u} sits over the water half");
         }
     }
     assert!(
@@ -298,11 +255,7 @@ fn a_marine_sanctuary_over_open_water_draws_no_land_fill() {
         transit_taper: 0,
         lane_count: 0,
     });
-    landtype.parts.push(Part {
-        coord_start: 0,
-        point_count: 4,
-        winding: WINDING_OUTER,
-    });
+    landtype.parts.push(Part { coord_start: 0, point_count: 4, winding: WINDING_OUTER });
     landtype.coords = vec![(0, 0), (4096, 0), (4096, 4096), (0, 4096)];
     body.layers.push(landtype);
     let mesh = build(&body, layers, 12, 659, 1595, false);

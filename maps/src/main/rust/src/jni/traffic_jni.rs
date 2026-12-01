@@ -20,12 +20,7 @@ pub(crate) struct TrafficMeta {
 
 pub(crate) fn traffic_meta() -> &'static Mutex<TrafficMeta> {
     static M: OnceLock<Mutex<TrafficMeta>> = OnceLock::new();
-    M.get_or_init(|| {
-        Mutex::new(TrafficMeta {
-            by_square: BTreeMap::new(),
-            requested: Vec::new(),
-        })
-    })
+    M.get_or_init(|| Mutex::new(TrafficMeta { by_square: BTreeMap::new(), requested: Vec::new() }))
 }
 
 // ---------------------------------------------------------------------------

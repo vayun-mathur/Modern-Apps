@@ -164,7 +164,8 @@ mod tests {
     /// The worked example from the spec, end to end.
     #[test]
     fn a_settlement_lead_loses_its_names_links_and_footnotes() {
-        let raw = "Săcălaz (formerly Săcalhaz; [German](https://en.wikipedia.org/wiki/German_language): \
+        let raw =
+            "Săcălaz (formerly Săcalhaz; [German](https://en.wikipedia.org/wiki/German_language): \
                    Sackelhausen; [Banat Swabian](https://en.wikipedia.org/wiki/Banat_Swabians): \
                    Sacklass;[\\[3\\]](https://en.wikipedia.org/wiki/S%C4%83c%C4%83laz#cite_note-3) \
                    [Hungarian](https://en.wikipedia.org/wiki/Hungarian_language): Szakálháza) is a \
@@ -188,7 +189,10 @@ mod tests {
     /// and `[\[a\]]` go the same way as `[\[3\]]`.
     #[test]
     fn a_reference_marker_leaves_nothing_behind() {
-        assert_eq!(clean("Sacklass;[\\[3\\]](https://x/#cite_note-3) and more"), "Sacklass; and more");
+        assert_eq!(
+            clean("Sacklass;[\\[3\\]](https://x/#cite_note-3) and more"),
+            "Sacklass; and more"
+        );
         assert_eq!(clean("text[\\[note 1\\]](https://x/#n) end"), "text end");
         assert_eq!(clean("text[\\[a\\]](https://x/#a)"), "text");
     }
@@ -224,7 +228,8 @@ mod tests {
     /// Malformed input is common in a dump of five million articles and must not panic or hang.
     #[test]
     fn unbalanced_markup_does_not_panic() {
-        for raw in ["unclosed [link](http://x", "stray ) paren", "open ( paren", "[", "]", "()", ""] {
+        for raw in ["unclosed [link](http://x", "stray ) paren", "open ( paren", "[", "]", "()", ""]
+        {
             let _ = clean(raw);
         }
     }

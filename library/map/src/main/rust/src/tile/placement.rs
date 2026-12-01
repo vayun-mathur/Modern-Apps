@@ -92,9 +92,7 @@ pub fn place(candidates: &[Candidate]) -> Vec<Placed> {
             .then_with(|| {
                 let (aw, ah) = (a.rect.2 - a.rect.0, a.rect.3 - a.rect.1);
                 let (bw, bh) = (b.rect.2 - b.rect.0, b.rect.3 - b.rect.1);
-                (bw * bh)
-                    .partial_cmp(&(aw * ah))
-                    .unwrap_or(std::cmp::Ordering::Equal)
+                (bw * bh).partial_cmp(&(aw * ah)).unwrap_or(std::cmp::Ordering::Equal)
             })
             .then_with(|| a.id.cmp(&b.id))
     });
@@ -265,16 +263,10 @@ pub fn project_to_screen(
     let cx = tile_clip[0] * point.0 + tile_clip[4] * point.1 + tile_clip[12];
     let cy = tile_clip[1] * point.0 + tile_clip[5] * point.1 + tile_clip[13];
     let w = tile_clip[3] * point.0 + tile_clip[7] * point.1 + tile_clip[15];
-    if !matches!(
-        w.partial_cmp(&0.0),
-        Some(std::cmp::Ordering::Greater)
-    ) {
+    if !matches!(w.partial_cmp(&0.0), Some(std::cmp::Ordering::Greater)) {
         return None;
     }
-    Some((
-        (cx / w * 0.5 + 0.5) * extent_wh.0 as f32,
-        (cy / w * 0.5 + 0.5) * extent_wh.1 as f32,
-    ))
+    Some(((cx / w * 0.5 + 0.5) * extent_wh.0 as f32, (cy / w * 0.5 + 0.5) * extent_wh.1 as f32))
 }
 
 /// The screen box a label would occupy if drawn at `anchor`.
@@ -320,12 +312,7 @@ pub fn anchored_rect(
         y0 = y0.min(sy - icon_h * 0.5);
         y1 = y1.max(sy + icon_h * 0.5);
     }
-    Some((
-        x0 - inputs.pad_px,
-        y0 - inputs.pad_px,
-        x1 + inputs.pad_px,
-        y1 + inputs.pad_px,
-    ))
+    Some((x0 - inputs.pad_px, y0 - inputs.pad_px, x1 + inputs.pad_px, y1 + inputs.pad_px))
 }
 
 // --- oriented / segmented collision (curved labels) -------------------------
@@ -445,7 +432,10 @@ mod candidate_map_tests {
         }
         assert_eq!(map.len(), 5_000, "candidate ids must stay distinct under the identity hash");
         for label in 0..5_000usize {
-            assert_eq!(map.get(&candidate_id(14, 2620, 6332, label % 14, label)), Some(&(label as u32)));
+            assert_eq!(
+                map.get(&candidate_id(14, 2620, 6332, label % 14, label)),
+                Some(&(label as u32))
+            );
         }
         assert!(!map.contains_key(&candidate_id(14, 2620, 6333, 0, 0)));
     }

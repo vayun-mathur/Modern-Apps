@@ -110,9 +110,7 @@ fn full_handshake_and_data_roundtrip() {
     assert!(a.format_handshake_initiation(false).is_none());
 
     // B consumes init -> handshake response to network.
-    let wg = Packet::from_bytes(BytesMut::from(init.as_bytes()))
-        .try_into_wg()
-        .unwrap();
+    let wg = Packet::from_bytes(BytesMut::from(init.as_bytes())).try_into_wg().unwrap();
     let resp = match b.handle_incoming_packet(wg) {
         TunnResult::WriteToNetwork(k) => k,
         other => panic!("expected WriteToNetwork, got {other:?}"),

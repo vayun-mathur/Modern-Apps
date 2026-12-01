@@ -13,7 +13,7 @@
 // ever pushed here, so this layer trusts its inbox.
 
 use crate::engine::EngineState;
-use crate::entity::{Mob, MobKind, Projectile, ProjKind};
+use crate::entity::{Mob, MobKind, ProjKind, Projectile};
 use crate::inventory::InvSlot;
 use crate::player::Player;
 use crate::world::block::Id;
@@ -53,8 +53,14 @@ pub struct PlayerDto {
 impl PlayerDto {
     fn of(p: &Player) -> Self {
         PlayerDto {
-            pos: p.pos, vel: p.vel, yaw: p.yaw, pitch: p.pitch,
-            on_ground: p.on_ground, sneaking: p.sneaking, gliding: p.gliding, health: p.health,
+            pos: p.pos,
+            vel: p.vel,
+            yaw: p.yaw,
+            pitch: p.pitch,
+            on_ground: p.on_ground,
+            sneaking: p.sneaking,
+            gliding: p.gliding,
+            health: p.health,
         }
     }
 }
@@ -71,7 +77,14 @@ pub struct MobDto {
 
 impl MobDto {
     fn of(m: &Mob) -> Self {
-        MobDto { kind: m.kind.cell(), pos: m.pos, vel: m.vel, yaw: m.yaw, health: m.health, max_health: m.max_health }
+        MobDto {
+            kind: m.kind.cell(),
+            pos: m.pos,
+            vel: m.vel,
+            yaw: m.yaw,
+            health: m.health,
+            max_health: m.max_health,
+        }
     }
     fn to_mob(&self) -> Mob {
         let mut m = Mob::new(MobKind::from_cell(self.kind), self.pos, 1);
@@ -94,25 +107,42 @@ pub struct ProjDto {
 
 fn proj_cell(k: ProjKind) -> u32 {
     match k {
-        ProjKind::Fireball => 0, ProjKind::ShulkerBullet => 1, ProjKind::Firework => 2,
-        ProjKind::Snowball => 3, ProjKind::EnderPearl => 4,
+        ProjKind::Fireball => 0,
+        ProjKind::ShulkerBullet => 1,
+        ProjKind::Firework => 2,
+        ProjKind::Snowball => 3,
+        ProjKind::EnderPearl => 4,
     }
 }
 fn proj_from_cell(c: u32) -> ProjKind {
     match c {
-        1 => ProjKind::ShulkerBullet, 2 => ProjKind::Firework, 3 => ProjKind::Snowball,
-        4 => ProjKind::EnderPearl, _ => ProjKind::Fireball,
+        1 => ProjKind::ShulkerBullet,
+        2 => ProjKind::Firework,
+        3 => ProjKind::Snowball,
+        4 => ProjKind::EnderPearl,
+        _ => ProjKind::Fireball,
     }
 }
 
 impl ProjDto {
     fn of(p: &Projectile) -> Self {
-        ProjDto { kind: proj_cell(p.kind), pos: p.pos, vel: p.vel, life: p.life, from_player: p.from_player }
+        ProjDto {
+            kind: proj_cell(p.kind),
+            pos: p.pos,
+            vel: p.vel,
+            life: p.life,
+            from_player: p.from_player,
+        }
     }
     fn to_proj(&self) -> Projectile {
         Projectile {
-            pos: self.pos, vel: self.vel, life: self.life, kind: proj_from_cell(self.kind),
-            from_player: self.from_player, damage: 0.0, explosive: false,
+            pos: self.pos,
+            vel: self.vel,
+            life: self.life,
+            kind: proj_from_cell(self.kind),
+            from_player: self.from_player,
+            damage: 0.0,
+            explosive: false,
         }
     }
 }
@@ -170,19 +200,43 @@ static EDITED: OnceLock<Mutex<HashSet<(i32, i32)>>> = OnceLock::new();
 static REMOTE: OnceLock<Mutex<HashMap<String, RemotePlayer>>> = OnceLock::new();
 static LOCAL_DEVICE: OnceLock<Mutex<String>> = OnceLock::new();
 
-fn inbox() -> &'static Mutex<Vec<NetMsg>> { INBOX.get_or_init(|| Mutex::new(Vec::new())) }
-fn outbox() -> &'static Mutex<Vec<NetMsg>> { OUTBOX.get_or_init(|| Mutex::new(Vec::new())) }
-fn edited() -> &'static Mutex<HashSet<(i32, i32)>> { EDITED.get_or_init(|| Mutex::new(HashSet::new())) }
-fn remote() -> &'static Mutex<HashMap<String, RemotePlayer>> { REMOTE.get_or_init(|| Mutex::new(HashMap::new())) }
-fn local_device() -> String { LOCAL_DEVICE.get_or_init(|| Mutex::new(String::new())).lock().map(|s| s.clone()).unwrap_or_default() }
+fn inbox() -> &'static Mutex<Vec<NetMsg>> {
+    INBOX.get_or_init(|| Mutex::new(Vec::new()))
+}
+fn outbox() -> &'static Mutex<Vec<NetMsg>> {
+    OUTBOX.get_or_init(|| Mutex::new(Vec::new()))
+}
+fn edited() -> &'static Mutex<HashSet<(i32, i32)>> {
+    EDITED.get_or_init(|| Mutex::new(HashSet::new()))
+}
+fn remote() -> &'static Mutex<HashMap<String, RemotePlayer>> {
+    REMOTE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+fn local_device() -> String {
+    LOCAL_DEVICE
+        .get_or_init(|| Mutex::new(String::new()))
+        .lock()
+        .map(|s| s.clone())
+        .unwrap_or_default()
+}
 
 // ---- Kotlin-facing entry points (called from lib.rs JNI shims) ----
 
-pub fn set_role(r: u8) { ROLE.store(r, Ordering::SeqCst); }
-pub fn role() -> u8 { ROLE.load(Ordering::SeqCst) }
-pub fn is_networked() -> bool { role() != ROLE_OFFLINE }
-pub fn is_client() -> bool { role() == ROLE_CLIENT }
-pub fn is_host() -> bool { role() == ROLE_HOST }
+pub fn set_role(r: u8) {
+    ROLE.store(r, Ordering::SeqCst);
+}
+pub fn role() -> u8 {
+    ROLE.load(Ordering::SeqCst)
+}
+pub fn is_networked() -> bool {
+    role() != ROLE_OFFLINE
+}
+pub fn is_client() -> bool {
+    role() == ROLE_CLIENT
+}
+pub fn is_host() -> bool {
+    role() == ROLE_HOST
+}
 
 /// Client → host intent: an inventory move (the client mirrors host state, so it doesn't apply it
 /// locally — the host applies and echoes the authoritative inventory back).
@@ -197,7 +251,9 @@ pub fn client_container_intent(key: [i32; 4], take: bool, idx: u32) {
 }
 
 pub fn set_local_device(id: String) {
-    if let Ok(mut d) = LOCAL_DEVICE.get_or_init(|| Mutex::new(String::new())).lock() { *d = id; }
+    if let Ok(mut d) = LOCAL_DEVICE.get_or_init(|| Mutex::new(String::new())).lock() {
+        *d = id;
+    }
 }
 
 /// Kotlin → Rust: feed decrypted, already-authorized message(s). Accepts a single `NetMsg` object or
@@ -210,24 +266,34 @@ pub fn push_inbound_json(s: &str) -> bool {
     } else {
         return false;
     };
-    if let Ok(mut q) = inbox().lock() { q.extend(msgs); }
+    if let Ok(mut q) = inbox().lock() {
+        q.extend(msgs);
+    }
     true
 }
 
 /// Rust → Kotlin: pull all queued outbound messages as a JSON array (empty array when idle).
 pub fn drain_outbound_json() -> String {
-    let taken: Vec<NetMsg> = outbox().lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default();
+    let taken: Vec<NetMsg> =
+        outbox().lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default();
     serde_json::to_string(&taken).unwrap_or_else(|_| "[]".to_string())
 }
 
 /// Remote players as HUD JSON: `[{"device","x","y","z","yaw"}]` (stale entries pruned).
 pub fn peers_json() -> String {
     prune_remote();
-    let list: Vec<serde_json::Value> = remote().lock().map(|m| {
-        m.iter().map(|(id, r)| serde_json::json!({
-            "device": id, "x": r.pos.x, "y": r.pos.y, "z": r.pos.z, "yaw": r.yaw,
-        })).collect()
-    }).unwrap_or_default();
+    let list: Vec<serde_json::Value> = remote()
+        .lock()
+        .map(|m| {
+            m.iter()
+                .map(|(id, r)| {
+                    serde_json::json!({
+                        "device": id, "x": r.pos.x, "y": r.pos.y, "z": r.pos.z, "yaw": r.yaw,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string())
 }
 
@@ -236,16 +302,24 @@ pub fn peers_json() -> String {
 /// Called from `mark_neighbors_dirty` (the common path for every block edit) to record which chunk
 /// changed, so `publish` can ship it. No-op offline or while applying a remote edit.
 pub fn note_edited_chunk(cx: i32, cz: i32) {
-    if !is_networked() || SUPPRESS_NOTE.load(Ordering::SeqCst) { return; }
-    if let Ok(mut e) = edited().lock() { e.insert((cx, cz)); }
+    if !is_networked() || SUPPRESS_NOTE.load(Ordering::SeqCst) {
+        return;
+    }
+    if let Ok(mut e) = edited().lock() {
+        e.insert((cx, cz));
+    }
 }
 
 fn enqueue(msg: NetMsg) {
-    if let Ok(mut q) = outbox().lock() { q.push(msg); }
+    if let Ok(mut q) = outbox().lock() {
+        q.push(msg);
+    }
 }
 
 fn upsert_remote(device: String, pos: Vec3, yaw: f32) {
-    if device.is_empty() || device == local_device() { return; }
+    if device.is_empty() || device == local_device() {
+        return;
+    }
     if let Ok(mut m) = remote().lock() {
         m.insert(device, RemotePlayer { pos, yaw, last: Instant::now() });
     }
@@ -266,7 +340,9 @@ pub fn remote_player_poses() -> Vec<(Vec3, f32)> {
 // ---- Client-side mob interpolation (host is authoritative; clients smooth between snapshots) ----
 
 static MOB_TARGETS: OnceLock<Mutex<Vec<MobDto>>> = OnceLock::new();
-fn mob_targets() -> &'static Mutex<Vec<MobDto>> { MOB_TARGETS.get_or_init(|| Mutex::new(Vec::new())) }
+fn mob_targets() -> &'static Mutex<Vec<MobDto>> {
+    MOB_TARGETS.get_or_init(|| Mutex::new(Vec::new()))
+}
 
 /// Client: adopt a host mob snapshot. The local list is rebuilt only when the population changes;
 /// otherwise the existing mobs are kept and merely retargeted, so [interpolate_mobs] can ease them
@@ -275,12 +351,17 @@ fn set_mob_targets(state: &mut EngineState, dtos: Vec<MobDto>) {
     if state.mobs.len() != dtos.len() {
         state.mobs = dtos.iter().map(|d| d.to_mob()).collect();
     }
-    if let Ok(mut t) = mob_targets().lock() { *t = dtos; }
+    if let Ok(mut t) = mob_targets().lock() {
+        *t = dtos;
+    }
 }
 
 /// Client tick: ease locally-held mobs toward the latest host snapshot (position + yaw).
 pub fn interpolate_mobs(state: &mut EngineState, dt: f32) {
-    let targets = match mob_targets().lock() { Ok(t) => t.clone(), Err(_) => return };
+    let targets = match mob_targets().lock() {
+        Ok(t) => t.clone(),
+        Err(_) => return,
+    };
     if state.mobs.len() != targets.len() {
         state.mobs = targets.iter().map(|d| d.to_mob()).collect();
         return;
@@ -290,8 +371,12 @@ pub fn interpolate_mobs(state: &mut EngineState, dt: f32) {
         m.pos = m.pos.lerp(t.pos, a);
         m.vel = t.vel;
         let mut d = t.yaw - m.yaw;
-        while d > std::f32::consts::PI { d -= std::f32::consts::TAU; }
-        while d < -std::f32::consts::PI { d += std::f32::consts::TAU; }
+        while d > std::f32::consts::PI {
+            d -= std::f32::consts::TAU;
+        }
+        while d < -std::f32::consts::PI {
+            d += std::f32::consts::TAU;
+        }
         m.yaw += d * a;
         m.health = t.health;
         m.max_health = t.max_health;
@@ -311,14 +396,22 @@ fn host_broadcast_container(state: &EngineState, key: (u8, i32, i32, i32)) {
 fn apply_container_op(state: &mut EngineState, key: (u8, i32, i32, i32), take: bool, idx: usize) {
     if take {
         let Some(slot) = state.containers.slot_mut(key, idx) else { return };
-        if slot.id == 0 { return; }
+        if slot.id == 0 {
+            return;
+        }
         let mut held = *slot;
         state.inventory.take_from(&mut held);
-        if let Some(slot) = state.containers.slot_mut(key, idx) { *slot = held; }
+        if let Some(slot) = state.containers.slot_mut(key, idx) {
+            *slot = held;
+        }
     } else {
-        if idx >= crate::inventory::SLOTS { return; }
+        if idx >= crate::inventory::SLOTS {
+            return;
+        }
         let s = state.inventory.slots[idx];
-        if s.id == 0 { return; }
+        if s.id == 0 {
+            return;
+        }
         let left = state.containers.add(key, s.id, s.count);
         if left < s.count {
             state.inventory.slots[idx] = if left > 0 {
@@ -332,13 +425,19 @@ fn apply_container_op(state: &mut EngineState, key: (u8, i32, i32, i32), take: b
 
 /// Host: called from the engine's own container_take/put so other players see the change.
 pub fn host_container_changed(state: &EngineState, key: (u8, i32, i32, i32)) {
-    if is_host() { host_broadcast_container(state, key); }
+    if is_host() {
+        host_broadcast_container(state, key);
+    }
 }
 
 // Mark a chunk (and its edge neighbors) for remesh without going through the engine's edit-notify
 // hook — used when applying remote data so we don't echo it straight back out.
 fn dirty_chunk_and_neighbors(state: &mut EngineState, cx: i32, cz: i32) {
-    let touch = |s: &mut EngineState, p: ChunkPos| { if let Some(c) = s.chunks.get_mut(p) { c.mesh_dirty = true; } };
+    let touch = |s: &mut EngineState, p: ChunkPos| {
+        if let Some(c) = s.chunks.get_mut(p) {
+            c.mesh_dirty = true;
+        }
+    };
     touch(state, ChunkPos(cx, cz));
     touch(state, ChunkPos(cx - 1, cz));
     touch(state, ChunkPos(cx + 1, cz));
@@ -374,19 +473,27 @@ fn apply_chunk_data(state: &mut EngineState, cx: i32, cz: i32, data: &[u8]) {
             chunk.edited = true;
         }
     }
-    if ok { dirty_chunk_and_neighbors(state, cx, cz); }
+    if ok {
+        dirty_chunk_and_neighbors(state, cx, cz);
+    }
 }
 
 // ---- Inbound: drain the queue and apply, at the top of each tick ----
 
 pub fn apply_inbound(state: &mut EngineState) {
-    if !is_networked() { return; }
+    if !is_networked() {
+        return;
+    }
     let msgs: Vec<NetMsg> = inbox().lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default();
-    if msgs.is_empty() { return; }
+    if msgs.is_empty() {
+        return;
+    }
     let r = role();
     for msg in msgs {
         match msg {
-            NetMsg::PlayerTransform { device, player } => upsert_remote(device, player.pos, player.yaw),
+            NetMsg::PlayerTransform { device, player } => {
+                upsert_remote(device, player.pos, player.yaw)
+            }
 
             // ---- Host applies validated client intents ----
             NetMsg::Join { .. } if r == ROLE_HOST => on_join(state),
@@ -394,7 +501,9 @@ pub fn apply_inbound(state: &mut EngineState) {
                 if dim == state.dim {
                     let write = if break_it { 0 } else { id };
                     apply_block(state, x, y, z, write, meta);
-                    if let Ok(mut e) = edited().lock() { e.insert((ChunkPos::from_world(x, z).0, ChunkPos::from_world(x, z).1)); }
+                    if let Ok(mut e) = edited().lock() {
+                        e.insert((ChunkPos::from_world(x, z).0, ChunkPos::from_world(x, z).1));
+                    }
                 }
             }
             NetMsg::InvIntent { from, to, .. } if r == ROLE_HOST => {
@@ -403,7 +512,9 @@ pub fn apply_inbound(state: &mut EngineState) {
             NetMsg::ContainerIntent { key, take, idx, .. } if r == ROLE_HOST => {
                 let k = (key[0] as u8, key[1], key[2], key[3]);
                 // idx == u32::MAX is a pure "send me this chest" request (no mutation).
-                if idx != u32::MAX { apply_container_op(state, k, take, idx as usize); }
+                if idx != u32::MAX {
+                    apply_container_op(state, k, take, idx as usize);
+                }
                 host_broadcast_container(state, k);
             }
             // A client's edited chunk, sent upstream: trust it (editor role was checked in Kotlin),
@@ -411,16 +522,22 @@ pub fn apply_inbound(state: &mut EngineState) {
             NetMsg::ChunkData { dim, cx, cz, data } if r == ROLE_HOST => {
                 if dim == state.dim {
                     apply_chunk_data(state, cx, cz, &data);
-                    if let Ok(mut e) = edited().lock() { e.insert((cx, cz)); }
+                    if let Ok(mut e) = edited().lock() {
+                        e.insert((cx, cz));
+                    }
                 }
             }
 
             // ---- Client applies host snapshots ----
             NetMsg::ChunkData { dim, cx, cz, data } if r == ROLE_CLIENT => {
-                if dim == state.dim { apply_chunk_data(state, cx, cz, &data); }
+                if dim == state.dim {
+                    apply_chunk_data(state, cx, cz, &data);
+                }
             }
             NetMsg::BlockEdit { dim, x, y, z, id, meta } if r == ROLE_CLIENT => {
-                if dim == state.dim { apply_block(state, x, y, z, id, meta); }
+                if dim == state.dim {
+                    apply_block(state, x, y, z, id, meta);
+                }
             }
             NetMsg::MobSnapshot { mobs } if r == ROLE_CLIENT => {
                 set_mob_targets(state, mobs);

@@ -142,7 +142,8 @@ fn read_string(rest: &mut &str) -> Option<String> {
                     't' => '\t',
                     'r' => '\r',
                     'u' => {
-                        let hex: String = (0..4).filter_map(|_| chars.next().map(|(_, c)| c)).collect();
+                        let hex: String =
+                            (0..4).filter_map(|_| chars.next().map(|(_, c)| c)).collect();
                         char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?
                     }
                     other => other,

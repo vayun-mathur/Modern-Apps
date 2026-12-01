@@ -9,12 +9,20 @@ fn rect4(r: [f64; 4]) -> Object {
 fn page_doc(media: [f64; 4], rotate: Option<i64>, user_unit: Option<Object>) -> Document {
     let mut doc = Document::with_version("1.7");
     let pages_id = doc.new_object_id();
-    let mut page = dictionary! { "Type" => "Page", "Parent" => pages_id, "MediaBox" => rect4(media) };
-    if let Some(r) = rotate { page.set("Rotate", Object::Integer(r)); }
-    if let Some(u) = user_unit { page.set("UserUnit", u); }
+    let mut page =
+        dictionary! { "Type" => "Page", "Parent" => pages_id, "MediaBox" => rect4(media) };
+    if let Some(r) = rotate {
+        page.set("Rotate", Object::Integer(r));
+    }
+    if let Some(u) = user_unit {
+        page.set("UserUnit", u);
+    }
     let page_id = doc.add_object(page);
-    doc.objects.insert(pages_id, Object::Dictionary(dictionary! {
-        "Type" => "Pages", "Kids" => Object::Array(vec![page_id.into()]), "Count" => 1 }));
+    doc.objects.insert(
+        pages_id,
+        Object::Dictionary(dictionary! {
+        "Type" => "Pages", "Kids" => Object::Array(vec![page_id.into()]), "Count" => 1 }),
+    );
     let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
     doc.trailer.set("Root", catalog_id);
     doc
@@ -40,7 +48,9 @@ fn mat_inverse_checked_rejects_singular_and_roundtrips() {
     let m = [2.0, 0.5, -1.0, 3.0, 40.0, -7.0];
     let inv = mat_inverse_checked(&m).expect("invertible");
     let prod = mat_mul(&m, &inv);
-    for i in 0..6 { assert!((prod[i] - IDENTITY[i]).abs() < 1e-9, "elem {i}: {prod:?}"); }
+    for i in 0..6 {
+        assert!((prod[i] - IDENTITY[i]).abs() < 1e-9, "elem {i}: {prod:?}");
+    }
     let (x, y) = transform(&inv, 100.0, 50.0);
     let (rx, ry) = transform(&m, x, y);
     assert!((rx - 100.0).abs() < 1e-9 && (ry - 50.0).abs() < 1e-9);
@@ -68,11 +78,14 @@ fn user_unit_clamps_to_spec_range() {
 fn media_box_rejects_non_finite_and_wrong_length() {
     let mut d = page_doc([0.0, 0.0, 100.0, 100.0], None, None);
     let pid = nth_page_id(&d, 0).unwrap();
-    d.get_dictionary_mut(pid).unwrap().set("MediaBox",
-        Object::Array(vec![0.0f32.into(), 0.0f32.into(), f32::INFINITY.into(), 10.0f32.into()]));
+    d.get_dictionary_mut(pid).unwrap().set(
+        "MediaBox",
+        Object::Array(vec![0.0f32.into(), 0.0f32.into(), f32::INFINITY.into(), 10.0f32.into()]),
+    );
     assert_eq!(media_box(&d, pid), [0.0, 0.0, 612.0, 792.0], "non-finite -> Letter");
-    d.get_dictionary_mut(pid).unwrap().set("MediaBox",
-        Object::Array(vec![0.into(), 0.into(), 10.into()]));
+    d.get_dictionary_mut(pid)
+        .unwrap()
+        .set("MediaBox", Object::Array(vec![0.into(), 0.into(), 10.into()]));
     assert_eq!(media_box(&d, pid), [0.0, 0.0, 612.0, 792.0], "3-element -> Letter");
 }
 

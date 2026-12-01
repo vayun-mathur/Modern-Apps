@@ -103,7 +103,10 @@ impl<'a> GraphWalk<'a> {
             return Err(bad("metadata.bin is not a MARG header"));
         }
         if u32_at(meta, 4) != 7 {
-            return Err(bad(format!("graph version {} — the overlay reads v7 only", u32_at(meta, 4))));
+            return Err(bad(format!(
+                "graph version {} — the overlay reads v7 only",
+                u32_at(meta, 4)
+            )));
         }
         let node_count = u64_at(meta, 8);
         let edge_count = u64_at(meta, 16);
@@ -111,13 +114,16 @@ impl<'a> GraphWalk<'a> {
         let node_count = u32::try_from(node_count).map_err(|_| bad("node count past u32"))?;
         let nodes_b = Blocked::parse(nodes).map_err(|e| bad(format!("nodes.bin: {e}")))?;
         let edges_b = Blocked::parse(edges).map_err(|e| bad(format!("edges.bin: {e}")))?;
-        if nodes_b.record_len() != 12 || nodes_b.unpacked_len() != (u64::from(node_count) + 1) * 12 {
+        if nodes_b.record_len() != 12 || nodes_b.unpacked_len() != (u64::from(node_count) + 1) * 12
+        {
             return Err(bad("nodes.bin does not match the header's node count"));
         }
         if edges_b.record_len() != 7 || edges_b.unpacked_len() != edge_count * 7 {
             return Err(bad("edges.bin does not match the header's edge count"));
         }
-        let rec_end = edges_b.block_offset(edges_b.block_count()).ok_or_else(|| bad("edges.bin has no end offset"))?;
+        let rec_end = edges_b
+            .block_offset(edges_b.block_count())
+            .ok_or_else(|| bad("edges.bin has no end offset"))?;
         let escape_first_off = align8(rec_end);
         let escape_blocks = edge_count.div_ceil(ESCAPE_BLOCK) + 1;
         let escape_rows_off = (escape_first_off + escape_blocks * 4) as usize;
@@ -137,7 +143,9 @@ impl<'a> GraphWalk<'a> {
     /// Node `id`'s record: `(lat_e7, lon_e7, edge_ptr)`, through `cache`.
     fn node_at(&self, id: u64, cache: &mut BlockCache) -> io::Result<(i32, i32, u64)> {
         let per = u64::from(BLOCK_RECORDS);
-        let b = cache.get(&self.nodes, (id / per) as usize).map_err(|e| bad(format!("nodes.bin: {e}")))?;
+        let b = cache
+            .get(&self.nodes, (id / per) as usize)
+            .map_err(|e| bad(format!("nodes.bin: {e}")))?;
         let at = (id % per) as usize * 12;
         let r = &b[at..at + 12];
         Ok((
@@ -151,7 +159,8 @@ impl<'a> GraphWalk<'a> {
     /// edge index (the `edges.bin` contract), so this is a binary search; it is what lets a
     /// walk start mid-graph with the same cursor a walk from node 0 would have reached.
     fn escape_row_from(&self, edge: u64) -> u64 {
-        let idx = |row: u64| u64::from(u32_at(self.edges_file, self.escape_rows_off + row as usize * 12));
+        let idx =
+            |row: u64| u64::from(u32_at(self.edges_file, self.escape_rows_off + row as usize * 12));
         let (mut lo, mut hi) = (0u64, self.escape_count);
         while lo < hi {
             let mid = lo + (hi - lo) / 2;
@@ -166,7 +175,10 @@ impl<'a> GraphWalk<'a> {
 
     /// Call `f(u, lat_e7, lon_e7, &[(edge_idx, FullEdge)])` for every node.
     #[cfg(test)]
-    fn for_each(&self, f: impl FnMut(u32, i32, i32, &[(u64, FullEdge)]) -> io::Result<()>) -> io::Result<()> {
+    fn for_each(
+        &self,
+        f: impl FnMut(u32, i32, i32, &[(u64, FullEdge)]) -> io::Result<()>,
+    ) -> io::Result<()> {
         self.for_range(0, self.node_count, f)
     }
 
@@ -189,7 +201,9 @@ impl<'a> GraphWalk<'a> {
             let (nlat, nlon, hi) = self.node_at(u64::from(u) + 1, &mut ncache)?;
             out.clear();
             for i in lo..hi {
-                let blk = ecache.get(&self.edges, (i / per) as usize).map_err(|e| bad(format!("edges.bin: {e}")))?;
+                let blk = ecache
+                    .get(&self.edges, (i / per) as usize)
+                    .map_err(|e| bad(format!("edges.bin: {e}")))?;
                 let at = (i % per) as usize * 7;
                 let r = &blk[at..at + 7];
                 let delta = i16::from_le_bytes([r[0], r[1]]);
@@ -301,7 +315,10 @@ fn build_from_chunked(
             let before = art.edges.len();
             for (i, e) in es.iter().filter(|(_, e)| on_overlay(e.type_)) {
                 if u64::from(e.target) >= n {
-                    return Err(bad(format!("edge from {u} targets {} past the node count", e.target)));
+                    return Err(bad(format!(
+                        "edge from {u} targets {} past the node count",
+                        e.target
+                    )));
                 }
                 set(u);
                 set(e.target);
@@ -397,7 +414,8 @@ fn build_from_chunked(
     for em in pass2 {
         let em = em?;
         for rec in em.nodes.chunks_exact(NODE_LEN) {
-            let ptr = u32::try_from(k + u64::from(u32_at(rec, 8))).map_err(|_| bad("overlay edge count past u32"))?;
+            let ptr = u32::try_from(k + u64::from(u32_at(rec, 8)))
+                .map_err(|_| bad("overlay edge count past u32"))?;
             node_recs.extend_from_slice(&rec[0..8]);
             node_recs.extend_from_slice(&ptr.to_le_bytes());
             node_recs.extend_from_slice(&rec[12..16]);
@@ -406,7 +424,9 @@ fn build_from_chunked(
         k += em.edge_count;
     }
     let mut sentinel = [0u8; NODE_LEN];
-    sentinel[8..12].copy_from_slice(&u32::try_from(k).map_err(|_| bad("overlay edge count past u32"))?.to_le_bytes());
+    sentinel[8..12].copy_from_slice(
+        &u32::try_from(k).map_err(|_| bad("overlay edge count past u32"))?.to_le_bytes(),
+    );
     sentinel[12..16].copy_from_slice(&u32::MAX.to_le_bytes());
     node_recs.extend_from_slice(&sentinel);
     let nodes_sec = blocked_section(&node_recs, NODE_LEN);
@@ -457,7 +477,9 @@ fn blocked_section(records: &[u8], record_len: usize) -> Vec<u8> {
         let hi = parsed.block_offset(1).expect("one block") as usize;
         one[lo..hi].to_vec()
     });
-    let mut out = Vec::with_capacity(28 + (frames.len() + 1) * 8 + frames.iter().map(Vec::len).sum::<usize>());
+    let mut out = Vec::with_capacity(
+        28 + (frames.len() + 1) * 8 + frames.iter().map(Vec::len).sum::<usize>(),
+    );
     out.extend_from_slice(&BLOCKED_MAGIC.to_le_bytes());
     out.extend_from_slice(&0u32.to_le_bytes());
     out.extend_from_slice(&(record_len as u32).to_le_bytes());
@@ -484,7 +506,8 @@ mod tests {
     fn sample(tag: &str) -> std::path::PathBuf {
         let p = |i: i32| (370_000_000 + i * 10_000, -1_220_000_000 + i * 10_000);
         let nodes: Vec<(i64, i32, i32)> = (1..=6).map(|id| (id as i64, p(id).0, p(id).1)).collect();
-        let nodes = [nodes[0], nodes[1], nodes[2], nodes[3], nodes[4], (6, p(2).0 + 5_000, p(2).1 - 5_000)];
+        let nodes =
+            [nodes[0], nodes[1], nodes[2], nodes[3], nodes[4], (6, p(2).0 + 5_000, p(2).1 - 5_000)];
         let ways: [(i64, &str, &[i64]); 4] = [
             (10, "motorway", &[1, 2, 3]),
             (11, "motorway_link", &[3, 4]),
@@ -517,9 +540,19 @@ mod tests {
         let eb = inflate(&bytes[edges_at..edges_at + edges_len]);
         let nodes = nb
             .chunks(NODE_LEN)
-            .map(|r| (i32::from_le_bytes(r[0..4].try_into().unwrap()), i32::from_le_bytes(r[4..8].try_into().unwrap()), u32_at(r, 8), u32_at(r, 12)))
+            .map(|r| {
+                (
+                    i32::from_le_bytes(r[0..4].try_into().unwrap()),
+                    i32::from_le_bytes(r[4..8].try_into().unwrap()),
+                    u32_at(r, 8),
+                    u32_at(r, 12),
+                )
+            })
             .collect();
-        let edges = eb.chunks(EDGE_LEN).map(|r| (u32_at(r, 0), u32_at(r, 4), u64_at(r, 8), r[16])).collect();
+        let edges = eb
+            .chunks(EDGE_LEN)
+            .map(|r| (u32_at(r, 0), u32_at(r, 4), u64_at(r, 8), r[16]))
+            .collect();
         Decoded { header, nodes, edges }
     }
 
@@ -535,14 +568,16 @@ mod tests {
         assert_eq!(d.nodes.last().unwrap().2 as u64, stats.edges, "sentinel edge_ptr is K");
         // Coordinates identify the full nodes regardless of compaction.
         let p = |i: i32| (370_000_000 + i * 10_000, -1_220_000_000 + i * 10_000);
-        let coords: Vec<(i32, i32)> = d.nodes[..stats.nodes as usize].iter().map(|n| (n.0, n.1)).collect();
+        let coords: Vec<(i32, i32)> =
+            d.nodes[..stats.nodes as usize].iter().map(|n| (n.0, n.1)).collect();
         for id in [1, 4] {
             assert!(coords.contains(&p(id)), "motorway end / ramp end {id} is on the overlay");
         }
         assert!(!coords.contains(&p(5)), "the residential-only end is not");
         // Each overlay edge is the full edge it names: same source, same target.
         let meta = std::fs::read(dir.join("metadata.bin")).unwrap();
-        let (nodes, edges) = (map(&dir.join("nodes.bin")).unwrap(), map(&dir.join("edges.bin")).unwrap());
+        let (nodes, edges) =
+            (map(&dir.join("nodes.bin")).unwrap(), map(&dir.join("edges.bin")).unwrap());
         let walk = GraphWalk::open(&meta, &nodes, &edges).unwrap();
         let mut full: Vec<(u32, u64, u32, u8)> = Vec::new();
         walk.for_each(|u, _, _, es| {
@@ -563,7 +598,11 @@ mod tests {
             }
         }
         assert_eq!(k as u64, stats.edges);
-        assert_eq!(k, full.iter().filter(|f| on_overlay(f.3)).count(), "every arterial edge, nothing else");
+        assert_eq!(
+            k,
+            full.iter().filter(|f| on_overlay(f.3)).count(),
+            "every arterial edge, nothing else"
+        );
         // Full ids ascend, so the rank map is exact.
         assert!(d.nodes[..stats.nodes as usize].windows(2).all(|w| w[0].3 < w[1].3));
     }
@@ -573,7 +612,10 @@ mod tests {
         let dir = sample("overlay_determinism");
         build(&dir, &dir.join("a.bin")).unwrap();
         build(&dir, &dir.join("b.bin")).unwrap();
-        assert_eq!(std::fs::read(dir.join("a.bin")).unwrap(), std::fs::read(dir.join("b.bin")).unwrap());
+        assert_eq!(
+            std::fs::read(dir.join("a.bin")).unwrap(),
+            std::fs::read(dir.join("b.bin")).unwrap()
+        );
     }
 
     #[test]
@@ -582,7 +624,8 @@ mod tests {
         build(&dir, &dir.join("ref.bin")).unwrap();
         let want = std::fs::read(dir.join("ref.bin")).unwrap();
         let meta = std::fs::read(dir.join("metadata.bin")).unwrap();
-        let (nodes, edges) = (map(&dir.join("nodes.bin")).unwrap(), map(&dir.join("edges.bin")).unwrap());
+        let (nodes, edges) =
+            (map(&dir.join("nodes.bin")).unwrap(), map(&dir.join("edges.bin")).unwrap());
         // One node per range puts every range boundary between a source and its targets,
         // so a target bit, a target-only node's coordinates and an edge pointer all cross
         // a range on every edge.
@@ -591,7 +634,11 @@ mod tests {
                 crate::par::set_threads(threads);
                 let out = dir.join(format!("c{chunk}_t{threads}.bin"));
                 build_from_chunked(&meta, &nodes, &edges, &out, chunk).unwrap();
-                assert_eq!(std::fs::read(&out).unwrap(), want, "chunk {chunk}, {threads} thread(s)");
+                assert_eq!(
+                    std::fs::read(&out).unwrap(),
+                    want,
+                    "chunk {chunk}, {threads} thread(s)"
+                );
             }
         }
         crate::par::clear_threads();
@@ -610,17 +657,26 @@ mod tests {
                         x ^= x >> 7;
                         x ^= x << 17;
                         // Compressible but not trivially: a slow counter plus noise.
-                        if i % 4 == 0 { (x & 0x0F) as u8 } else { (i / 97) as u8 }
+                        if i % 4 == 0 {
+                            (x & 0x0F) as u8
+                        } else {
+                            (i / 97) as u8
+                        }
                     })
                     .collect();
                 let scratch = std::env::temp_dir()
                     .join(format!("overlay_bs_{}_{record_len}_{count}.tmp", std::process::id()));
-                let mut w = tilecodec::blocked::BlockedStreamWriter::create(record_len, &scratch).unwrap();
+                let mut w =
+                    tilecodec::blocked::BlockedStreamWriter::create(record_len, &scratch).unwrap();
                 // Pushed in odd-sized runs, as the old builder pushed one record at a time.
                 for run in records.chunks(record_len * 7) {
                     w.push(run).unwrap();
                 }
-                assert_eq!(blocked_section(&records, record_len), w.finish().unwrap(), "{record_len} B x {count}");
+                assert_eq!(
+                    blocked_section(&records, record_len),
+                    w.finish().unwrap(),
+                    "{record_len} B x {count}"
+                );
             }
         }
     }

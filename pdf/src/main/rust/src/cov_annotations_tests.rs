@@ -124,7 +124,9 @@ fn offset_flat_shifts_alternating_axes() {
     let mut empty: Vec<Object> = vec![];
     offset_flat(&mut empty, 1.0, 1.0); // no panic
 }
-fn ints(v: &[i64]) -> Vec<Object> { v.iter().map(|n| Object::Integer(*n)).collect() }
+fn ints(v: &[i64]) -> Vec<Object> {
+    v.iter().map(|n| Object::Integer(*n)).collect()
+}
 
 #[test]
 fn set_alpha_and_shape_border() {
@@ -132,7 +134,10 @@ fn set_alpha_and_shape_border() {
     set_alpha(&mut d, 0xFF000000);
     assert!(d.get(b"CA").is_err(), "opaque alpha writes nothing");
     set_alpha(&mut d, 0x80000000);
-    match d.get(b"CA").unwrap() { Object::Real(r) => assert!((*r - 0.502).abs() < 0.01), _ => panic!() }
+    match d.get(b"CA").unwrap() {
+        Object::Real(r) => assert!((*r - 0.502).abs() < 0.01),
+        _ => panic!(),
+    }
     let mut s = Dictionary::new();
     set_shape_border(&mut s, 0xFF00FF00, 2.0, false);
     assert!(s.get(b"IC").is_err(), "stroked shape has no interior colour");
@@ -163,7 +168,8 @@ fn delete_with_wrong_page_preserves_annotation() {
     let h = create_empty_document();
     assert_eq!(append_image_page(h, &[0xff, 0xd8], 100, 100), 1);
     assert_eq!(append_image_page(h, &[0xff, 0xd8], 100, 100), 1);
-    let id = add_highlight(h, 0, [10.0, 10.0, 100.0, 50.0], 0xFFFF0000).expect("highlight on page 0");
+    let id =
+        add_highlight(h, 0, [10.0, 10.0, 100.0, 50.0], 0xFFFF0000).expect("highlight on page 0");
     // Deleting via the wrong page must be a no-op: it reports failure AND
     // leaves the annotation object and its page reference intact.
     assert!(!delete_annotation(h, 1, id), "annot is not on page 1");

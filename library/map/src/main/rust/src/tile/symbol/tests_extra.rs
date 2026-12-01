@@ -23,12 +23,7 @@ fn camera(pitch_deg: f64) -> Camera {
 
 /// The pitch-0 tile matrix's linear 2x2 `[m0, m1, m4, m5]`, as the renderer passes it.
 fn ortho2x2(cam: &Camera, z: u8, x: u32, y: u32) -> [f32; 4] {
-    let flat = Camera {
-        pitch_deg: 0.0,
-        pivot_dp: 0.0,
-        ..*cam
-    }
-    .tile_to_clip(z, x, y);
+    let flat = Camera { pitch_deg: 0.0, pivot_dp: 0.0, ..*cam }.tile_to_clip(z, x, y);
     [flat[0], flat[1], flat[4], flat[5]]
 }
 
@@ -58,15 +53,7 @@ fn a_billboarded_glyph_offset_is_screen_constant_regardless_of_depth() {
     let off = (0.02f32, -0.015f32);
     let ndc_offset = |anchor: (f32, f32)| {
         let a = billboard_clip(&m, o, anchor, anchor, 0.0, 1.0, true);
-        let g = billboard_clip(
-            &m,
-            o,
-            (anchor.0 + off.0, anchor.1 + off.1),
-            anchor,
-            0.0,
-            1.0,
-            true,
-        );
+        let g = billboard_clip(&m, o, (anchor.0 + off.0, anchor.1 + off.1), anchor, 0.0, 1.0, true);
         ((g[0] / g[3]) - (a[0] / a[3]), (g[1] / g[3]) - (a[1] / a[3]))
     };
     // Two anchors at very different ground depths under the tilt (near vs far up-map). The NDC
@@ -99,17 +86,9 @@ fn a_label_anchor_carries_its_sampled_ground_height() {
         &mut vertices,
         &mut indices,
     );
-    assert_eq!(
-        vertices.len(),
-        4 * ICON_FLOATS_PER_VERTEX,
-        "expected one quad"
-    );
+    assert_eq!(vertices.len(), 4 * ICON_FLOATS_PER_VERTEX, "expected one quad");
     for corner in vertices.chunks_exact(ICON_FLOATS_PER_VERTEX) {
-        assert_eq!(
-            (corner[4], corner[5]),
-            label.anchor,
-            "corner lost its anchor"
-        );
+        assert_eq!((corner[4], corner[5]), label.anchor, "corner lost its anchor");
         assert_eq!(corner[6], 0.25, "corner lost its ground height");
     }
 }
@@ -131,17 +110,9 @@ fn an_icon_quad_carries_its_ground_anchor_on_every_corner() {
         &mut vertices,
         &mut indices,
     );
-    assert_eq!(
-        vertices.len(),
-        4 * ICON_FLOATS_PER_VERTEX,
-        "expected one quad"
-    );
+    assert_eq!(vertices.len(), 4 * ICON_FLOATS_PER_VERTEX, "expected one quad");
     for corner in vertices.chunks_exact(ICON_FLOATS_PER_VERTEX) {
-        assert_eq!(
-            (corner[4], corner[5]),
-            label.anchor,
-            "corner lost its anchor"
-        );
+        assert_eq!((corner[4], corner[5]), label.anchor, "corner lost its anchor");
     }
 }
 
@@ -167,14 +138,8 @@ fn an_icon_corner_offset_is_a_tile_local_offset_from_the_anchor() {
     let half_w = sprite.width_dp * density * 0.5 / tile_span_px;
     let half_h = sprite.height_dp * density * 0.5 / tile_span_px;
     let first = &vertices[..ICON_FLOATS_PER_VERTEX];
-    assert!(
-        (first[0] - first[4] + half_w).abs() < 1e-6,
-        "x offset is not the half-width"
-    );
-    assert!(
-        (first[1] - first[5] + half_h).abs() < 1e-6,
-        "y offset is not the half-height"
-    );
+    assert!((first[0] - first[4] + half_w).abs() < 1e-6, "x offset is not the half-width");
+    assert!((first[1] - first[5] + half_h).abs() < 1e-6, "y offset is not the half-height");
 }
 
 #[test]
@@ -254,14 +219,8 @@ fn a_billboarded_icon_stays_pinned_to_its_ground_point() {
         sum / 4.0
     };
     let ground = billboard_clip(&m, o, CENTRE_ANCHOR, CENTRE_ANCHOR, 0.0, 1.0, false);
-    assert!(
-        (centre_ndc(0) - ground[0] / ground[3]).abs() < 1e-5,
-        "icon drifted in x"
-    );
-    assert!(
-        (centre_ndc(1) - ground[1] / ground[3]).abs() < 1e-5,
-        "icon drifted in y"
-    );
+    assert!((centre_ndc(0) - ground[0] / ground[3]).abs() < 1e-5, "icon drifted in x");
+    assert!((centre_ndc(1) - ground[1] / ground[3]).abs() < 1e-5, "icon drifted in y");
 }
 
 /// The z14 tile holding [`camera`]'s centre, and the tile-local point inside it that the
@@ -294,12 +253,7 @@ fn icon_label(anchor: (f32, f32)) -> ShapedLabel {
 /// that confused the two half-extents would fail.
 fn test_sprite() -> Sprite {
     Sprite {
-        uv: crate::tile::glyph::UvRect {
-            u0: 0.1,
-            v0: 0.2,
-            u1: 0.15,
-            v1: 0.28,
-        },
+        uv: crate::tile::glyph::UvRect { u0: 0.1, v0: 0.2, u1: 0.15, v1: 0.28 },
         width_dp: 20.0,
         height_dp: 24.0,
     }
@@ -323,19 +277,10 @@ fn an_icon_push_built_from_parts_matches_icon_push() {
     // The derivation under test.
     let cam = camera(50.0);
     let (z, x, y) = CENTRED_TILE;
-    let flat = Camera {
-        pitch_deg: 0.0,
-        pivot_dp: 0.0,
-        ..cam
-    }
-    .tile_to_clip(z, x, y);
+    let flat = Camera { pitch_deg: 0.0, pivot_dp: 0.0, ..cam }.tile_to_clip(z, x, y);
     let (flag, ortho) = icon_push_billboard(&flat, cam.pitch_deg);
     // The audit's revert #1: the flag cleared. At pitch 50 the icon must stand up.
-    assert_eq!(
-        flag.to_bits(),
-        1.0f32.to_bits(),
-        "a pitched camera billboards its icons"
-    );
+    assert_eq!(flag.to_bits(), 1.0f32.to_bits(), "a pitched camera billboards its icons");
     // The audit's revert #2: the matrix zeroed. A zero matrix keeps the anchor's clip
     // offset at zero for every corner — the quad collapses onto the ground point.
     assert!(
@@ -350,18 +295,9 @@ fn an_icon_push_built_from_parts_matches_icon_push() {
     // At pitch 0 the flag clears and the shader draws straight through `tile_to_clip`,
     // byte-identical to the pre-billboard path — the derivation must say so too.
     let level = camera(0.0);
-    let flat_level = Camera {
-        pitch_deg: 0.0,
-        pivot_dp: 0.0,
-        ..level
-    }
-    .tile_to_clip(z, x, y);
+    let flat_level = Camera { pitch_deg: 0.0, pivot_dp: 0.0, ..level }.tile_to_clip(z, x, y);
     let (flag_level, _) = icon_push_billboard(&flat_level, level.pitch_deg);
-    assert_eq!(
-        flag_level.to_bits(),
-        0.0f32.to_bits(),
-        "a level camera draws flat"
-    );
+    assert_eq!(flag_level.to_bits(), 0.0f32.to_bits(), "a level camera draws flat");
 }
 
 /// The flag the renderer fills and the flag the derivation computes are the same value.
@@ -376,12 +312,7 @@ fn the_derived_flag_drives_billboard_clip_the_way_the_shader_reads_it() {
     for pitch in [0.0f64, 15.0, 45.0, 60.0] {
         let cam = camera(pitch);
         let m = cam.tile_to_clip(z, x, y);
-        let flat = Camera {
-            pitch_deg: 0.0,
-            pivot_dp: 0.0,
-            ..cam
-        }
-        .tile_to_clip(z, x, y);
+        let flat = Camera { pitch_deg: 0.0, pivot_dp: 0.0, ..cam }.tile_to_clip(z, x, y);
         let (flag, ortho) = icon_push_billboard(&flat, cam.pitch_deg);
         let on = flag > 0.5;
         // A glyph offset from its anchor: billboarded it stays screen-constant, flat it

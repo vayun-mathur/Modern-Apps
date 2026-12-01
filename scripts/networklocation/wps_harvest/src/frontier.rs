@@ -68,12 +68,7 @@ impl SeenSet {
                 }
             }
         }
-        Ok(SeenSet {
-            bits: vec![0u64; words],
-            nbits,
-            inserted: 0,
-            path: path.to_path_buf(),
-        })
+        Ok(SeenSet { bits: vec![0u64; words], nbits, inserted: 0, path: path.to_path_buf() })
     }
 
     fn positions(&self, key: u64) -> (u64, u64) {

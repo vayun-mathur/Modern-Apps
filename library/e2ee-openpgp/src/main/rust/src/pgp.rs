@@ -31,9 +31,7 @@ pub fn pgp_generate(user_id: &str, passphrase: &str) -> Option<(String, String, 
         .can_sign(true)
         .primary_user_id(user_id.to_string())
         .passphrase(Some(passphrase.to_string()))
-        .preferred_symmetric_algorithms(smallvec::smallvec![
-            SymmetricKeyAlgorithm::AES256,
-        ])
+        .preferred_symmetric_algorithms(smallvec::smallvec![SymmetricKeyAlgorithm::AES256,])
         .preferred_hash_algorithms(smallvec::smallvec![HashAlgorithm::Sha512])
         .preferred_compression_algorithms(smallvec::smallvec![])
         .subkeys(vec![SubkeyParamsBuilder::default()
@@ -100,18 +98,12 @@ pub fn pgp_encrypt_signed(
     // Parse the signer first: builder.sign() borrows the secret key for the
     // builder's lifetime, so it must outlive the if-let scope.
     let signer_key: Option<SignedSecretKey> = match signer {
-        Some((armored_secret, _)) => {
-            Some(SignedSecretKey::from_string(armored_secret).ok()?.0)
-        }
+        Some((armored_secret, _)) => Some(SignedSecretKey::from_string(armored_secret).ok()?.0),
         None => None,
     };
     if let (Some(key), Some((_, passphrase))) = (&signer_key, signer) {
         // packet::SecretKey implements SigningKey; the primary is Ed25519.
-        builder.sign(
-            &key.primary_key,
-            Password::from(passphrase),
-            HashAlgorithm::Sha512,
-        );
+        builder.sign(&key.primary_key, Password::from(passphrase), HashAlgorithm::Sha512);
     }
     builder.encrypt_to_key(&mut rng, subkey).ok()?;
     builder.to_vec(&mut rng).ok()
@@ -119,11 +111,7 @@ pub fn pgp_encrypt_signed(
 
 /// Decrypt raw PGP bytes with an armored secret key + passphrase. Returns the
 /// literal payload. Signature verification is a separate pass (see below).
-pub fn pgp_decrypt(
-    armored_secret: &str,
-    passphrase: &str,
-    ciphertext: &[u8],
-) -> Option<Vec<u8>> {
+pub fn pgp_decrypt(armored_secret: &str, passphrase: &str, ciphertext: &[u8]) -> Option<Vec<u8>> {
     pgp_decrypt_verify(armored_secret, passphrase, ciphertext, None).map(|(p, _)| p)
 }
 
@@ -140,9 +128,7 @@ pub fn pgp_decrypt_verify(
 ) -> Option<(Vec<u8>, String)> {
     let (secret, _) = SignedSecretKey::from_string(armored_secret).ok()?;
     let msg = Message::from_bytes(ciphertext).ok()?;
-    let mut decrypted = msg
-        .decrypt(&Password::from(passphrase), &secret)
-        .ok()?;
+    let mut decrypted = msg.decrypt(&Password::from(passphrase), &secret).ok()?;
     // Signedness is structural: an unsigned message decrypts to Literal and
     // must NOT attempt verify() (it bails "message was not signed"). Only
     // Signed messages go through verification; a failed check there means
@@ -248,12 +234,22 @@ pub(crate) fn hex_upper(bytes: &[u8]) -> String {
 }
 
 // --- JNI-agnostic dispatch helpers (decision logic extracted from pgp_jni) ---
-pub(crate) fn utf8_string(bytes: &[u8]) -> Option<String> { String::from_utf8(bytes.to_vec()).ok() }
+pub(crate) fn utf8_string(bytes: &[u8]) -> Option<String> {
+    String::from_utf8(bytes.to_vec()).ok()
+}
 pub(crate) fn signer_option<'a>(secret: &'a str, pw: &'a str) -> Option<(&'a str, &'a str)> {
-    if secret.is_empty() { None } else { Some((secret, pw)) }
+    if secret.is_empty() {
+        None
+    } else {
+        Some((secret, pw))
+    }
 }
 pub(crate) fn verifier_option(verifier: &str) -> Option<&str> {
-    if verifier.is_empty() { None } else { Some(verifier) }
+    if verifier.is_empty() {
+        None
+    } else {
+        Some(verifier)
+    }
 }
 pub(crate) fn generate_from_bytes(uid: &[u8], pw: &[u8]) -> Option<(String, String, String)> {
     pgp_generate(&utf8_string(uid)?, &utf8_string(pw)?)
@@ -267,9 +263,14 @@ pub(crate) fn encrypt_from_bytes(armor: &[u8], plain: &[u8]) -> Option<Vec<u8>> 
 pub(crate) fn decrypt_from_bytes(secret: &[u8], pw: &[u8], ct: &[u8]) -> Option<Vec<u8>> {
     pgp_decrypt(&utf8_string(secret)?, &utf8_string(pw)?, ct)
 }
-pub(crate) fn armor_from_bytes(raw: &[u8]) -> Option<String> { to_armored_message(raw) }
+pub(crate) fn armor_from_bytes(raw: &[u8]) -> Option<String> {
+    to_armored_message(raw)
+}
 pub(crate) fn encrypt_signed_from_bytes(
-    recip: &[u8], secret: &[u8], pw: &[u8], plain: &[u8],
+    recip: &[u8],
+    secret: &[u8],
+    pw: &[u8],
+    plain: &[u8],
 ) -> Option<Vec<u8>> {
     let (r, s, p) = (utf8_string(recip)?, utf8_string(secret)?, utf8_string(pw)?);
     pgp_encrypt_signed(&r, signer_option(&s, &p), plain)
@@ -278,7 +279,10 @@ pub(crate) fn sign_detached_from_bytes(secret: &[u8], pw: &[u8], data: &[u8]) ->
     pgp_sign_detached(&utf8_string(secret)?, &utf8_string(pw)?, data)
 }
 pub(crate) fn decrypt_verify_from_bytes(
-    secret: &[u8], pw: &[u8], ct: &[u8], verifier: &[u8],
+    secret: &[u8],
+    pw: &[u8],
+    ct: &[u8],
+    verifier: &[u8],
 ) -> Option<(Vec<u8>, String)> {
     let (s, p, v) = (utf8_string(secret)?, utf8_string(pw)?, utf8_string(verifier)?);
     pgp_decrypt_verify(&s, &p, ct, verifier_option(&v))

@@ -155,7 +155,9 @@ pub(crate) enum Prim {
     /// Begin an ExtGState soft-masked region (v5). `mask_type`: 0 = alpha,
     /// 1 = luminosity. Primitives until `SoftMaskContent` are the masked
     /// content; those from `SoftMaskContent` to `SoftMaskPop` are the mask.
-    SoftMaskPush { mask_type: u8 },
+    SoftMaskPush {
+        mask_type: u8,
+    },
     /// `/TR` transfer function for the soft mask just pushed, as a 256-entry lookup
     /// table (§11.6.5.2). Emitted IMMEDIATELY AFTER `SoftMaskPush` and only when `/TR`
     /// is not the identity; absent therefore means identity, which is the common case
@@ -185,9 +187,9 @@ pub(crate) enum Prim {
 /// Path operation for bezier-retentive clip (Phase 5 fidelity).
 #[derive(Clone, Debug)]
 pub(crate) enum PathOp {
-    Move(f32,f32),
-    Line(f32,f32),
-    Cubic(f32,f32,f32,f32,f32,f32),
+    Move(f32, f32),
+    Line(f32, f32),
+    Cubic(f32, f32, f32, f32, f32, f32),
     Close,
 }
 

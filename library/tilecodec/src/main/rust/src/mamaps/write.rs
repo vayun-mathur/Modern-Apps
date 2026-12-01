@@ -48,7 +48,6 @@
 //! what lets [`StreamWriter::finish`] and [`StreamWriter::finish_to_path`] be two ways of emitting
 //! one archive rather than two archives.
 
-
 pub mod codec;
 pub mod options;
 pub mod spill;

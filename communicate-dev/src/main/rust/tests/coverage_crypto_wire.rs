@@ -39,19 +39,13 @@ fn hkdf_lengths_and_multiblock() {
     assert_eq!(&long[..32], &crypto::hkdf(b"k", &[], b"i", 32)[..]);
     assert_ne!(crypto::hkdf(b"k", &[], b"a", 32), crypto::hkdf(b"k", &[], b"b", 32));
     assert_ne!(crypto::hkdf(b"k1", &[], b"i", 32), crypto::hkdf(b"k2", &[], b"i", 32));
-    assert_ne!(
-        crypto::hkdf(b"k", &[1u8; 32], b"i", 32),
-        crypto::hkdf(b"k", &[2u8; 32], b"i", 32)
-    );
+    assert_ne!(crypto::hkdf(b"k", &[1u8; 32], b"i", 32), crypto::hkdf(b"k", &[2u8; 32], b"i", 32));
 }
 
 #[test]
 fn hmac_matches_rfc4231_and_key_lengths() {
     let mac = crypto::hmac_sha256(&[0x0bu8; 20], b"Hi There");
-    assert_eq!(
-        hex(&mac),
-        "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
-    );
+    assert_eq!(hex(&mac), "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7");
     // Any key length is accepted (empty, block-size, over block-size).
     assert_eq!(crypto::hmac_sha256(&[], b"d").len(), 32);
     assert_eq!(crypto::hmac_sha256(&[7u8; 64], b"d").len(), 32);
@@ -88,8 +82,14 @@ fn aes_cbc_boundaries() {
     }
     // Block-aligned input gains a full padding block; changing key/iv changes ct.
     let p = [5u8; 16];
-    assert_ne!(crypto::aes_cbc_encrypt(&key, &iv, &p), crypto::aes_cbc_encrypt(&[1u8; 32], &iv, &p));
-    assert_ne!(crypto::aes_cbc_encrypt(&key, &iv, &p), crypto::aes_cbc_encrypt(&key, &[2u8; 16], &p));
+    assert_ne!(
+        crypto::aes_cbc_encrypt(&key, &iv, &p),
+        crypto::aes_cbc_encrypt(&[1u8; 32], &iv, &p)
+    );
+    assert_ne!(
+        crypto::aes_cbc_encrypt(&key, &iv, &p),
+        crypto::aes_cbc_encrypt(&key, &[2u8; 16], &p)
+    );
 }
 
 #[test]
@@ -193,7 +193,10 @@ fn protobuf_rejects_malformed() {
     assert!(PbReader::new(&[0x80]).next_field().is_err(), "truncated varint");
     assert!(PbReader::new(&[0x80, 0x80]).next_field().is_err());
     for key in [0x0bu8, 0x0c, 0x0e, 0x0f] {
-        assert!(PbReader::new(&[key, 0, 0, 0, 0, 0, 0, 0, 0]).next_field().is_err(), "key {key:#x}");
+        assert!(
+            PbReader::new(&[key, 0, 0, 0, 0, 0, 0, 0, 0]).next_field().is_err(),
+            "key {key:#x}"
+        );
     }
     assert!(PbReader::new(&[0x12, 0x7f, 1, 2]).next_field().is_err());
     let mut r = PbReader::new(&[0x09, 1, 2, 3, 4, 5, 6, 7, 8]);

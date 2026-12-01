@@ -165,11 +165,7 @@ fn open<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32, name: &str) -> jl
     }
 }
 
-fn build<'l>(
-    env: &Env,
-    weights: JByteArray<'l>,
-    graph_id: u32,
-) -> Result<Handle, String> {
+fn build<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32) -> Result<Handle, String> {
     // The blob arrives as bytes rather than a path because an asset lives inside the APK
     // and has no filesystem path unless it is extracted first. Both `.maml` files are
     // `noCompress`, so Kotlin's read is a straight copy out of the mapped APK.
@@ -185,18 +181,12 @@ fn build<'l>(
         graph::U2NETP => (u2netp::build(&parsed)?, IMAGENET),
         // A fixed square rather than the tight multiple-of-32 letterbox `scrfd.cpp` uses;
         // see `preprocess::Letterbox::square` for why, and what it costs.
-        graph::SCRFD => (
-            scrfd::build(&parsed, scrfd::LONG_SIDE, scrfd::LONG_SIDE)?,
-            SCRFD,
-        ),
+        graph::SCRFD => (scrfd::build(&parsed, scrfd::LONG_SIDE, scrfd::LONG_SIDE)?, SCRFD),
         graph::MOBILEFACENET => (mobilefacenet::build(&parsed)?, FACE_EMBED),
         graph::MODNET => (modnet::build(&parsed)?, MODNET),
         other => return Err(format!("no forward pass for graph {other}")),
     };
-    Ok(Handle {
-        net: Net::new(shared, plan, &parsed, normalise)?,
-        pixels: Vec::new(),
-    })
+    Ok(Handle { net: Net::new(shared, plan, &parsed, normalise)?, pixels: Vec::new() })
 }
 
 /// Run the network over `pixels` and return the mask as a `float[]`.

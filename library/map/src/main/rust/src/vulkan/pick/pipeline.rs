@@ -1,7 +1,9 @@
 use ash::vk;
 
-const PICK_VERT: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/pick.vert.spv"));
-const PICK_FRAG: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/pick.frag.spv"));
+const PICK_VERT: &[u8] =
+    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/pick.vert.spv"));
+const PICK_FRAG: &[u8] =
+    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/pick.frag.spv"));
 
 /// Build the pick pipeline: position-only unit quad, no blend (an integer attachment cannot
 /// blend), no depth or stencil, writing the slot id.
@@ -51,9 +53,8 @@ pub(super) unsafe fn build_pipeline(
 
     let dynamic_states = [vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR];
     let dynamic = vk::PipelineDynamicStateCreateInfo::default().dynamic_states(&dynamic_states);
-    let viewport_state = vk::PipelineViewportStateCreateInfo::default()
-        .viewport_count(1)
-        .scissor_count(1);
+    let viewport_state =
+        vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);
 
     let rasterization = vk::PipelineRasterizationStateCreateInfo::default()
         .polygon_mode(vk::PolygonMode::FILL)
@@ -109,7 +110,5 @@ unsafe fn shader_module(device: &ash::Device, spirv: &[u8]) -> Result<vk::Shader
         words.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
     }
     let info = vk::ShaderModuleCreateInfo::default().code(&words);
-    device
-        .create_shader_module(&info, None)
-        .map_err(|e| format!("pick create_shader_module {e:?}"))
+    device.create_shader_module(&info, None).map_err(|e| format!("pick create_shader_module {e:?}"))
 }

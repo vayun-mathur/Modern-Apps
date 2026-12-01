@@ -39,13 +39,8 @@ fn rodrigues_identity_stays_identity() {
 
 #[test]
 fn camera_k_matrix_has_expected_shape() {
-    let params = CameraParams {
-        focal: 800.0,
-        aspect: 1.0,
-        ppx: 320.0,
-        ppy: 240.0,
-        r: Matrix3::identity(),
-    };
+    let params =
+        CameraParams { focal: 800.0, aspect: 1.0, ppx: 320.0, ppy: 240.0, r: Matrix3::identity() };
     let k = params.k();
     assert!(approx(k[(0, 0)], 800.0, 1e-9));
     assert!(approx(k[(1, 1)], 800.0, 1e-9));

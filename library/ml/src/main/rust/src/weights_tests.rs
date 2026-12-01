@@ -132,13 +132,16 @@ fn quantised_file() -> Vec<u8> {
     out[12..16].copy_from_slice(&4u32.to_le_bytes());
     out[48..52].copy_from_slice(&((HEADER_BYTES + 4 * 32) as u32).to_le_bytes());
     out[52..56].copy_from_slice(&50u32.to_le_bytes());
-    let mut entry = |rank: u32, dims: [u32; 4], dtype: u32, offset: u32, len: u32, out: &mut Vec<u8>| {
-        out.extend_from_slice(&rank.to_le_bytes());
-        for d in dims { out.extend_from_slice(&d.to_le_bytes()); }
-        out.extend_from_slice(&dtype.to_le_bytes());
-        out.extend_from_slice(&offset.to_le_bytes());
-        out.extend_from_slice(&len.to_le_bytes());
-    };
+    let mut entry =
+        |rank: u32, dims: [u32; 4], dtype: u32, offset: u32, len: u32, out: &mut Vec<u8>| {
+            out.extend_from_slice(&rank.to_le_bytes());
+            for d in dims {
+                out.extend_from_slice(&d.to_le_bytes());
+            }
+            out.extend_from_slice(&dtype.to_le_bytes());
+            out.extend_from_slice(&offset.to_le_bytes());
+            out.extend_from_slice(&len.to_le_bytes());
+        };
     entry(2, [2, 4, 0, 0], 1, 0, 8, &mut out);
     entry(1, [2, 0, 0, 0], 0, 16, 2, &mut out);
     entry(2, [1, 32, 0, 0], 2, 32, 32, &mut out);
@@ -165,10 +168,7 @@ fn reader_dequantises_int8_and_int4_rows() {
         vec![20.0, 40.0, -60.0, 80.0],
         "int8 values times the row scale of 2"
     );
-    assert_eq!(
-        reader.int8_row(0, 1, &[2, 4], 0).expect("row 0"),
-        vec![0.5, -1.0, 1.5, -2.0]
-    );
+    assert_eq!(reader.int8_row(0, 1, &[2, 4], 0).expect("row 0"), vec![0.5, -1.0, 1.5, -2.0]);
     assert!(reader.int8_row(0, 1, &[2, 4], 2).is_err(), "row past the table");
     assert!(reader.int8_row(1, 1, &[2], 0).is_err(), "an fp16 tensor is not int8");
     // int4: first four codes are 1, -2, 7, -8, scaled by 0.25; the rest are 0.

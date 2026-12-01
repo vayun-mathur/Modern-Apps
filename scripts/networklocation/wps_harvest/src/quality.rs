@@ -125,9 +125,9 @@ pub fn reduce(group: &[Record], policy: &Policy, rejects: &mut Rejects) -> Optio
 
     // Most precise wins; an unreported accuracy loses to any reported one. `sort` in `sort.rs`
     // already orders a group this way, but reduce must not depend on that to stay correct.
-    let best = usable
-        .into_iter()
-        .min_by_key(|r| (r.accuracy_m == ACC_UNKNOWN, r.accuracy_m, r.source, r.lat_e8, r.lon_e8))?;
+    let best = usable.into_iter().min_by_key(|r| {
+        (r.accuracy_m == ACC_UNKNOWN, r.accuracy_m, r.source, r.lat_e8, r.lon_e8)
+    })?;
     Some(*best)
 }
 
@@ -146,7 +146,7 @@ pub fn clamp_accuracy(meters: i32) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::record::{ALT_UNKNOWN, Source};
+    use crate::record::{Source, ALT_UNKNOWN};
 
     const SF_LAT: i64 = 37_77493000;
     const SF_LON: i64 = -122_41942000;

@@ -84,50 +84,15 @@ fn box_at(out: &mut Vec<KartVertex>, center: [f32; 3], size: [f32; 3], color: [f
     let z0 = z - sz / 2.0;
     let z1 = z + sz / 2.0;
     // Top.
-    quad(
-        out,
-        [x0, y1, z0],
-        [x1, y1, z0],
-        [x0, y1, z1],
-        [x1, y1, z1],
-        color,
-    );
+    quad(out, [x0, y1, z0], [x1, y1, z0], [x0, y1, z1], [x1, y1, z1], color);
     // Front (+Z face toward the viewer on the top straight).
-    quad(
-        out,
-        [x0, y0, z1],
-        [x1, y0, z1],
-        [x0, y1, z1],
-        [x1, y1, z1],
-        darken(color, 0.85),
-    );
+    quad(out, [x0, y0, z1], [x1, y0, z1], [x0, y1, z1], [x1, y1, z1], darken(color, 0.85));
     // Back.
-    quad(
-        out,
-        [x1, y0, z0],
-        [x0, y0, z0],
-        [x1, y1, z0],
-        [x0, y1, z0],
-        darken(color, 0.85),
-    );
+    quad(out, [x1, y0, z0], [x0, y0, z0], [x1, y1, z0], [x0, y1, z0], darken(color, 0.85));
     // Left.
-    quad(
-        out,
-        [x0, y0, z0],
-        [x0, y0, z1],
-        [x0, y1, z0],
-        [x0, y1, z1],
-        darken(color, 0.7),
-    );
+    quad(out, [x0, y0, z0], [x0, y0, z1], [x0, y1, z0], [x0, y1, z1], darken(color, 0.7));
     // Right.
-    quad(
-        out,
-        [x1, y0, z1],
-        [x1, y0, z0],
-        [x1, y1, z1],
-        [x1, y1, z0],
-        darken(color, 0.7),
-    );
+    quad(out, [x1, y0, z1], [x1, y0, z0], [x1, y1, z1], [x1, y1, z0], darken(color, 0.7));
 }
 
 fn darken(c: [f32; 3], k: f32) -> [f32; 3] {
@@ -151,7 +116,11 @@ pub fn build_track_mesh() -> Vec<KartVertex> {
         let b1 = [p1.x + p1.nx * hw, 0.0, p1.z + p1.nz * hw];
         // Start/finish checker for the first two quads.
         let color = if s0 < MESH_STEP * 2.0 {
-            if i % 2 == 0 { CHECKER_A } else { CHECKER_B }
+            if i % 2 == 0 {
+                CHECKER_A
+            } else {
+                CHECKER_B
+            }
         } else {
             ASPHALT
         };
@@ -229,12 +198,7 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
     let body = color;
     let y0 = 0.35;
     let (hx, hz) = (1.6 / 2.0, 2.6 * stretch / 2.0);
-    let corners = [
-        put(-hx, y0, -hz),
-        put(hx, y0, -hz),
-        put(-hx, y0, hz),
-        put(hx, y0, hz),
-    ];
+    let corners = [put(-hx, y0, -hz), put(hx, y0, -hz), put(-hx, y0, hz), put(hx, y0, hz)];
     let top = [
         put(-hx, y0 + 0.55, -hz),
         put(hx, y0 + 0.55, -hz),

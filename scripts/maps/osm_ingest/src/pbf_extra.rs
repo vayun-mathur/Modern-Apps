@@ -1,7 +1,7 @@
 use std::fs::File;
 use std::path::Path;
 
-use crate::pbf::{BlobLoc, PrimitiveBlock, inflate_blob, read_exact_at};
+use crate::pbf::{inflate_blob, read_exact_at, BlobLoc, PrimitiveBlock};
 use crate::proto::{self, Error, Reader, Result, WIRE_BYTES};
 
 /// `BlobHeader { required string type = 1; required int32 datasize = 3; }`
@@ -94,8 +94,7 @@ pub fn write_blob_kinds(dir: &Path, input: &Path, blobs: &[BlobLoc], kinds: &[u8
     out.extend_from_slice(&guard.to_le_bytes());
     out.extend_from_slice(kinds);
     let path = dir.join(BLOB_KINDS_FILE);
-    std::fs::write(&path, &out)
-        .map_err(|e| Error(format!("cannot write {}: {e}", path.display())))
+    std::fs::write(&path, &out).map_err(|e| Error(format!("cannot write {}: {e}", path.display())))
 }
 
 /// Load a blob-kinds mask written by [`write_blob_kinds`], but only if it still describes `input`.
@@ -129,7 +128,9 @@ pub fn load_blob_kinds(dir: &Path, input: &Path, blobs: &[BlobLoc]) -> Option<Ve
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pbf::{CHUNK_BLOBS, KIND_NODES, KIND_RELATIONS, KIND_WAYS, run_pass, run_pass_sink, scan_blobs};
+    use crate::pbf::{
+        run_pass, run_pass_sink, scan_blobs, CHUNK_BLOBS, KIND_NODES, KIND_RELATIONS, KIND_WAYS,
+    };
     use crate::testpbf;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -256,9 +257,7 @@ mod tests {
             },
         )
         .unwrap();
-        let totals = states
-            .iter()
-            .fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2));
+        let totals = states.iter().fold((0, 0, 0), |a, b| (a.0 + b.0, a.1 + b.1, a.2 + b.2));
         assert_eq!(totals, (testpbf::NODE_COUNT, 3, 1));
         assert_eq!(kinds[0], KIND_NODES | KIND_WAYS | KIND_RELATIONS);
     }

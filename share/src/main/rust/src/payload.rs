@@ -16,12 +16,12 @@
 
 use crate::frame::{
     BandwidthUpgradeEvent, BandwidthUpgradeNegotiationFrame, ConnectionRequestFrame,
-    ConnectionsMedium, IntroductionFrame, KeepAliveFrame, OfflineFrame,
-    OfflineFrameType, OfflineResponseStatus, OfflineV1Frame, PairedKeyEncryptionFrame,
-    PairedKeyResultFrame, PairedKeyResultStatus, PayloadChunk, PayloadHeader, PayloadPacketType,
-    PayloadTransferFrame, PayloadType, SharingConnectionResponseFrame, SharingFileMetadata,
+    ConnectionsMedium, IntroductionFrame, KeepAliveFrame, OfflineFrame, OfflineFrameType,
+    OfflineResponseStatus, OfflineV1Frame, PairedKeyEncryptionFrame, PairedKeyResultFrame,
+    PairedKeyResultStatus, PayloadChunk, PayloadHeader, PayloadPacketType, PayloadTransferFrame,
+    PayloadType, ShareUseCase, SharingConnectionResponseFrame, SharingFileMetadata,
     SharingFileType, SharingFrame, SharingFrameType, SharingResponseStatus, SharingV1Frame,
-    SharingVersion, ShareUseCase, DEFAULT_MIME_TYPE,
+    SharingVersion, DEFAULT_MIME_TYPE,
 };
 
 /// Maximum `PayloadChunk.body` size.
@@ -97,10 +97,7 @@ impl FileMeta {
 fn sharing_frame(frame_type: SharingFrameType, v1: SharingV1Frame) -> Vec<u8> {
     let frame = SharingFrame {
         version: SharingVersion::V1 as i32,
-        v1: Some(SharingV1Frame {
-            r#type: frame_type as i32,
-            ..v1
-        }),
+        v1: Some(SharingV1Frame { r#type: frame_type as i32, ..v1 }),
     };
     prost::Message::encode_to_vec(&frame)
 }
@@ -147,17 +144,11 @@ pub fn build_introduction_frame(files: &[FileMeta], first_payload_id: i64) -> Ve
 
 /// Build the `RESPONSE` frame carrying `ACCEPT` or `REJECT`.
 pub fn build_connection_response(accept: bool) -> Vec<u8> {
-    let status = if accept {
-        SharingResponseStatus::Accept
-    } else {
-        SharingResponseStatus::Reject
-    };
+    let status = if accept { SharingResponseStatus::Accept } else { SharingResponseStatus::Reject };
     sharing_frame(
         SharingFrameType::Response,
         SharingV1Frame {
-            connection_response: Some(SharingConnectionResponseFrame {
-                status: status as i32,
-            }),
+            connection_response: Some(SharingConnectionResponseFrame { status: status as i32 }),
             ..Default::default()
         },
     )
@@ -174,9 +165,7 @@ pub fn build_connection_response(accept: bool) -> Vec<u8> {
 /// content must not be a constant pattern — the whole point of the decoy is that
 /// its *shape* is identical to a real frame, so a peer cannot distinguish
 /// "no certificate" from "certificate did not match".
-pub fn build_paired_key_encryption_decoy(
-    random_bytes: impl Fn(&mut [u8]),
-) -> Vec<u8> {
+pub fn build_paired_key_encryption_decoy(random_bytes: impl Fn(&mut [u8])) -> Vec<u8> {
     let mut signed_data = vec![0u8; SIGNED_DATA_DECOY_LEN];
     random_bytes(&mut signed_data);
     let mut secret_id_hash = vec![0u8; SECRET_ID_HASH_LEN];
@@ -249,10 +238,7 @@ fn guess_file_type(name: &str, mime: &str) -> SharingFileType {
 fn offline_frame(frame_type: OfflineFrameType, v1: OfflineV1Frame) -> Vec<u8> {
     let frame = OfflineFrame {
         version: crate::frame::OfflineVersion::V1 as i32,
-        v1: Some(OfflineV1Frame {
-            r#type: frame_type as i32,
-            ..v1
-        }),
+        v1: Some(OfflineV1Frame { r#type: frame_type as i32, ..v1 }),
     };
     prost::Message::encode_to_vec(&frame)
 }
@@ -261,10 +247,7 @@ fn offline_frame(frame_type: OfflineFrameType, v1: OfflineV1Frame) -> Vec<u8> {
 pub fn wrap_payload_transfer(pt: PayloadTransferFrame) -> Vec<u8> {
     offline_frame(
         OfflineFrameType::PayloadTransfer,
-        OfflineV1Frame {
-            payload_transfer: Some(pt),
-            ..Default::default()
-        },
+        OfflineV1Frame { payload_transfer: Some(pt), ..Default::default() },
     )
 }
 
@@ -304,15 +287,9 @@ pub fn build_connection_request(
 /// derived from it. Writing only one of the two is not a shape GMS ever emits.
 pub fn build_offline_connection_response(accept: bool) -> Vec<u8> {
     let (status, response) = if accept {
-        (
-            crate::frame::OFFLINE_RESPONSE_STATUS_ACCEPT,
-            OfflineResponseStatus::Accept,
-        )
+        (crate::frame::OFFLINE_RESPONSE_STATUS_ACCEPT, OfflineResponseStatus::Accept)
     } else {
-        (
-            crate::frame::OFFLINE_RESPONSE_STATUS_REJECT,
-            OfflineResponseStatus::Reject,
-        )
+        (crate::frame::OFFLINE_RESPONSE_STATUS_REJECT, OfflineResponseStatus::Reject)
     };
     offline_frame(
         OfflineFrameType::ConnectionResponse,
@@ -331,10 +308,7 @@ pub fn build_offline_connection_response(accept: bool) -> Vec<u8> {
 pub fn build_keep_alive(ack: bool, seq_num: u32) -> Vec<u8> {
     offline_frame(
         OfflineFrameType::KeepAlive,
-        OfflineV1Frame {
-            keep_alive: Some(KeepAliveFrame { ack, seq_num }),
-            ..Default::default()
-        },
+        OfflineV1Frame { keep_alive: Some(KeepAliveFrame { ack, seq_num }), ..Default::default() },
     )
 }
 

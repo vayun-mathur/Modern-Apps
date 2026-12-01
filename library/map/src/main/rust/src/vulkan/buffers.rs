@@ -44,9 +44,8 @@ impl Buffer {
             .size(size)
             .usage(usage)
             .sharing_mode(vk::SharingMode::EXCLUSIVE);
-        let buffer = device
-            .create_buffer(&create_info, None)
-            .map_err(|e| format!("create_buffer {e:?}"))?;
+        let buffer =
+            device.create_buffer(&create_info, None).map_err(|e| format!("create_buffer {e:?}"))?;
 
         let requirements = device.get_buffer_memory_requirements(buffer);
         let memory_type = match host_visible_memory_type(
@@ -94,11 +93,7 @@ impl Buffer {
             }
         }
 
-        Ok(Buffer {
-            buffer,
-            memory,
-            size,
-        })
+        Ok(Buffer { buffer, memory, size })
     }
 
     /// # Safety
@@ -118,9 +113,7 @@ fn find_memory_type(
 ) -> Option<u32> {
     (0..properties.memory_type_count).find(|&i| {
         allowed & (1 << i) != 0
-            && properties.memory_types[i as usize]
-                .property_flags
-                .contains(flags)
+            && properties.memory_types[i as usize].property_flags.contains(flags)
     })
 }
 
@@ -240,12 +233,7 @@ impl ScratchRing {
         loop {
             if self.cursor == self.blocks.len() {
                 let capacity = align_up(size).max(SCRATCH_BLOCK);
-                self.blocks.push(ScratchBlock::new(
-                    instance,
-                    physical_device,
-                    device,
-                    capacity,
-                )?);
+                self.blocks.push(ScratchBlock::new(instance, physical_device, device, capacity)?);
             }
             let block = &mut self.blocks[self.cursor];
             let offset = align_up(block.used);
@@ -337,13 +325,7 @@ impl ScratchBlock {
                 return None;
             }
         };
-        Some(ScratchBlock {
-            buffer,
-            memory,
-            mapped,
-            capacity,
-            used: 0,
-        })
+        Some(ScratchBlock { buffer, memory, mapped, capacity, used: 0 })
     }
 }
 

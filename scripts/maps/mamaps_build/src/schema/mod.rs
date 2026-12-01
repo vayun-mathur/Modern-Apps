@@ -218,11 +218,7 @@ impl Layers {
 /// area.
 ///
 /// Every build carries all 9 layers, so there is no layer selection to gate on.
-pub fn classify(
-    tags: &(impl TagSource + ?Sized),
-    is_way: bool,
-    layers: Layers,
-) -> Option<Class> {
+pub fn classify(tags: &(impl TagSource + ?Sized), is_way: bool, layers: Layers) -> Option<Class> {
     debug_assert_eq!(layers, Layers::all(), "every build carries all 9 layers");
     // The early half of `landtype` (islands, cliffs, water) at the old earth+water position:
     // a `natural=water` way that also carries `building=yes` is water, because water is
@@ -368,7 +364,10 @@ mod tests {
         // And water is asked before either.
         let water: &[(&str, &str)] =
             &[("natural", "water"), ("highway", "residential"), ("building", "yes")];
-        assert_eq!(classify(water, true, Layers::all()).expect("water").layer, dict::LAYER_LANDTYPE);
+        assert_eq!(
+            classify(water, true, Layers::all()).expect("water").layer,
+            dict::LAYER_LANDTYPE
+        );
     }
 
     #[test]
@@ -386,9 +385,26 @@ mod tests {
         // `water` is what `landtype`'s reservoir rule reads alongside `landuse`; `man_made` is
         // the pier rule; `public_transport` the platform rule.
         for key in [
-            "natural", "waterway", "landuse", "water", "building", "highway", "railway",
-            "boundary", "place", "leisure", "amenity", "shop", "tourism", "aeroway", "man_made",
-            "public_transport", "name", "route", "station", "enforcement",
+            "natural",
+            "waterway",
+            "landuse",
+            "water",
+            "building",
+            "highway",
+            "railway",
+            "boundary",
+            "place",
+            "leisure",
+            "amenity",
+            "shop",
+            "tourism",
+            "aeroway",
+            "man_made",
+            "public_transport",
+            "name",
+            "route",
+            "station",
+            "enforcement",
         ] {
             assert!(all.contains(&key), "the screen omits `{key}`");
         }

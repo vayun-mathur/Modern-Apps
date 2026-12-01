@@ -67,13 +67,10 @@ impl crypto_provider::p256::P256PublicKey for P256PublicKey {
         Ok((*x, *y))
     }
     fn from_affine_coordinates(x: &[u8; 32], y: &[u8; 32]) -> Result<Self, Self::Error> {
-        let key_option: Option<p256::PublicKey> =
-            p256::PublicKey::from_sec1_point(&Sec1Point::<NistP256>::from_affine_coordinates(
-                x.into(),
-                y.into(),
-                false,
-            ))
-            .into();
+        let key_option: Option<p256::PublicKey> = p256::PublicKey::from_sec1_point(
+            &Sec1Point::<NistP256>::from_affine_coordinates(x.into(), y.into(), false),
+        )
+        .into();
         key_option.map(Self).ok_or(elliptic_curve::Error)
     }
 }

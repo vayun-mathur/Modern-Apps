@@ -114,7 +114,8 @@ mod tests {
         // (world / 2pi per radian of longitude, over cos(lat)), or the map jumps.
         let z = crate::camera::GLOBE_FLAT_THRESHOLD;
         for lat in [0.0f64, 37.77, 60.0] {
-            let flat = crate::camera::world_size(z) / (2.0 * std::f64::consts::PI * lat.to_radians().cos());
+            let flat = crate::camera::world_size(z)
+                / (2.0 * std::f64::consts::PI * lat.to_radians().cos());
             let r = globe_radius(z, lat);
             assert!((r - flat).abs() / flat < 1e-9, "lat {lat}: r {r} flat {flat}");
         }
@@ -141,15 +142,10 @@ mod tests {
     fn the_globe_anchor_tracks_the_centre() {
         // The camera centre projects to the viewport centre; far side is culled.
         let c = globe_camera(-122.4194, 37.7749, 2.0);
-        let (sx, sy) = c
-            .globe_anchor_to_screen(-122.4194, 37.7749)
-            .expect("centre must project");
+        let (sx, sy) = c.globe_anchor_to_screen(-122.4194, 37.7749).expect("centre must project");
         assert!((sx - 256.0).abs() < 1e-9, "sx {sx}");
         assert!((sy - 256.0).abs() < 1e-9, "sy {sy}");
-        assert!(
-            c.globe_anchor_to_screen(57.5806, -37.7749).is_none(),
-            "antipode must cull"
-        );
+        assert!(c.globe_anchor_to_screen(57.5806, -37.7749).is_none(), "antipode must cull");
     }
 
     #[test]
@@ -187,9 +183,8 @@ mod tests {
         // The camera centre faces the viewer exactly: its screen anchor is the
         // viewport centre (Dp), which the matrix then maps to clip (0, 0).
         let c = globe_camera(-122.4194, 37.7749, 2.0);
-        let (sx_dp, sy_dp) = c
-            .globe_anchor_to_screen(-122.4194, 37.7749)
-            .expect("centre must project");
+        let (sx_dp, sy_dp) =
+            c.globe_anchor_to_screen(-122.4194, 37.7749).expect("centre must project");
         assert!((sx_dp - 256.0).abs() < 1e-9, "sx {sx_dp}");
         assert!((sy_dp - 256.0).abs() < 1e-9, "sy {sy_dp}");
     }

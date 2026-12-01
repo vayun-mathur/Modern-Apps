@@ -4,7 +4,7 @@
 
 use jni::objects::{JDoubleArray, JIntArray, JObject, JObjectArray, JString, JValue};
 use jni::sys::{jdouble, jint, jobjectArray};
-use jni::{EnvUnowned, jni_sig, jni_str};
+use jni::{jni_sig, jni_str, EnvUnowned};
 
 use super::cache::transit_index;
 use super::overlay::read_delay_entries;
@@ -26,9 +26,7 @@ use super::overlay::read_delay_entries;
 /// schedule-only simulation. Returns `OfflineRouter.RawVehicle[]` (possibly
 /// empty), or `null` when the feed is absent/malformed.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_maps_util_OfflineRouter_activeVehiclesNative<
-    'local,
->(
+pub extern "system" fn Java_com_vayunmathur_maps_util_OfflineRouter_activeVehiclesNative<'local>(
     mut env: EnvUnowned<'local>,
     _thiz: JObject<'local>,
     base_path: JString<'local>,
@@ -88,10 +86,11 @@ pub extern "system" fn Java_com_vayunmathur_maps_util_OfflineRouter_activeVehicl
             max_lon,
         );
 
-        let class = match env.find_class(jni_str!("com/vayunmathur/maps/util/OfflineRouter$RawVehicle")) {
-            Ok(c) => c,
-            Err(_) => return Ok(null),
-        };
+        let class =
+            match env.find_class(jni_str!("com/vayunmathur/maps/util/OfflineRouter$RawVehicle")) {
+                Ok(c) => c,
+                Err(_) => return Ok(null),
+            };
         // MUST match the RawVehicle ctor: lon, lat, bearing (D), colour, mode (I), id (J).
         let ctor = jni_sig!("(DDDIIJ)V");
         let array = match env.new_object_array(vehicles.len() as i32, &class, JObject::null()) {

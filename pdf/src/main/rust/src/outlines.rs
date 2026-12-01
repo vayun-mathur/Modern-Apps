@@ -304,10 +304,19 @@ fn name_as_gid(name: &str) -> Option<u32> {
 
 /// Map a content-stream code to a glyph id in a bare CFF table. `cff_cid_to_gid`
 /// is the font's own charset inversion for CID-keyed CFF.
-fn resolve_cff_gid(fi: &FontInfo, table: &ttf_parser::cff::Table, code: u32, cff_cid_to_gid: Option<&HashMap<u32, u16>>) -> Option<ttf_parser::GlyphId> {
+fn resolve_cff_gid(
+    fi: &FontInfo,
+    table: &ttf_parser::cff::Table,
+    code: u32,
+    cff_cid_to_gid: Option<&HashMap<u32, u16>>,
+) -> Option<ttf_parser::GlyphId> {
     let n = table.number_of_glyphs();
     let as_gid = |g: u32| -> Option<ttf_parser::GlyphId> {
-        if g < n as u32 { Some(ttf_parser::GlyphId(g as u16)) } else { None }
+        if g < n as u32 {
+            Some(ttf_parser::GlyphId(g as u16))
+        } else {
+            None
+        }
     };
     if fi.two_byte {
         // Map code -> CID (via /Encoding CMap), then CID -> GID. A /CIDToGIDMap

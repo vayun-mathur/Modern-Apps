@@ -82,8 +82,11 @@ fn flying_and_gliding_tick_in_empty_world() {
     let w = crate::world::ChunkMap::new(2, dir);
     let mut p = Player::new(0.5, 90.0, 0.5);
     p.flying = true;
-    let input = crate::input::InputState { move_forward: 1.0, jump_held: true, ..Default::default() };
-    for _ in 0..30 { p.tick(1.0 / 60.0, &input, &w); }
+    let input =
+        crate::input::InputState { move_forward: 1.0, jump_held: true, ..Default::default() };
+    for _ in 0..30 {
+        p.tick(1.0 / 60.0, &input, &w);
+    }
     assert!(p.pos.y > 90.0 && p.walk_dist > 0.0, "flight must climb and travel: {:?}", p.pos);
     // Elytra: a mid-air jump tap deploys the glide.
     let mut g = Player::new(0.5, 90.0, 0.5);

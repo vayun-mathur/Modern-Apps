@@ -13,7 +13,7 @@ use bitfield_struct::bitfield;
 use duplicate::duplicate_item;
 use eyre::{bail, eyre};
 use std::{fmt::Debug, net::Ipv4Addr};
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, TryFromBytes, Unaligned, big_endian};
+use zerocopy::{big_endian, FromBytes, Immutable, IntoBytes, KnownLayout, TryFromBytes, Unaligned};
 
 mod protocol;
 pub use protocol::*;
@@ -58,22 +58,12 @@ pub struct Ipv4Decoder {
 
 impl Ipv4Decoder {
     /// Validate as *much* as possible about the decoded packet.
-    pub const CHECK_ALL: Self = Self {
-        version: true,
-        ihl: true,
-        checksum: true,
-        length: true,
-        truncate: true,
-    };
+    pub const CHECK_ALL: Self =
+        Self { version: true, ihl: true, checksum: true, length: true, truncate: true };
 
     /// Validate as *little* as possible about the decoded packet.
-    pub const UNCHECKED: Self = Self {
-        version: false,
-        ihl: false,
-        checksum: false,
-        length: false,
-        truncate: false,
-    };
+    pub const UNCHECKED: Self =
+        Self { version: false, ihl: false, checksum: false, length: false, truncate: false };
 }
 
 /// Decode a byte slice into an [`Ipv4`] packet.
@@ -171,18 +161,12 @@ pub struct Ipv4PayloadDecoder<Inner> {
 )]
 impl Ipv4PayloadDecoder<Inner> {
     /// Validate as *much* as possible about the decoded payload.
-    pub const CHECK_ALL: Self = Self {
-        ip_next_protocol: true,
-        dont_fragment: true,
-        inner: Inner::CHECK_ALL,
-    };
+    pub const CHECK_ALL: Self =
+        Self { ip_next_protocol: true, dont_fragment: true, inner: Inner::CHECK_ALL };
 
     /// Validate as *little* as possible about the decoded payload.
-    pub const UNCHECKED: Self = Self {
-        ip_next_protocol: false,
-        dont_fragment: false,
-        inner: Inner::UNCHECKED,
-    };
+    pub const UNCHECKED: Self =
+        Self { ip_next_protocol: false, dont_fragment: false, inner: Inner::UNCHECKED };
 }
 
 /// Decode the [`Ipv4::payload`] into [`Udp`].
@@ -195,9 +179,7 @@ impl Decoder<Ipv4<[u8]>, Ipv4<Udp>> for Ipv4PayloadDecoder<UdpDecoder> {
         if self.dont_fragment
             && (ipv4.header.fragment_offset() != 0 || ipv4.header.more_fragments())
         {
-            return Err(DecodeError::InvalidValue(
-                "fragment_offset / more_fragments",
-            ));
+            return Err(DecodeError::InvalidValue("fragment_offset / more_fragments"));
         }
 
         if self.inner.checksum {
@@ -232,9 +214,7 @@ impl Decoder<Ipv4<[u8]>, Ipv4<Tcp>> for Ipv4PayloadDecoder<TcpDecoder> {
         if self.dont_fragment
             && (ipv4.header.fragment_offset() != 0 || ipv4.header.more_fragments())
         {
-            return Err(DecodeError::InvalidValue(
-                "fragment_offset / more_fragments",
-            ));
+            return Err(DecodeError::InvalidValue("fragment_offset / more_fragments"));
         }
 
         if self.inner.checksum {

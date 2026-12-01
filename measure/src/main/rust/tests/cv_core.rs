@@ -97,15 +97,8 @@ fn pair_ids_are_stable_across_frames() {
         ids.dedup();
         assert_eq!(ids.len(), flow.pairs.len(), "duplicate id in one frame");
     }
-    let persisted = f3
-        .pairs
-        .iter()
-        .filter(|p| f2.pairs.iter().any(|q| q.id == p.id))
-        .count();
-    assert!(
-        persisted >= 10,
-        "expected most features to persist with stable ids, got {persisted}"
-    );
+    let persisted = f3.pairs.iter().filter(|p| f2.pairs.iter().any(|q| q.id == p.id)).count();
+    assert!(persisted >= 10, "expected most features to persist with stable ids, got {persisted}");
 }
 
 #[test]

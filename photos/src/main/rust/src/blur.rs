@@ -96,13 +96,22 @@ fn motion_blur(src: &[i32], w: usize, h: usize, length: i32, angle: f32) -> Vec<
                 bb += b(p) as f32;
                 n += 1f32;
             }
-            out[y * w + x] = pack((aa / n) as i32, (rr / n) as i32, (gg / n) as i32, (bb / n) as i32);
+            out[y * w + x] =
+                pack((aa / n) as i32, (rr / n) as i32, (gg / n) as i32, (bb / n) as i32);
         }
     }
     out
 }
 
-fn radial_blur(src: &[i32], w: usize, h: usize, amount: f32, center_x: f32, center_y: f32, spin: bool) -> Vec<i32> {
+fn radial_blur(
+    src: &[i32],
+    w: usize,
+    h: usize,
+    amount: f32,
+    center_x: f32,
+    center_y: f32,
+    spin: bool,
+) -> Vec<i32> {
     let mut out = vec![0i32; w * h];
     let cx = center_x * w as f32;
     let cy = center_y * h as f32;
@@ -133,13 +142,23 @@ fn radial_blur(src: &[i32], w: usize, h: usize, amount: f32, center_x: f32, cent
                 bb += b(p) as f32;
             }
             let n = samples as f32;
-            out[y * w + x] = pack((aa / n) as i32, (rr / n) as i32, (gg / n) as i32, (bb / n) as i32);
+            out[y * w + x] =
+                pack((aa / n) as i32, (rr / n) as i32, (gg / n) as i32, (bb / n) as i32);
         }
     }
     out
 }
 
-fn generate_mask(mode: i32, center_x: f32, center_y: f32, radius: f32, feather: f32, angle: f32, w: usize, h: usize) -> Vec<f32> {
+fn generate_mask(
+    mode: i32,
+    center_x: f32,
+    center_y: f32,
+    radius: f32,
+    feather: f32,
+    angle: f32,
+    w: usize,
+    h: usize,
+) -> Vec<f32> {
     let mut mask = vec![0f32; w * h];
     let max_wh = w.max(h) as f32;
     match mode {
@@ -153,7 +172,11 @@ fn generate_mask(mode: i32, center_x: f32, center_y: f32, radius: f32, feather: 
                     let dx = x as f32 - cx;
                     let dy = y as f32 - cy;
                     let dist = ((dx * dx + dy * dy) as f64).sqrt() as f32;
-                    mask[y * w + x] = if dist < rad { 0f32 } else { clamp_f((dist - rad) / feather_dist.max(1f32), 0f32, 1f32) };
+                    mask[y * w + x] = if dist < rad {
+                        0f32
+                    } else {
+                        clamp_f((dist - rad) / feather_dist.max(1f32), 0f32, 1f32)
+                    };
                 }
             }
         }
@@ -168,7 +191,11 @@ fn generate_mask(mode: i32, center_x: f32, center_y: f32, radius: f32, feather: 
             for y in 0..h {
                 for x in 0..w {
                     let dist = ((x as f32 - cx) * nx + (y as f32 - cy) * ny).abs();
-                    mask[y * w + x] = if dist < rad { 0f32 } else { clamp_f((dist - rad) / feather_dist.max(1f32), 0f32, 1f32) };
+                    mask[y * w + x] = if dist < rad {
+                        0f32
+                    } else {
+                        clamp_f((dist - rad) / feather_dist.max(1f32), 0f32, 1f32)
+                    };
                 }
             }
         }
@@ -189,7 +216,18 @@ fn generate_mask(mode: i32, center_x: f32, center_y: f32, radius: f32, feather: 
     mask
 }
 
-pub fn blur_params(pixels: &[i32], w: usize, h: usize, mode: i32, center_x: f32, center_y: f32, radius: f32, intensity: f32, feather: f32, angle: f32) -> Vec<i32> {
+pub fn blur_params(
+    pixels: &[i32],
+    w: usize,
+    h: usize,
+    mode: i32,
+    center_x: f32,
+    center_y: f32,
+    radius: f32,
+    intensity: f32,
+    feather: f32,
+    angle: f32,
+) -> Vec<i32> {
     let blur_radius = clamp_i((intensity * 0.5f32) as i32, 1, 25);
     let blurred = gaussian_blur(pixels, w, h, blur_radius);
     let mask = generate_mask(mode, center_x, center_y, radius, feather, angle, w, h);
@@ -197,16 +235,41 @@ pub fn blur_params(pixels: &[i32], w: usize, h: usize, mode: i32, center_x: f32,
     for i in 0..pixels.len() {
         let m = mask[i];
         output[i] = pack(
-            clamp_i((a(pixels[i]) as f32 + (a(blurred[i]) - a(pixels[i])) as f32 * m) as i32, 0, 255),
-            clamp_i((r(pixels[i]) as f32 + (r(blurred[i]) - r(pixels[i])) as f32 * m) as i32, 0, 255),
-            clamp_i((g(pixels[i]) as f32 + (g(blurred[i]) - g(pixels[i])) as f32 * m) as i32, 0, 255),
-            clamp_i((b(pixels[i]) as f32 + (b(blurred[i]) - b(pixels[i])) as f32 * m) as i32, 0, 255),
+            clamp_i(
+                (a(pixels[i]) as f32 + (a(blurred[i]) - a(pixels[i])) as f32 * m) as i32,
+                0,
+                255,
+            ),
+            clamp_i(
+                (r(pixels[i]) as f32 + (r(blurred[i]) - r(pixels[i])) as f32 * m) as i32,
+                0,
+                255,
+            ),
+            clamp_i(
+                (g(pixels[i]) as f32 + (g(blurred[i]) - g(pixels[i])) as f32 * m) as i32,
+                0,
+                255,
+            ),
+            clamp_i(
+                (b(pixels[i]) as f32 + (b(blurred[i]) - b(pixels[i])) as f32 * m) as i32,
+                0,
+                255,
+            ),
         );
     }
     output
 }
 
-pub fn filter_blur(pixels: &[i32], w: usize, h: usize, mode: i32, amount: f32, angle: f32, center_x: f32, center_y: f32) -> Vec<i32> {
+pub fn filter_blur(
+    pixels: &[i32],
+    w: usize,
+    h: usize,
+    mode: i32,
+    amount: f32,
+    angle: f32,
+    center_x: f32,
+    center_y: f32,
+) -> Vec<i32> {
     match mode {
         0 => gaussian_blur(pixels, w, h, clamp_i((amount * 0.5f32) as i32, 1, 60)),
         1 => motion_blur(pixels, w, h, clamp_i(amount as i32, 1, 100), angle),

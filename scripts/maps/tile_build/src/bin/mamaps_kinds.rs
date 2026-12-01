@@ -47,11 +47,7 @@ fn read_leaf(
     let raw_len = re.leaf_entry_count as usize * index::LEAF_ENTRY_LEN;
     let stored_len = if re.stored_len == 0 { raw_len } else { re.stored_len as usize };
     let stored = ranges.read(hdr.leaf_offset + re.leaf_offset, stored_len as u32)?;
-    let raw = if re.stored_len == 0 {
-        stored
-    } else {
-        index::decompress_leaf(&stored, raw_len)?
-    };
+    let raw = if re.stored_len == 0 { stored } else { index::decompress_leaf(&stored, raw_len)? };
     index::parse_leaf(&raw)
 }
 
@@ -184,7 +180,10 @@ fn main() -> ExitCode {
     }
 
     println!("layer {layer_name}: sampled {bodies} bodies");
-    println!("{:>16} {:>10} {:>12} {:>10} {:>10}", "kind", "feats", "points", "raw(MB)", "stored(MB)");
+    println!(
+        "{:>16} {:>10} {:>12} {:>10} {:>10}",
+        "kind", "feats", "points", "raw(MB)", "stored(MB)"
+    );
     let mut rows: Vec<(u16, KindStats)> = stats.into_iter().collect();
     rows.sort_by_key(|(_, s)| std::cmp::Reverse(s.stored));
     let total_st: u64 = rows.iter().map(|(_, s)| s.stored).sum();

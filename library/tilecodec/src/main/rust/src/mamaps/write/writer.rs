@@ -3,8 +3,8 @@ use super::options::Options;
 use super::spill::Spill;
 use crate::mamaps::body::{self, Body};
 use crate::mamaps::header::MAX_ZOOM;
-use crate::mamaps::index::{LeafEntry, RootEntry, self};
-use crate::proto::{Result, err};
+use crate::mamaps::index::{self, LeafEntry, RootEntry};
+use crate::proto::{err, Result};
 use std::collections::HashMap;
 
 /// Start value of the running tile digest.
@@ -59,7 +59,6 @@ impl std::hash::Hasher for KeyHasher {
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
-
 
 /// Builds an archive, appending bodies in ascending tile-id order.
 ///
@@ -300,7 +299,12 @@ impl StreamWriter {
         self.push_shared(tile_id, std::sync::Arc::new(stored), hash)
     }
 
-    fn push_shared(&mut self, tile_id: u64, stored: std::sync::Arc<Vec<u8>>, hash: u64) -> Result<()> {
+    fn push_shared(
+        &mut self,
+        tile_id: u64,
+        stored: std::sync::Arc<Vec<u8>>,
+        hash: u64,
+    ) -> Result<()> {
         // Every tile, repeats and dedup hits included, in append order: the archive's content.
         self.content = digest_step(self.content, tile_id, stored.len() as u64, hash);
         let (z, _, _) = crate::pmtiles::tile_zxy(tile_id);
@@ -441,9 +445,8 @@ impl StreamWriter {
     /// not leave a file behind that looks like it might.
     pub fn finish_to_path(mut self, path: &Path) -> Result<()> {
         let (header, prefix) = self.prefix()?;
-        let mut out = File::create(path).map_err(|e| {
-            crate::proto::Error(format!("cannot write {}: {e}", path.display()))
-        })?;
+        let mut out = File::create(path)
+            .map_err(|e| crate::proto::Error(format!("cannot write {}: {e}", path.display())))?;
         out.write_all(&prefix)
             .map_err(|e| crate::proto::Error(format!("cannot write {}: {e}", path.display())))?;
         let copied = self.data.copy_to(&mut out, path)?;
@@ -566,10 +569,7 @@ impl StreamWriter {
 
     #[cfg(all(test, feature = "write"))]
     #[allow(dead_code)]
-    pub(crate) fn partition_for_test(
-        entries: &[Pending],
-        capacity: u32,
-    ) -> Result<Option<Split>> {
+    pub(crate) fn partition_for_test(entries: &[Pending], capacity: u32) -> Result<Option<Split>> {
         let w = StreamWriter {
             options: Options::default(),
             data: Spill::create(None, None).expect("spill"),

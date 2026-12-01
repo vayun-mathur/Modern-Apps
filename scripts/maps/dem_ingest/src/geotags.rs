@@ -27,34 +27,32 @@ pub fn read_geotags(path: &Path) -> Result<GeoTags, String> {
         _ => return Err("not a TIFF (bad byte order)".to_string()),
     };
     let u16at = |at: usize| -> Result<u16, String> {
-        b.get(at..at + 2)
-            .ok_or_else(|| "a TIFF tag runs past the file".to_string())
-            .map(|s| {
-                if le {
-                    u16::from_le_bytes([s[0], s[1]])
-                } else {
-                    u16::from_be_bytes([s[0], s[1]])
-                }
-            })
+        b.get(at..at + 2).ok_or_else(|| "a TIFF tag runs past the file".to_string()).map(|s| {
+            if le {
+                u16::from_le_bytes([s[0], s[1]])
+            } else {
+                u16::from_be_bytes([s[0], s[1]])
+            }
+        })
     };
     let u32at = |at: usize| -> Result<u32, String> {
-        b.get(at..at + 4)
-            .ok_or_else(|| "a TIFF tag runs past the file".to_string())
-            .map(|s| {
-                if le {
-                    u32::from_le_bytes([s[0], s[1], s[2], s[3]])
-                } else {
-                    u32::from_be_bytes([s[0], s[1], s[2], s[3]])
-                }
-            })
+        b.get(at..at + 4).ok_or_else(|| "a TIFF tag runs past the file".to_string()).map(|s| {
+            if le {
+                u32::from_le_bytes([s[0], s[1], s[2], s[3]])
+            } else {
+                u32::from_be_bytes([s[0], s[1], s[2], s[3]])
+            }
+        })
     };
     let f64at = |at: usize| -> Result<f64, String> {
-        b.get(at..at + 8)
-            .ok_or_else(|| "a TIFF tag runs past the file".to_string())
-            .map(|s| {
-                let a = [s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]];
-                if le { f64::from_le_bytes(a) } else { f64::from_be_bytes(a) }
-            })
+        b.get(at..at + 8).ok_or_else(|| "a TIFF tag runs past the file".to_string()).map(|s| {
+            let a = [s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]];
+            if le {
+                f64::from_le_bytes(a)
+            } else {
+                f64::from_be_bytes(a)
+            }
+        })
     };
     let first_ifd = u32at(4)? as usize;
     let n = u16at(first_ifd)? as usize;

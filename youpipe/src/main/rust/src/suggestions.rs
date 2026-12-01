@@ -27,12 +27,9 @@ pub fn suggestions_for(
 
 /// Pulls the suggestion strings out of the JSONP envelope.
 fn parse_jsonp(body: &str) -> Result<Vec<String>> {
-    let start = body
-        .find('(')
-        .ok_or_else(|| Error::Parse("suggestion response is not JSONP".into()))?;
-    let end = body
-        .rfind(')')
-        .ok_or_else(|| Error::Parse("unterminated JSONP envelope".into()))?;
+    let start =
+        body.find('(').ok_or_else(|| Error::Parse("suggestion response is not JSONP".into()))?;
+    let end = body.rfind(')').ok_or_else(|| Error::Parse("unterminated JSONP envelope".into()))?;
     if end <= start {
         return Err(Error::Parse("malformed JSONP envelope".into()));
     }

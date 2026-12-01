@@ -48,8 +48,7 @@ impl ZoomRange {
         // Last: a reader that sees the new build id is guaranteed to also see the new
         // range (same ordering on both sides), so the frame below never clears the
         // absent set against a range it has not adopted yet.
-        self.build_id
-            .store(build_id, std::sync::atomic::Ordering::Relaxed);
+        self.build_id.store(build_id, std::sync::atomic::Ordering::Relaxed);
     }
 
     pub(crate) fn get(&self) -> (u8, u8) {
@@ -301,10 +300,7 @@ pub(crate) struct AbsentSet {
 
 impl AbsentSet {
     pub(crate) fn new() -> AbsentSet {
-        AbsentSet {
-            set: HashSet::new(),
-            order: std::collections::VecDeque::new(),
-        }
+        AbsentSet { set: HashSet::new(), order: std::collections::VecDeque::new() }
     }
 
     pub(crate) fn contains(&self, key: &u64) -> bool {
@@ -352,10 +348,7 @@ pub(crate) struct RetryMap {
 
 impl RetryMap {
     pub(crate) fn new() -> RetryMap {
-        RetryMap {
-            map: HashMap::new(),
-            order: std::collections::VecDeque::new(),
-        }
+        RetryMap { map: HashMap::new(), order: std::collections::VecDeque::new() }
     }
 
     pub(crate) fn get(&self, key: &u64) -> Option<&(u32, std::time::Instant)> {
@@ -387,7 +380,10 @@ impl RetryMap {
         self.map.values()
     }
 
-    pub(crate) fn retain(&mut self, mut keep: impl FnMut(&u64, &mut (u32, std::time::Instant)) -> bool) {
+    pub(crate) fn retain(
+        &mut self,
+        mut keep: impl FnMut(&u64, &mut (u32, std::time::Instant)) -> bool,
+    ) {
         self.map.retain(|k, v| keep(k, v));
         if self.map.len() < self.order.len() {
             self.order.retain(|k| self.map.contains_key(k));

@@ -166,16 +166,17 @@ fn a_leaf_len_past_u32_max_round_trips_and_common_path_stays_byte_identical() {
     let bytes_ext = extended.serialize();
     assert_eq!(bytes_ext.len(), HEADER_LEN);
     assert_ne!(bytes_ext[10] & 0x08, 0, "extended flag must be set");
-    assert_ne!(&bytes_ext[76..80], &[0, 0, 0, 0], "high word must carry overflow (1257 beyond 4 GiB)");
+    assert_ne!(
+        &bytes_ext[76..80],
+        &[0, 0, 0, 0],
+        "high word must carry overflow (1257 beyond 4 GiB)"
+    );
     let parsed = Header::parse(&bytes_ext).expect("extended must parse");
     assert_eq!(parsed.leaf_len, planet_leaf);
     assert_eq!(parsed.flags & FLAG_LEAF_LEN_64, FLAG_LEAF_LEN_64);
     // Common path (NA ~418 MB) stays byte-identical to v1: flag 0, reserved 0, low 32 only.
     let na_leaf: u64 = 418 * 1024 * 1024;
-    let mut common = Header {
-        leaf_len: na_leaf,
-        ..plausible()
-    };
+    let mut common = Header { leaf_len: na_leaf, ..plausible() };
     common.data_offset = common.leaf_offset + common.leaf_len;
     common.file_len = common.data_offset + common.data_len;
     let bytes_common = common.serialize();
@@ -186,12 +187,12 @@ fn a_leaf_len_past_u32_max_round_trips_and_common_path_stays_byte_identical() {
     // Byte-identity: common bytes up to leaf_len are identical to what v1
     // would have written (low 32 + 0 reserved); extended differs only in flag + high word.
     // Extended canonical: flag set but value fits u32 is rejected
-    let mut bad = Header {
-        leaf_len: 100,
-        flags: FLAG_BODIES_COMPRESSED | FLAG_LEAF_LEN_64,
-        ..plausible()
-    };
+    let mut bad =
+        Header { leaf_len: 100, flags: FLAG_BODIES_COMPRESSED | FLAG_LEAF_LEN_64, ..plausible() };
     bad.data_offset = bad.leaf_offset + bad.leaf_len;
     bad.file_len = bad.data_offset + bad.data_len;
-    assert!(Header::parse(&bad.serialize()).is_err(), "extended with small leaf_len must be rejected");
+    assert!(
+        Header::parse(&bad.serialize()).is_err(),
+        "extended with small leaf_len must be rejected"
+    );
 }

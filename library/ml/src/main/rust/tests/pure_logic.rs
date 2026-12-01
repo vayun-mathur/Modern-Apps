@@ -12,9 +12,7 @@ use modelrunner::nets::{
 use modelrunner::post::ctc::{decode, Dictionary, DICTIONARY_ENTRIES, LOGITS};
 use modelrunner::post::sentencepiece::Table;
 use modelrunner::post::sentencepiece_flavours::{FAIRSEQ, GEMMA};
-use modelrunner::preprocess::{
-    f16_to_f32, f32_to_f16, to_planar_f16, Letterbox, RESCALE_ONLY,
-};
+use modelrunner::preprocess::{f16_to_f32, f32_to_f16, to_planar_f16, Letterbox, RESCALE_ONLY};
 
 /// A weight source that knows only how many tensors the pass wants.
 ///
@@ -206,16 +204,32 @@ fn vision_passes_advertise_the_shapes_the_kotlin_uploads() {
     // host reads back, so both are pinned without running anything on a device.
     let selfie = selfie::build(&Stub { count: selfie::TENSORS }).expect("selfie builds");
     assert_eq!(selfie.input().expect("one input").shape, Shape::new(3, selfie::SIZE, selfie::SIZE));
-    assert_eq!(selfie.output().expect("one output").shape, Shape::new(1, selfie::SIZE, selfie::SIZE));
+    assert_eq!(
+        selfie.output().expect("one output").shape,
+        Shape::new(1, selfie::SIZE, selfie::SIZE)
+    );
     let u2netp = u2netp::build(&Stub { count: u2netp::TENSORS }).expect("u2netp builds");
     assert_eq!(u2netp.input().expect("one input").shape, Shape::new(3, u2netp::SIZE, u2netp::SIZE));
-    assert_eq!(u2netp.output().expect("one output").shape, Shape::new(1, u2netp::SIZE, u2netp::SIZE));
-    let embed = mobilefacenet::build(&Stub { count: mobilefacenet::TENSORS }).expect("embedder builds");
-    assert_eq!(embed.input().expect("one input").shape, Shape::new(3, mobilefacenet::SIZE, mobilefacenet::SIZE));
-    assert_eq!(embed.output().expect("one output").shape, Shape::new(mobilefacenet::EMBEDDING, 1, 1));
+    assert_eq!(
+        u2netp.output().expect("one output").shape,
+        Shape::new(1, u2netp::SIZE, u2netp::SIZE)
+    );
+    let embed =
+        mobilefacenet::build(&Stub { count: mobilefacenet::TENSORS }).expect("embedder builds");
+    assert_eq!(
+        embed.input().expect("one input").shape,
+        Shape::new(3, mobilefacenet::SIZE, mobilefacenet::SIZE)
+    );
+    assert_eq!(
+        embed.output().expect("one output").shape,
+        Shape::new(mobilefacenet::EMBEDDING, 1, 1)
+    );
     let matte = modnet::build(&Stub { count: modnet::TENSORS }).expect("modnet builds");
     assert_eq!(matte.input().expect("one input").shape, Shape::new(3, modnet::SIZE, modnet::SIZE));
-    assert_eq!(matte.output().expect("one output").shape, Shape::new(1, modnet::SIZE, modnet::SIZE));
+    assert_eq!(
+        matte.output().expect("one output").shape,
+        Shape::new(1, modnet::SIZE, modnet::SIZE)
+    );
     // Dynamically shaped nets lower at the shape they are given: SCRFD groups nine maps by
     // stride, detection returns a full-resolution probability map, and recognition emits one
     // logit row per eighth of the width.
@@ -223,14 +237,17 @@ fn vision_passes_advertise_the_shapes_the_kotlin_uploads() {
     assert_eq!(detect.outputs.len(), 9);
     assert_eq!(detect.outputs[0].shape, Shape::new(2, 80, 80));
     assert_eq!(detect.outputs[8].shape, Shape::new(20, 20, 20));
-    let text = ppocr_det::build(&Stub { count: ppocr_det::TENSORS }, 960, 960).expect("detector builds");
+    let text =
+        ppocr_det::build(&Stub { count: ppocr_det::TENSORS }, 960, 960).expect("detector builds");
     assert_eq!(text.output().expect("one output").shape.h, ppocr_det::LONG_SIDE);
-    let line = ppocr_rec::build(&Stub { count: ppocr_rec::TENSORS }, 320).expect("recogniser builds");
+    let line =
+        ppocr_rec::build(&Stub { count: ppocr_rec::TENSORS }, 320).expect("recogniser builds");
     assert_eq!(line.output().expect("one output").shape, Shape::new(ppocr_rec::LOGITS, 1, 40));
     // Shapes the builders refuse rather than lower badly: a non-multiple SCRFD extent that
     // would break the neck, and a recognition width that would drop a column per stride.
     let error = scrfd::build(&Stub { count: scrfd::TENSORS }, 100, 640).expect_err("ragged extent");
     assert!(error.contains("multiple of 32"), "{error}");
-    let error = ppocr_rec::build(&Stub { count: ppocr_rec::TENSORS }, 100).expect_err("ragged width");
+    let error =
+        ppocr_rec::build(&Stub { count: ppocr_rec::TENSORS }, 100).expect_err("ragged width");
     assert!(error.contains("multiple of 8"), "{error}");
 }

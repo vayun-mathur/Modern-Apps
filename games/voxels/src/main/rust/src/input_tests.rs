@@ -33,7 +33,10 @@ fn held_controls_clamp_snapshot_and_release() {
     assert_eq!((clean.look_dyaw, clean.look_dpitch), (0.0, 0.0));
     release_all();
     let dropped = snapshot_and_clear_look();
-    assert_eq!((dropped.move_forward, dropped.move_right, dropped.look_yaw_rate, dropped.look_pitch_rate), (0.0, 0.0, 0.0, 0.0));
+    assert_eq!(
+        (dropped.move_forward, dropped.move_right, dropped.look_yaw_rate, dropped.look_pitch_rate),
+        (0.0, 0.0, 0.0, 0.0)
+    );
     assert!(!dropped.jump_held && !dropped.down_held && !dropped.toggle_fly);
     set_sneak(false); // leave no state behind for other suites
 }

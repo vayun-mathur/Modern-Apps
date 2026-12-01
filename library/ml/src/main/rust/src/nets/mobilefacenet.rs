@@ -124,32 +124,12 @@ pub fn build(weights: &dyn WeightSource) -> Result<Plan, String> {
     // Stem: 112 -> 56 -> 28.
     let weight = l.conv();
     let slope = l.slope();
-    let x = b.conv(
-        input,
-        weight,
-        128,
-        (3, 3),
-        (2, 2),
-        (1, 1),
-        (1, 1, 1, 1),
-        1,
-        Act::PRelu(slope),
-    );
+    let x = b.conv(input, weight, 128, (3, 3), (2, 2), (1, 1), (1, 1, 1, 1), 1, Act::PRelu(slope));
     // A grouped 3x3 at `group = 64`, so two input channels per group — neither dense
     // nor depthwise, and the one layer in either face model that is genuinely both.
     let weight = l.conv();
     let slope = l.slope();
-    let x = b.conv(
-        x,
-        weight,
-        128,
-        (3, 3),
-        (1, 1),
-        (1, 1),
-        (1, 1, 1, 1),
-        64,
-        Act::PRelu(slope),
-    );
+    let x = b.conv(x, weight, 128, (3, 3), (1, 1), (1, 1), (1, 1, 1, 1), 64, Act::PRelu(slope));
     let x = project(&mut b, l, x, 128, true);
     let x = depthwise(&mut b, l, x, 2);
     let mut x = project(&mut b, l, x, 128, false);
@@ -258,7 +238,9 @@ mod tests {
         let fused = plan
             .ops
             .iter()
-            .filter(|op| matches!(op, Op::Dispatch { push, .. } if push.act == Act::PRelu(0).code()))
+            .filter(
+                |op| matches!(op, Op::Dispatch { push, .. } if push.act == Act::PRelu(0).code()),
+            )
             .count();
         assert_eq!(fused, 34);
     }

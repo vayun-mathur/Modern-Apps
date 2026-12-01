@@ -3,7 +3,7 @@
 //! assertions, only the module path changed.
 
 use super::{fold_stop_mode, json_escape, normalize_route_type, run, trip_modes};
-use gtfs_ingest::gtfs::{Csv, parse_csv};
+use gtfs_ingest::gtfs::{parse_csv, Csv};
 use gtfs_ingest::manifest::FeedSpec;
 use gtfs_ingest::par;
 use std::collections::HashMap;
@@ -143,10 +143,7 @@ fn sharding_feeds_across_threads_changes_no_bytes() {
         "feed 'a' comes first in spec order, so its id must survive: {text}"
     );
     for n in [2, 3, 7, 32] {
-        assert!(
-            run_at(n) == base,
-            "{n} threads perturbed the layer"
-        );
+        assert!(run_at(n) == base, "{n} threads perturbed the layer");
     }
     par::clear_threads();
     let _ = std::fs::remove_dir_all(&root);

@@ -18,7 +18,8 @@ fn unlocked_crafted() -> Vec<bool> {
 fn recipe_unlocking_follows_the_tech_tree() {
     assert!(!recipe_unlocked(RECIPES.len(), &[]), "no recipe lives past the table");
     assert!(!recipe_unlocked(usize::MAX, &[]));
-    let gated = RECIPES.iter().position(|r| r.unlocked_by != 0).expect("the tree has gated recipes");
+    let gated =
+        RECIPES.iter().position(|r| r.unlocked_by != 0).expect("the tree has gated recipes");
     let mut crafted = vec![false; RECIPES.len()];
     assert!(!recipe_unlocked(gated, &crafted), "a gated recipe starts locked");
     let parent = RECIPES.iter().position(|r| r.out == RECIPES[gated].unlocked_by).unwrap();
@@ -39,13 +40,21 @@ fn crafting_consumes_inputs_and_respects_locks() {
     let idx = recipe_for(1082);
     let recipe = &RECIPES[idx];
     let mut inv = Inventory::empty();
-    for _ in 0..recipe.n1 { inv.add_block(recipe.in1); }
-    if recipe.in2 != 0 { for _ in 0..recipe.n2 { inv.add_block(recipe.in2); } }
+    for _ in 0..recipe.n1 {
+        inv.add_block(recipe.in1);
+    }
+    if recipe.in2 != 0 {
+        for _ in 0..recipe.n2 {
+            inv.add_block(recipe.in2);
+        }
+    }
     assert!(!inv.craft(idx, &[]), "a locked recipe consumes nothing and fails");
     assert_eq!(inv.count_of(recipe.in1), recipe.n1, "the failed craft ate an input");
     assert!(inv.craft(idx, &unlocked_crafted()));
     assert_eq!(inv.count_of(recipe.in1), 0);
-    if recipe.in2 != 0 { assert_eq!(inv.count_of(recipe.in2), 0); }
+    if recipe.in2 != 0 {
+        assert_eq!(inv.count_of(recipe.in2), 0);
+    }
     assert_eq!(inv.count_of(1082), max_durability(1082), "tools arrive at full durability");
     assert!(!inv.craft(idx, &unlocked_crafted()), "without inputs a craft fails");
     assert!(!inv.craft(RECIPES.len(), &unlocked_crafted()), "past-the-table crafts fail");
@@ -84,7 +93,9 @@ fn smelting_and_fuel_rules_hold() {
 fn stonecutting_and_trading_move_goods_atomically() {
     let cuts = cut_variants();
     assert!(cuts.len() >= 32, "8 materials x 4 conversions plus decor cuts");
-    let slab_cut = cuts.iter().position(|c| c.input == Block::Stone as Id && c.output == Block::StoneSlab as Id)
+    let slab_cut = cuts
+        .iter()
+        .position(|c| c.input == Block::Stone as Id && c.output == Block::StoneSlab as Id)
         .expect("stone cuts into slabs");
     assert_eq!(cuts[slab_cut].count, 2, "one cube yields two slabs");
     let mut inv = Inventory::empty();
@@ -114,10 +125,16 @@ fn container_transfers_and_gear_wear_are_lossless() {
     let mut inv = Inventory::empty();
     let mut chest_slot = InvSlot { id: Block::Stone as Id, count: 70 };
     inv.take_from(&mut chest_slot);
-    assert_eq!(inv.count_of(Block::Stone as Id), 64 + 6, "70 stones fill one stack and start another");
+    assert_eq!(
+        inv.count_of(Block::Stone as Id),
+        64 + 6,
+        "70 stones fill one stack and start another"
+    );
     assert_eq!(chest_slot.id, 0, "a fully moved stack empties the container slot");
     let mut full = Inventory::empty();
-    for s in full.slots.iter_mut() { *s = InvSlot { id: Block::Dirt as Id, count: STACK }; }
+    for s in full.slots.iter_mut() {
+        *s = InvSlot { id: Block::Dirt as Id, count: STACK };
+    }
     let mut stuck = InvSlot { id: Block::Stone as Id, count: 3 };
     full.take_from(&mut stuck);
     assert_eq!(stuck.count, 3, "a full inventory must not void container contents");

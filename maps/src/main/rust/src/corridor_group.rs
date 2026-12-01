@@ -10,7 +10,7 @@
 //! shape, the reference pick, the canonical fold, the approach-side order —
 //! is the tool's logic verbatim, so the lanes agree with the tile path.
 
-use super::corridor_grid::{Grid, sample_all};
+use super::corridor_grid::{sample_all, Grid};
 use std::collections::BTreeMap;
 
 /// Two polylines closer than this everywhere are the same line, and two
@@ -106,11 +106,7 @@ fn smooth(runs: &mut Vec<Run>, cum: &[f64]) {
     while runs.len() > 1 {
         let Some(at) = (0..runs.len())
             .filter(|&i| length(&runs[i]) < MIN_SHARED_M)
-            .min_by(|&a, &b| {
-                length(&runs[a])
-                    .total_cmp(&length(&runs[b]))
-                    .then(a.cmp(&b))
-            })
+            .min_by(|&a, &b| length(&runs[a]).total_cmp(&length(&runs[b])).then(a.cmp(&b)))
         else {
             break;
         };
@@ -220,16 +216,8 @@ pub fn corridors_of(
                 continue;
             };
             if set.len() > 1 {
-                let from = probe_cum
-                    .get(at)
-                    .and_then(|c| c.get(run.from))
-                    .copied()
-                    .unwrap_or(0.0);
-                let to = probe_cum
-                    .get(at)
-                    .and_then(|c| c.get(run.to))
-                    .copied()
-                    .unwrap_or(0.0);
+                let from = probe_cum.get(at).and_then(|c| c.get(run.from)).copied().unwrap_or(0.0);
+                let to = probe_cum.get(at).and_then(|c| c.get(run.to)).copied().unwrap_or(0.0);
                 members.entry(run.set).or_default().push((at, from, to));
             }
         }
@@ -237,10 +225,7 @@ pub fn corridors_of(
     let length = |at: usize| own_cum.get(at).and_then(|c| c.last()).copied().unwrap_or(0.0);
     let mut out = BTreeMap::new();
     for (set, in_corridor) in members {
-        out.insert(
-            set,
-            one_corridor(set, &in_corridor, candidates, sets, named, own_cum, &length),
-        );
+        out.insert(set, one_corridor(set, &in_corridor, candidates, sets, named, own_cum, &length));
     }
     out
 }
@@ -287,10 +272,11 @@ fn one_corridor(
     let projected = |at: usize, along: f64| {
         distance_along_ref(&reference, point_at_owned(candidates[at].points, &own_cum[at], along))
     };
-    let extent = in_corridor.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &(at, from, to)| {
-        let (a, b) = (projected(at, from), projected(at, to));
-        (lo.min(a).min(b), hi.max(a).max(b))
-    });
+    let extent =
+        in_corridor.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &(at, from, to)| {
+            let (a, b) = (projected(at, from), projected(at, to));
+            (lo.min(a).min(b), hi.max(a).max(b))
+        });
     // Less a taper at each end: a run boundary is only located to a sample
     // step, so the extent bleeds past the mouth, past which the reference is
     // no axis to measure a side against.
@@ -298,14 +284,8 @@ fn one_corridor(
     let extent = (extent.0 + margin, extent.1 - margin);
     let mut sides: BTreeMap<u32, (f64, u32)> = BTreeMap::new();
     for &(at, from, to) in in_corridor {
-        let side = approach_offset(
-            &reference,
-            extent,
-            candidates[at].points,
-            &own_cum[at],
-            from,
-            to,
-        );
+        let side =
+            approach_offset(&reference, extent, candidates[at].points, &own_cum[at], from, to);
         let seen = sides.entry(candidates[at].color).or_insert((0.0, 0));
         seen.0 += side;
         seen.1 += 1;
@@ -318,15 +298,10 @@ fn one_corridor(
             members
                 .iter()
                 .map(|&member| {
-                    let (colour, name) = named
-                        .get(member as usize)
-                        .copied()
-                        .flatten()
-                        .unwrap_or((0, ""));
-                    let side = sides
-                        .get(&colour)
-                        .map(|&(sum, n)| sum / f64::from(n))
-                        .unwrap_or(0.0);
+                    let (colour, name) =
+                        named.get(member as usize).copied().flatten().unwrap_or((0, ""));
+                    let side =
+                        sides.get(&colour).map(|&(sum, n)| sum / f64::from(n)).unwrap_or(0.0);
                     (side, colour, name)
                 })
                 .collect()
@@ -406,13 +381,7 @@ pub fn group(
         let total = own.last().copied().unwrap_or(0.0);
         let count = block.len();
         let cum: Vec<f64> = (0..count)
-            .map(|k| {
-                if k + 1 == count {
-                    total
-                } else {
-                    (k as f64 * SAMPLE_M).min(total)
-                }
-            })
+            .map(|k| if k + 1 == count { total } else { (k as f64 * SAMPLE_M).min(total) })
             .collect();
         let run_block: Vec<u32> = per_sample[offset..offset + block.len()].to_vec();
         runs.push(cut_runs(&run_block, &cum));
@@ -428,12 +397,7 @@ pub fn group(
 mod tests {
     use super::*;
 
-    fn cand<'a>(
-        points: &'a [(i32, i32)],
-        route: u32,
-        color: u32,
-        name: &'a str,
-    ) -> Candidate<'a> {
+    fn cand<'a>(points: &'a [(i32, i32)], route: u32, color: u32, name: &'a str) -> Candidate<'a> {
         Candidate { points, route, color, name }
     }
 
@@ -442,8 +406,7 @@ mod tests {
         let a = [(0, 0), (0, 100_000)];
         let b = [(500_000, 0), (500_000, 100_000)];
         let named = [Some((1, "a")), Some((2, "b"))];
-        let (_, _, corridors) =
-            group(&[cand(&a, 0, 1, "a"), cand(&b, 1, 0xFF0001, "b")], &named);
+        let (_, _, corridors) = group(&[cand(&a, 0, 1, "a"), cand(&b, 1, 0xFF0001, "b")], &named);
         assert!(corridors.is_empty(), "far apart: no corridor");
     }
 

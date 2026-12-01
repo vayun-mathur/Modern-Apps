@@ -169,11 +169,7 @@ impl Grid {
             return None;
         }
         let cols = cell_axis(max_lon, min_lon) + 1;
-        Some(Grid {
-            lat0_e7: min_lat,
-            lon0_e7: min_lon,
-            cols,
-        })
+        Some(Grid { lat0_e7: min_lat, lon0_e7: min_lon, cols })
     }
 
     pub fn row(&self, lat_e7: i32) -> u32 {
@@ -185,9 +181,7 @@ impl Grid {
     }
 
     pub fn cell(&self, lat_e7: i32, lon_e7: i32) -> u32 {
-        self.row(lat_e7)
-            .saturating_mul(self.cols)
-            .saturating_add(self.col(lon_e7))
+        self.row(lat_e7).saturating_mul(self.cols).saturating_add(self.col(lon_e7))
     }
 }
 
@@ -392,11 +386,8 @@ mod tests {
     fn the_spatial_csr_groups_every_ordinal_under_its_cell() {
         // Two POIs in one cell (0.02deg apart is one cell over, so keep them closer)
         // and a third far away.
-        let coords = [
-            (37_700_000, -122_400_000),
-            (37_700_100, -122_400_100),
-            (38_000_000, -122_000_000),
-        ];
+        let coords =
+            [(37_700_000, -122_400_000), (37_700_100, -122_400_100), (38_000_000, -122_000_000)];
         let mut buf = Vec::new();
         let cells = write_spatial(&mut buf, &coords).unwrap();
         assert_eq!(cells, 2, "two populated cells");

@@ -37,7 +37,7 @@ pub struct Pipelines {
     /// no atlas, its colour is per-vertex. At pitch 0 its vertex shader collapses to the footprint,
     /// so the flat map is unchanged.
     pub building: vk::Pipeline,
-/// The 3D terrain pipeline (WS-G): the DEM-displaced ground grid of a tile that carries a
+    /// The 3D terrain pipeline (WS-G): the DEM-displaced ground grid of a tile that carries a
     /// heightmap. Its own vertex format — position + height + surface normal (no per-vertex colour;
     /// the ground colour is the pushed `earth` colour) — and its own `terrain.vert`/`terrain.frag`,
     /// depth-tested ([`Depth::TestWrite`]) so hills occlude one another and let buildings on the far

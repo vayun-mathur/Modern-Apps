@@ -179,7 +179,12 @@ impl Buffer {
             let mapped = self
                 .context
                 .device
-                .map_memory(self.memory, 0, bytes.len() as vk::DeviceSize, vk::MemoryMapFlags::empty())
+                .map_memory(
+                    self.memory,
+                    0,
+                    bytes.len() as vk::DeviceSize,
+                    vk::MemoryMapFlags::empty(),
+                )
                 .map_err(|e| format!("map_memory {e:?}"))?;
             std::ptr::copy_nonoverlapping(bytes.as_ptr(), mapped.cast::<u8>(), bytes.len());
             self.context.device.unmap_memory(self.memory);

@@ -1,23 +1,47 @@
 // Mobs: simple entities with wander/chase AI, gravity + block collision, and skinned box-model
 // rendering into the entity atlas (see texture_atlas::load_entity_atlas_bin / build_entity_atlas.py).
-use glam::Vec3;
-use crate::vulkan::buffers::Vertex;
 use crate::texture_atlas::{ENTITY_ATLAS_W, ENTITY_CELL};
+use crate::vulkan::buffers::Vertex;
 use crate::world::block::Id;
+use glam::Vec3;
 
 const ATLAS: f32 = ENTITY_ATLAS_W as f32;
 const CELL: f32 = ENTITY_CELL as f32;
 const PX: f32 = 1.0 / 16.0; // one skin pixel in blocks
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum MobKind { Pig, Cow, Sheep, Chicken, Creeper, Zombie, Villager, Dragon, Wither, Blaze, WitherSkeleton, Shulker, Ghast }
+pub enum MobKind {
+    Pig,
+    Cow,
+    Sheep,
+    Chicken,
+    Creeper,
+    Zombie,
+    Villager,
+    Dragon,
+    Wither,
+    Blaze,
+    WitherSkeleton,
+    Shulker,
+    Ghast,
+}
 
 impl MobKind {
     /// Every kind, for exhaustive checks over loot and spawning.
     pub const ALL: [MobKind; 13] = [
-        MobKind::Pig, MobKind::Cow, MobKind::Sheep, MobKind::Chicken, MobKind::Creeper,
-        MobKind::Zombie, MobKind::Villager, MobKind::Dragon, MobKind::Wither, MobKind::Blaze,
-        MobKind::WitherSkeleton, MobKind::Shulker, MobKind::Ghast,
+        MobKind::Pig,
+        MobKind::Cow,
+        MobKind::Sheep,
+        MobKind::Chicken,
+        MobKind::Creeper,
+        MobKind::Zombie,
+        MobKind::Villager,
+        MobKind::Dragon,
+        MobKind::Wither,
+        MobKind::Blaze,
+        MobKind::WitherSkeleton,
+        MobKind::Shulker,
+        MobKind::Ghast,
     ];
 }
 
@@ -30,126 +54,226 @@ struct Part {
     leg: f32,       // walk-swing phase sign (0 = not animated); rotates about the part's top
 }
 
-const fn p(size: [f32;3], pos: [f32;3], uv: [f32;2], x_rot: f32, leg: f32) -> Part { Part{size,pos,uv,x_rot,leg} }
+const fn p(size: [f32; 3], pos: [f32; 3], uv: [f32; 2], x_rot: f32, leg: f32) -> Part {
+    Part { size, pos, uv, x_rot, leg }
+}
 const HP: f32 = std::f32::consts::FRAC_PI_2;
 
 // Quadruped (pig/cow/sheep): head, laid-down body, four legs.
 static QUAD: &[Part] = &[
-    p([8.,8.,8.],   [0.0, 0.70, -0.44], [0.,0.],   0.0, 0.0),
-    p([10.,16.,8.], [0.0, 0.56, 0.06],  [28.,8.],  HP,  0.0),
-    p([4.,6.,4.],   [-0.16, 0.1875, -0.22], [0.,16.], 0.0,  1.0),
-    p([4.,6.,4.],   [0.16, 0.1875, -0.22],  [0.,16.], 0.0, -1.0),
-    p([4.,6.,4.],   [-0.16, 0.1875, 0.28],  [0.,16.], 0.0, -1.0),
-    p([4.,6.,4.],   [0.16, 0.1875, 0.28],   [0.,16.], 0.0,  1.0),
+    p([8., 8., 8.], [0.0, 0.70, -0.44], [0., 0.], 0.0, 0.0),
+    p([10., 16., 8.], [0.0, 0.56, 0.06], [28., 8.], HP, 0.0),
+    p([4., 6., 4.], [-0.16, 0.1875, -0.22], [0., 16.], 0.0, 1.0),
+    p([4., 6., 4.], [0.16, 0.1875, -0.22], [0., 16.], 0.0, -1.0),
+    p([4., 6., 4.], [-0.16, 0.1875, 0.28], [0., 16.], 0.0, -1.0),
+    p([4., 6., 4.], [0.16, 0.1875, 0.28], [0., 16.], 0.0, 1.0),
 ];
 // Biped (zombie): head, body, two legs, two arms.
 static BIPED: &[Part] = &[
-    p([8.,8.,8.],   [0.0, 1.50, 0.0], [0.,0.],   0.0, 0.0),
-    p([8.,12.,4.],  [0.0, 1.125, 0.0], [16.,16.], 0.0, 0.0),
-    p([4.,12.,4.],  [-0.125, 0.375, 0.0], [0.,16.],  0.0,  1.0),
-    p([4.,12.,4.],  [0.125, 0.375, 0.0],  [0.,16.],  0.0, -1.0),
-    p([4.,12.,4.],  [-0.375, 1.125, 0.0], [40.,16.], 0.0, -1.0),
-    p([4.,12.,4.],  [0.375, 1.125, 0.0],  [40.,16.], 0.0,  1.0),
+    p([8., 8., 8.], [0.0, 1.50, 0.0], [0., 0.], 0.0, 0.0),
+    p([8., 12., 4.], [0.0, 1.125, 0.0], [16., 16.], 0.0, 0.0),
+    p([4., 12., 4.], [-0.125, 0.375, 0.0], [0., 16.], 0.0, 1.0),
+    p([4., 12., 4.], [0.125, 0.375, 0.0], [0., 16.], 0.0, -1.0),
+    p([4., 12., 4.], [-0.375, 1.125, 0.0], [40., 16.], 0.0, -1.0),
+    p([4., 12., 4.], [0.375, 1.125, 0.0], [40., 16.], 0.0, 1.0),
 ];
 // Creeper: head, tall body, four short legs.
 static CREEPER: &[Part] = &[
-    p([8.,8.,8.],  [0.0, 1.375, 0.0], [0.,0.],   0.0, 0.0),
-    p([8.,12.,4.], [0.0, 0.75, 0.0],  [16.,16.], 0.0, 0.0),
-    p([4.,6.,4.],  [-0.125, 0.1875, -0.125], [0.,16.], 0.0,  1.0),
-    p([4.,6.,4.],  [0.125, 0.1875, -0.125],  [0.,16.], 0.0, -1.0),
-    p([4.,6.,4.],  [-0.125, 0.1875, 0.125],  [0.,16.], 0.0, -1.0),
-    p([4.,6.,4.],  [0.125, 0.1875, 0.125],   [0.,16.], 0.0,  1.0),
+    p([8., 8., 8.], [0.0, 1.375, 0.0], [0., 0.], 0.0, 0.0),
+    p([8., 12., 4.], [0.0, 0.75, 0.0], [16., 16.], 0.0, 0.0),
+    p([4., 6., 4.], [-0.125, 0.1875, -0.125], [0., 16.], 0.0, 1.0),
+    p([4., 6., 4.], [0.125, 0.1875, -0.125], [0., 16.], 0.0, -1.0),
+    p([4., 6., 4.], [-0.125, 0.1875, 0.125], [0., 16.], 0.0, -1.0),
+    p([4., 6., 4.], [0.125, 0.1875, 0.125], [0., 16.], 0.0, 1.0),
 ];
 // Ender Dragon: a large flyer — head, body, two broad wings, tail. Uniform purple skin.
 static DRAGON: &[Part] = &[
-    p([12.,10.,16.], [0.0, 3.1, -1.9], [0.,0.], 0.0, 0.0),  // head
-    p([16.,14.,26.], [0.0, 2.8, 0.4],  [0.,0.], 0.0, 0.0),  // body
-    p([40.,3.,20.],  [-1.7, 3.3, 0.3], [0.,0.], 0.0, 1.0),  // left wing (flaps)
-    p([40.,3.,20.],  [1.7, 3.3, 0.3],  [0.,0.], 0.0, -1.0), // right wing
-    p([8.,8.,24.],   [0.0, 2.9, 2.2],  [0.,0.], 0.0, 0.0),  // tail
+    p([12., 10., 16.], [0.0, 3.1, -1.9], [0., 0.], 0.0, 0.0), // head
+    p([16., 14., 26.], [0.0, 2.8, 0.4], [0., 0.], 0.0, 0.0),  // body
+    p([40., 3., 20.], [-1.7, 3.3, 0.3], [0., 0.], 0.0, 1.0),  // left wing (flaps)
+    p([40., 3., 20.], [1.7, 3.3, 0.3], [0., 0.], 0.0, -1.0),  // right wing
+    p([8., 8., 24.], [0.0, 2.9, 2.2], [0., 0.], 0.0, 0.0),    // tail
 ];
 
 // Wither: a floating three-headed boss (central + two side heads on a ribcage body).
 static WITHER: &[Part] = &[
-    p([8.,8.,8.],   [0.0, 2.6, 0.0],  [0.,0.], 0.0, 0.0),  // central head
-    p([6.,6.,6.],   [-0.55, 2.4, 0.0], [0.,0.], 0.0, 0.0), // left head
-    p([6.,6.,6.],   [0.55, 2.4, 0.0],  [0.,0.], 0.0, 0.0), // right head
-    p([4.,14.,4.],  [0.0, 1.7, 0.0],  [0.,0.], 0.0, 0.0),  // spine
-    p([18.,3.,3.],  [0.0, 2.0, 0.0],  [0.,0.], 0.0, 0.0),  // ribs
+    p([8., 8., 8.], [0.0, 2.6, 0.0], [0., 0.], 0.0, 0.0), // central head
+    p([6., 6., 6.], [-0.55, 2.4, 0.0], [0., 0.], 0.0, 0.0), // left head
+    p([6., 6., 6.], [0.55, 2.4, 0.0], [0., 0.], 0.0, 0.0), // right head
+    p([4., 14., 4.], [0.0, 1.7, 0.0], [0., 0.], 0.0, 0.0), // spine
+    p([18., 3., 3.], [0.0, 2.0, 0.0], [0., 0.], 0.0, 0.0), // ribs
 ];
 
 // Blaze: a floating head ringed by spinning rods (no legs). Uniform procedural skin.
 static BLAZE: &[Part] = &[
-    p([8.,8.,8.],  [0.0, 1.4, 0.0],  [0.,0.], 0.0, 0.0), // head
-    p([2.,8.,2.],  [-0.2, 0.9, -0.2], [0.,0.], 0.0, 1.0),
-    p([2.,8.,2.],  [0.2, 0.9, 0.2],   [0.,0.], 0.0, -1.0),
-    p([2.,8.,2.],  [0.2, 0.9, -0.2],  [0.,0.], 0.0, -1.0),
-    p([2.,8.,2.],  [-0.2, 0.9, 0.2],  [0.,0.], 0.0, 1.0),
+    p([8., 8., 8.], [0.0, 1.4, 0.0], [0., 0.], 0.0, 0.0), // head
+    p([2., 8., 2.], [-0.2, 0.9, -0.2], [0., 0.], 0.0, 1.0),
+    p([2., 8., 2.], [0.2, 0.9, 0.2], [0., 0.], 0.0, -1.0),
+    p([2., 8., 2.], [0.2, 0.9, -0.2], [0., 0.], 0.0, -1.0),
+    p([2., 8., 2.], [-0.2, 0.9, 0.2], [0., 0.], 0.0, 1.0),
 ];
 
 // Ghast: a big floating pale body with nine dangling tentacles. Uniform white skin.
 static GHAST: &[Part] = &[
-    p([16.,16.,16.], [0.0, 2.0, 0.0], [0.,0.], 0.0, 0.0), // body
-    p([2.,10.,2.], [-0.4, 0.6, -0.4], [0.,0.], 0.0, 1.0),
-    p([2.,10.,2.], [0.0, 0.6, -0.4],  [0.,0.], 0.0, -1.0),
-    p([2.,10.,2.], [0.4, 0.6, -0.4],  [0.,0.], 0.0, 1.0),
-    p([2.,10.,2.], [-0.4, 0.6, 0.0],  [0.,0.], 0.0, -1.0),
-    p([2.,10.,2.], [0.4, 0.6, 0.0],   [0.,0.], 0.0, 1.0),
-    p([2.,10.,2.], [-0.4, 0.6, 0.4],  [0.,0.], 0.0, -1.0),
-    p([2.,10.,2.], [0.0, 0.6, 0.4],   [0.,0.], 0.0, 1.0),
-    p([2.,10.,2.], [0.4, 0.6, 0.4],   [0.,0.], 0.0, -1.0),
+    p([16., 16., 16.], [0.0, 2.0, 0.0], [0., 0.], 0.0, 0.0), // body
+    p([2., 10., 2.], [-0.4, 0.6, -0.4], [0., 0.], 0.0, 1.0),
+    p([2., 10., 2.], [0.0, 0.6, -0.4], [0., 0.], 0.0, -1.0),
+    p([2., 10., 2.], [0.4, 0.6, -0.4], [0., 0.], 0.0, 1.0),
+    p([2., 10., 2.], [-0.4, 0.6, 0.0], [0., 0.], 0.0, -1.0),
+    p([2., 10., 2.], [0.4, 0.6, 0.0], [0., 0.], 0.0, 1.0),
+    p([2., 10., 2.], [-0.4, 0.6, 0.4], [0., 0.], 0.0, -1.0),
+    p([2., 10., 2.], [0.0, 0.6, 0.4], [0., 0.], 0.0, 1.0),
+    p([2., 10., 2.], [0.4, 0.6, 0.4], [0., 0.], 0.0, -1.0),
 ];
 
 // Shulker: a stationary boxy End-city turret — a thick shell with a small head peeking out.
 static SHULKER: &[Part] = &[
-    p([12.,8.,12.], [0.0, 0.25, 0.0], [0.,0.], 0.0, 0.0), // shell base
-    p([8.,8.,8.],   [0.0, 0.75, 0.0], [0.,0.], 0.0, 0.0), // shell lid
-    p([6.,6.,6.],   [0.0, 0.65, 0.0], [0.,0.], 0.0, 0.0), // head peeking out
+    p([12., 8., 12.], [0.0, 0.25, 0.0], [0., 0.], 0.0, 0.0), // shell base
+    p([8., 8., 8.], [0.0, 0.75, 0.0], [0., 0.], 0.0, 0.0),   // shell lid
+    p([6., 6., 6.], [0.0, 0.65, 0.0], [0., 0.], 0.0, 0.0),   // head peeking out
 ];
 
 // Chicken: small body, head, two thin legs.
 static CHICKEN: &[Part] = &[
-    p([6.,8.,6.],  [0.0, 0.38, 0.0],  [0.,9.],  0.0, 0.0),
-    p([4.,6.,3.],  [0.0, 0.62, -0.18], [0.,0.], 0.0, 0.0),
-    p([2.,5.,2.],  [-0.09, 0.15, 0.0], [26.,2.], 0.0,  1.0),
-    p([2.,5.,2.],  [0.09, 0.15, 0.0],  [26.,2.], 0.0, -1.0),
+    p([6., 8., 6.], [0.0, 0.38, 0.0], [0., 9.], 0.0, 0.0),
+    p([4., 6., 3.], [0.0, 0.62, -0.18], [0., 0.], 0.0, 0.0),
+    p([2., 5., 2.], [-0.09, 0.15, 0.0], [26., 2.], 0.0, 1.0),
+    p([2., 5., 2.], [0.09, 0.15, 0.0], [26., 2.], 0.0, -1.0),
 ];
 
 impl MobKind {
-    pub fn cell(self) -> u32 { match self { MobKind::Pig=>0, MobKind::Cow=>1, MobKind::Sheep=>2, MobKind::Chicken=>3, MobKind::Creeper=>4, MobKind::Zombie=>5, MobKind::Villager=>6, MobKind::Dragon=>7, MobKind::Wither=>8, MobKind::Blaze=>9, MobKind::WitherSkeleton=>10, MobKind::Shulker=>11, MobKind::Ghast=>12 } }
+    pub fn cell(self) -> u32 {
+        match self {
+            MobKind::Pig => 0,
+            MobKind::Cow => 1,
+            MobKind::Sheep => 2,
+            MobKind::Chicken => 3,
+            MobKind::Creeper => 4,
+            MobKind::Zombie => 5,
+            MobKind::Villager => 6,
+            MobKind::Dragon => 7,
+            MobKind::Wither => 8,
+            MobKind::Blaze => 9,
+            MobKind::WitherSkeleton => 10,
+            MobKind::Shulker => 11,
+            MobKind::Ghast => 12,
+        }
+    }
     /// Inverse of [`cell`] for reconstructing a mob kind off the wire; unknown tags fall back to Pig.
-    pub fn from_cell(c: u32) -> MobKind { MobKind::ALL.get(c as usize).copied().unwrap_or(MobKind::Pig) }
-    pub fn hostile(self) -> bool { matches!(self, MobKind::Creeper | MobKind::Zombie | MobKind::Dragon | MobKind::Wither | MobKind::Blaze | MobKind::WitherSkeleton | MobKind::Shulker | MobKind::Ghast) }
-    pub fn is_boss(self) -> bool { matches!(self, MobKind::Dragon | MobKind::Wither) }
-    pub fn flies(self) -> bool { matches!(self, MobKind::Dragon | MobKind::Wither | MobKind::Ghast) }
+    pub fn from_cell(c: u32) -> MobKind {
+        MobKind::ALL.get(c as usize).copied().unwrap_or(MobKind::Pig)
+    }
+    pub fn hostile(self) -> bool {
+        matches!(
+            self,
+            MobKind::Creeper
+                | MobKind::Zombie
+                | MobKind::Dragon
+                | MobKind::Wither
+                | MobKind::Blaze
+                | MobKind::WitherSkeleton
+                | MobKind::Shulker
+                | MobKind::Ghast
+        )
+    }
+    pub fn is_boss(self) -> bool {
+        matches!(self, MobKind::Dragon | MobKind::Wither)
+    }
+    pub fn flies(self) -> bool {
+        matches!(self, MobKind::Dragon | MobKind::Wither | MobKind::Ghast)
+    }
     // Procedurally-skinned mobs sample their cell centre uniformly (no real texture map).
-    pub fn uniform_skin(self) -> bool { matches!(self, MobKind::Dragon | MobKind::Wither | MobKind::Blaze | MobKind::WitherSkeleton | MobKind::Shulker | MobKind::Ghast) }
-    pub fn max_health(self) -> f32{ match self {
-        MobKind::Dragon => 200.0, MobKind::Wither => 150.0,
-        // Matcha rebalances hostiles away from vanilla's flat 20: creepers are chunkier than skeletons,
-        // and a ghast is a big fragile balloon rather than a tank.
-        MobKind::Shulker => 30.0, MobKind::Ghast => 12.0,
-        MobKind::Zombie | MobKind::Villager | MobKind::Blaze => 20.0,
-        MobKind::Creeper => 16.0, MobKind::WitherSkeleton => 14.0,
-        MobKind::Chicken => 4.0,
-        _ => 10.0,
-    } }
-    pub fn height(self) -> f32 { match self { MobKind::Dragon => 4.0, MobKind::Ghast => 4.0, MobKind::Wither => 3.2, MobKind::WitherSkeleton => 2.4, MobKind::Zombie | MobKind::Villager => 1.9, MobKind::Blaze => 1.8, MobKind::Creeper => 1.6, MobKind::Shulker => 1.0, MobKind::Chicken => 0.7, _ => 0.9 } }
-    pub fn hit_radius(self) -> f32 { match self { MobKind::Dragon => 2.2, MobKind::Ghast => 2.0, MobKind::Wither => 1.3, MobKind::Shulker => 0.55, _ => 0.45 } }
-    pub fn contact_damage(self) -> f32 { match self { MobKind::Zombie => 4.0, MobKind::Dragon => 7.0, MobKind::Wither => 6.0, MobKind::Blaze | MobKind::WitherSkeleton => 5.0, MobKind::Shulker => 4.0, _ => 0.0 } }
+    pub fn uniform_skin(self) -> bool {
+        matches!(
+            self,
+            MobKind::Dragon
+                | MobKind::Wither
+                | MobKind::Blaze
+                | MobKind::WitherSkeleton
+                | MobKind::Shulker
+                | MobKind::Ghast
+        )
+    }
+    pub fn max_health(self) -> f32 {
+        match self {
+            MobKind::Dragon => 200.0,
+            MobKind::Wither => 150.0,
+            // Matcha rebalances hostiles away from vanilla's flat 20: creepers are chunkier than skeletons,
+            // and a ghast is a big fragile balloon rather than a tank.
+            MobKind::Shulker => 30.0,
+            MobKind::Ghast => 12.0,
+            MobKind::Zombie | MobKind::Villager | MobKind::Blaze => 20.0,
+            MobKind::Creeper => 16.0,
+            MobKind::WitherSkeleton => 14.0,
+            MobKind::Chicken => 4.0,
+            _ => 10.0,
+        }
+    }
+    pub fn height(self) -> f32 {
+        match self {
+            MobKind::Dragon => 4.0,
+            MobKind::Ghast => 4.0,
+            MobKind::Wither => 3.2,
+            MobKind::WitherSkeleton => 2.4,
+            MobKind::Zombie | MobKind::Villager => 1.9,
+            MobKind::Blaze => 1.8,
+            MobKind::Creeper => 1.6,
+            MobKind::Shulker => 1.0,
+            MobKind::Chicken => 0.7,
+            _ => 0.9,
+        }
+    }
+    pub fn hit_radius(self) -> f32 {
+        match self {
+            MobKind::Dragon => 2.2,
+            MobKind::Ghast => 2.0,
+            MobKind::Wither => 1.3,
+            MobKind::Shulker => 0.55,
+            _ => 0.45,
+        }
+    }
+    pub fn contact_damage(self) -> f32 {
+        match self {
+            MobKind::Zombie => 4.0,
+            MobKind::Dragon => 7.0,
+            MobKind::Wither => 6.0,
+            MobKind::Blaze | MobKind::WitherSkeleton => 5.0,
+            MobKind::Shulker => 4.0,
+            _ => 0.0,
+        }
+    }
     // Item ids dropped on death (auto-collected into the inventory).
     pub fn loot(self) -> &'static [Id] {
         match self {
             // Livestock give up raw meat (1118); it has to be cooked in a furnace before it feeds you.
-            MobKind::Pig => &[1118], MobKind::Cow => &[1033, 1118], MobKind::Sheep => &[1118], MobKind::Chicken => &[1118, 1045],
-            MobKind::Creeper => &[1034], MobKind::Zombie => &[1027], MobKind::Villager => &[], MobKind::Dragon => &[85, 25, 25],
+            MobKind::Pig => &[1118],
+            MobKind::Cow => &[1033, 1118],
+            MobKind::Sheep => &[1118],
+            MobKind::Chicken => &[1118, 1045],
+            MobKind::Creeper => &[1034],
+            MobKind::Zombie => &[1027],
+            MobKind::Villager => &[],
+            MobKind::Dragon => &[85, 25, 25],
             MobKind::Wither => &[1083, 1051, 1051],
-            MobKind::Blaze => &[1053], MobKind::WitherSkeleton => &[1053, 1050], MobKind::Shulker => &[89, 1087],
+            MobKind::Blaze => &[1053],
+            MobKind::WitherSkeleton => &[1053, 1050],
+            MobKind::Shulker => &[89, 1087],
             MobKind::Ghast => &[1034, 1034],
         }
     }
     // Matcha makes zombies notably fast; they're the pressure mob, so they out-run a walking player.
-    fn speed(self) -> f32 { match self { MobKind::Chicken=>1.6, MobKind::Creeper=>1.5, MobKind::Zombie=>2.0, MobKind::Blaze=>1.4, MobKind::WitherSkeleton=>1.8, MobKind::Shulker=>0.0, MobKind::Villager=>0.9, _=>1.15 } }
+    fn speed(self) -> f32 {
+        match self {
+            MobKind::Chicken => 1.6,
+            MobKind::Creeper => 1.5,
+            MobKind::Zombie => 2.0,
+            MobKind::Blaze => 1.4,
+            MobKind::WitherSkeleton => 1.8,
+            MobKind::Shulker => 0.0,
+            MobKind::Villager => 0.9,
+            _ => 1.15,
+        }
+    }
     fn parts(self) -> &'static [Part] {
         match self {
             MobKind::Pig | MobKind::Cow | MobKind::Sheep => QUAD,
@@ -228,7 +352,11 @@ pub fn roll_variation(kind: MobKind, seed: u32) -> Variation {
 }
 
 fn xorshift(s: &mut u32) -> f32 {
-    let mut x = *s; x ^= x << 13; x ^= x >> 17; x ^= x << 5; *s = x;
+    let mut x = *s;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    *s = x;
     (x >> 8) as f32 / 16_777_216.0 // [0,1)
 }
 
@@ -243,10 +371,26 @@ pub struct Terrain<'a> {
 impl Mob {
     pub fn new(kind: MobKind, pos: Vec3, seed: u32) -> Self {
         let v = roll_variation(kind, seed);
-        Mob { kind, pos, vel: Vec3::ZERO, yaw: 0.0, health: v.health, attack_cd: 0.0, fuse: 0.0,
-            target_yaw: 0.0, wander: 0.0, anim: 0.0, on_ground: false, rng: seed | 1,
+        Mob {
+            kind,
+            pos,
+            vel: Vec3::ZERO,
+            yaw: 0.0,
+            health: v.health,
+            attack_cd: 0.0,
+            fuse: 0.0,
+            target_yaw: 0.0,
+            wander: 0.0,
+            anim: 0.0,
+            on_ground: false,
+            rng: seed | 1,
             profession: crate::villager::Profession::from_seed(seed | 1).index() as u8,
-            max_health: v.health, speed: v.speed, elite: v.elite, repelled: 0.0, sheared: false }
+            max_health: v.health,
+            speed: v.speed,
+            elite: v.elite,
+            repelled: 0.0,
+            sheared: false,
+        }
     }
 
     pub fn tick(&mut self, dt: f32, player: Vec3, terrain: &Terrain) {
@@ -255,7 +399,9 @@ impl Mob {
             let _ = terrain;
             self.attack_cd = (self.attack_cd - dt).max(0.0);
             self.wander -= dt;
-            if self.wander <= 0.0 { self.wander = 9.0; }
+            if self.wander <= 0.0 {
+                self.wander = 9.0;
+            }
             // Ghasts hover high and never dive (they attack purely at range); bosses swoop.
             let (center, radius, spd, diving) = match self.kind {
                 MobKind::Dragon => (Vec3::new(0.0, 86.0, 0.0), 30.0, 13.0, self.wander < 2.0),
@@ -270,7 +416,11 @@ impl Mob {
             };
             let dir = target - self.pos;
             let d = dir.length();
-            if d > 0.5 { let v = dir / d; self.pos += v * spd * dt; self.yaw = v.x.atan2(-v.z); }
+            if d > 0.5 {
+                let v = dir / d;
+                self.pos += v * spd * dt;
+                self.yaw = v.x.atan2(-v.z);
+            }
             self.anim += dt * 3.0;
             return;
         }
@@ -289,18 +439,30 @@ impl Mob {
                 self.target_yaw = (xorshift(&mut self.rng) - 0.5) * std::f32::consts::TAU;
             }
             // Occasionally idle (stand still).
-            if !self.kind.hostile() && xorshift(&mut self.rng) < 0.3 { self.wander = 1.0; self.target_yaw = self.yaw; }
+            if !self.kind.hostile() && xorshift(&mut self.rng) < 0.3 {
+                self.wander = 1.0;
+                self.target_yaw = self.yaw;
+            }
         }
         // A warded mob flees at once rather than waiting for its next wander roll.
-        if warded { self.target_yaw = (-to_player.x).atan2(to_player.z); }
+        if warded {
+            self.target_yaw = (-to_player.x).atan2(to_player.z);
+        }
         // Ease yaw toward the target.
         let mut dyaw = self.target_yaw - self.yaw;
-        while dyaw > std::f32::consts::PI { dyaw -= std::f32::consts::TAU; }
-        while dyaw < -std::f32::consts::PI { dyaw += std::f32::consts::TAU; }
+        while dyaw > std::f32::consts::PI {
+            dyaw -= std::f32::consts::TAU;
+        }
+        while dyaw < -std::f32::consts::PI {
+            dyaw += std::f32::consts::TAU;
+        }
         self.yaw += dyaw.clamp(-3.0 * dt, 3.0 * dt);
 
         let chasing = self.kind.hostile() && pdist < 22.0 && !warded;
-        let idle = !chasing && (self.target_yaw - self.yaw).abs() < 0.05 && self.wander < 1.05 && !self.kind.hostile();
+        let idle = !chasing
+            && (self.target_yaw - self.yaw).abs() < 0.05
+            && self.wander < 1.05
+            && !self.kind.hostile();
         let speed = if idle { 0.0 } else { self.speed * if chasing { 1.25 } else { 1.0 } };
         // Model front is -Z; rotating (0,0,-1) by yaw gives (sin, 0, -cos).
         let fwd = Vec3::new(self.yaw.sin(), 0.0, -self.yaw.cos());
@@ -318,7 +480,8 @@ impl Mob {
             if !at(nx, self.pos.y + 0.2, self.pos.z) && !at(nx, self.pos.y + 1.0, self.pos.z) {
                 self.pos.x += dx;
             } else if let Some(top) = self.step_target(terrain, nx, self.pos.z) {
-                self.pos.x += dx; self.pos.y = top;
+                self.pos.x += dx;
+                self.pos.y = top;
             }
         }
         let dz = fwd.z * speed * dt;
@@ -327,7 +490,8 @@ impl Mob {
             if !at(self.pos.x, self.pos.y + 0.2, nz) && !at(self.pos.x, self.pos.y + 1.0, nz) {
                 self.pos.z += dz;
             } else if let Some(top) = self.step_target(terrain, self.pos.x, nz) {
-                self.pos.z += dz; self.pos.y = top;
+                self.pos.z += dz;
+                self.pos.y = top;
             }
         }
         // Vertical: fall until something is underfoot, then rest on its actual surface.
@@ -344,7 +508,11 @@ impl Mob {
             }
         }
         // Hostiles hop toward the player over small ledges.
-        if chasing && self.on_ground && speed > 0.0 && at(self.pos.x + fwd.x * 0.4, self.pos.y + 0.1, self.pos.z + fwd.z * 0.4) {
+        if chasing
+            && self.on_ground
+            && speed > 0.0
+            && at(self.pos.x + fwd.x * 0.4, self.pos.y + 0.1, self.pos.z + fwd.z * 0.4)
+        {
             self.vel.y = 8.0;
         }
         self.anim += speed * dt * 5.5;
@@ -354,12 +522,18 @@ impl Mob {
     /// feet, if the rise is at most a block and the mob's body fits standing there. Following the
     /// real surface means a slab lifts a mob half a block, not a whole one.
     fn step_target(&self, terrain: &Terrain, x: f32, z: f32) -> Option<f32> {
-        if !self.on_ground { return None; }
+        if !self.on_ground {
+            return None;
+        }
         let top = (terrain.surface)(x, z, self.pos.y + 1.0)?;
         let rise = top - self.pos.y;
-        if rise <= 1e-4 || rise > 1.0 { return None; }
+        if rise <= 1e-4 || rise > 1.0 {
+            return None;
+        }
         let head = self.kind.height().max(1.0);
-        if (terrain.solid)(x, top + 0.2, z) || (terrain.solid)(x, top + head, z) { return None; }
+        if (terrain.solid)(x, top + 0.2, z) || (terrain.solid)(x, top + head, z) {
+            return None;
+        }
         Some(top)
     }
 
@@ -385,7 +559,8 @@ impl Mob {
         for part in self.kind.parts() {
             let swing = if part.leg != 0.0 { self.anim.sin() * 0.55 * part.leg } else { 0.0 };
             let xr = part.x_rot + swing;
-            let (hx, hy, hz) = (part.size[0]*PX*0.5, part.size[1]*PX*0.5, part.size[2]*PX*0.5);
+            let (hx, hy, hz) =
+                (part.size[0] * PX * 0.5, part.size[1] * PX * 0.5, part.size[2] * PX * 0.5);
             let center = Vec3::new(part.pos[0], part.pos[1], part.pos[2]);
             // Legs swing about their top; static-rotated parts rotate about their centre.
             let pivot_y = if part.leg != 0.0 { center.y + hy } else { center.y };
@@ -394,46 +569,76 @@ impl Mob {
             let (w, h, d) = (part.size[0], part.size[1], part.size[2]);
             let (u, v) = (part.uv[0], part.uv[1]);
             let rects = [
-                [u, v+d, u+d, v+d+h],               // +X east
-                [u+d+w, v+d, u+2.0*d+w, v+d+h],      // -X west
-                [u+d, v, u+d+w, v+d],               // +Y up
-                [u+d+w, v, u+d+2.0*w, v+d],          // -Y down
-                [u+2.0*d+w, v+d, u+2.0*d+2.0*w, v+d+h], // +Z south (back)
-                [u+d, v+d, u+d+w, v+d+h],           // -Z north (front)
+                [u, v + d, u + d, v + d + h],                               // +X east
+                [u + d + w, v + d, u + 2.0 * d + w, v + d + h],             // -X west
+                [u + d, v, u + d + w, v + d],                               // +Y up
+                [u + d + w, v, u + d + 2.0 * w, v + d],                     // -Y down
+                [u + 2.0 * d + w, v + d, u + 2.0 * d + 2.0 * w, v + d + h], // +Z south (back)
+                [u + d, v + d, u + d + w, v + d + h],                       // -Z north (front)
             ];
             // Face corners (CCW) as (x,y,z) multipliers of half-extents.
-            let faces: [[[f32;3];4];6] = [
-                [[1.,-1.,-1.],[1.,1.,-1.],[1.,1.,1.],[1.,-1.,1.]],   // +X
-                [[-1.,-1.,1.],[-1.,1.,1.],[-1.,1.,-1.],[-1.,-1.,-1.]], // -X
-                [[-1.,1.,-1.],[-1.,1.,1.],[1.,1.,1.],[1.,1.,-1.]],   // +Y
-                [[-1.,-1.,1.],[-1.,-1.,-1.],[1.,-1.,-1.],[1.,-1.,1.]], // -Y
-                [[1.,-1.,1.],[1.,1.,1.],[-1.,1.,1.],[-1.,-1.,1.]],   // +Z
-                [[-1.,-1.,-1.],[-1.,1.,-1.],[1.,1.,-1.],[1.,-1.,-1.]], // -Z
+            let faces: [[[f32; 3]; 4]; 6] = [
+                [[1., -1., -1.], [1., 1., -1.], [1., 1., 1.], [1., -1., 1.]], // +X
+                [[-1., -1., 1.], [-1., 1., 1.], [-1., 1., -1.], [-1., -1., -1.]], // -X
+                [[-1., 1., -1.], [-1., 1., 1.], [1., 1., 1.], [1., 1., -1.]], // +Y
+                [[-1., -1., 1.], [-1., -1., -1.], [1., -1., -1.], [1., -1., 1.]], // -Y
+                [[1., -1., 1.], [1., 1., 1.], [-1., 1., 1.], [-1., -1., 1.]], // +Z
+                [[-1., -1., -1.], [-1., 1., -1.], [1., 1., -1.], [1., -1., -1.]], // -Z
             ];
-            let normals = [[1.,0.,0.],[-1.,0.,0.],[0.,1.,0.],[0.,-1.,0.],[0.,0.,1.],[0.,0.,-1.]];
+            let normals = [
+                [1., 0., 0.],
+                [-1., 0., 0.],
+                [0., 1., 0.],
+                [0., -1., 0.],
+                [0., 0., 1.],
+                [0., 0., -1.],
+            ];
             for f in 0..6 {
                 let base = verts.len() as u32;
                 let rect = rects[f];
-                let uvc = [[rect[0],rect[3]],[rect[0],rect[1]],[rect[2],rect[1]],[rect[2],rect[3]]];
+                let uvc = [
+                    [rect[0], rect[3]],
+                    [rect[0], rect[1]],
+                    [rect[2], rect[1]],
+                    [rect[2], rect[3]],
+                ];
                 // Transform normal (x-rot then yaw).
                 let mut nrm = normals[f];
-                { let (ny, nz) = (nrm[1]*xc - nrm[2]*xs, nrm[1]*xs + nrm[2]*xc); nrm[1]=ny; nrm[2]=nz;
-                  let (nx, nz2) = (nrm[0]*yc - nrm[2]*ys, nrm[0]*ys + nrm[2]*yc); nrm[0]=nx; nrm[2]=nz2; }
+                {
+                    let (ny, nz) = (nrm[1] * xc - nrm[2] * xs, nrm[1] * xs + nrm[2] * xc);
+                    nrm[1] = ny;
+                    nrm[2] = nz;
+                    let (nx, nz2) = (nrm[0] * yc - nrm[2] * ys, nrm[0] * ys + nrm[2] * yc);
+                    nrm[0] = nx;
+                    nrm[2] = nz2;
+                }
                 for c in 0..4 {
                     let m = faces[f][c];
-                    let mut wp = Vec3::new(center.x + m[0]*hx, center.y + m[1]*hy, center.z + m[2]*hz);
+                    let mut wp =
+                        Vec3::new(center.x + m[0] * hx, center.y + m[1] * hy, center.z + m[2] * hz);
                     // x-rotation about pivot.
                     let (dy, dz) = (wp.y - pivot_y, wp.z - center.z);
-                    wp.y = pivot_y + dy*xc - dz*xs;
-                    wp.z = center.z + dy*xs + dz*xc;
+                    wp.y = pivot_y + dy * xc - dz * xs;
+                    wp.z = center.z + dy * xs + dz * xc;
                     // yaw about Y through the mob origin.
-                    let (rx, rz) = (wp.x*yc - wp.z*ys, wp.x*ys + wp.z*yc);
+                    let (rx, rz) = (wp.x * yc - wp.z * ys, wp.x * ys + wp.z * yc);
                     wp = Vec3::new(rx, wp.y, rz) + self.pos;
-                    let uv = if uniform { [(col + 32.0) / ATLAS, (row + 32.0) / ATLAS] }
-                             else { [(col + uvc[c][0]) / ATLAS, (row + uvc[c][1]) / ATLAS] };
-                    verts.push(Vertex { pos: [wp.x, wp.y, wp.z], uv, color: tint, ao: 1.0, tile_idx: 0.0, normal: nrm, light: 0.0 });
+                    let uv = if uniform {
+                        [(col + 32.0) / ATLAS, (row + 32.0) / ATLAS]
+                    } else {
+                        [(col + uvc[c][0]) / ATLAS, (row + uvc[c][1]) / ATLAS]
+                    };
+                    verts.push(Vertex {
+                        pos: [wp.x, wp.y, wp.z],
+                        uv,
+                        color: tint,
+                        ao: 1.0,
+                        tile_idx: 0.0,
+                        normal: nrm,
+                        light: 0.0,
+                    });
                 }
-                indices.extend_from_slice(&[base, base+1, base+2, base, base+2, base+3]);
+                indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
             }
         }
     }
@@ -443,7 +648,9 @@ impl Mob {
 pub fn build_entity_mesh(mobs: &[Mob]) -> (Vec<Vertex>, Vec<u32>) {
     let mut verts = Vec::new();
     let mut indices = Vec::new();
-    for m in mobs { m.append_mesh(&mut verts, &mut indices); }
+    for m in mobs {
+        m.append_mesh(&mut verts, &mut indices);
+    }
     (verts, indices)
 }
 

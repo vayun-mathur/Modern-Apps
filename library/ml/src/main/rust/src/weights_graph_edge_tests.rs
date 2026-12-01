@@ -2,7 +2,7 @@
 //! and activation validation arms not covered by the main graph tests.
 
 use super::{
-    Graph, GraphNode, Offsets, Tensor, Dtype, NO_TENSOR, TAG_ADD, TAG_CONV, TAG_CONV_INT8,
+    Dtype, Graph, GraphNode, Offsets, Tensor, NO_TENSOR, TAG_ADD, TAG_CONV, TAG_CONV_INT8,
     TAG_LAYER_NORM,
 };
 use crate::nets::tests::Shapes;
@@ -117,7 +117,8 @@ fn quantised_conv_validation_names_each_fault() {
     let err = Graph::parse(&bytes, &[]).expect_err("bad groups");
     assert!(err.contains("bad groups for 32"), "{err}");
     // Stated output geometry the 1x1 kernel does not produce.
-    let table = vec![tensor(4, [1, 32, 1, 1], 32), tensor(1, [1, 0, 0, 0], 1), tensor(1, [1, 0, 0, 0], 1)];
+    let table =
+        vec![tensor(4, [1, 32, 1, 1], 32), tensor(1, [1, 0, 0, 0], 1), tensor(1, [1, 0, 0, 0], 1)];
     let bytes = section(&[(TAG_CONV_INT8, base)], &[[32, 2, 2], [1, 3, 3]], &[0], &[1], &[]);
     let err = Graph::parse(&bytes, &table).expect_err("geometry");
     assert!(err.contains("mismatches the geometry"), "{err}");
@@ -143,7 +144,12 @@ fn norm_shape_and_host_shape_mismatches_are_refused() {
     assert!(err.contains("not [9]"), "{err}");
 }
 
-fn manual(nodes: Vec<GraphNode>, computed: Vec<[u32; 3]>, inputs: Vec<u32>, outputs: Vec<u32>) -> Graph {
+fn manual(
+    nodes: Vec<GraphNode>,
+    computed: Vec<[u32; 3]>,
+    inputs: Vec<u32>,
+    outputs: Vec<u32>,
+) -> Graph {
     Graph { nodes, computed, inputs, outputs, host: Vec::new() }
 }
 
@@ -155,16 +161,35 @@ fn lower(graph: &Graph, table: &Offsets) -> Result<Vec<crate::nets::Id>, String>
 
 fn conv_node(act: u32, weight: u32, out: u32) -> GraphNode {
     GraphNode::Conv {
-        input: 0, out, weight, bias: 1, kernel: (1, 1), stride: (1, 1),
-        dilation: (1, 1), pads: (0, 0, 0, 0), group: 1, act,
-        act_weight: NO_TENSOR, pad_edge: false,
+        input: 0,
+        out,
+        weight,
+        bias: 1,
+        kernel: (1, 1),
+        stride: (1, 1),
+        dilation: (1, 1),
+        pads: (0, 0, 0, 0),
+        group: 1,
+        act,
+        act_weight: NO_TENSOR,
+        pad_edge: false,
     }
 }
 
 fn conv_int8_node(act: u32, quant: u32, weight: u32, out: u32) -> GraphNode {
     GraphNode::ConvInt8 {
-        input: 0, out, weight, scale: 1, bias: 2, kernel: (1, 1), stride: (1, 1),
-        dilation: (1, 1), pads: (0, 0, 0, 0), group: 1, act, quant,
+        input: 0,
+        out,
+        weight,
+        scale: 1,
+        bias: 2,
+        kernel: (1, 1),
+        stride: (1, 1),
+        dilation: (1, 1),
+        pads: (0, 0, 0, 0),
+        group: 1,
+        act,
+        quant,
     }
 }
 
@@ -173,27 +198,36 @@ fn lowering_refuses_indices_that_do_not_resolve() {
     let empty = Offsets { tensors: Vec::new() };
     // An input naming a computed tensor that does not exist.
     let graph = manual(Vec::new(), vec![[1, 1, 1]], vec![7], vec![0]);
-    assert!(lower(&graph, &empty).expect_err("input range").contains("input names computed tensor 7"));
+    assert!(lower(&graph, &empty)
+        .expect_err("input range")
+        .contains("input names computed tensor 7"));
     // A conv whose stated output is past the computed table.
     let graph = manual(vec![conv_node(0, 0, 9)], vec![[2, 1, 2]], vec![0], vec![0]);
-    assert!(lower(&graph, &empty).expect_err("conv out range").contains("computed tensor 9 out of range"));
+    assert!(lower(&graph, &empty)
+        .expect_err("conv out range")
+        .contains("computed tensor 9 out of range"));
     // A conv whose kernel is past the file table.
     let graph = manual(vec![conv_node(0, 9, 1)], vec![[2, 1, 2], [2, 1, 2]], vec![0], vec![1]);
     assert!(lower(&graph, &empty).expect_err("kernel range").contains("file tensor 9 of 0"));
     // A quantised conv whose kernel is past the file table.
-    let graph = manual(vec![conv_int8_node(0, 0, 9, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
+    let graph =
+        manual(vec![conv_int8_node(0, 0, 9, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
     assert!(lower(&graph, &empty).expect_err("int8 kernel range").contains("file tensor 9 of 0"));
     // Pool and reshape outputs past the computed table.
     let graph = manual(
         vec![GraphNode::GlobalAvgPool { input: 0, out: 9 }],
-        vec![[2, 2, 2]], vec![0], vec![0],
+        vec![[2, 2, 2]],
+        vec![0],
+        vec![0],
     );
-    assert!(lower(&graph, &empty).expect_err("pool range").contains("computed tensor 9 out of range"));
-    let graph = manual(
-        vec![GraphNode::Reshape { input: 0, out: 9 }],
-        vec![[2, 2, 2]], vec![0], vec![0],
-    );
-    assert!(lower(&graph, &empty).expect_err("reshape range").contains("computed tensor 9 out of range"));
+    assert!(lower(&graph, &empty)
+        .expect_err("pool range")
+        .contains("computed tensor 9 out of range"));
+    let graph =
+        manual(vec![GraphNode::Reshape { input: 0, out: 9 }], vec![[2, 2, 2]], vec![0], vec![0]);
+    assert!(lower(&graph, &empty)
+        .expect_err("reshape range")
+        .contains("computed tensor 9 out of range"));
 }
 
 #[test]
@@ -207,21 +241,29 @@ fn lowering_accepts_hardswish_and_q2k_and_refuses_a_section_prelu() {
     };
     // Activation code 2 (HardSwish) on a plain conv.
     let conv_table = Offsets {
-        tensors: vec![tensor(4, [2, 2, 1, 1], 4), tensor(1, [2, 0, 0, 0], 2), tensor(1, [1, 0, 0, 0], 1)],
+        tensors: vec![
+            tensor(4, [2, 2, 1, 1], 4),
+            tensor(1, [2, 0, 0, 0], 2),
+            tensor(1, [1, 0, 0, 0], 1),
+        ],
     };
     let graph = manual(vec![conv_node(2, 0, 1)], vec![[2, 1, 2], [2, 1, 2]], vec![0], vec![1]);
     assert_eq!(lower(&graph, &conv_table).expect("hardswish lowers").len(), 1);
     // Quant code 2 (Q2_K) on a quantised conv.
-    let graph = manual(vec![conv_int8_node(0, 2, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
+    let graph =
+        manual(vec![conv_int8_node(0, 2, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
     assert_eq!(lower(&graph, &table).expect("q2k lowers").len(), 1);
     // Activation code 4 (PReLU) cannot be reconstructed from the code alone.
-    let graph = manual(vec![conv_int8_node(4, 0, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
+    let graph =
+        manual(vec![conv_int8_node(4, 0, 0, 1)], vec![[32, 1, 1], [1, 1, 1]], vec![0], vec![1]);
     let err = lower(&graph, &table).expect_err("section prelu");
     assert!(err.contains("section PReLU"), "{err}");
     // A pool whose lowered shape disagrees with the section's statement.
     let graph = manual(
         vec![GraphNode::GlobalAvgPool { input: 0, out: 1 }],
-        vec![[2, 2, 2], [2, 1, 2]], vec![0], vec![1],
+        vec![[2, 2, 2], [2, 1, 2]],
+        vec![0],
+        vec![1],
     );
     let err = lower(&graph, &table).expect_err("pool shape");
     assert!(err.contains("global pool lowered to"), "{err}");

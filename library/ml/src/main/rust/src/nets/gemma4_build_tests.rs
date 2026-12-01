@@ -22,8 +22,8 @@ fn trace_and_prefill_extents_are_refused() {
     let err = build(&Shapes::new(0), Mode::Trace { layers: LAYERS + 1 }.at(context))
         .expect_err("trace too deep");
     assert!(err.contains("a trace of"), "{err}");
-    let err = build(&Shapes::new(0), Mode::Prefill { tokens: 0 }.at(context))
-        .expect_err("empty prefill");
+    let err =
+        build(&Shapes::new(0), Mode::Prefill { tokens: 0 }.at(context)).expect_err("empty prefill");
     assert!(err.contains("a prefill of no positions"), "{err}");
     let err = build(&Shapes::new(0), Mode::Prefill { tokens: context + 1 }.at(context))
         .expect_err("prefill past the cache");

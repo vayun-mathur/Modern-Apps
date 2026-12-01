@@ -13,10 +13,7 @@ mod tests {
     }
 
     fn names(class: &Class) -> (&'static str, &'static str) {
-        (
-            dict::KINDS[class.kind as usize - 1],
-            dict::DETAILS[class.kind_detail as usize - 1],
-        )
+        (dict::KINDS[class.kind as usize - 1], dict::DETAILS[class.kind_detail as usize - 1])
     }
 
     #[test]
@@ -27,9 +24,12 @@ mod tests {
         assert!(!motorway.area, "a road is a line");
 
         // Four OSM classes collapse to one drawn colour, and each keeps its own detail.
-        for (value, detail) in
-            [("trunk", "trunk"), ("primary", "primary"), ("secondary", "secondary"), ("tertiary", "tertiary")]
-        {
+        for (value, detail) in [
+            ("trunk", "trunk"),
+            ("primary", "primary"),
+            ("secondary", "secondary"),
+            ("tertiary", "tertiary"),
+        ] {
             let class = classify_tags(&[("highway", value)]).expect(value);
             assert_eq!(names(&class), ("major_road", detail));
         }
@@ -48,8 +48,8 @@ mod tests {
         assert_eq!(link.flags, FLAG_IS_LINK);
         assert_eq!(names(&link), ("highway", "motorway_link"));
         // And they combine: a flyover slip road is both.
-        let both = classify_tags(&[("highway", "motorway_link"), ("bridge", "viaduct")])
-            .expect("both");
+        let both =
+            classify_tags(&[("highway", "motorway_link"), ("bridge", "viaduct")]).expect("both");
         assert_eq!(both.flags, FLAG_IS_LINK | FLAG_IS_BRIDGE);
         // Only `no` is not a bridge. `bridge=viaduct` and `bridge=boardwalk` are.
         let flat = classify_tags(&[("highway", "primary"), ("bridge", "no")]).expect("flat");
@@ -60,7 +60,8 @@ mod tests {
     fn a_covered_way_counts_as_a_tunnel() {
         // `covered=yes` is how an arcade or a building passage is tagged when it is not a tunnel
         // proper, and it draws the same way.
-        let covered = classify_tags(&[("highway", "footway"), ("covered", "yes")]).expect("covered");
+        let covered =
+            classify_tags(&[("highway", "footway"), ("covered", "yes")]).expect("covered");
         assert_eq!(covered.flags, FLAG_IS_TUNNEL);
     }
 
@@ -110,8 +111,8 @@ mod tests {
     /// the road, because that is what carries traffic.
     #[test]
     fn highway_is_asked_before_railway() {
-        let crossing = classify_tags(&[("railway", "rail"), ("highway", "residential")])
-            .expect("crossing");
+        let crossing =
+            classify_tags(&[("railway", "rail"), ("highway", "residential")]).expect("crossing");
         assert_eq!(names(&crossing).0, "minor_road");
     }
 
@@ -136,8 +137,11 @@ mod tests {
     fn the_turn_masks_match_the_routing_graphs_derivation() {
         use osm_ingest::tags::{LANE_LEFT, LANE_RIGHT, LANE_THROUGH};
         // A oneway carries its plain `turn:lanes` as forward, none backward.
-        let oneway: &[(&str, &str)] =
-            &[("highway", "primary"), ("oneway", "yes"), ("turn:lanes", "left|through|through;right")];
+        let oneway: &[(&str, &str)] = &[
+            ("highway", "primary"),
+            ("oneway", "yes"),
+            ("turn:lanes", "left|through|through;right"),
+        ];
         let (fwd, bwd) = turn_masks(oneway);
         assert_eq!(fwd, vec![LANE_LEFT, LANE_THROUGH, LANE_THROUGH | LANE_RIGHT]);
         assert!(bwd.is_empty());
@@ -169,8 +173,9 @@ mod tests {
             assert_eq!(class.flags, 0, "oneway={value} is not a one-way here");
         }
         // And it combines with the other three.
-        let ramp = classify_tags(&[("highway", "motorway_link"), ("oneway", "yes"), ("bridge", "yes")])
-            .expect("ramp");
+        let ramp =
+            classify_tags(&[("highway", "motorway_link"), ("oneway", "yes"), ("bridge", "yes")])
+                .expect("ramp");
         assert_eq!(ramp.flags, FLAG_IS_LINK | FLAG_IS_BRIDGE | FLAG_IS_ONEWAY);
     }
 

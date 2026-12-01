@@ -1,9 +1,9 @@
 use super::model::{
-    BUILDING_ATTRS_LEN, BuildingAttrs, Carriageway, LaneTurns, Layer, MarkingConvention,
+    BuildingAttrs, Carriageway, LaneTurns, Layer, MarkingConvention, BUILDING_ATTRS_LEN,
     ROOF_ORIENT_MAX, ROOF_SHAPE_MAX,
 };
-use super::tables::{LayerTable, align4};
-use crate::proto::{Result, err};
+use super::tables::{align4, LayerTable};
+use crate::proto::{err, Result};
 
 /// Parse the S3DB building attribute table: the same framing as [`super::tables::parse_ids`] — a `u32` entry
 /// count, then per entry a `u8` layer id, three reserved bytes, a `u32` record count and that many
@@ -15,7 +15,10 @@ use crate::proto::{Result, err};
 /// is exactly as long as its feature vector — a mismatch would misattribute every building's
 /// height after the first. `roof_shape`, `roof_orientation` and the reserved bytes are checked so a
 /// corrupt record fails here rather than extruding a wrong shape on device.
-pub(crate) fn parse_buildings(buf: &[u8], layers: &[Layer]) -> Result<(LayerTable<BuildingAttrs>, usize)> {
+pub(crate) fn parse_buildings(
+    buf: &[u8],
+    layers: &[Layer],
+) -> Result<(LayerTable<BuildingAttrs>, usize)> {
     if buf.len() < 4 {
         return err("a .mamaps building table ends before its count");
     }
@@ -325,7 +328,12 @@ pub(crate) fn parse_sparse_carriageways(
             rows.push(Carriageway {
                 forward: buf[at],
                 backward: buf[at + 1],
-                solid_dividers: u32::from_le_bytes([buf[at + 2], buf[at + 3], buf[at + 4], buf[at + 5]]),
+                solid_dividers: u32::from_le_bytes([
+                    buf[at + 2],
+                    buf[at + 3],
+                    buf[at + 4],
+                    buf[at + 5],
+                ]),
             });
             at += 6;
         }
@@ -435,8 +443,7 @@ pub(crate) fn parse_sparse_buildings(
             return err("a .mamaps sparse building table ends inside an entry header");
         }
         let layer_id = buf[at];
-        let n =
-            u32::from_le_bytes([buf[at + 1], buf[at + 2], buf[at + 3], buf[at + 4]]) as usize;
+        let n = u32::from_le_bytes([buf[at + 1], buf[at + 2], buf[at + 3], buf[at + 4]]) as usize;
         at += 5;
         if previous.is_some_and(|p| layer_id <= p) {
             return err("a .mamaps sparse building table's entries are not ordered by layer id");
@@ -471,13 +478,12 @@ pub(crate) fn parse_sparse_buildings(
             let o = at;
             let roof_shape = buf[o + 6] & 0x07;
             if roof_shape > ROOF_SHAPE_MAX {
-                return err(format!("a .mamaps sparse building record has roof shape {roof_shape}"));
+                return err(format!(
+                    "a .mamaps sparse building record has roof shape {roof_shape}"
+                ));
             }
-            let roof_orientation = if buf[o + 6] & 0x08 != 0 {
-                ROOF_ORIENT_ACROSS
-            } else {
-                ROOF_ORIENT_ALONG
-            };
+            let roof_orientation =
+                if buf[o + 6] & 0x08 != 0 { ROOF_ORIENT_ACROSS } else { ROOF_ORIENT_ALONG };
             let has_bcol = buf[o + 6] & 0x10 != 0;
             let has_rcol = buf[o + 6] & 0x20 != 0;
             if buf[o + 6] & 0xC0 != 0 {

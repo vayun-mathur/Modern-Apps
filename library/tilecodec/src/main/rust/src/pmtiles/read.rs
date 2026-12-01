@@ -2,7 +2,7 @@ use super::codec::{check_body, decompress, find_entry};
 use super::directory::parse_directory;
 use super::hilbert::tile_id;
 use super::types::{Entry, Header};
-use crate::proto::{Result, err};
+use crate::proto::{err, Result};
 
 /// A whole archive held in memory.
 ///
@@ -143,9 +143,7 @@ impl Archive {
     ///
     /// `offset` is `u64`: a planet layer's data section is far larger than `u32::MAX`.
     pub fn body_at(&self, offset: u64, length: u32) -> Result<&[u8]> {
-        let end = offset
-            .checked_add(length as u64)
-            .filter(|e| *e <= self.tile_data.len() as u64);
+        let end = offset.checked_add(length as u64).filter(|e| *e <= self.tile_data.len() as u64);
         match end {
             Some(end) => Ok(&self.tile_data[offset as usize..end as usize]),
             None => err(format!(
@@ -191,4 +189,3 @@ fn push_run<'a>(out: &mut Vec<(u64, &'a [u8])>, e: &Entry, data: &'a [u8]) -> Re
     }
     Ok(())
 }
-

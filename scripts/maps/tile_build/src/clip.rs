@@ -53,10 +53,7 @@ use crate::geom::{Geometry, Pt, Rect, Vertex};
 pub fn clip_geometry<V: Vertex>(g: &Geometry<V>, rect: &Rect) -> Geometry<V> {
     match g {
         Geometry::Points(pts) => Geometry::Points(
-            pts.iter()
-                .copied()
-                .filter(|p| finite(*p) && rect.contains(p.xy()))
-                .collect(),
+            pts.iter().copied().filter(|p| finite(*p) && rect.contains(p.xy())).collect(),
         ),
         Geometry::Lines(lines) => {
             let mut out = Vec::new();
@@ -316,4 +313,3 @@ impl Edge {
         }
     }
 }
-

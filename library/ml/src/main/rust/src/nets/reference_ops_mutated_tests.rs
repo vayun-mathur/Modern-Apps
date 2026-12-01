@@ -18,17 +18,29 @@ fn close(got: &[f32], want: &[f32]) {
 fn the_reference_refuses_an_attention_with_no_head_dimension() {
     // Channels zeroed under a head count: the split gives a head
     // dimension of zero, which the helper refuses by name.
-    let err = mutated(&[], &[&[1.0; 8], &[1.0; 8]], |b| {
-        let q = b.input(Shape::new(4, 1, 2));
-        let k = b.input(Shape::new(4, 1, 2));
-        b.attn_scores(q, k, 1)
-    }, |p| p.in_c = 0).expect_err("no head dimension");
+    let err = mutated(
+        &[],
+        &[&[1.0; 8], &[1.0; 8]],
+        |b| {
+            let q = b.input(Shape::new(4, 1, 2));
+            let k = b.input(Shape::new(4, 1, 2));
+            b.attn_scores(q, k, 1)
+        },
+        |p| p.in_c = 0,
+    )
+    .expect_err("no head dimension");
     assert!(err.contains("heads for 0 channels"), "{err}");
     // A bilinear resize whose input width was zeroed.
-    let err = mutated(&[], &[&[1.0, 2.0, 3.0, 4.0]], |b| {
-        let x = b.input(Shape::new(1, 2, 2));
-        b.resize_to(x, 2, 2)
-    }, |p| p.in_w = 0).expect_err("zero extent");
+    let err = mutated(
+        &[],
+        &[&[1.0, 2.0, 3.0, 4.0]],
+        |b| {
+            let x = b.input(Shape::new(1, 2, 2));
+            b.resize_to(x, 2, 2)
+        },
+        |p| p.in_w = 0,
+    )
+    .expect_err("zero extent");
     assert!(err.contains("a resize of a zero extent"), "{err}");
     // A banded score map whose key extent was zeroed: the first
     // in-band key is already past it.
@@ -37,39 +49,73 @@ fn the_reference_refuses_an_attention_with_no_head_dimension() {
         &[&[1.0, 2.0, 3.0, 4.0]],
         |b| {
             let x = b.input(Shape::new(2, 1, 2));
-            b.attn_scores_banded(x, x, crate::nets::BandedScores {
-                heads: 1, band: 2, table: 0, offsets: 3, scale: 1.0, cap: 30.0,
-            })
+            b.attn_scores_banded(
+                x,
+                x,
+                crate::nets::BandedScores {
+                    heads: 1,
+                    band: 2,
+                    table: 0,
+                    offsets: 3,
+                    scale: 1.0,
+                    cap: 30.0,
+                },
+            )
         },
         |p| p.in_w = 0,
-    ).expect_err("key past the extent");
+    )
+    .expect_err("key past the extent");
     assert!(err.contains("right context is zero"), "{err}");
 }
 
 #[test]
 fn the_reference_refuses_empty_softmax_axes_and_norm_planes() {
     // A softmax whose row axis was zeroed.
-    let err = mutated(&[], &[&[1.0, 2.0, 3.0]], |b| {
-        let x = b.input(Shape::new(1, 1, 3));
-        b.softmax(x)
-    }, |p| p.out_w = 0).expect_err("empty axis");
+    let err = mutated(
+        &[],
+        &[&[1.0, 2.0, 3.0]],
+        |b| {
+            let x = b.input(Shape::new(1, 1, 3));
+            b.softmax(x)
+        },
+        |p| p.out_w = 0,
+    )
+    .expect_err("empty axis");
     assert!(err.contains("a softmax over an empty axis"), "{err}");
     // A causal softmax with no queries.
-    let err = mutated(&[], &[&[1.0; 4]], |b| {
-        let x = b.input(Shape::new(1, 2, 2));
-        b.softmax_causal(x)
-    }, |p| p.out_h = 0).expect_err("no queries");
+    let err = mutated(
+        &[],
+        &[&[1.0; 4]],
+        |b| {
+            let x = b.input(Shape::new(1, 2, 2));
+            b.softmax_causal(x)
+        },
+        |p| p.out_h = 0,
+    )
+    .expect_err("no queries");
     assert!(err.contains("a causal softmax over no queries"), "{err}");
     // An instance norm over zero channels, and over an empty plane.
-    let err = mutated(&[], &[&[1.0; 8]], |b| {
-        let x = b.input(Shape::new(2, 2, 2));
-        b.instance_norm(x, 0.0)
-    }, |p| p.in_c = 0).expect_err("zero channels");
+    let err = mutated(
+        &[],
+        &[&[1.0; 8]],
+        |b| {
+            let x = b.input(Shape::new(2, 2, 2));
+            b.instance_norm(x, 0.0)
+        },
+        |p| p.in_c = 0,
+    )
+    .expect_err("zero channels");
     assert!(err.contains("an instance norm over zero channels"), "{err}");
-    let err = mutated(&[], &[&[1.0; 8]], |b| {
-        let x = b.input(Shape::new(2, 2, 2));
-        b.instance_norm(x, 0.0)
-    }, |p| p.in_h = 0).expect_err("empty plane");
+    let err = mutated(
+        &[],
+        &[&[1.0; 8]],
+        |b| {
+            let x = b.input(Shape::new(2, 2, 2));
+            b.instance_norm(x, 0.0)
+        },
+        |p| p.in_h = 0,
+    )
+    .expect_err("empty plane");
     assert!(err.contains("an instance norm over an empty plane"), "{err}");
 }
 
@@ -77,17 +123,19 @@ fn the_reference_refuses_empty_softmax_axes_and_norm_planes() {
 fn a_windowed_causal_softmax_zeroes_keys_before_the_window() {
     // kh = 2 planted on a causal map: query 2 attends keys 1..3
     // only, and key 0 is written as exactly zero.
-    let got = mutated(&[], &[&[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 2.0]], |b| {
-        let x = b.input(Shape::new(1, 3, 3));
-        b.softmax_causal(x)
-    }, |p| p.kh = 2).expect("runs");
+    let got = mutated(
+        &[],
+        &[&[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 2.0]],
+        |b| {
+            let x = b.input(Shape::new(1, 3, 3));
+            b.softmax_causal(x)
+        },
+        |p| p.kh = 2,
+    )
+    .expect("runs");
     let e = std::f32::consts::E;
     let (lo, hi) = (1.0 / (1.0 + e), e / (1.0 + e));
-    close(&got[0], &[
-        1.0, 0.0, 0.0,
-        0.5, 0.5, 0.0,
-        0.0, lo, hi,
-    ]);
+    close(&got[0], &[1.0, 0.0, 0.0, 0.5, 0.5, 0.0, 0.0, lo, hi]);
 }
 
 #[test]
@@ -172,22 +220,40 @@ fn mutated(
 #[test]
 fn the_reference_refuses_degenerate_geometry_in_a_plan() {
     // An average pool whose window was zeroed.
-    let err = mutated(&[], &[&[1.0, 2.0, 3.0, 4.0]], |b| {
-        let x = b.input(Shape::new(1, 2, 2));
-        b.avg_pool(x, (2, 2), (1, 1))
-    }, |p| p.kh = 0).expect_err("empty window");
+    let err = mutated(
+        &[],
+        &[&[1.0, 2.0, 3.0, 4.0]],
+        |b| {
+            let x = b.input(Shape::new(1, 2, 2));
+            b.avg_pool(x, (2, 2), (1, 1))
+        },
+        |p| p.kh = 0,
+    )
+    .expect_err("empty window");
     assert!(err.contains("an average pool over an empty window"), "{err}");
     // A nearest resize to a zero extent (the input doubles as `like`).
-    let err = mutated(&[], &[&[1.0, 2.0, 3.0, 4.0]], |b| {
-        let x = b.input(Shape::new(1, 2, 2));
-        b.resize_nearest_like(x, x)
-    }, |p| p.out_w = 0).expect_err("zero extent");
+    let err = mutated(
+        &[],
+        &[&[1.0, 2.0, 3.0, 4.0]],
+        |b| {
+            let x = b.input(Shape::new(1, 2, 2));
+            b.resize_nearest_like(x, x)
+        },
+        |p| p.out_w = 0,
+    )
+    .expect_err("zero extent");
     assert!(err.contains("a resize of a zero extent"), "{err}");
     // A global pool over a zeroed input height.
-    let err = mutated(&[], &[&[1.0; 8]], |b| {
-        let x = b.input(Shape::new(2, 2, 2));
-        b.global_avg_pool(x)
-    }, |p| p.in_h = 0).expect_err("pool over nothing");
+    let err = mutated(
+        &[],
+        &[&[1.0; 8]],
+        |b| {
+            let x = b.input(Shape::new(2, 2, 2));
+            b.global_avg_pool(x)
+        },
+        |p| p.in_h = 0,
+    )
+    .expect_err("pool over nothing");
     assert!(err.contains("a global average pool over nothing"), "{err}");
     // An embedding table with no rows.
     let err = mutated(
@@ -198,7 +264,8 @@ fn the_reference_refuses_degenerate_geometry_in_a_plan() {
             b.embed(ids, 0, 4, 2)
         },
         |p| p.in_w = 0,
-    ).expect_err("no rows");
+    )
+    .expect_err("no rows");
     assert!(err.contains("an embedding table with no rows"), "{err}");
     // A layer norm over zero channels.
     let err = mutated(
@@ -209,34 +276,59 @@ fn the_reference_refuses_degenerate_geometry_in_a_plan() {
             b.layer_norm(x, 0, 0.0)
         },
         |p| p.in_c = 0,
-    ).expect_err("zero channels");
+    )
+    .expect_err("zero channels");
     assert!(err.contains("a layer norm over zero channels"), "{err}");
     // RMS norms: zero channels, an unsplittable group count, and a
     // fused quantize scale that is not positive.
     let gamma = &[(vec![2], vec![1.0, 1.0])];
     let one: &[&[f32]] = &[&[1.0, 2.0]];
-    let err = mutated(gamma, one, |b| {
-        let x = b.input(Shape::new(2, 1, 1));
-        b.rms_norm(x, 0, 0.0)
-    }, |p| p.in_c = 0).expect_err("rms zero channels");
+    let err = mutated(
+        gamma,
+        one,
+        |b| {
+            let x = b.input(Shape::new(2, 1, 1));
+            b.rms_norm(x, 0, 0.0)
+        },
+        |p| p.in_c = 0,
+    )
+    .expect_err("rms zero channels");
     assert!(err.contains("an rms norm over zero channels"), "{err}");
-    let err = mutated(gamma, one, |b| {
-        let x = b.input(Shape::new(2, 1, 1));
-        b.rms_norm(x, 0, 0.0)
-    }, |p| p.group = 3).expect_err("rms groups");
+    let err = mutated(
+        gamma,
+        one,
+        |b| {
+            let x = b.input(Shape::new(2, 1, 1));
+            b.rms_norm(x, 0, 0.0)
+        },
+        |p| p.group = 3,
+    )
+    .expect_err("rms groups");
     assert!(err.contains("2 channels do not split into 3 groups"), "{err}");
-    let err = mutated(gamma, one, |b| {
-        let x = b.input(Shape::new(2, 1, 1));
-        b.rms_norm(x, 0, 0.0)
-    }, |p| p.param0_bits = (-1.0f32).to_bits()).expect_err("fused quantize");
+    let err = mutated(
+        gamma,
+        one,
+        |b| {
+            let x = b.input(Shape::new(2, 1, 1));
+            b.rms_norm(x, 0, 0.0)
+        },
+        |p| p.param0_bits = (-1.0f32).to_bits(),
+    )
+    .expect_err("fused quantize");
     assert!(err.contains("a fused quantize of -1"), "{err}");
     // Rotary heads that do not divide into the planted axis count.
     let rotary = |axes: u32| {
-        mutated(&[], &[&[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0], &[1.0; 8]], |b| {
-            let x = b.input(Shape::new(4, 1, 2));
-            let angles = b.input(Shape::new(4, 1, 2));
-            b.rotary(x, angles, 1)
-        }, |p| p.rope_axes = axes).expect_err("rotary axes")
+        mutated(
+            &[],
+            &[&[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0], &[1.0; 8]],
+            |b| {
+                let x = b.input(Shape::new(4, 1, 2));
+                let angles = b.input(Shape::new(4, 1, 2));
+                b.rotary(x, angles, 1)
+            },
+            |p| p.rope_axes = axes,
+        )
+        .expect_err("rotary axes")
     };
     assert!(rotary(3).contains("a rotary head of 4 channels in 3 blocks"));
     assert!(rotary(4).contains("a rotary block of 1 channels"));
@@ -247,10 +339,16 @@ fn the_reference_counts_only_in_bounds_taps_for_a_strided_pool() {
     // Stride 2 planted on a 2x2 pool over a 2x3 input: the second
     // output's window hangs off the right edge, and the divisor is
     // still the whole window (the documented ONNX divergence).
-    let got = mutated(&[], &[&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]], |b| {
-        let x = b.input(Shape::new(1, 2, 3));
-        b.avg_pool(x, (2, 2), (1, 1))
-    }, |p| p.stride_w = 2).expect("runs");
+    let got = mutated(
+        &[],
+        &[&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]],
+        |b| {
+            let x = b.input(Shape::new(1, 2, 3));
+            b.avg_pool(x, (2, 2), (1, 1))
+        },
+        |p| p.stride_w = 2,
+    )
+    .expect("runs");
     close(&got[0], &[3.0, 2.25]);
 }
 
@@ -266,7 +364,8 @@ fn an_rms_norm_adds_its_fused_residual_after_the_gamma() {
             b.rms_norm(x, 0, 0.0)
         },
         |p| p.res = p.in0,
-    ).expect("runs");
+    )
+    .expect("runs");
     let inv = 1.0 / 2.5f32.sqrt();
     close(&got[0], &[1.0 + inv, 2.0 + 2.0 * inv]);
 }
@@ -276,7 +375,8 @@ fn a_transposed_conv_adds_its_fused_residual_and_refuses_groups() {
     // Identity-scaled transpose (kernel 2.0, no bias): unfused it
     // would give [6, 10]; with the residual folded in (res = the
     // input's own arena slot) it gives [6+3, 10+5].
-    let given = Given::new(&[(vec![1, 1, 1, 1], vec![2.0]), (vec![1], vec![0.0])]).expect("tensors");
+    let given =
+        Given::new(&[(vec![1, 1, 1, 1], vec![2.0]), (vec![1], vec![0.0])]).expect("tensors");
     let mut builder = Builder::new(&given);
     let x = builder.input(Shape::new(1, 1, 2));
     let out = builder.conv_transpose(x, 0, 1, (1, 1), (1, 1), (0, 0, 0, 0), Act::None);
@@ -308,7 +408,8 @@ fn a_fused_transposed_conv_skips_taps_that_do_not_land() {
     // 2x2 all-ones transpose at stride 1 over two inputs: half the
     // taps fall off the left/top edges and are skipped, and the
     // folded residual adds the input region back elementwise.
-    let given = Given::new(&[(vec![1, 1, 2, 2], vec![1.0; 4]), (vec![1], vec![0.0])]).expect("tensors");
+    let given =
+        Given::new(&[(vec![1, 1, 2, 2], vec![1.0; 4]), (vec![1], vec![0.0])]).expect("tensors");
     let mut builder = Builder::new(&given);
     let x = builder.input(Shape::new(1, 1, 2));
     let out = builder.conv_transpose(x, 0, 1, (2, 2), (1, 1), (0, 0, 0, 0), Act::None);
@@ -333,15 +434,27 @@ fn the_reference_refuses_group_counts_that_do_not_split_the_outputs() {
     // Kind::Conv whose interpreter consults the group count.
     let spatial = &[(vec![2, 4, 3, 3], vec![0.0; 72]), (vec![2], vec![0.0, 0.0])];
     let input: &[f32] = &[1.0; 64];
-    let err = mutated(spatial, &[input], |b| {
-        let x = b.input(Shape::new(4, 4, 4));
-        b.conv(x, 0, 2, (3, 3), (1, 1), (1, 1), (0, 0, 0, 0), 1, Act::None)
-    }, |p| p.group = 4).expect_err("output does not split");
+    let err = mutated(
+        spatial,
+        &[input],
+        |b| {
+            let x = b.input(Shape::new(4, 4, 4));
+            b.conv(x, 0, 2, (3, 3), (1, 1), (1, 1), (0, 0, 0, 0), 1, Act::None)
+        },
+        |p| p.group = 4,
+    )
+    .expect_err("output does not split");
     assert!(err.contains("do not split into 4 groups"), "{err}");
     // A group count over zero output channels.
-    let err = mutated(spatial, &[input], |b| {
-        let x = b.input(Shape::new(4, 4, 4));
-        b.conv(x, 0, 2, (3, 3), (1, 1), (1, 1), (0, 0, 0, 0), 1, Act::None)
-    }, |p| p.out_c = 0).expect_err("no output channels");
+    let err = mutated(
+        spatial,
+        &[input],
+        |b| {
+            let x = b.input(Shape::new(4, 4, 4));
+            b.conv(x, 0, 2, (3, 3), (1, 1), (1, 1), (0, 0, 0, 0), 1, Act::None)
+        },
+        |p| p.out_c = 0,
+    )
+    .expect_err("no output channels");
     assert!(err.contains("groups for 0 output channels"), "{err}");
 }

@@ -176,7 +176,11 @@ pub fn compute_bone_matrices(traits: &YuuTraits, pose: &YuuPose, time_s: f32) ->
             _ => {}
         }
         match joint {
-            Joint::Chest | Joint::ClavicleL | Joint::ClavicleR | Joint::UpperArmL | Joint::UpperArmR => {
+            Joint::Chest
+            | Joint::ClavicleL
+            | Joint::ClavicleR
+            | Joint::UpperArmL
+            | Joint::UpperArmR => {
                 offset.x *= traits.weight_scale();
             }
             _ => {}
@@ -362,7 +366,6 @@ mod tests {
     }
 }
 
-
 #[cfg(test)]
 mod tests_extra {
     use super::*;
@@ -422,7 +425,9 @@ mod tests_extra {
         }
         // Head chain accumulates upward; arms hang downward from the clavicles.
         let torso_y: f32 = [Joint::Spine, Joint::Chest, Joint::Neck, Joint::Head]
-            .iter().map(|j| rest_offset(*j).y).sum();
+            .iter()
+            .map(|j| rest_offset(*j).y)
+            .sum();
         assert!((torso_y - 1.19).abs() < 1e-6, "head joint rest height {torso_y}");
         assert!(rest_offset(Joint::ForearmL).y < 0.0 && rest_offset(Joint::HandR).y < 0.0);
     }
@@ -468,7 +473,9 @@ mod tests_extra {
         let hand_pt = Vec3::new(0.31, 0.34, 0.0);
         let x = |t: &YuuTraits| {
             compute_bone_matrices(t, &idle(), 0.0)[Joint::HandR as usize]
-                .transform_point3(hand_pt).x.abs()
+                .transform_point3(hand_pt)
+                .x
+                .abs()
         };
         assert!(x(&heavy) > x(&lean), "heavy {} vs lean {}", x(&heavy), x(&lean));
     }

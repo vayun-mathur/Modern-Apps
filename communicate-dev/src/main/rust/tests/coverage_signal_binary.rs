@@ -201,9 +201,8 @@ fn node_decoder_rejects_garbage_robustly() {
     assert!(decode_node(&[248, 1]).is_err(), "LIST_8 size without tag");
     assert!(decode_node(&[249, 0]).is_err(), "truncated LIST_16");
     // Every prefix of a valid encoding: Ok or Err, never panic/hang.
-    let node = Node::new("message")
-        .attr("to", "15551234567.1:2@s.whatsapp.net")
-        .attr("id", "ABC123");
+    let node =
+        Node::new("message").attr("to", "15551234567.1:2@s.whatsapp.net").attr("id", "ABC123");
     let mut with_child = node.clone();
     let mut child = Node::new("enc");
     child.data = Some(vec![1, 2, 3, 4, 5]);

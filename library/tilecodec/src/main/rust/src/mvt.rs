@@ -59,14 +59,14 @@ mod tests;
 #[cfg(test)]
 mod tests_extra;
 
-pub use model::{
-    DEFAULT_EXTENT, DEFAULT_VERSION, Feature, FeatureRef, GeomType, Layer, Tile, Value,
-};
 pub use encode::{encode_layer_from, encode_tile_from};
-pub use geom::{
-    CMD_CLOSE_PATH, CMD_LINE_TO, CMD_MOVE_TO, PolygonRings, command, command_parts,
-    decode_lines, decode_points, decode_polygons, encode_lines, encode_points, encode_polygons,
-    signed_area,
-};
 #[cfg(test)]
 pub(crate) use geom::push_delta;
+pub use geom::{
+    command, command_parts, decode_lines, decode_points, decode_polygons, encode_lines,
+    encode_points, encode_polygons, signed_area, PolygonRings, CMD_CLOSE_PATH, CMD_LINE_TO,
+    CMD_MOVE_TO,
+};
+pub use model::{
+    Feature, FeatureRef, GeomType, Layer, Tile, Value, DEFAULT_EXTENT, DEFAULT_VERSION,
+};

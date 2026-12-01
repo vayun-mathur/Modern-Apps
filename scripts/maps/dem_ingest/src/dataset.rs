@@ -32,8 +32,7 @@ pub fn open_dataset(out_path: &Path, out_zoom: u8, dim: u16) -> Result<DatasetWr
     let file =
         File::create(out_path).map_err(|e| format!("creating {}: {e}", out_path.display()))?;
     let mut out = BufWriter::new(file);
-    out.write_all(OUT_MAGIC)
-        .map_err(|e| format!("writing {}: {e}", out_path.display()))?;
+    out.write_all(OUT_MAGIC).map_err(|e| format!("writing {}: {e}", out_path.display()))?;
     out.write_all(&[OUT_VERSION, out_zoom])
         .map_err(|e| format!("writing {}: {e}", out_path.display()))?;
     out.write_all(&dim.to_le_bytes())
@@ -52,22 +51,14 @@ pub fn write_tile(w: &mut DatasetWriter, id: u64, grid: &[u16]) -> Result<(), St
     for &s in grid {
         w.scratch.extend_from_slice(&s.to_le_bytes());
     }
-    w.out
-        .write_all(&w.scratch)
-        .map_err(|e| format!("writing tile {id}: {e}"))
+    w.out.write_all(&w.scratch).map_err(|e| format!("writing tile {id}: {e}"))
 }
 
 /// Patch the real tile count into the header at [`COUNT_AT`], then flush.
 pub fn finish_dataset(mut w: DatasetWriter, count: u32) -> Result<(), String> {
     use std::io::{Seek, SeekFrom, Write};
-    w.out
-        .seek(SeekFrom::Start(COUNT_AT))
-        .map_err(|e| format!("seeking tile count: {e}"))?;
-    w.out
-        .write_all(&count.to_le_bytes())
-        .map_err(|e| format!("writing tile count: {e}"))?;
-    w.out
-        .flush()
-        .map_err(|e| format!("flushing dataset: {e}"))?;
+    w.out.seek(SeekFrom::Start(COUNT_AT)).map_err(|e| format!("seeking tile count: {e}"))?;
+    w.out.write_all(&count.to_le_bytes()).map_err(|e| format!("writing tile count: {e}"))?;
+    w.out.flush().map_err(|e| format!("flushing dataset: {e}"))?;
     Ok(())
 }

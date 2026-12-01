@@ -71,8 +71,7 @@ pub const IMAGENET: Normalise =
 /// From the export's own `inference.yml`: `DecodeImage: img_mode: BGR`, then
 /// `NormalizeImage` with the ImageNet constants and `order: hwc`, then `ToCHWImage`. So
 /// channel 0 of the input is blue and carries the 0.485 mean. See [`Normalise`].
-pub const PPOCR_DET: Normalise =
-    Normalise { mean: IMAGENET.mean, std: IMAGENET.std, bgr: true };
+pub const PPOCR_DET: Normalise = Normalise { mean: IMAGENET.mean, std: IMAGENET.std, bgr: true };
 
 /// What PP-OCRv5 **recognition** wants: `(value / 255 - 0.5) / 0.5` over BGR channels.
 ///
@@ -80,8 +79,7 @@ pub const PPOCR_DET: Normalise =
 /// itself, as `img.transpose(2,0,1) / 255; img -= 0.5; img /= 0.5` on the BGR array
 /// `DecodeImage` produced. Numerically the same affine as [`FACE_EMBED`], and a separate
 /// constant because it is not the same channel order.
-pub const PPOCR_REC: Normalise =
-    Normalise { mean: [0.5; 3], std: [0.5; 3], bgr: true };
+pub const PPOCR_REC: Normalise = Normalise { mean: [0.5; 3], std: [0.5; 3], bgr: true };
 
 // The channel order is per net, not global, and swapping one silently degrades that model
 // alone. Checked at compile time rather than in a test, because it is knowable there.
@@ -117,8 +115,7 @@ pub const FACE_EMBED: Normalise =
 /// `ToTensor()` then `Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))` over RGB,
 /// and a shared constant would silently couple the two nets' preprocessing.
 /// See [`SCRFD`] for why near-identical constants stay separate.
-pub const MODNET: Normalise =
-    Normalise { mean: [0.5, 0.5, 0.5], std: [0.5, 0.5, 0.5], bgr: false };
+pub const MODNET: Normalise = Normalise { mean: [0.5, 0.5, 0.5], std: [0.5, 0.5, 0.5], bgr: false };
 
 /// How an image was fitted into the detector's input, and what it takes to undo it.
 ///
@@ -249,9 +246,8 @@ pub fn to_letterboxed_f16(
     if width == 0 || height == 0 {
         return Err("a zero-sized bitmap".into());
     }
-    let expected = (width as usize)
-        .checked_mul(height as usize)
-        .ok_or("bitmap dimensions overflow")?;
+    let expected =
+        (width as usize).checked_mul(height as usize).ok_or("bitmap dimensions overflow")?;
     if pixels.len() != expected {
         return Err(format!("{} pixels for a {width}x{height} bitmap", pixels.len()));
     }
@@ -275,11 +271,8 @@ pub fn to_letterboxed_f16(
 
     for out_y in 0..shape.h {
         let inside_row = out_y >= top && out_y < top + out_h;
-        let (y0, y1, wy) = if inside_row {
-            sample(out_y - top, y_scale, height)
-        } else {
-            (0, 0, 0.0)
-        };
+        let (y0, y1, wy) =
+            if inside_row { sample(out_y - top, y_scale, height) } else { (0, 0, 0.0) };
         for out_x in 0..shape.w {
             let at = (out_y * shape.w + out_x) as usize;
             if !inside_row || out_x < left || out_x >= left + out_w {
@@ -339,9 +332,8 @@ pub fn to_planar_f16(
     if width == 0 || height == 0 {
         return Err("a zero-sized bitmap".into());
     }
-    let expected = (width as usize)
-        .checked_mul(height as usize)
-        .ok_or("bitmap dimensions overflow")?;
+    let expected =
+        (width as usize).checked_mul(height as usize).ok_or("bitmap dimensions overflow")?;
     if pixels.len() != expected {
         return Err(format!("{} pixels for a {width}x{height} bitmap", pixels.len()));
     }
@@ -396,11 +388,7 @@ fn sample(out: u32, scale: f32, extent: u32) -> (u32, u32, f32) {
 
 fn pixel(pixels: &[i32], width: u32, x: u32, y: u32) -> [f32; 3] {
     let packed = pixels.get((y * width + x) as usize).copied().unwrap_or(0) as u32;
-    [
-        ((packed >> 16) & 0xff) as f32,
-        ((packed >> 8) & 0xff) as f32,
-        (packed & 0xff) as f32,
-    ]
+    [((packed >> 16) & 0xff) as f32, ((packed >> 8) & 0xff) as f32, (packed & 0xff) as f32]
 }
 
 fn lerp(a: f32, b: f32, t: f32) -> f32 {

@@ -15,10 +15,7 @@ pub fn parse_innertube(response: &Response) -> Result<Value> {
         return Err(Error::Response("not found (404)".into()));
     }
     if response.body.len() < 50 {
-        return Err(Error::Response(format!(
-            "response too short ({} bytes)",
-            response.body.len()
-        )));
+        return Err(Error::Response(format!("response too short ({} bytes)", response.body.len())));
     }
     // A redirect to /oops or /error means the content is gone.
     if response.latest_url.contains("youtube.com/oops")
@@ -55,7 +52,8 @@ mod tests {
     #[test]
     fn valid_json_parses() {
         let body = format!("{{\"a\":\"{}\"}}", "x".repeat(60));
-        let r = response(200, &body, "application/json", "https://www.youtube.com/youtubei/v1/search");
+        let r =
+            response(200, &body, "application/json", "https://www.youtube.com/youtubei/v1/search");
         assert!(parse_innertube(&r).is_ok());
     }
 

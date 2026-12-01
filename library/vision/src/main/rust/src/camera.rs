@@ -15,9 +15,15 @@ pub struct CameraParams {
 impl CameraParams {
     pub fn k(&self) -> Matrix3<f64> {
         Matrix3::new(
-            self.focal, 0.0, self.ppx,
-            0.0, self.focal * self.aspect, self.ppy,
-            0.0, 0.0, 1.0,
+            self.focal,
+            0.0,
+            self.ppx,
+            0.0,
+            self.focal * self.aspect,
+            self.ppy,
+            0.0,
+            0.0,
+            1.0,
         )
     }
 }
@@ -33,9 +39,15 @@ pub fn rodrigues_to_mat(rvec: Vector3<f64>) -> Matrix3<f64> {
     let c1 = 1.0 - c;
     let (x, y, z) = (r.x, r.y, r.z);
     Matrix3::new(
-        c + x * x * c1,       x * y * c1 - z * s,   x * z * c1 + y * s,
-        y * x * c1 + z * s,   c + y * y * c1,       y * z * c1 - x * s,
-        z * x * c1 - y * s,   z * y * c1 + x * s,   c + z * z * c1,
+        c + x * x * c1,
+        x * y * c1 - z * s,
+        x * z * c1 + y * s,
+        y * x * c1 + z * s,
+        c + y * y * c1,
+        y * z * c1 - x * s,
+        z * x * c1 - y * s,
+        z * y * c1 + x * s,
+        c + z * z * c1,
     )
 }
 
@@ -73,4 +85,6 @@ pub fn mat_to_rodrigues(m: &Matrix3<f64>) -> Vector3<f64> {
     Vector3::new(rx, ry, rz) * mult
 }
 
-#[cfg(test)] #[path = "camera_tests.rs"] mod camera_tests;
+#[cfg(test)]
+#[path = "camera_tests.rs"]
+mod camera_tests;

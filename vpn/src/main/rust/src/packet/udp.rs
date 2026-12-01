@@ -11,7 +11,7 @@
 
 use std::fmt;
 
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, TryFromBytes, Unaligned, big_endian};
+use zerocopy::{big_endian, FromBytes, Immutable, IntoBytes, KnownLayout, TryFromBytes, Unaligned};
 
 use crate::packet::{DecodeError, Decoder};
 
@@ -82,16 +82,10 @@ pub struct UdpDecoder {
 
 impl UdpDecoder {
     /// Validate as *much* as possible about the UDP packet.
-    pub const CHECK_ALL: Self = Self {
-        length: true,
-        checksum: true,
-    };
+    pub const CHECK_ALL: Self = Self { length: true, checksum: true };
 
     /// Validate as *little* as possible about the UDP packet.
-    pub const UNCHECKED: Self = Self {
-        length: false,
-        checksum: false,
-    };
+    pub const UNCHECKED: Self = Self { length: false, checksum: false };
 }
 
 /// Decode a byte slice into an [`Udp`] packet (without an IP header).

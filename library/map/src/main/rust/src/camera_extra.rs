@@ -51,14 +51,8 @@ impl Camera {
         let extent_x = cos.abs() * half_w + sin.abs() * half_h;
         let extent_y = sin.abs() * half_w + cos.abs() * half_h;
         (
-            WorldPx {
-                x: center.x - extent_x,
-                y: center.y - extent_y,
-            },
-            WorldPx {
-                x: center.x + extent_x,
-                y: center.y + extent_y,
-            },
+            WorldPx { x: center.x - extent_x, y: center.y - extent_y },
+            WorldPx { x: center.x + extent_x, y: center.y + extent_y },
         )
     }
 
@@ -89,13 +83,7 @@ impl Camera {
             return self.globe_tile_to_clip(z, x, y);
         }
         let span = self.tile_span_dp(z);
-        self.world_quad_to_clip(
-            WorldPx {
-                x: x as f64 * span,
-                y: y as f64 * span,
-            },
-            span,
-        )
+        self.world_quad_to_clip(WorldPx { x: x as f64 * span, y: y as f64 * span }, span)
     }
 
     /// Column-major 4x4 taking a local 0..1 square to Vulkan clip space, where the
@@ -297,13 +285,7 @@ impl Camera {
     /// with a DEM sample; keep the forward and inverse in step.
     fn perspective_plane(&self, a: [f64; 3], b: [f64; 3]) -> [f32; 16] {
         let (sin, cos) = self.pitch_deg.to_radians().sin_cos();
-        let Perspective {
-            fx,
-            fy,
-            d,
-            depth_a,
-            depth_b,
-        } = self.perspective();
+        let Perspective { fx, fy, d, depth_a, depth_b } = self.perspective();
         let [au, av, a0] = a;
         let [bu, bv, b0] = b;
         // The tilt pivot: ground heights are measured from `pivot_dp` (world px
@@ -369,10 +351,7 @@ impl Camera {
             sx = ndc_x * w / p.fx;
         }
         // Inverse bearing rotation: screen-flat offset back to a world-px offset from centre.
-        Some(WorldPx {
-            x: center.x + cos * sx - sin * sy,
-            y: center.y + sin * sx + cos * sy,
-        })
+        Some(WorldPx { x: center.x + cos * sx - sin * sy, y: center.y + sin * sx + cos * sy })
     }
 
     /// The screen point (Dp from the viewport top-left) a ground world-px projects to, or `None`
@@ -406,7 +385,6 @@ impl Camera {
     /// Lon/lat under a screen point (Dp from the viewport top-left), tilt-aware. See
     /// [`screen_to_world`](Self::screen_to_world).
     pub fn screen_to_lonlat(&self, screen_x_dp: f64, screen_y_dp: f64) -> Option<(f64, f64)> {
-        self.screen_to_world(screen_x_dp, screen_y_dp)
-            .map(|w| unproject(w.x, w.y, self.zoom))
+        self.screen_to_world(screen_x_dp, screen_y_dp).map(|w| unproject(w.x, w.y, self.zoom))
     }
 }

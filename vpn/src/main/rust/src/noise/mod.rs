@@ -21,13 +21,16 @@ pub mod index_table;
 /// Rate limiting for handshake initiation packets.
 pub mod rate_limiter;
 
+#[cfg(test)]
+mod coverage_tests;
+#[cfg(test)]
+mod misc_tests;
 mod session;
 mod timers;
-#[cfg(test)] mod tunn_tests;
-#[cfg(test)] mod misc_tests;
-#[cfg(test)] mod coverage_tests;
+#[cfg(test)]
+mod tunn_tests;
 
-use rand::{SeedableRng, rngs::StdRng};
+use rand::{rngs::StdRng, SeedableRng};
 
 use crate::noise::errors::WireGuardError;
 use crate::noise::handshake::Handshake;
@@ -229,9 +232,7 @@ impl<R: rand::Rng + Send> Tunn<R> {
         self.rx_bytes += p.as_bytes().len();
         let mut p = p.into_bytes();
         p.truncate(0);
-        let keepalive_packet = session
-            .format_packet_data(p)
-            .expect("fresh session counter usable");
+        let keepalive_packet = session.format_packet_data(p).expect("fresh session counter usable");
         let slot = self.next_session_slot();
         self.put_session(slot, session);
         self.timer_tick(TimerName::TimeLastPacketReceived);
@@ -350,17 +351,28 @@ impl<R: rand::Rng + Send> Tunn<R> {
         for i in 0..N_SESSIONS {
             if let Some(ref s) = self.sessions[session_idx.wrapping_sub(i) % N_SESSIONS] {
                 let (expected, received) = s.current_packet_cnt();
-                let loss = if expected == 0 { 0.0 } else { 1.0 - received as f32 / expected as f32 };
+                let loss =
+                    if expected == 0 { 0.0 } else { 1.0 - received as f32 / expected as f32 };
                 cur_avg += loss * weight;
                 total_weight += weight;
                 weight /= 3.0;
             }
         }
-        if total_weight == 0.0 { 0.0 } else { cur_avg / total_weight }
+        if total_weight == 0.0 {
+            0.0
+        } else {
+            cur_avg / total_weight
+        }
     }
 
     pub fn stats(&self) -> (Option<Duration>, usize, usize, f32, Option<u32>) {
-        (self.time_since_last_handshake(), self.tx_bytes, self.rx_bytes, self.estimate_loss(), self.handshake.last_rtt)
+        (
+            self.time_since_last_handshake(),
+            self.tx_bytes,
+            self.rx_bytes,
+            self.estimate_loss(),
+            self.handshake.last_rtt,
+        )
     }
 }
 

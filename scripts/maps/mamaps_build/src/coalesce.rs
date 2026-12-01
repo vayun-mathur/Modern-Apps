@@ -166,9 +166,12 @@ pub fn coalesce_lines_with_ids(
     // so it is copied through at its position like a non-line. `false` everywhere when the layer
     // has no turn table, which is every layer but a `roads` tile that had `turn:lanes` in it.
     let unmergeable: Vec<bool> = match turns.as_deref() {
-        Some(t) => layer.features.iter().enumerate().map(|(i, _)| {
-            t.get(i).is_some_and(|lt| !lt.is_empty())
-        }).collect(),
+        Some(t) => layer
+            .features
+            .iter()
+            .enumerate()
+            .map(|(i, _)| t.get(i).is_some_and(|lt| !lt.is_empty()))
+            .collect(),
         None => vec![false; layer.features.len()],
     };
 
@@ -199,8 +202,7 @@ pub fn coalesce_lines_with_ids(
     }
 
     // Chains first, so the arena can be laid down in one pass below.
-    let chains: Vec<Vec<Run>> =
-        groups.iter().map(|parts| chain(parts, &layer.coords)).collect();
+    let chains: Vec<Vec<Run>> = groups.iter().map(|parts| chain(parts, &layer.coords)).collect();
 
     let mut features = Vec::with_capacity(layer.features.len() - lines + order.len());
     // The original position of each surviving feature, for remapping the side tables below.
@@ -326,7 +328,8 @@ fn chain(parts: &[Span], coords: &[(i16, i16)]) -> Vec<Run> {
     let ends: Vec<((i16, i16), (i16, i16))> = parts
         .iter()
         .map(|&(coord_start, point_count)| {
-            let points = points_of(coords, Part { coord_start, point_count, winding: WINDING_OUTER });
+            let points =
+                points_of(coords, Part { coord_start, point_count, winding: WINDING_OUTER });
             // A part with nothing in it cannot join anything; a sentinel keeps the index aligned.
             match (points.first(), points.last()) {
                 (Some(a), Some(b)) => (*a, *b),
@@ -377,4 +380,3 @@ fn chain(parts: &[Span], coords: &[(i16, i16)]) -> Vec<Run> {
     }
     out
 }
-

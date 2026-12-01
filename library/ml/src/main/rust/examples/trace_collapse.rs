@@ -39,7 +39,8 @@ fn stats(tag: &str, v: &[f32]) {
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let (Some(text), Some(embed)) = (args.next().map(PathBuf::from), args.next().map(PathBuf::from))
+    let (Some(text), Some(embed)) =
+        (args.next().map(PathBuf::from), args.next().map(PathBuf::from))
     else {
         println!("usage: trace_collapse <text.maml> <embed.maml> [max_layers]");
         return;
@@ -54,12 +55,9 @@ fn main() {
     let rotary = weights.reader();
     for layers in 0..=max_layers.min(gemma4::LAYERS) {
         let mode = gemma4::Mode::Trace { layers }.at(TIER);
-        let mut net = match Reshaped::new(
-            Arc::clone(&context),
-            &weights,
-            mode,
-            |offsets, mode| gemma4::build(offsets, mode),
-        ) {
+        let mut net = match Reshaped::new(Arc::clone(&context), &weights, mode, |offsets, mode| {
+            gemma4::build(offsets, mode)
+        }) {
             Ok(net) => net,
             Err(why) => {
                 println!("layers={layers}: build failed: {why}");
@@ -79,7 +77,8 @@ fn main() {
                     break;
                 }
             };
-            let angles_local = rotary_row(&rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position);
+            let angles_local =
+                rotary_row(&rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position);
             let angles_global =
                 rotary_row(&rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position);
             let at = match net.at(mode) {

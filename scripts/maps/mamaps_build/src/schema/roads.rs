@@ -289,7 +289,8 @@ pub fn carriageway(tags: &(impl TagSource + ?Sized)) -> Carriageway {
     // A split that does not add up to the total is not a split: the renderer reads the two
     // together, so 3 forward and 4 backward of five lanes would be a shape it cannot draw. The
     // dividers survive it — they are a property of the total, not of the division.
-    let (forward, backward) = if forward + backward == total { (forward, backward) } else { (0, 0) };
+    let (forward, backward) =
+        if forward + backward == total { (forward, backward) } else { (0, 0) };
     Carriageway {
         forward: forward.min(osm_ingest::tags::MAX_LANES) as u8,
         backward: backward.min(osm_ingest::tags::MAX_LANES) as u8,
@@ -320,8 +321,8 @@ fn solid_dividers(spec: Option<&str>, lanes: u32) -> u32 {
     // A road with more than 32 interior dividers has none recorded past the 32nd, which no real
     // road reaches.
     for k in 0..values.len().saturating_sub(1).min(32) {
-        let blocked = matches!(values[k], "no" | "not_right")
-            || matches!(values[k + 1], "no" | "not_left");
+        let blocked =
+            matches!(values[k], "no" | "not_right") || matches!(values[k + 1], "no" | "not_left");
         if blocked {
             bits |= 1 << k;
         }

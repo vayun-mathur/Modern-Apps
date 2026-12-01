@@ -5,7 +5,7 @@
 
 use jni::objects::{JDoubleArray, JIntArray, JObject, JObjectArray, JString, JValue};
 use jni::sys::{jint, jlong, jobject};
-use jni::{EnvUnowned, jni_sig, jni_str};
+use jni::{jni_sig, jni_str, EnvUnowned};
 
 use super::cache::transit_index;
 use super::overlay::read_delay_entries;
@@ -22,7 +22,9 @@ use super::overlay::read_delay_entries;
 /// so Kotlin converts them identically. Returns null when the id does not
 /// resolve or the trip does not run on the query service day.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_maps_util_OfflineRouter_getTripItineraryNative<'local>(
+pub extern "system" fn Java_com_vayunmathur_maps_util_OfflineRouter_getTripItineraryNative<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _thiz: JObject<'local>,
     base_path: JString<'local>,

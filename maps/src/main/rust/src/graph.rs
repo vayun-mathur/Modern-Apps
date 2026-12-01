@@ -400,14 +400,7 @@ impl MmapRegion {
                 return None;
             }
             let len = end as usize;
-            let ptr = libc::mmap(
-                ptr::null_mut(),
-                len,
-                libc::PROT_READ,
-                libc::MAP_SHARED,
-                fd,
-                0,
-            );
+            let ptr = libc::mmap(ptr::null_mut(), len, libc::PROT_READ, libc::MAP_SHARED, fd, 0);
             libc::close(fd);
             if ptr == libc::MAP_FAILED {
                 return None;

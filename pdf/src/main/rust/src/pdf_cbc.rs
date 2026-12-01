@@ -26,7 +26,9 @@ impl std::fmt::Display for CbcError {
         match self {
             CbcError::KeyLen(n) => write!(f, "invalid AES key length: {n} bytes"),
             CbcError::IvLen(n) => write!(f, "invalid AES-CBC IV length: {n} bytes"),
-            CbcError::NotBlockAligned(n) => write!(f, "{n} bytes is not a whole number of 16-byte blocks"),
+            CbcError::NotBlockAligned(n) => {
+                write!(f, "{n} bytes is not a whole number of 16-byte blocks")
+            }
             CbcError::TooShort(n) => write!(f, "{n} bytes is shorter than the 16-byte IV"),
             CbcError::BadPadding => write!(f, "PKCS#7 padding did not verify"),
         }
@@ -34,9 +36,7 @@ impl std::fmt::Display for CbcError {
 }
 
 fn block(bytes: &[u8]) -> Result<[u8; BLOCK], CbcError> {
-    bytes
-        .try_into()
-        .map_err(|_| CbcError::NotBlockAligned(bytes.len()))
+    bytes.try_into().map_err(|_| CbcError::NotBlockAligned(bytes.len()))
 }
 
 fn iv_block(iv: &[u8]) -> Result<[u8; BLOCK], CbcError> {

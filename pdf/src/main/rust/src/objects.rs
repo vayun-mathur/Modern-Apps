@@ -54,9 +54,7 @@ pub(crate) fn stream_data(s: &lopdf::Stream) -> Vec<u8> {
     // to nothing below.) Skipped whenever a predictor is involved, exactly as
     // in `decode_stream_content`: lopdf cannot see an indirect or array-form
     // /DecodeParms and would return predictor-garbled bytes as success.
-    let has_unknown = specs
-        .iter()
-        .any(|(k, _)| matches!(k, filters::FilterKind::Unknown(_)));
+    let has_unknown = specs.iter().any(|(k, _)| matches!(k, filters::FilterKind::Unknown(_)));
     if has_unknown && !wants_predictor(&doc, &s.dict) {
         if let Ok(d) = s.decompressed_content() {
             return d;
@@ -110,9 +108,8 @@ pub(crate) fn decode_stream_content(doc: &Document, dict: &Dictionary, raw: &[u8
     // indirect reference, or the array form used alongside a filter chain, silently
     // resolves to `None`. It then inflates happily and returns Ok with the /Predictor
     // NEVER UNDONE — success carrying garbage, which no error check can catch.
-    let has_unknown_filter = specs
-        .iter()
-        .any(|(k, _)| matches!(k, filters::FilterKind::Unknown(_)));
+    let has_unknown_filter =
+        specs.iter().any(|(k, _)| matches!(k, filters::FilterKind::Unknown(_)));
     if has_unknown_filter && !wants_predictor(doc, dict) {
         let temp = Stream::new(dict.clone(), raw.to_vec());
         if let Ok(d) = temp.decompressed_content() {
@@ -131,11 +128,8 @@ pub(crate) fn decode_stream_content(doc: &Document, dict: &Dictionary, raw: &[u8
 /// an indirect or array-form `/DecodeParms`, and silently returns undecoded-predictor
 /// data as success. `/DP` is the inline-image abbreviation for the same key.
 fn wants_predictor(doc: &Document, dict: &Dictionary) -> bool {
-    let Some(parms) = dict
-        .get(b"DecodeParms")
-        .or_else(|_| dict.get(b"DP"))
-        .ok()
-        .and_then(|o| deref(doc, o))
+    let Some(parms) =
+        dict.get(b"DecodeParms").or_else(|_| dict.get(b"DP")).ok().and_then(|o| deref(doc, o))
     else {
         return false;
     };
@@ -147,11 +141,9 @@ fn wants_predictor(doc: &Document, dict: &Dictionary) -> bool {
     };
     match parms {
         Object::Dictionary(d) => has_predictor(d),
-        Object::Array(a) => a.iter().any(|el| {
-            deref(doc, el)
-                .and_then(|o| o.as_dict().ok())
-                .is_some_and(has_predictor)
-        }),
+        Object::Array(a) => a
+            .iter()
+            .any(|el| deref(doc, el).and_then(|o| o.as_dict().ok()).is_some_and(has_predictor)),
         _ => false,
     }
 }
@@ -176,17 +168,11 @@ mod tests {
     /// text, or no glyphs.)
     #[test]
     fn stream_data_decodes_filters_lopdf_does_not_implement() {
-        let s = Stream::new(
-            dictionary! { "Filter" => "ASCIIHexDecode" },
-            b"48656C6C6F>".to_vec(),
-        );
+        let s = Stream::new(dictionary! { "Filter" => "ASCIIHexDecode" }, b"48656C6C6F>".to_vec());
         assert_eq!(stream_data(&s), b"Hello".to_vec());
 
         // RunLength: literal run of 1 byte (0x00 => copy 1), then EOD (128).
-        let s = Stream::new(
-            dictionary! { "Filter" => "RunLengthDecode" },
-            vec![0x00, 0xAB, 128],
-        );
+        let s = Stream::new(dictionary! { "Filter" => "RunLengthDecode" }, vec![0x00, 0xAB, 128]);
         assert_eq!(stream_data(&s), vec![0xAB]);
     }
 
@@ -196,10 +182,7 @@ mod tests {
         // chain is unknown. Yielding the encoded bytes would feed binary garbage to
         // the cmap/font parser, which is the bug this guards.
         let raw = vec![0x9C, 0x78, 0x01, 0x02];
-        let s = Stream::new(
-            dictionary! { "Filter" => Object::Reference((99, 0)) },
-            raw.clone(),
-        );
+        let s = Stream::new(dictionary! { "Filter" => Object::Reference((99, 0)) }, raw.clone());
         let out = stream_data(&s);
         assert!(out.is_empty(), "expected nothing, got {out:?}");
         assert_ne!(out, raw);
@@ -248,10 +231,7 @@ mod tests {
             "Filter" => "FlateDecode",
             "DecodeParms" => Object::Reference(parms_id),
         };
-        assert!(
-            wants_predictor(&doc, &d),
-            "an indirect /DecodeParms still asks for a predictor"
-        );
+        assert!(wants_predictor(&doc, &d), "an indirect /DecodeParms still asks for a predictor");
 
         // ARRAY form, as used with a filter chain — also invisible to lopdf.
         let d = dictionary! {
@@ -287,7 +267,6 @@ mod tests {
         assert!(out.is_empty(), "expected nothing, got {out:?}");
     }
 }
-
 
 // Fonts + ToUnicode
 // ---------------------------------------------------------------------------

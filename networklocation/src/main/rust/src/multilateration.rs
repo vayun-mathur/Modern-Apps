@@ -94,11 +94,7 @@ pub fn multilateration(
         }
 
         let measurements_to_work_on = match measurements_to_work_on {
-            None => measurements
-                .iter()
-                .enumerate()
-                .map(|measurement| measurement.0)
-                .collect_vec(),
+            None => measurements.iter().enumerate().map(|measurement| measurement.0).collect_vec(),
             Some(measurements) => measurements,
         };
 
@@ -209,36 +205,19 @@ pub fn multilateration(
         }
 
         let real_measurements_to_work_on_lens =
-            measurements_to_work_on
-                .iter()
-                .fold((0.0, 0.0, 0.0), |acc, measurement_index| {
-                    let measurement = measurements[*measurement_index];
+            measurements_to_work_on.iter().fold((0.0, 0.0, 0.0), |acc, measurement_index| {
+                let measurement = measurements[*measurement_index];
 
-                    if can_use_measurement_for_position_update(measurement) {
-                        (
-                            acc.0
-                                + if measurement.position.x.real {
-                                    1.0
-                                } else {
-                                    0.0
-                                },
-                            acc.1
-                                + if measurement.position.y.real {
-                                    1.0
-                                } else {
-                                    0.0
-                                },
-                            acc.2
-                                + if measurement.position.z.real {
-                                    1.0
-                                } else {
-                                    0.0
-                                },
-                        )
-                    } else {
-                        acc
-                    }
-                });
+                if can_use_measurement_for_position_update(measurement) {
+                    (
+                        acc.0 + if measurement.position.x.real { 1.0 } else { 0.0 },
+                        acc.1 + if measurement.position.y.real { 1.0 } else { 0.0 },
+                        acc.2 + if measurement.position.z.real { 1.0 } else { 0.0 },
+                    )
+                } else {
+                    acc
+                }
+            });
         if real_measurements_to_work_on_lens.0 == 0.0 {
             update.x.value = 0.0
         } else {
@@ -295,18 +274,12 @@ pub fn multilateration(
                     v1.max(v2)
                 }
             };
-            six_sigma_squared_estimation_point.x.value = most_general_point(
-                estimated_position.x.value,
-                previous_estimated_position.x.value,
-            );
-            six_sigma_squared_estimation_point.y.value = most_general_point(
-                estimated_position.y.value,
-                previous_estimated_position.y.value,
-            );
-            six_sigma_squared_estimation_point.z.value = most_general_point(
-                estimated_position.z.value,
-                previous_estimated_position.z.value,
-            );
+            six_sigma_squared_estimation_point.x.value =
+                most_general_point(estimated_position.x.value, previous_estimated_position.x.value);
+            six_sigma_squared_estimation_point.y.value =
+                most_general_point(estimated_position.y.value, previous_estimated_position.y.value);
+            six_sigma_squared_estimation_point.z.value =
+                most_general_point(estimated_position.z.value, previous_estimated_position.z.value);
 
             six_sigma_squared_estimation_points[six_sigma_squared_estimation_point_index] =
                 six_sigma_squared_estimation_point;
@@ -421,10 +394,7 @@ mod extra_tests {
 
     fn at(x: f64, distance: f64) -> Measurement {
         Measurement {
-            position: Position {
-                x: Coordinate::new_real(x, 1.0),
-                ..Default::default()
-            },
+            position: Position { x: Coordinate::new_real(x, 1.0), ..Default::default() },
             distance,
             weight: 0.0,
         }
@@ -450,10 +420,7 @@ mod extra_tests {
         // Beacon at x=10 reporting distance 3: positions 7 and 13 both fit;
         // starting from 7 must not be dragged across the beacon.
         let mut m = vec![at(10.0, 3.0)];
-        let guess = Position {
-            x: Coordinate::new_real(7.0, 1.0),
-            ..Default::default()
-        };
+        let guess = Position { x: Coordinate::new_real(7.0, 1.0), ..Default::default() };
         let result = multilateration(&mut m, Some(guess), 50);
         assert!((result.x.value - 7.0).abs() < 2.0, "x {}", result.x.value);
     }

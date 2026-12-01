@@ -1,9 +1,9 @@
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{assert_no_aliasing, Shapes};
-    use super::super::{Kind, Op, Plan, Shape};
     use super::super::madlad::*;
     use super::super::madlad_part1::{relative_bucket, split_of};
+    use super::super::tests::{assert_no_aliasing, Shapes};
+    use super::super::{Kind, Op, Plan, Shape};
 
     /// A short sentence: a language tag, six pieces and `</s>`.
     const LEN: u32 = 8;
@@ -53,8 +53,9 @@ mod tests {
         // per block.
         let enc_blocks = 3 * 2048 * 4 + 1024 * 8 + 16384 * 4 + 1024 * 32;
         let dec_blocks = enc_blocks + 3 * 2048 * 4 + 1024 * 8;
-        let scales =
-            2 * (2 * u64::from(VOCAB) * 4 + ENCODER_LAYERS as u64 * enc_blocks
+        let scales = 2
+            * (2 * u64::from(VOCAB) * 4
+                + ENCODER_LAYERS as u64 * enc_blocks
                 + DECODER_LAYERS as u64 * dec_blocks);
         assert_eq!(scales, 22_970_368);
         // And a zero bias per output row of every Q2_K convolution, which T5 never trains.
@@ -69,7 +70,8 @@ mod tests {
         // ~0.97 GiB on disk. The 520 kernels are Q2_K superblocks (84 bytes per 256 taps):
         // kernel bytes = sum over linears of out * blocks * 84. Everything else is fp16,
         // so the file is the kernel bytes plus twice the non-kernel elements.
-        let kernels = (2 * u64::from(VOCAB) * 4 + ENCODER_LAYERS as u64 * enc_blocks
+        let kernels = (2 * u64::from(VOCAB) * 4
+            + ENCODER_LAYERS as u64 * enc_blocks
             + DECODER_LAYERS as u64 * dec_blocks)
             * 84;
         assert_eq!(kernels, 964_755_456);
@@ -102,10 +104,7 @@ mod tests {
         // every index — except the host-read tensors both passes name: the input table (gathered
         // per token) and the two bias tables (gathered per shape).
         let mut covered = std::collections::BTreeSet::new();
-        for mode in [
-            Mode::Encode { len: LEN },
-            Mode::DecodeStep { src_len: LEN },
-        ] {
+        for mode in [Mode::Encode { len: LEN }, Mode::DecodeStep { src_len: LEN }] {
             let source = Shapes::new(TENSORS);
             build(&source, mode).unwrap_or_else(|e| panic!("{mode:?}: {e}"));
             covered.extend(read_by(mode).into_iter().flatten());
@@ -196,11 +195,7 @@ mod tests {
         // Eight Q2_K convolutions per layer — self q/k/v/o, cross q/o (its K and V
         // were projected by the encode pass into the device caches), fused wi_01
         // and wo — and the four splits of the untied logits head.
-        assert_eq!(
-            counts.get("ConvQ2K"),
-            Some(&(DECODER_LAYERS * 8 + HEAD_SPLITS)),
-            "{counts:?}"
-        );
+        assert_eq!(counts.get("ConvQ2K"), Some(&(DECODER_LAYERS * 8 + HEAD_SPLITS)), "{counts:?}");
         // Three RMS norms per layer, pre-norm, plus the trailing one.
         assert_eq!(counts.get("RmsNorm"), Some(&(DECODER_LAYERS * 3 + 1)), "{counts:?}");
         // Self-attention is cached and single-query; the cross-attention is not.
@@ -310,8 +305,7 @@ mod tests {
     #[test]
     fn a_decode_step_over_nothing_is_refused() {
         let source = Shapes::new(TENSORS);
-        let error =
-            build(&source, Mode::DecodeStep { src_len: 0 }).expect_err("no source");
+        let error = build(&source, Mode::DecodeStep { src_len: 0 }).expect_err("no source");
         assert!(error.contains("no source"), "{error}");
     }
 
@@ -320,8 +314,7 @@ mod tests {
         // Together the four splits are the whole vocabulary, which the device argmax reduces
         // over in two stages. Even splits: 256,000 = 4 x 64,000.
         let source = Shapes::new(TENSORS);
-        let plan = build(&source, Mode::DecodeStep { src_len: LEN })
-            .expect("the step builds");
+        let plan = build(&source, Mode::DecodeStep { src_len: LEN }).expect("the step builds");
         let argmax: Vec<_> = plan
             .ops
             .iter()
@@ -349,8 +342,8 @@ mod tests {
         // MiB — comfortably inside, with headroom NLLB's tighter uneven split lacked.
         let whole = u64::from(VOCAB) * u64::from(D_MODEL);
         assert!(whole > 128 << 20, "the whole table is {whole} bytes, over the guaranteed 128 MiB");
-        let quarter = u64::from(CLASSES_PER_SPLIT) * u64::from(D_MODEL)
-            + u64::from(CLASSES_PER_SPLIT) * 4;
+        let quarter =
+            u64::from(CLASSES_PER_SPLIT) * u64::from(D_MODEL) + u64::from(CLASSES_PER_SPLIT) * 4;
         assert!(quarter < 96 << 20, "a quarter is {quarter} bytes");
     }
 
@@ -395,11 +388,7 @@ mod tests {
         // Kernel, its `(d, dmin)` scale table (two values per Q2_K superblock
         // of the input width), and the synthesised bias.
         let projection = |out: u32, inputs: u32| {
-            vec![
-                vec![out, inputs],
-                vec![out * (inputs / crate::weights::Q2K_BLOCK) * 2],
-                vec![out],
-            ]
+            vec![vec![out, inputs], vec![out * (inputs / crate::weights::Q2K_BLOCK) * 2], vec![out]]
         };
         let norm = || vec![vec![D_MODEL]];
         for (layers, cross) in [(ENCODER_LAYERS, false), (DECODER_LAYERS, true)] {
@@ -469,4 +458,3 @@ mod tests {
         assert_eq!(relative_bucket(-7, false), 7);
     }
 }
-

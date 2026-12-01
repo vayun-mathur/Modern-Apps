@@ -5,7 +5,10 @@
 use crate::geometry::TrafficSpeeds;
 use crate::graph::graph_cov_tests::{assemble, Spec};
 use crate::graph::{BICYCLE, DRIVING, PUBLIC_TRANSIT, WALK};
-use crate::routing::{ascent_descent, find_nearest_edge, perform_search_loop, prepare_routing, reconstruct_path, route_ascent_descent};
+use crate::routing::{
+    ascent_descent, find_nearest_edge, perform_search_loop, prepare_routing, reconstruct_path,
+    route_ascent_descent,
+};
 use crate::state::{RadixHeap, RoutingScratchpad};
 use std::collections::BTreeMap;
 
@@ -31,12 +34,28 @@ fn square(one_way: bool, elevation: Option<Vec<i16>>) -> Spec {
     }
 }
 
-fn plan(spec: &Spec, s: (f64, f64), e: (f64, f64), mode: i32) -> Option<(Vec<crate::routing::StepData>, bool)> {
+fn plan(
+    spec: &Spec,
+    s: (f64, f64),
+    e: (f64, f64),
+    mode: i32,
+) -> Option<(Vec<crate::routing::StepData>, bool)> {
     let g = assemble(spec);
     let speeds = TrafficSpeeds::default();
     let (mut scratch, mut heap) = (RoutingScratchpad::new(), RadixHeap::new());
     let mut ensure = |_: i32, _: i32| {};
-    let mut ctx = prepare_routing(&g, &speeds, &mut ensure, s.0, s.1, e.0, e.1, mode, &mut scratch, &mut heap)?;
+    let mut ctx = prepare_routing(
+        &g,
+        &speeds,
+        &mut ensure,
+        s.0,
+        s.1,
+        e.0,
+        e.1,
+        mode,
+        &mut scratch,
+        &mut heap,
+    )?;
     let has_direct = ctx.direct.is_some();
     perform_search_loop(&g, &speeds, &mut ensure, mode, &mut ctx, &mut scratch, &mut heap);
     Some((reconstruct_path(&g, &speeds, mode, &ctx, &mut scratch), has_direct))
@@ -66,7 +85,8 @@ fn snapping_finds_the_nearest_edge_and_projection() {
 
 #[test]
 fn a_two_leg_route_reconstructs_with_the_right_distance_and_time() {
-    let (steps, direct) = plan(&square(false, None), (0.0001, 0.0001), (0.0099, 0.0099), DRIVING).unwrap();
+    let (steps, direct) =
+        plan(&square(false, None), (0.0001, 0.0001), (0.0099, 0.0099), DRIVING).unwrap();
     assert!(!direct, "different edges: the search, not the direct path");
     assert!(!steps.is_empty());
     let (dist, time) = total(&steps);
@@ -74,14 +94,21 @@ fn a_two_leg_route_reconstructs_with_the_right_distance_and_time() {
     assert!((2_050_000..2_300_000).contains(&dist), "dist {dist} mm");
     assert!(time > 0 && time < 100_000, "time {time}");
     let first = &steps[0].coords;
-    assert!((first[0] - 0.0001).abs() < 0.001 && (first[1] - 0.0001).abs() < 0.001, "starts at the start");
+    assert!(
+        (first[0] - 0.0001).abs() < 0.001 && (first[1] - 0.0001).abs() < 0.001,
+        "starts at the start"
+    );
     let last_step = steps.last().unwrap();
     let last = &last_step.coords;
     let (lo, la) = (last[last.len() - 2], last[last.len() - 1]);
-    assert!((lo - 0.0099).abs() < 0.001 && (la - 0.0099).abs() < 0.001, "ends at the end, got {lo},{la}");
+    assert!(
+        (lo - 0.0099).abs() < 0.001 && (la - 0.0099).abs() < 0.001,
+        "ends at the end, got {lo},{la}"
+    );
     // The same corners walk and cycle too (slower over the fixed speeds).
     for mode in [WALK, BICYCLE] {
-        let (wsteps, _) = plan(&square(false, None), (0.0001, 0.0001), (0.0099, 0.0099), mode).unwrap();
+        let (wsteps, _) =
+            plan(&square(false, None), (0.0001, 0.0001), (0.0099, 0.0099), mode).unwrap();
         let (wd, wt) = total(&wsteps);
         assert!((2_050_000..2_300_000).contains(&wd), "mode {mode} dist {wd}");
         assert!(wt > time, "mode {mode} is slower than driving");
@@ -95,7 +122,8 @@ fn a_trip_along_one_road_takes_the_direct_path_both_ways() {
     assert!(direct, "same directed edge");
     let (dist, _) = total(&steps);
     assert!((620_000..720_000).contains(&dist), "direct dist {dist} mm, not a node round trip");
-    let (rsteps, rdirect) = plan(&square(false, None), (0.0, 0.008), (0.0, 0.002), DRIVING).unwrap();
+    let (rsteps, rdirect) =
+        plan(&square(false, None), (0.0, 0.008), (0.0, 0.002), DRIVING).unwrap();
     assert!(rdirect, "the twin makes the return direct too");
     let (rdist, _) = total(&rsteps);
     assert!((620_000..720_000).contains(&rdist), "return dist {rdist} mm");
@@ -122,7 +150,19 @@ fn transit_walk_legs_refuse_implausible_lengths_and_unsearched_routes_are_empty(
     let speeds = TrafficSpeeds::default();
     let (mut scratch, mut heap) = (RoutingScratchpad::new(), RadixHeap::new());
     let mut ensure = |_: i32, _: i32| {};
-    let ctx = prepare_routing(&g, &speeds, &mut ensure, 0.0001, 0.0001, 0.0099, 0.0099, DRIVING, &mut scratch, &mut heap).unwrap();
+    let ctx = prepare_routing(
+        &g,
+        &speeds,
+        &mut ensure,
+        0.0001,
+        0.0001,
+        0.0099,
+        0.0099,
+        DRIVING,
+        &mut scratch,
+        &mut heap,
+    )
+    .unwrap();
     assert!(reconstruct_path(&g, &speeds, DRIVING, &ctx, &mut scratch).is_empty());
 }
 
@@ -158,6 +198,7 @@ fn a_route_over_curved_edges_reconstructs_through_their_geometry() {
     // shorter than any three-side alternative.
     assert!((1_900_000..2_900_000).contains(&dist), "curved dist {dist} mm");
     let all: Vec<f64> = steps.iter().flat_map(|s| s.coords.clone()).collect();
-    let has_bulge = all.windows(2).any(|w| (w[0] - 0.003).abs() < 0.001 && (w[1] - 0.003).abs() < 0.001);
+    let has_bulge =
+        all.windows(2).any(|w| (w[0] - 0.003).abs() < 0.001 && (w[1] - 0.003).abs() < 0.001);
     assert!(has_bulge, "an interior bulge vertex (lon 0.003, lat 0.003) is in the route: {all:?}");
 }

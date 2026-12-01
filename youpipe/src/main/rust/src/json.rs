@@ -83,7 +83,9 @@ impl JsonExt for Value {
 
     fn int(&self, key: &str) -> i64 {
         match self.get(key) {
-            Some(Value::Number(n)) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)).unwrap_or(0),
+            Some(Value::Number(n)) => {
+                n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)).unwrap_or(0)
+            }
             // InnerTube returns several numeric fields as strings.
             Some(Value::String(s)) => s.parse().unwrap_or(0),
             _ => 0,

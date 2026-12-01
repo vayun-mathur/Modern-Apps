@@ -6,7 +6,7 @@
 //! ndesiredFeaturesPerScale = nfeatures*(1-factor)/(1-factor^nlevels)), top Harris
 //! per level. Keeps single-scale fallback for tiny inputs.
 
-use crate::imgbuf::{Gray, harris_scores};
+use crate::imgbuf::{harris_scores, Gray};
 use std::cmp::Reverse;
 
 pub struct KeyPoint {
@@ -19,7 +19,7 @@ pub struct KeyPoint {
 pub struct Features {
     pub kps: Vec<KeyPoint>,
     pub desc: Vec<[u8; 32]>, // 256-bit BRIEF
-    pub w: usize,           // original (full) image width for matcher centering
+    pub w: usize,            // original (full) image width for matcher centering
     pub h: usize,
 }
 
@@ -33,8 +33,22 @@ pub const ORB_FAST_THRESHOLD: i32 = 20;
 
 // Bresenham circle of radius 3 (16 pixels), clockwise from top.
 const CIRCLE: [(i32, i32); 16] = [
-    (0, -3), (1, -3), (2, -2), (3, -1), (3, 0), (3, 1), (2, 2), (1, 3),
-    (0, 3), (-1, 3), (-2, 2), (-3, 1), (-3, 0), (-3, -1), (-2, -2), (-1, -3),
+    (0, -3),
+    (1, -3),
+    (2, -2),
+    (3, -1),
+    (3, 0),
+    (3, 1),
+    (2, 2),
+    (1, 3),
+    (0, 3),
+    (-1, 3),
+    (-2, 2),
+    (-3, 1),
+    (-3, 0),
+    (-3, -1),
+    (-2, -2),
+    (-1, -3),
 ];
 
 const PATCH_R: i32 = ORB_PATCH_SIZE / 2; // 15 for 31 patch
@@ -96,8 +110,12 @@ fn is_corner(g: &Gray, x: i32, y: i32, t: i32) -> bool {
         let mut all_d = true;
         for j in 0..9 {
             let v = vals[(start + j) % 16];
-            if v <= c + t { all_b = false; }
-            if v >= c - t { all_d = false; }
+            if v <= c + t {
+                all_b = false;
+            }
+            if v >= c - t {
+                all_d = false;
+            }
         }
         if all_b || all_d {
             return true;
@@ -124,7 +142,12 @@ fn orientation(g: &Gray, x: i32, y: i32) -> f32 {
 }
 
 /// Single-level detection: FAST corners, grid NMS, Harris scoring.
-fn detect_level(g: &Gray, threshold: i32, edge_thresh: i32, max_per_level: usize) -> Vec<(i32, i32, f32)> {
+fn detect_level(
+    g: &Gray,
+    threshold: i32,
+    edge_thresh: i32,
+    max_per_level: usize,
+) -> Vec<(i32, i32, f32)> {
     // FAST detection
     let border = (PATCH_R + 1).max(edge_thresh + 1);
     if g.w as i32 <= 2 * border || g.h as i32 <= 2 * border {
@@ -148,7 +171,8 @@ fn detect_level(g: &Gray, threshold: i32, edge_thresh: i32, max_per_level: usize
     let mut occupied = vec![false; (grid_w * grid_h) as usize];
     let mut filtered: Vec<(i32, i32)> = Vec::new();
     // Sort by fast_score for grid distribution
-    let mut with_score: Vec<(i32, i32, i32)> = cand.iter().map(|&(x, y)| (x, y, fast_score(g, x, y))).collect();
+    let mut with_score: Vec<(i32, i32, i32)> =
+        cand.iter().map(|&(x, y)| (x, y, fast_score(g, x, y))).collect();
     with_score.sort_by_key(|&(_, _, s)| Reverse(s));
     for (x, y, _s) in with_score {
         let cx = x / cell;
@@ -162,7 +186,8 @@ fn detect_level(g: &Gray, threshold: i32, edge_thresh: i32, max_per_level: usize
     }
     // Harris response scoring (HARRIS_BLOCK_SIZE 7, K 0.04) – matches OpenCV
     let h_scores = harris_scores(g, &filtered);
-    let mut scored: Vec<(i32, i32, f32)> = filtered.into_iter().zip(h_scores).map(|((x, y), s)| (x, y, s)).collect();
+    let mut scored: Vec<(i32, i32, f32)> =
+        filtered.into_iter().zip(h_scores).map(|((x, y), s)| (x, y, s)).collect();
     scored.sort_by(|a, b| b.2.total_cmp(&a.2));
     if scored.len() > max_per_level {
         scored.truncate(max_per_level);
@@ -281,7 +306,15 @@ pub fn detect_and_describe_orb(g: &Gray, max_features: usize, threshold: i32) ->
         idx.sort_by(|&a, &b| all_kps[b].score.total_cmp(&all_kps[a].score));
         idx.truncate(nfeatures);
         idx.sort_unstable();
-        let kps: Vec<KeyPoint> = idx.iter().map(|&i| KeyPoint { x: all_kps[i].x, y: all_kps[i].y, angle: all_kps[i].angle, score: all_kps[i].score }).collect();
+        let kps: Vec<KeyPoint> = idx
+            .iter()
+            .map(|&i| KeyPoint {
+                x: all_kps[i].x,
+                y: all_kps[i].y,
+                angle: all_kps[i].angle,
+                score: all_kps[i].score,
+            })
+            .collect();
         let desc: Vec<[u8; 32]> = idx.iter().map(|&i| all_desc[i]).collect();
         return Features { kps, desc, w: orig_w, h: orig_h };
     }
@@ -332,4 +365,6 @@ pub fn match_features(a: &Features, b: &Features, ratio: f32) -> Vec<(usize, usi
     out
 }
 
-#[cfg(test)] #[path = "features_tests.rs"] mod features_tests;
+#[cfg(test)]
+#[path = "features_tests.rs"]
+mod features_tests;

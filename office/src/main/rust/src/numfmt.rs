@@ -60,13 +60,34 @@ pub struct NumberFormat {
 
 /// Builtin `numFmtId` → format code. Ids with no entry are "General".
 const BUILTINS: &[(i32, &str)] = &[
-    (0, "General"), (1, "0"), (2, "0.00"), (3, "#,##0"), (4, "#,##0.00"),
-    (9, "0%"), (10, "0.00%"), (11, "0.00E+00"), (12, "# ?/?"), (13, "# ??/??"),
-    (14, "mm-dd-yy"), (15, "d-mmm-yy"), (16, "d-mmm"), (17, "mmm-yy"),
-    (18, "h:mm AM/PM"), (19, "h:mm:ss AM/PM"), (20, "h:mm"), (21, "h:mm:ss"),
-    (22, "m/d/yy h:mm"), (37, "#,##0;(#,##0)"), (38, "#,##0;[Red](#,##0)"),
-    (39, "#,##0.00;(#,##0.00)"), (40, "#,##0.00;[Red](#,##0.00)"),
-    (45, "mm:ss"), (46, "[h]:mm:ss"), (47, "mmss.0"), (48, "##0.0E+0"), (49, "@"),
+    (0, "General"),
+    (1, "0"),
+    (2, "0.00"),
+    (3, "#,##0"),
+    (4, "#,##0.00"),
+    (9, "0%"),
+    (10, "0.00%"),
+    (11, "0.00E+00"),
+    (12, "# ?/?"),
+    (13, "# ??/??"),
+    (14, "mm-dd-yy"),
+    (15, "d-mmm-yy"),
+    (16, "d-mmm"),
+    (17, "mmm-yy"),
+    (18, "h:mm AM/PM"),
+    (19, "h:mm:ss AM/PM"),
+    (20, "h:mm"),
+    (21, "h:mm:ss"),
+    (22, "m/d/yy h:mm"),
+    (37, "#,##0;(#,##0)"),
+    (38, "#,##0;[Red](#,##0)"),
+    (39, "#,##0.00;(#,##0.00)"),
+    (40, "#,##0.00;[Red](#,##0.00)"),
+    (45, "mm:ss"),
+    (46, "[h]:mm:ss"),
+    (47, "mmss.0"),
+    (48, "##0.0E+0"),
+    (49, "@"),
 ];
 
 pub fn for_builtin(id: i32) -> Option<NumberFormat> {
@@ -104,7 +125,8 @@ pub fn parse(code_raw: &str) -> Option<NumberFormat> {
     let date_probe = strip_literals(section);
 
     let is_text = cleaned.contains('@');
-    let is_scientific = contains_ignore_case(&cleaned, "E+") || contains_ignore_case(&cleaned, "E-");
+    let is_scientific =
+        contains_ignore_case(&cleaned, "E+") || contains_ignore_case(&cleaned, "E-");
     let has_date = !is_scientific && contains_date_token(&date_probe);
     let is_fraction = cleaned.contains('/') && has_fraction_shape(&cleaned);
 
@@ -284,9 +306,8 @@ fn parse_date_time(code: &str) -> NumberFormat {
         tokens.push(NumberToken::bare("am-pm"));
     }
 
-    let has_date_part = tokens
-        .iter()
-        .any(|t| matches!(t.kind.as_str(), "year" | "month" | "day" | "day-of-week"));
+    let has_date_part =
+        tokens.iter().any(|t| matches!(t.kind.as_str(), "year" | "month" | "day" | "day-of-week"));
 
     NumberFormat {
         is_date: !seen_time || has_date_part,
@@ -319,10 +340,7 @@ fn starts_with_ignore_case(chars: &[char], at: usize, needle: &str) -> bool {
     if at + needle.len() > chars.len() {
         return false;
     }
-    chars[at..at + needle.len()]
-        .iter()
-        .zip(needle.iter())
-        .all(|(a, b)| a.eq_ignore_ascii_case(b))
+    chars[at..at + needle.len()].iter().zip(needle.iter()).all(|(a, b)| a.eq_ignore_ascii_case(b))
 }
 
 /// `[$USD-409]` → `USD`; otherwise the first bare currency sign present.

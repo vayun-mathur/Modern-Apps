@@ -223,7 +223,8 @@ mod tests {
         // decoder starts from `<unk>` with no forcing. All three are asserted, because
         // swapping the tag side produces fluent text in the wrong language.
         let bytes = table_bytes();
-        let table = Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
+        let table =
+            Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
         let mut nets = scripted(&[EOS]);
         translate(&mut nets, &table, "<2en>", "a b").expect("translates");
         // The tag tokenised first: id 4 is `\u{2581}<2en>`, the tag carrying
@@ -239,7 +240,8 @@ mod tests {
     fn an_unknown_tag_is_refused() {
         // A tag the table never saw would mistranslate silently if spliced as an id.
         let bytes = table_bytes();
-        let table = Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
+        let table =
+            Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
         let mut nets = scripted(&[EOS]);
         let error = translate(&mut nets, &table, "<2xx>", "a").expect_err("unknown tag");
         assert!(error.contains("not a piece"), "{error}");
@@ -248,7 +250,8 @@ mod tests {
     #[test]
     fn eos_ends_the_loop_and_is_not_emitted() {
         let bytes = table_bytes();
-        let table = Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
+        let table =
+            Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
         let mut nets = scripted(&[14, 15, EOS, 16]);
         let got = translate(&mut nets, &table, "<2en>", "a").expect("translates");
         // The script's winners decode through the letter pieces; 16 is past the `</s>`.
@@ -261,7 +264,8 @@ mod tests {
         // Greedy decoding can loop forever by repeating itself, and the KV cache is only 128
         // deep, so the loop stops rather than running past it.
         let bytes = table_bytes();
-        let table = Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
+        let table =
+            Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
         // A script of one repeated non-EOS token, longer than the cap.
         let script = vec![20u32; MAX_TOKENS + 10];
         let mut nets = scripted(&script);
@@ -272,7 +276,8 @@ mod tests {
     #[test]
     fn text_with_nothing_to_translate_returns_nothing_and_runs_no_net() {
         let bytes = table_bytes();
-        let table = Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
+        let table =
+            Table::parse_with(&bytes, super::super::sentencepiece_flavours::T5).expect("parses");
         let mut nets = scripted(&[EOS]);
         let got = translate(&mut nets, &table, "<2en>", "   ").expect("translates");
         assert_eq!(got, "");

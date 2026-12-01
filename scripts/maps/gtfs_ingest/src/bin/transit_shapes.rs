@@ -45,8 +45,8 @@ mod extra;
 
 use gtfs_ingest::bundle;
 use gtfs_ingest::gtfs::{self, Csv};
-use gtfs_ingest::rail::{fallback_color, mode_of, rail_routes, shape_ids_by_route};
 use gtfs_ingest::manifest::{parse_feed_spec, read_manifest, FeedSpec};
+use gtfs_ingest::rail::{fallback_color, mode_of, rail_routes, shape_ids_by_route};
 use gtfs_ingest::timing::PhaseTimer;
 
 /// How many distinct services may draw over one stretch of track before the rest are dropped.
@@ -137,7 +137,11 @@ fn run_main(args: Vec<String>) -> ExitCode {
             eprintln!("ERROR: transit_shapes: --pack requires a world.transit path");
             return ExitCode::from(2);
         };
-        return match extra2::run_with_timer(&out, extra2::Inputs::Pack(Path::new(file)), Some(timer)) {
+        return match extra2::run_with_timer(
+            &out,
+            extra2::Inputs::Pack(Path::new(file)),
+            Some(timer),
+        ) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("ERROR: transit_shapes: {e}");
@@ -294,7 +298,10 @@ fn read_feed(spec: &FeedSpec) -> Result<FeedLines, String> {
             let points: Vec<(i32, i32)> =
                 shape.lat_e7.iter().zip(&shape.lon_e7).map(|(&lat, &lon)| (lat, lon)).collect();
             out.lines.push(Line {
-                intercity: intercity::is_intercity(intercity::is_long_distance_type(*route_type), &points),
+                intercity: intercity::is_intercity(
+                    intercity::is_long_distance_type(*route_type),
+                    &points,
+                ),
                 points,
                 color: *color,
                 mode,
@@ -319,10 +326,7 @@ fn read_feed(spec: &FeedSpec) -> Result<FeedLines, String> {
 /// becomes several out — the stretch before a corridor on its own geometry, the stretch
 /// inside it on the corridor's reference geometry at its lane, and a taper between. Returns
 /// how many pieces came out offset into a corridor.
-fn expand_corridor_spans(
-    lines: &mut Vec<Line>,
-    timer: Option<&mut PhaseTimer>,
-) -> usize {
+fn expand_corridor_spans(lines: &mut Vec<Line>, timer: Option<&mut PhaseTimer>) -> usize {
     // A route is a route across every branch and short-turn it publishes, so all of
     // them take one lane. `BTreeMap` and first-seen ids, because a `HashMap`'s order
     // would decide the lanes and the output has to be byte-identical between runs.

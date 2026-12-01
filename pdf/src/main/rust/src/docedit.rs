@@ -29,15 +29,22 @@ pub(crate) fn pages_root(doc: &Document) -> Option<ObjectId> {
 /// Fix: handle indirect Kids array (common — was assuming inline, losing pages #34 high)
 pub(crate) fn append_kid(doc: &mut Document, pages_id: ObjectId, page_id: ObjectId) {
     // Indirect ref case: Kids is Reference(id) holding Array
-    let kids_ref_opt = doc.get_dictionary(pages_id).ok().and_then(|d| d.get(b"Kids").ok()).and_then(|o| {
-        if let Object::Reference(id) = o { Some(*id) } else { None }
-    });
+    let kids_ref_opt = doc
+        .get_dictionary(pages_id)
+        .ok()
+        .and_then(|d| d.get(b"Kids").ok())
+        .and_then(|o| if let Object::Reference(id) = o { Some(*id) } else { None });
     if let Some(kids_id) = kids_ref_opt {
         if let Ok(Object::Array(a)) = doc.get_object_mut(kids_id) {
             a.push(Object::Reference(page_id));
         }
         // compute count from that indirect array
-        let cnt = doc.get_object(kids_id).ok().and_then(|o| o.as_array().ok()).map(|arr| arr.len() as i64).unwrap_or(0);
+        let cnt = doc
+            .get_object(kids_id)
+            .ok()
+            .and_then(|o| o.as_array().ok())
+            .map(|arr| arr.len() as i64)
+            .unwrap_or(0);
         if let Ok(pages) = doc.get_dictionary_mut(pages_id) {
             pages.set("Count", cnt);
         }
@@ -91,7 +98,11 @@ struct FlattenedPageAttrs {
     resources: Option<Object>,
 }
 
-fn collect_flattened_attrs(src: &Document, src_page_id: ObjectId, map: &HashMap<ObjectId, ObjectId>) -> FlattenedPageAttrs {
+fn collect_flattened_attrs(
+    src: &Document,
+    src_page_id: ObjectId,
+    map: &HashMap<ObjectId, ObjectId>,
+) -> FlattenedPageAttrs {
     FlattenedPageAttrs {
         media: media_box(src, src_page_id),
         crop: crop_box(src, src_page_id),
@@ -103,15 +114,31 @@ fn collect_flattened_attrs(src: &Document, src_page_id: ObjectId, map: &HashMap<
 /// Write `attrs` onto the imported page, without overwriting attributes the
 /// page already carries itself. Its `/Parent` becomes the destination's
 /// (attribute-less) `/Pages` root, so anything not written here is lost.
-fn apply_flattened_attrs(dest: &mut Document, new_page_id: ObjectId, pages_id: ObjectId, attrs: &FlattenedPageAttrs) {
+fn apply_flattened_attrs(
+    dest: &mut Document,
+    new_page_id: ObjectId,
+    pages_id: ObjectId,
+    attrs: &FlattenedPageAttrs,
+) {
     if let Ok(pd) = dest.get_dictionary_mut(new_page_id) {
         pd.set("Parent", Object::Reference(pages_id));
         if pd.get(b"MediaBox").is_err() {
-            pd.set("MediaBox", Object::Array(vec![attrs.media[0].into(), attrs.media[1].into(), attrs.media[2].into(), attrs.media[3].into()]));
+            pd.set(
+                "MediaBox",
+                Object::Array(vec![
+                    attrs.media[0].into(),
+                    attrs.media[1].into(),
+                    attrs.media[2].into(),
+                    attrs.media[3].into(),
+                ]),
+            );
         }
         if pd.get(b"CropBox").is_err() {
             if let Some(c) = attrs.crop {
-                pd.set("CropBox", Object::Array(vec![c[0].into(), c[1].into(), c[2].into(), c[3].into()]));
+                pd.set(
+                    "CropBox",
+                    Object::Array(vec![c[0].into(), c[1].into(), c[2].into(), c[3].into()]),
+                );
             }
         }
         if pd.get(b"Resources").is_err() {
@@ -267,7 +294,8 @@ pub(crate) fn remove_page(handle: i64, index: usize) -> bool {
             false
         };
         if removed {
-            let count = if let Ok(Object::Array(a)) = pages.get(b"Kids") { a.len() as i64 } else { 0 };
+            let count =
+                if let Ok(Object::Array(a)) = pages.get(b"Kids") { a.len() as i64 } else { 0 };
             pages.set("Count", count);
         }
         return removed;
@@ -363,9 +391,7 @@ pub(crate) fn render_page(handle: i64, index: i32) -> Option<Vec<u8>> {
     // lock was held, recover the guard instead of cascading a panic to every
     // subsequent page (the "crashes halfway" failure mode). Matches the recovery
     // policy documented in registry.rs.
-    let reg = registry()
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let reg = registry().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let doc = reg.get(&handle)?;
     let pages = doc.get_pages();
     // `index` arrives unvalidated from the JNI boundary as a `jint`, so it may be
@@ -384,7 +410,8 @@ pub(crate) fn render_page(handle: i64, index: i32) -> Option<Vec<u8>> {
                 Object::Array(a) => a.len() * 4096, // rough
                 _ => 0,
             };
-            if estimate > 25 * 1024 * 1024 { // 25MB single-page content cap
+            if estimate > 25 * 1024 * 1024 {
+                // 25MB single-page content cap
                 return None;
             }
         }
@@ -413,7 +440,6 @@ pub(crate) fn render_page(handle: i64, index: i32) -> Option<Vec<u8>> {
     let page = interpreted.ok()?;
     Some(wire::serialize(&page))
 }
-
 
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------

@@ -2,17 +2,17 @@ use super::handshake::{b2s_hash, b2s_keyed_mac_16, b2s_keyed_mac_16_2, b2s_mac_2
 use crate::noise::handshake::{LABEL_COOKIE, LABEL_MAC1};
 use crate::noise::{TunnResult, WireGuardError};
 use crate::packet::{Packet, WgCookieReply, WgHandshakeBase, WgKind};
+use crate::sleepyinstant::Instant;
+use aead::{AeadInOut, KeyInit};
+use chacha20poly1305::aead::inout::InOutBuf;
+use chacha20poly1305::{Key, XChaCha20Poly1305};
 use constant_time_eq::constant_time_eq;
+use parking_lot::Mutex;
+use rand::rngs::SysRng;
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
-use crate::sleepyinstant::Instant;
-use aead::{AeadInOut, KeyInit};
-use chacha20poly1305::{Key, XChaCha20Poly1305};
-use chacha20poly1305::aead::inout::InOutBuf;
-use parking_lot::Mutex;
-use rand::rngs::SysRng;
 
 const COOKIE_REFRESH: u64 = 128;
 const COOKIE_SIZE: usize = 16;
@@ -20,7 +20,10 @@ const COOKIE_NONCE_SIZE: usize = 24;
 const RESET_PERIOD: Duration = Duration::from_secs(1);
 type Cookie = [u8; COOKIE_SIZE];
 
-struct IpCounts { counts: HashMap<IpAddr, u64>, last_reset: Instant }
+struct IpCounts {
+    counts: HashMap<IpAddr, u64>,
+    last_reset: Instant,
+}
 
 pub struct RateLimiter {
     nonce_key: [u8; 32],
@@ -89,30 +92,51 @@ impl RateLimiter {
         *count > self.limit
     }
 
-    pub(crate) fn format_cookie_reply(&self, idx: u32, cookie: Cookie, mac1: &[u8]) -> WgCookieReply {
+    pub(crate) fn format_cookie_reply(
+        &self,
+        idx: u32,
+        cookie: Cookie,
+        mac1: &[u8],
+    ) -> WgCookieReply {
         let mut rep = WgCookieReply::new();
         rep.receiver_idx.set(idx);
         rep.nonce = self.nonce();
         let cipher = XChaCha20Poly1305::new(&self.cookie_key);
         let iv = chacha20poly1305::XNonce::from(rep.nonce);
         rep.encrypted_cookie.encrypted = cookie;
-        let tag = cipher.encrypt_inout_detached(&iv, mac1, InOutBuf::from(&mut rep.encrypted_cookie.encrypted[..]))
+        let tag = cipher
+            .encrypt_inout_detached(
+                &iv,
+                mac1,
+                InOutBuf::from(&mut rep.encrypted_cookie.encrypted[..]),
+            )
             .expect("wg_cookie_reply size ok");
         rep.encrypted_cookie.tag = tag.into();
         rep
     }
 
-    pub fn verify_packet(&self, src_addr: SocketAddr, packet: Packet) -> Result<WgKind, TunnResult> {
-        let packet = packet.try_into_wg().map_err(|_| TunnResult::Err(WireGuardError::InvalidPacket))?;
+    pub fn verify_packet(
+        &self,
+        src_addr: SocketAddr,
+        packet: Packet,
+    ) -> Result<WgKind, TunnResult> {
+        let packet =
+            packet.try_into_wg().map_err(|_| TunnResult::Err(WireGuardError::InvalidPacket))?;
         match packet {
-            WgKind::HandshakeInit(p) => self.verify_handshake(src_addr, p).map(WgKind::HandshakeInit),
-            WgKind::HandshakeResp(p) => self.verify_handshake(src_addr, p).map(WgKind::HandshakeResp),
+            WgKind::HandshakeInit(p) => {
+                self.verify_handshake(src_addr, p).map(WgKind::HandshakeInit)
+            }
+            WgKind::HandshakeResp(p) => {
+                self.verify_handshake(src_addr, p).map(WgKind::HandshakeResp)
+            }
             _ => Ok(packet),
         }
     }
 
     pub(crate) fn verify_handshake<P: WgHandshakeBase>(
-        &self, src_addr: SocketAddr, handshake: Packet<P>,
+        &self,
+        src_addr: SocketAddr,
+        handshake: Packet<P>,
     ) -> Result<Packet<P>, TunnResult> {
         let sender_idx = handshake.sender_idx();
         let mac1 = handshake.mac1();

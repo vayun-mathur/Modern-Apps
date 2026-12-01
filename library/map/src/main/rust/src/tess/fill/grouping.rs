@@ -25,10 +25,8 @@ pub(crate) fn polygons(rings: &[&[(i32, i32)]]) -> Vec<Vec<usize>> {
             {
                 continue;
             }
-            let votes = rings[j]
-                .iter()
-                .filter(|&&(x, y)| point_within_ring(x, y, rings[i]))
-                .count();
+            let votes =
+                rings[j].iter().filter(|&&(x, y)| point_within_ring(x, y, rings[i])).count();
             if votes * 2 > rings[j].len() {
                 enclosing[j].push((i, votes));
             }

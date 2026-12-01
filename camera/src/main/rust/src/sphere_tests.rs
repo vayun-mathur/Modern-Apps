@@ -2,10 +2,14 @@
 //! projector round trip, orthonormalisation, and single-image warping.
 fn mdiff(a: &Matrix3<f64>, b: &Matrix3<f64>) -> f64 {
     let mut s = 0.0f64;
-    for r in 0..3 { for c in 0..3 { let d = a[(r, c)] - b[(r, c)]; s += d * d; } }
+    for r in 0..3 {
+        for c in 0..3 {
+            let d = a[(r, c)] - b[(r, c)];
+            s += d * d;
+        }
+    }
     s.sqrt()
 }
-
 
 use super::*;
 use crate::camera::rodrigues_to_mat;
@@ -71,7 +75,17 @@ fn estimate_focal_median_odd_and_even_counts() {
 #[test]
 fn orthonormalize_snaps_scaled_rotation_back_to_rotation() {
     let r = rodrigues_to_mat(Vector3::new(0.1, -0.2, 0.05));
-    let scaled = Matrix3::new(r[(0,0)]*1.7, r[(0,1)]*1.7, r[(0,2)]*1.7, r[(1,0)]*1.7, r[(1,1)]*1.7, r[(1,2)]*1.7, r[(2,0)]*1.7, r[(2,1)]*1.7, r[(2,2)]*1.7); // scalar multiple: SVD projection drops the scale
+    let scaled = Matrix3::new(
+        r[(0, 0)] * 1.7,
+        r[(0, 1)] * 1.7,
+        r[(0, 2)] * 1.7,
+        r[(1, 0)] * 1.7,
+        r[(1, 1)] * 1.7,
+        r[(1, 2)] * 1.7,
+        r[(2, 0)] * 1.7,
+        r[(2, 1)] * 1.7,
+        r[(2, 2)] * 1.7,
+    ); // scalar multiple: SVD projection drops the scale
     let o = orthonormalize(&scaled);
     assert!(approx(o.determinant(), 1.0, 1e-9) || approx(o.determinant(), -1.0, 1e-9));
     let prod = o * o.transpose();

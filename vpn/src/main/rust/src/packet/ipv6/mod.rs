@@ -13,12 +13,12 @@ use bitfield_struct::bitfield;
 use duplicate::duplicate_item;
 use eyre::eyre;
 use std::{fmt::Debug, net::Ipv6Addr};
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, TryFromBytes, Unaligned, big_endian};
+use zerocopy::{big_endian, FromBytes, Immutable, IntoBytes, KnownLayout, TryFromBytes, Unaligned};
 
 use crate::packet::{Tcp, TcpDecoder};
 
 use super::{
-    DecodeError, Decoder, IpNextProtocol, PseudoHeaderV6, Udp, UdpDecoder, util::size_must_be,
+    util::size_must_be, DecodeError, Decoder, IpNextProtocol, PseudoHeaderV6, Udp, UdpDecoder,
 };
 
 /// An IPv6 packet.
@@ -176,18 +176,10 @@ pub struct Ipv6Decoder {
 
 impl Ipv6Decoder {
     /// Validate as *much* as possible about the decoded packet.
-    pub const CHECK_ALL: Self = Self {
-        version: true,
-        length: true,
-        truncate: true,
-    };
+    pub const CHECK_ALL: Self = Self { version: true, length: true, truncate: true };
 
     /// Validate as *little* as possible about the decoded packet.
-    pub const UNCHECKED: Self = Self {
-        version: false,
-        length: false,
-        truncate: false,
-    };
+    pub const UNCHECKED: Self = Self { version: false, length: false, truncate: false };
 }
 
 /// Decode a byte slice into an [`Ipv6`] packet.
@@ -204,11 +196,7 @@ impl Decoder<[u8], Ipv6<[u8]>> for Ipv6Decoder {
             return Err(DecodeError::InvalidValue("total length"));
         }
 
-        let len = if self.truncate {
-            total_len
-        } else {
-            bytes.len()
-        };
+        let len = if self.truncate { total_len } else { bytes.len() };
 
         Ok(len)
     }
@@ -260,16 +248,10 @@ pub struct Ipv6PayloadDecoder<Inner> {
 )]
 impl Ipv6PayloadDecoder<Inner> {
     /// Validate as *much* as possible about the decoded payload.
-    pub const CHECK_ALL: Self = Self {
-        ip_next_protocol: true,
-        inner: Inner::CHECK_ALL,
-    };
+    pub const CHECK_ALL: Self = Self { ip_next_protocol: true, inner: Inner::CHECK_ALL };
 
     /// Validate as *little* as possible about the decoded payload.
-    pub const UNCHECKED: Self = Self {
-        ip_next_protocol: false,
-        inner: Inner::UNCHECKED,
-    };
+    pub const UNCHECKED: Self = Self { ip_next_protocol: false, inner: Inner::UNCHECKED };
 }
 
 #[cfg(test)]
@@ -292,9 +274,8 @@ mod tests {
 
     #[test]
     fn ipv6_decode_and_validate() {
-        let ipv6: &Ipv6 = Ipv6Decoder::CHECK_ALL
-            .decode_ref(EXAMPLE_IPV6_ICMP)
-            .expect("IPv6 packet is valid");
+        let ipv6: &Ipv6 =
+            Ipv6Decoder::CHECK_ALL.decode_ref(EXAMPLE_IPV6_ICMP).expect("IPv6 packet is valid");
         assert_eq!(ipv6.as_bytes(), EXAMPLE_IPV6_ICMP);
     }
 
@@ -310,21 +291,10 @@ mod tests {
         assert_eq!(usize::from(header.payload_length), packet.payload.len());
         assert_eq!(header.next_protocol(), IpNextProtocol::Icmpv6);
         assert_eq!(header.hop_limit, 64);
-        assert_eq!(
-            header.source(),
-            Ipv6Addr::from_str("fc00:bbbb:bbbb:bb01:d:0:c:c2dd").unwrap(),
-        );
-        assert_eq!(
-            header.destination(),
-            Ipv6Addr::from_str("2606:4700:4700::1111").unwrap(),
-        );
-        assert_eq!(
-            Ipv6Header::LEN + packet.payload.len(),
-            EXAMPLE_IPV6_ICMP.len(),
-        );
+        assert_eq!(header.source(), Ipv6Addr::from_str("fc00:bbbb:bbbb:bb01:d:0:c:c2dd").unwrap(),);
+        assert_eq!(header.destination(), Ipv6Addr::from_str("2606:4700:4700::1111").unwrap(),);
+        assert_eq!(Ipv6Header::LEN + packet.payload.len(), EXAMPLE_IPV6_ICMP.len(),);
 
-        Ipv6Decoder::CHECK_ALL
-            .decode_ref(EXAMPLE_IPV6_ICMP)
-            .expect("Packet is valid");
+        Ipv6Decoder::CHECK_ALL.decode_ref(EXAMPLE_IPV6_ICMP).expect("Packet is valid");
     }
 }

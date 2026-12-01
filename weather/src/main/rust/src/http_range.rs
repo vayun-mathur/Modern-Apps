@@ -18,9 +18,8 @@ pub(crate) fn parse_total_size(
     content_range: Option<&str>,
     content_length: Option<&str>,
 ) -> Result<usize, String> {
-    let from_range = content_range
-        .and_then(|v| v.rsplit('/').next())
-        .and_then(|t| t.parse::<usize>().ok());
+    let from_range =
+        content_range.and_then(|v| v.rsplit('/').next()).and_then(|t| t.parse::<usize>().ok());
     let from_length = content_length.and_then(|v| v.parse::<usize>().ok());
     from_range
         .or(from_length)

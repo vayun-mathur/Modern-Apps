@@ -2,8 +2,8 @@
 //!
 //! Pure move out of `bridge.rs`; no logic changes.
 use super::handle::{
-    handle_mut, TileResult, BOUNDARIES_MAX_ZOOM, RESIDENT_BYTE_BUDGET, RESIDENT_TILE_CAP, UPLOADS_PER_FRAME,
-    WASH_MAX_ZOOM,
+    handle_mut, TileResult, BOUNDARIES_MAX_ZOOM, RESIDENT_BYTE_BUDGET, RESIDENT_TILE_CAP,
+    UPLOADS_PER_FRAME, WASH_MAX_ZOOM,
 };
 use super::log::{log, log_info};
 use crate::camera::Camera;
@@ -97,66 +97,64 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_render<'l>(
         // resumes mid-stream when the body switches back, which deserves the burst path.
         map.forget_zoom();
     } else {
-    let budget = map.upload_budget(camera.zoom);
-    let mut uploads = 0usize;
-    while uploads < budget {
-        let Ok((key, result)) = map.finished.try_recv() else {
-            break;
-        };
-        map.in_flight.remove(&key);
-        // Scrolled out while in flight (issue 815): the bytes are real but nobody looks at this
-        // tile anymore, so it skips the upload slot — visible tiles drain first. Absent/failed
-        // bookkeeping below still runs (an absence is a fact whatever the viewport), only the
-        // Vulkan upload is spared. Disabled until the first Earth frame selects a set.
-        if !map.last_visible.is_empty() && !map.last_visible.contains(&key) {
-            stale_dropped += 1;
-            match result {
-                TileResult::Ready(_) => {
-                    map.retry.remove(&key);
+        let budget = map.upload_budget(camera.zoom);
+        let mut uploads = 0usize;
+        while uploads < budget {
+            let Ok((key, result)) = map.finished.try_recv() else {
+                break;
+            };
+            map.in_flight.remove(&key);
+            // Scrolled out while in flight (issue 815): the bytes are real but nobody looks at this
+            // tile anymore, so it skips the upload slot — visible tiles drain first. Absent/failed
+            // bookkeeping below still runs (an absence is a fact whatever the viewport), only the
+            // Vulkan upload is spared. Disabled until the first Earth frame selects a set.
+            if !map.last_visible.is_empty() && !map.last_visible.contains(&key) {
+                stale_dropped += 1;
+                match result {
+                    TileResult::Ready(_) => {
+                        map.retry.remove(&key);
+                    }
+                    TileResult::Absent => {
+                        map.absent.insert(key);
+                        map.retry.remove(&key);
+                    }
+                    TileResult::Failed => {
+                        let attempts = map.retry.get(&key).map_or(0, |(n, _)| *n).saturating_add(1);
+                        let wait = std::time::Duration::from_millis(retry_delay_ms(attempts));
+                        map.retry.insert(key, (attempts, std::time::Instant::now() + wait));
+                    }
                 }
+                continue;
+            }
+            match result {
+                TileResult::Ready(mesh) => {
+                    uploads += 1;
+                    // It arrived, so whatever was failing has stopped. Anything else would leave a
+                    // tile that recovered still carrying a ten-second backoff for the session.
+                    map.retry.remove(&key);
+                    if let Err(e) = map.renderer.upload(key, mesh) {
+                        log(&format!("uploading a tile failed: {e}"));
+                    }
+                }
+                // Remembered, so a mostly-ocean viewport does not re-request the same empty
+                // tiles every frame for the life of the surface.
                 TileResult::Absent => {
                     map.absent.insert(key);
                     map.retry.remove(&key);
                 }
+                // Deliberately not recorded as absent: clearing `in_flight` above is what lets it
+                // be tried again, which is the whole point of distinguishing this from `Absent`.
+                // What is recorded is *when* — without a deadline the retry lands on the very next
+                // frame, so a tile that keeps failing is re-requested sixty times a second and the
+                // in-flight set never empties, which both storms the network and stops the
+                // on-demand frame loop ever idling.
                 TileResult::Failed => {
                     let attempts = map.retry.get(&key).map_or(0, |(n, _)| *n).saturating_add(1);
                     let wait = std::time::Duration::from_millis(retry_delay_ms(attempts));
-                    map.retry
-                        .insert(key, (attempts, std::time::Instant::now() + wait));
+                    map.retry.insert(key, (attempts, std::time::Instant::now() + wait));
                 }
             }
-            continue;
         }
-        match result {
-            TileResult::Ready(mesh) => {
-                uploads += 1;
-                // It arrived, so whatever was failing has stopped. Anything else would leave a
-                // tile that recovered still carrying a ten-second backoff for the session.
-                map.retry.remove(&key);
-                if let Err(e) = map.renderer.upload(key, mesh) {
-                    log(&format!("uploading a tile failed: {e}"));
-                }
-            }
-            // Remembered, so a mostly-ocean viewport does not re-request the same empty
-            // tiles every frame for the life of the surface.
-            TileResult::Absent => {
-                map.absent.insert(key);
-                map.retry.remove(&key);
-            }
-            // Deliberately not recorded as absent: clearing `in_flight` above is what lets it
-            // be tried again, which is the whole point of distinguishing this from `Absent`.
-            // What is recorded is *when* — without a deadline the retry lands on the very next
-            // frame, so a tile that keeps failing is re-requested sixty times a second and the
-            // in-flight set never empties, which both storms the network and stops the
-            // on-demand frame loop ever idling.
-            TileResult::Failed => {
-                let attempts = map.retry.get(&key).map_or(0, |(n, _)| *n).saturating_add(1);
-                let wait = std::time::Duration::from_millis(retry_delay_ms(attempts));
-                map.retry
-                    .insert(key, (attempts, std::time::Instant::now() + wait));
-            }
-        }
-    }
     } // end Moon drain skip.
 
     // Keep the visible tiles plus any ancestor of one that we already have, but **fetch
@@ -172,10 +170,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_render<'l>(
     //
     // The drain sample lands here rather than right after the loop: it covers the channel
     // receives and the uploads, not the select below.
-    map.renderer
-        .step_times
-        .borrow_mut()
-        .record(Step::UploadDrain, nanos_since(drain_start));
+    map.renderer.step_times.borrow_mut().record(Step::UploadDrain, nanos_since(drain_start));
     let select_start = std::time::Instant::now();
     let (min_zoom, max_zoom) = map.zoom_range.get();
     // A republish under the stable URL moves every byte offset: absences and backoffs
@@ -208,10 +203,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_render<'l>(
         (Vec::new(), Vec::new())
     } else {
         let visible = select::visible(&camera, min_zoom, max_zoom);
-        let keep: Vec<u64> = select::resident_set(&camera, min_zoom, max_zoom)
-            .iter()
-            .map(|t| t.key())
-            .collect();
+        let keep: Vec<u64> =
+            select::resident_set(&camera, min_zoom, max_zoom).iter().map(|t| t.key()).collect();
         (visible, keep)
     };
     let now = std::time::Instant::now();
@@ -251,11 +244,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_render<'l>(
     // queued remainder of the previous set is stale and is drained below, so a pan does not
     // wait behind fetches for tiles that scrolled out. `wash_extra` counts as wanted — it is
     // enqueued through the same gates.
-    let wanted_keys: std::collections::HashSet<u64> = visible
-        .iter()
-        .chain(wash_extra.iter())
-        .map(|t| t.key())
-        .collect();
+    let wanted_keys: std::collections::HashSet<u64> =
+        visible.iter().chain(wash_extra.iter()).map(|t| t.key()).collect();
     // Drain-and-replace, Earth frames only: the Moon guard below leaves the Earth queue
     // untouched so switching back resumes mid-stream. `try_lock` never blocks — a worker
     // parked in `recv` holds the lock, and blocking behind it would deadlock the render
@@ -314,20 +304,13 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_render<'l>(
     // resumes against.
     if !moon {
         map.retry.retain_visible(&visible);
-        map.renderer
-            .retain(&keep, &visible, RESIDENT_TILE_CAP, RESIDENT_BYTE_BUDGET);
+        map.renderer.retain(&keep, &visible, RESIDENT_TILE_CAP, RESIDENT_BYTE_BUDGET);
         map.last_visible = wanted_keys;
     }
     // The drain count from the drain-and-replace above lands here. Recorded every
     // frame (including zero) so the overlay row tracks discards rather than going stale.
-    map.renderer
-        .step_times
-        .borrow_mut()
-        .record(Step::FetchCancelled, fetch_cancelled as u64);
-    map.renderer
-        .step_times
-        .borrow_mut()
-        .record(Step::Select, nanos_since(select_start));
+    map.renderer.step_times.borrow_mut().record(Step::FetchCancelled, fetch_cancelled as u64);
+    map.renderer.step_times.borrow_mut().record(Step::Select, nanos_since(select_start));
 
     // The active category filter goes to the renderer as well as to tessellation: a chip both
     // narrows which POIs are drawn and pulls its own kinds in earlier than the ambient map shows
@@ -344,10 +327,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_render<'l>(
     );
     // The JNI-entry sample closes here: it covers drain + select + render, which is the whole
     // native half of the frame the host asked for.
-    map.renderer
-        .step_times
-        .borrow_mut()
-        .record(Step::JniEntry, nanos_since(jni_start));
+    map.renderer.step_times.borrow_mut().record(Step::JniEntry, nanos_since(jni_start));
     // Every frame, state what the renderer just did. Every bug in this file so far has
     // been invisible from the outside: a viewport nobody measured, a zoom level the archive
     // does not contain, a tile stuck in flight forever. All of them would have been one line

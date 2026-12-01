@@ -57,9 +57,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setMarkers<'l>
         let mut coord_buf = vec![0f32; n * 2];
         if env.get_long_array_region(&ids, 0, &mut id_buf).is_err()
             || env.get_int_array_region(&icons, 0, &mut icon_buf).is_err()
-            || env
-                .get_float_array_region(&lon_lat, 0, &mut coord_buf)
-                .is_err()
+            || env.get_float_array_region(&lon_lat, 0, &mut coord_buf).is_err()
         {
             log("the marker arrays could not be read; leaving the markers unchanged");
             return Ok(());
@@ -77,9 +75,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setMarkers<'l>
                 colour: 0,
             })
             .collect();
-        let marker_labels: Vec<String> = (0..n)
-            .map(|i| read_marker_label(env, &labels, i as i32))
-            .collect();
+        let marker_labels: Vec<String> =
+            (0..n).map(|i| read_marker_label(env, &labels, i as i32)).collect();
         map.renderer.set_markers(markers, marker_labels);
         Ok(())
     })
@@ -165,13 +162,9 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setVehicles<'l
         let mut color_buf = vec![0i32; n.min(color_len)];
         if env.get_long_array_region(&ids, 0, &mut id_buf).is_err()
             || env.get_int_array_region(&icons, 0, &mut icon_buf).is_err()
-            || env
-                .get_float_array_region(&lon_lat, 0, &mut coord_buf)
-                .is_err()
+            || env.get_float_array_region(&lon_lat, 0, &mut coord_buf).is_err()
             || (!color_buf.is_empty()
-                && env
-                    .get_int_array_region(&colors, 0, &mut color_buf)
-                    .is_err())
+                && env.get_int_array_region(&colors, 0, &mut color_buf).is_err())
         {
             log("the vehicle arrays could not be read; leaving the vehicles unchanged");
             return Ok(());

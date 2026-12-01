@@ -10,7 +10,7 @@ use crate::OsRng;
 use jni::objects::{JByteArray, JClass};
 use jni::strings::JNIString;
 use jni::sys::{jboolean, jbyteArray, jint, jobjectArray};
-use jni::{Env, EnvUnowned, jni_str};
+use jni::{jni_str, Env, EnvUnowned};
 use rand_core::Rng;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
@@ -112,10 +112,7 @@ fn generate_keypair_inner(env: &mut Env) -> jbyteArray {
     bytes_out(&mut *env, &out)
 }
 
-fn public_from_private_inner<'a>(
-    env: &mut Env,
-    private: JByteArray<'a>,
-) -> jbyteArray {
+fn public_from_private_inner<'a>(env: &mut Env, private: JByteArray<'a>) -> jbyteArray {
     let priv_bytes = match bytes_in(&mut *env, &private) {
         Some(b) => b,
         None => {
@@ -139,13 +136,14 @@ fn x25519_agreement_inner<'a>(
     private: JByteArray<'a>,
     public: JByteArray<'a>,
 ) -> jbyteArray {
-    let (priv_bytes, pub_bytes) = match (bytes_in(&mut *env, &private), bytes_in(&mut *env, &public)) {
-        (Some(a), Some(b)) => (a, b),
-        _ => {
-            throw_runtime(&mut *env, "private or public null");
-            return std::ptr::null_mut();
-        }
-    };
+    let (priv_bytes, pub_bytes) =
+        match (bytes_in(&mut *env, &private), bytes_in(&mut *env, &public)) {
+            (Some(a), Some(b)) => (a, b),
+            _ => {
+                throw_runtime(&mut *env, "private or public null");
+                return std::ptr::null_mut();
+            }
+        };
     let p32 = match parse_32("private", &priv_bytes) {
         Ok(v) => v,
         Err(e) => {
@@ -164,18 +162,15 @@ fn x25519_agreement_inner<'a>(
     bytes_out(&mut *env, &shared)
 }
 
-fn sign_inner<'a>(
-    env: &mut Env,
-    private: JByteArray<'a>,
-    message: JByteArray<'a>,
-) -> jbyteArray {
-    let (priv_bytes, msg_bytes) = match (bytes_in(&mut *env, &private), bytes_in(&mut *env, &message)) {
-        (Some(a), Some(b)) => (a, b),
-        _ => {
-            throw_runtime(&mut *env, "private or message null");
-            return std::ptr::null_mut();
-        }
-    };
+fn sign_inner<'a>(env: &mut Env, private: JByteArray<'a>, message: JByteArray<'a>) -> jbyteArray {
+    let (priv_bytes, msg_bytes) =
+        match (bytes_in(&mut *env, &private), bytes_in(&mut *env, &message)) {
+            (Some(a), Some(b)) => (a, b),
+            _ => {
+                throw_runtime(&mut *env, "private or message null");
+                return std::ptr::null_mut();
+            }
+        };
     let p32 = match parse_32("private", &priv_bytes) {
         Ok(v) => v,
         Err(e) => {

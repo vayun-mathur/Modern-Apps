@@ -23,10 +23,8 @@ fn text_file() -> Weights {
     for i in 0..=(TOKENS + 2) {
         if i == TOKENS {
             // int8 token rows of 2, scaled by 0.5 per row below.
-            fixtures.push(Fixture::I8(
-                vec![VOCAB, WIDTH, 1, 1],
-                vec![2i8; (VOCAB * WIDTH) as usize],
-            ));
+            fixtures
+                .push(Fixture::I8(vec![VOCAB, WIDTH, 1, 1], vec![2i8; (VOCAB * WIDTH) as usize]));
         } else if i == TOKENS + 1 {
             fixtures.push(Fixture::F16(vec![VOCAB], vec![0.5; VOCAB as usize]));
         } else if i == TOKENS + 2 {

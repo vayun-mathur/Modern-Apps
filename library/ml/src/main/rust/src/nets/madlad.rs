@@ -78,8 +78,8 @@
 //! forced-BOS override. See `post::madlad::translate`. Getting the tag side backwards
 //! produces fluent output in the wrong language rather than an error.
 
-use super::{Act, Builder, Id, Plan, Shape, WeightSource};
 use super::madlad_extra2::decode_step;
+use super::{Act, Builder, Id, Plan, Shape, WeightSource};
 
 /// Channels throughout: `d_model`.
 pub const D_MODEL: u32 = 1024;

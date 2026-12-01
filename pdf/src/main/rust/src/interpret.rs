@@ -116,7 +116,11 @@ fn take_form_budget() -> bool {
 /// (see `emit_one_clip`): the clipping path is a graphics-state parameter
 /// (§8.4.1 Table 52), and §8.11.3.3 suppresses DRAWING, not state.
 fn hidden_render_mode(rm: i64) -> i64 {
-    if rm >= 4 { 7 } else { 3 }
+    if rm >= 4 {
+        7
+    } else {
+        3
+    }
 }
 
 /// Whether a show operator that just ran should latch the text clip.
@@ -201,11 +205,13 @@ pub(crate) fn bezier_steps_for_flatness(hull: [(f64, f64); 4], flatness: f64) ->
     ((len / tol).sqrt().ceil() as usize).clamp(4, 64)
 }
 
-pub(crate) fn shoelace_area(pts: &[(f64,f64)]) -> f64 {
-    if pts.len() < 3 { return 0.0; }
+pub(crate) fn shoelace_area(pts: &[(f64, f64)]) -> f64 {
+    if pts.len() < 3 {
+        return 0.0;
+    }
     let mut area = 0.0;
     for i in 0..pts.len() {
-        let j = (i+1) % pts.len();
+        let j = (i + 1) % pts.len();
         area += pts[i].0 * pts[j].1 - pts[j].0 * pts[i].1;
     }
     area * 0.5
@@ -229,30 +235,55 @@ pub(crate) fn parse_dash_d_array(doc: &Document, arr: &[Object]) -> (Vec<f64>, f
     }
     // Canonical nested [[dashArray] phase]
     if arr.len() == 2 {
-        let first_is_arr = matches!(arr[0], Object::Array(_)) || matches!(deref(doc, &arr[0]), Some(Object::Array(_)));
+        let first_is_arr = matches!(arr[0], Object::Array(_))
+            || matches!(deref(doc, &arr[0]), Some(Object::Array(_)));
         if first_is_arr {
             let inner = match &arr[0] {
                 Object::Array(a) => a.clone(),
-                _ => deref(doc, &arr[0]).and_then(|o| o.as_array().ok()).cloned().unwrap_or_default(),
+                _ => {
+                    deref(doc, &arr[0]).and_then(|o| o.as_array().ok()).cloned().unwrap_or_default()
+                }
             };
-            let phase = deref(doc, &arr[1]).and_then(num).or_else(|| num(&arr[1])).filter(|v| v.is_finite()).unwrap_or(0.0);
-            let dashes: Vec<f64> = inner.iter().filter_map(|o| deref(doc, o).and_then(num).or_else(|| num(o))).filter(ok).take(MAX_DASH).collect();
+            let phase = deref(doc, &arr[1])
+                .and_then(num)
+                .or_else(|| num(&arr[1]))
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.0);
+            let dashes: Vec<f64> = inner
+                .iter()
+                .filter_map(|o| deref(doc, o).and_then(num).or_else(|| num(o)))
+                .filter(ok)
+                .take(MAX_DASH)
+                .collect();
             return (dashes, phase);
         }
     }
     // Check for any nested arrays
-    let has_nested = arr.iter().any(|o| matches!(o, Object::Array(_)) || matches!(deref(doc, o), Some(Object::Array(_))));
-    let nums: Vec<f64> = arr.iter().filter_map(|o| deref(doc, o).and_then(num).or_else(|| num(o))).collect();
+    let has_nested = arr
+        .iter()
+        .any(|o| matches!(o, Object::Array(_)) || matches!(deref(doc, o), Some(Object::Array(_))));
+    let nums: Vec<f64> =
+        arr.iter().filter_map(|o| deref(doc, o).and_then(num).or_else(|| num(o))).collect();
     if has_nested {
         let mut dashes = Vec::new();
         for o in arr {
             match o {
                 Object::Array(inner) => {
-                    dashes.extend(inner.iter().filter_map(|x| deref(doc, x).and_then(num).or_else(|| num(x))).filter(ok));
+                    dashes.extend(
+                        inner
+                            .iter()
+                            .filter_map(|x| deref(doc, x).and_then(num).or_else(|| num(x)))
+                            .filter(ok),
+                    );
                 }
                 _ => {
                     if let Some(Object::Array(inner)) = deref(doc, o) {
-                        dashes.extend(inner.iter().filter_map(|x| deref(doc, x).and_then(num).or_else(|| num(x))).filter(ok));
+                        dashes.extend(
+                            inner
+                                .iter()
+                                .filter_map(|x| deref(doc, x).and_then(num).or_else(|| num(x)))
+                                .filter(ok),
+                        );
                     }
                 }
             }
@@ -268,13 +299,13 @@ pub(crate) fn parse_dash_d_array(doc: &Document, arr: &[Object]) -> (Vec<f64>, f
     // Lenient flat [dashes..., phase] only for len>=3 to avoid [3 3] bug
     if nums.len() >= 3 {
         let phase = nums.last().copied().filter(|v| v.is_finite()).unwrap_or(0.0);
-        let dashes: Vec<f64> = nums[..nums.len()-1].iter().copied().filter(|v| ok(v)).take(MAX_DASH).collect();
+        let dashes: Vec<f64> =
+            nums[..nums.len() - 1].iter().copied().filter(|v| ok(v)).take(MAX_DASH).collect();
         (dashes, phase)
     } else {
         (nums.into_iter().filter(|v| ok(v)).take(MAX_DASH).collect(), 0.0)
     }
 }
-
 
 pub(crate) fn parse_dash_extgstate(doc: &Document, obj: &Object) -> (Vec<f64>, f64) {
     match deref(doc, obj).unwrap_or(obj) {

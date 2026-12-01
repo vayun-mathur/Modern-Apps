@@ -54,4 +54,3 @@ pub fn tile_zxy(id: u64) -> (u8, u64, u64) {
     }
     (z, x, y)
 }
-

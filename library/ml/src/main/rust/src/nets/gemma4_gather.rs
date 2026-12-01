@@ -141,7 +141,11 @@ pub const PAD_TO: u32 = 8;
 /// slots lie past the prompt, where the next position writes before anything reads.
 pub fn padded(width: u32, room: u32) -> u32 {
     let up = width.div_ceil(PAD_TO) * PAD_TO;
-    if up <= room { up } else { width }
+    if up <= room {
+        up
+    } else {
+        width
+    }
 }
 
 /// Write one position's `values` into column `column` of a channel-major `[C, 1, width]` block.
@@ -182,12 +186,17 @@ pub fn layer_rows(reader: &crate::weights::Reader<'_>, tokens: &[u32]) -> Result
 }
 
 /// [`layer_rows`] with only the first `tables` tables read; the rest of the block stays zero.
-pub fn leading_layer_rows(reader: &crate::weights::Reader<'_>, tokens: &[u32], tables: usize) -> Result<Vec<f32>, String> {
+pub fn leading_layer_rows(
+    reader: &crate::weights::Reader<'_>,
+    tokens: &[u32],
+    tables: usize,
+) -> Result<Vec<f32>, String> {
     use super::gemma4::{embed, VOCAB};
     let width = tokens.len();
     let wide = PER_LAYER as usize;
     let mut block = vec![0f32; wide * LAYERS * width];
-    let rows = distinct(tokens.iter().map(|&t| if embed::PLACEHOLDERS.contains(&t) { 0 } else { t }));
+    let rows =
+        distinct(tokens.iter().map(|&t| if embed::PLACEHOLDERS.contains(&t) { 0 } else { t }));
     for (row, columns) in rows {
         for i in 0..tables.min(LAYERS) {
             let table = embed::table(i);
@@ -274,7 +283,10 @@ mod tests {
 
     #[test]
     fn distinct_groups_columns_by_first_sight() {
-        assert_eq!(distinct([5, 2, 5, 0, 2].into_iter()), vec![(5, vec![0, 2]), (2, vec![1, 4]), (0, vec![3])]);
+        assert_eq!(
+            distinct([5, 2, 5, 0, 2].into_iter()),
+            vec![(5, vec![0, 2]), (2, vec![1, 4]), (0, vec![3])]
+        );
     }
 
     #[test]

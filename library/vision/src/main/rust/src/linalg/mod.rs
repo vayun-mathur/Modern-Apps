@@ -104,9 +104,15 @@ mod tests {
         // Reconstruct: V Λ Vᵀ == M.
         let v = se.eigenvectors;
         let l = Matrix3::new(
-            se.eigenvalues[0], 0.0, 0.0,
-            0.0, se.eigenvalues[1], 0.0,
-            0.0, 0.0, se.eigenvalues[2],
+            se.eigenvalues[0],
+            0.0,
+            0.0,
+            0.0,
+            se.eigenvalues[1],
+            0.0,
+            0.0,
+            0.0,
+            se.eigenvalues[2],
         );
         let recon = v * l * v.transpose();
         for i in 0..3 {

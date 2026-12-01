@@ -52,7 +52,8 @@ fn main() {
     let rotary = weights.reader();
     for (step, &token) in TOKENS.iter().enumerate() {
         let position = step as u32;
-        let (hidden_in, per_layer) = gemma4::gather_input(&reader, token, gemma4::combines_in_plan(&weights)).unwrap();
+        let (hidden_in, per_layer) =
+            gemma4::gather_input(&reader, token, gemma4::combines_in_plan(&weights)).unwrap();
         let angles_local = rotary_row(&rotary, gemma4::ROTARY_LOCAL, gemma4::HEAD_DIM, position);
         let angles_global =
             rotary_row(&rotary, gemma4::ROTARY_GLOBAL, gemma4::GLOBAL_HEAD_DIM, position);
@@ -67,9 +68,7 @@ fn main() {
     // Pinned layout: CACHE_TENSORS K/V pairs per owning layer. Read back via
     // export_pinned and split per the cache shapes in gemma4.rs.
     let at = net.at(gemma4::Mode::DecodeStep.at(TIER)).unwrap();
-    let bytes = at
-        .export_pinned(gemma4::CACHE_TENSORS, TOKENS.len() as u32)
-        .unwrap();
+    let bytes = at.export_pinned(gemma4::CACHE_TENSORS, TOKENS.len() as u32).unwrap();
     std::fs::create_dir_all(&outdir).unwrap();
     // Walk the pinned list in order; each cache contributes positions*width fp16.
     // Widths: layer i owns dim(i) head-dim (256 sliding, 512 full), K then V.

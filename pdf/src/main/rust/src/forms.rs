@@ -1,7 +1,11 @@
 use crate::*;
 
 /// Field type + name inherited through the widget's `/Parent` chain.
-pub(crate) fn field_attr<'a>(doc: &'a Document, mut id: ObjectId, key: &[u8]) -> Option<&'a Object> {
+pub(crate) fn field_attr<'a>(
+    doc: &'a Document,
+    mut id: ObjectId,
+    key: &[u8],
+) -> Option<&'a Object> {
     for _ in 0..16 {
         let dict = doc.get_dictionary(id).ok()?;
         if let Ok(v) = dict.get(key) {
@@ -16,9 +20,7 @@ pub(crate) fn field_attr<'a>(doc: &'a Document, mut id: ObjectId, key: &[u8]) ->
 /// "Optional; inheritable": the widget's own value if it has one, otherwise the
 /// nearest ancestor's up the `/Parent` chain.
 fn inherited_num(doc: &Document, id: ObjectId, key: &[u8]) -> Option<f64> {
-    field_attr(doc, id, key)
-        .and_then(|o| deref(doc, o).or(Some(o)))
-        .and_then(num)
+    field_attr(doc, id, key).and_then(|o| deref(doc, o).or(Some(o))).and_then(num)
 }
 
 /// The terminal field a widget belongs to: the nearest dictionary at or above it
@@ -139,7 +141,9 @@ pub(crate) fn parse_da(da: &[u8]) -> DefaultAppearance {
                 }
             }
             "rg" if i >= 3 => {
-                if let (Some(r), Some(g), Some(b)) = (n(toks[i - 3]), n(toks[i - 2]), n(toks[i - 1])) {
+                if let (Some(r), Some(g), Some(b)) =
+                    (n(toks[i - 3]), n(toks[i - 2]), n(toks[i - 1]))
+                {
                     out.argb = rgb_to_argb(r.clamp(0.0, 1.0), g.clamp(0.0, 1.0), b.clamp(0.0, 1.0));
                 }
             }
@@ -148,7 +152,10 @@ pub(crate) fn parse_da(da: &[u8]) -> DefaultAppearance {
                     (n(toks[i - 4]), n(toks[i - 3]), n(toks[i - 2]), n(toks[i - 1]))
                 {
                     out.argb = cmyk_to_argb(
-                        c.clamp(0.0, 1.0), m.clamp(0.0, 1.0), y.clamp(0.0, 1.0), k.clamp(0.0, 1.0),
+                        c.clamp(0.0, 1.0),
+                        m.clamp(0.0, 1.0),
+                        y.clamp(0.0, 1.0),
+                        k.clamp(0.0, 1.0),
                     );
                 }
             }
@@ -167,9 +174,7 @@ pub(crate) fn field_da(doc: &Document, id: ObjectId) -> DefaultAppearance {
 /// `field_da` given the field's own `/DA` already resolved, shared with the
 /// dictionary-based lookup the renderer uses.
 fn da_of(doc: &Document, own: Option<&Object>) -> DefaultAppearance {
-    let own = own
-        .and_then(|o| deref(doc, o).or(Some(o)))
-        .and_then(|o| o.as_str().ok());
+    let own = own.and_then(|o| deref(doc, o).or(Some(o))).and_then(|o| o.as_str().ok());
     if let Some(s) = own {
         return parse_da(s);
     }
@@ -252,7 +257,11 @@ fn latin_text_encoding(doc: &Document, font: &Dictionary) -> bool {
 }
 
 /// Resolve a GoTo destination to a 0-based page index, or -1.
-pub(crate) fn resolve_dest_page(doc: &Document, d: &Object, page_of: &HashMap<ObjectId, i32>) -> i32 {
+pub(crate) fn resolve_dest_page(
+    doc: &Document,
+    d: &Object,
+    page_of: &HashMap<ObjectId, i32>,
+) -> i32 {
     let d = deref(doc, d).unwrap_or(d);
     if let Object::Array(a) = d {
         if let Some(first) = a.first() {
@@ -293,7 +302,13 @@ pub(crate) fn list_links(handle: i64, page_index: i32) -> Option<Vec<u8>> {
                 Some(d) => d,
                 None => continue,
             };
-            if dict.get(b"Subtype").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(|o| o.as_name().ok()) != Some(b"Link".as_ref()) {
+            if dict
+                .get(b"Subtype")
+                .ok()
+                .and_then(|o| deref(doc, o).or(Some(o)))
+                .and_then(|o| o.as_name().ok())
+                != Some(b"Link".as_ref())
+            {
                 continue;
             }
             let rect = match dict.get(b"Rect").ok().and_then(|o| read_rect(doc, o)) {
@@ -307,7 +322,9 @@ pub(crate) fn list_links(handle: i64, page_index: i32) -> Option<Vec<u8>> {
             };
             let mut dest_page = -1i32;
             let mut uri = String::new();
-            if let Some(action) = dict.get(b"A").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok()) {
+            if let Some(action) =
+                dict.get(b"A").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok())
+            {
                 let s = action.get(b"S").ok().and_then(|o| o.as_name().ok());
                 if s == Some(b"URI".as_ref()) {
                     if let Ok(u) = action.get(b"URI").and_then(|o| o.as_str()) {
@@ -339,11 +356,8 @@ pub(crate) fn list_links(handle: i64, page_index: i32) -> Option<Vec<u8>> {
                         }
                     }
                 } else if s == Some(b"Launch".as_ref()) {
-                    if let Some(f_obj) = action
-                        .get(b"F")
-                        .ok()
-                        .and_then(|o| deref(doc, o).or(Some(o)))
-                        .cloned()
+                    if let Some(f_obj) =
+                        action.get(b"F").ok().and_then(|o| deref(doc, o).or(Some(o))).cloned()
                     {
                         let f_str = f_obj.as_str().ok().or_else(|| {
                             f_obj

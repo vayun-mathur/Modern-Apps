@@ -42,16 +42,12 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_pickLabels<'l>
             hits.len() as i32,
             jni_str!("java/lang/String"),
             JObject::null(),
-        )
-        {
+        ) {
             Ok(a) => a,
             Err(_) => return Ok(empty.into_raw()),
         };
         for (i, h) in hits.iter().enumerate() {
-            let layer_id = layers
-                .get(h.layer_index)
-                .map(|l| l.id.as_str())
-                .unwrap_or("");
+            let layer_id = layers.get(h.layer_index).map(|l| l.id.as_str()).unwrap_or("");
             let s = format!(
                 "{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}",
                 layer_id, h.name, h.kind, h.lon, h.lat, h.feature_id, h.region_id,

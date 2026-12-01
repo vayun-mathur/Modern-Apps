@@ -109,8 +109,7 @@ pub fn normalise_with_ids(
             continue;
         }
         stats.groups += 1;
-        let group: Vec<(&Part, &[(i16, i16)])> = layer.parts
-            [feature.parts_offset as usize..]
+        let group: Vec<(&Part, &[(i16, i16)])> = layer.parts[feature.parts_offset as usize..]
             .iter()
             .take(feature.part_count as usize)
             .map(|part| (part, ring_points(&layer.coords, part)))
@@ -135,8 +134,7 @@ pub fn normalise_with_ids(
         // field states a fact about the coordinates and the two must agree.
         // `(ring, box)`, because every containment test below needs the box and computing it per
         // comparison would put back the quadratic cost the boxes exist to remove.
-        let mut kept: Vec<RingWithBox> =
-            Vec::with_capacity(group.len());
+        let mut kept: Vec<RingWithBox> = Vec::with_capacity(group.len());
         let mut exterior_ring = exterior.to_vec();
         if exterior_area < 0.0 {
             exterior_ring.reverse();
@@ -237,11 +235,7 @@ fn push_ring(
     ring: &[(i16, i16)],
     winding: u16,
 ) {
-    parts.push(Part {
-        coord_start: coords.len() as u32,
-        point_count: ring.len() as u32,
-        winding,
-    });
+    parts.push(Part { coord_start: coords.len() as u32, point_count: ring.len() as u32, winding });
     coords.extend_from_slice(ring);
 }
 
@@ -391,11 +385,7 @@ fn on_boundary((x, y): (f64, f64), ring: &[(i16, i16)]) -> bool {
         let ((x0, y0), (x1, y1)) = (pair[0], pair[1]);
         let (x0, y0, x1, y1) = (x0 as f64, y0 as f64, x1 as f64, y1 as f64);
         let cross = (x - x0) * (y1 - y0) - (y - y0) * (x1 - x0);
-        if cross == 0.0
-            && x >= x0.min(x1)
-            && x <= x0.max(x1)
-            && y >= y0.min(y1)
-            && y <= y0.max(y1)
+        if cross == 0.0 && x >= x0.min(x1) && x <= x0.max(x1) && y >= y0.min(y1) && y <= y0.max(y1)
         {
             return true;
         }
@@ -438,8 +428,7 @@ pub fn check(layer: &Layer) -> Vec<String> {
             if area >= 0.0 {
                 problems.push(format!("feature {index}'s hole {i} is not clockwise ({area})"));
             }
-            if !strictly_inside(points, bounds(points), exterior_points, bounds(exterior_points))
-            {
+            if !strictly_inside(points, bounds(points), exterior_points, bounds(exterior_points)) {
                 problems.push(format!("feature {index}'s hole {i} is not inside its exterior"));
             }
             for (j, other) in holes.iter().enumerate().skip(i + 1) {

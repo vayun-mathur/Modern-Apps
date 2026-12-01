@@ -212,7 +212,9 @@ mod android {
     }
 
     #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_browseContinuation<'l>(
+    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_browseContinuation<
+        'l,
+    >(
         env: &mut EnvUnowned<'l>,
         _class: JClass<'l>,
         token: JString<'l>,
@@ -290,14 +292,15 @@ mod android {
             // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            let result = crate::stream::stream_info(&client, &video_id, &hl, &gl).map(|mut info| {
-                if let Err(e) =
-                    crate::stream::augment_from_next(&client, &video_id, &hl, &gl, &mut info)
-                {
-                    info.errors.push(format!("next request failed: {e}"));
-                }
-                info
-            });
+            let result =
+                crate::stream::stream_info(&client, &video_id, &hl, &gl).map(|mut info| {
+                    if let Err(e) =
+                        crate::stream::augment_from_next(&client, &video_id, &hl, &gl, &mut info)
+                    {
+                        info.errors.push(format!("next request failed: {e}"));
+                    }
+                    info
+                });
             envelope(result)
         })
     }

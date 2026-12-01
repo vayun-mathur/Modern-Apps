@@ -421,7 +421,11 @@ fn decode_step(weights: &dyn WeightSource) -> Result<Plan, String> {
 
         x = feed_forward(b, l, x);
         if l.next != decoder_layer(layer + 1) {
-            return Err(format!("layer {layer} ends at {}, not {}", l.next, decoder_layer(layer + 1)));
+            return Err(format!(
+                "layer {layer} ends at {}, not {}",
+                l.next,
+                decoder_layer(layer + 1)
+            ));
         }
     }
     let state = b.layer_norm(x, DEC_NORM, EPSILON);

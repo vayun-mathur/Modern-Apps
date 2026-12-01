@@ -126,7 +126,9 @@ impl<R: RangeReader> TileSource for OverlayArchive<R> {
             return Ok(None);
         }
         for segment in &self.segments {
-            if let some @ Some(_) = segment.tile(z, x, y)? { return Ok(some) }
+            if let some @ Some(_) = segment.tile(z, x, y)? {
+                return Ok(some);
+            }
         }
         self.base.tile(z, x, y)
     }
@@ -150,7 +152,10 @@ impl<R: RangeReader> TileSource for OverlayArchive<R> {
         for (slot, &(z, x, y)) in tiles.iter().enumerate() {
             if z < 32 {
                 let n = 1u64 << z;
-                if (x as u64) < n && (y as u64) < n && self.is_tombstoned(tile_id(z, x as u64, y as u64)) {
+                if (x as u64) < n
+                    && (y as u64) < n
+                    && self.is_tombstoned(tile_id(z, x as u64, y as u64))
+                {
                     tombstoned[slot] = true;
                 }
             }
@@ -188,10 +193,7 @@ impl<R: RangeReader> TileSource for OverlayArchive<R> {
                 let slot = *slot;
                 // Take ownership out of the wave result: each slot resolves once.
                 let take = if n < got.len() {
-                    Some(std::mem::replace(
-                        &mut got[n],
-                        crate::proto::err("moved".to_string()),
-                    ))
+                    Some(std::mem::replace(&mut got[n], crate::proto::err("moved".to_string())))
                 } else {
                     None
                 };
@@ -225,7 +227,11 @@ impl<R: RangeReader> TileSource for OverlayArchive<R> {
             }
         }
         out.into_iter()
-            .map(|slot| slot.unwrap_or_else(|| crate::proto::err("an overlay batch left a tile unresolved".to_string())))
+            .map(|slot| {
+                slot.unwrap_or_else(|| {
+                    crate::proto::err("an overlay batch left a tile unresolved".to_string())
+                })
+            })
             .collect()
     }
 
@@ -242,20 +248,14 @@ impl<R: RangeReader> TileSource for OverlayArchive<R> {
 }
 
 /// Build ids equal: the overlay applies to this base, or it refuses.
-pub fn base_matches(
-    source: &impl TileSource,
-    base_build_id: u64,
-) -> bool {
+pub fn base_matches(source: &impl TileSource, base_build_id: u64) -> bool {
     source.header().build_id == base_build_id
 }
 
 /// Silence the unused-set lint for the tombstone pre-check above: tombstones
 /// the base does not hold are pruned at open so the hot path never searches
 /// dead ids. Returns the pruned list.
-pub fn prune_tombstones<R: RangeReader>(
-    base: &MamapsArchive<R>,
-    tombstones: Vec<u64>,
-) -> Vec<u64> {
+pub fn prune_tombstones<R: RangeReader>(base: &MamapsArchive<R>, tombstones: Vec<u64>) -> Vec<u64> {
     // Cheap membership probe without decoding: `tile_bytes` answers None for
     // absent tiles. Tombstones number in the hundreds-to-thousands for a real
     // month-over-month (coverage-edge storms mean the wrong pair), so one

@@ -185,7 +185,7 @@ impl Drop for Merge {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::record::{ALT_UNKNOWN, Source};
+    use crate::record::{Source, ALT_UNKNOWN};
 
     struct TempDir(PathBuf);
     impl TempDir {

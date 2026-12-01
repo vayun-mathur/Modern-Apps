@@ -123,16 +123,8 @@ impl DemCache {
 /// The COP90 file covering the 1° cell with south-west corner (`tlon`, `tlat`):
 /// `Copernicus_DSM_30_N00_00_E006_00_DEM.tif` covers lat 0..1, lon 6..7.
 fn tile_filename(tlon: i32, tlat: i32) -> String {
-    let lat_part = if tlat >= 0 {
-        format!("N{tlat:02}")
-    } else {
-        format!("S{:02}", -tlat)
-    };
-    let lon_part = if tlon >= 0 {
-        format!("E{tlon:03}")
-    } else {
-        format!("W{:03}", -tlon)
-    };
+    let lat_part = if tlat >= 0 { format!("N{tlat:02}") } else { format!("S{:02}", -tlat) };
+    let lon_part = if tlon >= 0 { format!("E{tlon:03}") } else { format!("W{:03}", -tlon) };
     format!("Copernicus_DSM_30_{lat_part}_00_{lon_part}_00_DEM.tif")
 }
 

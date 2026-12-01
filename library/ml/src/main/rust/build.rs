@@ -27,9 +27,8 @@ fn run() -> Result<(), String> {
     let manifest_dir = env::var_os("CARGO_MANIFEST_DIR")
         .map(PathBuf::from)
         .ok_or_else(|| "CARGO_MANIFEST_DIR is not set".to_owned())?;
-    let out_dir = env::var_os("OUT_DIR")
-        .map(PathBuf::from)
-        .ok_or_else(|| "OUT_DIR is not set".to_owned())?;
+    let out_dir =
+        env::var_os("OUT_DIR").map(PathBuf::from).ok_or_else(|| "OUT_DIR is not set".to_owned())?;
     let shader_dir = manifest_dir.join("shaders");
     println!("cargo:rerun-if-changed={}", shader_dir.display());
     println!("cargo:rerun-if-env-changed=GLSLC");
@@ -41,9 +40,8 @@ fn run() -> Result<(), String> {
     let entries = fs::read_dir(&shader_dir)
         .map_err(|error| format!("cannot read {}: {error}", shader_dir.display()))?;
     for entry in entries {
-        let path = entry
-            .map_err(|error| format!("cannot read {}: {error}", shader_dir.display()))?
-            .path();
+        let path =
+            entry.map_err(|error| format!("cannot read {}: {error}", shader_dir.display()))?.path();
         if path.extension().is_some_and(|ext| ext == "comp") {
             sources.push(path);
         }

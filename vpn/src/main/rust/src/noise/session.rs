@@ -10,7 +10,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-use crate::crypto::aead::{Aad, CHACHA20_POLY1305, LessSafeKey, Nonce, UnboundKey};
+use crate::crypto::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305};
 use crate::{
     noise::errors::WireGuardError,
     noise::index_table::Index,
@@ -39,11 +39,7 @@ pub struct Session {
 
 impl std::fmt::Debug for Session {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(
-            f,
-            "Session: {}<- ->{}",
-            self.receiving_index, self.sending_index
-        )
+        write!(f, "Session: {}<- ->{}", self.receiving_index, self.sending_index)
     }
 }
 
@@ -66,11 +62,7 @@ struct ReceivingKeyCounterValidator {
 impl Default for ReceivingKeyCounterValidator {
     fn default() -> Self {
         // `derive(Default)` only covers arrays up to length 32, so implement it by hand.
-        Self {
-            next: 0,
-            receive_cnt: 0,
-            bitmap: [0u64; N_WORDS as usize],
-        }
+        Self { next: 0, receive_cnt: 0, bitmap: [0u64; N_WORDS as usize] }
     }
 }
 
@@ -251,8 +243,7 @@ impl Session {
 
         // Copy inner packet into place.
         debug_assert_eq!(packet.len(), data.encrypted_encapsulated_packet_mut().len());
-        data.encrypted_encapsulated_packet_mut()
-            .copy_from_slice(&packet);
+        data.encrypted_encapsulated_packet_mut().copy_from_slice(&packet);
 
         let mut nonce = [0u8; 12];
         nonce[4..12].copy_from_slice(&sending_key_counter.to_le_bytes());
@@ -345,9 +336,7 @@ mod tests {
     fn make_data_packet(receiver_idx: u32, counter: u64) -> Packet<WgData> {
         let mut buf = Packet::from_bytes(BytesMut::zeroed(WgData::OVERHEAD));
         let data = WgData::mut_from_bytes(buf.buf_mut()).expect("buffer is WgData::OVERHEAD");
-        data.header = WgDataHeader::new()
-            .with_receiver_idx(receiver_idx)
-            .with_counter(counter);
+        data.header = WgDataHeader::new().with_receiver_idx(receiver_idx).with_counter(counter);
         let WgKind::Data(packet) = buf.try_into_wg().expect("is a wireguard packet") else {
             unreachable!("is a wireguard data packet");
         };
@@ -379,14 +368,10 @@ mod tests {
         let session = test_session();
 
         session.set_sending_key_counter(REJECT_AFTER_MESSAGES - 1);
-        assert!(session
-            .format_packet_data(Packet::from_bytes(BytesMut::zeroed(8)))
-            .is_ok());
+        assert!(session.format_packet_data(Packet::from_bytes(BytesMut::zeroed(8))).is_ok());
 
         // The counter has now reached the limit, so no further packet may be encapsulated.
-        assert!(session
-            .format_packet_data(Packet::from_bytes(BytesMut::zeroed(8)))
-            .is_err());
+        assert!(session.format_packet_data(Packet::from_bytes(BytesMut::zeroed(8))).is_err());
     }
 
     #[test]
@@ -409,19 +394,13 @@ mod tests {
 
         assert!(c.mark_did_receive(N_BITS * 3).is_ok());
         for i in 0..=N_BITS * 2 {
-            assert!(matches!(
-                c.will_accept(i),
-                Err(WireGuardError::InvalidCounter)
-            ));
+            assert!(matches!(c.will_accept(i), Err(WireGuardError::InvalidCounter)));
             assert!(c.mark_did_receive(i).is_err());
         }
         for i in N_BITS * 2 + 1..N_BITS * 3 {
             assert!(c.will_accept(i).is_ok());
         }
-        assert!(matches!(
-            c.will_accept(N_BITS * 3),
-            Err(WireGuardError::DuplicateCounter)
-        ));
+        assert!(matches!(c.will_accept(N_BITS * 3), Err(WireGuardError::DuplicateCounter)));
 
         for i in (N_BITS * 2 + 1..N_BITS * 3).rev() {
             assert!(c.mark_did_receive(i).is_ok());

@@ -1,8 +1,8 @@
 //! Coalesced step accumulation while walking the reconstructed path.
+use super::lanes::{junction_lanes, real_lanes};
+use super::model::{StepData, INVALID_NODE};
 use crate::geometry::*;
 use crate::graph::*;
-use super::lanes::{junction_lanes, real_lanes};
-use super::model::{INVALID_NODE, StepData};
 
 /// Accumulates coalesced steps while walking the reconstructed path.
 pub(crate) struct StepBuilder<'a> {
@@ -71,11 +71,8 @@ impl<'a> StepBuilder<'a> {
             }
         };
 
-        let maneuver = if self.steps.is_empty() {
-            0
-        } else {
-            get_maneuver(self.last_bearing, bearing)
-        };
+        let maneuver =
+            if self.steps.is_empty() { 0 } else { get_maneuver(self.last_bearing, bearing) };
 
         let push_new = {
             match self.steps.last() {

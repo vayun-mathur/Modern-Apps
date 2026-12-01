@@ -29,11 +29,7 @@ fn get_string(env: &Env, s: &JString) -> Option<String> {
 /// Parse the comma-separated human seat ids from the JNI start-race call:
 /// trims whitespace and drops empty entries (trailing commas, blank csv).
 fn parse_player_ids(csv: &str) -> Vec<String> {
-    csv.split(',')
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
-        .collect()
+    csv.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()
 }
 
 #[cfg(test)]
@@ -113,7 +109,9 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeUse
 
 /// Snapshot for the HUD/standings: JSON `[{player,lap,progress,place}]`.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeGetStandingsJson<'l>(
+pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeGetStandingsJson<
+    'l,
+>(
     mut env: EnvUnowned<'l>,
     _class: JClass<'l>,
 ) -> jstring {
@@ -187,7 +185,9 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSur
 
 /// Surface gone: destroy the renderer, stop the thread. The race survives.
 #[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSurfaceDestroyed<'l>(
+pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSurfaceDestroyed<
+    'l,
+>(
     _env: EnvUnowned<'l>,
     _class: JClass<'l>,
 ) {

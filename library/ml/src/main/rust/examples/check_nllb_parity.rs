@@ -95,8 +95,7 @@ fn main() {
                 // The fixture's sequence opens with `</s>` and the forced language token, which
                 // the loop consumes as framing rather than emitting. Compare against the rest.
                 let want: Vec<u32> = pair.expected.iter().copied().skip(2).collect();
-                let want: Vec<u32> =
-                    want.iter().copied().take_while(|&id| id != EOS).collect();
+                let want: Vec<u32> = want.iter().copied().take_while(|&id| id != EOS).collect();
                 if got == want {
                     println!("ok    {:?}", pair.text);
                     println!("      {} tokens", got.len());

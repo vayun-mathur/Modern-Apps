@@ -41,7 +41,13 @@ const SPEED_MAX: u8 = 10;
 ///
 /// Never panics on untrusted sizes: dimensions are validated before any
 /// allocation sized by them.
-pub fn encode_avif(rgba: &[u8], width: usize, height: usize, quality: f32, speed: u8) -> Option<Vec<u8>> {
+pub fn encode_avif(
+    rgba: &[u8],
+    width: usize,
+    height: usize,
+    quality: f32,
+    speed: u8,
+) -> Option<Vec<u8>> {
     encode_avif_with_exif(rgba, width, height, quality, speed, None)
 }
 
@@ -94,9 +100,7 @@ pub fn encode_avif_with_exif(
     // default (`None`) silently inherits whatever size the global rayon
     // pool happened to be created with. Pinning it to the device's
     // parallelism makes the tile/thread split deterministic on every call.
-    let threads = std::thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(1);
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
     let mut encoder = Encoder::new()
         .with_quality(quality.clamp(QUALITY_MIN, QUALITY_MAX))
         .with_speed(speed.clamp(SPEED_MIN, SPEED_MAX))
@@ -128,7 +132,9 @@ pub fn avif_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
         let mut out = Vec::new();
         let mut off = 0usize;
         while off + 8 <= bytes.len() {
-            let size = u32::from_be_bytes([bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]]) as usize;
+            let size =
+                u32::from_be_bytes([bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]])
+                    as usize;
             if size < 8 || off + size > bytes.len() {
                 break;
             }
@@ -271,7 +277,14 @@ pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_encodeA
         };
         let exif_ref = if exif_bytes.is_empty() { None } else { Some(exif_bytes.as_slice()) };
         let encoded = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            encode_avif_with_exif(&bytes, width as usize, height as usize, quality, speed.clamp(1, 10) as u8, exif_ref)
+            encode_avif_with_exif(
+                &bytes,
+                width as usize,
+                height as usize,
+                quality,
+                speed.clamp(1, 10) as u8,
+                exif_ref,
+            )
         }))
         .unwrap_or(None);
         match encoded {

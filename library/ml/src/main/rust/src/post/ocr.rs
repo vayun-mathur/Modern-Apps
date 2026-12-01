@@ -146,11 +146,7 @@ pub fn lines_batched(
 /// The strip is the recogniser's whole input, so the columns past `content` are the padding
 /// described on [`PAD_LEVEL`]. Warping straight into the padded buffer rather than warping
 /// and then copying is one pass and no intermediate.
-fn strip(
-    source: &Source,
-    corners: &[(f32, f32); 4],
-    content: u32,
-) -> Result<Vec<i32>, String> {
+fn strip(source: &Source, corners: &[(f32, f32); 4], content: u32) -> Result<Vec<i32>, String> {
     let content = content.clamp(ppocr_rec::WIDTH_MULTIPLE, REC_WIDTH);
     let cropped = crop::warp(
         source.pixels,
@@ -171,9 +167,8 @@ fn strip(
         let source = cropped
             .get(from..from + content as usize)
             .ok_or("the crop is shorter than its own width")?;
-        let destination = out
-            .get_mut(to..to + content as usize)
-            .ok_or("the strip is shorter than the crop")?;
+        let destination =
+            out.get_mut(to..to + content as usize).ok_or("the strip is shorter than the crop")?;
         destination.copy_from_slice(source);
     }
     Ok(out)
@@ -199,9 +194,7 @@ fn order(lines: &mut [Line]) {
         let (ax, ay) = centre(a);
         let (bx, by) = centre(b);
         let band = |y: f32| (y / ROW_BAND).floor() as i64;
-        band(ay)
-            .cmp(&band(by))
-            .then(ax.total_cmp(&bx))
+        band(ay).cmp(&band(by)).then(ax.total_cmp(&bx))
     });
 }
 
@@ -270,11 +263,7 @@ mod tests {
         // Recognition always sees the one fixed shape, whatever the region's own size.
         assert_eq!(
             widths,
-            vec![(
-                REC_WIDTH,
-                ppocr_rec::HEIGHT,
-                (REC_WIDTH * ppocr_rec::HEIGHT) as usize
-            )]
+            vec![(REC_WIDTH, ppocr_rec::HEIGHT, (REC_WIDTH * ppocr_rec::HEIGHT) as usize)]
         );
     }
 

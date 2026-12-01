@@ -196,11 +196,9 @@ impl<F: PacketFlavor, D: DataElementDeserializer> Iterator for GenericDeIterator
         if self.data.is_empty() {
             return None;
         }
-        let parse_result = combinator::cut(combinator::map_res(
-            RawDataElement::parse,
-            D::deserialize_de,
-        ))
-        .parse(self.data);
+        let parse_result =
+            combinator::cut(combinator::map_res(RawDataElement::parse, D::deserialize_de))
+                .parse(self.data);
 
         match parse_result.finish() {
             Ok((rem, de)) => {

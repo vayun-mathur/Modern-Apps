@@ -9,7 +9,9 @@
 //!
 //! Used by `index`'s tests and by `src/bin/transit_dump.rs`.
 
-use crate::index::{HEADER_LEN, MAGIC, NONE, SECTION_COUNT, SECTION_COUNT_V6, VERSION, VERSION_MIN};
+use crate::index::{
+    HEADER_LEN, MAGIC, NONE, SECTION_COUNT, SECTION_COUNT_V6, VERSION, VERSION_MIN,
+};
 
 // Section slot numbers. Slot `i` must describe section `i`; the device reader
 // hardcodes the same numbers.
@@ -44,8 +46,8 @@ pub const SEC_RAIL_LINES: usize = 27;
 
 /// Bytes per v6 trip record: `u32 start_time, profile_id, service_idx, headsign_off`.
 pub const TRIP_REC_BYTES: usize = 16;
-use crate::reader_extra::{ri32, ru32, ru64, zigzag};
 pub use crate::reader_extra::read_uvarint;
+use crate::reader_extra::{ri32, ru32, ru64, zigzag};
 
 /// One ROUTES entry (a 32-byte stride).
 #[derive(Clone, Copy, Debug)]
@@ -131,8 +133,8 @@ impl Reader {
 
     /// Read the pack at `path`.
     pub fn open(path: &std::path::Path) -> Result<Reader, String> {
-        let buf = std::fs::read(path)
-            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        let buf =
+            std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         Reader::new(buf)
     }
 
@@ -205,12 +207,7 @@ impl Reader {
     }
     /// `(min_lat_e7, min_lon_e7, max_lat_e7, max_lon_e7)`.
     pub fn bbox(&self) -> (i32, i32, i32, i32) {
-        (
-            self.hdr(11) as i32,
-            self.hdr(12) as i32,
-            self.hdr(13) as i32,
-            self.hdr(14) as i32,
-        )
+        (self.hdr(11) as i32, self.hdr(12) as i32, self.hdr(13) as i32, self.hdr(14) as i32)
     }
     pub fn grid(&self) -> GridParams {
         GridParams {
@@ -392,9 +389,7 @@ impl Reader {
         let s = self.sec_bytes(SEC_EXCEPTIONS);
         let lo = ru32(idx, service_idx as usize * 4) as usize;
         let hi = ru32(idx, (service_idx as usize + 1) * 4) as usize;
-        (lo..hi)
-            .map(|i| (ru32(s, i * 12), ru32(s, i * 12 + 4), ru32(s, i * 12 + 8)))
-            .collect()
+        (lo..hi).map(|i| (ru32(s, i * 12), ru32(s, i * 12 + 4), ru32(s, i * 12 + 8))).collect()
     }
 
     /// `(route_idx, stop_pos)` pairs serving `stop`, via STOP_ROUTES(+_POS).

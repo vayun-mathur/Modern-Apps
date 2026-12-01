@@ -174,47 +174,32 @@ fn fp_prim(p: &Prim) -> String {
             f32b(*alpha),
             *blend as u8
         ),
-        Prim::ImageTiled {
-            ctm,
-            w,
-            h,
-            data,
-            xstep,
-            ystep,
-            i0,
-            j0,
-            nx,
-            ny,
-            alpha,
-            blend,
-        } => format!(
-            "ImageTiled|{}|{}|{}|{}|{:016x}|{}|{}|{}|{}|{}|{}|{}|{}",
-            fp_mat(ctm),
-            w,
-            h,
-            data.len(),
-            fnv1a(data),
-            f32b(*xstep),
-            f32b(*ystep),
-            i0,
-            j0,
-            nx,
-            ny,
-            f32b(*alpha),
-            *blend as u8
-        ),
+        Prim::ImageTiled { ctm, w, h, data, xstep, ystep, i0, j0, nx, ny, alpha, blend } => {
+            format!(
+                "ImageTiled|{}|{}|{}|{}|{:016x}|{}|{}|{}|{}|{}|{}|{}|{}",
+                fp_mat(ctm),
+                w,
+                h,
+                data.len(),
+                fnv1a(data),
+                f32b(*xstep),
+                f32b(*ystep),
+                i0,
+                j0,
+                nx,
+                ny,
+                f32b(*alpha),
+                *blend as u8
+            )
+        }
         Prim::ClipPush { even_odd, pts, path_ops } => {
             format!("ClipPush|{}|{}|{}", even_odd, fp_pts(pts), fp_path_ops(path_ops))
         }
         Prim::ClipPop => "ClipPop".to_string(),
         Prim::TextClipApply => "TextClipApply".to_string(),
-        Prim::GroupPush { isolated, knockout, alpha, blend } => format!(
-            "GroupPush|{}|{}|{}|{}",
-            isolated,
-            knockout,
-            f32b(*alpha),
-            *blend as u8
-        ),
+        Prim::GroupPush { isolated, knockout, alpha, blend } => {
+            format!("GroupPush|{}|{}|{}|{}", isolated, knockout, f32b(*alpha), *blend as u8)
+        }
         Prim::GroupPop => "GroupPop".to_string(),
         Prim::SoftMaskPush { mask_type } => format!("SoftMaskPush|{}", mask_type),
         Prim::SoftMaskTransfer(lut) => format!("SoftMaskTransfer|{:016x}", fnv1a(&lut[..])),
@@ -291,13 +276,7 @@ fn assemble(
     mut page: Dictionary,
 ) -> ObjectId {
     let content_id = doc.add_object(Stream::new(dictionary! {}, content));
-    assemble_with_contents(
-        doc,
-        Object::Reference(content_id),
-        resources,
-        &mut page,
-        dictionary! {},
-    )
+    assemble_with_contents(doc, Object::Reference(content_id), resources, &mut page, dictionary! {})
 }
 
 fn page_from_ops(doc: &mut Document, ops: Vec<Operation>, resources: Dictionary) -> ObjectId {
@@ -318,8 +297,8 @@ where
     let mut page_ids = Vec::new();
     for i in 0..n {
         let (ops, resources) = per_page(&mut doc, i);
-        let content_id =
-            doc.add_object(Stream::new(dictionary! {}, Content { operations: ops }.encode().unwrap()));
+        let content_id = doc
+            .add_object(Stream::new(dictionary! {}, Content { operations: ops }.encode().unwrap()));
         let page_id = doc.add_object(dictionary! {
             "Type" => "Page",
             "Parent" => pages_id,

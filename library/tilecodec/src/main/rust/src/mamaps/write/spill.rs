@@ -305,7 +305,8 @@ impl Spill {
             self.bytes_from_file += candidate.len() as u64;
             let Spill { file, path, scratch, .. } = self;
             scratch.resize(candidate.len(), 0);
-            pread_exact(file, start, scratch).map_err(|e| scratch_error(path, "read back from", e))?;
+            pread_exact(file, start, scratch)
+                .map_err(|e| scratch_error(path, "read back from", e))?;
             return Ok(scratch[..] == *candidate);
         }
         if start >= self.flushed {
@@ -424,7 +425,12 @@ pub(crate) fn write_all_at(file: &mut File, path: &Path, offset: u64, bytes: &[u
     file.write_all(bytes).map_err(|e| scratch_error(path, "write to", e))
 }
 
-pub(crate) fn read_exact_at(file: &mut File, path: &Path, offset: u64, into: &mut [u8]) -> Result<()> {
+pub(crate) fn read_exact_at(
+    file: &mut File,
+    path: &Path,
+    offset: u64,
+    into: &mut [u8],
+) -> Result<()> {
     file.seek(SeekFrom::Start(offset)).map_err(|e| scratch_error(path, "seek in", e))?;
     file.read_exact(into).map_err(|e| scratch_error(path, "read back from", e))
 }
@@ -438,7 +444,10 @@ fn pwrite_all(file: &File, mut offset: u64, mut bytes: &[u8]) -> std::io::Result
         #[cfg(windows)]
         let n = std::os::windows::fs::FileExt::seek_write(file, bytes, offset)?;
         if n == 0 {
-            return Err(std::io::Error::new(std::io::ErrorKind::WriteZero, "the scratch took nothing"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::WriteZero,
+                "the scratch took nothing",
+            ));
         }
         bytes = &bytes[n..];
         offset += n as u64;
@@ -454,7 +463,10 @@ fn pread_exact(file: &File, mut offset: u64, mut into: &mut [u8]) -> std::io::Re
         #[cfg(windows)]
         let n = std::os::windows::fs::FileExt::seek_read(file, into, offset)?;
         if n == 0 {
-            return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "the scratch ended early"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "the scratch ended early",
+            ));
         }
         into = &mut into[n..];
         offset += n as u64;
@@ -511,7 +523,8 @@ mod bg_tests {
             }
         }
         // In-flight copies are released as the writer catches up, not held to the end.
-        let held: usize = spill.bg.as_ref().map_or(0, |bg| bg.inflight.iter().map(|(_, b)| b.len()).sum());
+        let held: usize =
+            spill.bg.as_ref().map_or(0, |bg| bg.inflight.iter().map(|(_, b)| b.len()).sum());
         assert!(held < 64 << 20, "{held} bytes still held in memory");
         let mut out = Vec::new();
         spill.copy_to_vec(&mut out).unwrap();

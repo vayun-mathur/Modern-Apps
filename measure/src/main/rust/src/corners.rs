@@ -89,10 +89,7 @@ pub fn detect(gray: &Gray) -> Vec<(f32, f32)> {
             break;
         }
     }
-    accepted
-        .iter()
-        .map(|&(x, y)| refine_subpixel(gray, &ix, &iy, x, y))
-        .collect()
+    accepted.iter().map(|&(x, y)| refine_subpixel(gray, &ix, &iy, x, y)).collect()
 }
 
 /// Iterative sub-pixel refinement: the corner is where every gradient in the
@@ -142,7 +139,9 @@ fn refine_subpixel(gray: &Gray, ix: &[f32], iy: &[f32], x: f32, y: f32) -> (f32,
     (px, py)
 }
 
-#[cfg(test)] #[path = "corners_tests.rs"] mod corners_tests;
+#[cfg(test)]
+#[path = "corners_tests.rs"]
+mod corners_tests;
 
 #[cfg(test)]
 mod tests {
@@ -199,9 +198,7 @@ mod tests {
         let pts = detect(&g);
         let truth = [(70.0, 60.0), (149.0, 60.0), (70.0, 139.0), (149.0, 139.0)];
         for (tx, ty) in truth {
-            let near = pts
-                .iter()
-                .any(|&(x, y)| (x - tx).abs() < 3.0 && (y - ty).abs() < 3.0);
+            let near = pts.iter().any(|&(x, y)| (x - tx).abs() < 3.0 && (y - ty).abs() < 3.0);
             assert!(near, "no corner near ({tx},{ty}); got {pts:?}");
         }
     }
@@ -228,4 +225,3 @@ mod tests {
         assert!(pts.len() < 8, "edge should yield almost no corners, got {}", pts.len());
     }
 }
-

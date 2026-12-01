@@ -5,14 +5,8 @@ use tilecodec::mamaps::dict;
 /// because the user tapped "Coffee" would be a blank map, not a filtered one.
 #[test]
 fn a_kind_filter_narrows_poi_layers_only() {
-    let poi = layers()
-        .iter()
-        .find(|l| l.id == "poi-food")
-        .expect("poi-food");
-    let road = layers()
-        .iter()
-        .find(|l| l.toggle.is_none())
-        .expect("a basemap layer");
+    let poi = layers().iter().find(|l| l.id == "poi-food").expect("poi-food");
+    let road = layers().iter().find(|l| l.toggle.is_none()).expect("a basemap layer");
     let cafe = kind_id("cafe").expect("cafe");
     let bar = kind_id("bar").expect("bar");
 
@@ -23,14 +17,8 @@ fn a_kind_filter_narrows_poi_layers_only() {
 
     let coffee = KindFilter::new(vec![cafe]);
     assert!(coffee.admits(poi, cafe));
-    assert!(
-        !coffee.admits(poi, bar),
-        "a POI kind outside the filter is dropped"
-    );
-    assert!(
-        coffee.admits(road, bar),
-        "a basemap layer is never narrowed"
-    );
+    assert!(!coffee.admits(poi, bar), "a POI kind outside the filter is dropped");
+    assert!(coffee.admits(road, bar), "a basemap layer is never narrowed");
 }
 
 /// Equality is by value. The host rebuilds the chip list on every recomposition, so a
@@ -43,12 +31,7 @@ fn setting_the_same_filter_twice_does_not_bump_the_generation() {
     let shared = SharedToggles::new(LayerToggles::default());
     let (_, _, first) = shared.get();
 
-    let on = LayerToggles {
-        poi: true,
-        transit: false,
-        traffic: false,
-        safety: false,
-    };
+    let on = LayerToggles { poi: true, transit: false, traffic: false, safety: false };
     assert!(shared.set(on, KindFilter::new(vec![cafe, bar])));
     let (toggles, kinds, second) = shared.get();
     assert!(toggles.poi);
@@ -61,10 +44,7 @@ fn setting_the_same_filter_twice_does_not_bump_the_generation() {
     assert_eq!(third, second, "an identical set must not bump");
     assert_eq!(again, kinds);
 
-    assert!(
-        shared.set(on, KindFilter::all()),
-        "clearing the chips is a change"
-    );
+    assert!(shared.set(on, KindFilter::all()), "clearing the chips is a change");
     assert_ne!(shared.get().2, third);
 }
 
@@ -77,10 +57,7 @@ fn luminance(argb: u32) -> f32 {
 }
 
 fn find(id: &str) -> &'static Layer {
-    layers()
-        .iter()
-        .find(|l| l.id == id)
-        .unwrap_or_else(|| panic!("{id}"))
+    layers().iter().find(|l| l.id == id).unwrap_or_else(|| panic!("{id}"))
 }
 
 #[test]
@@ -93,19 +70,11 @@ fn landcover_is_a_low_zoom_tint_and_stops_before_street_level() {
         .iter()
         .filter(|l| l.source_layer == "landtype" && l.authored == "landcover")
         .collect();
-    assert!(
-        !landcovers.is_empty(),
-        "landcover must still be drawn at low zoom"
-    );
+    assert!(!landcovers.is_empty(), "landcover must still be drawn at low zoom");
     for l in &landcovers {
         assert!(l.opacity_at(4.0) > 0.0, "{} should tint low zooms", l.id);
         assert_eq!(l.opacity_at(7.0), 0.0, "{} is at zero opacity by z7", l.id);
-        assert_eq!(
-            l.opacity_at(14.0),
-            0.0,
-            "{} must not reach street level",
-            l.id
-        );
+        assert_eq!(l.opacity_at(14.0), 0.0, "{} must not reach street level", l.id);
     }
 }
 
@@ -115,10 +84,7 @@ fn landcover_is_a_low_zoom_tint_and_stops_before_street_level() {
 /// straight cuts slashed across the shape.
 #[test]
 fn the_landuse_park_family_is_gated_off_at_world_zoom() {
-    let parks: Vec<&Layer> = layers()
-        .iter()
-        .filter(|l| l.id.starts_with("landuse_park"))
-        .collect();
+    let parks: Vec<&Layer> = layers().iter().filter(|l| l.id.starts_with("landuse_park")).collect();
     assert_eq!(parks.len(), 4, "one layer per authored colour");
     for l in &parks {
         assert_eq!(l.opacity_at(6.0), 0.0, "{} is at zero opacity at z6", l.id);
@@ -176,30 +142,15 @@ fn turn_arrows_are_gated_by_the_road_lane_layer() {
     // against the shipped set would only re-state that the switch is off.
     let all = layers_with_lane_rendering();
     let gate = road_carriageway_layer(all).expect("the road carriageway layer");
-    assert_eq!(
-        gate.id, "roads-carriageway",
-        "not `transit-rail`, which has a spread"
-    );
+    assert_eq!(gate.id, "roads-carriageway", "not `transit-rail`, which has a spread");
 
-    let rail = all
-        .iter()
-        .find(|l| l.id == "transit-rail")
-        .expect("transit-rail");
-    assert!(
-        rail.lane_fan(),
-        "the rail corridor fan is what made the naive predicate wrong"
-    );
+    let rail = all.iter().find(|l| l.id == "transit-rail").expect("transit-rail");
+    assert!(rail.lane_fan(), "the rail corridor fan is what made the naive predicate wrong");
     assert!(!rail.carriageway, "and a corridor fan is not a carriageway");
-    assert!(
-        rail.min_zoom < gate.min_zoom,
-        "and it is the earlier of the two"
-    );
+    assert!(rail.min_zoom < gate.min_zoom, "and it is the earlier of the two");
 
     assert!(!gate.draws_at(12), "no turn arrows at z12");
-    assert!(
-        !gate.draws_at(gate.min_zoom - 1),
-        "nor one level below the lane floor"
-    );
+    assert!(!gate.draws_at(gate.min_zoom - 1), "nor one level below the lane floor");
     assert!(gate.draws_at(16), "turn arrows from z16");
 }
 
@@ -220,21 +171,11 @@ fn the_arrow_gate_does_not_depend_on_the_declaration_order() {
         .filter(|l| l.carriageway && l.source_layer_id == dict::LAYER_ROADS)
         .map(|l| l.id.as_str())
         .collect();
-    assert_eq!(
-        matches,
-        vec!["roads-carriageway"],
-        "the gate predicate must name one layer"
-    );
+    assert_eq!(matches, vec!["roads-carriageway"], "the gate predicate must name one layer");
 
     // The layer that would answer instead, and the two halves of why it does not.
-    let connector = all
-        .iter()
-        .find(|l| l.id == "junction-connector")
-        .expect("junction-connector");
-    assert!(
-        connector.carriageway,
-        "a connector draws as a road surface as well"
-    );
+    let connector = all.iter().find(|l| l.id == "junction-connector").expect("junction-connector");
+    assert!(connector.carriageway, "a connector draws as a road surface as well");
     assert_ne!(
         connector.source_layer_id,
         dict::LAYER_ROADS,
@@ -252,36 +193,21 @@ fn the_arrow_gate_does_not_depend_on_the_declaration_order() {
 /// band over every road it names.
 #[test]
 fn the_lane_rendering_switch_removes_the_carriageways_and_nothing_else() {
-    let shipped: Vec<&str> = layers()
-        .iter()
-        .filter(|l| l.carriageway)
-        .map(|l| l.id.as_str())
-        .collect();
+    let shipped: Vec<&str> =
+        layers().iter().filter(|l| l.carriageway).map(|l| l.id.as_str()).collect();
     if LANE_RENDERING {
         assert_eq!(shipped, vec!["roads-carriageway", "junction-connector"]);
-        assert!(
-            road_carriageway_layer(layers()).is_some(),
-            "and the turn arrows are gated on"
-        );
+        assert!(road_carriageway_layer(layers()).is_some(), "and the turn arrows are gated on");
     } else {
-        assert!(
-            shipped.is_empty(),
-            "no surface layer, so no asphalt, markings or taper"
-        );
-        assert!(
-            road_carriageway_layer(layers()).is_none(),
-            "which is the turn-arrow gate"
-        );
+        assert!(shipped.is_empty(), "no surface layer, so no asphalt, markings or taper");
+        assert!(road_carriageway_layer(layers()).is_none(), "which is the turn-arrow gate");
     }
 
     // Either way the plain road lines are untouched, and they draw to the top of the range.
     for id in ["roads-major", "roads-highway", "roads-minor", "roads-link"] {
         let road = find(id);
         assert!(!road.carriageway, "{id} is a stroke and stays one");
-        assert!(
-            road.draws_at(16) && road.draws_at(22),
-            "{id} covers the carriageway's window"
-        );
+        assert!(road.draws_at(16) && road.draws_at(22), "{id} covers the carriageway's window");
     }
 
     // And the switch removes exactly the two, leaving every other layer in its place.
@@ -290,11 +216,8 @@ fn the_lane_rendering_switch_removes_the_carriageways_and_nothing_else() {
         .filter(|l| !layers().iter().any(|kept| kept.id == l.id))
         .map(|l| l.id.as_str())
         .collect();
-    let expected: Vec<&str> = if LANE_RENDERING {
-        Vec::new()
-    } else {
-        vec!["roads-carriageway", "junction-connector"]
-    };
+    let expected: Vec<&str> =
+        if LANE_RENDERING { Vec::new() } else { vec!["roads-carriageway", "junction-connector"] };
     assert_eq!(dropped, expected);
 }
 
@@ -302,22 +225,11 @@ fn the_lane_rendering_switch_removes_the_carriageways_and_nothing_else() {
 /// a colour with another sits in the same layer rather than adding a draw.
 #[test]
 fn a_data_driven_fill_is_one_layer_per_colour() {
-    let park: Vec<&Layer> = layers()
-        .iter()
-        .filter(|l| l.id.starts_with("landuse_park"))
-        .collect();
+    let park: Vec<&Layer> = layers().iter().filter(|l| l.id.starts_with("landuse_park")).collect();
     let of = |kind: &str| park.iter().find(|l| l.matches(Some(kind))).map(|l| l.light);
-    assert_eq!(
-        of("national_park"),
-        of("cemetery"),
-        "one arm, one colour, one layer"
-    );
+    assert_eq!(of("national_park"), of("cemetery"), "one arm, one colour, one layer");
     assert_ne!(of("national_park"), of("military"));
-    assert_eq!(
-        of("pier"),
-        None,
-        "a kind the authored filter excludes is not drawn here"
-    );
+    assert_eq!(of("pier"), None, "a kind the authored filter excludes is not drawn here");
 }
 
 #[test]
@@ -328,9 +240,8 @@ fn every_landcover_kind_has_its_own_colour_in_both_palettes() {
     // single flat tint that follows vegetation polygons and lines up with nothing.
     for palette in [Palette::new(false, false), Palette::new(true, false)] {
         let mut seen: Vec<(u32, &str)> = Vec::new();
-        for l in layers()
-            .iter()
-            .filter(|l| l.source_layer == "landtype" && l.authored == "landcover")
+        for l in
+            layers().iter().filter(|l| l.source_layer == "landtype" && l.authored == "landcover")
         {
             let colour = l.color(palette);
             if let Some((_, other)) = seen.iter().find(|(c, _)| *c == colour) {
@@ -338,11 +249,7 @@ fn every_landcover_kind_has_its_own_colour_in_both_palettes() {
             }
             seen.push((colour, &l.id));
         }
-        assert_eq!(
-            seen.len(),
-            7,
-            "every authored `match` arm needs a layer here"
-        );
+        assert_eq!(seen.len(), 7, "every authored `match` arm needs a layer here");
     }
 }
 
@@ -351,10 +258,7 @@ fn landcover_kinds_are_lighter_than_the_earth_they_tint() {
     // A tint sits *on* the land, so in light mode it must not be darker than the land
     // itself or it reads as a separate landmass.
     let earth = find("earth");
-    for l in layers()
-        .iter()
-        .filter(|l| l.source_layer == "landtype" && l.authored == "landcover")
-    {
+    for l in layers().iter().filter(|l| l.source_layer == "landtype" && l.authored == "landcover") {
         assert!(
             luminance(l.light) > luminance(earth.light) - 0.06,
             "{} is darker than earth, so it reads as land rather than a tint",
@@ -373,10 +277,7 @@ fn the_unfiltered_landcover_layer_is_drawn_first_so_specific_kinds_win() {
         .enumerate()
         .filter(|(_, l)| l.source_layer == "landtype" && l.authored == "landcover")
         .collect();
-    let fallback = indices
-        .iter()
-        .find(|(_, l)| l.kinds.is_empty())
-        .expect("a fallback arm");
+    let fallback = indices.iter().find(|(_, l)| l.kinds.is_empty()).expect("a fallback arm");
     for (index, l) in &indices {
         if l.kinds.is_empty() {
             continue;
@@ -401,10 +302,7 @@ fn draw_order_is_the_order_in_the_file() {
         );
     }
     assert!(index("earth") < index("water"), "water draws over earth");
-    assert!(
-        index("water") < index("roads-major"),
-        "roads draw over water"
-    );
+    assert!(index("water") < index("roads-major"), "roads draw over water");
     // The authored style puts `landuse_park` through `landuse_runway` *before* `water` and
     // only `landuse_pedestrian` and `landuse_pier` after it. Flattening landuse to one side
     // of water puts parks on top of rivers or rivers on top of parks.

@@ -139,13 +139,7 @@ impl BleAdvertisement {
     /// four characters of device name once the endpoint-info header is accounted for;
     /// [`serialize`](Self::serialize) returns `None` above [`MAX_FAST_ADV_LEN`].
     pub fn fast(data: Vec<u8>, device_token: Option<[u8; DEVICE_TOKEN_LEN]>) -> Self {
-        Self {
-            is_fast: true,
-            is_rx: false,
-            service_id_hash: None,
-            data,
-            device_token,
-        }
+        Self { is_fast: true, is_rx: false, service_id_hash: None, data, device_token }
     }
 
     /// Serialise, or `None` if the result would exceed the mode's length budget
@@ -243,13 +237,7 @@ impl BleAdvertisement {
             }
             None => None,
         };
-        Some(Self {
-            is_fast,
-            is_rx,
-            service_id_hash,
-            data,
-            device_token,
-        })
+        Some(Self { is_fast, is_rx, service_id_hash, data, device_token })
     }
 }
 
@@ -339,9 +327,6 @@ mod tests {
 
     #[test]
     fn fast_initiation_data_has_the_gms_prefix() {
-        assert_eq!(
-            fast_initiation_service_data([0x00, 0x00]),
-            vec![0xFC, 0x12, 0x8E, 0x00, 0x00]
-        );
+        assert_eq!(fast_initiation_service_data([0x00, 0x00]), vec![0xFC, 0x12, 0x8E, 0x00, 0x00]);
     }
 }

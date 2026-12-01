@@ -41,8 +41,7 @@ impl GlyphAtlas {
         let px = 48.0f32;
         let per_raster = |font: &FontRef| font.height_unscaled() / font.as_scaled(px).height();
         // The last weight's value, as the sequential loop this replaced left it.
-        let sdf_per_em =
-            UP_EM as f32 / per_raster(&medium) / (2.0 * SDF_SPREAD_PX as f32);
+        let sdf_per_em = UP_EM as f32 / per_raster(&medium) / (2.0 * SDF_SPREAD_PX as f32);
         let mut jobs: Vec<(Weight, &FontRef, char, u32)> = Vec::with_capacity(chars.len() * 2);
         for (weight, font) in [(Weight::Regular, &regular), (Weight::Medium, &medium)] {
             for (i, &ch) in chars.iter().enumerate() {
@@ -84,11 +83,7 @@ impl GlyphAtlas {
             }
             metrics.insert((glyph.weight, glyph.ch), glyph.metrics);
         }
-        GlyphAtlas {
-            pixels,
-            sdf_per_em,
-            metrics,
-        }
+        GlyphAtlas { pixels, sdf_per_em, metrics }
     }
 
     pub fn metrics(&self, weight: Weight, ch: char) -> Option<GlyphMetrics> {
@@ -147,12 +142,7 @@ fn render_glyph(
         w: 0.0,
         h: 0.0,
         cell,
-        uv: UvRect {
-            u0: 0.0,
-            v0: 0.0,
-            u1: 0.0,
-            v1: 0.0,
-        },
+        uv: UvRect { u0: 0.0, v0: 0.0, u1: 0.0, v1: 0.0 },
     };
     let blank_glyph = RenderedGlyph { weight, ch, metrics: blank, sdf: None };
     // 4x raster of the outline at 48px, then downsample-by-distance to the SDF cell: coverage

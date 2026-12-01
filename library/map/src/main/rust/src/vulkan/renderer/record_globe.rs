@@ -66,7 +66,12 @@ impl Renderer {
             push.as_bytes(),
         );
         device.cmd_bind_vertex_buffers(command_buffer, 0, &[self.quad.vertices.buffer], &[0]);
-        device.cmd_bind_index_buffer(command_buffer, self.quad.indices.buffer, 0, vk::IndexType::UINT32);
+        device.cmd_bind_index_buffer(
+            command_buffer,
+            self.quad.indices.buffer,
+            0,
+            vk::IndexType::UINT32,
+        );
         device.cmd_draw_indexed(command_buffer, QUAD_INDICES.len() as u32, 1, 0, 0, 0);
         *submitted += 1;
     }

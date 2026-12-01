@@ -13,17 +13,15 @@
 
 use jni::Env;
 
-use crate::activation_code::{ActivationCode, hash_confirmation_code, parse_activation_code};
 pub use crate::activation_code::DownloadOptions;
+use crate::activation_code::{hash_confirmation_code, parse_activation_code, ActivationCode};
 use crate::jni::store_data;
 use crate::{asn1, es10, es10b, es9p};
 
 /// The key bytes of a CI public-key identifier field, unwrapping one DER TLV
 /// layer when the server sends the full TLV rather than the bare value.
 fn pkid_value(field: &[u8]) -> &[u8] {
-    asn1::parse(field)
-        .map(|(tlv, _)| tlv.value)
-        .unwrap_or(field)
+    asn1::parse(field).map(|(tlv, _)| tlv.value).unwrap_or(field)
 }
 
 /// Whether the server's chosen CI key appears in the eUICC's verification list
@@ -102,7 +100,9 @@ where
         }
         if i + 1 < total {
             if let Ok(probe) = es10b::parse_install_result(&last) {
-                if !probe.success && (probe.bpp_command_id.is_some() || probe.error_reason.is_some()) {
+                if !probe.success
+                    && (probe.bpp_command_id.is_some() || probe.error_reason.is_some())
+                {
                     return Err(probe.message);
                 }
             }
@@ -129,7 +129,10 @@ fn authenticate_server_request(
 }
 
 /// PrepareDownload request, carrying `hashCc` when a code was supplied.
-fn prepare_download_request(session: &DownloadSession, code: Option<&str>) -> Result<Vec<u8>, String> {
+fn prepare_download_request(
+    session: &DownloadSession,
+    code: Option<&str>,
+) -> Result<Vec<u8>, String> {
     let tx_bin = es10b::extract_transaction_id(&session.server_signed2)?;
     let hash = code.map(|c| hash_confirmation_code(c, &tx_bin));
     let hash_ref = hash.as_ref().map(|h| &h[..]);
@@ -143,15 +146,17 @@ fn prepare_download_request(session: &DownloadSession, code: Option<&str>) -> Re
 
 /// Delivery target for a notification: its own address, else the SM-DP+.
 fn notification_target<'a>(address: &'a str, smdp: &'a str) -> &'a str {
-    if address.is_empty() { smdp } else { address }
+    if address.is_empty() {
+        smdp
+    } else {
+        address
+    }
 }
 
 fn ci_key_known(verification_list: &[String], field: &[u8]) -> bool {
     let raw_hex = es10::hex(field);
     let inner_hex = es10::hex(pkid_value(field));
-    verification_list
-        .iter()
-        .any(|k| *k == raw_hex || *k == inner_hex)
+    verification_list.iter().any(|k| *k == raw_hex || *k == inner_hex)
 }
 
 /// Runs the full download for an activation code, driving the eUICC over the
@@ -349,7 +354,14 @@ fn deliver_notification(env: &mut Env, smdp: &str, seq_number: i64, fallback: &[
             .and_then(|resp| es10::parse_remove_result(&resp));
     };
     deliver_notification_with(
-        env, smdp, seq_number, fallback, &mut retrieve, &mut post_fallback, &mut post_at, &mut remove,
+        env,
+        smdp,
+        seq_number,
+        fallback,
+        &mut retrieve,
+        &mut post_fallback,
+        &mut post_at,
+        &mut remove,
     );
 }
 
@@ -440,10 +452,7 @@ mod tests {
         let mut seq = crate::asn1::tlv(0x80, &[0xDE, 0xAD, 0xBE, 0xEF]);
         seq.extend(crate::asn1::tlv(0x01, &[0x00]));
         let signed = crate::asn1::tlv(0x30, &seq);
-        assert_eq!(
-            es10b::extract_transaction_id(&signed).unwrap(),
-            vec![0xDE, 0xAD, 0xBE, 0xEF]
-        );
+        assert_eq!(es10b::extract_transaction_id(&signed).unwrap(), vec![0xDE, 0xAD, 0xBE, 0xEF]);
         assert!(es10b::extract_transaction_id(&[0x30, 0x00]).is_err());
     }
 }

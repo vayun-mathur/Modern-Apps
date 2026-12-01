@@ -14,18 +14,11 @@ pub(crate) fn decode_rgba8(bytes: &[u8]) -> Result<(Vec<u8>, u32, u32), String> 
     // the former.
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::EXPAND);
-    let mut reader = decoder
-        .read_info()
-        .map_err(|e| format!("sprite PNG header: {e}"))?;
+    let mut reader = decoder.read_info().map_err(|e| format!("sprite PNG header: {e}"))?;
     let mut buffer = vec![0u8; reader.output_buffer_size().unwrap_or(0)];
-    let info = reader
-        .next_frame(&mut buffer)
-        .map_err(|e| format!("sprite PNG data: {e}"))?;
+    let info = reader.next_frame(&mut buffer).map_err(|e| format!("sprite PNG data: {e}"))?;
     if info.bit_depth != png::BitDepth::Eight {
-        return Err(format!(
-            "the sprite sheet is {:?}, not 8-bit",
-            info.bit_depth
-        ));
+        return Err(format!("the sprite sheet is {:?}, not 8-bit", info.bit_depth));
     }
     let (width, height) = (info.width, info.height);
     let texels = (width as usize) * (height as usize);

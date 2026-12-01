@@ -1,4 +1,7 @@
-use super::{avif_dimensions, avif_exif_item, avif_exif_tiff, encode_avif, encode_avif_with_exif, has_avif_magic};
+use super::{
+    avif_dimensions, avif_exif_item, avif_exif_tiff, encode_avif, encode_avif_with_exif,
+    has_avif_magic,
+};
 use crate::avif_mux::mux_avif_exif;
 
 /// Minimal little-endian TIFF: IFD0 with one Orientation(=1) entry,
@@ -22,12 +25,7 @@ fn gradient(width: usize, height: usize) -> Vec<u8> {
     let mut px = Vec::with_capacity(width * height * 4);
     for y in 0..height {
         for x in 0..width {
-            px.extend_from_slice(&[
-                (x % 256) as u8,
-                (y % 256) as u8,
-                ((x + y) % 256) as u8,
-                255,
-            ]);
+            px.extend_from_slice(&[(x % 256) as u8, (y % 256) as u8, ((x + y) % 256) as u8, 255]);
         }
     }
     px
@@ -157,10 +155,8 @@ fn bench_12mp_encode_time() {
         assert!(has_avif_magic(&bytes));
     }
     // Thread scaling at the production-adjacent speeds, via ravif directly.
-    let pixels: Vec<ravif::RGBA8> = rgba
-        .chunks_exact(4)
-        .map(|p| ravif::RGBA8::new(p[0], p[1], p[2], p[3]))
-        .collect();
+    let pixels: Vec<ravif::RGBA8> =
+        rgba.chunks_exact(4).map(|p| ravif::RGBA8::new(p[0], p[1], p[2], p[3])).collect();
     for speed in [8u8, 10] {
         for threads in [Some(1usize), Some(4), Some(8), Some(16)] {
             let img = ravif::Img::new(pixels.as_slice(), w, h);

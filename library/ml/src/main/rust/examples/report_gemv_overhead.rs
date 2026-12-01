@@ -81,8 +81,7 @@ fn main() {
     };
 
     // Small shapes first. The first few are dominated by the round trip, which is the point.
-    let shapes: [u32; 11] =
-        [64, 128, 256, 512, 1024, 1536, 3072, 6144, 12288, 24576, 65536];
+    let shapes: [u32; 11] = [64, 128, 256, 512, 1024, 1536, 3072, 6144, 12288, 24576, 65536];
 
     println!("  {:>7}  {:>9}  {:>9}  {:>9}", "out", "MB", "ms", "GB/s");
     let mut samples: Vec<(f64, f64)> = Vec::new();
@@ -110,7 +109,11 @@ fn main() {
     };
 
     println!();
-    println!("fixed cost   {:.3} ms   (wall time of a {:.0} kB gemv, which is almost all round trip)", floor * 1000.0, small_bytes / 1e3);
+    println!(
+        "fixed cost   {:.3} ms   (wall time of a {:.0} kB gemv, which is almost all round trip)",
+        floor * 1000.0,
+        small_bytes / 1e3
+    );
 
     let corrected = big_seconds - floor;
     if corrected > 0.0 {
@@ -130,11 +133,7 @@ fn main() {
 }
 
 /// Time one int4 gemv of `out` by `inputs`, returning its weight bytes and the best seconds.
-fn measure(
-    context: &Arc<context::Context>,
-    out: u32,
-    inputs: u32,
-) -> Result<(u64, f64), String> {
+fn measure(context: &Arc<context::Context>, out: u32, inputs: u32) -> Result<(u64, f64), String> {
     let source = Invented;
     let mut builder = Builder::new(&source);
     let input = builder.input(Shape::new(inputs, 1, 1));

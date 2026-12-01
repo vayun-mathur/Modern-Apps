@@ -23,12 +23,7 @@ use map_renderer::tile::placement::{
 
 fn brute_overlap(a: &Obb, b: &Obb) -> bool {
     // Full SAT, no AABB fast path — independent of the optimized narrowphase.
-    let axes = [
-        (a.cos, a.sin),
-        (-a.sin, a.cos),
-        (b.cos, b.sin),
-        (-b.sin, b.cos),
-    ];
+    let axes = [(a.cos, a.sin), (-a.sin, a.cos), (b.cos, b.sin), (-b.sin, b.cos)];
     let dx = b.cx - a.cx;
     let dy = b.cy - a.cy;
     let radius = |o: &Obb, ax: f32, ay: f32| {
@@ -55,9 +50,7 @@ fn brute_place(candidates: &[SegmentedCandidate]) -> Vec<(u64, bool)> {
             .cmp(&b.rank)
             .then_with(|| b.pop.cmp(&a.pop))
             .then_with(|| {
-                brute_area(b)
-                    .partial_cmp(&brute_area(a))
-                    .unwrap_or(std::cmp::Ordering::Equal)
+                brute_area(b).partial_cmp(&brute_area(a)).unwrap_or(std::cmp::Ordering::Equal)
             })
             .then_with(|| a.id.cmp(&b.id))
     });
@@ -65,10 +58,7 @@ fn brute_place(candidates: &[SegmentedCandidate]) -> Vec<(u64, bool)> {
     let mut out = Vec::new();
     for c in ordered {
         let free = |boxes: &[Obb], accepted: &[Obb]| {
-            c.rank == 0
-                || !boxes
-                    .iter()
-                    .any(|b| accepted.iter().any(|a| brute_overlap(a, b)))
+            c.rank == 0 || !boxes.iter().any(|b| accepted.iter().any(|a| brute_overlap(a, b)))
         };
         let taken = if free(&c.boxes, &accepted) {
             (&c.boxes, false)
@@ -127,8 +117,7 @@ fn grid_broadphase_matches_brute_force_on_fuzz() {
         let mut candidates: Vec<SegmentedCandidate> = Vec::with_capacity(n);
         for i in 0..n {
             let nb = 1 + rng.below(4);
-            let boxes: Vec<Obb> =
-                (0..nb).map(|_| random_obb(&mut rng, true)).collect();
+            let boxes: Vec<Obb> = (0..nb).map(|_| random_obb(&mut rng, true)).collect();
             let alternate = if rng.below(3) == 0 {
                 let na = 1 + rng.below(3);
                 Some((0..na).map(|_| random_obb(&mut rng, true)).collect())
@@ -167,15 +156,12 @@ fn grid_matches_brute_force_on_degenerate_inputs() {
         layer_index: 0,
     };
     // Ten identical boxes: first wins, rest collide.
-    let same: Vec<SegmentedCandidate> = (0..10)
-        .map(|i| mk(i, 4, (0.0, 0.0, 50.0, 20.0)))
-        .collect();
+    let same: Vec<SegmentedCandidate> = (0..10).map(|i| mk(i, 4, (0.0, 0.0, 50.0, 20.0))).collect();
     assert_eq!(place_segmented(&same), brute_place(&same));
     assert_eq!(place_segmented(&same).len(), 1);
     // Edge-touching chain: all place (half-open rule through the grid).
-    let chain: Vec<SegmentedCandidate> = (0..8)
-        .map(|i| mk(i, 4, (i as f32 * 50.0, 0.0, i as f32 * 50.0 + 50.0, 20.0)))
-        .collect();
+    let chain: Vec<SegmentedCandidate> =
+        (0..8).map(|i| mk(i, 4, (i as f32 * 50.0, 0.0, i as f32 * 50.0 + 50.0, 20.0))).collect();
     assert_eq!(place_segmented(&chain).len(), 8);
     assert_eq!(place_segmented(&chain), brute_place(&chain));
     // Negative coordinates (grid floor division with negatives).
@@ -367,10 +353,7 @@ fn linearized_layout_matches_old_algorithm_bit_for_bit() {
             vec![(0.0, 0.0), (6.0, 0.0), (6.0 + 6.0 * c.cos(), 6.0 * c.sin())]
         }),
         ("degenerate", vec![(0.0, 0.0), (0.0, 0.0), (6.0, 0.0), (6.0, 0.0), (12.0, 0.0)]),
-        (
-            "join",
-            vec![(0.0, 0.0), (6.0, 0.0), (0.0, 4.0), (9.0, 4.0)],
-        ),
+        ("join", vec![(0.0, 0.0), (6.0, 0.0), (0.0, 4.0), (9.0, 4.0)]),
         ("arc", arc),
         ("zigzag", vec![(0.0, 0.0), (2.0, 1.0), (4.0, 0.0), (6.0, 1.0), (8.0, 0.0), (10.0, 1.0)]),
         // Net-dx-zero paths: neither forward nor reversed by the sign test — the
@@ -425,8 +408,9 @@ fn linearized_layout_matches_on_fuzz_polylines() {
 
 #[test]
 fn aabb_fast_path_matches_half_open_rect_rule() {
-    let rect_overlaps =
-        |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| a.0 < b.2 && b.0 < a.2 && a.1 < b.3 && b.1 < a.3;
+    let rect_overlaps = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| {
+        a.0 < b.2 && b.0 < a.2 && a.1 < b.3 && b.1 < a.3
+    };
     let mut rng = Rng(0x0bad_f00d_dead_beef);
     for _ in 0..500 {
         let r = |mut v: (f32, f32, f32, f32)| {
@@ -438,8 +422,18 @@ fn aabb_fast_path_matches_half_open_rect_rule() {
             }
             v
         };
-        let a = r((rng.f32(-50.0, 50.0), rng.f32(-50.0, 50.0), rng.f32(-50.0, 50.0), rng.f32(-50.0, 50.0)));
-        let b = r((rng.f32(-50.0, 50.0), rng.f32(-50.0, 50.0), rng.f32(-50.0, 50.0), rng.f32(-50.0, 50.0)));
+        let a = r((
+            rng.f32(-50.0, 50.0),
+            rng.f32(-50.0, 50.0),
+            rng.f32(-50.0, 50.0),
+            rng.f32(-50.0, 50.0),
+        ));
+        let b = r((
+            rng.f32(-50.0, 50.0),
+            rng.f32(-50.0, 50.0),
+            rng.f32(-50.0, 50.0),
+            rng.f32(-50.0, 50.0),
+        ));
         let oa = Obb::from_rect(a);
         let ob = Obb::from_rect(b);
         assert_eq!(obb_overlap(&oa, &ob), rect_overlaps(a, b), "a={a:?} b={b:?}");

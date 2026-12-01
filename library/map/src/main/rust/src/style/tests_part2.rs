@@ -2,10 +2,7 @@ use super::*;
 use tilecodec::mamaps::dict;
 
 fn find(id: &str) -> &'static Layer {
-    layers()
-        .iter()
-        .find(|l| l.id == id)
-        .unwrap_or_else(|| panic!("{id}"))
+    layers().iter().find(|l| l.id == id).unwrap_or_else(|| panic!("{id}"))
 }
 
 /// The lane arithmetic, at density 1 so a Dp is a pixel: `lanes` lanes of the constant
@@ -16,37 +13,18 @@ fn a_corridor_fans_out_centred_on_the_track_it_shares() {
     let rail = find("transit-rail");
     let of =
         |zoom: f64, ordinal: u8, count: u8| rail.lane_offset_px(zoom, 1.0, ordinal, count, 255);
+    assert_eq!([of(9.0, 0, 2), of(9.0, 1, 2)], [-3.0, 3.0], "two lanes straddle it");
+    assert_eq!([of(11.0, 0, 3), of(11.0, 1, 3), of(11.0, 2, 3)], [-6.0, 0.0, 6.0]);
     assert_eq!(
-        [of(9.0, 0, 2), of(9.0, 1, 2)],
-        [-3.0, 3.0],
-        "two lanes straddle it"
-    );
-    assert_eq!(
-        [of(11.0, 0, 3), of(11.0, 1, 3), of(11.0, 2, 3)],
-        [-6.0, 0.0, 6.0]
-    );
-    assert_eq!(
-        [
-            of(13.0, 0, 4),
-            of(13.0, 1, 4),
-            of(13.0, 2, 4),
-            of(13.0, 3, 4)
-        ],
+        [of(13.0, 0, 4), of(13.0, 1, 4), of(13.0, 2, 4), of(13.0, 3, 4)],
         [-9.0, -3.0, 3.0, 9.0],
     );
     // Past the zoom's lane count the ordinals squash, so a busy corridor shares lanes
     // rather than fanning off the street — from the middle, so the outermost line on each
     // side keeps a lane of its own.
-    assert_eq!(
-        of(9.0, 1, 4),
-        of(9.0, 0, 4),
-        "ordinals 0 and 1 of 4 share lane 0 of 2"
-    );
+    assert_eq!(of(9.0, 1, 4), of(9.0, 0, 4), "ordinals 0 and 1 of 4 share lane 0 of 2");
     assert_eq!(of(9.0, 3, 4), of(9.0, 2, 4), "and 2 and 3 share lane 1");
-    assert!(
-        of(9.0, 2, 4) > of(9.0, 1, 4),
-        "without the two halves swapping"
-    );
+    assert!(of(9.0, 2, 4) > of(9.0, 1, 4), "without the two halves swapping");
     // A corridor of one has nothing to fan, and neither does a single-lane zoom.
     assert_eq!(of(13.0, 0, 1), 0.0);
     assert_eq!(of(8.0, 1, 4), 0.0);
@@ -96,10 +74,7 @@ fn squashing_a_corridor_onto_fewer_lanes_never_reorders_it() {
 fn a_taper_scales_the_offset_it_eases_into() {
     let rail = find("transit-rail");
     assert_eq!(rail.lane_offset_px(9.0, 1.0, 1, 2, 255), 3.0);
-    assert_eq!(
-        rail.lane_offset_px(9.0, 1.0, 1, 2, 128),
-        3.0 * (128.0 / 255.0)
-    );
+    assert_eq!(rail.lane_offset_px(9.0, 1.0, 1, 2, 128), 3.0 * (128.0 / 255.0));
     assert_eq!(rail.lane_offset_px(9.0, 1.0, 1, 2, 0), 0.0);
 }
 
@@ -108,20 +83,11 @@ fn the_kind_filter_is_a_whitelist_and_empty_means_everything() {
     let highway = find("roads-highway");
     assert!(highway.matches(Some("highway")));
     assert!(!highway.matches(Some("major_road")));
-    assert!(
-        !highway.matches(None),
-        "a feature with no kind is not a highway"
-    );
+    assert!(!highway.matches(None), "a feature with no kind is not a highway");
 
     let earth = find("earth");
-    assert!(
-        earth.matches(None),
-        "an unfiltered layer draws a feature with no kind"
-    );
-    assert!(
-        earth.matches(Some("island")),
-        "and every kind the schema can emit"
-    );
+    assert!(earth.matches(None), "an unfiltered layer draws a feature with no kind");
+    assert!(earth.matches(Some("island")), "and every kind the schema can emit");
     assert!(earth.matches(Some("ocean")));
     // A name the schema has no id for cannot be on a feature at all, so nothing draws it.
     // Interning the whitelist is what turns that from a silent miss into an impossibility.
@@ -137,10 +103,7 @@ fn the_kind_filter_is_a_whitelist_and_empty_means_everything() {
             !earth.matches(Some(kind)),
             "earth must not claim `{kind}` — it is drawn over open water"
         );
-        assert!(
-            !find("landcover").matches(Some(kind)),
-            "landcover must not claim `{kind}` either"
-        );
+        assert!(!find("landcover").matches(Some(kind)), "landcover must not claim `{kind}` either");
     }
     // Untouched: everything else the match-all arms used to draw still draws.
     for kind in ["island", "ocean", "forest", "residential", "beach"] {
@@ -182,11 +145,7 @@ fn the_interned_whitelist_is_the_authored_one() {
         for id in &l.forbid_kind_ids {
             assert!(!l.matches_id(*id), "`{}` forbids a kind it still draws", l.id);
         }
-        assert!(
-            l.kind_ids.windows(2).all(|p| p[0] < p[1]),
-            "`{}` is not sorted",
-            l.id
-        );
+        assert!(l.kind_ids.windows(2).all(|p| p[0] < p[1]), "`{}` is not sorted", l.id);
     }
     // And every layer reads a source the archive actually carries.
     let roads = find("roads-highway");

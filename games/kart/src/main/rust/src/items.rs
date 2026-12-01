@@ -121,15 +121,8 @@ pub fn effective_pace(wobble: f32, deficit_laps: f32) -> f32 {
 impl AiDriver {
     /// Create driver `index` of `count`: spread the wobble across the field.
     pub fn new(index: usize, count: usize) -> Self {
-        let spread = if count <= 1 {
-            0.0
-        } else {
-            index as f32 / (count - 1) as f32
-        };
-        Self {
-            wobble: 0.90 + 0.08 * (1.0 - spread),
-            steer: 0.0,
-        }
+        let spread = if count <= 1 { 0.0 } else { index as f32 / (count - 1) as f32 };
+        Self { wobble: 0.90 + 0.08 * (1.0 - spread), steer: 0.0 }
     }
 
     /// Drive one tick: steer toward a lookahead point on the racing line,
@@ -221,10 +214,7 @@ mod tests {
         let base = AI_PACE * wobble;
         assert_eq!(rubber_boost(0.0), 0.0, "leader runs bare base pace");
         assert_eq!(effective_pace(wobble, 0.0), base);
-        assert!(
-            effective_pace(wobble, 0.10) > base,
-            "a tenth of a lap down should earn a boost"
-        );
+        assert!(effective_pace(wobble, 0.10) > base, "a tenth of a lap down should earn a boost");
     }
 
     #[test]
@@ -234,10 +224,7 @@ mod tests {
         assert_eq!(rubber_boost(RUBBER_STEP * 2.0), RUBBER_GAIN * 2.0);
         // Below one step earns nothing; closing the gap shrinks the boost.
         assert_eq!(rubber_boost(RUBBER_STEP * 0.5), 0.0);
-        assert!(
-            rubber_boost(0.20) > rubber_boost(0.05),
-            "closer to the leader means less boost"
-        );
+        assert!(rubber_boost(0.20) > rubber_boost(0.05), "closer to the leader means less boost");
         // Non-positive deficits (leader, rounding noise) never boost.
         assert_eq!(rubber_boost(-0.5), 0.0);
     }
@@ -248,10 +235,7 @@ mod tests {
             effective_pace(1.0, 10.0) <= AI_PACE_MAX,
             "even a lap down stays at or under the cap"
         );
-        assert!(
-            effective_pace(0.90, 10.0) <= AI_PACE_MAX,
-            "slow-wobble drivers cap too"
-        );
+        assert!(effective_pace(0.90, 10.0) <= AI_PACE_MAX, "slow-wobble drivers cap too");
     }
 
     #[test]

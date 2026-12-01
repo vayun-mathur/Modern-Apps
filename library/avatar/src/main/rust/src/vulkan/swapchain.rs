@@ -6,8 +6,8 @@
 //! pre-transform with the projection pre-rotation fallback, D32 depth, and a
 //! Vulkan 1.0 `RenderPass` (no `KHR_dynamic_rendering`, which crashes older
 //! loaders with "Unable to load cmd_begin_rendering").
-use ash::vk;
 use crate::vulkan::context::VulkanContext;
+use ash::vk;
 
 /// Swapchain images + views, depth, render pass, framebuffers.
 pub struct Swapchain {
@@ -58,7 +58,6 @@ pub fn pre_rotation_for(pre_transform: vk::SurfaceTransformFlagsKHR) -> (bool, f
     }
 }
 
-
 /// Choose the surface format: prefer B8G8R8A8_UNORM (Pixel gralloc rejects
 /// SRGB); if the first format is SRGB, fall back to any UNORM offered.
 pub fn choose_format(formats: &[vk::SurfaceFormatKHR]) -> Option<vk::SurfaceFormatKHR> {
@@ -103,8 +102,7 @@ pub fn choose_extent(caps: &vk::SurfaceCapabilitiesKHR, width: u32, height: u32)
 
 /// Choose the image count: min+1, capped by max (0 means unbounded, cap 3).
 pub fn choose_image_count(caps: &vk::SurfaceCapabilitiesKHR) -> u32 {
-    (caps.min_image_count + 1)
-        .min(if caps.max_image_count == 0 { 3 } else { caps.max_image_count })
+    (caps.min_image_count + 1).min(if caps.max_image_count == 0 { 3 } else { caps.max_image_count })
 }
 
 #[cfg(test)]
@@ -153,10 +151,10 @@ impl Swapchain {
             .composite_alpha(vk::CompositeAlphaFlagsKHR::OPAQUE)
             .present_mode(present_mode)
             .clipped(true);
-        let swapchain = loader.create_swapchain(&ci, None).map_err(|e| format!("create_swapchain {e:?}"))?;
-        let images = loader
-            .get_swapchain_images(swapchain)
-            .map_err(|e| format!("get_images {e:?}"))?;
+        let swapchain =
+            loader.create_swapchain(&ci, None).map_err(|e| format!("create_swapchain {e:?}"))?;
+        let images =
+            loader.get_swapchain_images(swapchain).map_err(|e| format!("get_images {e:?}"))?;
         let mut image_views = Vec::with_capacity(images.len());
         for &img in &images {
             let vi = vk::ImageViewCreateInfo::default()
@@ -171,31 +169,24 @@ impl Swapchain {
                     layer_count: 1,
                 });
             image_views.push(
-                ctx.device
-                    .create_image_view(&vi, None)
-                    .map_err(|e| format!("color view {e:?}"))?,
+                ctx.device.create_image_view(&vi, None).map_err(|e| format!("color view {e:?}"))?,
             );
         }
         let depth_format = vk::Format::D32_SFLOAT;
         let depth_ci = vk::ImageCreateInfo::default()
             .image_type(vk::ImageType::TYPE_2D)
             .format(depth_format)
-            .extent(vk::Extent3D {
-                width: extent.width,
-                height: extent.height,
-                depth: 1,
-            })
+            .extent(vk::Extent3D { width: extent.width, height: extent.height, depth: 1 })
             .mip_levels(1)
             .array_layers(1)
             .samples(vk::SampleCountFlags::TYPE_1)
             .tiling(vk::ImageTiling::OPTIMAL)
             .usage(vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT)
             .initial_layout(vk::ImageLayout::UNDEFINED);
-        let depth_image = ctx.device.create_image(&depth_ci, None).map_err(|e| format!("depth img {e:?}"))?;
+        let depth_image =
+            ctx.device.create_image(&depth_ci, None).map_err(|e| format!("depth img {e:?}"))?;
         let mem_reqs = ctx.device.get_image_memory_requirements(depth_image);
-        let mem_props = ctx
-            .instance
-            .get_physical_device_memory_properties(ctx.physical_device);
+        let mem_props = ctx.instance.get_physical_device_memory_properties(ctx.physical_device);
         let mem_type = (0..mem_props.memory_type_count)
             .find(|&i| {
                 (mem_reqs.memory_type_bits & (1 << i)) != 0
@@ -207,7 +198,8 @@ impl Swapchain {
         let alloc = vk::MemoryAllocateInfo::default()
             .allocation_size(mem_reqs.size)
             .memory_type_index(mem_type);
-        let depth_mem = ctx.device.allocate_memory(&alloc, None).map_err(|e| format!("alloc depth {e:?}"))?;
+        let depth_mem =
+            ctx.device.allocate_memory(&alloc, None).map_err(|e| format!("alloc depth {e:?}"))?;
         ctx.device
             .bind_image_memory(depth_image, depth_mem, 0)
             .map_err(|e| format!("bind depth {e:?}"))?;
@@ -271,10 +263,8 @@ impl Swapchain {
             .attachments(&attachments)
             .subpasses(std::slice::from_ref(&subpass))
             .dependencies(std::slice::from_ref(&dep));
-        let render_pass = ctx
-            .device
-            .create_render_pass(&rp_info, None)
-            .map_err(|e| format!("rp {e:?}"))?;
+        let render_pass =
+            ctx.device.create_render_pass(&rp_info, None).map_err(|e| format!("rp {e:?}"))?;
         let mut framebuffers = Vec::with_capacity(image_views.len());
         for &iv in &image_views {
             let fb_attachments = [iv, depth_view];
@@ -285,9 +275,7 @@ impl Swapchain {
                 .height(extent.height)
                 .layers(1);
             framebuffers.push(
-                ctx.device
-                    .create_framebuffer(&fb_info, None)
-                    .map_err(|e| format!("fb {e:?}"))?,
+                ctx.device.create_framebuffer(&fb_info, None).map_err(|e| format!("fb {e:?}"))?,
             );
         }
         Ok(Self {
@@ -325,4 +313,3 @@ impl Swapchain {
         }
     }
 }
-

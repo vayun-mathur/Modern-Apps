@@ -5,7 +5,6 @@
 //! stages are parallelised with rayon.
 
 use crate::blend::{build_compose_masks, multiband_blend, multiband_blend_with_rect, resize_gain};
-use crate::sphere::{focal_prior_reg, sphere_canvas};
 use crate::bundle::bundle_adjust;
 use crate::camera::CameraParams;
 use crate::estimator::estimate_cameras;
@@ -14,15 +13,16 @@ use crate::features::{detect_and_describe, Features};
 use crate::imgbuf::{to_gray, Rgba};
 use crate::matching::{biggest_component, match_all, MatchInfo};
 use crate::seam::seam_masks;
+use crate::sphere::{focal_prior_reg, sphere_canvas};
 use crate::sphere::{warp_one, warped_bounds, WarpedTile};
 use crate::warp::mean_luma;
 use crate::wave::wave_correct_horizontal;
 
 const MAX_FEATURES: usize = 3000; // keep upper bound but distributed via pyramid, ORB default 500 but we keep 3000 for quality
 const FAST_THRESHOLD: i32 = 20; // ORB default 20, was 12 – matches OpenCV
-// OpenCV default BEST_OF_2_NEAREST_MATCHER_CONFIDENCE=0.3; 1.0 was too strict for
-// sparse 3-4 frame sweeps at 30° — kept largest component dropped to 1 image,
-// causing "estimate returned null" and no save.
+                                // OpenCV default BEST_OF_2_NEAREST_MATCHER_CONFIDENCE=0.3; 1.0 was too strict for
+                                // sparse 3-4 frame sweeps at 30° — kept largest component dropped to 1 image,
+                                // causing "estimate returned null" and no save.
 pub const CONF_THRESH: f64 = 0.3;
 const MATCH_MAX_ANGLE: f32 = 55.0; // match frames within this gyro separation (deg) – custom optimization for mobile sphere grid
 const REG_MEGAPIXELS: f64 = 0.6; // registration resolution (like OpenCV's registr_resol_)
@@ -53,7 +53,8 @@ fn remap_matches(matches: Vec<MatchInfo>, kept: &[usize]) -> Vec<MatchInfo> {
 }
 
 fn median_focal(cams: &[CameraParams]) -> f64 {
-    let mut f: Vec<f64> = cams.iter().map(|c| c.focal).filter(|v| v.is_finite() && *v > 1.0).collect();
+    let mut f: Vec<f64> =
+        cams.iter().map(|c| c.focal).filter(|v| v.is_finite() && *v > 1.0).collect();
     if f.is_empty() {
         return 1.0;
     }
@@ -104,7 +105,6 @@ fn median_f32(vals: &[f32]) -> f32 {
         (v[m - 1] + v[m]) / 2.0
     }
 }
-
 
 /// Registration-only path for the GPU compositor: runs the same low-res
 /// features → matching → estimate → bundle-adjust → wave-correct stages as
@@ -226,12 +226,7 @@ pub fn estimate_pano(
         if !gx0.is_finite() || !gy0.is_finite() || !gx1.is_finite() || !gy1.is_finite() {
             return None;
         }
-        (
-            ((gx1 - gx0).ceil() as i64 + 1).max(1),
-            ((gy1 - gy0).ceil() as i64 + 1).max(1),
-            gx0,
-            gy0,
-        )
+        (((gx1 - gx0).ceil() as i64 + 1).max(1), ((gy1 - gy0).ceil() as i64 + 1).max(1), gx0, gy0)
     };
 
     // Cheap per-frame exposure gain: pull each kept frame toward the median luma.
@@ -242,7 +237,8 @@ pub fn estimate_pano(
         .zip(cams.iter())
         .map(|(&i, c)| {
             let luma = lumas[i];
-            let gain = if ref_luma > 1.0 && luma > 1.0 { (ref_luma / luma).clamp(0.5, 2.0) } else { 1.0 };
+            let gain =
+                if ref_luma > 1.0 && luma > 1.0 { (ref_luma / luma).clamp(0.5, 2.0) } else { 1.0 };
             let r = c.r;
             FrameCam {
                 original_index: i,
@@ -250,9 +246,15 @@ pub fn estimate_pano(
                 ppx: c.ppx,
                 ppy: c.ppy,
                 r: [
-                    r[(0, 0)], r[(0, 1)], r[(0, 2)],
-                    r[(1, 0)], r[(1, 1)], r[(1, 2)],
-                    r[(2, 0)], r[(2, 1)], r[(2, 2)],
+                    r[(0, 0)],
+                    r[(0, 1)],
+                    r[(0, 2)],
+                    r[(1, 0)],
+                    r[(1, 1)],
+                    r[(1, 2)],
+                    r[(2, 0)],
+                    r[(2, 1)],
+                    r[(2, 2)],
                 ],
                 gain,
             }
@@ -394,7 +396,15 @@ pub fn stitch_panorama(
     // Compose-resolution seam masks as a true partition of the coverage.
     let masks = build_compose_masks(&tiles, &seam_tiles, &low_masks);
     let gain_maps: Vec<Vec<f32>> = (0..tiles.len())
-        .map(|i| resize_gain(&seam_gains[i], seam_tiles[i].img.w, seam_tiles[i].img.h, tiles[i].img.w, tiles[i].img.h))
+        .map(|i| {
+            resize_gain(
+                &seam_gains[i],
+                seam_tiles[i].img.w,
+                seam_tiles[i].img.h,
+                tiles[i].img.w,
+                tiles[i].img.h,
+            )
+        })
         .collect();
 
     if !sphere {
@@ -434,7 +444,6 @@ pub fn stitch_panorama(
     }
     Some(canvas)
 }
-
 
 #[cfg(test)]
 #[path = "stitch_tests.rs"]

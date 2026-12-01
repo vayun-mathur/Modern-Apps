@@ -34,7 +34,6 @@
 //! spatially close. That locality is what lets the app fetch a screenful of tiles
 //! in few range requests.
 
-
 pub mod codec;
 pub mod directory;
 pub mod file;
@@ -46,14 +45,14 @@ pub mod write;
 #[cfg(test)]
 mod tests;
 
+pub use codec::read_exact_at;
+pub(crate) use codec::{decompress, find_entry};
+pub use directory::{parse_directory, serialize_directory};
+pub use file::ArchiveFile;
+pub use hilbert::{tile_id, tile_zxy, zoom_base};
+pub use read::Archive;
 pub use types::{
-    COMPRESSION_GZIP, COMPRESSION_NONE, Entry, Header, HEADER_LEN, MAGIC, SPEC_VERSION,
+    Entry, Header, COMPRESSION_GZIP, COMPRESSION_NONE, HEADER_LEN, MAGIC, SPEC_VERSION,
     TILE_TYPE_MVT,
 };
-pub use hilbert::{tile_id, tile_zxy, zoom_base};
-pub use directory::{parse_directory, serialize_directory};
-pub use read::Archive;
-pub use file::ArchiveFile;
-pub use codec::read_exact_at;
 pub use write::{Builder, StreamBuilder};
-pub(crate) use codec::{decompress, find_entry};

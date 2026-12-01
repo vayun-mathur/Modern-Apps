@@ -48,16 +48,9 @@ pub fn billboard_clip(
     let a = project(anchor, anchor_h * span_dp);
     let off = (position.0 - anchor.0, position.1 - anchor.1);
     // Column-major 2x2 (pitch-0 linear part) times the tile-local offset → screen-constant clip.
-    let off_clip = (
-        ortho2x2[0] * off.0 + ortho2x2[2] * off.1,
-        ortho2x2[1] * off.0 + ortho2x2[3] * off.1,
-    );
-    [
-        a[0] + off_clip.0 * a[3],
-        a[1] + off_clip.1 * a[3],
-        a[2],
-        a[3],
-    ]
+    let off_clip =
+        (ortho2x2[0] * off.0 + ortho2x2[2] * off.1, ortho2x2[1] * off.0 + ortho2x2[3] * off.1);
+    [a[0] + off_clip.0 * a[3], a[1] + off_clip.1 * a[3], a[2], a[3]]
 }
 
 /// The per-draw billboard flag the symbol shaders read as `Push::line.w`.
@@ -79,12 +72,7 @@ pub fn billboard_push_flag(pitch_deg: f64) -> f32 {
 /// anchor itself goes through the perspective matrix — so this is derived from the pitch-0
 /// matrix, never from the perspective one, and the icon draw and the text draw share it.
 pub fn billboard_ortho2x2(flat_tile_to_clip: &[f32; 16]) -> [f32; 4] {
-    [
-        flat_tile_to_clip[0],
-        flat_tile_to_clip[1],
-        flat_tile_to_clip[4],
-        flat_tile_to_clip[5],
-    ]
+    [flat_tile_to_clip[0], flat_tile_to_clip[1], flat_tile_to_clip[4], flat_tile_to_clip[5]]
 }
 
 /// The two billboard values of an icon push as one `(line.w, morph)` pair.
@@ -98,8 +86,5 @@ pub fn billboard_ortho2x2(flat_tile_to_clip: &[f32; 16]) -> [f32; 4] {
 /// `tile_to_clip` here is the *pitch-0* matrix only insofar as `morph` is read from it; the
 /// caller passes the real per-tile matrix alongside in the push itself.
 pub fn icon_push_billboard(flat_tile_to_clip: &[f32; 16], pitch_deg: f64) -> (f32, [f32; 4]) {
-    (
-        billboard_push_flag(pitch_deg),
-        billboard_ortho2x2(flat_tile_to_clip),
-    )
+    (billboard_push_flag(pitch_deg), billboard_ortho2x2(flat_tile_to_clip))
 }

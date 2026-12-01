@@ -317,10 +317,7 @@ mod tests {
         let plan = plan();
         // One channel, 40 frames of 32 mel bins, which is the front end's output laid out
         // frame-major — exactly the order `microfrontend::Frontend::process` appends in.
-        assert_eq!(
-            plan.input().expect("one input").shape,
-            Shape::new(1, WINDOW_FRAMES, MEL_BINS)
-        );
+        assert_eq!(plan.input().expect("one input").shape, Shape::new(1, WINDOW_FRAMES, MEL_BINS));
         assert_eq!(plan.output().expect("one output").shape, Shape::new(EMBEDDING, 1, 1));
     }
 

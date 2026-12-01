@@ -50,7 +50,18 @@ fn sample() -> Body {
     roads.parts.push(Part { coord_start: 0, point_count: 3, winding: WINDING_OUTER });
     roads.coords = vec![(-64, 10), (2048, 2048), (4160, 4000)];
 
-    Body { extent: DEFAULT_EXTENT, layers: vec![roads, water], names: Vec::new(), ids: Vec::new() , turn_lanes: Vec::new(), buildings: Vec::new(), heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new() }
+    Body {
+        extent: DEFAULT_EXTENT,
+        layers: vec![roads, water],
+        names: Vec::new(),
+        ids: Vec::new(),
+        turn_lanes: Vec::new(),
+        buildings: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
+    }
 }
 
 /// The turn-lane table rides beside the id and name tables, dense-parallel to a layer's
@@ -91,7 +102,10 @@ fn the_turn_lane_table_round_trips_dense_parallel_to_features() {
         ids: Vec::new(),
         turn_lanes: vec![(dict::LAYER_ROADS, turns)],
         buildings: Vec::new(),
-        heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
     };
     let parsed = Body::parse(&serialize(&body).expect("serialize")).expect("parse");
     assert_eq!(parsed, body);
@@ -131,7 +145,10 @@ fn a_turn_lane_table_that_does_not_match_its_layer_is_refused() {
         // Two records for one feature.
         turn_lanes: vec![(dict::LAYER_ROADS, vec![LaneTurns::default(), LaneTurns::default()])],
         buildings: Vec::new(),
-        heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
     };
     assert!(serialize(&body).is_err(), "a turn table longer than its layer's features");
 }
@@ -165,7 +182,10 @@ fn an_id_table_parses_without_a_name_table() {
         ids: vec![(dict::LAYER_POI, vec![7])],
         turn_lanes: Vec::new(),
         buildings: Vec::new(),
-        heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
     };
     let parsed = Body::parse(&serialize(&body).expect("serialize")).expect("parse");
     assert_eq!(parsed, body);
@@ -183,7 +203,10 @@ fn an_id_table_that_does_not_match_its_layer_is_refused() {
         ids,
         turn_lanes: Vec::new(),
         buildings: Vec::new(),
-        heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
     };
     assert!(
         serialize(&body(vec![(dict::LAYER_LANDTYPE, vec![1])])).is_err(),
@@ -194,8 +217,11 @@ fn an_id_table_that_does_not_match_its_layer_is_refused() {
         "an entry for a layer the body does not carry"
     );
     assert!(
-        serialize(&body(vec![(dict::LAYER_LANDTYPE, Vec::new()), (dict::LAYER_LANDTYPE, Vec::new())]))
-            .is_err(),
+        serialize(&body(vec![
+            (dict::LAYER_LANDTYPE, Vec::new()),
+            (dict::LAYER_LANDTYPE, Vec::new())
+        ]))
+        .is_err(),
         "two entries for one layer"
     );
 }
@@ -206,11 +232,7 @@ fn an_id_table_that_does_not_match_its_layer_is_refused() {
 fn the_region_link_table_round_trips_and_is_validated() {
     let mut layer = Layer::new(dict::LAYER_PLACES);
     for i in 0..2u32 {
-        layer.parts.push(Part {
-            coord_start: i,
-            point_count: 1,
-            winding: WINDING_OUTER,
-        });
+        layer.parts.push(Part { coord_start: i, point_count: 1, winding: WINDING_OUTER });
         layer.coords.push((i as i16 * 10, i as i16 * 10));
         layer.features.push(Feature {
             kind: 1,
@@ -263,9 +285,8 @@ fn the_region_link_table_round_trips_and_is_validated() {
 #[test]
 fn the_transit_lane_inputs_round_trip_through_the_v2_record() {
     let mut layer = Layer::new(dict::LAYER_TRANSIT);
-    for (i, (ordinal, lanes, taper)) in [(0u8, 3u8, 255u8), (1, 3, 128), (2, 3, 0)]
-        .iter()
-        .enumerate()
+    for (i, (ordinal, lanes, taper)) in
+        [(0u8, 3u8, 255u8), (1, 3, 128), (2, 3, 0)].iter().enumerate()
     {
         layer.parts.push(Part {
             coord_start: (i * 2) as u32,
@@ -387,11 +408,26 @@ fn a_layer_with_more_than_65535_features_round_trips_via_extended_encoding() {
             transit_taper: 0,
             lane_count: 0,
         });
-        layer.parts.push(Part { coord_start: (i * 2) as u32, point_count: 2, winding: WINDING_OUTER });
+        layer.parts.push(Part {
+            coord_start: (i * 2) as u32,
+            point_count: 2,
+            winding: WINDING_OUTER,
+        });
         layer.coords.push((0, 0));
         layer.coords.push((1, 1));
     }
-    let body = Body { extent: DEFAULT_EXTENT, layers: vec![layer], names: Vec::new(), ids: Vec::new() , turn_lanes: Vec::new(), buildings: Vec::new(), heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new() };
+    let body = Body {
+        extent: DEFAULT_EXTENT,
+        layers: vec![layer],
+        names: Vec::new(),
+        ids: Vec::new(),
+        turn_lanes: Vec::new(),
+        buildings: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
+    };
     let bytes = serialize(&body).expect("extended tile must serialize");
     assert_eq!(bytes[11], BODY_FLAG_EXTENDED_COUNTS, "extended flag set");
     let parsed = Body::parse(&bytes).expect("must parse extended");
@@ -401,17 +437,33 @@ fn a_layer_with_more_than_65535_features_round_trips_via_extended_encoding() {
     let small_body = Body {
         extent: DEFAULT_EXTENT,
         layers: vec![{
-        let mut l = Layer::new(10);
-        l.features.push(Feature { kind: 1, kind_detail: 0, geom_type: GEOM_LINE, flags: 0, name_idx: NAME_NONE, parts_offset: 0, part_count: 1, transit_color: 0, transit_ordinal: 0, transit_lanes: 0, transit_taper: 0, lane_count: 0 });
-        l.parts.push(Part { coord_start: 0, point_count: 2, winding: WINDING_OUTER });
-        l.coords.extend_from_slice(&[(0, 0), (1, 1)]);
-        l
+            let mut l = Layer::new(10);
+            l.features.push(Feature {
+                kind: 1,
+                kind_detail: 0,
+                geom_type: GEOM_LINE,
+                flags: 0,
+                name_idx: NAME_NONE,
+                parts_offset: 0,
+                part_count: 1,
+                transit_color: 0,
+                transit_ordinal: 0,
+                transit_lanes: 0,
+                transit_taper: 0,
+                lane_count: 0,
+            });
+            l.parts.push(Part { coord_start: 0, point_count: 2, winding: WINDING_OUTER });
+            l.coords.extend_from_slice(&[(0, 0), (1, 1)]);
+            l
         }],
         names: Vec::new(),
         ids: Vec::new(),
         turn_lanes: Vec::new(),
         buildings: Vec::new(),
-        heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
     };
     let small_bytes = serialize(&small_body).expect("small tile");
     assert_eq!(small_bytes[11], 0, "common path no flag, byte-identical");
@@ -440,11 +492,7 @@ fn the_building_table_round_trips_dense_parallel_to_features() {
             transit_taper: 0,
             lane_count: 0,
         });
-        buildings.parts.push(Part {
-            coord_start: i * 4,
-            point_count: 4,
-            winding: WINDING_OUTER,
-        });
+        buildings.parts.push(Part { coord_start: i * 4, point_count: 4, winding: WINDING_OUTER });
         let b = i as i16;
         buildings.coords.extend_from_slice(&[(0, b), (10, b), (10, b + 10), (0, b + 10)]);
     }
@@ -479,7 +527,10 @@ fn the_building_table_round_trips_dense_parallel_to_features() {
         ids: Vec::new(),
         turn_lanes: Vec::new(),
         buildings: vec![(dict::LAYER_BUILDINGS, attrs.clone())],
-        heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
     };
     let bytes = serialize(&body).expect("serialize");
     // The body carries the reader's own version byte, so an older reader rejects it cleanly.
@@ -491,10 +542,7 @@ fn the_building_table_round_trips_dense_parallel_to_features() {
     assert_eq!(parsed, body);
     assert_eq!(parsed.building_attrs(dict::LAYER_BUILDINGS, 0), Some(attrs[0]));
     assert_eq!(parsed.building_attrs(dict::LAYER_BUILDINGS, 1), Some(attrs[1]));
-    assert_eq!(
-        parsed.building_attrs(dict::LAYER_BUILDINGS, 2),
-        Some(BuildingAttrs::default()),
-    );
+    assert_eq!(parsed.building_attrs(dict::LAYER_BUILDINGS, 2), Some(BuildingAttrs::default()),);
     assert_eq!(parsed.building_attrs(dict::LAYER_BUILDINGS, 3), None, "past the table");
     assert_eq!(parsed.building_attrs(dict::LAYER_ROADS, 0), None, "a layer with no table");
 }

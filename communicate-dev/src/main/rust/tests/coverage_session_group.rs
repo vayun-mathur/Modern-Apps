@@ -115,13 +115,48 @@ fn bundle_signature_validation() {
         signed_pre_key_signature: sig,
         identity_key: bob_ik_pub,
     };
-    assert!(session::process_pre_key_bundle(&mut r, &mk_bundle(good.to_vec()), &alice_ik_priv, &alice_ik_pub, 1).is_ok());
+    assert!(session::process_pre_key_bundle(
+        &mut r,
+        &mk_bundle(good.to_vec()),
+        &alice_ik_priv,
+        &alice_ik_pub,
+        1
+    )
+    .is_ok());
     // Wrong length, garbage, and a signature over the wrong key all fail.
-    assert!(session::process_pre_key_bundle(&mut r, &mk_bundle(vec![0u8; 63]), &alice_ik_priv, &alice_ik_pub, 1).is_err());
-    assert!(session::process_pre_key_bundle(&mut r, &mk_bundle(vec![0u8; 65]), &alice_ik_priv, &alice_ik_pub, 1).is_err());
-    assert!(session::process_pre_key_bundle(&mut r, &mk_bundle([0u8; 64].to_vec()), &alice_ik_priv, &alice_ik_pub, 1).is_err());
+    assert!(session::process_pre_key_bundle(
+        &mut r,
+        &mk_bundle(vec![0u8; 63]),
+        &alice_ik_priv,
+        &alice_ik_pub,
+        1
+    )
+    .is_err());
+    assert!(session::process_pre_key_bundle(
+        &mut r,
+        &mk_bundle(vec![0u8; 65]),
+        &alice_ik_priv,
+        &alice_ik_pub,
+        1
+    )
+    .is_err());
+    assert!(session::process_pre_key_bundle(
+        &mut r,
+        &mk_bundle([0u8; 64].to_vec()),
+        &alice_ik_priv,
+        &alice_ik_pub,
+        1
+    )
+    .is_err());
     let wrong_msg = crypto::sign(&bob_ik_priv, b"not the spk", &[1u8; 64]);
-    assert!(session::process_pre_key_bundle(&mut r, &mk_bundle(wrong_msg.to_vec()), &alice_ik_priv, &alice_ik_pub, 1).is_err());
+    assert!(session::process_pre_key_bundle(
+        &mut r,
+        &mk_bundle(wrong_msg.to_vec()),
+        &alice_ik_priv,
+        &alice_ik_pub,
+        1
+    )
+    .is_err());
 }
 
 #[test]

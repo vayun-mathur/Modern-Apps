@@ -117,7 +117,8 @@ fn merge_reduces_noise_variance_measurably() {
     // Large enough for the ORB pyramid's 31px edge threshold to leave an
     // interior (registration needs >~72px per side to see any keypoints).
     let (w, h) = (160, 120);
-    let frames: Vec<RawFrame> = (0..6).map(|i| synthetic(w, h, 100 + i * 17, 28, 64, 1023)).collect();
+    let frames: Vec<RawFrame> =
+        (0..6).map(|i| synthetic(w, h, 100 + i * 17, 28, 64, 1023)).collect();
     let single = demosaic(&frames[0]);
     let clean = demosaic(&synthetic(w, h, 999, 0, 64, 1023));
     let merged = merge_raw_linear(&frames).expect("merge");

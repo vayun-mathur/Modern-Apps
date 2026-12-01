@@ -10,13 +10,10 @@ use ash::vk;
 use std::cell::Cell;
 use std::collections::HashMap;
 
-use super::{
-    AcceptSet, Frame, Overlay, PlacedHit, ResidentTile, RouteBuffers,
-    TransientBuffers,
-};
 use super::placement_reuse::PlacementKey;
 use super::quad::Quad;
 use super::upload_pool::UploadPool;
+use super::{AcceptSet, Frame, Overlay, PlacedHit, ResidentTile, RouteBuffers, TransientBuffers};
 use crate::style::LayerKind;
 
 pub struct Renderer {
@@ -324,8 +321,7 @@ impl Renderer {
 
     /// Bump the residency epoch: an upload or an eviction changed the resident set.
     pub(crate) fn bump_residency(&self) {
-        self.residency_epoch
-            .set(self.residency_epoch.get().wrapping_add(1));
+        self.residency_epoch.set(self.residency_epoch.get().wrapping_add(1));
     }
 
     /// Forcibly retire the last submitted version (swapchain rebuild path): the next frame

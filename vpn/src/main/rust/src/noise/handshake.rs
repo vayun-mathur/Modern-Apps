@@ -10,7 +10,7 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-use crate::crypto::aead::{Aad, CHACHA20_POLY1305, LessSafeKey, Nonce, UnboundKey};
+use crate::crypto::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305};
 use crate::noise::errors::WireGuardError;
 use crate::noise::index_table::{Index, IndexTable};
 use crate::noise::session::Session;
@@ -156,11 +156,8 @@ fn aead_chacha20_open_inner(
 
     let mut inner_buffer = data.to_owned();
 
-    let plaintext = key.open_in_place(
-        Nonce::assume_unique_for_key(nonce),
-        Aad::from(aad),
-        &mut inner_buffer,
-    )?;
+    let plaintext =
+        key.open_in_place(Nonce::assume_unique_for_key(nonce), Aad::from(aad), &mut inner_buffer)?;
 
     buffer.copy_from_slice(plaintext);
 
@@ -185,9 +182,7 @@ impl TimeStamper {
     /// Create a new [`TimeStamper`]
     pub fn new() -> TimeStamper {
         TimeStamper {
-            duration_at_start: SystemTime::now()
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .unwrap(),
+            duration_at_start: SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap(),
             instant_at_start: Instant::now(),
         }
     }
@@ -367,10 +362,7 @@ pub fn parse_handshake_anon(
     hash = b2s_hash(&hash, peer_ephemeral_public.as_bytes());
     // temp = HMAC(initiator.chaining_key, msg.unencrypted_ephemeral)
     // initiator.chaining_key = HMAC(temp, 0x1)
-    chaining_key = b2s_hmac(
-        &b2s_hmac(&chaining_key, peer_ephemeral_public.as_bytes()),
-        &[0x01],
-    );
+    chaining_key = b2s_hmac(&b2s_hmac(&chaining_key, peer_ephemeral_public.as_bytes()), &[0x01]);
     // temp = HMAC(initiator.chaining_key, DH(initiator.ephemeral_private, responder.static_public))
     let ephemeral_shared = static_private.diffie_hellman(&peer_ephemeral_public);
     let temp = b2s_hmac(&chaining_key, &ephemeral_shared.to_bytes());
@@ -389,10 +381,7 @@ pub fn parse_handshake_anon(
         &hash,
     )?;
 
-    Ok(HalfHandshake {
-        peer_index,
-        peer_static_public,
-    })
+    Ok(HalfHandshake { peer_index, peer_static_public })
 }
 
 impl NoiseParams {
@@ -428,7 +417,8 @@ impl NoiseParams {
         self.static_private = static_private;
         self.static_public = static_public;
 
-        self.static_shared = self.static_private.diffie_hellman(&self.peer_static_public).to_bytes();
+        self.static_shared =
+            self.static_private.diffie_hellman(&self.peer_static_public).to_bytes();
     }
 
     fn set_preshared_key(&mut self, preshared_key: Option<[u8; 32]>) {

@@ -17,14 +17,30 @@ use offlinerouter::transit::{plan, stop_departures, LegKind, QueryDay, Schedule,
 use std::time::Instant;
 
 const CITIES: [(&str, f64, f64); 24] = [
-    ("SF", 37.7749, -122.4194), ("LA", 34.0522, -118.2437), ("Seattle", 47.6062, -122.3321),
-    ("NYC", 40.7580, -73.9855), ("Chicago", 41.8781, -87.6298), ("Toronto", 43.6532, -79.3832),
-    ("Mexico City", 19.4326, -99.1332), ("Sao Paulo", -23.5505, -46.6333), ("London", 51.5074, -0.1278),
-    ("Paris", 48.8566, 2.3522), ("Berlin", 52.52, 13.405), ("Madrid", 40.4168, -3.7038),
-    ("Rome", 41.9028, 12.4964), ("Amsterdam", 52.3676, 4.9041), ("Zurich", 47.3769, 8.5417),
-    ("Vienna", 48.2082, 16.3738), ("Warsaw", 52.2297, 21.0122), ("Stockholm", 59.3293, 18.0686),
-    ("Tokyo", 35.6812, 139.7671), ("Seoul", 37.5665, 126.978), ("Sydney", -33.8688, 151.2093),
-    ("Melbourne", -37.8136, 144.9631), ("Auckland", -36.8485, 174.7633), ("Singapore", 1.3521, 103.8198),
+    ("SF", 37.7749, -122.4194),
+    ("LA", 34.0522, -118.2437),
+    ("Seattle", 47.6062, -122.3321),
+    ("NYC", 40.7580, -73.9855),
+    ("Chicago", 41.8781, -87.6298),
+    ("Toronto", 43.6532, -79.3832),
+    ("Mexico City", 19.4326, -99.1332),
+    ("Sao Paulo", -23.5505, -46.6333),
+    ("London", 51.5074, -0.1278),
+    ("Paris", 48.8566, 2.3522),
+    ("Berlin", 52.52, 13.405),
+    ("Madrid", 40.4168, -3.7038),
+    ("Rome", 41.9028, 12.4964),
+    ("Amsterdam", 52.3676, 4.9041),
+    ("Zurich", 47.3769, 8.5417),
+    ("Vienna", 48.2082, 16.3738),
+    ("Warsaw", 52.2297, 21.0122),
+    ("Stockholm", 59.3293, 18.0686),
+    ("Tokyo", 35.6812, 139.7671),
+    ("Seoul", 37.5665, 126.978),
+    ("Sydney", -33.8688, 151.2093),
+    ("Melbourne", -37.8136, 144.9631),
+    ("Auckland", -36.8485, 174.7633),
+    ("Singapore", 1.3521, 103.8198),
 ];
 
 fn main() -> std::process::ExitCode {
@@ -110,8 +126,15 @@ fn main() -> std::process::ExitCode {
                             for g in l.iter() {
                                 println!(
                                     "  {tag} ride={} {:?} {:?}->{:?} hs={:?} {}..{} n={} d={:.0}",
-                                    g.kind == LegKind::Ride, g.name, g.from_stop, g.to_stop, g.headsign,
-                                    g.dep_secs, g.arr_secs, g.stop_count, g.dist_m
+                                    g.kind == LegKind::Ride,
+                                    g.name,
+                                    g.from_stop,
+                                    g.to_stop,
+                                    g.headsign,
+                                    g.dep_secs,
+                                    g.arr_secs,
+                                    g.stop_count,
+                                    g.dist_m
                                 );
                             }
                         }
@@ -133,7 +156,11 @@ fn main() -> std::process::ExitCode {
         let b7 = stop_departures(&v7, fla, flo, dep, sched, 20);
         let b8 = stop_departures(&v8, fla, flo, dep, sched, 20);
         let bk = |b: &Vec<offlinerouter::transit::StopDeparture>| {
-            b.iter().map(|d| (d.route_name.clone(), d.headsign.clone(), d.stop_code.clone(), d.dep_secs)).collect::<Vec<_>>()
+            b.iter()
+                .map(|d| {
+                    (d.route_name.clone(), d.headsign.clone(), d.stop_code.clone(), d.dep_secs)
+                })
+                .collect::<Vec<_>>()
         };
         boards += 1;
         if bk(&b7) == bk(&b8) {

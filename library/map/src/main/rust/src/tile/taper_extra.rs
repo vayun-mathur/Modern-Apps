@@ -42,16 +42,8 @@ pub(crate) fn part_ends(points: &[(i16, i16)], lanes: u8) -> Vec<End> {
     let before_last = (0..n - 1).rev().map(at).find(|&p| p != last);
     match (after_first, before_last) {
         (Some(second), Some(penultimate)) => vec![
-            End {
-                point: first,
-                away: direction(second, first),
-                lanes,
-            },
-            End {
-                point: last,
-                away: direction(penultimate, last),
-                lanes,
-            },
+            End { point: first, away: direction(second, first), lanes },
+            End { point: last, away: direction(penultimate, last), lanes },
         ],
         _ => Vec::new(),
     }

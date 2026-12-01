@@ -1,6 +1,6 @@
 use super::consts::{BODY_HEADER_LEN, CARRIAGEWAY_RECORD_LEN, LAYER_INDEX_LEN};
 use super::model::{Carriageway, Heightmap, LaneTurns, Layer, MarkingConvention};
-use crate::proto::{Result, err};
+use crate::proto::{err, Result};
 
 /// A per-layer table: `(layer id, records for that layer)` entries, ascending by layer id.
 pub(crate) type LayerTable<T> = Vec<(u8, Vec<T>)>;
@@ -21,9 +21,9 @@ pub(crate) fn payloads_end(buf: &[u8], layer_count: usize, index_end: usize) -> 
             u32::from_le_bytes([buf[at + 4], buf[at + 5], buf[at + 6], buf[at + 7]]) as usize;
         let length =
             u32::from_le_bytes([buf[at + 8], buf[at + 9], buf[at + 10], buf[at + 11]]) as usize;
-        let payload_end = offset.checked_add(length).ok_or_else(|| {
-            crate::proto::Error("a .mamaps layer's extent overflows".to_string())
-        })?;
+        let payload_end = offset
+            .checked_add(length)
+            .ok_or_else(|| crate::proto::Error("a .mamaps layer's extent overflows".to_string()))?;
         end = end.max(payload_end);
     }
     Ok(end)
@@ -153,7 +153,9 @@ pub(crate) fn parse_ids(buf: &[u8], layers: &[Layer]) -> Result<(LayerTable<u64>
         }
         previous = Some(layer_id);
         let Some(layer) = layers.iter().find(|l| l.layer_id == layer_id) else {
-            return err(format!("a .mamaps id table names layer {layer_id}, which the body does not carry"));
+            return err(format!(
+                "a .mamaps id table names layer {layer_id}, which the body does not carry"
+            ));
         };
         if ids_len != layer.features.len() {
             return err(format!(
@@ -214,10 +216,7 @@ pub fn serialize_ids(ids: &[(u8, Vec<u64>)], out: &mut Vec<u8>) {
 /// that many `u64` tagged relation ids. Kept a separate section (its own body flag) so the two are
 /// independent — a `places` layer carries both an id table (node ids) and a region-link table
 /// (boundary relation ids), and neither implies the other. Same validation as [`parse_ids`].
-pub(crate) fn parse_region_links(
-    buf: &[u8],
-    layers: &[Layer],
-) -> Result<(LayerTable<u64>, usize)> {
+pub(crate) fn parse_region_links(buf: &[u8], layers: &[Layer]) -> Result<(LayerTable<u64>, usize)> {
     if buf.len() < 4 {
         return err("a .mamaps region-link table ends before its count");
     }
@@ -582,7 +581,8 @@ fn med_predict(s: &[u16], d: usize, r: usize, c: usize) -> u16 {
     if c == 0 {
         return s[(r - 1) * d];
     }
-    let (l, u, ul) = (s[r * d + c - 1] as i32, s[(r - 1) * d + c] as i32, s[(r - 1) * d + c - 1] as i32);
+    let (l, u, ul) =
+        (s[r * d + c - 1] as i32, s[(r - 1) * d + c] as i32, s[(r - 1) * d + c - 1] as i32);
     let (lo, hi) = (l.min(u), l.max(u));
     let p = if ul >= hi {
         lo

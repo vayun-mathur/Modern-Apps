@@ -99,11 +99,7 @@ pub struct Taper {
 impl Taper {
     /// A part that abuts nothing of a different width — the whole of the junction
     /// connector path, and the overwhelming majority of roads.
-    pub const NONE: Taper = Taper {
-        start: 1.0,
-        end: 1.0,
-        run: 0.0,
-    };
+    pub const NONE: Taper = Taper { start: 1.0, end: 1.0, run: 0.0 };
 
     /// Clamped on the way in, so a ratio outside `(0, 1]` — which would invert the road
     /// or collapse it to nothing — cannot reach the tessellator to be checked for later.
@@ -116,11 +112,7 @@ impl Taper {
         if start >= 1.0 && end >= 1.0 {
             return Taper::NONE;
         }
-        Taper {
-            start,
-            end,
-            run: if run > 0.0 { run } else { 0.0 },
-        }
+        Taper { start, end, run: if run > 0.0 { run } else { 0.0 } }
     }
 
     /// Whether this taper would change any vertex. A `run` of zero cannot ramp.

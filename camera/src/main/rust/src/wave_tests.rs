@@ -2,10 +2,14 @@
 //! already-level camera sets (nearly) unchanged.
 fn mdiff(a: &Matrix3<f64>, b: &Matrix3<f64>) -> f64 {
     let mut s = 0.0f64;
-    for r in 0..3 { for c in 0..3 { let d = a[(r, c)] - b[(r, c)]; s += d * d; } }
+    for r in 0..3 {
+        for c in 0..3 {
+            let d = a[(r, c)] - b[(r, c)];
+            s += d * d;
+        }
+    }
     s.sqrt()
 }
-
 
 use super::*;
 use crate::camera::rodrigues_to_mat;
@@ -43,7 +47,8 @@ fn wave_correct_empty_and_single_are_noops() {
 
 #[test]
 fn wave_correct_identity_cameras_stay_rotations() {
-    let mut cams = vec![cam(Matrix3::identity()), cam(Matrix3::identity()), cam(Matrix3::identity())];
+    let mut cams =
+        vec![cam(Matrix3::identity()), cam(Matrix3::identity()), cam(Matrix3::identity())];
     wave_correct_horizontal(&mut cams);
     for c in &cams {
         assert_rotation(&c.r);

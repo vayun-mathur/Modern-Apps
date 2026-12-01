@@ -49,11 +49,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setLayers<'l>(
         if let Some(map) = handle_mut(handle) {
             // Traffic and safety ride their own setters, so preserve whatever they were set to.
             let current = map.toggles.get().0;
-            let wanted = LayerToggles {
-                poi,
-                transit,
-                ..current
-            };
+            let wanted = LayerToggles { poi, transit, ..current };
             if map.toggles.set(wanted, filter) {
                 log_info(&format!(
                     "layers changed: poi={} transit={} kinds=[{names}]",
@@ -93,10 +89,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setTrafficEnab
         // Re-use the current POI/transit/kinds snapshot and flip only traffic, so this
         // shares the one generation counter with setLayers rather than racing a second.
         let (current, kinds, _) = map.toggles.get();
-        let wanted = LayerToggles {
-            traffic: on,
-            ..current
-        };
+        let wanted = LayerToggles { traffic: on, ..current };
         if map.toggles.set(wanted, kinds) {
             log_info(&format!("traffic layer {}", if on { "on" } else { "off" }));
         }
@@ -117,10 +110,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setSafetyEnabl
 ) {
     if let Some(map) = handle_mut(handle) {
         let (current, kinds, _) = map.toggles.get();
-        let wanted = LayerToggles {
-            safety: enabled,
-            ..current
-        };
+        let wanted = LayerToggles { safety: enabled, ..current };
         if map.toggles.set(wanted, kinds) {
             log_info(&format!("safety layer {}", if enabled { "on" } else { "off" }));
         }
@@ -164,9 +154,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setTrafficSpee
         let mut id_buf = vec![0i64; n];
         let mut color_buf = vec![0i32; n];
         if env.get_long_array_region(&ids, 0, &mut id_buf).is_err()
-            || env
-                .get_int_array_region(&colors, 0, &mut color_buf)
-                .is_err()
+            || env.get_int_array_region(&colors, 0, &mut color_buf).is_err()
         {
             log("the traffic arrays could not be read; leaving the colours unchanged");
             return Ok(());

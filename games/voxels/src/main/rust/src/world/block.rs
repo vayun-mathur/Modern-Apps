@@ -150,8 +150,12 @@ pub const MAX_BLOCK_ID: Id = 123;
 pub const CROP_STAGE_SHIFT: u8 = 3;
 pub const CROP_STAGE_MASK: u8 = 0b1_1000;
 pub const CROP_RIPE: u8 = 3;
-pub fn crop_stage(meta: u8) -> u8 { (meta & CROP_STAGE_MASK) >> CROP_STAGE_SHIFT }
-pub fn crop_meta(stage: u8) -> u8 { (stage.min(CROP_RIPE) << CROP_STAGE_SHIFT) & CROP_STAGE_MASK }
+pub fn crop_stage(meta: u8) -> u8 {
+    (meta & CROP_STAGE_MASK) >> CROP_STAGE_SHIFT
+}
+pub fn crop_meta(stage: u8) -> u8 {
+    (stage.min(CROP_RIPE) << CROP_STAGE_SHIFT) & CROP_STAGE_MASK
+}
 
 /// Does an id name something a player can actually hold — a real block, or an id in the item
 /// window? The data tables are full of bare numbers, and a typo there yields Air in silence.
@@ -162,7 +166,11 @@ pub fn is_real_id(id: Id) -> bool {
 
 /// The geometry a block occupies within its cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Shape { Cube, Slab, Stairs }
+pub enum Shape {
+    Cube,
+    Slab,
+    Stairs,
+}
 
 /// Meta bit layout for non-cube blocks: bits 0-1 facing, bit 2 half. Four bits are spare for
 /// future shapes (corner stairs).
@@ -170,15 +178,20 @@ pub const META_FACING: u8 = 0b11;
 pub const META_TOP: u8 = 0b100;
 /// Facing values, named for the direction the stair's *low* side looks toward.
 pub const FACE_NORTH: u8 = 0; // -Z
-pub const FACE_EAST: u8 = 1;  // +X
+pub const FACE_EAST: u8 = 1; // +X
 pub const FACE_SOUTH: u8 = 2; // +Z
-pub const FACE_WEST: u8 = 3;  // -X
+pub const FACE_WEST: u8 = 3; // -X
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Aabb { pub min: [f32; 3], pub max: [f32; 3] }
+pub struct Aabb {
+    pub min: [f32; 3],
+    pub max: [f32; 3],
+}
 
 impl Aabb {
-    pub const fn new(min: [f32; 3], max: [f32; 3]) -> Self { Self { min, max } }
+    pub const fn new(min: [f32; 3], max: [f32; 3]) -> Self {
+        Self { min, max }
+    }
     /// Does this box, placed in the cell at `cell`, overlap the world-space box `min`..`max`?
     pub fn overlaps_at(&self, cell: [f32; 3], min: [f32; 3], max: [f32; 3]) -> bool {
         (0..3).all(|i| cell[i] + self.max[i] > min[i] && cell[i] + self.min[i] < max[i])
@@ -189,12 +202,23 @@ pub const FULL_CUBE: Aabb = Aabb::new([0.0, 0.0, 0.0], [1.0, 1.0, 1.0]);
 
 /// The one or two boxes a block occupies. Returned by value to keep collision allocation-free.
 #[derive(Clone, Copy, Debug)]
-pub struct Boxes { len: usize, boxes: [Aabb; 2] }
+pub struct Boxes {
+    len: usize,
+    boxes: [Aabb; 2],
+}
 impl Boxes {
-    const fn one(a: Aabb) -> Self { Self { len: 1, boxes: [a, a] } }
-    const fn two(a: Aabb, b: Aabb) -> Self { Self { len: 2, boxes: [a, b] } }
-    const fn none() -> Self { Self { len: 0, boxes: [FULL_CUBE, FULL_CUBE] } }
-    pub fn as_slice(&self) -> &[Aabb] { &self.boxes[..self.len] }
+    const fn one(a: Aabb) -> Self {
+        Self { len: 1, boxes: [a, a] }
+    }
+    const fn two(a: Aabb, b: Aabb) -> Self {
+        Self { len: 2, boxes: [a, b] }
+    }
+    const fn none() -> Self {
+        Self { len: 0, boxes: [FULL_CUBE, FULL_CUBE] }
+    }
+    pub fn as_slice(&self) -> &[Aabb] {
+        &self.boxes[..self.len]
+    }
 }
 
 include!("block_part1.rs");

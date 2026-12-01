@@ -59,13 +59,13 @@ pub struct ShapeReader {
 
 impl ShapeReader {
     pub fn open(path: &Path) -> Result<ShapeReader> {
-        let file = File::open(path)
-            .map_err(|e| Error(format!("cannot open {}: {e}", path.display())))?;
+        let file =
+            File::open(path).map_err(|e| Error(format!("cannot open {}: {e}", path.display())))?;
         let mut input = BufReader::with_capacity(1 << 20, file);
         let mut header = [0u8; HEADER_BYTES];
-        input
-            .read_exact(&mut header)
-            .map_err(|e| Error(format!("{} is too short to be a shapefile: {e}", path.display())))?;
+        input.read_exact(&mut header).map_err(|e| {
+            Error(format!("{} is too short to be a shapefile: {e}", path.display()))
+        })?;
 
         if be32(&header[0..4]) != FILE_CODE {
             return err(format!("{} is not a shapefile", path.display()));
@@ -294,8 +294,8 @@ mod tests {
     }
 
     fn write_temp(name: &str, bytes: &[u8]) -> std::path::PathBuf {
-        let path = std::env::temp_dir()
-            .join(format!("mamaps_shp_{}_{name}.shp", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("mamaps_shp_{}_{name}.shp", std::process::id()));
         std::fs::write(&path, bytes).expect("write");
         path
     }
@@ -356,7 +356,11 @@ mod tests {
         // would paint a lake solid.
         let rings = vec![(counter_clockwise(), false), (clockwise(), true)];
         let polygons = group(rings);
-        assert_eq!(polygons.len(), 2, "the stray hole stands alone rather than swallowing the land");
+        assert_eq!(
+            polygons.len(),
+            2,
+            "the stray hole stands alone rather than swallowing the land"
+        );
     }
 
     #[test]
@@ -384,7 +388,10 @@ mod tests {
         bytes.truncate(bytes.len() - 40);
         let path = write_temp("truncated", &bytes);
         let mut reader = ShapeReader::open(&path).expect("open");
-        assert!(reader.next().is_err(), "a half-read polygon must not look like the end of the file");
+        assert!(
+            reader.next().is_err(),
+            "a half-read polygon must not look like the end of the file"
+        );
         let _ = std::fs::remove_file(&path);
     }
 

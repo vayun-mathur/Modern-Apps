@@ -103,9 +103,9 @@ use std::sync::Mutex;
 use rayon::prelude::*;
 use tile_build::geom::{self, Geometry, IntGeometry, SigPt, Vertex};
 use tile_build::par;
-use tile_build::subdivide;
 use tile_build::progress::Progress;
 use tile_build::simplify;
+use tile_build::subdivide;
 use tilecodec::mamaps::body::{
     Body, BuildingAttrs, Feature as BodyFeature, Layer as BodyLayer, Part, GEOM_LINE, GEOM_POINT,
     GEOM_POLYGON, WINDING_HOLE, WINDING_OUTER,
@@ -116,7 +116,7 @@ use tilecodec::proto::{err, Result};
 
 use crate::extract::Feature;
 use crate::store::Store;
-use crate::tilespill::{self, ChunkRef, ChunkReader, ChunkSpill};
+use crate::tilespill::{self, ChunkReader, ChunkRef, ChunkSpill};
 
 /// The tile grid, matching MVT's so nothing downstream rescales.
 pub const EXTENT: u32 = 4096;
@@ -177,8 +177,16 @@ fn needs_crisp(feature: &crate::extract::Feature) -> bool {
         std::sync::OnceLock::new();
     let arterials = ARTERIALS.get_or_init(|| {
         [
-            "motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link",
-            "secondary", "secondary_link", "tertiary", "tertiary_link",
+            "motorway",
+            "motorway_link",
+            "trunk",
+            "trunk_link",
+            "primary",
+            "primary_link",
+            "secondary",
+            "secondary_link",
+            "tertiary",
+            "tertiary_link",
         ]
         .into_iter()
         .map(crate::schema::detail)
@@ -382,7 +390,12 @@ impl SizeOpts {
     pub fn tag(&self) -> String {
         format!(
             "size/zstd={};dem={};dempx={};simp={};z14={};q={};kw={}{}",
-            self.zstd_level, self.dem_max_error_m, self.dem_px, self.simplify_scale, self.z14_tolerance, self.coord_quant,
+            self.zstd_level,
+            self.dem_max_error_m,
+            self.dem_px,
+            self.simplify_scale,
+            self.z14_tolerance,
+            self.coord_quant,
             self.keep_z13_wash,
             if self.no_junction { ";nojunction" } else { "" }
         )

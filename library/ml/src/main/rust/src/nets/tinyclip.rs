@@ -261,8 +261,17 @@ fn image(weights: &dyn WeightSource) -> Result<Plan, String> {
     // Kernel and stride both 16, unpadded, so this is the non-overlapping patch projection and the
     // output is the 14x14 grid. `bias=False` upstream; the converter synthesised a zero.
     let l = &mut Layers { next: PATCH_CONV };
-    let patches =
-        b.conv_int8(pixels, l.take3(), WIDTH, (PATCH, PATCH), (PATCH, PATCH), (1, 1), (0, 0, 0, 0), 1, Act::None);
+    let patches = b.conv_int8(
+        pixels,
+        l.take3(),
+        WIDTH,
+        (PATCH, PATCH),
+        (PATCH, PATCH),
+        (1, 1),
+        (0, 0, 0, 0),
+        1,
+        Act::None,
+    );
     // `[WIDTH, GRID, GRID]` and `[WIDTH, 1, GRID * GRID]` are the same bytes in the same order,
     // which is what `flatten(2)` means in the export.
     let patches = b.reshaped(patches, Shape::new(WIDTH, 1, GRID * GRID));

@@ -68,8 +68,13 @@ fn quad_and_cubic_end_at_their_endpoint_with_fixed_steps() {
 #[test]
 fn close_flushes_and_next_move_starts_new_contour() {
     let mut cb = ContourBuilder::new();
-    cb.move_to(0.0, 0.0); cb.line_to(4.0, 0.0); cb.line_to(4.0, 4.0); cb.close();
-    cb.move_to(20.0, 20.0); cb.line_to(24.0, 20.0); cb.line_to(24.0, 24.0);
+    cb.move_to(0.0, 0.0);
+    cb.line_to(4.0, 0.0);
+    cb.line_to(4.0, 4.0);
+    cb.close();
+    cb.move_to(20.0, 20.0);
+    cb.line_to(24.0, 20.0);
+    cb.line_to(24.0, 24.0);
     let out = cb.finish();
     assert_eq!(out.len(), 2);
 }
@@ -80,10 +85,12 @@ fn glyph_program_units_per_em() {
     assert_eq!(sfnt.units_per_em(), 2048.0);
     let cff = GlyphProgram::Cff { data: vec![], upm: 1000.0, cid_to_gid: None };
     assert_eq!(cff.units_per_em(), 1000.0);
-    let t1 = Type1Font { glyphs: HashMap::new(), encoding: HashMap::new(),
-        font_matrix: [0.001, 0.0, 0.0, 0.001, 0.0, 0.0] };
+    let t1 = Type1Font {
+        glyphs: HashMap::new(),
+        encoding: HashMap::new(),
+        font_matrix: [0.001, 0.0, 0.0, 0.001, 0.0, 0.0],
+    };
     assert_eq!(GlyphProgram::Type1(t1).units_per_em(), 1000.0);
-    let t1z = Type1Font { glyphs: HashMap::new(), encoding: HashMap::new(),
-        font_matrix: [0.0; 6] };
+    let t1z = Type1Font { glyphs: HashMap::new(), encoding: HashMap::new(), font_matrix: [0.0; 6] };
     assert_eq!(GlyphProgram::Type1(t1z).units_per_em(), 1000.0, "zero matrix -> default 1000");
 }

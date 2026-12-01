@@ -36,11 +36,8 @@ pub(crate) fn region_meshes(
         if id == tilecodec::mamaps::body::ID_NONE {
             continue;
         }
-        let rings: Vec<Vec<(i32, i32)>> = source
-            .parts_of(feature)
-            .iter()
-            .map(|part| widen(source.points(part)))
-            .collect();
+        let rings: Vec<Vec<(i32, i32)>> =
+            source.parts_of(feature).iter().map(|part| widen(source.points(part))).collect();
         let mut vertices = Vec::new();
         let mut indices = Vec::new();
         fill::tessellate(&rings, extent, rings_validated, &mut vertices, &mut indices);

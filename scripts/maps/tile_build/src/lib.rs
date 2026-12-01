@@ -36,15 +36,15 @@
 //! monotonicity, a PMTiles round trip — never equality with tippecanoe. See
 //! [`pyramid`] for the policy and its consequences.
 
-pub mod boolean;
 pub mod anon;
+pub mod boolean;
 pub mod churn;
-pub mod manifest;
-pub mod overlay;
 pub mod clip;
 pub mod geojson;
 pub mod geojson_extra;
 pub mod geom;
+pub mod manifest;
+pub mod overlay;
 pub mod par;
 pub mod progress;
 pub mod pyramid;

@@ -66,8 +66,7 @@ impl Renderer {
                     if advance > 0.0 {
                         let w = text_px * advance / crate::tile::glyph::UP_EM as f32;
                         let h = text_px;
-                        let offset =
-                            (hw_dp + crate::marker::MARKER_LABEL_GAP_DP) * density;
+                        let offset = (hw_dp + crate::marker::MARKER_LABEL_GAP_DP) * density;
                         x1 = x1.max(sx + offset + w);
                         y0 = y0.min(sy - h * 0.5);
                         y1 = y1.max(sy + h * 0.5);

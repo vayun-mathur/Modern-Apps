@@ -9,12 +9,7 @@ use crate::*;
 /// Using the full `AA` there applies `/Matrix` twice. Callers that play the
 /// appearance's operators directly want `appearance_matrix` instead.
 pub(crate) fn appearance_fit_matrix(rect: [f64; 4], bbox: [f64; 4], matrix: Mat) -> Mat {
-    let corners = [
-        (bbox[0], bbox[1]),
-        (bbox[2], bbox[1]),
-        (bbox[2], bbox[3]),
-        (bbox[0], bbox[3]),
-    ];
+    let corners = [(bbox[0], bbox[1]), (bbox[2], bbox[1]), (bbox[2], bbox[3]), (bbox[0], bbox[3])];
     let mut tx0 = f64::INFINITY;
     let mut ty0 = f64::INFINITY;
     let mut tx1 = f64::NEG_INFINITY;
@@ -67,29 +62,28 @@ pub(crate) fn annot_visible_on_screen_with(
     doc: &Document,
     dict: &lopdf::Dictionary,
 ) -> bool {
-    let flags = dict
-        .get(b"F")
-        .ok()
-        .and_then(|o| deref(doc, o).or(Some(o)))
-        .and_then(num)
-        .unwrap_or(0.0) as i64;
+    let flags =
+        dict.get(b"F").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(num).unwrap_or(0.0)
+            as i64;
     if flags & 0b10 != 0 || flags & 0b10_0000 != 0 {
         return false;
     }
     if dict.get(b"OC").ok().map(|o| oc.object_hidden(doc, o)).unwrap_or(false) {
         return false;
     }
-    dict.get(b"Subtype")
-        .ok()
-        .and_then(|o| deref(doc, o).or(Some(o)))
-        .and_then(|o| o.as_name().ok())
+    dict.get(b"Subtype").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(|o| o.as_name().ok())
         != Some(b"Popup")
 }
 
 /// Render each visible page annotation's normal appearance (`/AP /N`) into
 /// primitives, mapping the appearance BBox into the annotation Rect, then
 /// through `base` (page rotation / origin) into displayed space.
-pub(crate) fn render_annotations(doc: &Document, page_id: ObjectId, base: &Mat, prims: &mut Vec<Prim>) {
+pub(crate) fn render_annotations(
+    doc: &Document,
+    page_id: ObjectId,
+    base: &Mat,
+    prims: &mut Vec<Prim>,
+) {
     let annots = match doc
         .get_dictionary(page_id)
         .ok()
@@ -125,7 +119,12 @@ pub(crate) fn render_annotations(doc: &Document, page_id: ObjectId, base: &Mat, 
     }
 }
 
-pub(crate) fn render_annotation(doc: &Document, dict: &lopdf::Dictionary, base: &Mat, prims: &mut Vec<Prim>) {
+pub(crate) fn render_annotation(
+    doc: &Document,
+    dict: &lopdf::Dictionary,
+    base: &Mat,
+    prims: &mut Vec<Prim>,
+) {
     let rect = match dict.get(b"Rect").ok().and_then(|o| read_rect(doc, o)) {
         Some(r) => r,
         None => return,
@@ -137,7 +136,11 @@ pub(crate) fn render_annotation(doc: &Document, dict: &lopdf::Dictionary, base: 
     // Widget reaches the same synthesis only through
     // `synthesize_annotation_appearance` below — i.e. when there is no usable
     // /AP at all.
-    if dict.get(b"Subtype").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(|o| o.as_name().ok())
+    if dict
+        .get(b"Subtype")
+        .ok()
+        .and_then(|o| deref(doc, o).or(Some(o)))
+        .and_then(|o| o.as_name().ok())
         == Some(b"Widget".as_ref())
         && crate::forms::need_appearances(doc)
         && render_widget_value(doc, dict, rect, base, prims)
@@ -191,8 +194,11 @@ pub(crate) fn render_annotation(doc: &Document, dict: &lopdf::Dictionary, base: 
                     if n == b"Off" {
                         return None;
                     }
-                    let mut on: Vec<&Object> =
-                        states.iter().filter(|(k, _)| k.as_slice() != b"Off").map(|(_, v)| v).collect();
+                    let mut on: Vec<&Object> = states
+                        .iter()
+                        .filter(|(k, _)| k.as_slice() != b"Off")
+                        .map(|(_, v)| v)
+                        .collect();
                     match on.len() {
                         1 => Some(on.remove(0)),
                         _ => states.get(b"Off").ok(),
@@ -224,18 +230,9 @@ pub(crate) fn render_annotation(doc: &Document, dict: &lopdf::Dictionary, base: 
         }
     };
 
-    let bbox_raw = normal
-        .dict
-        .get(b"BBox")
-        .ok()
-        .and_then(|o| read_rect(doc, o));
+    let bbox_raw = normal.dict.get(b"BBox").ok().and_then(|o| read_rect(doc, o));
     let bbox = bbox_raw.unwrap_or([0.0, 0.0, 1.0, 1.0]);
-    let matrix = normal
-        .dict
-        .get(b"Matrix")
-        .ok()
-        .and_then(read_matrix_obj)
-        .unwrap_or(IDENTITY);
+    let matrix = normal.dict.get(b"Matrix").ok().and_then(read_matrix_obj).unwrap_or(IDENTITY);
     let res = normal
         .dict
         .get(b"Resources")
@@ -271,17 +268,15 @@ pub(crate) fn render_annotation(doc: &Document, dict: &lopdf::Dictionary, base: 
     // appearance stream containing one floods the entire page. Fall back to the
     // annotation's own /Rect, which bounds it per §12.5.5 regardless of the /BBox.
     // /Rect is in default user space, so it maps through `base`, not `ctm`.
-    let (clip, clip_ctm) = match bbox_raw
-        .map(normalize_rect)
-        .filter(|b| b[2] - b[0] > 0.0 && b[3] - b[1] > 0.0)
-    {
-        Some(b) => (Some(b), ctm),
-        None => {
-            let r = normalize_rect(rect);
-            let usable = (r[2] - r[0] > 0.0 && r[3] - r[1] > 0.0).then_some(r);
-            (usable, *base)
-        }
-    };
+    let (clip, clip_ctm) =
+        match bbox_raw.map(normalize_rect).filter(|b| b[2] - b[0] > 0.0 && b[3] - b[1] > 0.0) {
+            Some(b) => (Some(b), ctm),
+            None => {
+                let r = normalize_rect(rect);
+                let usable = (r[2] - r[0] > 0.0 && r[3] - r[1] > 0.0).then_some(r);
+                (usable, *base)
+            }
+        };
     let mut clip_bbox_device: Option<[f64; 4]> = None;
     if let Some(b) = clip {
         let dev: Vec<(f64, f64)> = [(b[0], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3])]
@@ -306,10 +301,7 @@ pub(crate) fn render_annotation(doc: &Document, dict: &lopdf::Dictionary, base: 
         prims.push(Prim::ClipPush { even_odd: false, pts, path_ops: Some(path_ops) });
     }
 
-    let gs = GraphicsState {
-        ctm,
-        ..Default::default()
-    };
+    let gs = GraphicsState { ctm, ..Default::default() };
     let start = prims.len();
     // Seed the device clip extent rather than using `interpret_content`, which passes
     // `None`. §8.7.4.1 requires `sh` to cover the entire clipping region, so when a
@@ -319,16 +311,7 @@ pub(crate) fn render_annotation(doc: &Document, dict: &lopdf::Dictionary, base: 
     // on that early return assumed the page-level caller always seeds it; an annotation
     // appearance is the caller that does not. The extent is the same BBox-or-Rect quad
     // clipped above, which is exactly the region such an `sh` may cover.
-    interpret_content_seeded(
-        doc,
-        &ops,
-        res.as_ref(),
-        gs,
-        prims,
-        1,
-        false,
-        clip_bbox_device,
-    );
+    interpret_content_seeded(doc, &ops, res.as_ref(), gs, prims, 1, false, clip_bbox_device);
 
     // §12.5.2: /CA is the constant opacity the WHOLE annotation is painted with, so
     // §11.6.6 applies it once to the composited appearance — exactly what a
@@ -346,7 +329,8 @@ pub(crate) fn render_annotation(doc: &Document, dict: &lopdf::Dictionary, base: 
     //     its opacity.
     // Wrapping instead of scaling cannot reach either: the layer's alpha is applied to
     // the composite, and nothing inside is rewritten.
-    let ca = dict.get(b"CA").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(num).unwrap_or(1.0);
+    let ca =
+        dict.get(b"CA").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(num).unwrap_or(1.0);
     if ca < 1.0 && prims.len() > start {
         prims.insert(
             start,
@@ -374,12 +358,7 @@ pub(crate) fn render_annotation(doc: &Document, dict: &lopdf::Dictionary, base: 
 /// indirect `/C` previously read as "no colour", silently substituting the
 /// default instead of the author's.
 fn markup_color(doc: &Document, dict: &lopdf::Dictionary, key: &[u8]) -> Option<u32> {
-    let arr = dict
-        .get(key)
-        .ok()
-        .and_then(|o| deref(doc, o).or(Some(o)))?
-        .as_array()
-        .ok()?;
+    let arr = dict.get(key).ok().and_then(|o| deref(doc, o).or(Some(o)))?.as_array().ok()?;
     let c: Vec<f64> = arr.iter().filter_map(num).collect();
     match c.len() {
         1 => Some(gray_to_argb(c[0])),
@@ -391,13 +370,20 @@ fn markup_color(doc: &Document, dict: &lopdf::Dictionary, key: &[u8]) -> Option<
 
 /// Border width from `/BS /W` (preferred) or the legacy `/Border` array [_,_,W].
 fn annot_border_width(doc: &Document, dict: &lopdf::Dictionary) -> f64 {
-    if let Some(w) = dict.get(b"BS").ok().and_then(|o| deref(doc, o))
+    if let Some(w) = dict
+        .get(b"BS")
+        .ok()
+        .and_then(|o| deref(doc, o))
         .and_then(|o| o.as_dict().ok())
-        .and_then(|bs| bs.get(b"W").ok()).and_then(num) {
+        .and_then(|bs| bs.get(b"W").ok())
+        .and_then(num)
+    {
         return w;
     }
     if let Some(Object::Array(b)) = dict.get(b"Border").ok().and_then(|o| deref(doc, o)) {
-        if let Some(w) = b.get(2).and_then(num) { return w; }
+        if let Some(w) = b.get(2).and_then(num) {
+            return w;
+        }
     }
     1.0
 }
@@ -405,7 +391,8 @@ fn annot_border_width(doc: &Document, dict: &lopdf::Dictionary) -> f64 {
 /// Border dash array from ExGState `/D` or `/BS /D` or `/Border` dash [3rd?].
 fn annot_border_dash(doc: &Document, dict: &lopdf::Dictionary) -> Vec<f64> {
     const MAX_D: usize = 32;
-    if let Some(b) = dict.get(b"BS").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok()) {
+    if let Some(b) = dict.get(b"BS").ok().and_then(|o| deref(doc, o)).and_then(|o| o.as_dict().ok())
+    {
         if let Some(db) = b.get(b"D").ok().and_then(|o| deref(doc, o).or(Some(o))) {
             let (d, _phase) = parse_dash_extgstate(doc, db);
             if !d.is_empty() {

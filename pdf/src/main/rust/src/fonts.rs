@@ -113,7 +113,9 @@ impl FontInfo {
                     while i < bytes.len() {
                         let n = cm.code_len_at(&bytes[i..]).clamp(1, 4).min(bytes.len() - i);
                         let mut c = 0u32;
-                        for k in 0..n { c = (c << 8) | bytes[i + k] as u32; }
+                        for k in 0..n {
+                            c = (c << 8) | bytes[i + k] as u32;
+                        }
                         // Tw applies only to a single-byte code 32.
                         f(c, n == 1 && c == 32);
                         i += n;
@@ -262,7 +264,10 @@ impl Drop for FontCacheScope {
 }
 
 /// Build a `font resource name -> FontInfo` map from a resources dictionary.
-pub(crate) fn fonts_from_resources(doc: &Document, res_dict: &lopdf::Dictionary) -> HashMap<Vec<u8>, FontInfo> {
+pub(crate) fn fonts_from_resources(
+    doc: &Document,
+    res_dict: &lopdf::Dictionary,
+) -> HashMap<Vec<u8>, FontInfo> {
     let mut fonts = HashMap::new();
     let font_dict = match res_dict.get(b"Font").ok().and_then(|o| deref(doc, o)) {
         Some(Object::Dictionary(d)) => d,

@@ -101,7 +101,9 @@ fn match_pair(src: usize, dst: usize, fs: &Features, fd: &Features) -> Option<Ma
         if num_inliers >= 4 {
             let a_inl: Vec<Pt> = inl_idx.iter().map(|&k| a_centered[k]).collect();
             let b_inl: Vec<Pt> = inl_idx.iter().map(|&k| b_centered[k]).collect();
-            if let Some((h_refined, _)) = find_homography_ransac(&a_inl, &b_inl, RANSAC_ITERS, RANSAC_THRESH) {
+            if let Some((h_refined, _)) =
+                find_homography_ransac(&a_inl, &b_inl, RANSAC_ITERS, RANSAC_THRESH)
+            {
                 if h_refined.determinant().abs() >= f64::EPSILON {
                     h = h_refined;
                 }
@@ -113,14 +115,7 @@ fn match_pair(src: usize, dst: usize, fs: &Features, fd: &Features) -> Option<Ma
     // Inliers in original coords for downstream bundle adjuster (which centers via K)
     let inliers: Vec<(Pt, Pt)> = inl_idx.iter().map(|&k| (a_orig[k], b_orig[k])).collect();
 
-    Some(MatchInfo {
-        src,
-        dst,
-        h,
-        inliers,
-        confidence,
-        num_inliers,
-    })
+    Some(MatchInfo { src, dst, h, inliers, confidence, num_inliers })
 }
 
 /// Angular separation (deg) between two frames' gyro orientations: the true
@@ -160,10 +155,7 @@ pub fn match_all(feats: &[Features], yaw: &[f32], pitch: &[f32], max_angle: f32)
             }
         }
     }
-    pairs
-        .iter()
-        .filter_map(|&(i, j)| match_pair(i, j, &feats[i], &feats[j]))
-        .collect()
+    pairs.iter().filter_map(|&(i, j)| match_pair(i, j, &feats[i], &feats[j])).collect()
 }
 
 /// leaveBiggestComponent: keep the largest set of images connected by matches

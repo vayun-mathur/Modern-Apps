@@ -157,7 +157,9 @@ fn ip_next_protocol_debug_names_all() {
     }
 }
 
-fn expected_byte(p: &IpNextProtocol) -> u8 { p.as_bytes()[0] }
+fn expected_byte(p: &IpNextProtocol) -> u8 {
+    p.as_bytes()[0]
+}
 
 #[test]
 fn ip_next_protocol_debug_unknown() {

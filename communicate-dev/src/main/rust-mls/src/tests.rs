@@ -49,8 +49,7 @@ fn closed_loop_text() -> Result<(), String> {
     let bob_id = keys::serialize_identity(&bob);
 
     // Bob publishes a key package (storage evolves; Kotlin would persist it).
-    let (store_bob, bob_kp) =
-        group::build_key_package(&[], &bob_id).map_err(|e| e.to_string())?;
+    let (store_bob, bob_kp) = group::build_key_package(&[], &bob_id).map_err(|e| e.to_string())?;
 
     // Alice creates a group and adds Bob.
     let created = group::create_group(&[], &alice_id).map_err(|e| e.to_string())?;
@@ -68,8 +67,7 @@ fn closed_loop_text() -> Result<(), String> {
     let enc = group::encrypt(&added.storage, &alice_id, &created.group_id, b"hello mls")
         .map_err(|e| e.to_string())?;
     assert_eq!(payload_kind(&enc.payload), PayloadKind::Message);
-    let dec =
-        group::decrypt(&store_bob2, &bob_gid, &enc.payload).map_err(|e| e.to_string())?;
+    let dec = group::decrypt(&store_bob2, &bob_gid, &enc.payload).map_err(|e| e.to_string())?;
     assert!(dec.is_application);
     assert_eq!(dec.plaintext, b"hello mls");
 

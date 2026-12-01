@@ -56,11 +56,7 @@ pub fn emit_label(
             label.weight,
             line,
             centreline,
-            &text::CurvedScale {
-                text_px,
-                tile_span_px,
-                ground,
-            },
+            &text::CurvedScale { text_px, tile_span_px, ground },
             vertices,
             indices,
         );
@@ -127,11 +123,7 @@ pub fn emit_icon(
     // The sheet is the light half over the dark one, so the theme is one addition here
     // rather than a second atlas or a second resolved `Sprite`. Applied at emit — which
     // runs every frame — so switching palette stays free of re-tessellation.
-    let dv = if dark {
-        crate::tile::sprite::atlas().dark_v_offset()
-    } else {
-        0.0
-    };
+    let dv = if dark { crate::tile::sprite::atlas().dark_v_offset() } else { 0.0 };
     let (v0, v1) = (uv.v0 + dv, uv.v1 + dv);
     let base = (vertices.len() / ICON_FLOATS_PER_VERTEX) as u32;
     let start = vertices.len();
@@ -147,10 +139,5 @@ pub fn emit_icon(
     indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     // Rotates the corner positions about the anchor and leaves the anchor itself alone, so the
     // offset the shader reconstructs is the counter-rotated one.
-    text::upright_stride(
-        &mut vertices[start..],
-        label.anchor,
-        rotation,
-        ICON_FLOATS_PER_VERTEX,
-    );
+    text::upright_stride(&mut vertices[start..], label.anchor, rotation, ICON_FLOATS_PER_VERTEX);
 }

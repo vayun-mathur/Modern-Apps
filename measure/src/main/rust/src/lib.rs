@@ -19,7 +19,9 @@ pub mod corners;
 pub mod epipolar;
 pub mod klt;
 
-#[cfg(test)] #[path = "lib_tests.rs"] mod lib_tests;
+#[cfg(test)]
+#[path = "lib_tests.rs"]
+mod lib_tests;
 
 use epipolar::{recover_pose, RelPose};
 use klt::Pyramid;
@@ -129,10 +131,7 @@ impl CvSession {
         if src.len() < row_stride * (height - 1) + width {
             return None;
         }
-        let mut gray = self
-            .incoming_gray
-            .take()
-            .unwrap_or_else(|| Gray::new(width, height));
+        let mut gray = self.incoming_gray.take().unwrap_or_else(|| Gray::new(width, height));
         destride_into(src, width, height, row_stride, &mut gray);
         Some(self.process_frame_owned(gray))
     }
@@ -170,14 +169,10 @@ impl CvSession {
 
         let prev_pyr = Pyramid::build(&prev_gray, PYRAMID_LEVELS);
         let curr_pyr = Pyramid::build(&gray, PYRAMID_LEVELS);
-        let prev_xy: Vec<(f32, f32)> =
-            self.prev_points.iter().map(|&(_, x, y)| (x, y)).collect();
+        let prev_xy: Vec<(f32, f32)> = self.prev_points.iter().map(|&(_, x, y)| (x, y)).collect();
         let forward = klt::track(&prev_pyr, &curr_pyr, &prev_xy);
-        let candidates: Vec<(f32, f32)> = forward
-            .iter()
-            .filter(|r| r.ok)
-            .map(|r| (r.x, r.y))
-            .collect();
+        let candidates: Vec<(f32, f32)> =
+            forward.iter().filter(|r| r.ok).map(|r| (r.x, r.y)).collect();
         let backward = klt::track(&curr_pyr, &prev_pyr, &candidates);
 
         // Forward-backward check: a point that does not track back to where
@@ -230,10 +225,8 @@ impl CvSession {
 
         // Seed the next frame: tracked points, topped up with fresh corners
         // so slow attrition never starves the tracker.
-        let mut next_points: Vec<(u64, f32, f32)> = pairs
-            .iter()
-            .map(|p| (p.id, p.curr.0 as f32, p.curr.1 as f32))
-            .collect();
+        let mut next_points: Vec<(u64, f32, f32)> =
+            pairs.iter().map(|p| (p.id, p.curr.0 as f32, p.curr.1 as f32)).collect();
         if next_points.len() < corners::MAX_CORNERS / 2 {
             for pt in corners::detect(&gray) {
                 if next_points
@@ -267,10 +260,7 @@ impl CvSession {
     }
 
     fn calibrated(&self, px: (f64, f64)) -> (f64, f64) {
-        (
-            (px.0 - self.intr.cx) / self.intr.fx,
-            (px.1 - self.intr.cy) / self.intr.fy,
-        )
+        ((px.0 - self.intr.cx) / self.intr.fx, (px.1 - self.intr.cy) / self.intr.fy)
     }
 }
 

@@ -64,10 +64,9 @@ pub(crate) fn spawn_worker(
                     // A pinned overlay (segments + tombstones beside the base) serves
                     // patch-first; any gap falls back to the base alone, silently.
                     if let Some(found) = discover(std::path::Path::new(path), Arc::clone(&leaves)) {
-                        log(&format!(
-                            "worker {index} serving base plus overlay seq {}",
-                            found.seq,
-                        ));
+                        log(
+                            &format!("worker {index} serving base plus overlay seq {}", found.seq,),
+                        );
                         serve(index, found.overlay, &queue, &finished, &zoom_range, &toggles);
                         return;
                     }
@@ -120,9 +119,7 @@ pub(crate) fn spawn_worker(
             let archive = match MamapsArchive::open_with_cache(reader, Arc::clone(&leaves)) {
                 Ok(a) => a,
                 Err(e) => {
-                    log(&format!(
-                        "worker {index} cannot open the mamaps archive: {e}"
-                    ));
+                    log(&format!("worker {index} cannot open the mamaps archive: {e}"));
                     return;
                 }
             };
@@ -149,9 +146,7 @@ fn fetch_header_once(archive_url: &str) -> Option<u64> {
     use crate::tile::source::JniRangeFetcher;
     use crate::tile::source::RangeFetcher;
     match JniRangeFetcher.fetch(archive_url, "bytes=0-127") {
-        Ok(r)
-            if r.status == 206 && r.body.len() == tilecodec::mamaps::header::HEADER_LEN =>
-        {
+        Ok(r) if r.status == 206 && r.body.len() == tilecodec::mamaps::header::HEADER_LEN => {
             match Header::parse(&r.body) {
                 Ok(h) => Some(h.build_id),
                 Err(e) => {
@@ -161,10 +156,7 @@ fn fetch_header_once(archive_url: &str) -> Option<u64> {
             }
         }
         Ok(r) => {
-            log(&format!(
-                "cannot fetch the mamaps header: HTTP {}",
-                r.status
-            ));
+            log(&format!("cannot fetch the mamaps header: HTTP {}", r.status));
             None
         }
         Err(e) => {
@@ -224,8 +216,7 @@ fn serve<T: tilecodec::mamaps::read::TileSource>(
     let layers = style::layers();
     // Read once from the header rather than per tile: it is a property of the archive. Gated
     // by `TRUST_RINGS_VALIDATED`: the published planets set the flag without earning it.
-    let rings_validated =
-        archive.header().rings_validated() && geometry::TRUST_RINGS_VALIDATED;
+    let rings_validated = archive.header().rings_validated() && geometry::TRUST_RINGS_VALIDATED;
 
     loop {
         // One blocking take, then drain whatever else is waiting without blocking: a wave of
@@ -288,8 +279,10 @@ fn serve<T: tilecodec::mamaps::read::TileSource>(
                 }
             }
         }
-        let mut parent_bodies: std::collections::HashMap<(u8, u32, u32), Option<tilecodec::mamaps::body::Body>> =
-            std::collections::HashMap::new();
+        let mut parent_bodies: std::collections::HashMap<
+            (u8, u32, u32),
+            Option<tilecodec::mamaps::body::Body>,
+        > = std::collections::HashMap::new();
         let mut parent_failed = false;
         if !need_underlay.is_empty() {
             use crate::tile::geometry::parent_of;
@@ -443,7 +436,10 @@ fn build_one<T: tilecodec::mamaps::read::TileSource>(
             let body = match underlay_wash(archive, tile, body) {
                 Ok(body) => body,
                 Err(e) => {
-                    log(&format!("tile {}/{}/{} wash underlay failed: {e}", tile.z, tile.x, tile.y));
+                    log(&format!(
+                        "tile {}/{}/{} wash underlay failed: {e}",
+                        tile.z, tile.x, tile.y
+                    ));
                     return TileResult::Failed;
                 }
             };
@@ -478,10 +474,7 @@ fn build_one<T: tilecodec::mamaps::read::TileSource>(
         }
         Ok(None) => TileResult::Absent,
         Err(e) => {
-            log(&format!(
-                "tile {}/{}/{} failed: {e}",
-                tile.z, tile.x, tile.y
-            ));
+            log(&format!("tile {}/{}/{} failed: {e}", tile.z, tile.x, tile.y));
             TileResult::Failed
         }
     }

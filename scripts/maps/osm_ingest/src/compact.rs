@@ -143,13 +143,8 @@ pub fn compact(
     let inc = Incidence::build(n, segs);
     let mut interior = classify(n, segs, lane_pool, &inc, &is_stop);
 
-    let mut out = Compacted {
-        new_id: Vec::new(),
-        kept: 0,
-        chains: Vec::new(),
-        pts: Vec::new(),
-        splits: 0,
-    };
+    let mut out =
+        Compacted { new_id: Vec::new(), kept: 0, chains: Vec::new(), pts: Vec::new(), splits: 0 };
     let mut seg_used = vec![false; segs.len()];
 
     // Walk every chain that has at least one real endpoint.

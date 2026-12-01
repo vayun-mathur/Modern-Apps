@@ -20,9 +20,7 @@ pub(super) fn read_delay_entries<'local>(
         Ok(n) if n > 0 => n,
         _ => return Vec::new(),
     };
-    if coords.len(env).unwrap_or(0) != n * 2
-        || times.len(env).unwrap_or(0) != n * 3
-    {
+    if coords.len(env).unwrap_or(0) != n * 2 || times.len(env).unwrap_or(0) != n * 3 {
         return Vec::new();
     }
     let mut ll = vec![0f64; n * 2];

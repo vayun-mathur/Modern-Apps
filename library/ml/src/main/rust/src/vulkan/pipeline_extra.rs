@@ -8,15 +8,13 @@ use super::pipeline::{Cleanup, Shaders, SPIRV};
 // The int8 round-trip shader, beside the table it joins (see `SPIRV`).
 // Lives here rather than in `pipeline.rs` so that file stays under the
 // 500-line Rust limit.
-pub(crate) const QUANTIZE: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/quantize.comp.spv"));
+pub(crate) const QUANTIZE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/quantize.comp.spv"));
 
 // The Q2_K pair, beside the table they join (see `SPIRV`). Same reason as
 // `QUANTIZE` above: `pipeline.rs` must stay under the 500-line Rust limit.
 pub(crate) const CONV_POINT_Q2K: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/conv_point_q2k.comp.spv"));
-pub(crate) const CONV_Q2K: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/conv_q2k.comp.spv"));
+pub(crate) const CONV_Q2K: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/conv_q2k.comp.spv"));
 pub(crate) const QUANTIZE_BLOCKS: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/quantize_blocks.comp.spv"));
 /// Declares `DotProductKHR`, so it is built only on a device that enabled the extension.
@@ -138,66 +136,17 @@ impl Shaders {
         super::pipeline_cache::close(device, cache, &seed);
         // A fixed-size array rather than a slice pattern of thirteen bindings, so
         // adding a shader is one entry in `SPIRV` and one name here.
-        let [
-            conv,
-            conv_transpose,
-            maxpool,
-            avgpool,
-            resize,
-            resize_nearest,
-            gap,
-            add,
-            mul_bcast,
-            affine,
-            layernorm,
-            instancenorm,
-            attn_scores,
-            softmax,
-            attn_apply,
-            attn_scores_relative,
-            attn_apply_relative,
-            attn_scores_banded,
-            attn_apply_banded,
-            embed,
-            conv_int8,
-            conv_point,
-            conv_point_int8,
-            mul,
-            constant,
-            add_bcast,
-            rotary,
-            attn_scores_cached,
-            attn_apply_cached,
-            conv_vec_int8,
-            softmax_causal,
-            rmsnorm,
-            softmax_prefix,
-            cache_write,
-            softcap,
-            activate,
-            gated_activate,
-            conv_vec_int4,
-            conv_point_int4,
-            mul_scalar,
-            clamp,
-            conv_vec_q2k,
-            conv_point_q2k,
-            conv_q2k,
-            quantize,
-            argmax,
-            argmax_fold,
-            topk,
-            quantize_blocks,
-        ] = match <[vk::Pipeline; SPIRV.len()]>::try_from(built) {
-            Ok(all) => all,
-            Err(built) => {
-                for pipeline in built {
-                    device.destroy_pipeline(pipeline, None);
+        let [conv, conv_transpose, maxpool, avgpool, resize, resize_nearest, gap, add, mul_bcast, affine, layernorm, instancenorm, attn_scores, softmax, attn_apply, attn_scores_relative, attn_apply_relative, attn_scores_banded, attn_apply_banded, embed, conv_int8, conv_point, conv_point_int8, mul, constant, add_bcast, rotary, attn_scores_cached, attn_apply_cached, conv_vec_int8, softmax_causal, rmsnorm, softmax_prefix, cache_write, softcap, activate, gated_activate, conv_vec_int4, conv_point_int4, mul_scalar, clamp, conv_vec_q2k, conv_point_q2k, conv_q2k, quantize, argmax, argmax_fold, topk, quantize_blocks] =
+            match <[vk::Pipeline; SPIRV.len()]>::try_from(built) {
+                Ok(all) => all,
+                Err(built) => {
+                    for pipeline in built {
+                        device.destroy_pipeline(pipeline, None);
+                    }
+                    device.destroy_pipeline(conv_point_int4_dot, None);
+                    return Err("wrong pipeline count".into());
                 }
-                device.destroy_pipeline(conv_point_int4_dot, None);
-                return Err("wrong pipeline count".into());
-            }
-        };
+            };
 
         cleanup.disarm();
         Ok(Shaders {

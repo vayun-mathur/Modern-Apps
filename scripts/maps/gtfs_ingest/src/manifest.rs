@@ -20,11 +20,9 @@ pub type FeedSpec = (String, PathBuf, String);
 pub fn parse_feed_spec(s: &str) -> FeedSpec {
     let mut parts = s.splitn(3, '=');
     match (parts.next(), parts.next()) {
-        (Some(name), Some(dir)) => (
-            name.to_string(),
-            PathBuf::from(dir),
-            parts.next().unwrap_or("").trim().to_string(),
-        ),
+        (Some(name), Some(dir)) => {
+            (name.to_string(), PathBuf::from(dir), parts.next().unwrap_or("").trim().to_string())
+        }
         _ => {
             let dir = PathBuf::from(s);
             let name = dir

@@ -124,7 +124,10 @@ fn build_compose_masks_empty_input_gives_empty_masks() {
 fn stitch_panorama_degenerate_inputs_return_none_or_single_frame() {
     assert!(stitch_panorama(&[], &[], &[], false, 0.0).is_none());
     assert!(stitch_panorama(&[vec![1, 2, 3]], &[0.0], &[0.0], false, 0.0).is_none(), "bad JPEG");
-    assert!(estimate_pano(&[vec![1, 2, 3]], &[0.0], &[0.0], false, 0.0).is_none(), "needs >= 2 frames");
+    assert!(
+        estimate_pano(&[vec![1, 2, 3]], &[0.0], &[0.0], false, 0.0).is_none(),
+        "needs >= 2 frames"
+    );
     assert!(estimate_pano(&[], &[], &[], false, 0.0).is_none());
 }
 

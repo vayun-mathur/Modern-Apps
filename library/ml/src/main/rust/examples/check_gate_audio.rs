@@ -207,10 +207,9 @@ fn sweep(rows: &[(String, Row)]) {
 
         let music = rows.iter().filter(|(n, _)| n.starts_with("music_")).count() as f32;
         let other = rows.len() as f32 - music;
-        for (heading, pick) in [
-            ("MEAN music (want high)", 0usize),
-            ("MEAN non-music (want low)", 1),
-        ] {
+        for (heading, pick) in
+            [("MEAN music (want high)", 0usize), ("MEAN non-music (want low)", 1)]
+        {
             print!("{heading:<26}");
             for total in &totals {
                 let (sum, count) = if pick == 0 { (total.0, music) } else { (total.1, other) };
@@ -261,8 +260,10 @@ fn trajectory(signals: &[(String, Vec<i16>)]) {
 fn features(signals: &[(String, Vec<i16>)]) {
     println!("mean log-mel by channel (front-end sanity; ceiling is 15.0)");
     for (name, pcm) in signals {
-        if !matches!(name.as_str(), "white_noise" | "music_chords" | "music_harmonics" | "speech_male")
-        {
+        if !matches!(
+            name.as_str(),
+            "white_noise" | "music_chords" | "music_harmonics" | "speech_male"
+        ) {
             continue;
         }
         let mut frontend = Frontend::new(NOW_PLAYING).expect("the front end builds");
@@ -275,11 +276,8 @@ fn features(signals: &[(String, Vec<i16>)]) {
                 *slot += frames[frame * CHANNELS + channel];
             }
         }
-        let line: Vec<String> = mean
-            .iter()
-            .step_by(4)
-            .map(|total| format!("{:>5.1}", total / count as f32))
-            .collect();
+        let line: Vec<String> =
+            mean.iter().step_by(4).map(|total| format!("{:>5.1}", total / count as f32)).collect();
         println!("  {name:<18} {}", line.join(" "));
     }
 }
@@ -437,10 +435,7 @@ fn quantize(samples: &[f32], rms: f32) -> Vec<i16> {
         return vec![0i16; samples.len()];
     }
     let gain = rms / energy.sqrt();
-    samples
-        .iter()
-        .map(|s| (s * gain * 32767.0).clamp(-32768.0, 32767.0) as i16)
-        .collect()
+    samples.iter().map(|s| (s * gain * 32767.0).clamp(-32768.0, 32767.0) as i16).collect()
 }
 
 fn silence() -> Vec<f32> {
@@ -577,7 +572,8 @@ fn full_mix() -> Vec<f32> {
         for n in 0..(RATE / 8).min(SAMPLES - start) {
             let t = n as f32 / RATE as f32;
             let sweep = 120.0 * (-t * 30.0).exp() + 45.0;
-            out[start + n] += (2.0 * std::f32::consts::PI * sweep * t).sin() * (-t * 22.0).exp() * 2.0;
+            out[start + n] +=
+                (2.0 * std::f32::consts::PI * sweep * t).sin() * (-t * 22.0).exp() * 2.0;
         }
         let hat = start + beat / 2;
         for n in 0..(RATE / 40).min(SAMPLES.saturating_sub(hat)) {
@@ -675,9 +671,7 @@ fn babble() -> Vec<f32> {
     let a = speech(104.0, true);
     let b = speech(188.0, true);
     let offset = RATE * 3 / 10;
-    (0..SAMPLES)
-        .map(|n| a[n] + b[(n + offset) % SAMPLES] * 0.8)
-        .collect()
+    (0..SAMPLES).map(|n| a[n] + b[(n + offset) % SAMPLES] * 0.8).collect()
 }
 
 /// White noise wearing speech's envelope: structureless, but modulated. Separates a detector that
@@ -689,7 +683,8 @@ fn am_noise() -> Vec<f32> {
     let mut out = vec![0.0f32; SAMPLES];
     for start in (0..SAMPLES).step_by(window) {
         let end = (start + window).min(SAMPLES);
-        let level = envelope[start..end].iter().map(|s| s.abs()).sum::<f32>() / (end - start) as f32;
+        let level =
+            envelope[start..end].iter().map(|s| s.abs()).sum::<f32>() / (end - start) as f32;
         for sample in out[start..end].iter_mut() {
             *sample = random.signed() * level;
         }
@@ -706,8 +701,9 @@ fn read_wav(path: &str) -> Result<Vec<i16>, String> {
         return Err("not a RIFF/WAVE file".into());
     }
     let word = |at: usize| u16::from_le_bytes([bytes[at], bytes[at + 1]]) as usize;
-    let long =
-        |at: usize| u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]]) as usize;
+    let long = |at: usize| {
+        u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]]) as usize
+    };
 
     let (mut channels, mut rate, mut bits) = (0usize, 0usize, 0usize);
     let mut data: Option<(usize, usize)> = None;

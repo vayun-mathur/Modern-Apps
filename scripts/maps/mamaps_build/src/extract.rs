@@ -61,10 +61,10 @@ use osm_ingest::pbf::{self, KIND_RELATIONS, KIND_WAYS};
 use osm_ingest::proto::{err, Result};
 use osm_ingest::rings::{self, MemberWay, RingStats};
 use osm_ingest::select::Select;
+use rayon::prelude::*;
 use tile_build::geom::Geometry;
 use tile_build::par;
 use tile_build::progress::Progress;
-use rayon::prelude::*;
 
 use crate::schema::{self, Class, Layers};
 use crate::store::{

@@ -68,8 +68,8 @@ pub fn hkdf(ikm: &[u8], salt: &[u8], info: &[u8], out_len: usize) -> Vec<u8> {
     let mut t: Vec<u8> = Vec::new();
     let mut counter: u8 = 1;
     while out.len() < out_len {
-        let mut mac =
-            <Hmac<Sha256> as hmac::KeyInit>::new_from_slice(&prk).expect("hmac accepts any key length");
+        let mut mac = <Hmac<Sha256> as hmac::KeyInit>::new_from_slice(&prk)
+            .expect("hmac accepts any key length");
         mac.update(&t);
         mac.update(info);
         mac.update(&[counter]);

@@ -288,9 +288,7 @@ impl Reviews<'_> {
     fn join(&mut self) -> Result<()> {
         if let Reviews::Loading(h, cb, table) = self {
             if let Some(h) = h.take() {
-                let t = h
-                    .join()
-                    .map_err(|_| Error("the review loader panicked".into()))??;
+                let t = h.join().map_err(|_| Error("the review loader panicked".into()))??;
                 cb(&t);
                 *table = Some(t);
             }
@@ -384,11 +382,7 @@ fn build_inner(
         .chain(outer_refs.values().flat_map(|r| r.iter().copied()))
         .collect();
     par_sort_dedup(&mut needed);
-    println!(
-        "{} closed-way area(s), {} node location(s) needed",
-        way_areas.len(),
-        needed.len()
-    );
+    println!("{} closed-way area(s), {} node location(s) needed", way_areas.len(), needed.len());
 
     reviews.poll()?;
     timer.switch("nodes");
@@ -444,7 +438,8 @@ fn build_inner(
                 }
                 // A closed way's ring is its own node list minus the repeated
                 // closing node.
-                let poi = ring_centroid(area.refs[..area.refs.len() - 1].iter().copied(), &location)?;
+                let poi =
+                    ring_centroid(area.refs[..area.refs.len() - 1].iter().copied(), &location)?;
                 Some(make_poi(
                     poi,
                     area.type_,
@@ -533,7 +528,9 @@ fn build_inner(
     // pre-sort (nodes, ways, relations) order exactly as before.
     crate::par::install(|| pois.par_sort_by_key(|p| (p.morton, p.osm_id)));
 
-    let written = write_outputs(&pois, geojson, names, index, attrs, spatial, name_index, region, &mut timer)?;
+    let written = write_outputs(
+        &pois, geojson, names, index, attrs, spatial, name_index, region, &mut timer,
+    )?;
     // `poi_admin.bin` rides beside `poi_region.bin` (no new flag, so every caller emits it).
     timer.switch("admin");
     let admin = admin_table(&boundaries, &assembled, &pois);
@@ -563,7 +560,12 @@ fn build_inner(
 /// Append each matching review row to its POI's attribute body; returns the match
 /// count. `pois[..from_nodes]` are nodes, the next `from_ways` closed ways, the
 /// rest relations (whose `osm_id` is stored negated).
-fn apply_reviews(pois: &mut [Poi], from_nodes: usize, from_ways: usize, table: &ReviewTable) -> usize {
+fn apply_reviews(
+    pois: &mut [Poi],
+    from_nodes: usize,
+    from_ways: usize,
+    table: &ReviewTable,
+) -> usize {
     use rayon::prelude::*;
     // Per-POI and independent, so chunking cannot change any POI's body.
     crate::par::install(|| {
@@ -580,8 +582,10 @@ fn apply_reviews(pois: &mut [Poi], from_nodes: usize, from_ways: usize, table: &
                 };
                 match table.get(element, id) {
                     Some(review) => {
-                        p.attrs =
-                            crate::poi_attrs::append(std::mem::take(&mut p.attrs), &review.fields());
+                        p.attrs = crate::poi_attrs::append(
+                            std::mem::take(&mut p.attrs),
+                            &review.fields(),
+                        );
                         true
                     }
                     None => false,
@@ -637,11 +641,8 @@ fn relation_blob(state: &mut RelPass, block: &pbf::PrimitiveBlock) -> Result<u8>
             if r.tags.get_str("type") == Some("boundary")
                 && r.tags.get_str("boundary") == Some("administrative")
             {
-                let admin_level: u8 = r
-                    .tags
-                    .get_str("admin_level")
-                    .and_then(|v| v.parse().ok())
-                    .unwrap_or(8);
+                let admin_level: u8 =
+                    r.tags.get_str("admin_level").and_then(|v| v.parse().ok()).unwrap_or(8);
                 state.boundaries.push(BoundaryRel {
                     id: r.id,
                     admin_level,
@@ -652,9 +653,7 @@ fn relation_blob(state: &mut RelPass, block: &pbf::PrimitiveBlock) -> Result<u8>
                         .iter()
                         .filter(|m| {
                             m.kind == MEMBER_WAY
-                                && (m.role == b"outer"
-                                    || m.role == b"inner"
-                                    || m.role.is_empty())
+                                && (m.role == b"outer" || m.role == b"inner" || m.role.is_empty())
                         })
                         .map(|m| (m.id, m.role != b"inner"))
                         .collect(),
@@ -667,15 +666,12 @@ fn relation_blob(state: &mut RelPass, block: &pbf::PrimitiveBlock) -> Result<u8>
                         })
                         .map(|m| m.id)
                         .collect(),
-                    });
+                });
                 // A boundary relation with a name and POI tags is still a POI in its
                 // own right (a national park on the relation, a `place` label on the
                 // boundary). Fall through to the area path below.
             }
-            let is_area = r
-                .tags
-                .get_str("type")
-                .is_some_and(|t| AREA_RELATION_TYPES.contains(&t));
+            let is_area = r.tags.get_str("type").is_some_and(|t| AREA_RELATION_TYPES.contains(&t));
             if !is_area {
                 return Ok(());
             }
@@ -697,7 +693,9 @@ fn relation_blob(state: &mut RelPass, block: &pbf::PrimitiveBlock) -> Result<u8>
                     outer_ways: r
                         .members
                         .iter()
-                        .filter(|m| m.kind == MEMBER_WAY && (m.role == b"outer" || m.role.is_empty()))
+                        .filter(|m| {
+                            m.kind == MEMBER_WAY && (m.role == b"outer" || m.role.is_empty())
+                        })
                         .map(|m| m.id)
                         .collect(),
                     self_region,
@@ -710,11 +708,7 @@ fn relation_blob(state: &mut RelPass, block: &pbf::PrimitiveBlock) -> Result<u8>
     Ok(kinds)
 }
 
-fn way_blob(
-    state: &mut WayPass,
-    block: &pbf::PrimitiveBlock,
-    outer_wanted: &[i64],
-) -> Result<u8> {
+fn way_blob(state: &mut WayPass, block: &pbf::PrimitiveBlock, outer_wanted: &[i64]) -> Result<u8> {
     let mut kinds = 0u8;
     visit_block(block, KIND_WAYS, &mut kinds, &mut |el: Element| {
         if let Element::Way(w) = el {

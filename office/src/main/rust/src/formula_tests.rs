@@ -9,10 +9,8 @@ fn wb_with(formula: &str) -> Workbook {
     let data = [[1.0, 10.0], [2.0, 20.0], [3.0, 30.0]];
     let mut rows: Vec<String> = Vec::new();
     for (r, row) in data.iter().enumerate() {
-        let mut cells: Vec<String> = row
-            .iter()
-            .map(|v| format!("{{\"text\":\"{}\",\"numberValue\":{}}}", v, v))
-            .collect();
+        let mut cells: Vec<String> =
+            row.iter().map(|v| format!("{{\"text\":\"{}\",\"numberValue\":{}}}", v, v)).collect();
         if r == 0 {
             cells.push(format!(
                 "{{\"text\":\"\",\"formula\":\"{}\"}}",
@@ -21,10 +19,7 @@ fn wb_with(formula: &str) -> Workbook {
         }
         rows.push(format!("{{\"cells\":[{}]}}", cells.join(",")));
     }
-    let json = format!(
-        "{{\"sheets\":[{{\"name\":\"Sheet1\",\"rows\":[{}]}}]}}",
-        rows.join(",")
-    );
+    let json = format!("{{\"sheets\":[{{\"name\":\"Sheet1\",\"rows\":[{}]}}]}}", rows.join(","));
     Workbook::from_json(&json, 1_700_000_000_000).unwrap()
 }
 
@@ -46,13 +41,8 @@ fn eval_col(formula: &str, col_a: &[f64]) -> String {
         }
         rows.push(format!("{{\"cells\":[{}]}}", cells.join(",")));
     }
-    let json = format!(
-        "{{\"sheets\":[{{\"name\":\"Sheet1\",\"rows\":[{}]}}]}}",
-        rows.join(",")
-    );
-    Workbook::from_json(&json, 1_700_000_000_000)
-        .unwrap()
-        .display_value(0, 0, 2)
+    let json = format!("{{\"sheets\":[{{\"name\":\"Sheet1\",\"rows\":[{}]}}]}}", rows.join(","));
+    Workbook::from_json(&json, 1_700_000_000_000).unwrap().display_value(0, 0, 2)
 }
 
 #[test]

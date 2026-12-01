@@ -59,8 +59,7 @@ pub fn generate_identity(identity: &str) -> Result<IdentityState, KeysError> {
     let mut rng = SysRng;
     let mut secret = [0u8; 32];
     use rand_core::TryRng;
-    rng.try_fill_bytes(&mut secret)
-        .map_err(|e| KeysError::Provider(e.to_string()))?;
+    rng.try_fill_bytes(&mut secret).map_err(|e| KeysError::Provider(e.to_string()))?;
     let signing = SigningKey::from_bytes(&secret);
     let verifying = signing.verifying_key();
     Ok(IdentityState {
@@ -109,11 +108,7 @@ pub fn parse_identity(bytes: &[u8]) -> Result<IdentityState, KeysError> {
     if sign_private.len() != 32 || sign_public.len() != 32 || identity.trim().is_empty() {
         return Err(KeysError::InvalidInput("bad key lengths"));
     }
-    Ok(IdentityState {
-        identity,
-        sign_private,
-        sign_public,
-    })
+    Ok(IdentityState { identity, sign_private, sign_public })
 }
 
 /// Rebuild the credential + signer pair from persisted [state].

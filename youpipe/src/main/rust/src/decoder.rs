@@ -72,7 +72,8 @@ pub fn player_metadata(http: &dyn HttpClient) -> Result<PlayerMetadata> {
         }
     }
 
-    let response = http.execute(Request::get(LATEST_PLAYER_URL).header("User-Agent", USER_AGENT))?;
+    let response =
+        http.execute(Request::get(LATEST_PLAYER_URL).header("User-Agent", USER_AGENT))?;
     let parsed: Value =
         serde_json::from_slice(&response.body).map_err(|e| Error::Parse(e.to_string()))?;
 
@@ -86,8 +87,7 @@ pub fn player_metadata(http: &dyn HttpClient) -> Result<PlayerMetadata> {
         return Err(Error::Parse("latest-player response has no signatureTimestamp".into()));
     }
 
-    let metadata =
-        PlayerMetadata { player_id, signature_timestamp, fetched_at_secs: now_secs() };
+    let metadata = PlayerMetadata { player_id, signature_timestamp, fetched_at_secs: now_secs() };
     if let Ok(mut g) = metadata_cache().lock() {
         *g = Some(metadata.clone());
     }
@@ -113,12 +113,7 @@ impl Param {
 }
 
 /// Decodes one value, consulting the cache first.
-pub fn decode(
-    http: &dyn HttpClient,
-    player_id: &str,
-    param: Param,
-    value: &str,
-) -> Result<String> {
+pub fn decode(http: &dyn HttpClient, player_id: &str, param: Param, value: &str) -> Result<String> {
     let cache_key = format!("{player_id}:{}:{value}", param.key());
     if let Some(hit) = decode_cache().lock().ok().and_then(|g| g.get(&cache_key).cloned()) {
         return Ok(hit);
@@ -152,11 +147,7 @@ pub fn decode(
 /// Rewrites a stream URL with its `n` parameter decoded.
 ///
 /// A URL with no `n` is returned unchanged — that is not an error.
-pub fn deobfuscate_throttling(
-    http: &dyn HttpClient,
-    player_id: &str,
-    url: &str,
-) -> Result<String> {
+pub fn deobfuscate_throttling(http: &dyn HttpClient, player_id: &str, url: &str) -> Result<String> {
     let Some(obfuscated) = throttling_param(url) else {
         return Ok(url.to_string());
     };

@@ -11,7 +11,7 @@
 
 use std::process::ExitCode;
 
-use tile_build::churn::{FileReader, join, render, snapshot};
+use tile_build::churn::{join, render, snapshot, FileReader};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();

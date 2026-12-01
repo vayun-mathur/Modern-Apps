@@ -62,10 +62,7 @@ impl ResponseFrame {
     }
 
     pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers
-            .iter()
-            .find(|(n, _)| n.eq_ignore_ascii_case(name))
-            .map(|(_, v)| v.as_str())
+        self.headers.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
     }
 
     pub fn encode(&self) -> Vec<u8> {
@@ -222,10 +219,8 @@ mod tests {
 
     #[test]
     fn headers_round_trip_through_their_own_encoding() {
-        let headers: Vec<Header> = vec![
-            ("A".into(), "1".into()),
-            ("Set-Cookie".into(), "x=y; Path=/".into()),
-        ];
+        let headers: Vec<Header> =
+            vec![("A".into(), "1".into()), ("Set-Cookie".into(), "x=y; Path=/".into())];
         assert_eq!(decode_headers(&encode_headers(&headers)), headers);
         assert!(decode_headers(&[]).is_empty());
     }

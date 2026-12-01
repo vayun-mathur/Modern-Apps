@@ -129,12 +129,7 @@ pub(super) fn emit_marker_label(
     use crate::tess::text::{shape, CAP_HEIGHT_EM};
     use crate::tile::glyph::{Weight, UP_EM};
     const FLOATS_PER_VERTEX: usize = 7;
-    let (glyphs, _) = shape(
-        glyph_atlas,
-        Weight::Regular,
-        label,
-        false,
-    );
+    let (glyphs, _) = shape(glyph_atlas, Weight::Regular, label, false);
     if glyphs.is_empty() {
         return;
     }
@@ -157,7 +152,12 @@ pub(super) fn emit_marker_label(
         let base = (vertices.len() / FLOATS_PER_VERTEX) as u32;
         // Each Dp corner counter-rotated (screen-upright) and hung off the clip centre
         // through the Dp axes — the same add `emit_marker_corners` does for icons.
-        for (dx, dy, tu, tv) in [(x0, y0, uv.u0, uv.v0), (x1, y0, uv.u1, uv.v0), (x1, y1, uv.u1, uv.v1), (x0, y1, uv.u0, uv.v1)] {
+        for (dx, dy, tu, tv) in [
+            (x0, y0, uv.u0, uv.v0),
+            (x1, y0, uv.u1, uv.v0),
+            (x1, y1, uv.u1, uv.v1),
+            (x0, y1, uv.u0, uv.v1),
+        ] {
             let (du, dv) = upright_offset(dx as f64, dy as f64, rotation);
             vertices.push((cx + du * xu + dv * xv) as f32);
             vertices.push((cy + du * yu + dv * yv) as f32);

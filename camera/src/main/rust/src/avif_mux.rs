@@ -15,12 +15,10 @@ pub(crate) fn parse_boxes(bytes: &[u8], span: std::ops::Range<usize>) -> Vec<Box
     let mut out = Vec::new();
     let mut off = span.start;
     while off + 8 <= span.end && off + 8 <= bytes.len() {
-        let size32 = u32::from_be_bytes([bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]]);
+        let size32 =
+            u32::from_be_bytes([bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]]);
         let (size, header) = if size32 == 1 && off + 16 <= bytes.len() {
-            (
-                u64::from_be_bytes(bytes[off + 8..off + 16].try_into().unwrap()) as usize,
-                16usize,
-            )
+            (u64::from_be_bytes(bytes[off + 8..off + 16].try_into().unwrap()) as usize, 16usize)
         } else if size32 == 0 {
             (span.end.saturating_sub(off), 8usize)
         } else {
@@ -83,19 +81,31 @@ pub fn mux_avif_exif(avif: &[u8], exif: &[u8]) -> Option<Vec<u8>> {
     let pitm = children.iter().find(|b| &b.typ == b"pitm")?;
     let pitm_version = *avif.get(pitm.payload.start)?;
     let primary_id: u32 = if pitm_version == 1 {
-        u32::from_be_bytes(avif.get(pitm.payload.start + 4..pitm.payload.start + 8)?.try_into().ok()?)
+        u32::from_be_bytes(
+            avif.get(pitm.payload.start + 4..pitm.payload.start + 8)?.try_into().ok()?,
+        )
     } else {
-        u16::from_be_bytes(avif.get(pitm.payload.start + 4..pitm.payload.start + 6)?.try_into().ok()?) as u32
+        u16::from_be_bytes(
+            avif.get(pitm.payload.start + 4..pitm.payload.start + 6)?.try_into().ok()?,
+        ) as u32
     };
 
     // `iinf`: bump the entry count and append an Exif `infe` (v2).
     let iinf = children.iter().find(|b| &b.typ == b"iinf")?;
     let iinf_version = *avif.get(iinf.payload.start)?;
-    let (count_len, entry_count) = if iinf_version == 1 { (4usize, {
-        u32::from_be_bytes(avif.get(iinf.payload.start + 4..iinf.payload.start + 8)?.try_into().ok()?) as usize
-    }) } else { (2usize, {
-        u16::from_be_bytes(avif.get(iinf.payload.start + 4..iinf.payload.start + 6)?.try_into().ok()?) as usize
-    }) };
+    let (count_len, entry_count) = if iinf_version == 1 {
+        (4usize, {
+            u32::from_be_bytes(
+                avif.get(iinf.payload.start + 4..iinf.payload.start + 8)?.try_into().ok()?,
+            ) as usize
+        })
+    } else {
+        (2usize, {
+            u16::from_be_bytes(
+                avif.get(iinf.payload.start + 4..iinf.payload.start + 6)?.try_into().ok()?,
+            ) as usize
+        })
+    };
     let infes = parse_boxes(avif, (iinf.payload.start + 4 + count_len)..iinf.payload.end);
     let mut max_id: u32 = primary_id;
     for infe in &infes {
@@ -198,11 +208,8 @@ pub fn mux_avif_exif(avif: &[u8], exif: &[u8]) -> Option<Vec<u8>> {
     iloc_payload.push(0); // base_offset_size=0, index_size=0
     iloc_payload.extend_from_slice(&((iloc_items.len() + 1) as u16).to_be_bytes());
     let shift = |offset: u64| -> Option<u32> {
-        let adjusted = if offset as usize >= meta.payload.end {
-            offset as i64 + delta
-        } else {
-            offset as i64
-        };
+        let adjusted =
+            if offset as usize >= meta.payload.end { offset as i64 + delta } else { offset as i64 };
         u32::try_from(adjusted).ok()
     };
     for item in &iloc_items {
@@ -284,11 +291,8 @@ fn parse_iloc(bytes: &[u8], iloc: &BoxSpan) -> Option<Vec<IlocItem>> {
     let mut items = Vec::with_capacity(item_count);
     for _ in 0..item_count {
         let item_id = read_uint(bytes, &mut pos, 2)? as u32;
-        let construction = if version == 1 || version == 2 {
-            read_uint(bytes, &mut pos, 2)? as u16
-        } else {
-            0
-        };
+        let construction =
+            if version == 1 || version == 2 { read_uint(bytes, &mut pos, 2)? as u16 } else { 0 };
         read_uint(bytes, &mut pos, 2)?; // data_reference_index
         let base_offset = read_uint(bytes, &mut pos, base_offset_size)?;
         let extent_count = read_uint(bytes, &mut pos, 2)? as usize;
@@ -340,4 +344,3 @@ pub extern "system" fn Java_com_vayunmathur_camera_platform_StitchNative_muxAvif
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
 }
-

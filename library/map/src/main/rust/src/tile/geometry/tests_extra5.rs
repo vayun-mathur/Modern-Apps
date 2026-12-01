@@ -46,10 +46,7 @@ fn carriageway_body(roads: &[(u8, bool)]) -> Body {
 /// assert against.
 fn carriageway_only() -> &'static [Layer] {
     let all = style::layers_with_lane_rendering();
-    let at = all
-        .iter()
-        .position(|l| l.carriageway)
-        .expect("the carriageway layer");
+    let at = all.iter().position(|l| l.carriageway).expect("the carriageway layer");
     all.get(at..=at).expect("a one-layer slice")
 }
 
@@ -79,21 +76,14 @@ fn a_roads_split_can_never_reach_the_no_markings_sentinel() {
         for lanes in 1..=12u8 {
             // The unknown-split path, which is what every archive takes today.
             let mut body = carriageway_body(&[(lanes, false), (lanes, true)]);
-            body.convention = Some(MarkingConvention {
-                left_hand,
-                yellow_centre: false,
-            });
+            body.convention = Some(MarkingConvention { left_hand, yellow_centre: false });
             for mesh in build(&body, carriageway_only(), 16, 0, 0, false).carriageways {
                 worst = worst.max(mesh.split.abs());
             }
             // And every tagged division of those lanes, including all-forward and
             // all-backward, which are the extremes that land the split on a kerb.
             for forward in 0..=lanes {
-                let shape = Carriageway {
-                    forward,
-                    backward: lanes - forward,
-                    solid_dividers: 0,
-                };
+                let shape = Carriageway { forward, backward: lanes - forward, solid_dividers: 0 };
                 worst = worst.max(split_for(lanes, shape).abs());
             }
         }
@@ -118,14 +108,8 @@ fn turn_arrows_come_from_the_turn_table_at_high_zoom() {
     let mut body = Body::new(4096);
     let mut source = BodyLayer::new(dict::LAYER_ROADS);
     // A straight eastbound road spanning the tile, ending at the east edge.
-    source.parts.push(Part {
-        coord_start: 0,
-        point_count: 2,
-        winding: WINDING_OUTER,
-    });
-    source
-        .coords
-        .extend_from_slice(&[(100, 2000), (3000, 2000)]);
+    source.parts.push(Part { coord_start: 0, point_count: 2, winding: WINDING_OUTER });
+    source.coords.extend_from_slice(&[(100, 2000), (3000, 2000)]);
     source.features.push(Feature {
         kind: crate::style::kind_id_for_test("major_road"),
         kind_detail: 0,
@@ -143,23 +127,15 @@ fn turn_arrows_come_from_the_turn_table_at_high_zoom() {
     body.layers.push(source);
     body.turn_lanes = vec![(
         dict::LAYER_ROADS,
-        vec![LaneTurns {
-            forward: vec![LANE_LEFT, LANE_THROUGH],
-            backward: vec![],
-        }],
+        vec![LaneTurns { forward: vec![LANE_LEFT, LANE_THROUGH], backward: vec![] }],
     )];
 
     // Below the gate: no arrows built.
-    assert!(build(&body, style::layers(), 11, 0, 0, false)
-        .arrows
-        .is_empty());
+    assert!(build(&body, style::layers(), 11, 0, 0, false).arrows.is_empty());
 
     let mesh = build(&body, style::layers(), 16, 0, 0, false);
     assert_eq!(mesh.arrows.len(), 2, "one arrow per marked forward lane");
-    assert!(
-        mesh.arrows.iter().all(|a| a.angle.abs() < 1e-4),
-        "eastbound heading is ~0"
-    );
+    assert!(mesh.arrows.iter().all(|a| a.angle.abs() < 1e-4), "eastbound heading is ~0");
     assert_eq!(mesh.arrows[0].arrow, crate::tile::arrow::TurnArrow::Left);
     assert_eq!(mesh.arrows[1].arrow, crate::tile::arrow::TurnArrow::Through);
     assert!(mesh.arrows.iter().all(|a| a.count == 2));

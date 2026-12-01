@@ -35,23 +35,18 @@ fn close(got: &[f32], want: &[f32]) {
 
 #[test]
 fn clamp_uses_the_weight_pair_as_bounds() {
-    let out = one(
-        Shape::new(1, 1, 4),
-        &[-5.0, -0.5, 1.5, 9.0],
-        &[(vec![2], vec![-1.0, 2.0])],
-        |b, x| b.clamp(x, 0),
-    );
+    let out =
+        one(Shape::new(1, 1, 4), &[-5.0, -0.5, 1.5, 9.0], &[(vec![2], vec![-1.0, 2.0])], |b, x| {
+            b.clamp(x, 0)
+        });
     close(&out, &[-1.0, -0.5, 1.5, 2.0]);
 }
 
 #[test]
 fn mul_scalar_multiplies_by_the_weight_scalar() {
-    let out = one(
-        Shape::new(1, 1, 3),
-        &[2.0, -1.0, 0.5],
-        &[(vec![1], vec![3.0])],
-        |b, x| b.mul_scalar(x, 0),
-    );
+    let out = one(Shape::new(1, 1, 3), &[2.0, -1.0, 0.5], &[(vec![1], vec![3.0])], |b, x| {
+        b.mul_scalar(x, 0)
+    });
     close(&out, &[6.0, -3.0, 1.5]);
 }
 
@@ -64,9 +59,7 @@ fn softcap_is_cap_times_tanh_of_x_over_cap() {
 
 #[test]
 fn quantize_rounds_half_up_and_saturates_to_int8() {
-    let out = one(Shape::new(1, 1, 4), &[0.3, -0.3, 100.0, -100.0], &[], |b, x| {
-        b.quantize(x, 0.5)
-    });
+    let out = one(Shape::new(1, 1, 4), &[0.3, -0.3, 100.0, -100.0], &[], |b, x| b.quantize(x, 0.5));
     // floor(x/scale + 0.5) * scale, clamped to [-128, 127] steps:
     // 0.6 -> 1 step, -0.6 -> -1 step (floor(-0.1) = -1), then saturation.
     close(&out, &[0.5, -0.5, 63.5, -64.0]);
@@ -120,9 +113,7 @@ fn prefix_softmax_normalises_only_the_attended_prefix() {
 
 #[test]
 fn crop_and_pad_positions_go_through_the_unit_pool() {
-    let cropped = one(Shape::new(1, 1, 3), &[3.0, 5.0, 7.0], &[], |b, x| {
-        b.crop_positions(x, 1)
-    });
+    let cropped = one(Shape::new(1, 1, 3), &[3.0, 5.0, 7.0], &[], |b, x| b.crop_positions(x, 1));
     close(&cropped, &[3.0]);
     let padded = one(Shape::new(1, 1, 2), &[3.0, 5.0], &[], |b, x| b.pad_positions(x, 4));
     close(&padded, &[3.0, 5.0, 0.0, 0.0]);
@@ -223,9 +214,7 @@ fn the_reference_rejects_mismatched_inputs_and_odd_weight_bytes() {
 
 #[test]
 fn a_standalone_activation_applies_the_function_elementwise() {
-    let out = one(Shape::new(1, 1, 3), &[0.0, 2.0, -2.0], &[], |b, x| {
-        b.activate(x, Act::Sigmoid)
-    });
+    let out = one(Shape::new(1, 1, 3), &[0.0, 2.0, -2.0], &[], |b, x| b.activate(x, Act::Sigmoid));
     close(&out, &[0.5, 0.880_797, 0.119_203]);
 }
 
@@ -239,13 +228,13 @@ fn a_multi_position_cache_write_transposes_into_the_cache() {
     let plan = builder.finish(&[cache]).expect("builds");
     // Three positions written at prefix 1: position-major cache slots
     // 1..4 take (c0, c1) pairs from the channel-major row.
-    let out = run_multi_at(&plan, given.data(), &[&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]], 1, 0)
-        .expect("runs");
+    let out =
+        run_multi_at(&plan, given.data(), &[&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]], 1, 0).expect("runs");
     close(&out[0], &[0.0, 0.0, 1.0, 4.0, 2.0, 5.0, 3.0, 6.0]);
     // At prefix 3 only the first of the three positions still fits;
     // the rest are dropped, matching the shader's bounds check.
-    let out = run_multi_at(&plan, given.data(), &[&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]], 3, 0)
-        .expect("runs");
+    let out =
+        run_multi_at(&plan, given.data(), &[&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]], 3, 0).expect("runs");
     close(&out[0], &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 4.0]);
 }
 
@@ -293,9 +282,18 @@ fn the_reference_refuses_a_banded_cap_and_bad_head_splits_from_a_plan() {
     let given = Given::new(&[(vec![1, 3, 2], vec![0.0; 6])]).expect("tensors");
     let mut builder = Builder::new(&given);
     let x = builder.input(Shape::new(2, 1, 2));
-    let last = builder.attn_scores_banded(x, x, crate::nets::BandedScores {
-        heads: 1, band: 2, table: 0, offsets: 3, scale: 1.0, cap: 30.0,
-    });
+    let last = builder.attn_scores_banded(
+        x,
+        x,
+        crate::nets::BandedScores {
+            heads: 1,
+            band: 2,
+            table: 0,
+            offsets: 3,
+            scale: 1.0,
+            cap: 30.0,
+        },
+    );
     let mut plan = builder.finish(&[last]).expect("builds");
     for op in &mut plan.ops {
         if let crate::nets::Op::Dispatch { push, .. } = op {
@@ -321,8 +319,9 @@ fn the_reference_refuses_a_banded_cap_and_bad_head_splits_from_a_plan() {
     assert!(err.contains("do not split into 3 heads"), "{err}");
 
     // A grouped convolution whose group count was zeroed.
-    let given = Given::new(&[(vec![2, 2, 1, 1], vec![1.0, 0.0, 0.0, 1.0]), (vec![2], vec![0.0, 0.0])])
-        .expect("tensors");
+    let given =
+        Given::new(&[(vec![2, 2, 1, 1], vec![1.0, 0.0, 0.0, 1.0]), (vec![2], vec![0.0, 0.0])])
+            .expect("tensors");
     let mut builder = Builder::new(&given);
     let first = builder.input(Shape::new(4, 1, 1));
     let last = builder.conv(first, 0, 2, (1, 1), (1, 1), (1, 1), (0, 0, 0, 0), 2, Act::None);

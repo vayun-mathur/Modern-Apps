@@ -372,8 +372,24 @@ impl Pipelines {
         device.destroy_shader_module(moon_frag, None);
 
         match (
-            fill, line, ribbon, depth, building, terrain, symbol, icon, sprite, puck, mask, scrim,
-            fill_globe, line_globe, ribbon_globe, symbol_globe, icon_globe, moon,
+            fill,
+            line,
+            ribbon,
+            depth,
+            building,
+            terrain,
+            symbol,
+            icon,
+            sprite,
+            puck,
+            mask,
+            scrim,
+            fill_globe,
+            line_globe,
+            ribbon_globe,
+            symbol_globe,
+            icon_globe,
+            moon,
         ) {
             (
                 Ok(fill),
@@ -439,8 +455,24 @@ impl Pipelines {
                 moon,
             ) => {
                 for created in [
-                    fill, line, ribbon, depth, building, terrain, symbol, icon, sprite, puck, mask,
-                    scrim, fill_globe, line_globe, ribbon_globe, symbol_globe, icon_globe, moon,
+                    fill,
+                    line,
+                    ribbon,
+                    depth,
+                    building,
+                    terrain,
+                    symbol,
+                    icon,
+                    sprite,
+                    puck,
+                    mask,
+                    scrim,
+                    fill_globe,
+                    line_globe,
+                    ribbon_globe,
+                    symbol_globe,
+                    icon_globe,
+                    moon,
                 ]
                 .into_iter()
                 .flatten()

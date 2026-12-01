@@ -86,16 +86,12 @@ pub(crate) fn open_decrypted(bytes: &[u8], password: &[u8]) -> Option<Document> 
 fn register_document(doc: Document) -> i64 {
     let handle = next_handle();
     // Lock ordering: registry first, then index_cache if eviction needed.
-    let mut map = registry()
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut map = registry().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     // True LRU: evict index 0 (least recently used). Page accesses bump to end via move_index.
     if map.len() >= MAX_REG_DOCS {
         if let Some((oldest_key, _)) = map.shift_remove_index(0) {
             // Still holding registry lock, now acquire index_cache (registry -> index_cache order)
-            let mut ic = index_cache()
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut ic = index_cache().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
             ic.remove(&oldest_key);
         }
     }
@@ -220,10 +216,9 @@ fn load_mem_with_options_on_big_stack(bytes: &[u8], password: &str) -> lopdf::Re
                 Ok(r) => r,
                 Err(payload) => std::panic::resume_unwind(payload),
             },
-            Err(_) => Document::load_mem_with_options(
-                bytes,
-                lopdf::LoadOptions::with_password(password),
-            ),
+            Err(_) => {
+                Document::load_mem_with_options(bytes, lopdf::LoadOptions::with_password(password))
+            }
         }
     })
 }
@@ -382,11 +377,8 @@ fn xref_stream_is_degenerate(bytes: &[u8]) -> bool {
             // `i64 + i64` panics on overflow in debug and WRAPS in release - where a
             // wrap to a negative total would make the very file this check exists to
             // catch (`/Index [0 <i64::MAX> 0 <i64::MAX>]`) read as harmless.
-            let declared = index
-                .iter()
-                .skip(1)
-                .step_by(2)
-                .fold(0i64, |acc, &n| acc.saturating_add(n.max(0)));
+            let declared =
+                index.iter().skip(1).step_by(2).fold(0i64, |acc, &n| acc.saturating_add(n.max(0)));
             if declared > bytes.len() as i64 {
                 return true;
             }
@@ -452,10 +444,7 @@ fn find_subsequence(haystack: &[u8], needle: &[u8], from: usize) -> Option<usize
     if from >= haystack.len() || needle.is_empty() {
         return None;
     }
-    haystack[from..]
-        .windows(needle.len())
-        .position(|w| w == needle)
-        .map(|p| from + p)
+    haystack[from..].windows(needle.len()).position(|w| w == needle).map(|p| from + p)
 }
 
 include!("registry_part1.rs");

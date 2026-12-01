@@ -14,13 +14,13 @@
 //! bytecode — see `wire.rs`). The *persisted record* format is our own, which is safe
 //! because the migration accepts a one-time WhatsApp re-link.
 
-pub mod wa_binary;
-pub mod wa_tokens;
 pub mod crypto;
 pub mod group;
 pub mod session;
-pub mod wire;
 pub mod signal;
+pub mod wa_binary;
+pub mod wa_tokens;
+pub mod wire;
 
 // JNI bridge must also build for the host: JVM unit tests load the host
 // cdylib (build/rustHostLibs) and call the same Java_* entry points. Gating

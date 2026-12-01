@@ -3,10 +3,7 @@ use super::*;
 
 fn pairs(attribs: &[egl::Int]) -> Vec<(egl::Int, egl::Int)> {
     assert_eq!(attribs.last(), Some(&egl::NONE), "table must be NONE-terminated");
-    attribs[..attribs.len() - 1]
-        .chunks_exact(2)
-        .map(|c| (c[0], c[1]))
-        .collect()
+    attribs[..attribs.len() - 1].chunks_exact(2).map(|c| (c[0], c[1])).collect()
 }
 
 fn depth_of(attribs: &[egl::Int]) -> egl::Int {

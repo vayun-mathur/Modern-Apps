@@ -38,7 +38,13 @@ impl Progress {
     }
 
     fn with_step(label: impl Into<String>, total: u64, step: u64) -> Progress {
-        let p = Progress { label: label.into(), total, done: AtomicU64::new(0), step, start: Instant::now() };
+        let p = Progress {
+            label: label.into(),
+            total,
+            done: AtomicU64::new(0),
+            step,
+            start: Instant::now(),
+        };
         p.draw(0);
         p
     }

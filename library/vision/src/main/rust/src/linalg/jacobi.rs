@@ -71,4 +71,6 @@ pub(crate) fn jacobi_sym(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
     (evals, v)
 }
 
-#[cfg(test)] #[path = "jacobi_tests.rs"] mod jacobi_tests;
+#[cfg(test)]
+#[path = "jacobi_tests.rs"]
+mod jacobi_tests;

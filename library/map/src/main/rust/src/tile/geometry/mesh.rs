@@ -308,14 +308,15 @@ pub fn labels_by_layer(labels: &[ShapedLabel]) -> std::collections::HashMap<usiz
 }
 
 /// [`labels_by_layer`] over the labels' layer indices, in tile order.
-fn index_from_layers(layers: impl Iterator<Item = usize>) -> std::collections::HashMap<usize, Vec<u32>> {
+fn index_from_layers(
+    layers: impl Iterator<Item = usize>,
+) -> std::collections::HashMap<usize, Vec<u32>> {
     let mut index: std::collections::HashMap<usize, Vec<u32>> = std::collections::HashMap::new();
     for (i, layer) in layers.enumerate() {
         index.entry(layer).or_default().push(i as u32);
     }
     index
 }
-
 
 #[cfg(test)]
 mod label_index_tests {

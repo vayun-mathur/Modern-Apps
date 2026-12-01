@@ -84,7 +84,11 @@ pub fn feature<'a>(
 mod tests {
     use super::*;
 
-    fn tags<'a>(ms: Option<&'a str>, fwd: Option<&'a str>, bwd: Option<&'a str>) -> MaxspeedTags<'a> {
+    fn tags<'a>(
+        ms: Option<&'a str>,
+        fwd: Option<&'a str>,
+        bwd: Option<&'a str>,
+    ) -> MaxspeedTags<'a> {
         MaxspeedTags {
             maxspeed: ms,
             maxspeed_forward: fwd,
@@ -189,22 +193,16 @@ mod tests {
 
         // `highway=no` IS kept: normalize_maxspeed.py used plain truthiness, not
         // its own `_truthy`, unlike the safety layer.
-        let no = MaxspeedTags {
-            maxspeed: Some("50"),
-            highway: Some("no"),
-            ..Default::default()
-        };
+        let no = MaxspeedTags { maxspeed: Some("50"), highway: Some("no"), ..Default::default() };
         assert_eq!(feature("50", &no, Geometry::LineString(vec![]), 1).props.len(), 3);
     }
 
     #[test]
     fn the_pbf_filters_cover_every_tag_extract_reads() {
         let select = crate::select::Select::parse(&FILTERS).unwrap();
-        for (ms, fwd, bwd) in [
-            (Some("50"), None, None),
-            (None, Some("30 mph"), None),
-            (None, None, Some("20")),
-        ] {
+        for (ms, fwd, bwd) in
+            [(Some("50"), None, None), (None, Some("30 mph"), None), (None, None, Some("20"))]
+        {
             let t = tags(ms, fwd, bwd);
             let get = |k: &str| match k {
                 "maxspeed" => t.maxspeed,

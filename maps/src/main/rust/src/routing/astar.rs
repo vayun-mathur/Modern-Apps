@@ -1,8 +1,8 @@
 //! The A* main loop, including the highway-overlay hops for long routes.
+use super::search::{seed, stub_reverse_allowed, RoutingContext};
 use crate::geometry::*;
 use crate::graph::*;
 use crate::state::{RadixHeap, RoutingScratchpad};
-use super::search::{seed, stub_reverse_allowed, RoutingContext};
 
 /// Within this distance of either end the search expands every road; beyond it
 /// a full-graph node only hops onto the overlay.
@@ -29,7 +29,6 @@ fn is_local(g: &Graph, lat_e7: i32, lon_e7: i32, ctx: &RoutingContext) -> bool {
 fn near_end(g: &Graph, lat_e7: i32, lon_e7: i32, ctx: &RoutingContext) -> bool {
     fast_dist_mm(g, lat_e7, lon_e7, ctx.end.proj_lat, ctx.end.proj_lon) < OVERLAY_LOCAL_MM
 }
-
 
 /// A* main loop. Fills `ctx.target_node` on success.
 ///
@@ -116,13 +115,15 @@ fn search(
         }
 
         if u == ctx.end.node_a || (u == ctx.end.node_b && end_reverse_ok) {
-            let stub = if u == ctx.end.node_a {
-                ctx.end.dist_a_mm
-            } else {
-                ctx.end.dist_b_mm
-            };
+            let stub = if u == ctx.end.node_a { ctx.end.dist_a_mm } else { ctx.end.dist_b_mm };
             let total = u_cost.saturating_add(get_edge_time_10ms(
-                g, traffic, INVALID_EDGE, stub, ctx.end.type_, ctx.end.speed_limit, mode,
+                g,
+                traffic,
+                INVALID_EDGE,
+                stub,
+                ctx.end.type_,
+                ctx.end.speed_limit,
+                mode,
             ));
             if total < best_total {
                 best_total = total;
@@ -150,7 +151,10 @@ fn search(
             better
         };
         let mut push = |v: u32, new_g: u32, lat_v: i32, lon_v: i32| {
-            heap.push(new_g.wrapping_add(heuristic_time_10ms(g, lat_v, lon_v, end_lat, end_lon, mode)), v);
+            heap.push(
+                new_g.wrapping_add(heuristic_time_10ms(g, lat_v, lon_v, end_lat, end_lon, mode)),
+                v,
+            );
         };
 
         if u >= n_full {
@@ -163,7 +167,13 @@ fn search(
                     continue;
                 }
                 let travel_time = get_edge_time_10ms(
-                    g, traffic, edge.full_edge, edge.dist_mm, edge.type_, edge.speed_limit, mode,
+                    g,
+                    traffic,
+                    edge.full_edge,
+                    edge.dist_mm,
+                    edge.type_,
+                    edge.speed_limit,
+                    mode,
                 );
                 let (v, new_g) = (n_full + edge.target, u_cost.wrapping_add(travel_time));
                 if improve(v, new_g) {
@@ -188,8 +198,15 @@ fn search(
                 if !is_mode_allowed(edge.type_, mode) {
                     continue;
                 }
-                let travel_time =
-                    get_edge_time_10ms(g, traffic, i, edge.dist_mm, edge.type_, edge.speed_limit, mode);
+                let travel_time = get_edge_time_10ms(
+                    g,
+                    traffic,
+                    i,
+                    edge.dist_mm,
+                    edge.type_,
+                    edge.speed_limit,
+                    mode,
+                );
                 let new_g = u_cost.wrapping_add(travel_time);
                 if improve(edge.target, new_g) {
                     let n_v = g.get_node(edge.target);

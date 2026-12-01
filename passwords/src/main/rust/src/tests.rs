@@ -56,7 +56,10 @@ fn export_then_import_roundtrips_all_fields() {
     assert_eq!(gh.get("UserName").map(|s| s.as_str()), Some("octocat"));
     assert_eq!(gh.get("Password").map(|s| s.as_str()), Some("s3cr3t!"));
     assert_eq!(gh.get("URL").map(|s| s.as_str()), Some("https://github.com"));
-    assert_eq!(gh.get("Websites").map(|s| s.as_str()), Some("https://github.com\nhttps://gist.github.com"));
+    assert_eq!(
+        gh.get("Websites").map(|s| s.as_str()),
+        Some("https://github.com\nhttps://gist.github.com")
+    );
     assert_eq!(gh.get("otp").map(|s| s.as_str()), Some("otpauth://totp/?secret=JBSWY3DPEHPK3PXP"));
     assert_eq!(gh.get("_Type").map(|s| s.as_str()), Some("password"));
 
@@ -80,10 +83,7 @@ fn sync_metadata_fields_survive_roundtrip() {
     let parsed = entries_of(&import_kdbx(PW, &bytes).expect("import"));
 
     let e = find_entry(&parsed, "Synced");
-    assert_eq!(
-        e.get("_SyncId").map(|s| s.as_str()),
-        Some("0123456789abcdef0123456789abcdef"),
-    );
+    assert_eq!(e.get("_SyncId").map(|s| s.as_str()), Some("0123456789abcdef0123456789abcdef"),);
     assert_eq!(e.get("_Modified").map(|s| s.as_str()), Some("1785954985000"));
 }
 
@@ -110,30 +110,14 @@ fn recycle_bin_entries_are_not_imported_as_live() {
     // (meta.recyclebin_uuid), not by erasing them. Importing that subtree
     // would resurrect deleted credentials as live entries.
     let mut db = Database::new();
-    db.root_mut()
-        .add_entry()
-        .set_unprotected(fields::TITLE, "Live");
-    let bin_id = db
-        .root_mut()
-        .add_group()
-        .edit(|g| g.name = "Recycle Bin".into())
-        .id();
+    db.root_mut().add_entry().set_unprotected(fields::TITLE, "Live");
+    let bin_id = db.root_mut().add_group().edit(|g| g.name = "Recycle Bin".into()).id();
     db.meta.recyclebin_enabled = Some(true);
     db.meta.recyclebin_uuid = Some(bin_id.uuid());
-    db.group_mut(bin_id)
-        .unwrap()
-        .add_entry()
-        .set_unprotected(fields::TITLE, "Deleted");
-    let nested_id = db
-        .group_mut(bin_id)
-        .unwrap()
-        .add_group()
-        .edit(|g| g.name = "BinSub".into())
-        .id();
-    db.group_mut(nested_id)
-        .unwrap()
-        .add_entry()
-        .set_unprotected(fields::TITLE, "DeletedNested");
+    db.group_mut(bin_id).unwrap().add_entry().set_unprotected(fields::TITLE, "Deleted");
+    let nested_id =
+        db.group_mut(bin_id).unwrap().add_group().edit(|g| g.name = "BinSub".into()).id();
+    db.group_mut(nested_id).unwrap().add_entry().set_unprotected(fields::TITLE, "DeletedNested");
 
     let mut bytes = Vec::new();
     db.save(&mut bytes, DatabaseKey::new().with_password(PW)).unwrap();
@@ -188,7 +172,10 @@ fn opens_vault_written_by_old_keepassjava2_library() {
     assert_eq!(gh.get("UserName").map(|s| s.as_str()), Some("octocat"));
     assert_eq!(gh.get("Password").map(|s| s.as_str()), Some("s3cr3t!"));
     assert_eq!(gh.get("URL").map(|s| s.as_str()), Some("https://github.com"));
-    assert_eq!(gh.get("Websites").map(|s| s.as_str()), Some("https://github.com\nhttps://gist.github.com"));
+    assert_eq!(
+        gh.get("Websites").map(|s| s.as_str()),
+        Some("https://github.com\nhttps://gist.github.com")
+    );
     assert_eq!(gh.get("otp").map(|s| s.as_str()), Some("otpauth://totp/?secret=JBSWY3DPEHPK3PXP"));
     assert_eq!(gh.get("_Type").map(|s| s.as_str()), Some("password"));
 
@@ -231,7 +218,10 @@ fn unicode_field_values_survive_round_trip() {
     m.insert("UserName".into(), "\u{7528}\u{6237}_\u{03b1}\u{03b2}\u{03b3}".into());
     m.insert("Password".into(), "p\u{00e4}ssw\u{00f6}rd_\u{1f511}".into());
     m.insert("URL".into(), "https://\u{4f8b}\u{5b50}.example/\u{30d1}\u{30b9}".into());
-    m.insert("Notes".into(), "\u{0645}\u{0631}\u{062d}\u{0628}\u{0627}\n\u{1f600}\t\"quoted\"".into());
+    m.insert(
+        "Notes".into(),
+        "\u{0645}\u{0631}\u{062d}\u{0628}\u{0627}\n\u{1f600}\t\"quoted\"".into(),
+    );
     let json_str = json_array_of(&[m]);
 
     let bytes = export_kdbx(PW, &json_str).expect("export");
@@ -239,9 +229,15 @@ fn unicode_field_values_survive_round_trip() {
     assert_eq!(parsed.len(), 1, "single unicode entry preserved");
 
     let e = find_entry(&parsed, "caf\u{00e9} \u{2615}\u{fe0f} \u{65e5}\u{672c}\u{8a9e}");
-    assert_eq!(e.get("UserName").map(|s| s.as_str()), Some("\u{7528}\u{6237}_\u{03b1}\u{03b2}\u{03b3}"));
+    assert_eq!(
+        e.get("UserName").map(|s| s.as_str()),
+        Some("\u{7528}\u{6237}_\u{03b1}\u{03b2}\u{03b3}")
+    );
     assert_eq!(e.get("Password").map(|s| s.as_str()), Some("p\u{00e4}ssw\u{00f6}rd_\u{1f511}"));
-    assert_eq!(e.get("URL").map(|s| s.as_str()), Some("https://\u{4f8b}\u{5b50}.example/\u{30d1}\u{30b9}"));
+    assert_eq!(
+        e.get("URL").map(|s| s.as_str()),
+        Some("https://\u{4f8b}\u{5b50}.example/\u{30d1}\u{30b9}")
+    );
     assert_eq!(
         e.get("Notes").map(|s| s.as_str()),
         Some("\u{0645}\u{0631}\u{062d}\u{0628}\u{0627}\n\u{1f600}\t\"quoted\"")
@@ -274,7 +270,10 @@ fn sibling_nested_groups_all_flattened_on_import() {
     let left = db.root_mut().add_group().edit(|g| g.name = "Left".into()).id();
     let right = db.root_mut().add_group().edit(|g| g.name = "Right".into()).id();
     db.group_mut(left).expect("left group").add_entry().set_unprotected(fields::TITLE, "LeftEntry");
-    db.group_mut(right).expect("right group").add_entry().set_unprotected(fields::TITLE, "RightEntry");
+    db.group_mut(right)
+        .expect("right group")
+        .add_entry()
+        .set_unprotected(fields::TITLE, "RightEntry");
 
     let mut bytes = Vec::new();
     db.save(&mut bytes, DatabaseKey::new().with_password(PW)).expect("save");

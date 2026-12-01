@@ -156,7 +156,12 @@ fn probe(
         dtype: modelrunner::weights::Dtype::F16,
     }];
     let file = NormFile { bytes, table };
-    let mut net = Net::new(std::sync::Arc::clone(context), plan, &file, modelrunner::preprocess::RESCALE_ONLY)?;
+    let mut net = Net::new(
+        std::sync::Arc::clone(context),
+        plan,
+        &file,
+        modelrunner::preprocess::RESCALE_ONLY,
+    )?;
     let feed = vec![0.5f32; channels as usize];
     net.infer_raw(&feed)?;
     let mut best = f64::MAX;

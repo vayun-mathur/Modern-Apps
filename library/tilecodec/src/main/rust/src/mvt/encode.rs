@@ -1,6 +1,6 @@
-use std::collections::HashMap;
-use super::model::{DEFAULT_VERSION, FeatureRef, GeomType, Layer, Value};
+use super::model::{FeatureRef, GeomType, Layer, Value, DEFAULT_VERSION};
 use crate::proto::Writer;
+use std::collections::HashMap;
 
 pub(crate) fn encode_layer(layer: &Layer, out: &mut Writer) {
     encode_layer_from(

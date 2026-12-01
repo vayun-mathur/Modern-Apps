@@ -86,7 +86,7 @@ pub fn estimate_position(measurements: &[Measurement]) -> Option<EstimatedPositi
 
         let initial_guess = Position::average(&sample.iter().map(|m| m.position).collect_vec());
 
-        let candidate_position = multilateration(&mut  sample, Some(initial_guess), 50);
+        let candidate_position = multilateration(&mut sample, Some(initial_guess), 50);
 
         candidate_inliers_indices.clear();
         for (index, measurement) in measurements.iter().enumerate() {

@@ -5,7 +5,6 @@
 //! fail, which is the point. Builds the same three-stop pack the unit
 //! tests plan over, at raw v7 (planet4's layout).
 
-
 use std::collections::HashMap;
 
 const NONE: u32 = 0xFFFF_FFFF;

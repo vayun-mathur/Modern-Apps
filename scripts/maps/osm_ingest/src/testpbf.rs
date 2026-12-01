@@ -123,9 +123,7 @@ struct StringTable {
 impl StringTable {
     fn new() -> Self {
         // Index 0 must be unused/empty per the PBF spec.
-        StringTable {
-            strings: vec![Vec::new()],
-        }
+        StringTable { strings: vec![Vec::new()] }
     }
 
     fn id(&mut self, s: &str) -> u32 {
@@ -148,10 +146,7 @@ impl StringTable {
 // ---- the fixture itself --------------------------------------------------
 
 fn dense_nodes(st: &mut StringTable) -> Vec<u8> {
-    let stop_tags = [
-        (st.id("highway"), st.id("bus_stop")),
-        (st.id("name"), st.id("Test Stop")),
-    ];
+    let stop_tags = [(st.id("highway"), st.id("bus_stop")), (st.id("name"), st.id("Test Stop"))];
     let cafe_tags = [
         (st.id("amenity"), st.id("cafe")),
         (st.id("name"), st.id("Corner Cafe")),
@@ -242,12 +237,7 @@ pub fn primitive_block() -> Vec<u8> {
         // A 4-node bidirectional residential road with real turn:lanes.
         way(
             MAIN_WAY_ID,
-            &[
-                (k_hw, v_residential),
-                (k_name, v_main),
-                (k_lanes, v_two),
-                (k_tlf, v_left_through),
-            ],
+            &[(k_hw, v_residential), (k_name, v_main), (k_lanes, v_two), (k_tlf, v_left_through)],
             &[1, 2, 3, 4],
         ),
         // A oneway service road, mph speed limit, no name.
@@ -257,19 +247,11 @@ pub fn primitive_block() -> Vec<u8> {
             &[4, 2],
         ),
         // A closed, unrouted area: a POI polygon, invisible to the road graph.
-        way(
-            AREA_WAY_ID,
-            &[(k_amenity, v_cafe), (k_name, v_plaza)],
-            &[1, 2, 3, 4, 1],
-        ),
+        way(AREA_WAY_ID, &[(k_amenity, v_cafe), (k_name, v_plaza)], &[1, 2, 3, 4, 1]),
     ];
     let rels = [relation(
         RELATION_ID,
-        &[
-            (k_type, v_multipolygon),
-            (k_name, v_park),
-            (k_leisure, v_leisure_park),
-        ],
+        &[(k_type, v_multipolygon), (k_name, v_park), (k_leisure, v_leisure_park)],
         // Outer ring = the closed way above, the case where the centroid can be
         // reproduced exactly.
         &[(AREA_WAY_ID, role_outer, 1)],
@@ -442,10 +424,7 @@ fn region_block() -> Vec<u8> {
             (k_leisure, v_park),
         ],
         // Ascending, so the delta encoding stays small.
-        &[
-            (REGION_TOWN_NODE_ID, role_label, 0),
-            (REGION_RING_WAY_ID, role_outer, 1),
-        ],
+        &[(REGION_TOWN_NODE_ID, role_label, 0), (REGION_RING_WAY_ID, role_outer, 1)],
     )];
 
     let mut node_group = Vec::new();

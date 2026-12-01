@@ -57,10 +57,7 @@ fn trusting_a_validated_polygon_matches_repairing_it() {
     let mut repaired = (Vec::new(), Vec::new());
     tessellate(&valid, 4096, true, &mut trusted.0, &mut trusted.1);
     tessellate(&valid, 4096, false, &mut repaired.0, &mut repaired.1);
-    assert_eq!(
-        trusted, repaired,
-        "the gate changed the output on a valid polygon"
-    );
+    assert_eq!(trusted, repaired, "the gate changed the output on a valid polygon");
     assert!(!trusted.1.is_empty(), "and it drew something");
 
     // And the hole is really cut out, rather than both paths agreeing on a solid square.

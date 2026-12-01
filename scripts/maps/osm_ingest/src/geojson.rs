@@ -60,9 +60,9 @@ impl Geometry {
             Geometry::LineString(l) => l.len() < 2,
             Geometry::MultiLineString(ls) => ls.iter().all(|l| l.len() < 2),
             Geometry::Polygon(rings) => rings.first().is_none_or(|r| r.len() < 4),
-            Geometry::MultiPolygon(polys) => polys
-                .iter()
-                .all(|rings| rings.first().is_none_or(|r| r.len() < 4)),
+            Geometry::MultiPolygon(polys) => {
+                polys.iter().all(|rings| rings.first().is_none_or(|r| r.len() < 4))
+            }
         }
     }
 }
@@ -240,9 +240,8 @@ mod tests {
             geometry: Geometry::LineString(vec![(-122.42, 37.77), (-122.41, 37.78)]),
             props: vec![],
         };
-        assert!(render(&line).contains(
-            "\"coordinates\":[[-122.4200000,37.7700000],[-122.4100000,37.7800000]]"
-        ));
+        assert!(render(&line)
+            .contains("\"coordinates\":[[-122.4200000,37.7700000],[-122.4100000,37.7800000]]"));
 
         let multi = Feature {
             geometry: Geometry::MultiLineString(vec![vec![(0.0, 0.0), (1.0, 1.0)]]),
@@ -269,10 +268,7 @@ mod tests {
 
     #[test]
     fn empty_properties_still_produce_a_valid_object() {
-        let f = Feature {
-            geometry: Geometry::Point((1.0, 2.0)),
-            props: vec![],
-        };
+        let f = Feature { geometry: Geometry::Point((1.0, 2.0)), props: vec![] };
         assert!(render(&f).ends_with("\"properties\":{}}\n"));
     }
 
@@ -280,10 +276,7 @@ mod tests {
     fn json_escapes_only_what_it_must() {
         let mut out = Vec::new();
         json_escape("Ben \"B\" \\ Jerry\n\tCafé".as_bytes(), &mut out);
-        assert_eq!(
-            String::from_utf8(out).unwrap(),
-            "Ben \\\"B\\\" \\\\ Jerry\\n\\tCafé"
-        );
+        assert_eq!(String::from_utf8(out).unwrap(), "Ben \\\"B\\\" \\\\ Jerry\\n\\tCafé");
         let mut out = Vec::new();
         json_escape(&[0x01, 0x1f], &mut out);
         assert_eq!(String::from_utf8(out).unwrap(), "\\u0001\\u001f");
@@ -306,13 +299,8 @@ mod tests {
         assert!(Geometry::MultiLineString(vec![vec![(0.0, 0.0)]]).is_empty());
         // A ring needs 4 points: three distinct corners plus the repeated close.
         assert!(Geometry::Polygon(vec![vec![(0.0, 0.0), (1.0, 0.0), (0.0, 0.0)]]).is_empty());
-        assert!(!Geometry::Polygon(vec![vec![
-            (0.0, 0.0),
-            (1.0, 0.0),
-            (1.0, 1.0),
-            (0.0, 0.0)
-        ]])
-        .is_empty());
+        assert!(!Geometry::Polygon(vec![vec![(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0)]])
+            .is_empty());
         assert!(Geometry::MultiPolygon(vec![]).is_empty());
     }
 }

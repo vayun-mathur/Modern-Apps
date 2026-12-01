@@ -51,17 +51,16 @@ pub fn tile_of(lat: f64, lon: f64, z: u8) -> (u32, u32) {
     let n = (1u64 << z) as f64;
     let x = ((lon + 180.0) / 360.0 * n).floor();
     let lat_r = lat.to_radians();
-    let y = ((1.0 - (lat_r.tan() + 1.0 / lat_r.cos()).ln() / std::f64::consts::PI) / 2.0 * n).floor();
+    let y =
+        ((1.0 - (lat_r.tan() + 1.0 / lat_r.cos()).ln() / std::f64::consts::PI) / 2.0 * n).floor();
     let max = n as u32 - 1;
     ((x as u32).min(max), (y as u32).min(max))
 }
 
 /// A temp `.mamaps` path unique to this test process and `tag`.
 pub fn temp_path(tag: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!(
-        "synthetic-archive-{tag}-{}.mamaps",
-        std::process::id()
-    ));
+    let path =
+        std::env::temp_dir().join(format!("synthetic-archive-{tag}-{}.mamaps", std::process::id()));
     let _ = std::fs::remove_file(&path);
     path
 }
@@ -105,15 +104,19 @@ fn push(layer: &mut BodyLayer, mut f: Feature, pts: &[(i16, i16)]) {
 /// metres.
 pub fn rich_body(peak: i32) -> tilecodec::mamaps::body::Body {
     let mut body = tilecodec::mamaps::body::Body::new(4096);
-    body.names = vec![
-        "Grid Street".to_string(),
-        "Synthetic City".to_string(),
-        "Cafe".to_string(),
-    ];
+    body.names = vec!["Grid Street".to_string(), "Synthetic City".to_string(), "Cafe".to_string()];
 
     let mut landtype = BodyLayer::new(dict::LAYER_LANDTYPE);
-    push(&mut landtype, feat(dict::NONE, GEOM_POLYGON, NAME_NONE), &[(0, 0), (4096, 0), (4096, 4096), (0, 4096)]);
-    push(&mut landtype, feat(kind("lake"), GEOM_POLYGON, NAME_NONE), &[(500, 3000), (1100, 3000), (1100, 3400), (500, 3400)]);
+    push(
+        &mut landtype,
+        feat(dict::NONE, GEOM_POLYGON, NAME_NONE),
+        &[(0, 0), (4096, 0), (4096, 4096), (0, 4096)],
+    );
+    push(
+        &mut landtype,
+        feat(kind("lake"), GEOM_POLYGON, NAME_NONE),
+        &[(500, 3000), (1100, 3000), (1100, 3400), (500, 3400)],
+    );
     body.layers.push(landtype);
 
     let mut roads = BodyLayer::new(dict::LAYER_ROADS);
@@ -123,11 +126,19 @@ pub fn rich_body(peak: i32) -> tilecodec::mamaps::body::Body {
     body.layers.push(roads);
 
     let mut boundaries = BodyLayer::new(dict::LAYER_BOUNDARIES);
-    push(&mut boundaries, feat(kind("region_area"), GEOM_POLYGON, NAME_NONE), &[(200, 200), (3800, 200), (3800, 3800), (200, 3800)]);
+    push(
+        &mut boundaries,
+        feat(kind("region_area"), GEOM_POLYGON, NAME_NONE),
+        &[(200, 200), (3800, 200), (3800, 3800), (200, 3800)],
+    );
     body.layers.push(boundaries);
 
     let mut buildings = BodyLayer::new(dict::LAYER_BUILDINGS);
-    push(&mut buildings, feat(kind("building"), GEOM_POLYGON, NAME_NONE), &[(0, 0), (1000, 0), (1000, 1000), (0, 1000), (0, 0)]);
+    push(
+        &mut buildings,
+        feat(kind("building"), GEOM_POLYGON, NAME_NONE),
+        &[(0, 0), (1000, 0), (1000, 1000), (0, 1000), (0, 0)],
+    );
     body.layers.push(buildings);
 
     let mut places = BodyLayer::new(dict::LAYER_PLACES);
@@ -147,7 +158,11 @@ pub fn rich_body(peak: i32) -> tilecodec::mamaps::body::Body {
     body.layers.push(transit);
 
     let mut junction = BodyLayer::new(dict::LAYER_JUNCTION);
-    push(&mut junction, feat(dict::NONE, GEOM_LINE, NAME_NONE), &[(0, 100), (500, 100), (1000, 300)]);
+    push(
+        &mut junction,
+        feat(dict::NONE, GEOM_LINE, NAME_NONE),
+        &[(0, 100), (500, 100), (1000, 300)],
+    );
     body.layers.push(junction);
 
     let mut safety = BodyLayer::new(dict::LAYER_SAFETY);
@@ -155,18 +170,23 @@ pub fn rich_body(peak: i32) -> tilecodec::mamaps::body::Body {
     body.layers.push(safety);
 
     body.ids = vec![(dict::LAYER_BOUNDARIES, vec![4242])];
-    body.turn_lanes = vec![(dict::LAYER_ROADS, vec![LaneTurns { forward: vec![0b0110], backward: Vec::new() }])];
-    body.buildings = vec![(dict::LAYER_BUILDINGS, vec![BuildingAttrs {
-        height: 120,
-        min_height: 0,
-        roof_height: 0,
-        roof_shape: 0,
-        roof_direction: 0,
-        roof_orientation: 0,
-        building_colour: 0,
-        roof_colour: 0,
-    }])];
-    body.carriageways = vec![(dict::LAYER_ROADS, vec![Carriageway { forward: 1, backward: 1, solid_dividers: 0 }])];
+    body.turn_lanes =
+        vec![(dict::LAYER_ROADS, vec![LaneTurns { forward: vec![0b0110], backward: Vec::new() }])];
+    body.buildings = vec![(
+        dict::LAYER_BUILDINGS,
+        vec![BuildingAttrs {
+            height: 120,
+            min_height: 0,
+            roof_height: 0,
+            roof_shape: 0,
+            roof_direction: 0,
+            roof_orientation: 0,
+            building_colour: 0,
+            roof_colour: 0,
+        }],
+    )];
+    body.carriageways =
+        vec![(dict::LAYER_ROADS, vec![Carriageway { forward: 1, backward: 1, solid_dividers: 0 }])];
     body.convention = Some(MarkingConvention { left_hand: false, yellow_centre: false });
     body.region_links = vec![(dict::LAYER_PLACES, vec![4242])];
     body.heightmap = Some(heightmap(4, 0, peak));
@@ -177,7 +197,8 @@ pub fn rich_body(peak: i32) -> tilecodec::mamaps::body::Body {
 pub fn heightmap(dim: u16, lo: i32, hi: i32) -> Heightmap {
     let mut samples = Vec::with_capacity(dim as usize * dim as usize);
     for row in 0..dim {
-        let metres = if dim > 1 { lo + (hi - lo) * i32::from(row) / i32::from(dim - 1) } else { lo };
+        let metres =
+            if dim > 1 { lo + (hi - lo) * i32::from(row) / i32::from(dim - 1) } else { lo };
         for _ in 0..dim {
             samples.push((metres + 32768) as u16);
         }
@@ -194,11 +215,12 @@ pub fn dem_body(lo: i32, hi: i32) -> tilecodec::mamaps::body::Body {
 
 /// Write `tiles` (any order; the writer needs ascending tile ids) as a
 /// tiles-only archive at `path` and return the path.
-pub fn write_archive(path: &Path, tiles: &[(u8, u32, u32, tilecodec::mamaps::body::Body)]) -> PathBuf {
-    let mut rows: Vec<(u64, &tilecodec::mamaps::body::Body)> = tiles
-        .iter()
-        .map(|(z, x, y, b)| (tile_id(*z, u64::from(*x), u64::from(*y)), b))
-        .collect();
+pub fn write_archive(
+    path: &Path,
+    tiles: &[(u8, u32, u32, tilecodec::mamaps::body::Body)],
+) -> PathBuf {
+    let mut rows: Vec<(u64, &tilecodec::mamaps::body::Body)> =
+        tiles.iter().map(|(z, x, y, b)| (tile_id(*z, u64::from(*x), u64::from(*y)), b)).collect();
     rows.sort_by_key(|(id, _)| *id);
     // Distinct cities share the z0 tile; the writer wants each id once.
     rows.dedup_by_key(|(id, _)| *id);

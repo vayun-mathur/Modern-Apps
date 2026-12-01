@@ -4,9 +4,9 @@
 //! at the central image, matching OpenCV's findMaxSpanningTree + walkBreadthFirst.
 
 use crate::camera::CameraParams;
+use crate::linalg::Matrix3;
 use crate::matching::MatchInfo;
 use crate::sphere::{estimate_focal_with_prior, k_matrix, orthonormalize};
-use crate::linalg::Matrix3;
 
 /// `node -> [(neighbour, num_inliers, confidence, H_node->neighbour)]`.
 type Adjacency = Vec<Vec<(usize, usize, f64, Matrix3<f64>)>>;

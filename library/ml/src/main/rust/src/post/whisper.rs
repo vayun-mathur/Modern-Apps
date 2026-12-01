@@ -97,7 +97,9 @@ impl Decoding {
             }
         }
         if self.languages.is_empty() {
-            return Err("no language tokens, so a language can be neither named nor detected".into());
+            return Err(
+                "no language tokens, so a language can be neither named nor detected".into()
+            );
         }
         if let Some(&id) = self.languages.iter().find(|&&id| id >= vocabulary) {
             return Err(format!("language token {id} is past the vocabulary"));
@@ -148,7 +150,10 @@ pub fn transcribe(
 ) -> Result<Vec<u32>, String> {
     if let Some(id) = language {
         if !config.languages.contains(&id) {
-            return Err(format!("{id} is not one of the {} language tokens", config.languages.len()));
+            return Err(format!(
+                "{id} is not one of the {} language tokens",
+                config.languages.len()
+            ));
         }
     }
     nets.encode(mel)?;
@@ -163,7 +168,8 @@ pub fn transcribe(
     };
     // The rest of the prompt. Each of these three positions' logits is discarded: the model is
     // predicting the next *prompt* token, which is already decided.
-    for (offset, token) in [language, config.transcribe, config.no_timestamps].into_iter().enumerate()
+    for (offset, token) in
+        [language, config.transcribe, config.no_timestamps].into_iter().enumerate()
     {
         logits = nets.decode_step(token, 1 + offset)?;
     }
@@ -232,7 +238,9 @@ fn argmax(logits: &[f32], suppress: &[u32], also: &[u32]) -> Option<u32> {
     best.map(|(index, _)| index as u32)
 }
 
-#[cfg(test)] #[path = "whisper_check_tests.rs"] mod whisper_check_tests;
+#[cfg(test)]
+#[path = "whisper_check_tests.rs"]
+mod whisper_check_tests;
 
 #[cfg(test)]
 mod tests {
@@ -341,11 +349,8 @@ mod tests {
         assert_eq!(nets.steps[1], (FR, 1));
         // One encoder run, and the language was fed exactly once: detection cost no extra pass.
         assert_eq!(nets.encoded, 1);
-        let languages = nets
-            .steps
-            .iter()
-            .filter(|(token, _)| config().languages.contains(token))
-            .count();
+        let languages =
+            nets.steps.iter().filter(|(token, _)| config().languages.contains(token)).count();
         assert_eq!(languages, 1, "{:?}", nets.steps);
     }
 

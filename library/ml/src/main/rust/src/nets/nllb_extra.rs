@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
+    use super::super::nllb::*;
     use super::super::tests::{assert_no_aliasing, Shapes};
     use super::super::{Kind, Op, Plan, Shape};
-    use super::super::nllb::*;
 
     /// A short sentence: a language token, six pieces and `</s>`.
     const LEN: u32 = 8;
@@ -97,10 +97,7 @@ mod tests {
         // naming being used to hide a layer the device never touches. Together the passes must read
         // every index.
         let mut covered = std::collections::BTreeSet::new();
-        for mode in [
-            Mode::Encode { len: LEN },
-            Mode::DecodeStep { src_len: LEN },
-        ] {
+        for mode in [Mode::Encode { len: LEN }, Mode::DecodeStep { src_len: LEN }] {
             let source = Shapes::new(TENSORS);
             build(&source, mode).unwrap_or_else(|e| panic!("{mode:?}: {e}"));
             covered.extend(read_by(mode).into_iter().flatten());
@@ -229,11 +226,7 @@ mod tests {
         // Eight int8 convolutions per layer - the self-attention's four, the cross-attention's
         // query and output, fc1 and fc2 - and the four splits of the tied head. The cross K and V
         // are the encode pass's.
-        assert_eq!(
-            counts.get("ConvInt8"),
-            Some(&(DECODER_LAYERS * 8 + HEAD_SPLITS)),
-            "{counts:?}"
-        );
+        assert_eq!(counts.get("ConvInt8"), Some(&(DECODER_LAYERS * 8 + HEAD_SPLITS)), "{counts:?}");
         // Three norms per layer, pre-norm, plus the trailing one.
         assert_eq!(counts.get("LayerNorm"), Some(&(DECODER_LAYERS * 3 + 1)), "{counts:?}");
         // Self-attention is cached and single-query; the cross-attention is not.
@@ -301,7 +294,11 @@ mod tests {
                     assert_ne!(push.dyn_keys, 0, "the key count must come from the step");
                 }
                 Op::Dispatch { kind: Kind::AttnApplyCached, push, .. } => {
-                    assert_eq!((push.in_w, push.out_c), (MAX_DECODE_POSITIONS, D_MODEL), "{push:?}");
+                    assert_eq!(
+                        (push.in_w, push.out_c),
+                        (MAX_DECODE_POSITIONS, D_MODEL),
+                        "{push:?}"
+                    );
                     assert_ne!(push.dyn_keys, 0, "the key count must come from the step");
                 }
                 // Cross-attention: one query over the source, which is a different length and a
@@ -320,8 +317,7 @@ mod tests {
     #[test]
     fn a_decode_step_over_nothing_is_refused() {
         let source = Shapes::new(TENSORS);
-        let error =
-            build(&source, Mode::DecodeStep { src_len: 0 }).expect_err("no source");
+        let error = build(&source, Mode::DecodeStep { src_len: 0 }).expect_err("no source");
         assert!(error.contains("no source"), "{error}");
     }
 
@@ -335,10 +331,9 @@ mod tests {
             .ops
             .iter()
             .filter_map(|op| match op {
-                Op::Dispatch { kind, push, invocations } => {
-                    (super::super::tests::name_of(*kind) == "ConvInt8")
-                        .then_some((*kind, *push, *invocations))
-                }
+                Op::Dispatch { kind, push, invocations } => (super::super::tests::name_of(*kind)
+                    == "ConvInt8")
+                    .then_some((*kind, *push, *invocations)),
                 _ => None,
             })
             .collect();
@@ -367,8 +362,7 @@ mod tests {
         // Together the four splits are the whole vocabulary, which is what the device argmax
         // reduces over. The last two splits are one class short each.
         let source = Shapes::new(TENSORS);
-        let plan = build(&source, Mode::DecodeStep { src_len: LEN })
-            .expect("the step builds");
+        let plan = build(&source, Mode::DecodeStep { src_len: LEN }).expect("the step builds");
         let heads: Vec<_> = plan
             .ops
             .iter()
@@ -412,8 +406,8 @@ mod tests {
         // whole small100-era 128k table was. Too tight for a binding plus its scale and bias.
         let half = 128_103u64 * u64::from(D_MODEL);
         assert!(half > 120 << 20, "a half would be {half} bytes: too tight");
-        let quarter = u64::from(CLASSES_PER_SPLIT) * u64::from(D_MODEL)
-            + u64::from(CLASSES_PER_SPLIT) * 4;
+        let quarter =
+            u64::from(CLASSES_PER_SPLIT) * u64::from(D_MODEL) + u64::from(CLASSES_PER_SPLIT) * 4;
         assert!(quarter < 96 << 20, "a quarter is {quarter} bytes");
     }
 

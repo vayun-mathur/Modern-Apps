@@ -1,6 +1,8 @@
 use super::*;
 
-fn tlv(tag: u32, v: &[u8]) -> Vec<u8> { asn1::tlv(tag, v) }
+fn tlv(tag: u32, v: &[u8]) -> Vec<u8> {
+    asn1::tlv(tag, v)
+}
 
 #[test]
 fn name_tables() {
@@ -26,13 +28,20 @@ fn challenge_and_request_builders() {
     assert!(parse_euicc_challenge(&tlv(TAG_GET_EUICC_CHALLENGE, &tlv(0x04, &[1]))).is_err());
 
     // AuthenticateServer concatenates blobs verbatim inside BF38.
-    let req = build_authenticate_server(&[0x30, 0x00], &[0x03, 0x00], &[0x04, 0x00], &[0x30, 0x00], &[0xA0, 0x00]);
+    let req = build_authenticate_server(
+        &[0x30, 0x00],
+        &[0x03, 0x00],
+        &[0x04, 0x00],
+        &[0x30, 0x00],
+        &[0xA0, 0x00],
+    );
     let body = asn1::find(&req, TAG_AUTHENTICATE_SERVER).unwrap();
     assert_eq!(body, &[0x30, 0x00, 0x03, 0x00, 0x04, 0x00, 0x30, 0x00, 0xA0, 0x00]);
     // PrepareDownload omits hashCc when None, includes tag 04 when Some.
     let no_cc = build_prepare_download(&[0x30, 0x00], &[0x03, 0x00], None, &[0x30, 0x00]);
     assert!(asn1::find(asn1::find(&no_cc, TAG_PREPARE_DOWNLOAD).unwrap(), TAG_HASH_CC).is_none());
-    let with_cc = build_prepare_download(&[0x30, 0x00], &[0x03, 0x00], Some(&[0xCC; 32]), &[0x30, 0x00]);
+    let with_cc =
+        build_prepare_download(&[0x30, 0x00], &[0x03, 0x00], Some(&[0xCC; 32]), &[0x30, 0x00]);
     assert_eq!(
         asn1::find(asn1::find(&with_cc, TAG_PREPARE_DOWNLOAD).unwrap(), TAG_HASH_CC).unwrap(),
         &[0xCC; 32]
@@ -67,7 +76,9 @@ fn ctx_params1_with_and_without_imei() {
     assert!(asn1::find(di, TAG_IMEI).is_some());
 }
 
-fn body_of(req: &[u8]) -> &[u8] { asn1::find(req, TAG_CTX_PARAMS_COMMON).unwrap() }
+fn body_of(req: &[u8]) -> &[u8] {
+    asn1::find(req, TAG_CTX_PARAMS_COMMON).unwrap()
+}
 
 #[test]
 fn segment_bpp_full_shape_and_errors() {
@@ -79,7 +90,9 @@ fn segment_bpp_full_shape_and_errors() {
     let a2 = tlv(TAG_BPP_SEQ_87B, &[0x07]);
     let a3 = tlv(TAG_BPP_SEQ_86, &tlv(0x86, &[0x05]));
     let mut body = Vec::new();
-    for part in [&isc, &a0, &a1, &a2, &a3] { body.extend_from_slice(part); }
+    for part in [&isc, &a0, &a1, &a2, &a3] {
+        body.extend_from_slice(part);
+    }
     let bpp = tlv(TAG_BPP, &body);
     let segs = segment_bpp(&bpp).unwrap();
     // [hdr+BF23][A0][A1 hdr][88][88][A2][A3 hdr][86]
@@ -92,16 +105,22 @@ fn segment_bpp_full_shape_and_errors() {
     assert_eq!(segs[5], a2);
     // Without optional A2 there are 7 segments.
     let mut body2 = Vec::new();
-    for part in [&isc, &a0, &a1, &a3] { body2.extend_from_slice(part); }
+    for part in [&isc, &a0, &a1, &a3] {
+        body2.extend_from_slice(part);
+    }
     assert_eq!(segment_bpp(&tlv(TAG_BPP, &body2)).unwrap().len(), 7);
     // Missing pieces error, never panic.
     assert!(segment_bpp(&[]).is_err());
     assert!(segment_bpp(&tlv(TAG_BPP, &a0)).is_err()); // no BF23
     let mut no_a1 = Vec::new();
-    for part in [&isc, &a0, &a3] { no_a1.extend_from_slice(part); }
+    for part in [&isc, &a0, &a3] {
+        no_a1.extend_from_slice(part);
+    }
     assert!(segment_bpp(&tlv(TAG_BPP, &no_a1)).is_err());
     let mut bad_a1 = Vec::new();
-    for part in [&isc, &a0, &tlv(TAG_BPP_SEQ_88, &[0x88, 0x05, 0x01]), &a3] { bad_a1.extend_from_slice(part); }
+    for part in [&isc, &a0, &tlv(TAG_BPP_SEQ_88, &[0x88, 0x05, 0x01]), &a3] {
+        bad_a1.extend_from_slice(part);
+    }
     assert!(segment_bpp(&tlv(TAG_BPP, &bad_a1)).is_err()); // truncated 88 child
 }
 
@@ -127,10 +146,12 @@ fn install_result_error_detail_combinations() {
     let r = parse_install_result(&mk(tlv(0xA3, &[]))).unwrap();
     assert!(!r.success && r.message.contains("unknown result"));
     assert_eq!(r.seq_number, -1); // no NotificationMetadata
-    // Missing wrappers error, never panic.
+                                  // Missing wrappers error, never panic.
     assert!(parse_install_result(&[]).is_err());
     assert!(parse_install_result(&tlv(TAG_PROFILE_INSTALL_RESULT, &[])).is_err());
-    assert!(parse_install_result(&tlv(TAG_PROFILE_INSTALL_RESULT, &tlv(TAG_PIR_DATA, &[]))).is_err());
+    assert!(
+        parse_install_result(&tlv(TAG_PROFILE_INSTALL_RESULT, &tlv(TAG_PIR_DATA, &[]))).is_err()
+    );
     assert!(find_child_offset(&[0x30, 0x00], 0x80).is_none());
     assert!(find_child_offset(&[0xFF], 0x80).is_none());
 }
@@ -147,13 +168,16 @@ fn metadata_cc_and_transaction_edges() {
     assert!(parse_profile_metadata(&tlv(TAG_PROFILE_METADATA, &[0x5A, 0x05, 0x01])).is_err());
     assert!(parse_profile_metadata(&[]).is_err());
     for (b, name) in [(0u8, "test"), (2, "operational"), (9, "unknown")] {
-        let m = parse_profile_metadata(&tlv(TAG_PROFILE_METADATA, &tlv(TAG_METADATA_CLASS, &[b]))).unwrap();
+        let m = parse_profile_metadata(&tlv(TAG_PROFILE_METADATA, &tlv(TAG_METADATA_CLASS, &[b])))
+            .unwrap();
         assert_eq!(m.class, name);
     }
     // ccRequiredFlag: absent / zero / non-zero / empty value.
     let signed = |flag: Option<&[u8]>| {
         let mut s = tlv(TAG_TX_ID, &[0x01]);
-        if let Some(f) = flag { s.extend(tlv(TAG_CC_FLAG, f)); }
+        if let Some(f) = flag {
+            s.extend(tlv(TAG_CC_FLAG, f));
+        }
         tlv(TAG_SIGNED_SEQUENCE, &s)
     };
     assert!(!cc_required(&signed(None)));
@@ -208,14 +232,26 @@ fn bpp_and_error_reason_name_tables() {
     assert_eq!(bpp_command_name(6), "unknown");
     assert_eq!(bpp_command_name(-1), "unknown");
     let reasons: &[(i64, &str)] = &[
-        (1, "incorrect_input_values"), (2, "invalid_signature"), (3, "invalid_transaction_id"),
-        (4, "unsupported_crt_values"), (5, "unsupported_remote_operation_type"),
-        (6, "unsupported_profile_class"), (7, "scp03t_structure_error"), (8, "scp03t_security_error"),
+        (1, "incorrect_input_values"),
+        (2, "invalid_signature"),
+        (3, "invalid_transaction_id"),
+        (4, "unsupported_crt_values"),
+        (5, "unsupported_remote_operation_type"),
+        (6, "unsupported_profile_class"),
+        (7, "scp03t_structure_error"),
+        (8, "scp03t_security_error"),
         (9, "install_failed_due_to_iccid_already_exists_on_euicc"),
         (10, "install_failed_due_to_insufficient_memory_for_profile"),
-        (11, "install_failed_due_to_interruption"), (12, "install_failed_due_to_pe_processing_error"),
-        (13, "install_failed_due_to_data_mismatch"), (14, "test_profile_install_failed_due_to_invalid_naa_key"),
-        (15, "ppr_not_allowed"), (127, "install_failed_due_to_unknown_error"), (0, "unknown"), (99, "unknown"),
+        (11, "install_failed_due_to_interruption"),
+        (12, "install_failed_due_to_pe_processing_error"),
+        (13, "install_failed_due_to_data_mismatch"),
+        (14, "test_profile_install_failed_due_to_invalid_naa_key"),
+        (15, "ppr_not_allowed"),
+        (127, "install_failed_due_to_unknown_error"),
+        (0, "unknown"),
+        (99, "unknown"),
     ];
-    for (id, want) in reasons { assert_eq!(error_reason_name(*id), *want, "{id}"); }
+    for (id, want) in reasons {
+        assert_eq!(error_reason_name(*id), *want, "{id}");
+    }
 }

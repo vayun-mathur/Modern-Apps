@@ -91,7 +91,10 @@ fn parse_cff_real(d: &[u8], mut pos: usize) -> (Option<f64>, usize) {
                 0xC => s.push_str("E-"),
                 0xD => {} // reserved
                 0xE => s.push('-'),
-                0xF => { done = true; break; }
+                0xF => {
+                    done = true;
+                    break;
+                }
                 _ => {}
             }
         }
@@ -116,7 +119,9 @@ fn parse_dict(d: &[u8]) -> HashMap<u16, Vec<f64>> {
         if b0 <= 21 {
             let op = if b0 == 12 {
                 i += 1;
-                if i >= d.len() { break; }
+                if i >= d.len() {
+                    break;
+                }
                 1200 + d[i] as u16
             } else {
                 b0 as u16
@@ -124,17 +129,23 @@ fn parse_dict(d: &[u8]) -> HashMap<u16, Vec<f64>> {
             out.insert(op, std::mem::take(&mut operands));
             i += 1;
         } else if b0 == 28 {
-            if i + 2 >= d.len() { i += 1; continue; }
-            let v = i16::from_be_bytes([d[i+1], d[i+2]]);
+            if i + 2 >= d.len() {
+                i += 1;
+                continue;
+            }
+            let v = i16::from_be_bytes([d[i + 1], d[i + 2]]);
             operands.push(v as f64);
             i += 3;
         } else if b0 == 29 {
-            if i + 4 >= d.len() { i += 1; continue; }
-            let v = i32::from_be_bytes([d[i+1], d[i+2], d[i+3], d[i+4]]);
+            if i + 4 >= d.len() {
+                i += 1;
+                continue;
+            }
+            let v = i32::from_be_bytes([d[i + 1], d[i + 2], d[i + 3], d[i + 4]]);
             operands.push(v as f64);
             i += 5;
         } else if b0 == 30 {
-            let (val, new_pos) = parse_cff_real(d, i+1);
+            let (val, new_pos) = parse_cff_real(d, i + 1);
             if let Some(v) = val {
                 operands.push(v);
             } else {
@@ -146,13 +157,19 @@ fn parse_dict(d: &[u8]) -> HashMap<u16, Vec<f64>> {
             operands.push(b0 as f64 - 139.0);
             i += 1;
         } else if (247..=250).contains(&b0) {
-            if i+1 >= d.len() { i+=1; continue; }
-            let b1 = d[i+1] as f64;
+            if i + 1 >= d.len() {
+                i += 1;
+                continue;
+            }
+            let b1 = d[i + 1] as f64;
             operands.push((b0 as f64 - 247.0) * 256.0 + b1 + 108.0);
             i += 2;
         } else if (251..=254).contains(&b0) {
-            if i+1 >= d.len() { i+=1; continue; }
-            let b1 = d[i+1] as f64;
+            if i + 1 >= d.len() {
+                i += 1;
+                continue;
+            }
+            let b1 = d[i + 1] as f64;
             operands.push(-(b0 as f64 - 251.0) * 256.0 - b1 - 108.0);
             i += 2;
         } else {
@@ -165,56 +182,262 @@ fn parse_dict(d: &[u8]) -> HashMap<u16, Vec<f64>> {
 
 /// StandardEncoding names per PDF/PostScript spec (code -> glyph name)
 const STANDARD_ENCODING_NAMES: [Option<&'static str>; 256] = [
-    None, None, None, None, None, None, None, None, // 0-7
-    None, None, None, None, None, None, None, None, // 8-15
-    None, None, None, None, None, None, None, None, // 16-23
-    None, None, None, None, None, None, None, None, // 24-31
-    Some("space"), Some("exclam"), Some("quotedbl"), Some("numbersign"), // 32-35
-    Some("dollar"), Some("percent"), Some("ampersand"), Some("quoteright"), // 36-39
-    Some("parenleft"), Some("parenright"), Some("asterisk"), Some("plus"), // 40-43
-    Some("comma"), Some("hyphen"), Some("period"), Some("slash"), //44-47
-    Some("zero"), Some("one"), Some("two"), Some("three"), //48-51
-    Some("four"), Some("five"), Some("six"), Some("seven"), //52-55
-    Some("eight"), Some("nine"), Some("colon"), Some("semicolon"), //56-59
-    Some("less"), Some("equal"), Some("greater"), Some("question"), //60-63
-    Some("at"), Some("A"), Some("B"), Some("C"), //64-67
-    Some("D"), Some("E"), Some("F"), Some("G"), //68-71
-    Some("H"), Some("I"), Some("J"), Some("K"), //72-75
-    Some("L"), Some("M"), Some("N"), Some("O"), //76-79
-    Some("P"), Some("Q"), Some("R"), Some("S"), //80-83
-    Some("T"), Some("U"), Some("V"), Some("W"), //84-87
-    Some("X"), Some("Y"), Some("Z"), Some("bracketleft"), //88-91
-    Some("backslash"), Some("bracketright"), Some("asciicircum"), Some("underscore"), //92-95
-    Some("quoteleft"), Some("a"), Some("b"), Some("c"), //96-99
-    Some("d"), Some("e"), Some("f"), Some("g"), //100-103
-    Some("h"), Some("i"), Some("j"), Some("k"), //104-107
-    Some("l"), Some("m"), Some("n"), Some("o"), //108-111
-    Some("p"), Some("q"), Some("r"), Some("s"), //112-115
-    Some("t"), Some("u"), Some("v"), Some("w"), //116-119
-    Some("x"), Some("y"), Some("z"), Some("braceleft"), //120-123
-    Some("bar"), Some("braceright"), Some("asciitilde"), None, //124-127
-    None, None, None, None, None, None, None, None, //128-135
-    None, None, None, None, None, None, None, None, //136-143
-    None, None, None, None, None, None, None, None, //144-151
-    None, None, None, None, None, None, None, None, //152-159
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, // 0-7
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, // 8-15
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, // 16-23
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, // 24-31
+    Some("space"),
+    Some("exclam"),
+    Some("quotedbl"),
+    Some("numbersign"), // 32-35
+    Some("dollar"),
+    Some("percent"),
+    Some("ampersand"),
+    Some("quoteright"), // 36-39
+    Some("parenleft"),
+    Some("parenright"),
+    Some("asterisk"),
+    Some("plus"), // 40-43
+    Some("comma"),
+    Some("hyphen"),
+    Some("period"),
+    Some("slash"), //44-47
+    Some("zero"),
+    Some("one"),
+    Some("two"),
+    Some("three"), //48-51
+    Some("four"),
+    Some("five"),
+    Some("six"),
+    Some("seven"), //52-55
+    Some("eight"),
+    Some("nine"),
+    Some("colon"),
+    Some("semicolon"), //56-59
+    Some("less"),
+    Some("equal"),
+    Some("greater"),
+    Some("question"), //60-63
+    Some("at"),
+    Some("A"),
+    Some("B"),
+    Some("C"), //64-67
+    Some("D"),
+    Some("E"),
+    Some("F"),
+    Some("G"), //68-71
+    Some("H"),
+    Some("I"),
+    Some("J"),
+    Some("K"), //72-75
+    Some("L"),
+    Some("M"),
+    Some("N"),
+    Some("O"), //76-79
+    Some("P"),
+    Some("Q"),
+    Some("R"),
+    Some("S"), //80-83
+    Some("T"),
+    Some("U"),
+    Some("V"),
+    Some("W"), //84-87
+    Some("X"),
+    Some("Y"),
+    Some("Z"),
+    Some("bracketleft"), //88-91
+    Some("backslash"),
+    Some("bracketright"),
+    Some("asciicircum"),
+    Some("underscore"), //92-95
+    Some("quoteleft"),
+    Some("a"),
+    Some("b"),
+    Some("c"), //96-99
+    Some("d"),
+    Some("e"),
+    Some("f"),
+    Some("g"), //100-103
+    Some("h"),
+    Some("i"),
+    Some("j"),
+    Some("k"), //104-107
+    Some("l"),
+    Some("m"),
+    Some("n"),
+    Some("o"), //108-111
+    Some("p"),
+    Some("q"),
+    Some("r"),
+    Some("s"), //112-115
+    Some("t"),
+    Some("u"),
+    Some("v"),
+    Some("w"), //116-119
+    Some("x"),
+    Some("y"),
+    Some("z"),
+    Some("braceleft"), //120-123
+    Some("bar"),
+    Some("braceright"),
+    Some("asciitilde"),
+    None, //124-127
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, //128-135
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, //136-143
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, //144-151
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, //152-159
     None, //160
-    Some("exclamdown"), Some("cent"), Some("sterling"), Some("fraction"), //161-164
-    Some("yen"), Some("florin"), Some("section"), Some("currency"), //165-168
-    Some("quotesingle"), Some("quotedblleft"), Some("guillemotleft"), Some("guilsinglleft"), //169-172
-    Some("guilsinglright"), Some("fi"), Some("fl"), None, //173-176
-    Some("endash"), Some("dagger"), Some("daggerdbl"), Some("periodcentered"), //177-180
-    None, Some("paragraph"), Some("bullet"), Some("quotesinglbase"), //181-184
-    Some("quotedblbase"), Some("quotedblright"), Some("guillemotright"), Some("ellipsis"), //185-188
-    Some("perthousand"), None, Some("questiondown"), //189-191 (189 perthousand, 190 none, 191 questiondown)
-    Some("grave"), Some("acute"), Some("circumflex"), Some("tilde"), //192-195
-    Some("macron"), Some("breve"), Some("dotaccent"), Some("dieresis"), //196-199
-    None, Some("ring"), Some("cedilla"), None, //200-203
-    Some("hungarumlaut"), Some("ogonek"), Some("caron"), Some("emdash"), //204-207
-    None, None, None, None, None, None, None, None, //208-215
-    None, None, None, None, None, None, None, None, //216-223
-    Some("AE"), Some("ordfeminine"), None, None, None, None, Some("Lslash"), Some("Oslash"), //224-231
-    Some("OE"), Some("ordmasculine"), Some("ae"), None, None, None, Some("lslash"), Some("oslash"), //232-239
-    Some("oe"), Some("germandbls"), None, None, None, None, None, None, None, None, None, None, None, None, None, None, //240-255 (remainder .notdef)
+    Some("exclamdown"),
+    Some("cent"),
+    Some("sterling"),
+    Some("fraction"), //161-164
+    Some("yen"),
+    Some("florin"),
+    Some("section"),
+    Some("currency"), //165-168
+    Some("quotesingle"),
+    Some("quotedblleft"),
+    Some("guillemotleft"),
+    Some("guilsinglleft"), //169-172
+    Some("guilsinglright"),
+    Some("fi"),
+    Some("fl"),
+    None, //173-176
+    Some("endash"),
+    Some("dagger"),
+    Some("daggerdbl"),
+    Some("periodcentered"), //177-180
+    None,
+    Some("paragraph"),
+    Some("bullet"),
+    Some("quotesinglbase"), //181-184
+    Some("quotedblbase"),
+    Some("quotedblright"),
+    Some("guillemotright"),
+    Some("ellipsis"), //185-188
+    Some("perthousand"),
+    None,
+    Some("questiondown"), //189-191 (189 perthousand, 190 none, 191 questiondown)
+    Some("grave"),
+    Some("acute"),
+    Some("circumflex"),
+    Some("tilde"), //192-195
+    Some("macron"),
+    Some("breve"),
+    Some("dotaccent"),
+    Some("dieresis"), //196-199
+    None,
+    Some("ring"),
+    Some("cedilla"),
+    None, //200-203
+    Some("hungarumlaut"),
+    Some("ogonek"),
+    Some("caron"),
+    Some("emdash"), //204-207
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, //208-215
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, //216-223
+    Some("AE"),
+    Some("ordfeminine"),
+    None,
+    None,
+    None,
+    None,
+    Some("Lslash"),
+    Some("Oslash"), //224-231
+    Some("OE"),
+    Some("ordmasculine"),
+    Some("ae"),
+    None,
+    None,
+    None,
+    Some("lslash"),
+    Some("oslash"), //232-239
+    Some("oe"),
+    Some("germandbls"),
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None, //240-255 (remainder .notdef)
 ];
 
 /// ExpertEncoding names (simplified but covering oldstyle and small caps per CFF spec)
@@ -358,7 +581,9 @@ fn parse_custom_encoding(d: &[u8], off: usize) -> Option<(HashMap<u8, u16>, Hash
     if base_fmt == 0 {
         let ncodes = u8a(d, pos)? as usize;
         pos += 1;
-        if pos + ncodes > d.len() { return None; }
+        if pos + ncodes > d.len() {
+            return None;
+        }
         for i in 0..ncodes {
             let code = u8a(d, pos + i)?;
             base.insert(code, (i + 1) as u16);
@@ -369,7 +594,9 @@ fn parse_custom_encoding(d: &[u8], off: usize) -> Option<(HashMap<u8, u16>, Hash
         pos += 1;
         let mut gid = 1u16;
         for _ in 0..nranges {
-            if pos + 1 >= d.len() { return None; }
+            if pos + 1 >= d.len() {
+                return None;
+            }
             let first = u8a(d, pos)?;
             let nleft = u8a(d, pos + 1)?;
             pos += 2;
@@ -383,11 +610,15 @@ fn parse_custom_encoding(d: &[u8], off: usize) -> Option<(HashMap<u8, u16>, Hash
     }
     let mut supplements = HashMap::new();
     if is_supplemental {
-        if pos >= d.len() { return Some((base, supplements)); }
+        if pos >= d.len() {
+            return Some((base, supplements));
+        }
         let nsups = u8a(d, pos)? as usize;
         pos += 1;
         for _ in 0..nsups {
-            if pos + 2 >= d.len() { break; }
+            if pos + 2 >= d.len() {
+                break;
+            }
             let code = u8a(d, pos)?;
             let sid = u16a(d, pos + 1)? as usize;
             pos += 3;

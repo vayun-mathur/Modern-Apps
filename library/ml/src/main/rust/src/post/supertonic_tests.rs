@@ -41,20 +41,11 @@ fn normalise_strips_emoji_and_unifies_punctuation() {
 fn to_ids_wraps_the_text_in_its_language_tag_and_ends_the_sentence() {
     let table = indexer();
     // "<en>" = 0,2,3,1; "a" = 5; added "." = 6; "</en>" = 0,4,2,3,1.
-    assert_eq!(
-        to_ids(&table, "a", "en").expect("ids"),
-        vec![0, 2, 3, 1, 5, 6, 0, 4, 2, 3, 1]
-    );
+    assert_eq!(to_ids(&table, "a", "en").expect("ids"), vec![0, 2, 3, 1, 5, 6, 0, 4, 2, 3, 1]);
     // A sentence already ending in terminal punctuation gets no extra period.
-    assert_eq!(
-        to_ids(&table, "a.", "en").expect("ids"),
-        vec![0, 2, 3, 1, 5, 6, 0, 4, 2, 3, 1]
-    );
+    assert_eq!(to_ids(&table, "a.", "en").expect("ids"), vec![0, 2, 3, 1, 5, 6, 0, 4, 2, 3, 1]);
     // Unmapped characters are dropped, not substituted.
-    assert_eq!(
-        to_ids(&table, "aza", "en").expect("ids"),
-        vec![0, 2, 3, 1, 5, 5, 6, 0, 4, 2, 3, 1]
-    );
+    assert_eq!(to_ids(&table, "aza", "en").expect("ids"), vec![0, 2, 3, 1, 5, 5, 6, 0, 4, 2, 3, 1]);
 }
 
 #[test]

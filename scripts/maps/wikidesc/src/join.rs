@@ -166,10 +166,8 @@ mod tests {
         let mut wanted = Wanted::new();
         wanted.add(1, "en:Stub");
         wanted.add(2, "en:Real");
-        let (archive, stats) = built(
-            &wanted,
-            vec![article("Stub", ""), article("Real", "Something to say.")],
-        );
+        let (archive, stats) =
+            built(&wanted, vec![article("Stub", ""), article("Real", "Something to say.")]);
         assert_eq!(archive.get(1), None);
         assert_eq!(archive.get(2), Some("Something to say."));
         assert_eq!(stats.matched, 2);
@@ -203,10 +201,8 @@ mod tests {
     fn a_repeated_title_in_the_dump_takes_the_first() {
         let mut wanted = Wanted::new();
         wanted.add(1, "en:Paris");
-        let (archive, stats) = built(
-            &wanted,
-            vec![article("Paris", "First lead."), article("Paris", "Second lead.")],
-        );
+        let (archive, stats) =
+            built(&wanted, vec![article("Paris", "First lead."), article("Paris", "Second lead.")]);
         assert_eq!(archive.get(1), Some("First lead."));
         assert_eq!(stats.matched, 1);
     }

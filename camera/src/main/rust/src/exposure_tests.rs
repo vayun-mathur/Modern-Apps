@@ -83,7 +83,12 @@ fn compensate_dark_tile_gets_gain_above_bright_tile() {
     let tiles = vec![tile(48, 48, 0, 0, 60), tile(48, 48, 24, 0, 180)];
     let gains = compensate(&tiles);
     let mean = |g: &[f32]| g.iter().sum::<f32>() / g.len() as f32;
-    assert!(mean(&gains[0]) > mean(&gains[1]), "dark {} vs bright {}", mean(&gains[0]), mean(&gains[1]));
+    assert!(
+        mean(&gains[0]) > mean(&gains[1]),
+        "dark {} vs bright {}",
+        mean(&gains[0]),
+        mean(&gains[1])
+    );
 }
 
 #[test]

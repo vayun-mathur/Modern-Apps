@@ -103,12 +103,7 @@ pub fn get_bound_profile_package(
     prepare_download_response: &[u8],
 ) -> Result<Vec<u8>, String> {
     let body = get_bpp_body(transaction_id, prepare_download_response);
-    let v = post(
-        "getBoundProfilePackage",
-        &endpoint(smdp, "getBoundProfilePackage"),
-        &body,
-        true,
-    )?;
+    let v = post("getBoundProfilePackage", &endpoint(smdp, "getBoundProfilePackage"), &body, true)?;
     get_b64(&v, "boundProfilePackage")
 }
 
@@ -148,12 +143,7 @@ fn cancel_session_body(transaction_id: &str, cancel_session_response: &[u8]) -> 
 pub fn handle_notification_at(address: &str, pending_notification: &[u8]) -> Result<(), String> {
     let body = handle_notification_body(pending_notification);
     // A 204/empty body is normal here; ignore the parsed value.
-    let _ = post(
-        "handleNotification",
-        &endpoint(address, "handleNotification"),
-        &body,
-        false,
-    )?;
+    let _ = post("handleNotification", &endpoint(address, "handleNotification"), &body, false)?;
     Ok(())
 }
 
@@ -171,7 +161,13 @@ fn handle_notification_body(pending_notification: &[u8]) -> Value {
     json!({ "pendingNotification": base64::encode(pending_notification) })
 }
 
-fn handle_response(function: &str, url: &str, status: u16, body: &[u8], expect_body: bool) -> Result<Value, String> {
+fn handle_response(
+    function: &str,
+    url: &str,
+    status: u16,
+    body: &[u8],
+    expect_body: bool,
+) -> Result<Value, String> {
     if status < 200 || status >= 300 {
         return Err(format!("SM-DP+ HTTP {} at {url}", status));
     }
@@ -179,10 +175,7 @@ fn handle_response(function: &str, url: &str, status: u16, body: &[u8], expect_b
         if !expect_body {
             return Ok(Value::Null);
         }
-        return Err(format!(
-            "SM-DP+ {function} returned HTTP {} with empty body",
-            status
-        ));
+        return Err(format!("SM-DP+ {function} returned HTTP {} with empty body", status));
     }
     let v: Value = serde_json::from_slice(body).map_err(|e| format!("parse response: {e}"))?;
     check_function_execution_status(&v)?;
@@ -215,9 +208,7 @@ fn post(function: &str, url: &str, body: &Value, expect_body: bool) -> Result<Va
 /// message` wording (with lpac's `es9p_error_message` table as fallback) so
 /// triage sees the real cause instead of just `{state} ({reasonCode})`.
 fn check_function_execution_status(v: &Value) -> Result<(), String> {
-    let status = v
-        .get("header")
-        .and_then(|h| h.get("functionExecutionStatus"));
+    let status = v.get("header").and_then(|h| h.get("functionExecutionStatus"));
     let Some(status) = status else {
         return Err(describe_missing(v, "header.functionExecutionStatus"));
     };
@@ -237,23 +228,17 @@ fn check_function_execution_status(v: &Value) -> Result<(), String> {
 /// `es9p_errors` table when the server sends none.
 fn status_detail(status: &Value) -> String {
     let data = status.get("statusCodeData");
-    let field = |key: &str| {
-        data.and_then(|d| d.get(key))
-            .and_then(Value::as_str)
-            .unwrap_or("")
-    };
-    let (subject, identifier, reason, message) = (
-        field("subjectCode"),
-        field("subjectIdentifier"),
-        field("reasonCode"),
-        field("message"),
-    );
+    let field = |key: &str| data.and_then(|d| d.get(key)).and_then(Value::as_str).unwrap_or("");
+    let (subject, identifier, reason, message) =
+        (field("subjectCode"), field("subjectIdentifier"), field("reasonCode"), field("message"));
     let wording = if message.is_empty() {
         es9p_error_message(subject, reason).unwrap_or("unknown error")
     } else {
         message
     };
-    format!("subjectCode {subject} / subjectIdentifier {identifier} / reasonCode {reason}: {wording}")
+    format!(
+        "subjectCode {subject} / subjectIdentifier {identifier} / reasonCode {reason}: {wording}"
+    )
 }
 
 /// lpac's `es9p_errors` table (`euicc/es9p_errors.c`): (subjectCode,
@@ -333,10 +318,7 @@ fn host_of(smdp: &str) -> String {
 }
 
 fn get_str(v: &Value, key: &str) -> Result<String, String> {
-    v.get(key)
-        .and_then(Value::as_str)
-        .map(str::to_string)
-        .ok_or_else(|| describe_missing(v, key))
+    v.get(key).and_then(Value::as_str).map(str::to_string).ok_or_else(|| describe_missing(v, key))
 }
 
 fn get_b64(v: &Value, key: &str) -> Result<Vec<u8>, String> {

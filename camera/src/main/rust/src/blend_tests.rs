@@ -190,10 +190,8 @@ fn multiband_blend_single_tile_returns_its_colours() {
 
 #[test]
 fn multiband_blend_two_identical_overlapping_tiles_stays_uniform() {
-    let tiles = vec![
-        tile(16, 16, 0, 0, [120, 120, 120, 255]),
-        tile(16, 16, 8, 0, [120, 120, 120, 255]),
-    ];
+    let tiles =
+        vec![tile(16, 16, 0, 0, [120, 120, 120, 255]), tile(16, 16, 8, 0, [120, 120, 120, 255])];
     let masks: Vec<Vec<u8>> = tiles.iter().map(|t| vec![1u8; t.img.w * t.img.h]).collect();
     let gains: Vec<Vec<f32>> = tiles.iter().map(|t| vec![1.0f32; t.img.w * t.img.h]).collect();
     let out = multiband_blend(&tiles, &masks, &gains).expect("blend");

@@ -54,9 +54,7 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
     let mut i = 0;
     while i < argv.len() {
         let a = argv[i].as_str();
-        let value = || {
-            argv.get(i + 1).cloned().ok_or_else(|| format!("{a} needs a value"))
-        };
+        let value = || argv.get(i + 1).cloned().ok_or_else(|| format!("{a} needs a value"));
         match a {
             "--kind" => {
                 kind = Some(match value()?.as_str() {
@@ -150,8 +148,8 @@ fn sort_and_reduce(
     // once - which is what makes the mover test possible at all.
     let mut group: Vec<Record> = Vec::new();
     let flush = |group: &mut Vec<Record>,
-                     writer: &mut RecordWriter<BufWriter<File>>,
-                     rejects: &mut Rejects|
+                 writer: &mut RecordWriter<BufWriter<File>>,
+                 rejects: &mut Rejects|
      -> std::io::Result<()> {
         if let Some(r) = quality::reduce(group, policy, rejects) {
             writer.push(&r)?;
@@ -177,13 +175,8 @@ fn run(args: &Args) -> std::io::Result<()> {
     let reduced = args.scratch.join("reduced.shard");
 
     let started = std::time::Instant::now();
-    let (observations, kept, rejects) = sort_and_reduce(
-        &args.shards,
-        &args.scratch,
-        &args.policy,
-        args.run_records,
-        &reduced,
-    )?;
+    let (observations, kept, rejects) =
+        sort_and_reduce(&args.shards, &args.scratch, &args.policy, args.run_records, &reduced)?;
 
     println!(
         "{observations} observation(s) -> {kept} beacon(s) in {:.1}s",

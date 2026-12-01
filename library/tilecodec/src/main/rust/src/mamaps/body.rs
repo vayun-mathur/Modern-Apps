@@ -46,7 +46,6 @@
 //! decompressing reader knows the exact output size before it starts: an exact-length read from
 //! the leaf entry and a single allocation from here.
 
-
 pub mod codec;
 pub mod consts;
 pub mod emit;
@@ -69,13 +68,15 @@ pub use consts::{
     FLAG_IS_ONEWAY, FLAG_IS_TUNNEL, GEOM_LINE, GEOM_POINT, GEOM_POLYGON, LAYER_INDEX_LEN,
     PART_ENTRY_LEN, WINDING_HOLE, WINDING_OUTER,
 };
-pub use model::{
-    BUILDING_ATTRS_LEN, Body, BuildingAttrs, Carriageway, Feature, Heightmap, ID_NONE, LANE_LEFT,
-    LANE_MERGE_TO_LEFT, LANE_MERGE_TO_RIGHT, LANE_NONE, LANE_REVERSE, LANE_RIGHT, LANE_SHARP_LEFT,
-    LANE_SHARP_RIGHT, LANE_SLIGHT_LEFT, LANE_SLIGHT_RIGHT, LANE_THROUGH, LaneTurns, Layer,
-    MarkingConvention, NAME_NONE, Part, REGION_NONE, ROOF_DOME, ROOF_FLAT, ROOF_GABLED, ROOF_HIPPED,
-    ROOF_ORIENT_ACROSS, ROOF_ORIENT_ALONG, ROOF_ORIENT_MAX, ROOF_PYRAMIDAL, ROOF_SHAPE_MAX,
-    ROOF_SKILLION,
+pub use emit::{
+    serialize, serialize_into, serialize_into_v10, serialize_into_v11, serialize_into_v12, Scratch,
 };
-pub use emit::{Scratch, serialize, serialize_into, serialize_into_v10, serialize_into_v11, serialize_into_v12};
+pub use model::{
+    Body, BuildingAttrs, Carriageway, Feature, Heightmap, LaneTurns, Layer, MarkingConvention,
+    Part, BUILDING_ATTRS_LEN, ID_NONE, LANE_LEFT, LANE_MERGE_TO_LEFT, LANE_MERGE_TO_RIGHT,
+    LANE_NONE, LANE_REVERSE, LANE_RIGHT, LANE_SHARP_LEFT, LANE_SHARP_RIGHT, LANE_SLIGHT_LEFT,
+    LANE_SLIGHT_RIGHT, LANE_THROUGH, NAME_NONE, REGION_NONE, ROOF_DOME, ROOF_FLAT, ROOF_GABLED,
+    ROOF_HIPPED, ROOF_ORIENT_ACROSS, ROOF_ORIENT_ALONG, ROOF_ORIENT_MAX, ROOF_PYRAMIDAL,
+    ROOF_SHAPE_MAX, ROOF_SKILLION,
+};
 pub(crate) use tables::align4;

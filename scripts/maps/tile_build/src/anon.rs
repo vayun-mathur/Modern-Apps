@@ -66,9 +66,9 @@ impl AnonStore {
         if self.sealed {
             return err("an anon store is sealed: no more writes".to_string());
         }
-        let end = offset.checked_add(bytes.len() as u64).ok_or_else(|| {
-            Error("an anon store write overflows".to_string())
-        })?;
+        let end = offset
+            .checked_add(bytes.len() as u64)
+            .ok_or_else(|| Error("an anon store write overflows".to_string()))?;
         let mut at = offset;
         let mut rest = bytes;
         while !rest.is_empty() {
@@ -105,9 +105,9 @@ impl AnonStore {
     /// Copy `out.len()` bytes from `offset` into `out`. Bounds-checked like a
     /// file read: past-`len` is an error, not a zero fill.
     pub fn read_at(&self, mut offset: u64, mut out: &mut [u8]) -> Result<()> {
-        let end = offset.checked_add(out.len() as u64).ok_or_else(|| {
-            Error("an anon store read overflows".to_string())
-        })?;
+        let end = offset
+            .checked_add(out.len() as u64)
+            .ok_or_else(|| Error("an anon store read overflows".to_string()))?;
         if end > self.len {
             return err(format!(
                 "an anon store read of {} byte(s) at {offset} runs past its {len}",
@@ -130,9 +130,9 @@ impl AnonStore {
     /// one segment. Avoids the copy for hot paths; falls back to `read_at`
     /// into a scratch buffer when it straddles.
     pub fn slice_at(&self, offset: u64, len: usize) -> Result<&[u8]> {
-        let end = (offset as usize).checked_add(len).ok_or_else(|| {
-            Error("an anon store slice overflows".to_string())
-        })?;
+        let end = (offset as usize)
+            .checked_add(len)
+            .ok_or_else(|| Error("an anon store slice overflows".to_string()))?;
         if end as u64 > self.len {
             return err(format!(
                 "an anon store slice of {len} byte(s) at {offset} runs past its {l}",

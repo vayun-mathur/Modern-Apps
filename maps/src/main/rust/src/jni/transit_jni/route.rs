@@ -4,7 +4,7 @@
 
 use jni::objects::{JDoubleArray, JIntArray, JObject, JObjectArray, JString, JValue};
 use jni::sys::{jdouble, jint, jobjectArray};
-use jni::{Env, EnvUnowned, jni_sig, jni_str};
+use jni::{jni_sig, jni_str, Env, EnvUnowned};
 
 use super::super::routes::snap_walk_legs;
 use super::cache::transit_index;

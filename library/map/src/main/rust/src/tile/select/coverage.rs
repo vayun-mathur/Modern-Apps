@@ -89,11 +89,7 @@ pub fn visible(camera: &Camera, min_zoom: u8, max_zoom: u8) -> Vec<TileId> {
             if tx < 0 || tx >= n {
                 continue;
             }
-            out.push(TileId {
-                z,
-                x: tx as u32,
-                y: ty as u32,
-            });
+            out.push(TileId { z, x: tx as u32, y: ty as u32 });
         }
     }
     out
@@ -152,15 +148,12 @@ fn globe_visible(camera: &Camera, min_zoom: u8, max_zoom: u8) -> Vec<TileId> {
             ]
             .iter()
             .any(|&(lon, lat)| {
-                let (_, _, z) = crate::camera::globe_point(camera.center_lon, camera.center_lat, lon, lat);
+                let (_, _, z) =
+                    crate::camera::globe_point(camera.center_lon, camera.center_lat, lon, lat);
                 z >= 0.0
             });
             if near {
-                out.push(TileId {
-                    z,
-                    x: tx as u32,
-                    y: ty as u32,
-                });
+                out.push(TileId { z, x: tx as u32, y: ty as u32 });
             }
         }
     }
@@ -175,7 +168,8 @@ pub fn sort_center_first(tiles: &mut [TileId]) {
     if tiles.len() < 2 {
         return;
     }
-    let (sx, sy) = tiles.iter().fold((0i64, 0i64), |(sx, sy), t| (sx + t.x as i64, sy + t.y as i64));
+    let (sx, sy) =
+        tiles.iter().fold((0i64, 0i64), |(sx, sy), t| (sx + t.x as i64, sy + t.y as i64));
     let n = tiles.len() as i64;
     let (cx, cy) = (sx / n, sy / n);
     tiles.sort_by_cached_key(|t| {

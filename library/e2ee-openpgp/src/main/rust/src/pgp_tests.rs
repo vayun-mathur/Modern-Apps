@@ -6,8 +6,8 @@ use super::pgp::*;
 
 #[test]
 fn generate_emits_armor_and_fingerprint() {
-    let (secret, public, fp) = pgp_generate("alice <alice@maemail.org>", "correct horse")
-        .expect("keygen");
+    let (secret, public, fp) =
+        pgp_generate("alice <alice@maemail.org>", "correct horse").expect("keygen");
     assert!(secret.contains("-----BEGIN PGP PRIVATE KEY BLOCK-----"), "secret armor");
     assert!(public.contains("-----BEGIN PGP PUBLIC KEY BLOCK-----"), "public armor");
     assert_eq!(fp.len(), 40, "v4 fingerprint is 20 bytes hex");
@@ -17,19 +17,19 @@ fn generate_emits_armor_and_fingerprint() {
 
 #[test]
 fn fingerprint_is_stable_and_address_independent() {
-    let (_, public_a, fp_a) = pgp_generate("alice <alice@maemail.org>", "pw12345678")
-        .expect("keygen a");
+    let (_, public_a, fp_a) =
+        pgp_generate("alice <alice@maemail.org>", "pw12345678").expect("keygen a");
     assert_eq!(Some(fp_a.clone()), pgp_fingerprint(&public_a));
-    let (_, public_b, fp_b) = pgp_generate("bob <bob@maemail.org>", "pw12345678")
-        .expect("keygen b");
+    let (_, public_b, fp_b) =
+        pgp_generate("bob <bob@maemail.org>", "pw12345678").expect("keygen b");
     assert_ne!(fp_a, fp_b, "distinct keys have distinct fingerprints");
     assert!(pgp_fingerprint(&public_b).is_some());
 }
 
 #[test]
 fn encrypt_decrypt_roundtrip() {
-    let (secret, public, _) = pgp_generate("alice <alice@maemail.org>", "pw12345678")
-        .expect("keygen");
+    let (secret, public, _) =
+        pgp_generate("alice <alice@maemail.org>", "pw12345678").expect("keygen");
     let plaintext = b"Hello from SecureMail";
     let raw = pgp_encrypt(&public, plaintext).expect("encrypt");
     assert!(!raw.is_empty(), "ciphertext non-empty");
@@ -40,13 +40,10 @@ fn encrypt_decrypt_roundtrip() {
 
 #[test]
 fn wrong_passphrase_fails_decrypt() {
-    let (secret, public, _) = pgp_generate("alice <alice@maemail.org>", "pw12345678")
-        .expect("keygen");
+    let (secret, public, _) =
+        pgp_generate("alice <alice@maemail.org>", "pw12345678").expect("keygen");
     let raw = pgp_encrypt(&public, b"secret").expect("encrypt");
-    assert!(
-        pgp_decrypt(&secret, "wrong passphrase", &raw).is_none(),
-        "wrong passphrase must fail"
-    );
+    assert!(pgp_decrypt(&secret, "wrong passphrase", &raw).is_none(), "wrong passphrase must fail");
 }
 
 #[test]
@@ -57,12 +54,9 @@ fn signed_encrypt_verify_roundtrip() {
         pgp_generate("bob <bob@maemail.org>", "pw87654321").expect("bob keygen");
     let plaintext = b"signed hello from alice";
     // Alice signs + encrypts to Bob.
-    let raw = pgp_encrypt_signed(
-        &bob_public,
-        Some((alice_secret.as_str(), "pw12345678")),
-        plaintext,
-    )
-    .expect("signed encrypt");
+    let raw =
+        pgp_encrypt_signed(&bob_public, Some((alice_secret.as_str(), "pw12345678")), plaintext)
+            .expect("signed encrypt");
     // Bob decrypts and verifies against Alice's public key.
     let (back, signer_fp) =
         pgp_decrypt_verify(&bob_secret, "pw87654321", &raw, Some(&alice_public))
@@ -152,14 +146,10 @@ fn malformed_inputs_fail_cleanly() {
 
 #[test]
 fn armor_message_roundtrip() {
-    let (_, public, _) = pgp_generate("alice <alice@maemail.org>", "pw12345678")
-        .expect("keygen");
+    let (_, public, _) = pgp_generate("alice <alice@maemail.org>", "pw12345678").expect("keygen");
     let raw = pgp_encrypt(&public, b"federation body").expect("encrypt");
     let armored = to_armored_message(&raw).expect("armor");
-    assert!(
-        armored.starts_with("-----BEGIN PGP MESSAGE-----"),
-        "message armor header"
-    );
+    assert!(armored.starts_with("-----BEGIN PGP MESSAGE-----"), "message armor header");
     assert!(armored.contains("-----END PGP MESSAGE-----"), "message armor footer");
     let back = dearmor_any(&armored).expect("dearmor");
     assert_eq!(back, raw, "armor round-trips raw bytes");
@@ -168,8 +158,7 @@ fn armor_message_roundtrip() {
 #[test]
 fn normalize_accepts_binary_and_armor() {
     use pgp::composed::{Deserializable, SignedPublicKey};
-    let (_, public, fp) = pgp_generate("alice <alice@maemail.org>", "pw12345678")
-        .expect("keygen");
+    let (_, public, fp) = pgp_generate("alice <alice@maemail.org>", "pw12345678").expect("keygen");
     // Armor in → canonical armor out with the same fingerprint.
     let normalized = pgp_normalize_key(public.as_bytes()).expect("normalize armor");
     assert!(normalized.contains("-----BEGIN PGP PUBLIC KEY BLOCK-----"));
@@ -182,7 +171,10 @@ fn normalize_accepts_binary_and_armor() {
     assert!(normalized_bin.contains("-----BEGIN PGP PUBLIC KEY BLOCK-----"));
     // Garbage fails cleanly.
     assert!(pgp_normalize_key(b"not a key").is_none());
-    assert!(pgp_normalize_key(b"-----BEGIN PGP MESSAGE-----\n\nAAAA\n=ABCD\n-----END PGP MESSAGE-----\n").is_none());
+    assert!(pgp_normalize_key(
+        b"-----BEGIN PGP MESSAGE-----\n\nAAAA\n=ABCD\n-----END PGP MESSAGE-----\n"
+    )
+    .is_none());
 }
 
 fn fingerprint_of(_key: &pgp::composed::SignedPublicKey) -> String {

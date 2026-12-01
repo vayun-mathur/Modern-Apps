@@ -45,8 +45,15 @@ fn main() {
             println!("copy      {} MB src -> dst", BYTES / (1024 * 1024));
             println!("best      {:.2} ms", seconds * 1000.0);
             println!();
-            println!("traffic   {:.2} GB/s  (read + write, {:.0} MB moved)", moved / seconds / 1e9, moved / 1e6);
-            println!("one-way   {:.2} GB/s  (compare against report_read_path's storage column)", BYTES as f64 / seconds / 1e9);
+            println!(
+                "traffic   {:.2} GB/s  (read + write, {:.0} MB moved)",
+                moved / seconds / 1e9,
+                moved / 1e6
+            );
+            println!(
+                "one-way   {:.2} GB/s  (compare against report_read_path's storage column)",
+                BYTES as f64 / seconds / 1e9
+            );
         }
         Err(why) => println!("the copy probe failed: {why}"),
     }

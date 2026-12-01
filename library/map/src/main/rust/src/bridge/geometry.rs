@@ -46,11 +46,9 @@ fn kind_name(kind: u32) -> &'static str {
     }
 }
 
-fn rows_to_array<'l>(
-    env: &mut jni::Env<'l>,
-    rows: &[String],
-) -> jni::errors::Result<jobjectArray> {
-    let out = env.new_object_array(rows.len() as i32, jni_str!("java/lang/String"), JObject::null())?;
+fn rows_to_array<'l>(env: &mut jni::Env<'l>, rows: &[String]) -> jni::errors::Result<jobjectArray> {
+    let out =
+        env.new_object_array(rows.len() as i32, jni_str!("java/lang/String"), JObject::null())?;
     for (i, row) in rows.iter().enumerate() {
         let Ok(js) = env.new_string(row) else { continue };
         let _ = env.set_object_array_element(&out, i, js);
@@ -135,7 +133,11 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_queryGeometry<
                 if i > 0 {
                     coords.push(',');
                 }
-                coords.push_str(&format!("{},{}", (lon * 1e7).round() as i64, (lat * 1e7).round() as i64));
+                coords.push_str(&format!(
+                    "{},{}",
+                    (lon * 1e7).round() as i64,
+                    (lat * 1e7).round() as i64
+                ));
             }
             rows.push(format!(
                 "{}\u{1}{}\u{1}{}\u{1}{}",

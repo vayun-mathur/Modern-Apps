@@ -140,22 +140,30 @@ fn drift_charge_needs_speed_steering_and_hold() {
     // Too slow: no charge.
     let mut k = KartBody::spawn(10.0, 0.0);
     k.speed = TOP_SPEED * 0.39;
-    for _ in 0..30 { k.tick(&inp(1.0, 0.9, 0.0, true), 1.0 / 60.0); }
+    for _ in 0..30 {
+        k.tick(&inp(1.0, 0.9, 0.0, true), 1.0 / 60.0);
+    }
     // Speed may have risen under throttle; use a fresh slow kart with no throttle.
     let mut slow = KartBody::spawn(10.0, 0.0);
     slow.speed = TOP_SPEED * 0.3;
-    for _ in 0..30 { slow.tick(&inp(0.0, 0.9, 0.0, true), 1.0 / 60.0); }
+    for _ in 0..30 {
+        slow.tick(&inp(0.0, 0.9, 0.0, true), 1.0 / 60.0);
+    }
     assert_eq!(slow.drift_charge, 0.0);
     let _ = k;
     // Steering at exactly 0.35 does not charge (needs > 0.35).
     let mut edge = KartBody::spawn(10.0, 0.0);
     edge.speed = TOP_SPEED;
-    for _ in 0..30 { edge.tick(&inp(1.0, 0.35, 0.0, true), 1.0 / 60.0); }
+    for _ in 0..30 {
+        edge.tick(&inp(1.0, 0.35, 0.0, true), 1.0 / 60.0);
+    }
     assert_eq!(edge.drift_charge, 0.0);
     // Just above threshold accumulates ~dt per tick (before any boost).
     let mut ok = KartBody::spawn(10.0, 0.0);
     ok.speed = TOP_SPEED;
-    for _ in 0..12 { ok.tick(&inp(1.0, 0.5, 0.0, true), 1.0 / 60.0); }
+    for _ in 0..12 {
+        ok.tick(&inp(1.0, 0.5, 0.0, true), 1.0 / 60.0);
+    }
     assert!(ok.drift_charge > 0.15 && ok.drift_charge <= 12.0 / 60.0 + 1e-4, "{}", ok.drift_charge);
 }
 
@@ -163,12 +171,16 @@ fn drift_charge_needs_speed_steering_and_hold() {
 fn drift_charge_resets_on_release_or_straightening() {
     let mut k = KartBody::spawn(10.0, 0.0);
     k.speed = TOP_SPEED;
-    for _ in 0..20 { k.tick(&inp(1.0, 0.8, 0.0, true), 1.0 / 60.0); }
+    for _ in 0..20 {
+        k.tick(&inp(1.0, 0.8, 0.0, true), 1.0 / 60.0);
+    }
     assert!(k.drift_charge > 0.0);
     k.tick(&inp(1.0, 0.8, 0.0, false), 1.0 / 60.0);
     assert_eq!(k.drift_charge, 0.0);
     // Recharge then straighten the wheel.
-    for _ in 0..20 { k.tick(&inp(1.0, 0.8, 0.0, true), 1.0 / 60.0); }
+    for _ in 0..20 {
+        k.tick(&inp(1.0, 0.8, 0.0, true), 1.0 / 60.0);
+    }
     assert!(k.drift_charge > 0.0);
     k.tick(&inp(1.0, 0.0, 0.0, true), 1.0 / 60.0);
     assert_eq!(k.drift_charge, 0.0);
@@ -181,7 +193,10 @@ fn completed_drift_grants_boost_and_clears_charge() {
     let mut granted = false;
     for _ in 0..200 {
         k.tick(&inp(1.0, 0.8, 0.0, true), 1.0 / 60.0);
-        if k.boost_left > 0.0 { granted = true; break; }
+        if k.boost_left > 0.0 {
+            granted = true;
+            break;
+        }
     }
     assert!(granted, "drift for >DRIFT_CHARGE_TIME must boost");
     assert_eq!(k.drift_charge, 0.0);
@@ -208,8 +223,12 @@ fn boost_at_full_speed_on_straight_gains_speed() {
         // s=10 is on the 200 m top straight; ~1 s of travel stays on it.
         let mut k = KartBody::spawn(10.0, 0.0);
         k.speed = TOP_SPEED;
-        if boost { k.boost_now(); }
-        for _ in 0..60 { k.tick(&inp(1.0, 0.0, 0.0, false), 1.0 / 60.0); }
+        if boost {
+            k.boost_now();
+        }
+        for _ in 0..60 {
+            k.tick(&inp(1.0, 0.0, 0.0, false), 1.0 / 60.0);
+        }
         k.speed
     };
     let plain = run(false);
@@ -226,7 +245,9 @@ fn non_boost_equilibrium_is_unchanged() {
     for (throttle, want) in [(1.0f32, TOP_SPEED), (0.5, TOP_SPEED * 0.5)] {
         let mut k = KartBody::spawn(10.0, 0.0);
         k.speed = want;
-        for _ in 0..60 { k.tick(&inp(throttle, 0.0, 0.0, false), 1.0 / 60.0); }
+        for _ in 0..60 {
+            k.tick(&inp(throttle, 0.0, 0.0, false), 1.0 / 60.0);
+        }
         assert!((k.speed - want).abs() < 0.5, "throttle {throttle}: {}", k.speed);
         assert!(k.speed <= TOP_SPEED + 1e-3, "unboosted over cap: {}", k.speed);
     }
@@ -248,7 +269,9 @@ fn boost_keeps_more_speed_through_full_lock_than_no_boost() {
     let run = |boost: bool| {
         let mut k = KartBody::spawn(10.0, 0.0);
         k.speed = TOP_SPEED;
-        if boost { k.boost_now(); }
+        if boost {
+            k.boost_now();
+        }
         k.tick(&inp(1.0, 1.0, 0.0, false), 1.0 / 60.0);
         k.speed
     };
@@ -268,7 +291,9 @@ fn spin_locks_steering_rotates_and_then_recovers() {
     assert!((k.yaw - y0 - 7.0 * 0.25).abs() < 1e-3, "delta {}", k.yaw - y0);
     assert!(k.speed < TOP_SPEED * 0.8);
     // Burn off the spin (1.2s total), then steering works again.
-    for _ in 0..10 { k.tick(&inp(0.0, 0.0, 0.0, false), 0.25); }
+    for _ in 0..10 {
+        k.tick(&inp(0.0, 0.0, 0.0, false), 0.25);
+    }
     assert!(k.spin_left <= 0.0);
     k.speed = TOP_SPEED * 0.5;
     let y1 = k.yaw;
@@ -339,7 +364,9 @@ fn wrong_way_oscillation_across_the_line_earns_no_lap() {
 fn no_lap_credit_for_mid_track_motion() {
     let mut k = KartBody::spawn(100.0, 0.0);
     k.speed = TOP_SPEED;
-    for _ in 0..60 { k.tick(&inp(1.0, 0.0, 0.0, false), 1.0 / 60.0); }
+    for _ in 0..60 {
+        k.tick(&inp(1.0, 0.0, 0.0, false), 1.0 / 60.0);
+    }
     assert_eq!(k.lap, 0);
     assert!(k.track_s > 100.0);
 }

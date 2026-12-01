@@ -1,7 +1,7 @@
 use crate::*;
 use jni::objects::{JByteArray, JClass, JFloatArray, JString};
-use jni::sys::{jbyteArray, jboolean, jfloat, jint, jlong, jstring};
-use jni::{Env, EnvUnowned, jni_str};
+use jni::sys::{jboolean, jbyteArray, jfloat, jint, jlong, jstring};
+use jni::{jni_str, Env, EnvUnowned};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 // ---------------------------------------------------------------------------
@@ -32,11 +32,15 @@ impl Drop for InvalidateSearchIndex {
 
 /// Throw a Java IllegalArgumentException (if possible). Requires &mut JNIEnv.
 fn throw_iae<'local>(env: &mut Env<'local>, msg: &str) {
-    let _ = env.throw_new(jni_str!("java/lang/IllegalArgumentException"), jni::strings::JNIString::new(msg));
+    let _ = env.throw_new(
+        jni_str!("java/lang/IllegalArgumentException"),
+        jni::strings::JNIString::new(msg),
+    );
 }
 
 fn throw_oom<'local>(env: &mut Env<'local>, msg: &str) {
-    let _ = env.throw_new(jni_str!("java/lang/OutOfMemoryError"), jni::strings::JNIString::new(msg));
+    let _ =
+        env.throw_new(jni_str!("java/lang/OutOfMemoryError"), jni::strings::JNIString::new(msg));
 }
 
 /// Convert JString to Rust String with proper error propagation (no unwrap_or_default hiding errors).
@@ -278,15 +282,7 @@ fn add_free_text_inner<'local>(
             return 0;
         }
     };
-    add_free_text(
-        handle,
-        page,
-        rect.map(|v| v as f64),
-        argb as u32,
-        size as f64,
-        &t,
-    )
-    .unwrap_or(0)
+    add_free_text(handle, page, rect.map(|v| v as f64), argb as u32, size as f64, &t).unwrap_or(0)
 }
 
 fn add_note_inner<'local>(
@@ -368,16 +364,7 @@ fn add_poly_inner<'local>(
         env.exception_clear();
         return 0;
     }
-    add_poly(
-        handle,
-        page,
-        &buf,
-        argb as u32,
-        line_width as f64,
-        fill,
-        closed,
-    )
-    .unwrap_or(0)
+    add_poly(handle, page, &buf, argb as u32, line_width as f64, fill, closed).unwrap_or(0)
 }
 
 fn add_ink_inner<'local>(

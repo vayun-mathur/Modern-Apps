@@ -29,16 +29,9 @@ fn consecutive_failures_double_the_wait() {
 #[test]
 fn the_backoff_saturates_at_the_ceiling() {
     assert_eq!(retry_delay_ms(1000), RETRY_MAX_MS);
-    assert_eq!(
-        retry_delay_ms(u32::MAX),
-        RETRY_MAX_MS,
-        "no overflow on a huge attempt count"
-    );
+    assert_eq!(retry_delay_ms(u32::MAX), RETRY_MAX_MS, "no overflow on a huge attempt count");
     for attempts in 1..200u32 {
-        assert!(
-            retry_delay_ms(attempts) <= RETRY_MAX_MS,
-            "{attempts} exceeded the ceiling"
-        );
+        assert!(retry_delay_ms(attempts) <= RETRY_MAX_MS, "{attempts} exceeded the ceiling");
     }
 }
 
@@ -81,12 +74,7 @@ struct Fake {
 
 impl Fake {
     fn ok(body: Vec<u8>) -> Fake {
-        Fake {
-            status: 206,
-            body,
-            fail: false,
-            ranges: std::sync::Mutex::new(Vec::new()),
-        }
+        Fake { status: 206, body, fail: false, ranges: std::sync::Mutex::new(Vec::new()) }
     }
 
     fn logged(&self) -> Vec<String> {
@@ -100,10 +88,7 @@ impl RangeFetcher for Fake {
         if self.fail {
             return err("no route to host");
         }
-        Ok(RangeResponse {
-            status: self.status,
-            body: self.body.clone(),
-        })
+        Ok(RangeResponse { status: self.status, body: self.body.clone() })
     }
 }
 
@@ -144,11 +129,7 @@ fn a_fresh_entry_is_served_without_touching_the_network() {
     let r = reader(&f.dir, clock, Fake::ok(vec![9u8; 16]));
     // The first read of a session always revalidates — it is the archive header, and a stale
     // one would validate the very cache it is meant to invalidate.
-    assert_eq!(
-        r.read(0, 16).unwrap(),
-        vec![9u8; 16],
-        "the header is refetched"
-    );
+    assert_eq!(r.read(0, 16).unwrap(), vec![9u8; 16], "the header is refetched");
     assert_eq!(r.fetcher.logged().len(), 1);
     // Everything after it is served from the cache.
     assert_eq!(r.read(0, 16).unwrap(), vec![9u8; 16], "the cached bytes");
@@ -193,10 +174,7 @@ fn the_first_read_still_uses_the_cache_when_offline() {
     let r = reader(&f.dir, clock, Fake::ok(vec![4u8; 16]));
     r.set_online(false);
     assert_eq!(r.read(0, 16).unwrap(), vec![3u8; 16], "the cached header");
-    assert!(
-        r.fetcher.logged().is_empty(),
-        "and no request attempted"
-    );
+    assert!(r.fetcher.logged().is_empty(), "and no request attempted");
 }
 
 #[test]
@@ -207,10 +185,7 @@ fn a_stale_entry_is_refetched_when_online() {
         let r = reader(&f.dir, clock.clone(), Fake::ok(vec![1u8; 4]));
         r.read(0, 4).unwrap();
     }
-    clock.fetch_add(
-        crate::tile::cache::REFRESH_INTERVAL_MS + 1,
-        Ordering::SeqCst,
-    );
+    clock.fetch_add(crate::tile::cache::REFRESH_INTERVAL_MS + 1, Ordering::SeqCst);
     let r = reader(&f.dir, clock, Fake::ok(vec![2u8; 4]));
     assert_eq!(r.read(0, 4).unwrap(), vec![2u8; 4], "the refreshed bytes");
     assert_eq!(r.fetcher.logged().len(), 1);
@@ -225,17 +200,11 @@ fn a_stale_entry_is_served_offline_rather_than_failing() {
         let r = reader(&f.dir, clock.clone(), Fake::ok(vec![1u8; 4]));
         r.read(0, 4).unwrap();
     }
-    clock.fetch_add(
-        crate::tile::cache::REFRESH_INTERVAL_MS * 10,
-        Ordering::SeqCst,
-    );
+    clock.fetch_add(crate::tile::cache::REFRESH_INTERVAL_MS * 10, Ordering::SeqCst);
     let r = reader(&f.dir, clock, Fake::ok(vec![2u8; 4]));
     r.set_online(false);
     assert_eq!(r.read(0, 4).unwrap(), vec![1u8; 4], "the stale bytes");
-    assert!(
-        r.fetcher.logged().is_empty(),
-        "offline must not attempt a request"
-    );
+    assert!(r.fetcher.logged().is_empty(), "offline must not attempt a request");
 }
 
 /// A failed refetch is an error: the reader never serves a stale entry for a
@@ -248,10 +217,7 @@ fn a_failed_fetch_is_an_error_not_a_stale_fallback() {
         let r = reader(&f.dir, clock.clone(), Fake::ok(vec![1u8; 4]));
         r.read(0, 4).unwrap();
     }
-    clock.fetch_add(
-        crate::tile::cache::REFRESH_INTERVAL_MS + 1,
-        Ordering::SeqCst,
-    );
+    clock.fetch_add(crate::tile::cache::REFRESH_INTERVAL_MS + 1, Ordering::SeqCst);
     let failing = Fake {
         status: 206,
         body: Vec::new(),
@@ -259,10 +225,7 @@ fn a_failed_fetch_is_an_error_not_a_stale_fallback() {
         ranges: std::sync::Mutex::new(Vec::new()),
     };
     let r = reader(&f.dir, clock, failing);
-    assert!(
-        r.read(0, 4).is_err(),
-        "a failed refetch must not serve the stale entry"
-    );
+    assert!(r.read(0, 4).is_err(), "a failed refetch must not serve the stale entry");
 }
 
 #[test]
@@ -288,10 +251,7 @@ fn a_server_error_is_an_error_not_a_cache_fallback() {
         let r = reader(&f.dir, clock.clone(), Fake::ok(vec![1u8; 4]));
         r.read(0, 4).unwrap();
     }
-    clock.fetch_add(
-        crate::tile::cache::REFRESH_INTERVAL_MS + 1,
-        Ordering::SeqCst,
-    );
+    clock.fetch_add(crate::tile::cache::REFRESH_INTERVAL_MS + 1, Ordering::SeqCst);
     let erroring = Fake {
         status: 503,
         body: vec![9u8; 4],
@@ -299,10 +259,7 @@ fn a_server_error_is_an_error_not_a_cache_fallback() {
         ranges: std::sync::Mutex::new(Vec::new()),
     };
     let r = reader(&f.dir, clock, erroring);
-    assert!(
-        r.read(0, 4).is_err(),
-        "a 503 must not serve the stale entry"
-    );
+    assert!(r.read(0, 4).is_err(), "a 503 must not serve the stale entry");
     // With nothing cached for a different range, it is an error.
     assert!(r.read(64, 4).is_err());
 }
@@ -320,11 +277,7 @@ fn a_whole_file_200_reply_to_a_range_request_is_never_cached() {
         ranges: std::sync::Mutex::new(Vec::new()),
     };
     let r = reader(&f.dir, clock, whole);
-    assert_eq!(
-        r.read(0, 16).unwrap().len(),
-        4096,
-        "returned to the caller, which rejects it"
-    );
+    assert_eq!(r.read(0, 16).unwrap().len(), 4096, "returned to the caller, which rejects it");
     let cached = std::fs::read_dir(&f.dir)
         .unwrap()
         .flatten()
@@ -390,17 +343,10 @@ fn an_origin_marker_names_the_layout_the_url_and_the_build() {
     let url = "https://example.invalid/basemap.mamaps";
     assert!(basemap_origin(url, 1).starts_with(&format!("{CACHE_FORMAT}|{url}|")));
     assert_eq!(basemap_origin(url, 1), basemap_origin(url, 1), "stable");
-    assert_ne!(
-        basemap_origin(url, 1),
-        basemap_origin(url, 2),
-        "a republish"
-    );
+    assert_ne!(basemap_origin(url, 1), basemap_origin(url, 2), "a republish");
     // A different archive at a different URL is a different origin even at the same id, which is
     // what keeps a debug build pointed at a local file from poisoning the real cache.
-    assert_ne!(
-        basemap_origin(url, 1),
-        basemap_origin("https://other.invalid/x", 1)
-    );
+    assert_ne!(basemap_origin(url, 1), basemap_origin("https://other.invalid/x", 1));
 }
 
 /// Batch reads overlap latency: two ranges cost each its own request, in order, with one
@@ -424,10 +370,7 @@ fn a_batch_read_issues_one_request_per_range_in_order() {
     // one request per range, no merging, no duplication.
     let mut logged = r.fetcher.logged();
     logged.sort();
-    assert_eq!(
-        logged,
-        vec!["bytes=0-7", "bytes=100-107", "bytes=200-207"],
-    );
+    assert_eq!(logged, vec!["bytes=0-7", "bytes=100-107", "bytes=200-207"],);
 }
 
 /// A failed range fails its own slot, not the batch: the other ranges still land.

@@ -66,11 +66,8 @@ impl KindFilter {
             out.dedup();
             return out;
         }
-        let mut out: Vec<u16> = source_kinds
-            .iter()
-            .copied()
-            .filter(|k| self.0.binary_search(k).is_ok())
-            .collect();
+        let mut out: Vec<u16> =
+            source_kinds.iter().copied().filter(|k| self.0.binary_search(k).is_ok()).collect();
         out.sort_unstable();
         out.dedup();
         out
@@ -221,11 +218,7 @@ impl SharedToggles {
         // plain values with no invariant between them beyond the generation, so reading it is
         // sound; refusing to draw the map because a worker died is worse than drawing it.
         let snapshot = self.0.read().unwrap_or_else(|e| e.into_inner());
-        (
-            snapshot.toggles,
-            snapshot.kinds.clone(),
-            snapshot.generation,
-        )
+        (snapshot.toggles, snapshot.kinds.clone(), snapshot.generation)
     }
 
     /// Set the toggles and the kind filter, bumping the generation. Returns `true` when
@@ -267,27 +260,14 @@ mod stamp_tests {
         has_traffic: bool,
     ) -> ToggleStamp {
         ToggleStamp {
-            toggles: LayerToggles {
-                poi,
-                transit,
-                traffic,
-                safety: false,
-            },
+            toggles: LayerToggles { poi, transit, traffic, safety: false },
             kinds: filter,
-            gated: GatedSummary {
-                poi_kinds,
-                has_transit,
-                has_traffic,
-                has_safety: false,
-            },
+            gated: GatedSummary { poi_kinds, has_transit, has_traffic, has_safety: false },
         }
     }
 
     fn cafe_bar() -> (u16, u16) {
-        (
-            kind_id("cafe").expect("cafe"),
-            kind_id("bar").expect("bar"),
-        )
+        (kind_id("cafe").expect("cafe"), kind_id("bar").expect("bar"))
     }
 
     /// The common case this exists for: tapping a chip must not rebuild a tile with no
@@ -296,47 +276,18 @@ mod stamp_tests {
     #[test]
     fn a_kind_change_skips_tiles_it_cannot_affect() {
         let (cafe, bar) = cafe_bar();
-        let poi_on = LayerToggles {
-            poi: true,
-            transit: false,
-            traffic: false,
-            safety: false,
-        };
+        let poi_on = LayerToggles { poi: true, transit: false, traffic: false, safety: false };
         // No POI features at all: any chip change is fresh.
         let bare = stamp(true, false, false, KindFilter::all(), vec![], false, false);
         assert!(!bare.stale_under(&poi_on, &kinds(&["cafe"])));
         // POIs, but none admitted before or after: still fresh.
-        let other = stamp(
-            true,
-            false,
-            false,
-            kinds(&["cafe"]),
-            vec![bar],
-            false,
-            false,
-        );
+        let other = stamp(true, false, false, kinds(&["cafe"]), vec![bar], false, false);
         assert!(!other.stale_under(&poi_on, &kinds(&["restaurant"])));
         // An admitted kind leaves the set: stale.
-        let food = stamp(
-            true,
-            false,
-            false,
-            KindFilter::all(),
-            vec![cafe, bar],
-            false,
-            false,
-        );
+        let food = stamp(true, false, false, KindFilter::all(), vec![cafe, bar], false, false);
         assert!(food.stale_under(&poi_on, &kinds(&["cafe"])));
         // Widening over an already-fully-admitted tile: fresh.
-        let all_food = stamp(
-            true,
-            false,
-            false,
-            kinds(&["cafe", "bar"]),
-            vec![cafe],
-            false,
-            false,
-        );
+        let all_food = stamp(true, false, false, kinds(&["cafe", "bar"]), vec![cafe], false, false);
         assert!(!all_food.stale_under(&poi_on, &KindFilter::all()));
     }
 
@@ -344,12 +295,7 @@ mod stamp_tests {
     #[test]
     fn a_kind_change_with_poi_off_is_always_fresh() {
         let (cafe, _) = cafe_bar();
-        let off = LayerToggles {
-            poi: false,
-            transit: false,
-            traffic: false,
-            safety: false,
-        };
+        let off = LayerToggles { poi: false, transit: false, traffic: false, safety: false };
         let stamp = stamp(false, false, false, KindFilter::all(), vec![cafe], false, false);
         assert!(!stamp.stale_under(&off, &kinds(&["cafe"])));
     }
@@ -359,31 +305,13 @@ mod stamp_tests {
     #[test]
     fn a_poi_flip_rebuilds_only_tiles_with_poi_content() {
         let (cafe, _) = cafe_bar();
-        let on = LayerToggles {
-            poi: true,
-            transit: false,
-            traffic: false,
-            safety: false,
-        };
-        let off = LayerToggles {
-            poi: false,
-            transit: false,
-            traffic: false,
-            safety: false,
-        };
+        let on = LayerToggles { poi: true, transit: false, traffic: false, safety: false };
+        let off = LayerToggles { poi: false, transit: false, traffic: false, safety: false };
         // Built with POI on, showing a cafe: turning off removes it.
         let showing = stamp(true, false, false, KindFilter::all(), vec![cafe], false, false);
         assert!(showing.stale_under(&off, &KindFilter::all()));
         // Built with POI on, but the filter admits nothing: turning off removes nothing.
-        let showing_nothing = stamp(
-            true,
-            false,
-            false,
-            kinds(&["bar"]),
-            vec![cafe],
-            false,
-            false,
-        );
+        let showing_nothing = stamp(true, false, false, kinds(&["bar"]), vec![cafe], false, false);
         assert!(!showing_nothing.stale_under(&off, &kinds(&["bar"])));
         // Built with POI off, source holds a cafe: turning on adds it.
         let holding = stamp(false, false, false, KindFilter::all(), vec![cafe], false, false);
@@ -396,20 +324,9 @@ mod stamp_tests {
     /// Transit/traffic flips rebuild only tiles whose source carries the layer.
     #[test]
     fn a_transit_or_traffic_flip_skips_tiles_without_the_layer() {
-        let base = LayerToggles {
-            poi: false,
-            transit: false,
-            traffic: false,
-            safety: false,
-        };
-        let transit_on = LayerToggles {
-            transit: true,
-            ..base
-        };
-        let traffic_on = LayerToggles {
-            traffic: true,
-            ..base
-        };
+        let base = LayerToggles { poi: false, transit: false, traffic: false, safety: false };
+        let transit_on = LayerToggles { transit: true, ..base };
+        let traffic_on = LayerToggles { traffic: true, ..base };
         let bare = stamp(false, false, false, KindFilter::all(), vec![], false, false);
         assert!(!bare.stale_under(&transit_on, &KindFilter::all()));
         assert!(!bare.stale_under(&traffic_on, &KindFilter::all()));
@@ -439,19 +356,11 @@ mod stamp_tests {
     #[test]
     fn an_unchanged_snapshot_is_fresh_and_admitted_matches_admits() {
         let (cafe, bar) = cafe_bar();
-        let toggles = LayerToggles {
-            poi: true,
-            transit: true,
-            traffic: true,
-            safety: false,
-        };
+        let toggles = LayerToggles { poi: true, transit: true, traffic: true, safety: false };
         let filter = kinds(&["cafe"]);
         let stamp = stamp(true, true, true, filter.clone(), vec![cafe, bar], true, true);
         assert!(!stamp.stale_under(&toggles, &filter));
         assert_eq!(filter.admitted(&[cafe, bar]), vec![cafe]);
-        assert_eq!(
-            KindFilter::all().admitted(&[bar, cafe]),
-            vec![cafe.min(bar), cafe.max(bar)]
-        );
+        assert_eq!(KindFilter::all().admitted(&[bar, cafe]), vec![cafe.min(bar), cafe.max(bar)]);
     }
 }

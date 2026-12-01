@@ -92,8 +92,7 @@ fn archive(tiles: &[(u8, u64, u64, i16)], options: Options) -> Vec<u8> {
 
 fn open(bytes: Vec<u8>) -> (CountingArchive, Requests) {
     let requests = Rc::new(RefCell::new(Vec::new()));
-    let a = MamapsArchive::open(Counting { bytes, requests: Rc::clone(&requests) })
-        .expect("open");
+    let a = MamapsArchive::open(Counting { bytes, requests: Rc::clone(&requests) }).expect("open");
     (a, requests)
 }
 
@@ -138,14 +137,10 @@ fn compressed_leaves_round_trip_and_keep_the_prefix_budget() {
         if e.stored_len == 0 {
             assert_eq!(raw_len, bytes[at..at + raw_len].len());
         } else {
-            let back =
-                index::decompress_leaf(&bytes[at..at + e.stored_len as usize], raw_len)
-                    .expect("leaf frame");
+            let back = index::decompress_leaf(&bytes[at..at + e.stored_len as usize], raw_len)
+                .expect("leaf frame");
             assert_eq!(back.len(), raw_len, "exactly count * 16, allocated once");
-            assert_eq!(
-                index::parse_leaf(&back).expect("parse").len(),
-                e.leaf_entry_count as usize
-            );
+            assert_eq!(index::parse_leaf(&back).expect("parse").len(), e.leaf_entry_count as usize);
         }
     }
     assert!(header.leaf_len < raw_total, "the stored section is smaller than the raw leaves");

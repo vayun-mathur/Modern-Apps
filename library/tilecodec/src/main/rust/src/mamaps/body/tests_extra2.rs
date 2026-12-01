@@ -19,11 +19,7 @@ fn roads_layer(n: u32) -> Layer {
             transit_taper: 0,
             lane_count: 4,
         });
-        roads.parts.push(Part {
-            coord_start: i * 2,
-            point_count: 2,
-            winding: WINDING_OUTER,
-        });
+        roads.parts.push(Part { coord_start: i * 2, point_count: 2, winding: WINDING_OUTER });
         let a = i as i16 * 10;
         roads.coords.extend_from_slice(&[(a, 0), (a, 100)]);
     }
@@ -206,7 +202,10 @@ fn a_building_table_that_does_not_match_its_layer_is_refused() {
             dict::LAYER_BUILDINGS,
             vec![BuildingAttrs::default(), BuildingAttrs::default()],
         )],
-        heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
     };
     assert!(serialize(&body).is_err(), "a building table longer than its layer's features");
 }
@@ -240,7 +239,10 @@ fn an_out_of_range_roof_value_is_refused_on_parse() {
         ids: Vec::new(),
         turn_lanes: Vec::new(),
         buildings: vec![(dict::LAYER_BUILDINGS, vec![BuildingAttrs::default()])],
-        heightmap: None, carriageways: Vec::new(), convention: None, region_links: Vec::new(),
+        heightmap: None,
+        carriageways: Vec::new(),
+        convention: None,
+        region_links: Vec::new(),
     };
     let good = serialize(&body).expect("serialize");
     assert!(Body::parse(&good).is_ok(), "the default record is otherwise fine");
@@ -272,8 +274,7 @@ fn an_out_of_range_roof_value_is_refused_on_parse() {
 #[test]
 fn the_heightmap_round_trips_and_ocean_tiles_omit_it() {
     let dim = 5u16;
-    let samples: Vec<u16> =
-        (0..(dim as u32 * dim as u32)).map(|i| 32768 + i as u16 * 3).collect();
+    let samples: Vec<u16> = (0..(dim as u32 * dim as u32)).map(|i| 32768 + i as u16 * 3).collect();
     let grid = Heightmap { dim, samples };
     let body = Body {
         extent: DEFAULT_EXTENT,
@@ -324,11 +325,8 @@ fn the_building_table_and_heightmap_round_trip_together() {
     });
     buildings.parts.push(Part { coord_start: 0, point_count: 4, winding: WINDING_OUTER });
     buildings.coords = vec![(0, 0), (10, 0), (10, 10), (0, 10)];
-    let attrs = vec![BuildingAttrs {
-        height: 250,
-        roof_shape: ROOF_PYRAMIDAL,
-        ..BuildingAttrs::default()
-    }];
+    let attrs =
+        vec![BuildingAttrs { height: 250, roof_shape: ROOF_PYRAMIDAL, ..BuildingAttrs::default() }];
     let body = Body {
         extent: DEFAULT_EXTENT,
         layers: vec![buildings],

@@ -22,7 +22,9 @@ fn sampler_weights() -> Weights {
                 x if x == net::HOST_MLP_OUT => Fixture::F16(vec![64, 256], zeros(64 * 256)),
                 x if x == net::HOST_MLP_OUT + 1 => Fixture::F16(vec![64], zeros(64)),
                 x if x == net::HOST_TEXT_TOKEN => Fixture::F16(vec![256], vec![1.0; 256]),
-                x if x == net::HOST_STYLE_TOKEN => Fixture::F16(vec![256, 50], vec![0.25; 256 * 50]),
+                x if x == net::HOST_STYLE_TOKEN => {
+                    Fixture::F16(vec![256, 50], vec![0.25; 256 * 50])
+                }
                 x if x == net::HOST_KEYS_CONDITIONAL => {
                     Fixture::F16(vec![1024, 50], vec![0.5; 1024 * 50])
                 }

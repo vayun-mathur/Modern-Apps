@@ -304,10 +304,8 @@ impl Conventions {
         if !(x.is_finite() && y.is_finite()) {
             return;
         }
-        let (tx, ty) = (
-            (x.floor().max(0.0) as u32).min(side - 1),
-            (y.floor().max(0.0) as u32).min(side - 1),
-        );
+        let (tx, ty) =
+            ((x.floor().max(0.0) as u32).min(side - 1), (y.floor().max(0.0) as u32).min(side - 1));
         let held = self.at.entry(ty * side + tx).or_insert((convention, interior));
         // An interior claim outranks the border claim of whichever country reached the tile first.
         if interior && !held.1 {

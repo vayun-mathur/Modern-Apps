@@ -215,11 +215,7 @@ mod tests {
 
     #[test]
     fn the_table_comes_back_sorted_by_way_id() {
-        let corridor = [
-            segment(90, 7, 1, 2, 9),
-            segment(10, 7, 2, 3, 3),
-            segment(50, 7, 3, 4, 9),
-        ];
+        let corridor = [segment(90, 7, 1, 2, 9), segment(10, 7, 2, 3, 3), segment(50, 7, 3, 4, 9)];
         let promoted = promote(&corridor);
         let ids: Vec<i64> = promoted.iter().map(|(id, _)| *id).collect();
         assert_eq!(ids, vec![50, 90], "ascending, so the materialise pass can bisect");

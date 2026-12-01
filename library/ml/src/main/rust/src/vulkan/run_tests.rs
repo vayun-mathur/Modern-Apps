@@ -24,17 +24,26 @@ fn the_default_barrier_covers_compute_and_transfer_on_both_sides() {
 #[test]
 fn the_narrow_formulations_name_only_the_compute_dependency() {
     for form in [Formulation::Narrow, Formulation::GlobalNarrow] {
-        assert!(form.stages() == (vk::PipelineStageFlags::COMPUTE_SHADER, vk::PipelineStageFlags::COMPUTE_SHADER));
+        assert!(
+            form.stages()
+                == (vk::PipelineStageFlags::COMPUTE_SHADER, vk::PipelineStageFlags::COMPUTE_SHADER)
+        );
         assert!(
             form.accesses()
-                == (vk::AccessFlags::SHADER_WRITE, vk::AccessFlags::SHADER_READ | vk::AccessFlags::SHADER_WRITE)
+                == (
+                    vk::AccessFlags::SHADER_WRITE,
+                    vk::AccessFlags::SHADER_READ | vk::AccessFlags::SHADER_WRITE
+                )
         );
     }
     let all = vk::PipelineStageFlags::ALL_COMMANDS;
     assert!(Formulation::AllCommands.stages() == (all, all));
     assert!(
         Formulation::AllCommands.accesses()
-            == (vk::AccessFlags::MEMORY_WRITE, vk::AccessFlags::MEMORY_READ | vk::AccessFlags::MEMORY_WRITE)
+            == (
+                vk::AccessFlags::MEMORY_WRITE,
+                vk::AccessFlags::MEMORY_READ | vk::AccessFlags::MEMORY_WRITE
+            )
     );
     assert!(Formulation::None.stages() == Formulation::Range.stages());
 }

@@ -9,7 +9,7 @@
 
 use jni::objects::{JByteArray, JClass, JString, JValue};
 use jni::sys::{jint, jstring};
-use jni::{Env, EnvUnowned, jni_sig, jni_str};
+use jni::{jni_sig, jni_str, Env, EnvUnowned};
 
 use crate::{es10, VERSION};
 
@@ -25,9 +25,8 @@ const TRANSMIT_SIG: &str = "([B)[B";
 /// `EuiccNative.transmitApdu`, which transmits over the open logical channel and
 /// returns the response bytes (response data followed by the two status bytes).
 fn transmit_apdu(env: &mut Env, apdu: &[u8]) -> Result<Vec<u8>, String> {
-    let arr: JByteArray = env
-        .byte_array_from_slice(apdu)
-        .map_err(|e| format!("apdu marshal: {e}"))?;
+    let arr: JByteArray =
+        env.byte_array_from_slice(apdu).map_err(|e| format!("apdu marshal: {e}"))?;
     let result = env
         .call_static_method(
             jni_str!("com/vayunmathur/euicc/EuiccNative"),
@@ -44,8 +43,10 @@ fn transmit_apdu(env: &mut Env, apdu: &[u8]) -> Result<Vec<u8>, String> {
     if object.is_null() {
         return Err("transmitApdu returned null".into());
     }
-    env.convert_byte_array(env.cast_local::<JByteArray>(object).map_err(|e| format!("bad return: {e}"))?)
-        .map_err(|e| format!("reading response: {e}"))
+    env.convert_byte_array(
+        env.cast_local::<JByteArray>(object).map_err(|e| format!("bad return: {e}"))?,
+    )
+    .map_err(|e| format!("reading response: {e}"))
 }
 
 /// Sends an ES10 command TLV to the ISD-R via GlobalPlatform STORE DATA,
@@ -71,11 +72,8 @@ pub(crate) const STORE_DATA_CHUNK: usize = 63;
 pub(crate) fn build_store_data_apdus(command: &[u8], chunk: usize) -> Vec<Vec<u8>> {
     let chunk = chunk.clamp(1, 255);
     // A zero-length command still sends one (empty) block.
-    let blocks: Vec<&[u8]> = if command.is_empty() {
-        vec![&command[0..0]]
-    } else {
-        command.chunks(chunk).collect()
-    };
+    let blocks: Vec<&[u8]> =
+        if command.is_empty() { vec![&command[0..0]] } else { command.chunks(chunk).collect() };
     let last = blocks.len() - 1;
     blocks
         .iter()
@@ -181,7 +179,11 @@ fn remove_code(result: Result<Vec<u8>, String>) -> jint {
 
 /// A negative Kotlin sequence number is invalid; anything else is a seq.
 fn seq_arg(seq: jint) -> Option<u32> {
-    if seq < 0 { None } else { Some(seq as u32) }
+    if seq < 0 {
+        None
+    } else {
+        Some(seq as u32)
+    }
 }
 
 fn profiles_json(profiles: &[es10::ProfileInfo]) -> String {
@@ -255,7 +257,11 @@ pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeEnableProfil
         let Some(hex) = read_string(env, &iccid) else {
             return Ok(-1);
         };
-        Ok(run_result(env, &es10::build_enable(&es10::hex_decode(&hex), true), es10::RESULT_TAG_ENABLE))
+        Ok(run_result(
+            env,
+            &es10::build_enable(&es10::hex_decode(&hex), true),
+            es10::RESULT_TAG_ENABLE,
+        ))
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
 }
@@ -271,7 +277,11 @@ pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeDisableProfi
         let Some(hex) = read_string(env, &iccid) else {
             return Ok(-1);
         };
-        Ok(run_result(env, &es10::build_disable(&es10::hex_decode(&hex), true), es10::RESULT_TAG_DISABLE))
+        Ok(run_result(
+            env,
+            &es10::build_disable(&es10::hex_decode(&hex), true),
+            es10::RESULT_TAG_DISABLE,
+        ))
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
 }
@@ -347,17 +357,14 @@ pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeRemoveNotifi
     .resolve::<jni::errors::LogErrorAndDefault>()
 }
 
-
 /// `nativeVersion()` — native core version string.
 #[no_mangle]
 pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeVersion<'l>(
     mut env: EnvUnowned<'l>,
     _class: JClass<'l>,
 ) -> jstring {
-    env.with_env(|env| -> jni::errors::Result<jstring> {
-        Ok(new_jstring(env, VERSION))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
+    env.with_env(|env| -> jni::errors::Result<jstring> { Ok(new_jstring(env, VERSION)) })
+        .resolve::<jni::errors::LogErrorAndDefault>()
 }
 
 /// `nativeGetEid()` — 32-hex-digit EID, or null on error (with a Kotlin
@@ -368,8 +375,8 @@ pub extern "system" fn Java_com_vayunmathur_euicc_EuiccNative_nativeGetEid<'l>(
     _class: JClass<'l>,
 ) -> jstring {
     env.with_env(|env| -> jni::errors::Result<jstring> {
-        let result = store_data(env, &es10::build_get_eid())
-            .and_then(|resp| es10::parse_eid(&resp));
+        let result =
+            store_data(env, &es10::build_get_eid()).and_then(|resp| es10::parse_eid(&resp));
         Ok(match result {
             Ok(eid) => new_jstring(env, &eid),
             Err(_) => std::ptr::null_mut(),

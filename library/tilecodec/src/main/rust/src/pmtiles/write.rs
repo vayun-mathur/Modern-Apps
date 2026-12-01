@@ -1,9 +1,9 @@
 use super::codec::compress;
 use super::directory::serialize_directory;
 use super::hilbert::tile_id;
-use super::types::{COMPRESSION_GZIP, HEADER_LEN, TILE_TYPE_MVT, Entry, Header, MAX_ROOT_BYTES};
+use super::types::{Entry, Header, COMPRESSION_GZIP, HEADER_LEN, MAX_ROOT_BYTES, TILE_TYPE_MVT};
 use crate::gz;
-use crate::proto::{Error, Result, err};
+use crate::proto::{err, Error, Result};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
@@ -314,9 +314,7 @@ impl StreamBuilder {
 
     /// Assemble the archive at `out`, then remove the scratch file.
     pub fn finish(mut self, out: impl AsRef<Path>) -> Result<()> {
-        self.data
-            .flush()
-            .map_err(|e| Error(format!("flushing tile data: {e}")))?;
+        self.data.flush().map_err(|e| Error(format!("flushing tile data: {e}")))?;
         self.flushed = self.data_len;
 
         let (root_body, leaf_body) = split_entries(&self.entries)?;
@@ -356,11 +354,11 @@ impl StreamBuilder {
         let out = out.as_ref();
         let mut w = BufWriter::with_capacity(
             1 << 20,
-            File::create(out).map_err(|e| Error(format!("cannot create {}: {e}", out.display())))?,
+            File::create(out)
+                .map_err(|e| Error(format!("cannot create {}: {e}", out.display())))?,
         );
         let mut put = |bytes: &[u8]| -> Result<()> {
-            w.write_all(bytes)
-                .map_err(|e| Error(format!("writing {}: {e}", out.display())))
+            w.write_all(bytes).map_err(|e| Error(format!("writing {}: {e}", out.display())))
         };
         put(&header.serialize())?;
         put(&root)?;
@@ -371,19 +369,15 @@ impl StreamBuilder {
         // of the scratch file. Read through `get_mut` rather than `into_inner`, so no
         // field is moved out and `Scratch` stays in charge of the cleanup.
         let src = self.data.get_mut();
-        src.seek(SeekFrom::Start(0))
-            .map_err(|e| Error(format!("rewinding scratch: {e}")))?;
+        src.seek(SeekFrom::Start(0)).map_err(|e| Error(format!("rewinding scratch: {e}")))?;
         let mut buf = vec![0u8; 1 << 20];
         let mut copied = 0u64;
         loop {
-            let n = src
-                .read(&mut buf)
-                .map_err(|e| Error(format!("reading scratch: {e}")))?;
+            let n = src.read(&mut buf).map_err(|e| Error(format!("reading scratch: {e}")))?;
             if n == 0 {
                 break;
             }
-            w.write_all(&buf[..n])
-                .map_err(|e| Error(format!("writing {}: {e}", out.display())))?;
+            w.write_all(&buf[..n]).map_err(|e| Error(format!("writing {}: {e}", out.display())))?;
             copied += n as u64;
         }
         if copied != self.data_len {
@@ -393,8 +387,7 @@ impl StreamBuilder {
                 self.data_len
             ));
         }
-        w.flush()
-            .map_err(|e| Error(format!("flushing {}: {e}", out.display())))?;
+        w.flush().map_err(|e| Error(format!("flushing {}: {e}", out.display())))?;
         // `self` — and with it `Scratch` — drops here, which is what removes the
         // scratch file.
         Ok(())
@@ -426,8 +419,7 @@ fn body_matches(
 ) -> Result<bool> {
     let end = offset + want.len() as u64;
     if end > *flushed {
-        data.flush()
-            .map_err(|e| Error(format!("flushing tile data: {e}")))?;
+        data.flush().map_err(|e| Error(format!("flushing tile data: {e}")))?;
         let at = data
             .get_mut()
             .stream_position()
@@ -441,8 +433,7 @@ fn body_matches(
     let read = file.read_exact(&mut buf);
     // Restore the append position before propagating anything, or the next write lands
     // in the middle of the data section.
-    file.seek(SeekFrom::End(0))
-        .map_err(|e| Error(format!("restoring scratch position: {e}")))?;
+    file.seek(SeekFrom::End(0)).map_err(|e| Error(format!("restoring scratch position: {e}")))?;
     read.map_err(|e| Error(format!("re-reading scratch at {offset}: {e}")))?;
     Ok(buf == want)
 }
@@ -458,31 +449,31 @@ impl Builder {
 ///
 /// Free-standing because both writers need it and neither owns the entries.
 fn split_entries(entries: &[Entry]) -> Result<(Vec<u8>, Vec<u8>)> {
-        let flat = serialize_directory(entries);
-        if flat.len() <= MAX_ROOT_BYTES {
-            return Ok((flat, Vec::new()));
+    let flat = serialize_directory(entries);
+    if flat.len() <= MAX_ROOT_BYTES {
+        return Ok((flat, Vec::new()));
+    }
+    // Grow the leaf size until one entry per leaf fits in the root. Starting at
+    // 4096 matches what the published archive uses.
+    let mut leaf_size = 4096usize;
+    for _ in 0..12 {
+        let mut root: Vec<Entry> = Vec::new();
+        let mut leaves: Vec<u8> = Vec::new();
+        for chunk in entries.chunks(leaf_size) {
+            let body = compress(COMPRESSION_GZIP, &serialize_directory(chunk))?;
+            root.push(Entry {
+                tile_id: chunk[0].tile_id,
+                offset: leaves.len() as u64,
+                length: body.len() as u32,
+                run_length: 0,
+            });
+            leaves.extend_from_slice(&body);
         }
-        // Grow the leaf size until one entry per leaf fits in the root. Starting at
-        // 4096 matches what the published archive uses.
-        let mut leaf_size = 4096usize;
-        for _ in 0..12 {
-            let mut root: Vec<Entry> = Vec::new();
-            let mut leaves: Vec<u8> = Vec::new();
-            for chunk in entries.chunks(leaf_size) {
-                let body = compress(COMPRESSION_GZIP, &serialize_directory(chunk))?;
-                root.push(Entry {
-                    tile_id: chunk[0].tile_id,
-                    offset: leaves.len() as u64,
-                    length: body.len() as u32,
-                    run_length: 0,
-                });
-                leaves.extend_from_slice(&body);
-            }
-            let root_body = serialize_directory(&root);
-            if root_body.len() <= MAX_ROOT_BYTES {
-                return Ok((root_body, leaves));
-            }
-            leaf_size *= 2;
+        let root_body = serialize_directory(&root);
+        if root_body.len() <= MAX_ROOT_BYTES {
+            return Ok((root_body, leaves));
         }
-        err("cannot fit a PMTiles root directory even with very large leaves")
+        leaf_size *= 2;
+    }
+    err("cannot fit a PMTiles root directory even with very large leaves")
 }

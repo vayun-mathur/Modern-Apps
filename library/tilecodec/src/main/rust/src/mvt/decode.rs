@@ -1,4 +1,4 @@
-use super::model::{DEFAULT_EXTENT, Feature, GeomType, Layer, Value};
+use super::model::{Feature, GeomType, Layer, Value, DEFAULT_EXTENT};
 use crate::proto::{self, err, Reader, Result, WIRE_BYTES, WIRE_VARINT};
 
 pub(crate) fn decode_layer(buf: &[u8]) -> Result<Layer> {
