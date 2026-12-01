@@ -106,4 +106,10 @@ sealed interface WearLinkState {
     data class Connecting(val peerLabel: String) : WearLinkState
     data class Connected(val peerLabel: String) : WearLinkState
     data class Failed(val reason: String) : WearLinkState
+
+    /** The Watch conduit app is not installed on this device (client nodes only). */
+    data object NotInstalled : WearLinkState
+
+    /** The Watch conduit app is installed but its service is not bound (client nodes only). */
+    data object Unavailable : WearLinkState
 }
