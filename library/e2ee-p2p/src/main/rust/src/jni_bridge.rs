@@ -145,6 +145,6 @@ pub extern "system" fn Java_com_vayunmathur_e2ee_PqcNative_nativeMldsaVerify<'l>
     sig: JByteArray<'l>,
 ) -> jboolean {
     run_bool(env, |e| {
-        bytes_in3(e, &pub_der, &msg, &sig).map_or(false, |(d, m, s)| mldsa_verify_der(&d, &m, &s))
+        bytes_in3(e, &pub_der, &msg, &sig).is_some_and(|(d, m, s)| mldsa_verify_der(&d, &m, &s))
     })
 }
