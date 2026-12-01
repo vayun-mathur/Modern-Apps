@@ -60,6 +60,33 @@ import kotlin.math.abs
 import kotlin.time.Clock
 import java.util.Locale
 
+/** First year on the picker wheel; kept named so the anchor below can be checked against it. */
+internal const val PICKER_FIRST_YEAR = 1900
+
+/** Last year on the picker wheel. */
+internal const val PICKER_LAST_YEAR = 2100
+
+/**
+ * Leap year inside the wheel range used as the starting year for a year-less date.
+ *
+ * A year-less date arrives on the 1604 sentinel year, which is not on the wheel
+ * (1900..2100): the wheel then starts on its first page instead, silently moving
+ * the picker's selected year to 1900. 1900 is not a leap year (divisible by 100
+ * but not by 400), so the day wheel for February shrank from 29 to 28 days and
+ * a 29 February birthday was clamped to 28 February before the user touched
+ * anything; confirming with the year switched on saved 1900-02-28. Starting a
+ * year-less date on a leap year in range keeps month and day intact whether or
+ * not the user switches the year on (and matches the calendar sync anchor).
+ */
+internal const val NO_YEAR_PICKER_ANCHOR_YEAR = 2000
+
+/**
+ * Year the picker wheels start on for [date]: its own year when it has one, or
+ * [NO_YEAR_PICKER_ANCHOR_YEAR] for a year-less (1604 sentinel) date.
+ */
+internal fun pickerInitialYear(date: LocalDate): Int =
+    if (date.hasYear) date.year else NO_YEAR_PICKER_ANCHOR_YEAR
+
 @Composable
 fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> Unit) {
     val registry = LocalNavResultRegistry.current
@@ -69,10 +96,10 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
     
     var includeYear by remember { mutableStateOf(initialDate?.hasYear ?: true) }
     
-    val years = remember { (1900..2100).toList() }
+    val years = remember { (PICKER_FIRST_YEAR..PICKER_LAST_YEAR).toList() }
     val months = remember { (1..12).toList() }
-    
-    var selectedYear by remember { mutableIntStateOf(baseDate.year) }
+
+    var selectedYear by remember { mutableIntStateOf(pickerInitialYear(baseDate)) }
     var selectedMonth by remember { mutableIntStateOf(baseDate.monthNumber) }
     var selectedDay by remember { mutableIntStateOf(baseDate.day) }
 
