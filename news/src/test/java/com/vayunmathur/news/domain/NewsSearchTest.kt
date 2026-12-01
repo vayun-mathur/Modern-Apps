@@ -19,6 +19,31 @@ class NewsSearchTest {
         assertEquals(listOf("https://e/older-title", "https://e/newer-body"), ranked.map { it.url })
     }
 
+    @Test fun exactPhraseTitleBeatsNewerSingleTermTitle() {
+        // Query states two terms; the older article matching both (the exact
+        // phrase) is more relevant than a newer title matching only one term.
+        val ranked = NewsSearch.rank(
+            "climate summit",
+            listOf(
+                candidate("https://e/newer-single", "Climate crisis deepens", 300),
+                candidate("https://e/older-exact", "Climate summit opens", 100),
+            ),
+        )
+        assertEquals(listOf("https://e/older-exact", "https://e/newer-single"), ranked.map { it.url })
+    }
+
+    @Test fun limitKeepsExactMatchOverNewerSingleTerm() {
+        val ranked = NewsSearch.rank(
+            "climate summit",
+            listOf(
+                candidate("https://e/newer-single", "Climate crisis deepens", 300),
+                candidate("https://e/older-exact", "Climate summit opens", 100),
+            ),
+            limit = 1,
+        )
+        assertEquals(listOf("https://e/older-exact"), ranked.map { it.url })
+    }
+
     @Test fun withinTierNewestFirstAndBlankQueryEmpty() {
         val ranked = NewsSearch.rank(
             "election",

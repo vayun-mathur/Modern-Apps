@@ -11,10 +11,22 @@ package com.vayunmathur.news.domain
  * no FTS index is warranted at this scale. If the cache cap ever grows
  * by an order of magnitude, move bodies to an FTS table instead.
  *
- * Ranking tiers (newest first inside a tier):
+ * Ranking tiers:
  * 0. title matches, 1. source-name / keyword matches, 2. body-only matches.
+ * Inside a tier, a candidate matching more distinct query terms (across
+ * title, source name and keywords) outranks one matching fewer — an exact
+ * multi-term title beats a newer single-term title — an exact-phrase title
+ * breaks a term-count tie, and recency breaks remaining ties (newest first).
  */
 object NewsSearch {
+
+    /** Sort keys for one matched candidate (tier, term coverage, phrase, article). */
+    private data class Ranked(
+        val tier: Int,
+        val matchedTerms: Int,
+        val phraseInTitle: Boolean,
+        val article: FeedArticle,
+    )
 
     /** One searchable stub: a [FeedArticle] plus whether its cached body matched. */
     data class Candidate(
@@ -37,10 +49,20 @@ object NewsSearch {
                 candidate.bodyHit -> 2
                 else -> return@mapNotNull null
             }
-            tier to article
+            // Relevance within the tier: how many distinct query terms the
+            // searchable text (title, source name, keywords) actually states.
+            // Matching only one of several stated terms must not let recency
+            // bury a candidate stating all of them (the limit below would
+            // then drop the best match entirely).
+            val searchable = listOf(article.title, candidate.sourceName) + article.keywords
+            val matchedTerms = terms.count { term -> searchable.any { it.lowercase().contains(term) } }
+            val phraseInTitle = article.title.lowercase().contains(phrase)
+            Ranked(tier, matchedTerms, phraseInTitle, article)
         }.sortedWith(
-            compareBy<Pair<Int, FeedArticle>> { it.first }
-                .thenByDescending { it.second.publishedAtMillis },
-        ).take(limit).map { it.second }
+            compareBy<Ranked> { it.tier }
+                .thenByDescending { it.matchedTerms }
+                .thenByDescending { it.phraseInTitle }
+                .thenByDescending { it.article.publishedAtMillis },
+        ).take(limit).map { it.article }
     }
 }
