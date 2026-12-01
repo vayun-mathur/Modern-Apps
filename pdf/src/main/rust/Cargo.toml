@@ -17,6 +17,7 @@ crate-type = ["cdylib"]
 lopdf = { workspace = true, default-features = false, features = ["serde"] }
 ttf-parser = { workspace = true, default-features = false, features = ["std", "glyph-names"] }
 jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 jpeg-decoder.workspace = true
 fax.workspace = true
 flate2.workspace = true

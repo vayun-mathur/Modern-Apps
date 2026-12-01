@@ -4275,6 +4275,7 @@ dependencies = [
  "hayro-jbig2",
  "indexmap",
  "jni",
+ "jni_bridge",
  "jpeg-decoder",
  "lopdf",
  "md-5 0.11.0",

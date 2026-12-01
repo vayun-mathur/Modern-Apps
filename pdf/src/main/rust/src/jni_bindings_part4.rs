@@ -53,82 +53,56 @@ fn open_document_fd_inner<'local>(
     open_document_fd(fd, pw.as_bytes()) as jlong
 }
 
-/// `PdfNative.openDocumentFd(ParcelFileDescriptor, String) -> long`: handle
-/// (>0), 0 on plain failure, or a negative `FD_OPEN_*` classification.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_pdf_util_PdfNative_openDocumentFd<'local>(
-    mut env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    fd: jni::objects::JObject<'local>,
-    password: JString<'local>,
-) -> jlong {
-    env.with_env(|env| -> jni::errors::Result<jlong> {
-        match catch_unwind(AssertUnwindSafe(|| {
-            open_document_fd_inner(&mut *env, fd, password)
-        })) {
-            Ok(v) => Ok(v),
-            Err(_) => {
-                env.exception_clear();
-                let _ = env.throw_new(
-                    jni_str!("java/lang/RuntimeException"),
-                    jni_str!("Native panic in openDocumentFd"),
-                );
-                Ok(0)
-            }
+// `PdfNative.openDocumentFd(ParcelFileDescriptor, String) -> long`: handle
+// (>0), 0 on plain failure, or a negative `FD_OPEN_*` classification.
+jni_fn! { Java_com_vayunmathur_pdf_util_PdfNative_openDocumentFd -> jlong; (_class: JClass<'l>, fd: jni::objects::JObject<'l>, password: JString<'l>) |env| {
+    match catch_unwind(AssertUnwindSafe(|| {
+        open_document_fd_inner(&mut *env, fd, password)
+    })) {
+        Ok(v) => Ok(v),
+        Err(_) => {
+            env.exception_clear();
+            let _ = env.throw_new(
+                jni_str!("java/lang/RuntimeException"),
+                jni_str!("Native panic in openDocumentFd"),
+            );
+            Ok(0)
         }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    }
+} }
 
-/// `PdfNative.pdfPasswordStateFd(ParcelFileDescriptor) -> int` (0 none, 1
-/// needs pw, 2 unsupported).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_pdf_util_PdfNative_pdfPasswordStateFd<'local>(
-    mut env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    fd: jni::objects::JObject<'local>,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
-        match catch_unwind(AssertUnwindSafe(|| {
-            dup_pfd_fd(&mut *env, &fd).map_or(0, pdf_password_state_fd)
-        })) {
-            Ok(v) => Ok(v),
-            Err(_) => {
-                env.exception_clear();
-                let _ = env.throw_new(
-                    jni_str!("java/lang/RuntimeException"),
-                    jni_str!("Native panic in pdfPasswordStateFd"),
-                );
-                Ok(0)
-            }
+// `PdfNative.pdfPasswordStateFd(ParcelFileDescriptor) -> int` (0 none, 1
+// needs pw, 2 unsupported).
+jni_fn! { Java_com_vayunmathur_pdf_util_PdfNative_pdfPasswordStateFd -> jint; (_class: JClass<'l>, fd: jni::objects::JObject<'l>) |env| {
+    match catch_unwind(AssertUnwindSafe(|| {
+        dup_pfd_fd(&mut *env, &fd).map_or(0, pdf_password_state_fd)
+    })) {
+        Ok(v) => Ok(v),
+        Err(_) => {
+            env.exception_clear();
+            let _ = env.throw_new(
+                jni_str!("java/lang/RuntimeException"),
+                jni_str!("Native panic in pdfPasswordStateFd"),
+            );
+            Ok(0)
         }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    }
+} }
 
-/// `PdfNative.appendPdfFd(long, ParcelFileDescriptor) -> int` (pages added).
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_pdf_util_PdfNative_appendPdfFd<'local>(
-    mut env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    handle: jlong,
-    fd: jni::objects::JObject<'local>,
-) -> jint {
-    env.with_env(|env| -> jni::errors::Result<jint> {
-        let _invalidate = InvalidateSearchIndex(handle);
-        match catch_unwind(AssertUnwindSafe(|| {
-            dup_pfd_fd(&mut *env, &fd).map_or(0, |owned| append_pdf_fd(handle, owned))
-        })) {
-            Ok(v) => Ok(v),
-            Err(_) => {
-                env.exception_clear();
-                let _ = env.throw_new(
-                    jni_str!("java/lang/RuntimeException"),
-                    jni_str!("Native panic in appendPdfFd"),
-                );
-                Ok(0)
-            }
+// `PdfNative.appendPdfFd(long, ParcelFileDescriptor) -> int` (pages added).
+jni_fn! { Java_com_vayunmathur_pdf_util_PdfNative_appendPdfFd -> jint; (_class: JClass<'l>, handle: jlong, fd: jni::objects::JObject<'l>) |env| {
+    let _invalidate = InvalidateSearchIndex(handle);
+    match catch_unwind(AssertUnwindSafe(|| {
+        dup_pfd_fd(&mut *env, &fd).map_or(0, |owned| append_pdf_fd(handle, owned))
+    })) {
+        Ok(v) => Ok(v),
+        Err(_) => {
+            env.exception_clear();
+            let _ = env.throw_new(
+                jni_str!("java/lang/RuntimeException"),
+                jni_str!("Native panic in appendPdfFd"),
+            );
+            Ok(0)
         }
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
-}
+    }
+} }

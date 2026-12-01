@@ -1,7 +1,8 @@
 use crate::*;
 use jni::objects::{JByteArray, JClass, JFloatArray, JString};
 use jni::sys::{jboolean, jbyteArray, jfloat, jint, jlong, jstring};
-use jni::{jni_str, Env, EnvUnowned};
+use jni::{jni_str, Env};
+use jni_bridge::jni_fn;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 // ---------------------------------------------------------------------------
