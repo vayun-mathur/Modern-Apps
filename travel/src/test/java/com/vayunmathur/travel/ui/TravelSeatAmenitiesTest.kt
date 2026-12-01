@@ -15,11 +15,9 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Seat map with amenity bands (lavatory/galley/exit) and two-passenger selection. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelSeatAmenitiesTest {
 
     @get:Rule val rule = createComposeRule()

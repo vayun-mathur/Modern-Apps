@@ -29,11 +29,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Populated VM states: passenger forms, offer review, ancillaries, trips, settings lists. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelPopulatedPagesTest {
 
     @get:Rule val rule = createComposeRule()

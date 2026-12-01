@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /**
@@ -24,7 +23,6 @@ import org.robolectric.shadows.ShadowLooper
  * state instead of crashing or hanging (offline behaviour of the flow).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelOpsErrorTest {
 
     private class FakeRepo(ctx: android.content.Context) : TravelRepository(ctx) {

@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Stateless [FlightResultsScreen] under the Compose rule: loading / error / empty states,
@@ -32,7 +31,6 @@ import org.robolectric.annotation.Config
  * Follows the travel pure-test style (literal DTOs, behavior assertions).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelFlightResultsTest {
 
     @get:Rule

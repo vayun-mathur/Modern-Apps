@@ -29,11 +29,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Click paths: seat-map page, payment ready, awaiting-payment confirmation, search submit. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelClicksTest {
 
     @get:Rule val rule = createComposeRule()

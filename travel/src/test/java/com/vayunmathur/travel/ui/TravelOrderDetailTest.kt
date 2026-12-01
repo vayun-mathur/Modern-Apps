@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Stateless [OrderDetailScreen] under the Compose rule: null-order states, booked-trip
@@ -26,7 +25,6 @@ import org.robolectric.annotation.Config
  * pending-checkout payment button.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelOrderDetailTest {
 
     @get:Rule

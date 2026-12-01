@@ -38,11 +38,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Seeded detail/change/cancel/stay-rate states and form typing. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelInteractionsTest {
 
     @get:Rule val rule = createComposeRule()

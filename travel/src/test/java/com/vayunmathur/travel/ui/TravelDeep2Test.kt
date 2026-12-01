@@ -35,11 +35,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Identity fields, autocomplete suggestions, partial outbound flow, stay guests form. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelDeep2Test {
 
     @get:Rule val rule = createComposeRule()

@@ -38,7 +38,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 page branches: change-offer pricing variants, cancellation quote/done
@@ -46,7 +45,6 @@ import org.robolectric.annotation.Config
  * and the date-range dialog.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelPagesC5Test {
 
     @get:Rule val rule = createComposeRule()

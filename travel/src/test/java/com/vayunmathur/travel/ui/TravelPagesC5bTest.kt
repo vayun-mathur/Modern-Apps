@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 page branches, part 2: mixed passenger types with identity documents,
@@ -47,7 +46,6 @@ import org.robolectric.annotation.Config
  * review with policies and operating-carrier disclosure.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelPagesC5bTest {
 
     @get:Rule val rule = createComposeRule()

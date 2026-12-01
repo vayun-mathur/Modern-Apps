@@ -35,7 +35,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * C5 page branches, part 3: a fully populated stay detail with rate
@@ -43,7 +42,6 @@ import org.robolectric.annotation.Config
  * branches.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelPagesC5cTest {
 
     @get:Rule val rule = createComposeRule()

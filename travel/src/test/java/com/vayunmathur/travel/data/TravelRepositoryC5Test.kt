@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * The real [TravelRepository] delegates against an in-memory database seeded
@@ -22,7 +21,6 @@ import org.robolectric.annotation.Config
  * ViewModels elsewhere — is exercised end to end.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelRepositoryC5Test {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

@@ -25,14 +25,12 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * W6: route serialization, search-form savers, HTTP error decoding and the
  * offer-selection state transitions — none of which need a screen.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelOpsW6Test {
 
     private val ctx get() = ApplicationProvider.getApplicationContext<Application>()

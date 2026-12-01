@@ -15,7 +15,6 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Stateless [StayResultsScreen] under the Compose rule: loading / error / empty states,
@@ -23,7 +22,6 @@ import org.robolectric.annotation.Config
  * label helper are asserted through the rendered card.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelStayResultsTest {
 
     @get:Rule

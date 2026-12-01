@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Pure ViewModel state transitions (no network): passenger init/update/prefill,
@@ -34,7 +33,6 @@ import org.robolectric.annotation.Config
  * implemented; the rest of the repository surface is unused by these tests.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelViewModelStateTest {
 
     private class FakeTravelRepository(ctx: android.content.Context) :

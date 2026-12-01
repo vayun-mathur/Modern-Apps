@@ -19,12 +19,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /** Success paths through a fake travel transport: search → trip → ancillaries → checkout → confirm, stays, servicing. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelSuccessOpsTest {
 
     private class FakeRepo(ctx: android.content.Context) : TravelRepository(ctx) {

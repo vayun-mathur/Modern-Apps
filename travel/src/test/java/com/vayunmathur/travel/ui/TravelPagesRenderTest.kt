@@ -22,11 +22,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** VM-backed pages rendered with an empty fake repository: scaffold titles and empty states. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelPagesRenderTest {
 
     @get:Rule val rule = createComposeRule()

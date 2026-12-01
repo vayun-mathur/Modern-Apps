@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /**
@@ -28,7 +27,6 @@ import org.robolectric.shadows.ShadowLooper
  * so the return leg was silently lost on re-run.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelRecentSearchTest {
 
     private class FakeRepo(ctx: android.content.Context) : TravelRepository(ctx) {

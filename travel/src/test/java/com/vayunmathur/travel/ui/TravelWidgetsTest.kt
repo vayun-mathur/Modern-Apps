@@ -11,11 +11,9 @@ import java.time.LocalDate
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Small shared widgets: headers, status box, date fields, range calendar, dropdowns, passenger picker. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelWidgetsTest {
 
     @get:Rule val rule = createComposeRule()

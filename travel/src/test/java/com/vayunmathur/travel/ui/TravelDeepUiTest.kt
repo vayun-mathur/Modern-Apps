@@ -41,11 +41,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Deep branches: change offers, ancillary steppers, price-change card, settings forms, home cards. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelDeepUiTest {
 
     @get:Rule val rule = createComposeRule()

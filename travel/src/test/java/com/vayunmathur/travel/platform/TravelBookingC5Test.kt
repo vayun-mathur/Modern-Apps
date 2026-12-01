@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /**
@@ -35,7 +34,6 @@ import org.robolectric.shadows.ShadowLooper
  * frequent-flyer prefill on passenger init.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class TravelBookingC5Test {
 
     private class FakeRepo(ctx: android.content.Context) : TravelRepository(ctx) {
