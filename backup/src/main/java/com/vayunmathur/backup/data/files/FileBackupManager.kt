@@ -72,7 +72,7 @@ class FileBackupManager(
             onProgress(0, entries.size)
             var restored = 0
             for ((i, e) in entries.withIndex()) {
-                val outFile = File(baseDir, e.relativePath + e.displayName)
+                val outFile = restoreTarget(baseDir, e)
                 val result = runCatching {
                     outFile.parentFile?.mkdirs()
                     FileOutputStream(outFile).use { repo.readEncryptedTo(BackupRepository.filePath(e.fileId), it) }
@@ -88,6 +88,27 @@ class FileBackupManager(
             }
             restored
         }
+
+    /**
+     * The file [entry] restores to under [baseDir]. The stored relative path is
+     * joined segment by segment rather than concatenated: MediaStore yields `/`
+     * for volume-root files (an absolute-looking child would escape [baseDir]
+     * and never restore), and a path without a trailing separator would glue
+     * onto the display name (`Picturesphoto.jpg`). Segments that are blank,
+     * `.` or `..` are dropped so a stored entry can never resolve outside the
+     * restore directory.
+     */
+    private fun restoreTarget(baseDir: File, entry: FileEntry): File {
+        var dir = baseDir
+        for (segment in entry.relativePath.split('/')) {
+            if (segment.isNotBlank() && segment != "." && segment != "..") {
+                dir = File(dir, segment)
+            }
+        }
+        val name = entry.displayName.substringAfterLast('/').substringAfterLast('\\')
+            .takeIf { it.isNotBlank() && it != "." && it != ".." } ?: entry.fileId
+        return File(dir, name)
+    }
 
     private data class Item(val uri: Uri, val entry: FileEntry)
 

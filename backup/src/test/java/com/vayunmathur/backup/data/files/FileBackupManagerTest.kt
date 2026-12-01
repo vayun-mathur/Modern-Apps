@@ -90,6 +90,48 @@ class FileBackupManagerTest {
         assertFalse(File(base, "Pictures/bad.jpg").exists())
     }
 
+    @Test fun restorePlacesRootLevelFileInsideRestoreDir() = runBlocking<Unit> {
+        val (repo, _, manager) = setup()
+        // MediaStore stores "/" as the relative path of a file at the volume
+        // root. Concatenating it ("$relativePath$displayName") produced the
+        // absolute child "/photo.jpg", which resolves outside BackupRestore/
+        // and so never restored.
+        val entry = FileEntry("root1", "photo.jpg", "/", "image/jpeg", 3, 100L, "image")
+        repo.writeEncrypted("files/index.json", Json.encodeToString(FileIndex.serializer(), FileIndex(listOf(entry))).toByteArray())
+        repo.writeEncrypted(BackupRepository.filePath("root1"), "abc".toByteArray())
+        assertEquals(1, manager.restoreAll())
+        val base = File(ctx.getExternalFilesDir(null), "BackupRestore")
+        assertEquals("abc", File(base, "photo.jpg").readText())
+    }
+
+    @Test fun restoreSeparatesRelativePathWithoutTrailingSeparator() = runBlocking<Unit> {
+        val (repo, _, manager) = setup()
+        // A stored path without a trailing separator must still nest the file
+        // under its directory instead of gluing ("Picturesphoto.jpg") at the
+        // restore root while nevertheless being counted as restored.
+        val entry = FileEntry("id9", "photo.jpg", "Pictures", "image/jpeg", 3, 100L, "image")
+        repo.writeEncrypted("files/index.json", Json.encodeToString(FileIndex.serializer(), FileIndex(listOf(entry))).toByteArray())
+        repo.writeEncrypted(BackupRepository.filePath("id9"), "abc".toByteArray())
+        assertEquals(1, manager.restoreAll())
+        val base = File(ctx.getExternalFilesDir(null), "BackupRestore")
+        assertEquals("abc", File(base, "Pictures/photo.jpg").readText())
+        assertFalse(File(base, "Picturesphoto.jpg").exists())
+    }
+
+    @Test fun restoreNeverEscapesRestoreDir() = runBlocking<Unit> {
+        val (repo, _, manager) = setup()
+        // Stored traversal segments must land inside BackupRestore/, never
+        // outside it, whatever a stored entry contains.
+        val entry = FileEntry("esc1", "../evil.jpg", "../outside/", "image/jpeg", 3, 100L, "image")
+        repo.writeEncrypted("files/index.json", Json.encodeToString(FileIndex.serializer(), FileIndex(listOf(entry))).toByteArray())
+        repo.writeEncrypted(BackupRepository.filePath("esc1"), "abc".toByteArray())
+        assertEquals(1, manager.restoreAll())
+        val base = File(ctx.getExternalFilesDir(null), "BackupRestore")
+        assertEquals("abc", File(base, "outside/evil.jpg").readText())
+        assertFalse(File(ctx.getExternalFilesDir(null), "evil.jpg").exists())
+        assertFalse(File(ctx.getExternalFilesDir(null), "outside/evil.jpg").exists())
+    }
+
     @Test fun fileEntryAndIndexSerialization() {
         val e = FileEntry("id", "n", "p/", "text/plain", 12L, 34L, "image")
         assertEquals(e, FileEntry(e.fileId, e.displayName, e.relativePath, e.mimeType, e.size, e.dateModified, e.mediaType))
