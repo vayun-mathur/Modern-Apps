@@ -116,6 +116,7 @@ configure<com.android.build.api.dsl.LibraryExtension> {
             "PackageStructure",
             "RawScaffoldInApp",
             "ScaffoldLoading",
+            "ScaffoldSearch",
             "Room2Usage",
             "WindowInsetsInReusableComponent",
             "ExceptionMarkerFormat",
