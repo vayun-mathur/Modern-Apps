@@ -12,11 +12,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Card faces/backs, empty slots, foundation and free-cell slots. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SolitaireBoardComponentsTest {
 
     @get:Rule

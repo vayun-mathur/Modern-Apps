@@ -9,7 +9,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * For every mode × option, a sample of shipped table seeds is re-proven and
@@ -18,7 +17,6 @@ import org.robolectric.annotation.Config
  * drifted from the tables: regenerate them (AGENTS.md, "Solvable deals").
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SolverReplayTest {
 
     private val tables: SolvableDealTables by lazy {

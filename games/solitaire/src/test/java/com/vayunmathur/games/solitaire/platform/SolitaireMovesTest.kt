@@ -15,11 +15,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Klondike moves, foundation rules, auto-flip and undo through the ViewModel. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SolitaireMovesTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()

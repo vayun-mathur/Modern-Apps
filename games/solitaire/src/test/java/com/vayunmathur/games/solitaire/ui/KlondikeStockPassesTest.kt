@@ -16,7 +16,6 @@ import com.vayunmathur.games.solitaire.ui.dialogs.GameConfigDialog
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -24,7 +23,6 @@ import kotlin.test.assertTrue
 
 /** Passes left on Klondike's empty stock slot (#911). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class KlondikeStockPassesTest {
 
     @get:Rule

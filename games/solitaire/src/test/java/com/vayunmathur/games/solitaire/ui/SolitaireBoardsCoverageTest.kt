@@ -27,11 +27,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Boards, action bar, win overlay, settings and per-mode config dialogs. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SolitaireBoardsCoverageTest {
 
     @get:Rule

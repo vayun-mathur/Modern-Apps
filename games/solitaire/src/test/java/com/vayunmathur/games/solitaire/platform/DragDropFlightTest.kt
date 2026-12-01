@@ -19,11 +19,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Stack drags: the carried range, and the hand-off to a landing or returning flight. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class DragDropFlightTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val king = Card(Suit.SPADES, Rank.KING)

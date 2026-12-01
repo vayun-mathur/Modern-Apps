@@ -19,14 +19,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Tap-to-move flights: the move applies at once, the flight is visual, several fly at once,
  * and a card in the air cannot be grabbed in a way that corrupts state.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SolitaireFlightTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private fun vm() = SolitaireViewModel(app)

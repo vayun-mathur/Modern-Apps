@@ -27,11 +27,9 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Deck construction, difficulty redeals, deal layouts and placement rules. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SolitaireRulesTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()

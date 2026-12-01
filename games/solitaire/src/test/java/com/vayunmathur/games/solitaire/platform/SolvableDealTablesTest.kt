@@ -15,11 +15,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** The shipped seed tables and how new games, restarts and replays use them. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SolvableDealTablesTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()

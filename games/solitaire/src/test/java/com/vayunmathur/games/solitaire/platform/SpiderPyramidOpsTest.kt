@@ -18,11 +18,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Spider moves/deal/completion and Pyramid tap/pair/deal rules. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SpiderPyramidOpsTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private fun vm() = SolitaireViewModel(app)

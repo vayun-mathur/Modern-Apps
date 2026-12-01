@@ -14,7 +14,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Undo restores the board position from before the move, but the game clock
@@ -23,7 +22,6 @@ import org.robolectric.annotation.Config
  * elapsedSeconds). The move count still rewinds with the move itself.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class UndoTimerTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()

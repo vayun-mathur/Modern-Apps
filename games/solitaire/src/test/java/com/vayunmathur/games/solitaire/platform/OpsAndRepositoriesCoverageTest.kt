@@ -27,11 +27,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Ops guards/branches not hit by happy-path tests, plus stats/settings repositories. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class OpsAndRepositoriesCoverageTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()

@@ -33,11 +33,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** The board and the motion layer together: each card on screen once, flights on the board's slots. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CardMotionLayerTest {
 
     @get:Rule

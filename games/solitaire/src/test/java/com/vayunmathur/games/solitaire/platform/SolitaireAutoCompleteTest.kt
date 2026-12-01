@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Animated Klondike auto-complete: the run applies each step and flies it while a card
@@ -27,7 +26,6 @@ import org.robolectric.annotation.Config
  * a single history entry lets one undo restore the pre-run board.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class SolitaireAutoCompleteTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private fun vm() = SolitaireViewModel(app)

@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Klondike tableau-to-tableau may only carry a descending alternating-colour
@@ -26,7 +25,6 @@ import org.robolectric.annotation.Config
  * the direct move, a drag, and tap-to-move.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class KlondikeTableauSequenceTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()

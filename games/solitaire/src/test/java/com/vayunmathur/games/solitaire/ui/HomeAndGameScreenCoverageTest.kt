@@ -18,11 +18,9 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Home screen mode picker, in-game screen wiring and top-level navigation. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class HomeAndGameScreenCoverageTest {
 
     @get:Rule
