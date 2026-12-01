@@ -438,13 +438,28 @@ private class ContactBuilder {
 }
 
 private fun unescapeV(value: String): String {
-    // Unescape backslash LAST to avoid double-processing.
-    return value
-        .replace("\\n", "\n")
-        .replace("\\N", "\n")
-        .replace("\\,", ",")
-        .replace("\\;", ";")
-        .replace("\\\\", "\\")
+    // Single left-to-right pass: chained replaces decoded the second
+    // backslash of an escaped "\\" as the start of a new escape, so a
+    // literal "\n" in the source (exported as "\\n", e.g. the path
+    // "C:\new") came back as a real newline ("C:\" + LF + "ew").
+    val out = StringBuilder(value.length)
+    var i = 0
+    while (i < value.length) {
+        val c = value[i]
+        if (c == '\\' && i + 1 < value.length) {
+            when (value[i + 1]) {
+                'n', 'N' -> out.append('\n')
+                ',', ';', '\\' -> out.append(value[i + 1])
+                // Unknown escape: keep both characters verbatim.
+                else -> out.append(c).append(value[i + 1])
+            }
+            i += 2
+        } else {
+            out.append(c)
+            i++
+        }
+    }
+    return out.toString()
 }
 
 private fun splitUnescaped(value: String, delimiter: Char): List<String> {

@@ -17,12 +17,25 @@ class VCardEscapeTest {
     }
 
     private fun unescapeV(value: String): String {
-        return value
-            .replace("\\n", "\n")
-            .replace("\\N", "\n")
-            .replace("\\,", ",")
-            .replace("\\;", ";")
-            .replace("\\\\", "\\")
+        // Single left-to-right pass, mirroring production: chained replaces
+        // would decode the second backslash of "\\" as a new escape start.
+        val out = StringBuilder(value.length)
+        var i = 0
+        while (i < value.length) {
+            val c = value[i]
+            if (c == '\\' && i + 1 < value.length) {
+                when (value[i + 1]) {
+                    'n', 'N' -> out.append('\n')
+                    ',', ';', '\\' -> out.append(value[i + 1])
+                    else -> out.append(c).append(value[i + 1])
+                }
+                i += 2
+            } else {
+                out.append(c)
+                i++
+            }
+        }
+        return out.toString()
     }
 
     @Test
@@ -58,6 +71,14 @@ class VCardEscapeTest {
     @Test
     fun literalBackslashNIsNotConfusedWithNewline() {
         assertEquals("a\\\nb", unescapeV("a\\\\\\nb"))
+    }
+
+    @Test
+    fun escapedBackslashNDecodesToLiteralBackslashN() {
+        // "C:\\new" on the wire is an escaped backslash + 'n': the literal
+        // path C:\new, not "C:\" + newline + "ew".
+        assertEquals("C:\\new folder", unescapeV("C:\\\\new folder"))
+        assertEquals("a\\nb", unescapeV(escapeV("a\\nb")))
     }
 
     @Test

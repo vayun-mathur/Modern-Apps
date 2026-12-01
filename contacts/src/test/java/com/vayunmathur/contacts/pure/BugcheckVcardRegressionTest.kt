@@ -113,6 +113,33 @@ class BugcheckVcardRegressionTest {
     }
 
     @Test
+    fun escapedBackslashBeforeNIsNotDecodedAsNewline() {
+        // Foreign card: "C:\\new" is an escaped backslash followed by 'n',
+        // i.e. the literal path C:\new — not "C:\" + newline + "ew".
+        val vcf = """
+            BEGIN:VCARD
+            VERSION:3.0
+            FN:Path Note
+            NOTE:C:\\new folder
+            END:VCARD
+        """.trimIndent()
+        val parsed = VcfUtils.parseContacts(
+            ByteArrayInputStream(vcf.toByteArray(Charsets.UTF_8))
+        ).single()
+        assertEquals("C:\\new folder", parsed.details.notes.single().content)
+    }
+
+    @Test
+    fun literalBackslashNSurvivesExportImportRoundTrip() {
+        val details = ContactDetails.empty().copy(
+            names = listOf(Name(0, "", "Ada", "", "Lovelace", "")),
+            notes = listOf(com.vayunmathur.contacts.data.Note(0, "C:\\new folder")),
+        )
+        val parsed = exportAndReparse(Contact(0L, null, null, false, details))
+        assertEquals("C:\\new folder", parsed.details.notes.single().content)
+    }
+
+    @Test
     fun homeAddressStillRoundTripsAsHome() {
         val parsed = exportAndReparse(
             contactWithAddress(ContactsContract.CommonDataKinds.StructuredPostal.TYPE_HOME)
