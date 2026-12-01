@@ -75,6 +75,11 @@ pub(crate) fn media_box(doc: &Document, page_id: ObjectId) -> [f64; 4] {
     inherited_rect(doc, page_id, b"MediaBox").unwrap_or([0.0, 0.0, 612.0, 792.0])
 }
 
+/// Inherited `/CropBox` as `[x0, y0, x1, y1]`, if one is in effect.
+pub(crate) fn crop_box(doc: &Document, page_id: ObjectId) -> Option<[f64; 4]> {
+    inherited_rect(doc, page_id, b"CropBox")
+}
+
 /// `/UserUnit` inherited, default 1.0, clamped to valid range per spec.
 ///
 /// Deliberately NOT used by the render path — see `page_visible_box`. Kept for a

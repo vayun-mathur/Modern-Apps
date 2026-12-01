@@ -81,6 +81,50 @@ pub(crate) fn remap_object(obj: &Object, map: &HashMap<ObjectId, ObjectId>) -> O
     }
 }
 
+/// Inheritable page attributes (§7.7.3.3/§7.7.3.4: `/MediaBox`, `/CropBox`,
+/// `/Rotate`, `/Resources`) resolved from `src` page `src_page_id`, with any
+/// references remapped through `map` for the destination document.
+struct FlattenedPageAttrs {
+    media: [f64; 4],
+    crop: Option<[f64; 4]>,
+    rotate: i64,
+    resources: Option<Object>,
+}
+
+fn collect_flattened_attrs(src: &Document, src_page_id: ObjectId, map: &HashMap<ObjectId, ObjectId>) -> FlattenedPageAttrs {
+    FlattenedPageAttrs {
+        media: media_box(src, src_page_id),
+        crop: crop_box(src, src_page_id),
+        rotate: page_rotation(src, src_page_id),
+        resources: inherited(src, src_page_id, b"Resources").map(|o| remap_object(o, map)),
+    }
+}
+
+/// Write `attrs` onto the imported page, without overwriting attributes the
+/// page already carries itself. Its `/Parent` becomes the destination's
+/// (attribute-less) `/Pages` root, so anything not written here is lost.
+fn apply_flattened_attrs(dest: &mut Document, new_page_id: ObjectId, pages_id: ObjectId, attrs: &FlattenedPageAttrs) {
+    if let Ok(pd) = dest.get_dictionary_mut(new_page_id) {
+        pd.set("Parent", Object::Reference(pages_id));
+        if pd.get(b"MediaBox").is_err() {
+            pd.set("MediaBox", Object::Array(vec![attrs.media[0].into(), attrs.media[1].into(), attrs.media[2].into(), attrs.media[3].into()]));
+        }
+        if pd.get(b"CropBox").is_err() {
+            if let Some(c) = attrs.crop {
+                pd.set("CropBox", Object::Array(vec![c[0].into(), c[1].into(), c[2].into(), c[3].into()]));
+            }
+        }
+        if pd.get(b"Resources").is_err() {
+            if let Some(r) = &attrs.resources {
+                pd.set("Resources", r.clone());
+            }
+        }
+        if pd.get(b"Rotate").is_err() && attrs.rotate != 0 {
+            pd.set("Rotate", Object::Integer(attrs.rotate));
+        }
+    }
+}
+
 /// Append every page of the PDF in `bytes` to the document behind `handle`.
 /// Returns the number of pages added (0 on failure/encrypted source).
 pub(crate) fn append_pdf(handle: i64, bytes: &[u8]) -> i32 {
@@ -123,24 +167,10 @@ pub(crate) fn append_pdf(handle: i64, bytes: &[u8]) -> i32 {
             Some(id) => *id,
             None => continue,
         };
-        // Resolve inherited MediaBox/Resources onto the imported page since its
+        // Resolve inherited attributes onto the imported page since its
         // parent is now our (attribute-less) Pages root.
-        let mb = media_box(&src, src_page_id);
-        let res = inherited(&src, src_page_id, b"Resources").map(|o| remap_object(o, &map));
-        if let Ok(pd) = dest.get_dictionary_mut(new_page_id) {
-            pd.set("Parent", Object::Reference(pages_id));
-            if pd.get(b"MediaBox").is_err() {
-                pd.set(
-                    "MediaBox",
-                    Object::Array(vec![mb[0].into(), mb[1].into(), mb[2].into(), mb[3].into()]),
-                );
-            }
-            if pd.get(b"Resources").is_err() {
-                if let Some(r) = res {
-                    pd.set("Resources", r);
-                }
-            }
-        }
+        let attrs = collect_flattened_attrs(&src, src_page_id, &map);
+        apply_flattened_attrs(dest, new_page_id, pages_id, &attrs);
         append_kid(dest, pages_id, new_page_id);
         added += 1;
     }
@@ -298,29 +328,16 @@ pub(crate) fn extract_page(handle: i64, index: i32) -> Option<Vec<u8>> {
         out.objects.insert(map[old_id], remap_object(obj, &map));
     }
     let new_page_id = *map.get(&src_page_id)?;
-    let mb = media_box(src, src_page_id);
-    let res = inherited(src, src_page_id, b"Resources").map(|o| remap_object(o, &map));
-    let rot = page_rotation(src, src_page_id);
+    let attrs = collect_flattened_attrs(src, src_page_id, &map);
     drop(reg);
 
-    if let Ok(pd) = out.get_dictionary_mut(new_page_id) {
-        pd.set("Parent", Object::Reference(pages_id));
-        if pd.get(b"MediaBox").is_err() {
-            pd.set(
-                "MediaBox",
-                Object::Array(vec![mb[0].into(), mb[1].into(), mb[2].into(), mb[3].into()]),
-            );
-        }
-        if pd.get(b"Resources").is_err() {
-            if let Some(r) = res {
-                pd.set("Resources", r);
-            }
-        }
-        if rot != 0 {
-            pd.set("Rotate", Object::Integer(rot));
-        }
-    }
+    apply_flattened_attrs(&mut out, new_page_id, pages_id, &attrs);
     append_kid(&mut out, pages_id, new_page_id);
+    // The copy above brought the whole source graph; only the chosen page is
+    // reachable from the new catalog. Prune the rest (other pages, the source
+    // page tree, detached objects) so the standalone file ships just its page
+    // — the same reachability rule `save_compressed` applies via lopdf.
+    out.prune_objects();
 
     let mut buf = Vec::new();
     out.save_to(&mut buf).ok()?;
