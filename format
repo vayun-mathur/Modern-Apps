@@ -114,6 +114,28 @@ echo ""
 # --- cargo fmt (rust modules only; same crate scoping as ./check) ---
 # Workspace members share one root invocation via -p; standalone crates
 # (own [workspace] table) are handled individually in their own dir.
+# With `all`, the workspace-wide `--all` run also covers workspace crates
+# with no Gradle module (scripts/, third_party/, library/tilecodec,
+# library/jni-http, library/vision, communicate-dev/src/main/rust-mls),
+# and any standalone crate that is not a workspace member (a Cargo.toml
+# outside target/build/personal and outside the workspace member set)
+# is formatted in its own dir.
+standalone_crate_dirs() {
+  python3 - "$ROOT" "$CARGO_BIN" <<'PYEOF'
+import json, os, pathlib, subprocess, sys
+root = pathlib.Path(sys.argv[1]); cargo = sys.argv[2]
+try:
+    meta = json.loads(subprocess.check_output([cargo, "metadata", "--format-version", "1", "--no-deps"], cwd=root, text=True, stderr=subprocess.DEVNULL))
+    members = {str(pathlib.Path(p["manifest_path"]).parent) for p in meta["packages"]}
+except Exception:
+    members = set()
+skip = {"target", "build", ".git", ".gradle", "personal"}
+for dirpath, dirnames, filenames in os.walk(root):
+    dirnames[:] = sorted(d for d in dirnames if d not in skip)
+    if "Cargo.toml" in filenames and dirpath != str(root) and dirpath not in members:
+        print(dirpath)
+PYEOF
+}
 ROOT_CRATES=()
 STANDALONE_DIRS=()
 for mod in "${MODS[@]}"; do
@@ -130,7 +152,7 @@ for mod in "${MODS[@]}"; do
   fi
 done
 CARGO_RC=0
-if [[ ${#ROOT_CRATES[@]} -gt 0 || ${#STANDALONE_DIRS[@]} -gt 0 ]]; then
+if [[ ${#ROOT_CRATES[@]} -gt 0 || ${#STANDALONE_DIRS[@]} -gt 0 || $ALL_EXP -eq 1 ]]; then
   if command -v cargo >/dev/null 2>&1; then
     CARGO_BIN="cargo"
   else
@@ -138,7 +160,17 @@ if [[ ${#ROOT_CRATES[@]} -gt 0 || ${#STANDALONE_DIRS[@]} -gt 0 ]]; then
     [[ -x "$CARGO_BIN" ]] || { echo "Error: cargo not found ($CARGO_BIN)." >&2; exit 1; }
   fi
 fi
-if [[ ${#ROOT_CRATES[@]} -gt 0 ]]; then
+if [[ $ALL_EXP -eq 1 ]]; then
+  echo ""
+  if [[ $CHECK_ONLY -eq 1 ]]; then
+    echo "Running: $FMT_LABEL --all"
+    ( cd "$ROOT" && "$CARGO_BIN" fmt --check --all ) || CARGO_RC=$?
+  else
+    echo "Running: $FMT_LABEL --all"
+    ( cd "$ROOT" && "$CARGO_BIN" fmt --all ) || CARGO_RC=$?
+  fi
+  [[ $CARGO_RC -ne 0 ]] && echo "Warning: $FMT_LABEL (workspace) reported failures (exit $CARGO_RC)."
+elif [[ ${#ROOT_CRATES[@]} -gt 0 ]]; then
   echo ""
   FMT_ARGS=()
   for c in "${ROOT_CRATES[@]}"; do FMT_ARGS+=(-p "$c"); done
@@ -157,7 +189,22 @@ for rdir in ${STANDALONE_DIRS[@]:-}; do
   fi
   [[ $CARGO_RC -ne 0 ]] && echo "Warning: $FMT_LABEL ($rdir) reported failures (exit $CARGO_RC)."
 done
-if [[ ${#ROOT_CRATES[@]} -eq 0 && ${#STANDALONE_DIRS[@]} -eq 0 ]]; then
+if [[ $ALL_EXP -eq 1 ]]; then
+  while IFS= read -r rdir; do
+    [[ -z "$rdir" ]] && continue
+    dup=0; for m in ${STANDALONE_DIRS[@]:-}; do [[ "$m" == "$rdir" ]] && dup=1; done
+    [[ $dup -eq 1 ]] && continue
+    echo ""
+    echo "Running: $FMT_LABEL (standalone in $rdir)"
+    if [[ $CHECK_ONLY -eq 1 ]]; then
+      ( cd "$rdir" && "$CARGO_BIN" fmt --check ) || CARGO_RC=$?
+    else
+      ( cd "$rdir" && "$CARGO_BIN" fmt ) || CARGO_RC=$?
+    fi
+    [[ $CARGO_RC -ne 0 ]] && echo "Warning: $FMT_LABEL ($rdir) reported failures (exit $CARGO_RC)."
+  done < <(standalone_crate_dirs)
+fi
+if [[ ${#ROOT_CRATES[@]} -eq 0 && ${#STANDALONE_DIRS[@]} -eq 0 && $ALL_EXP -eq 0 ]]; then
   echo "No Rust crates in scope; cargo steps skipped."
 fi
 

@@ -191,8 +191,40 @@ done
 # --- cargo fmt (blocking) ---
 # `cargo fmt --check` fails this script on drift. Fix with
 # `./format <module>` (or `cargo fmt -p <crate>`); style is rustfmt.toml.
+# With `all`, the workspace-wide `--all` run also covers workspace crates
+# with no Gradle module (scripts/, third_party/, library/tilecodec,
+# library/jni-http, library/vision, communicate-dev/src/main/rust-mls),
+# and any standalone crate that is not a workspace member (a Cargo.toml
+# outside target/build/personal and outside the workspace member set)
+# is checked in its own dir.
+standalone_crate_dirs() {
+  python3 - "$ROOT" "$CARGO_BIN" <<'PYEOF'
+import json, os, pathlib, subprocess, sys
+root = pathlib.Path(sys.argv[1]); cargo = sys.argv[2]
+try:
+    meta = json.loads(subprocess.check_output([cargo, "metadata", "--format-version", "1", "--no-deps"], cwd=root, text=True, stderr=subprocess.DEVNULL))
+    members = {str(pathlib.Path(p["manifest_path"]).parent) for p in meta["packages"]}
+except Exception:
+    members = set()
+skip = {"target", "build", ".git", ".gradle", "personal"}
+for dirpath, dirnames, filenames in os.walk(root):
+    dirnames[:] = sorted(d for d in dirnames if d not in skip)
+    if "Cargo.toml" in filenames and dirpath != str(root) and dirpath not in members:
+        print(dirpath)
+PYEOF
+}
 FMT_RC=0
-if [[ ${#ROOT_CRATES[@]} -gt 0 ]]; then
+if [[ $ALL_EXP -eq 1 ]]; then
+  echo ""
+  echo "Running: cargo fmt --check --all"
+  FMT_OUT="$(cd "$ROOT" && "$CARGO_BIN" fmt --check --all 2>&1)" || FMT_RC=$?
+  if [[ $FMT_RC -ne 0 ]]; then
+    FMT_COUNT="$(echo "$FMT_OUT" | grep -c '^Diff in' || true)"
+    echo "Error: rustfmt drift: $FMT_COUNT hunks in workspace (run ./format all to fix)."
+  else
+    echo "rustfmt: clean (workspace)."
+  fi
+elif [[ ${#ROOT_CRATES[@]} -gt 0 ]]; then
   echo ""
   FMT_ARGS=()
   for c in "${ROOT_CRATES[@]}"; do FMT_ARGS+=(-p "$c"); done
@@ -216,6 +248,22 @@ for rdir in ${STANDALONE_DIRS[@]:-}; do
     echo "rustfmt: clean ($rdir)."
   fi
 done
+if [[ $ALL_EXP -eq 1 ]]; then
+  while IFS= read -r rdir; do
+    [[ -z "$rdir" ]] && continue
+    dup=0; for m in ${STANDALONE_DIRS[@]:-}; do [[ "$m" == "$rdir" ]] && dup=1; done
+    [[ $dup -eq 1 ]] && continue
+    echo ""
+    echo "Running: cargo fmt --check (standalone in $rdir)"
+    FMT_OUT="$(cd "$rdir" && "$CARGO_BIN" fmt --check 2>&1)" || FMT_RC=$?
+    if [[ $FMT_RC -ne 0 ]]; then
+      FMT_COUNT="$(echo "$FMT_OUT" | grep -c '^Diff in' || true)"
+      echo "Error: rustfmt drift: $FMT_COUNT hunks in $rdir (run ./format all to fix)."
+    else
+      echo "rustfmt: clean ($rdir)."
+    fi
+  done < <(standalone_crate_dirs)
+fi
 # --- cargo doc (rust modules only, lint-sweep Phase 4) ---
 # Catches rustdoc::broken_intra_doc_links / invalid_html_tags. Both land as
 # warnings first (warn-then-error), so this fails only on rustdoc errors.
