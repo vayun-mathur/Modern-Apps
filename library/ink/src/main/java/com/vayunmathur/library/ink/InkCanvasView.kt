@@ -127,6 +127,73 @@ private const val SELECTION_PADDING = 4f
 private const val SELECTION_TEXT_EXTRA = 8f
 private const val ERASER_HIT_RADIUS = 20f
 
+/**
+ * Index of the stroke the eraser at ([touchX], [touchY]) removes, or null.
+ *
+ * A stroke is hit only when the touch is within [hitRadius] of the ink
+ * itself: the sampled centreline (segments between consecutive points, or
+ * the single point of a dot stroke), widened by half the brush size. Testing
+ * the stroke's bounding box instead would erase it from empty corners of
+ * the box — e.g. the (0, 100) corner of a (0, 0)-(100, 100) diagonal. Among
+ * strokes actually hit, the last (topmost-drawn) wins, matching the draw
+ * order in [FinishedStrokesView.onDraw].
+ */
+internal fun eraserTargetIndex(
+    pointSets: List<List<Pair<Float, Float>>>,
+    brushSizes: List<Float>,
+    touchX: Float,
+    touchY: Float,
+    hitRadius: Float = ERASER_HIT_RADIUS,
+): Int? {
+    var target: Int? = null
+    pointSets.forEachIndexed { index, points ->
+        if (points.isEmpty()) return@forEachIndexed
+        val threshold = hitRadius + (brushSizes.getOrNull(index) ?: 0f) / 2f
+        val nearest =
+            if (points.size == 1) {
+                distanceBetween(touchX, touchY, points[0].first, points[0].second)
+            } else {
+                points.zipWithNext().minOf { (a, b) ->
+                    distanceToSegment(touchX, touchY, a.first, a.second, b.first, b.second)
+                }
+            }
+        if (nearest <= threshold) target = index
+    }
+    return target
+}
+
+private fun distanceBetween(
+    x1: Float,
+    y1: Float,
+    x2: Float,
+    y2: Float,
+): Float {
+    val dx = x1 - x2
+    val dy = y1 - y2
+    return kotlin.math.sqrt(dx * dx + dy * dy)
+}
+
+/** Distance from a point to segment (ax, ay)-(bx, by), clamped to its ends. */
+private fun distanceToSegment(
+    px: Float,
+    py: Float,
+    ax: Float,
+    ay: Float,
+    bx: Float,
+    by: Float,
+): Float {
+    val abx = bx - ax
+    val aby = by - ay
+    val lengthSq = abx * abx + aby * aby
+    val t =
+        if (lengthSq == 0f) {
+            0f
+        } else {
+            (((px - ax) * abx + (py - ay) * aby) / lengthSq).coerceIn(0f, 1f)
+        }
+    return distanceBetween(px, py, ax + t * abx, ay + t * aby)
+}
+
 private class InkState {
     var currentBrush: Brush? = null
     var enabled: Boolean = true
@@ -223,15 +290,16 @@ private class StrokeTouchListener(
     }
 
     private fun eraseAt(touchX: Float, touchY: Float) {
-        finishedStrokesView.strokes.lastOrNull { stroke ->
-            stroke.shape.computeBoundingBox()?.let { box ->
-                box.xMin <= touchX + ERASER_HIT_RADIUS &&
-                    box.xMax >= touchX - ERASER_HIT_RADIUS &&
-                    box.yMin <= touchY + ERASER_HIT_RADIUS &&
-                    box.yMax >= touchY - ERASER_HIT_RADIUS
-            } ?: false
-        }?.let { hitStroke ->
-            state.onStrokeErased?.invoke(hitStroke)
+        val strokes = finishedStrokesView.strokes
+        val pointSets = strokes.map { stroke ->
+            (0 until stroke.inputs.size).map { i ->
+                val input = stroke.inputs[i]
+                input.x to input.y
+            }
+        }
+        val brushSizes = strokes.map { it.brush.size }
+        eraserTargetIndex(pointSets, brushSizes, touchX, touchY)?.let { index ->
+            state.onStrokeErased?.invoke(strokes[index])
         }
     }
 
