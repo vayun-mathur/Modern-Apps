@@ -10,6 +10,7 @@ import com.vayunmathur.launcher.domain.FolderRules
 import com.vayunmathur.launcher.domain.GridPreview
 import com.vayunmathur.launcher.domain.GridReorder
 import com.vayunmathur.launcher.domain.GridSpec
+import com.vayunmathur.launcher.domain.WidgetResize
 import com.vayunmathur.launcher.platform.HomeActions
 import com.vayunmathur.launcher.platform.WorkspaceItem
 import com.vayunmathur.launcher.ui.components.CellLayout
@@ -74,6 +75,31 @@ internal fun planDrop(
     val direction = if (fromHere) GridReorder.directionOf(payload.rect, wanted) else null
     return GridPreview.plan(spec, placed, payload.itemId, wanted, direction)
 }
+
+/**
+ * The neighbours a widget resized to [candidate] displaces, or null when that step cannot be
+ * taken.
+ *
+ * Computed from the saved layout ([placed]) on every step, never accumulated across steps.
+ * Accumulating made a resize one-way: growing into a neighbour pushed it aside, and shrinking
+ * back to the saved rect then found the candidate already clear (the neighbour was measured at
+ * its pushed cell), so it reported nothing to restore — and releasing committed the neighbour's
+ * displacement even though the widget ended at exactly the size it started. Recomputing from
+ * the saved layout makes the preview a pure function of the candidate: the same candidate the
+ * drag started from displaces nobody, however the finger got there.
+ */
+internal fun resizeDisplaced(
+    spec: GridSpec,
+    placed: Map<Long, CellRect>,
+    widgetId: Long,
+    candidate: CellRect,
+    edge: WidgetResize.Edge,
+): Map<Long, CellRect>? = WidgetResize.resizeWithPush(
+    spec = spec,
+    candidate = candidate,
+    others = placed.filterKeys { it != widgetId },
+    direction = WidgetResize.pushDirection(edge),
+)
 
 internal fun mergeTargetAt(
     payload: DragPayload,

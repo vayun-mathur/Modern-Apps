@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.launcher.domain.CellRect
 import com.vayunmathur.launcher.domain.DropPlan
 import com.vayunmathur.launcher.domain.LauncherItemType
-import com.vayunmathur.launcher.domain.WidgetResize
 import com.vayunmathur.launcher.platform.HomeActions
 import com.vayunmathur.launcher.platform.HomeUiState
 import com.vayunmathur.launcher.platform.WorkspaceItem
@@ -195,19 +194,21 @@ internal fun WorkspacePage(
                     draggable = draggable,
                     onOpenFolder = onOpenFolder,
                     onResizeStep = { candidateRect, edge ->
-                        val pushed = WidgetResize.resizeWithPush(
+                        // From the saved layout, not from the last previewed step: see
+                        // resizeDisplaced. Replacing rather than adding to the pushed map is
+                        // what lets a step back undo a step out.
+                        val pushed = resizeDisplaced(
                             spec = state.grid,
+                            placed = placed,
+                            widgetId = item.id,
                             candidate = candidateRect,
-                            others = placed
-                                .filterKeys { it != item.id }
-                                .mapValues { (id, at) -> resizePushed[id] ?: at },
-                            direction = WidgetResize.pushDirection(edge),
+                            edge = edge,
                         )
                         if (pushed == null) {
                             false
                         } else {
                             resizeRect = candidateRect
-                            resizePushed = resizePushed + pushed
+                            resizePushed = pushed
                             true
                         }
                     },
