@@ -5510,6 +5510,7 @@ dependencies = [
  "hkdf 0.13.0",
  "hmac 0.13.0",
  "jni",
+ "jni_bridge",
  "np_adv",
  "p256 0.14.0",
  "prost",
