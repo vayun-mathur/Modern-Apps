@@ -9,7 +9,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.music.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.platform.CastPlayback
 import com.vayunmathur.sdk.cast.PlaybackState
 import org.junit.Before

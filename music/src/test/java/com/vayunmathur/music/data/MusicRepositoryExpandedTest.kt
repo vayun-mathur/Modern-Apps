@@ -2,7 +2,7 @@ package com.vayunmathur.music.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.music.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.FakeMediaProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

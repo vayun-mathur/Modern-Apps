@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.car.app.model.Template
 import androidx.car.app.testing.TestCarContext
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.music.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.service.MusicLibraryTree
 import org.junit.Before
 import org.junit.runner.RunWith

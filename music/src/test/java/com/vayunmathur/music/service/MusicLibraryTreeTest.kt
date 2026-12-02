@@ -2,7 +2,7 @@ package com.vayunmathur.music.service
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.music.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

@@ -18,7 +18,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.ManyManyMatching
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.music.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.FakeMediaProvider
 import com.vayunmathur.music.R
 import com.vayunmathur.music.Route

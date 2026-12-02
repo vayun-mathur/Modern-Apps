@@ -5,7 +5,7 @@ import android.content.ComponentName
 import android.os.Binder
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.intents.music.PlayMusicData
-import com.vayunmathur.music.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.FakeMediaProvider
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.data.Playlist

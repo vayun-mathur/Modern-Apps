@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.ManyManyMatching
-import com.vayunmathur.music.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.FakeMediaProvider
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.data.Playlist

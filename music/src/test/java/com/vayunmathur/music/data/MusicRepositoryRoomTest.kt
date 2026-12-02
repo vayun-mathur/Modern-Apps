@@ -3,7 +3,7 @@ package com.vayunmathur.music.data
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.ManyManyMatching
-import com.vayunmathur.music.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.FakeMediaProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

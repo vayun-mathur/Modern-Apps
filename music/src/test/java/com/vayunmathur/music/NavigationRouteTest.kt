@@ -1,4 +1,5 @@
 package com.vayunmathur.music
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 
 import android.app.Application
 import android.content.ComponentName
