@@ -78,8 +78,7 @@ fun ProfileContent(profile: ShopProfile?, required: Boolean, onSave: (ShopProfil
                 }
             }
             item {
-                Text(stringResource(R.string.delivery_address_optional), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.delivery_address_hint), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.delivery_address), style = MaterialTheme.typography.titleSmall)
                 ProfileField(stringResource(R.string.street_address), draft.street) { draft = draft.copy(street = it) }
                 ProfileField(stringResource(R.string.apartment_address), draft.extendedAddress) {
                     draft = draft.copy(extendedAddress = it)

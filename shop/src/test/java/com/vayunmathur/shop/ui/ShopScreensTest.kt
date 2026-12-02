@@ -272,7 +272,7 @@ class ShopScreensTest {
         val vm = ShopViewModel()
         composeRule.setContent { ProfileScreen(vm, required = false) }
         scrollListTo(2)
-        composeRule.onNodeWithText("Delivery address (optional)").assertIsDisplayed()
+        composeRule.onNodeWithText("Delivery address").assertIsDisplayed()
         scrollListTo(3)
         composeRule.onNodeWithText("Save").assertIsDisplayed()
     }

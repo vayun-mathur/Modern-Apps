@@ -96,18 +96,16 @@
     <string name="profile_title">Profile</string>
     <!-- ProfileScreen: first-run gate headline above the profile form -->
     <string name="profile_add_details">Add your details to start shopping.</string>
-    <!-- ProfileScreen: explainer under the headline describing on-device encryption and checkout use -->
-    <string name="profile_explainer">Encrypted on this device. Checkout uses these details and sends them to a merchant only when you create or update a session.</string>
+    <!-- ProfileScreen: explainer under the headline describing checkout use -->
+    <string name="profile_explainer">Checkout uses these details and sends them to a merchant only when you create or update a session.</string>
     <!-- ProfileScreen: label for the first name field -->
     <string name="first_name">First name</string>
     <!-- ProfileScreen: label for the last name field -->
     <string name="last_name">Last name</string>
     <!-- ProfileScreen: label for the phone field, international format. Keep the example number untranslated -->
     <string name="phone_international">Phone (international, e.g. +14155550123)</string>
-    <!-- ProfileScreen: section header for the optional delivery address -->
-    <string name="delivery_address_optional">Delivery address (optional)</string>
-    <!-- ProfileScreen: hint under the delivery address header -->
-    <string name="delivery_address_hint">Needed when a merchant ships your order.</string>
+    <!-- ProfileScreen: section header for the delivery address -->
+    <string name="delivery_address">Delivery address</string>
     <!-- ProfileScreen: label for the street address field -->
     <string name="street_address">Street address</string>
     <!-- ProfileScreen: label for the apartment / additional address field -->
