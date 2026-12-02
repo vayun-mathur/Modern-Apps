@@ -66,7 +66,20 @@ object SourceCatalog {
 
     val sources: List<NewsSource> by lazy { loadCatalog() }
 
-    fun byId(id: String): NewsSource? = sources.firstOrNull { it.id == id }
+    // Indexes built once at first lookup: byId/byName are called per article
+    // during feed parsing and per row in the UI, so a linear scan over the
+    // whole catalog (11k+ sources) per call dominated initial feed load.
+    private val byIdIndex: Map<String, NewsSource> by lazy { sources.associateBy { it.id } }
+    private val byNameIndex: Map<String, NewsSource> by lazy {
+        val byName = LinkedHashMap<String, NewsSource>()
+        for (source in sources) byName.putIfAbsent(source.name.lowercase(), source)
+        byName
+    }
+
+    fun byId(id: String): NewsSource? = byIdIndex[id]
+
+    /** Source whose display name matches [name] case-insensitively (trimmed); first wins on duplicates. */
+    fun byName(name: String): NewsSource? = byNameIndex[name.trim().lowercase()]
 
     /** Category tags for [sourceId]; empty for an id not in the catalog. */
     fun categoriesOf(sourceId: String): List<NewsCategory> = byId(sourceId)?.categories.orEmpty()

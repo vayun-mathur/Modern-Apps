@@ -39,16 +39,33 @@ class NewsPrefs(context: Context) {
 
     /**
      * Manually picked Local news location (a catalog region string or a
-     * free place name the user typed); null when unset, in which case
-     * Local shows nothing. This is a preference only — never device
+     * free place name the user typed); null when unset, in which case all
+     * local sources are equal. This is a preference only — never device
      * location. Blank stored values read as unset.
      */
     val localLocation: Flow<String?> = safeData.map { it[LOCAL_LOCATION]?.takeIf { v -> v.isNotBlank() } }
 
-    /** Drops retired per-source preference state, if an old install left any. */
+    /**
+     * `generated_at` stamp of the server feed last merged into Room.
+     * A refresh whose downloaded feed carries the same stamp skips the
+     * parse and Room re-publish entirely (see NewsRepository); null
+     * until the first successful server-feed merge.
+     */
+    val serverFeedStamp: Flow<String?> = safeData.map { it[SERVER_FEED_STAMP]?.takeIf { v -> v.isNotBlank() } }
+
+    /** Persists the last-merged server feed stamp; null or blank clears it. */
+    suspend fun setServerFeedStamp(stamp: String?) {
+        appContext.newsDataStore.edit { prefs ->
+            val trimmed = stamp?.trim().orEmpty()
+            if (trimmed.isEmpty()) prefs.remove(SERVER_FEED_STAMP) else prefs[SERVER_FEED_STAMP] = trimmed
+        }
+    }
+
+    /** Drops retired preference state, if an old install left any. */
     suspend fun clearLegacySourcePrefs() {
         appContext.newsDataStore.edit { prefs ->
             if (prefs.contains(LEGACY_DISABLED_SOURCES)) prefs.remove(LEGACY_DISABLED_SOURCES)
+            if (prefs.contains(LEGACY_FEED_SORT)) prefs.remove(LEGACY_FEED_SORT)
         }
     }
 
@@ -73,7 +90,9 @@ class NewsPrefs(context: Context) {
         const val MIN_TEXT_SP = 13
         const val MAX_TEXT_SP = 24
         private val LEGACY_DISABLED_SOURCES = stringSetPreferencesKey("disabled_sources")
+        private val LEGACY_FEED_SORT = stringPreferencesKey("feed_sort")
         private val LOCAL_LOCATION = stringPreferencesKey("local_location")
+        private val SERVER_FEED_STAMP = stringPreferencesKey("server_feed_stamp")
         private val TEXT_SP = intPreferencesKey("reader_text_sp")
         private val SERIF = booleanPreferencesKey("reader_serif")
     }

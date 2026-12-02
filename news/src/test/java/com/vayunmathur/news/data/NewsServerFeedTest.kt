@@ -57,6 +57,28 @@ class NewsServerFeedTest {
         assertTrue(cached.any { it.title == "Server Alpha Volcano" })
     }
 
+    @Test fun unchangedFeedStampSkipsRepublishAcrossRepositoryInstances() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = NewsPrefs(context)
+        prefs.setServerFeedStamp(null)
+        val repo = NewsRepository(context, fetch = { serverJson }, serverFeedFetch = { serverJson }, prefs = prefs)
+        repo.refresh(SourceCatalog.sources)
+        val first = withTimeout(10_000) {
+            repo.articles.first { a -> a.any { it.url == "https://srv.example/alpha" } }
+        }
+        val fetchedAt = first.first { it.url == "https://srv.example/alpha" }.fetchedAtMillis
+        // A fresh repository (cold start) with the persisted stamp must not
+        // re-parse/re-write the identical feed: fetchedAt stays untouched.
+        val repo2 = NewsRepository(context, fetch = { serverJson }, serverFeedFetch = { serverJson }, prefs = prefs)
+        assertTrue(repo2.refresh(SourceCatalog.sources).isEmpty())
+        val second = repo2.articles.first { a -> a.any { it.url == "https://srv.example/alpha" } }
+        assertEquals(
+            fetchedAt, second.first { it.url == "https://srv.example/alpha" }.fetchedAtMillis,
+            "unchanged generated_at stamp must skip the Room re-publish",
+        )
+        prefs.setServerFeedStamp(null)
+    }
+
     @Test fun staticFeedUrlIsTheOnlyDistributionCopy() {
         // The contract the server publishes to (location_share_server
         // NEWS_R2_KEY). There is no origin news endpoint and no origin

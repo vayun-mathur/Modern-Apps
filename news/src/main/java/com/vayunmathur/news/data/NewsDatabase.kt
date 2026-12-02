@@ -56,6 +56,10 @@ interface NewsDao {
     @Query("SELECT * FROM CachedArticle WHERE url = :url")
     suspend fun article(url: String): CachedArticle?
 
+    /** One-shot snapshot of the whole cache (publish compares against it to skip no-op writes). */
+    @Query("SELECT * FROM CachedArticle")
+    suspend fun allArticles(): List<CachedArticle>
+
     /** Bookmarked subset of [urls], in one query (publish must not query per article). */
     @Query("SELECT url FROM CachedArticle WHERE bookmarked = 1 AND url IN (:urls)")
     suspend fun bookmarkedUrls(urls: List<String>): List<String>

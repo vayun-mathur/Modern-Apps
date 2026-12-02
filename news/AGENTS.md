@@ -18,7 +18,13 @@ server's background refresh on every cycle; there is no news endpoint
 on the origin — see `domain/ServerFeedParser` for the contract +
 assumptions). When the static copy is missing, failing, or older
 than 1 hour, refresh falls back to the on-device crawl below; the
-result is merged into Room. Every source is always in the
+result is merged into Room. A refresh whose downloaded `generated_at`
+matches the last-merged stamp persisted by `NewsPrefs` skips parsing
+and the Room re-publish entirely — the cached feed already shows
+exactly those articles — and a batch identical to the cache writes
+nothing. Catalog lookups (`SourceCatalog.byId`/`byName`) are indexed
+maps built once at first use, not scans over the whole catalog, and
+story grouping over the Room cache runs off the main thread. Every source is always in the
 corpus (no per-source toggle); category + search are the filters, and
 `domain/FeedRanking` orders the story feed client-side by descending
 source count, then newest first (search keeps its relevance order).

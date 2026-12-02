@@ -16,11 +16,13 @@ import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.domain.StoryGrouping
 import com.vayunmathur.news.domain.orderedBySearchHits
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -56,9 +58,15 @@ class NewsViewModel(
     val localLocation: StateFlow<String?> = prefs.localLocation
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** All stories over the full cache (unfiltered), grouped once per emission. */
+    /**
+     * All stories over the full cache (unfiltered), grouped once per
+     * emission. Grouping (with its per-article catalog lookups) runs on
+     * Dispatchers.Default via flowOn, never on Main: the cached feed's
+     * first frame must not wait on it.
+     */
     val allStories: StateFlow<List<Story>> = repository.articles
         .map { all -> StoryGrouping.group(all.map { it.toFeedArticle() }) }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _searchQuery = MutableStateFlow("")
@@ -119,6 +127,7 @@ class NewsViewModel(
     /** Cached lookup by article URL, for story cards/pages. */
     val cachedByUrl: StateFlow<Map<String, CachedArticle>> = repository.articles
         .map { all -> all.associateBy { it.url } }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Representative articles in feed order (kept for existing callers/tests). */

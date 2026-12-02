@@ -67,11 +67,33 @@ object ServerFeedParser {
         }
     }
 
+    /**
+     * The document's `generated_at` stamp, read without parsing the whole
+     * document: it sits in the prologue before `articles`, so a bounded
+     * prefix scan finds it. The repository uses this as the feed's identity:
+     * an unchanged stamp means the (potentially large) article array is the
+     * one already merged into Room, so re-parsing and re-publishing it on
+     * every cold start is skipped. Null when absent or not in the prefix.
+     */
+    fun feedStamp(text: String): String? {
+        val prefix = text.substring(0, minOf(text.length, STAMP_SCAN_CHARS))
+        val key = prefix.indexOf("\"generated_at\"")
+        if (key < 0) return null
+        val colon = prefix.indexOf(':', key)
+        if (colon < 0) return null
+        val start = prefix.indexOf('"', colon)
+        if (start < 0) return null
+        val end = prefix.indexOf('"', start + 1)
+        if (end < 0) return null
+        return prefix.substring(start + 1, end).takeIf { it.isNotEmpty() }
+    }
+
     private fun parseArticle(obj: JsonObject): FeedArticle? {
         val url = obj.string("url")?.takeIf { it.startsWith("http") } ?: return null
         val title = obj.string("title")?.takeIf { it.isNotBlank() } ?: return null
         val sourceRaw = obj.string("source")?.takeIf { it.isNotBlank() } ?: return null
-        val sourceId = resolveSourceId(sourceRaw)
+        val source = resolveSource(sourceRaw)
+        val sourceId = source?.id ?: sourceRaw.trim()
         return FeedArticle(
             url = url,
             sourceId = sourceId,
@@ -79,7 +101,7 @@ object ServerFeedParser {
             publishedAtMillis = parsePublishedAt(obj["published_at"]),
             imageUrl = obj.string("image_url"),
             metered = (obj["metered"] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() ?: false,
-            language = obj.string("language") ?: SourceCatalog.byId(sourceId)?.language,
+            language = obj.string("language") ?: source?.language,
             serverStoryId = obj.string("story_id"),
             storyOneLiner = obj.string("story_one_liner") ?: obj.string("story_oneliner")
                 ?: obj.string("story_summary"),
@@ -88,11 +110,15 @@ object ServerFeedParser {
     }
 
     /** Catalog id for a catalog id or exact catalog name; otherwise [raw] verbatim. */
-    fun resolveSourceId(raw: String): String {
+    fun resolveSourceId(raw: String): String = resolveSource(raw)?.id ?: raw.trim()
+
+    /** Catalog source for a catalog id or exact catalog name; null when unresolved (kept verbatim). */
+    fun resolveSource(raw: String): NewsSource? {
         val trimmed = raw.trim()
-        SourceCatalog.byId(trimmed)?.let { return it.id }
-        return SourceCatalog.sources.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }?.id ?: trimmed
+        return SourceCatalog.byId(trimmed) ?: SourceCatalog.byName(trimmed)
     }
+
+    private const val STAMP_SCAN_CHARS = 1024
 
     private fun parsePublishedAt(element: kotlinx.serialization.json.JsonElement?): Long {
         val primitive = element as? JsonPrimitive ?: return 0L

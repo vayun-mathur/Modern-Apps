@@ -21,6 +21,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.ListSerializer
@@ -49,9 +50,15 @@ class NewsRepository internal constructor(
     private val feedDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val sourceTimeoutMs: Long = SOURCE_TIMEOUT_MS,
     private val serverFeedFetch: suspend () -> String = { Networking.fetchServerFeedText() },
+    private val prefs: NewsPrefs? = null,
 ) : RoomRepository<NewsDatabase>(context, NewsDatabase::class, DB_NAME) {
 
-    constructor(context: Context) : this(context, Networking::fetchText)
+    constructor(context: Context) : this(
+        context, Networking::fetchText, prefs = NewsPrefs(context),
+    )
+
+    /** Stamp of the feed this process already merged (cold-start persistence is [prefs]). */
+    @Volatile private var mergedFeedStamp: String? = null
 
     private val dao get() = db.newsDao()
     private val json = Json { ignoreUnknownKeys = true }
@@ -81,11 +88,18 @@ class NewsRepository internal constructor(
      * fallback) returns an empty list.
      */
     suspend fun refresh(sources: List<NewsSource>): List<String> {
-        val serverArticles = fetchServerFeed()
-        if (serverArticles != null) {
-            val capped = FeedMerger.merge(listOf(serverArticles), limit = MAX_CACHED_ARTICLES)
-            if (capped.isNotEmpty()) publish(capped)
-            dao.pruneArticles(keep = MAX_CACHED_ARTICLES)
+        val serverFeed = fetchServerFeed()
+        if (serverFeed != null) {
+            if (serverFeed.unchanged) {
+                Log.dev(TAG, "refresh server feed unchanged stamp=${serverFeed.stamp}; skipping merge")
+                return emptyList()
+            }
+            val capped = FeedMerger.merge(listOf(serverFeed.articles), limit = MAX_CACHED_ARTICLES)
+            if (capped.isNotEmpty()) {
+                publish(capped)
+                dao.pruneArticles(keep = MAX_CACHED_ARTICLES)
+            }
+            if (capped.isNotEmpty()) rememberFeedStamp(serverFeed.stamp)
             Log.dev(TAG, "refresh server feed landed articles=${capped.size}")
             return emptyList()
         }
@@ -93,11 +107,38 @@ class NewsRepository internal constructor(
         return refreshFromSources(sources)
     }
 
-    /** Server feed articles, or null on transport failure / timeout / empty parse. */
-    private suspend fun fetchServerFeed(): List<FeedArticle>? {
-        val articles = try {
+    /** A fetched server feed: parsed [articles], or [unchanged] when its stamp is already merged. */
+    private class ServerFeed(val articles: List<FeedArticle>, val stamp: String?, val unchanged: Boolean)
+
+    private suspend fun rememberFeedStamp(stamp: String?) {
+        if (stamp == null) return
+        mergedFeedStamp = stamp
+        runCatching { prefs?.setServerFeedStamp(stamp) }
+    }
+
+    private suspend fun knownFeedStamp(): String? =
+        mergedFeedStamp ?: prefs?.let { runCatching { it.serverFeedStamp.first() }.getOrNull() }
+            ?.also { mergedFeedStamp = it }
+
+    /**
+     * Server feed, or null on transport failure / timeout / empty parse.
+     * When the downloaded document's `generated_at` stamp matches the
+     * last merged feed, parsing (the expensive step at 11k+ catalog
+     * sources) and the Room re-publish are skipped entirely: the cached
+     * feed already shows exactly these articles.
+     */
+    private suspend fun fetchServerFeed(): ServerFeed? {
+        val fetched = try {
             withTimeoutOrNull(sourceTimeoutMs) {
-                withContext(feedDispatcher) { ServerFeedParser.parse(serverFeedFetch()) }
+                withContext(feedDispatcher) {
+                    val text = serverFeedFetch()
+                    val stamp = ServerFeedParser.feedStamp(text)
+                    if (stamp != null && stamp == knownFeedStamp()) {
+                        ServerFeed(emptyList(), stamp, unchanged = true)
+                    } else {
+                        ServerFeed(ServerFeedParser.parse(text), stamp, unchanged = false)
+                    }
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -105,7 +146,7 @@ class NewsRepository internal constructor(
             Log.dev(TAG, "server feed failed ${e.javaClass.simpleName}")
             null
         }
-        return articles?.takeIf { it.isNotEmpty() }
+        return fetched?.takeIf { it.unchanged || it.articles.isNotEmpty() }
     }
 
     /**
@@ -188,8 +229,14 @@ class NewsRepository internal constructor(
         return null
     }
 
-    /** Upserts one landed source's articles, preserving existing bookmark flags. */
-    private suspend fun publish(articles: List<FeedArticle>) {
+    /**
+     * Upserts one landed batch, preserving existing bookmark flags.
+     * Returns false (and writes nothing) when the batch is already the
+     * cached content: re-writing identical rows on every cold start
+     * would re-emit the whole feed and re-run grouping for no change.
+     * `fetchedAtMillis` is excluded from the comparison for that check.
+     */
+    private suspend fun publish(articles: List<FeedArticle>): Boolean {
         val now = System.currentTimeMillis()
         val bookmarked = dao.bookmarkedUrls(articles.map { it.url }).toSet()
         val rows = articles.map { article ->
@@ -202,7 +249,13 @@ class NewsRepository internal constructor(
                 storyTitle = article.serverStoryTitle,
             )
         }
+        val existingByUrl = dao.allArticles().associateBy { it.url }
+        val unchanged = rows.all { row ->
+            existingByUrl[row.url]?.let { it.copy(fetchedAtMillis = row.fetchedAtMillis) == row } == true
+        }
+        if (unchanged) return false
         dao.upsertArticles(rows)
+        return true
     }
 
     /**

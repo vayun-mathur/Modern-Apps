@@ -34,6 +34,13 @@ class ServerFeedParserTest {
         assertEquals("de", articles[3].language, "non-English catalog default")
     }
 
+    @Test fun feedStampReadsGeneratedAtWithoutFullParse() {
+        assertEquals("2026-11-23T12:00:00Z", ServerFeedParser.feedStamp(fixture))
+        assertEquals(null, ServerFeedParser.feedStamp("""{"articles":[]}"""))
+        assertEquals(null, ServerFeedParser.feedStamp("not json"))
+        assertEquals(null, ServerFeedParser.feedStamp("""{"generated_at":""}"""))
+    }
+
     @Test fun malformedInputIsEmptyNotThrowing() {
         assertTrue(ServerFeedParser.parse("not json").isEmpty())
         assertTrue(ServerFeedParser.parse("""{"articles":[{"title":"x"}]}""").isEmpty())
