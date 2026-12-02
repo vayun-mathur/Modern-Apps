@@ -110,9 +110,11 @@ fun PeopleScreen(
                             onNameClick = onNameClick,
                             onHideClick = onHideClick,
                             onDeleteClick = onDeleteClick,
-                        ) { person ->
-                            backStack.pushPhoto(Route.PhotoPage(person.coverPhoto.id, com.vayunmathur.photos.domain.PhotoSource.Person(person.id)))
-                        }
+                            onClick = { person ->
+                                backStack.pushPhoto(Route.PhotoPage(person.coverPhoto.id, com.vayunmathur.photos.domain.PhotoSource.Person(person.id)))
+                            },
+                            backStack = backStack,
+                        )
                     } else {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(

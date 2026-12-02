@@ -14,25 +14,6 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.photos.R
 
 @Composable
-internal fun SaveDialog(
-    onDismiss: () -> Unit,
-    onSaveCopy: () -> Unit,
-    onOverwrite: () -> Unit,
-) {
-    com.vayunmathur.library.ui.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.action_save)) },
-        text = { Text(stringResource(R.string.video_save_prompt)) },
-        confirmButton = {
-            TextButton(onClick = onSaveCopy) { Text(stringResource(R.string.action_save_as_copy)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onOverwrite) { Text(stringResource(R.string.video_overwrite)) }
-        },
-    )
-}
-
-@Composable
 internal fun ExportProgressDialog(progress: Float, onCancel: () -> Unit) {
     com.vayunmathur.library.ui.AlertDialog(
         onDismissRequest = {},

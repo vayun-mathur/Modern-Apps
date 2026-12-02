@@ -9,4 +9,8 @@ sealed interface VideoEditRoute : NavKey {
     /** Immutable value describing edit video; carries id, uri. */
     @Serializable
     data class EditVideo(val id: Long, val uri: String? = null) : VideoEditRoute
+
+    /** Save dialog destination for the video being edited. */
+    @Serializable
+    data object SaveDialog : VideoEditRoute
 }

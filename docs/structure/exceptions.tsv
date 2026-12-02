@@ -91,4 +91,6 @@ SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	LogMeal
 SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	Medical: medical page reads MedicalViewModel record flows and Health Connect/PHR state; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	notes/src/main/java/com/vayunmathur/notes/Route.kt	ExternalNote: external note opens a shared/dropped file URI through the ViewModel; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	notes/src/main/java/com/vayunmathur/notes/Route.kt	InkEditor: ink editor draws on Room-backed block state with a stylus canvas; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	photos/src/main/java/com/vayunmathur/photos/Route.kt	Map: MapLibre GL surface backed by live basemap tiles; Layoutlib has no GL surface or tile source to render	1
+SCREENSHOT_COVERAGE	photos/src/main/java/com/vayunmathur/photos/Route.kt	SecureFolder: biometric/Keystore-gated vault grid whose thumbnails are decrypted with the vault password; no stateless Layoutlib slice	1
 TOAST	share/src/main/java/com/vayunmathur/share/platform/receive/ShareSaveActivity.kt	no UI to host a snackbar.	1

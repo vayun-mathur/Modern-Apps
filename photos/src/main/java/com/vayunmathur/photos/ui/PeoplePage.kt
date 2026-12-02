@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -26,7 +25,6 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconVisibilityOff
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
@@ -172,11 +170,9 @@ internal fun PeopleGrid(
     onHideClick: (PersonCluster) -> Unit = {},
     onDeleteClick: (PersonCluster) -> Unit = {},
     onClick: (PersonCluster) -> Unit,
+    backStack: NavBackStack<Route>? = null,
 ) {
-    // Cluster whose overflow menu is open, and cluster awaiting the delete
-    // confirmation — the same pending-state shape as the album delete flow.
     var menuPersonId by remember { mutableStateOf<Long?>(null) }
-    var pendingDelete by remember { mutableStateOf<PersonCluster?>(null) }
     LazyVerticalGrid(
         columns = adaptiveGridCells(100.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -225,7 +221,11 @@ internal fun PeopleGrid(
                                 leadingIcon = { IconDelete() },
                                 onClick = {
                                     menuPersonId = null
-                                    pendingDelete = person
+                                    if (backStack != null) {
+                                        backStack.add(Route.DeletePersonDialog(person.id, person.name))
+                                    } else {
+                                        onDeleteClick(person)
+                                    }
                                 },
                             )
                         }
@@ -251,33 +251,6 @@ internal fun PeopleGrid(
                 )
             }
         }
-    }
-    pendingDelete?.let { person ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text(stringResource(R.string.people_delete)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.people_delete_confirm,
-                        person.name ?: stringResource(R.string.people_unnamed),
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingDelete = null
-                    onDeleteClick(person)
-                }) {
-                    Text(stringResource(R.string.people_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
     }
 }
 

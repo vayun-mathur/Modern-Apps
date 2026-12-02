@@ -3,7 +3,6 @@ package com.vayunmathur.photos.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -11,7 +10,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconAlbum
@@ -21,9 +19,7 @@ import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconImage
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.AppScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,8 +65,6 @@ fun AlbumDetailScreen(
     onClearSelection: () -> Unit = {},
     onRemoveFromAlbum: () -> Unit = {},
     onSetCover: (Long) -> Unit = {},
-    onRenameAlbum: (String) -> Unit = {},
-    onDeleteAlbum: () -> Unit = {},
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     /**
@@ -84,8 +78,6 @@ fun AlbumDetailScreen(
     val title = if (isUnknown) stringResource(R.string.albums_unknown) else albumName
     val isSelectionMode = selectedIds.isNotEmpty()
     var menuExpanded by remember { mutableStateOf(false) }
-    var showRenameDialog by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
     var columnCount by LocalColumnCount.current
 
     val photos = album?.photos.orEmpty()
@@ -130,7 +122,7 @@ fun AlbumDetailScreen(
                         leadingIcon = { IconEdit() },
                         onClick = {
                             menuExpanded = false
-                            showRenameDialog = true
+                            backStack.add(Route.RenameAlbumDialog(albumName))
                         },
                     )
                     DropdownMenuItem(
@@ -138,7 +130,7 @@ fun AlbumDetailScreen(
                         leadingIcon = { IconDelete() },
                         onClick = {
                             menuExpanded = false
-                            showDeleteDialog = true
+                            backStack.add(Route.DeleteAlbumDialog(albumName))
                         },
                     )
                 }
@@ -193,70 +185,4 @@ fun AlbumDetailScreen(
                 }
         }
     }
-
-    if (showRenameDialog) {
-        AlbumNameDialog(
-            titleRes = R.string.album_rename,
-            initialValue = albumName,
-            onDismiss = { showRenameDialog = false },
-            onConfirm = { newName ->
-                showRenameDialog = false
-                onRenameAlbum(newName)
-            },
-        )
-    }
-
-    if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text(stringResource(R.string.album_delete)) },
-            text = { Text(stringResource(R.string.album_delete_confirm, title)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteDialog = false
-                    onDeleteAlbum()
-                }) {
-                    Text(stringResource(R.string.album_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
-    }
-}
-
-@Composable
-private fun AlbumNameDialog(
-    titleRes: Int,
-    initialValue: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var name by remember { mutableStateOf(initialValue) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(titleRes)) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.album_name_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
-                Text(stringResource(R.string.album_rename))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    )
 }

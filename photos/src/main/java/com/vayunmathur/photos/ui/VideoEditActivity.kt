@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -66,17 +67,3 @@ class VideoEditActivity : ComponentActivity() {
     }
 }
 
-@OptIn(UnstableApi::class)
-@Composable
-fun VideoEditNavigation(
-    videoEditViewModel: VideoEditViewModel,
-    photoId: Long,
-    photoUri: String?,
-) {
-    val backStack = rememberNavBackStack<VideoEditRoute>(VideoEditRoute.EditVideo(photoId, photoUri))
-    MainNavigation(backStack) {
-        entry<VideoEditRoute.EditVideo>(metadata = FullscreenPage()) {
-            VideoEditPage(videoEditViewModel, it.id, it.uri)
-        }
-    }
-}

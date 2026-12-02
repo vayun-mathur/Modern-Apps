@@ -36,7 +36,13 @@ import com.vayunmathur.photos.platform.VideoEditViewModel
 
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoEditPage(vm: VideoEditViewModel, id: Long, uri: String?) {
+fun VideoEditPage(
+    vm: VideoEditViewModel,
+    id: Long,
+    uri: String?,
+    backStack: com.vayunmathur.library.util.NavBackStack<VideoEditRoute> =
+        com.vayunmathur.library.util.NavBackStack(arrayOf(VideoEditRoute.EditVideo(id, uri))),
+) {
     val context = LocalContext.current
     val activity = context as? Activity
 
@@ -61,7 +67,6 @@ fun VideoEditPage(vm: VideoEditViewModel, id: Long, uri: String?) {
     }
 
     var selectedTool by remember { mutableStateOf(VideoTool.Trim) }
-    var showSaveDialog by remember { mutableStateOf(false) }
 
     val currentPhoto = photo
     if (currentPhoto == null) {
@@ -76,7 +81,7 @@ fun VideoEditPage(vm: VideoEditViewModel, id: Long, uri: String?) {
         title = { Text(stringResource(R.string.title_edit_video), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         onNavigateBack = { activity?.finish() },
         actions = {
-            IconButton(onClick = { showSaveDialog = true }, enabled = !exporting) { IconSave() }
+            IconButton(onClick = { backStack.add(VideoEditRoute.SaveDialog) }, enabled = !exporting) { IconSave() }
         },
     ) { padding ->
         Column(
@@ -98,20 +103,6 @@ fun VideoEditPage(vm: VideoEditViewModel, id: Long, uri: String?) {
 
             ToolTabs(selected = selectedTool, onSelect = { selectedTool = it })
         }
-    }
-
-    if (showSaveDialog) {
-        SaveDialog(
-            onDismiss = { showSaveDialog = false },
-            onSaveCopy = {
-                showSaveDialog = false
-                vm.export(context, currentPhoto, asCopy = true) { activity?.finish() }
-            },
-            onOverwrite = {
-                showSaveDialog = false
-                vm.export(context, currentPhoto, asCopy = false) { activity?.finish() }
-            },
-        )
     }
 
     if (exporting) {

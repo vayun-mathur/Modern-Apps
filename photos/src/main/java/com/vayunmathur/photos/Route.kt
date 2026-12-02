@@ -4,6 +4,8 @@ import com.vayunmathur.library.util.NavKey
 import com.vayunmathur.photos.domain.PhotoSource
 import kotlinx.serialization.Serializable
 
+// SCREENSHOT COVERAGE EXCEPTION: Map: MapLibre GL surface backed by live basemap tiles; Layoutlib has no GL surface or tile source to render
+// SCREENSHOT COVERAGE EXCEPTION: SecureFolder: biometric/Keystore-gated vault grid whose thumbnails are decrypted with the vault password; no stateless Layoutlib slice
 /** Contract for route. */
 @Serializable
 sealed interface Route: NavKey {
@@ -50,4 +52,24 @@ sealed interface Route: NavKey {
     /** Immutable value describing wallpaper; carries id, uri. */
     @Serializable
     data class Wallpaper(val id: Long, val uri: String? = null) : Route
+
+    /** Rename dialog destination for the album named [albumName]. */
+    @Serializable
+    data class RenameAlbumDialog(val albumName: String) : Route
+
+    /** Delete confirmation dialog destination for the album named [albumName]. */
+    @Serializable
+    data class DeleteAlbumDialog(val albumName: String) : Route
+
+    /** Album picker dialog destination for the current selection. */
+    @Serializable
+    data object AlbumPickerDialog : Route
+
+    /** Delete confirmation dialog destination for the person cluster [personId]. */
+    @Serializable
+    data class DeletePersonDialog(val personId: Long, val personName: String?) : Route
+
+    /** Secure-folder relock settings dialog destination. */
+    @Serializable
+    data object SecureFolderRelockDialog : Route
 }

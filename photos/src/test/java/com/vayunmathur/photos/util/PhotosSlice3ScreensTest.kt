@@ -37,7 +37,7 @@ import com.vayunmathur.photos.R
 import com.vayunmathur.photos.Route
 import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.ui.AlbumDetailScreen
-import com.vayunmathur.photos.ui.AlbumPickerDialog
+import com.vayunmathur.photos.ui.dialogs.AlbumPickerDialog
 import com.vayunmathur.photos.ui.AlbumsScreen
 import com.vayunmathur.photos.ui.GalleryScreen
 import com.vayunmathur.photos.ui.PeopleScreen
@@ -173,14 +173,11 @@ class PhotosSlice3ScreensTest {
 
     @Test
     fun gallerySelectionAlbumButtonOpensPicker() {
-        val actions = object : GalleryActions {
-            override fun addSelectionToAlbum(name: String) {}
-        }
-        setGallery(GalleryUiState(selectedIds = setOf(5L)), actions)
+        val stack = backStack()
+        setGallery(GalleryUiState(selectedIds = setOf(5L)), GalleryActions.Noop, stack)
         composeRule.onNodeWithContentDescription("Album").performClick()
-        // Picker dialog renders the new-album field and create button.
-        composeRule.onNodeWithText(str(R.string.album_name_hint)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.album_create)).assertIsDisplayed()
+        // Add-to-album is a dialog route.
+        assertEquals(Route.AlbumPickerDialog, stack.backStack.last())
     }
 
     @Test
@@ -456,8 +453,6 @@ class PhotosSlice3ScreensTest {
         selectedIds: Set<Long> = emptySet(),
         onSetCover: (Long) -> Unit = {},
         onRemoveFromAlbum: () -> Unit = {},
-        onRenameAlbum: (String) -> Unit = {},
-        onDeleteAlbum: () -> Unit = {},
     ) {
         val columns = mutableFloatStateOf(3f)
         composeRule.setContent {
@@ -469,8 +464,6 @@ class PhotosSlice3ScreensTest {
                     selectedIds = selectedIds,
                     onRemoveFromAlbum = onRemoveFromAlbum,
                     onSetCover = onSetCover,
-                    onRenameAlbum = onRenameAlbum,
-                    onDeleteAlbum = onDeleteAlbum,
                     thumbnail = stubThumbnail(),
                 )
             }
@@ -500,19 +493,13 @@ class PhotosSlice3ScreensTest {
 
     @Test
     fun albumDetailMenuRenamesAlbum() {
-        var renamed: String? = null
         val a = photo("a", 100L, "Trip")
-        setAlbumDetail("Trip", album("Trip", a), onRenameAlbum = { renamed = it })
+        val stack = backStack()
+        setAlbumDetail("Trip", album("Trip", a), stack = stack)
         composeRule.onNodeWithContentDescription("More").performClick()
-        // Menu item and dialog confirm button share the Rename label; the dialog
-        // text field starts with the current name, so replace it wholesale.
         composeRule.onNodeWithText(str(R.string.album_rename)).performClick()
-        // Two nodes hold "Trip": the app-bar title and the dialog's text field
-        // (dialog content traverses after the screen). The field is the editable one.
-        composeRule.onAllNodesWithText("Trip")[1].performTextClearance()
-        composeRule.onAllNodesWithText("", useUnmergedTree = true)[0].performTextInput("Holiday")
-        composeRule.onAllNodesWithText(str(R.string.album_rename))[1].performClick()
-        assertEquals("Holiday", renamed)
+        // Rename is a dialog route carrying the album name.
+        assertEquals(Route.RenameAlbumDialog("Trip"), stack.backStack.last())
     }
 
     // ---- AlbumPickerDialog ----
@@ -553,15 +540,13 @@ class PhotosSlice3ScreensTest {
 
     @Test
     fun albumDetailDeleteFlowConfirms() {
-        var deleted = false
         val a = photo("del-a", 100L, "Trip")
-        setAlbumDetail("Trip", album("Trip", a), onDeleteAlbum = { deleted = true })
+        val stack = backStack()
+        setAlbumDetail("Trip", album("Trip", a), stack = stack)
         composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.onNodeWithText(str(R.string.album_delete)).performClick()
-        // Confirm dialog appears; confirming fires the callback.
-        composeRule.onNodeWithText(str(R.string.album_delete_confirm, "Trip")).assertIsDisplayed()
-        composeRule.onAllNodesWithText(str(R.string.album_delete))[1].performClick()
-        assertEquals(true, deleted)
+        // Delete is a dialog route carrying the album name.
+        assertEquals(Route.DeleteAlbumDialog("Trip"), stack.backStack.last())
     }
 
     @Test

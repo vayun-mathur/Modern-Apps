@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.MainNavigation
@@ -19,6 +20,7 @@ import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.photos.platform.GalleryViewModel
 import com.vayunmathur.photos.platform.PhotoMapViewModel
 import com.vayunmathur.photos.platform.SecureFolderViewModel
+import com.vayunmathur.photos.platform.AlbumMediaStore
 import com.vayunmathur.photos.platform.viewerRouteFor
 import com.vayunmathur.photos.ui.AlbumDetailPage
 import com.vayunmathur.photos.ui.AlbumsPage
@@ -30,6 +32,7 @@ import com.vayunmathur.photos.ui.RelockEffect
 import com.vayunmathur.photos.ui.SecureFolderEntry
 import com.vayunmathur.photos.ui.VaultViewerEntry
 import com.vayunmathur.photos.ui.WallpaperPage
+import com.vayunmathur.photos.ui.rememberAlbumMoveLauncher
 
 @Composable
 fun Navigation(
@@ -116,5 +119,88 @@ fun Navigation(
         entry<Route.VaultViewer>(metadata = ListDetailPage()) {
             VaultViewerEntry(backStack, it.vaultId, vaultPassword, secureFolderViewModel)
         }
+
+        entry<Route.RenameAlbumDialog>(metadata = DialogPage()) {
+            val albums by galleryViewModel.albums.collectAsStateWithLifecycle()
+            val launchMove = rememberAlbumMoveLauncher(galleryViewModel)
+            com.vayunmathur.photos.ui.dialogs.AlbumNameDialog(
+                titleRes = R.string.album_rename,
+                initialValue = it.albumName,
+                onDismiss = { backStack.pop() },
+                onConfirm = { newName ->
+                    val sanitized = AlbumMediaStore.sanitizeAlbumName(newName)
+                    val photos = albums.firstOrNull { album -> album.name == it.albumName }?.photos.orEmpty()
+                    if (sanitized.isNotBlank() && sanitized != it.albumName && photos.isNotEmpty()) {
+                        launchMove(photos, sanitized) { backStack.pop() }
+                    } else {
+                        backStack.pop()
+                    }
+                },
+            )
+        }
+
+        entry<Route.DeleteAlbumDialog>(metadata = DialogPage()) {
+            val albums by galleryViewModel.albums.collectAsStateWithLifecycle()
+            val launchMove = rememberAlbumMoveLauncher(galleryViewModel)
+            com.vayunmathur.photos.ui.dialogs.DeleteAlbumDialog(
+                albumName = it.albumName,
+                onDismiss = { backStack.pop() },
+                onConfirm = {
+                    val photos = albums.firstOrNull { album -> album.name == it.albumName }?.photos.orEmpty()
+                    if (photos.isNotEmpty()) {
+                        launchMove(photos, null) { success ->
+                            backStack.pop()
+                            if (success) backStack.pop()
+                        }
+                    } else {
+                        backStack.pop()
+                    }
+                },
+            )
+        }
+
+        entry<Route.AlbumPickerDialog>(metadata = DialogPage()) {
+            val albums by galleryViewModel.albums.collectAsStateWithLifecycle()
+            val galleryPhotos by galleryViewModel.galleryPhotos.collectAsStateWithLifecycle()
+            val selectedIds by galleryViewModel.selectedIds.collectAsStateWithLifecycle()
+            val launchMove = rememberAlbumMoveLauncher(galleryViewModel)
+            com.vayunmathur.photos.ui.dialogs.AlbumPickerDialog(
+                existingAlbums = albums.map { album -> album.name },
+                onDismiss = { backStack.pop() },
+                onConfirm = { name ->
+                    val sanitized = AlbumMediaStore.sanitizeAlbumName(name)
+                    val selected = galleryPhotos.filter { photo -> photo.id in selectedIds }
+                    if (sanitized.isNotBlank() && selected.isNotEmpty()) {
+                        launchMove(selected, sanitized) { success ->
+                            if (success) galleryViewModel.clearSelection()
+                            backStack.pop()
+                        }
+                    } else {
+                        backStack.pop()
+                    }
+                },
+            )
+        }
+
+        entry<Route.DeletePersonDialog>(metadata = DialogPage()) {
+            com.vayunmathur.photos.ui.dialogs.DeletePersonDialog(
+                personName = it.personName,
+                onDismiss = { backStack.pop() },
+                onConfirm = {
+                    galleryViewModel.deletePerson(it.personId)
+                    backStack.pop()
+                },
+            )
+        }
+
+        entry<Route.SecureFolderRelockDialog>(metadata = DialogPage()) {
+            val relock by secureFolderViewModel.relockOnExit.collectAsStateWithLifecycle()
+            com.vayunmathur.photos.ui.dialogs.SecureFolderRelockDialog(
+                relockOnExit = relock,
+                onCheckedChange = { checked -> secureFolderViewModel.setRelockOnExit(checked) },
+                onDismiss = { backStack.pop() },
+            )
+        }
     }
 }
+

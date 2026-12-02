@@ -67,7 +67,7 @@ import com.vayunmathur.photos.ui.PaintPanel
 import com.vayunmathur.photos.ui.PhotoFilterPanel
 import com.vayunmathur.photos.ui.PolygonOverlay
 import com.vayunmathur.photos.ui.PosterizePanel
-import com.vayunmathur.photos.ui.SaveDialog
+import com.vayunmathur.photos.ui.dialogs.SaveDialog
 import com.vayunmathur.photos.ui.SelectionMaskOverlay
 import com.vayunmathur.photos.ui.SelectionOverlay
 import com.vayunmathur.photos.ui.SelectionPanel

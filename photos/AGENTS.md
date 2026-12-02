@@ -5,7 +5,7 @@
 _Install: ./install photos (dev by default)._
 - Gradle: :photos / dir: photos/
 - Package roots present: ui, data, domain, platform, service, widget
-- Entry files: MainActivity.kt (no Route.kt — `Route` + `Navigation` are inline)
+- Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:map, :library:image, :library:ml, :library:room, :library:ink, :library:widgets, :library:biometric, :library:ocr, :library:downloadservice
 - Metadata: metadata_data/photos.md (present)
 - Rust: yes / screenshotTest: yes
@@ -28,8 +28,10 @@ _Install: ./install photos (dev by default)._
 - Upgrades from app versions before v2.6.0 start with a fresh local database (supported upgrade floor: Photo DB v12 and Vault DB v1; Photo DB versions 1–11 open destructively, v12 onward migrates normally; Vault DB has no pre-floor versions)
 
 ## Key files
-### Root — entry + inline navigation
-- com/vayunmathur/photos/MainActivity.kt — Route, Navigation, pushPhoto, relock logic
+### Root — entry + navigation
+- com/vayunmathur/photos/MainActivity.kt — entry, pushPhoto, relock logic
+- com/vayunmathur/photos/Route.kt — sealed `Route` incl. dialog destinations
+- com/vayunmathur/photos/Navigation.kt — nav graph + dialog entries
 ### data/ — Room + edit-document model
 - com/vayunmathur/photos/data/PhotosRepository.kt
 - com/vayunmathur/photos/data/PhotoDatabase.kt
@@ -89,10 +91,19 @@ _Install: ./install photos (dev by default)._
 - com/vayunmathur/photos/ui/AlbumsScreen.kt
 - com/vayunmathur/photos/ui/AlbumDetailPage.kt
 - com/vayunmathur/photos/ui/AlbumDetailScreen.kt
-- com/vayunmathur/photos/ui/AlbumPickerDialog.kt
 - com/vayunmathur/photos/ui/PeoplePage.kt
 - com/vayunmathur/photos/ui/MapPage.kt
 - com/vayunmathur/photos/ui/TrashPage.kt
+- com/vayunmathur/photos/ui/TrashScreen.kt — stateless trash grid (preview seam)
+- com/vayunmathur/photos/ui/RememberAlbumMoveLauncher.kt — MANAGE_MEDIA + MediaStore write-request launcher for album dialog routes
+- com/vayunmathur/photos/ui/VideoEditNavigation.kt — video-editor nav host incl. save dialog entry
+### ui/dialogs/ — dialog route contents (stateless)
+- com/vayunmathur/photos/ui/dialogs/AlbumNameDialog.kt
+- com/vayunmathur/photos/ui/dialogs/AlbumPickerDialog.kt
+- com/vayunmathur/photos/ui/dialogs/DeleteAlbumDialog.kt
+- com/vayunmathur/photos/ui/dialogs/DeletePersonDialog.kt
+- com/vayunmathur/photos/ui/dialogs/SecureFolderRelockDialog.kt
+- com/vayunmathur/photos/ui/dialogs/SaveDialog.kt
 - com/vayunmathur/photos/ui/ImageFit.kt
 ### ui/ — viewer + metadata
 - com/vayunmathur/photos/ui/PhotoPage.kt

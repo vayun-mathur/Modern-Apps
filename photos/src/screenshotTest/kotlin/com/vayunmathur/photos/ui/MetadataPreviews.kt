@@ -28,6 +28,12 @@ import com.vayunmathur.photos.platform.GalleryActions
 import com.vayunmathur.photos.platform.GalleryUiState
 import com.vayunmathur.photos.platform.PeopleUiState
 import com.vayunmathur.photos.platform.PersonCluster
+import com.vayunmathur.photos.platform.WallpaperLoadState
+import com.vayunmathur.photos.ui.dialogs.AlbumNameDialog
+import com.vayunmathur.photos.ui.dialogs.AlbumPickerDialog
+import com.vayunmathur.photos.ui.dialogs.DeleteAlbumDialog
+import com.vayunmathur.photos.ui.dialogs.DeletePersonDialog
+import com.vayunmathur.photos.ui.dialogs.SecureFolderRelockDialog
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -62,14 +68,13 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=420"
  * is nothing for Layoutlib to draw.
  *
  * Coverage: `Gallery`, `People`, `Albums`, `AlbumDetail` and `Favorites` on phone,
- * plus the wide viewer layout on large-tablet.
- * Exceptions: `Map` is a MapLibre GL surface (above). `PhotoPage` (viewer),
- * `Trash`, `SecureFolder`/`VaultViewer`, `Wallpaper` and the photo/video editors
- * have no placeholder seam at the page level — they need a decoded MediaStore
- * bitmap/pager, MediaStore trash intents, a decrypted vault file behind
- * biometrics, WallpaperManager/WindowManager, or a native-ML editor canvas /
- * video surface, none of which Layoutlib can supply. The wide layout above is
- * the renderable wide form of the viewer.
+ * plus the wide viewer layout on large-tablet; `PhotoPage` as the wide viewer
+ * layout, `Trash`, `VaultViewer`, `Wallpaper` (failed-load slice) and the five
+ * dialog routes on phone.
+ * Exceptions: `Map` is a MapLibre GL surface and `SecureFolder` is a
+ * biometric/Keystore-gated decrypted vault grid; both are exempted in Route.kt.
+ * The photo/video editors need a native-ML editor canvas / video surface,
+ * none of which Layoutlib can supply.
  */
 class MetadataPreviews {
 
@@ -188,6 +193,138 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "9-photo-page", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Composable
+    fun Preview9PhotoPage() {
+        DynamicTheme(darkTheme = true) {
+            PhotoViewerWideLayout(
+                viewer = { GalleryPreview(GalleryUiState(photos = samplePhotos())) },
+                filmstrip = { GalleryPreview(GalleryUiState(photos = samplePhotos().take(4))) },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-trash", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10Trash() {
+        DynamicTheme(darkTheme = true) {
+            CompositionLocalProvider(LocalColumnCount provides remember { mutableFloatStateOf(3f) }) {
+                TrashScreen(
+                    backStack = NavBackStack(arrayOf<Route>(Route.Trash)),
+                    photos = samplePhotos().take(6),
+                    selectedIds = emptyList(),
+                    thumbnail = { photo, modifier -> PlaceholderTile(photo, modifier) },
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-vault-viewer", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11VaultViewer() {
+        DynamicTheme(darkTheme = true) {
+            VaultViewerScreen(
+                fileName = "IMG_20250715_121804.jpg",
+                file = null,
+                isVideo = false,
+                onBack = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-wallpaper", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12Wallpaper() {
+        DynamicTheme(darkTheme = true) {
+            androidx.compose.foundation.layout.Column(
+                Modifier.background(Color.Black),
+            ) {
+                WallpaperPreview(
+                    bitmap = null,
+                    loadState = WallpaperLoadState.Failed,
+                    targetAspect = 9f / 16f,
+                    zoomScale = 1f,
+                    zoomOffset = androidx.compose.ui.geometry.Offset.Zero,
+                    currentScale = remember { mutableFloatStateOf(1f) },
+                    currentOffset = remember {
+                        androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+                    },
+                    onZoomChange = { _, _ -> },
+                    onCoverMin = {},
+                    onSnapshot = {},
+                    modifier = Modifier.weight(1f),
+                )
+                WallpaperControls(
+                    which = android.app.WallpaperManager.FLAG_SYSTEM,
+                    onWhichChange = {},
+                    isScrollable = false,
+                    onScrollableChange = {},
+                    canSet = false,
+                    isSetting = false,
+                    onSetWallpaper = {},
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-rename-album-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview13RenameAlbumDialog() {
+        DynamicTheme(darkTheme = true) {
+            AlbumNameDialog(
+                titleRes = com.vayunmathur.photos.R.string.album_rename,
+                initialValue = "Trip",
+                onDismiss = {},
+                onConfirm = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-delete-album-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview14DeleteAlbumDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteAlbumDialog(albumName = "Trip", onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-album-picker-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview15AlbumPickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            AlbumPickerDialog(
+                existingAlbums = listOf("Camera", "Trip"),
+                onDismiss = {},
+                onConfirm = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-delete-person-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview16DeletePersonDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeletePersonDialog(personName = "Ana Ruiz", onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-secure-folder-relock-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview17SecureFolderRelockDialog() {
+        DynamicTheme(darkTheme = true) {
+            SecureFolderRelockDialog(relockOnExit = true, onCheckedChange = {}, onDismiss = {})
+        }
+    }
 }
 
 /**
@@ -204,6 +341,138 @@ private fun GalleryPreview(state: GalleryUiState) {
                 actions = GalleryActions.Noop,
                 thumbnail = { photo, modifier -> PlaceholderTile(photo, modifier) },
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-photo-page", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Composable
+    fun Preview9PhotoPage() {
+        DynamicTheme(darkTheme = true) {
+            PhotoViewerWideLayout(
+                viewer = { GalleryPreview(GalleryUiState(photos = samplePhotos())) },
+                filmstrip = { GalleryPreview(GalleryUiState(photos = samplePhotos().take(4))) },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-trash", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10Trash() {
+        DynamicTheme(darkTheme = true) {
+            CompositionLocalProvider(LocalColumnCount provides remember { mutableFloatStateOf(3f) }) {
+                TrashScreen(
+                    backStack = NavBackStack(arrayOf<Route>(Route.Trash)),
+                    photos = samplePhotos().take(6),
+                    selectedIds = emptyList(),
+                    thumbnail = { photo, modifier -> PlaceholderTile(photo, modifier) },
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-vault-viewer", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11VaultViewer() {
+        DynamicTheme(darkTheme = true) {
+            VaultViewerScreen(
+                fileName = "IMG_20250715_121804.jpg",
+                file = null,
+                isVideo = false,
+                onBack = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-wallpaper", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12Wallpaper() {
+        DynamicTheme(darkTheme = true) {
+            androidx.compose.foundation.layout.Column(
+                Modifier.background(Color.Black),
+            ) {
+                WallpaperPreview(
+                    bitmap = null,
+                    loadState = WallpaperLoadState.Failed,
+                    targetAspect = 9f / 16f,
+                    zoomScale = 1f,
+                    zoomOffset = androidx.compose.ui.geometry.Offset.Zero,
+                    currentScale = remember { mutableFloatStateOf(1f) },
+                    currentOffset = remember {
+                        androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+                    },
+                    onZoomChange = { _, _ -> },
+                    onCoverMin = {},
+                    onSnapshot = {},
+                    modifier = Modifier.weight(1f),
+                )
+                WallpaperControls(
+                    which = android.app.WallpaperManager.FLAG_SYSTEM,
+                    onWhichChange = {},
+                    isScrollable = false,
+                    onScrollableChange = {},
+                    canSet = false,
+                    isSetting = false,
+                    onSetWallpaper = {},
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-rename-album-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview13RenameAlbumDialog() {
+        DynamicTheme(darkTheme = true) {
+            AlbumNameDialog(
+                titleRes = com.vayunmathur.photos.R.string.album_rename,
+                initialValue = "Trip",
+                onDismiss = {},
+                onConfirm = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-delete-album-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview14DeleteAlbumDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteAlbumDialog(albumName = "Trip", onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-album-picker-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview15AlbumPickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            AlbumPickerDialog(
+                existingAlbums = listOf("Camera", "Trip"),
+                onDismiss = {},
+                onConfirm = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-delete-person-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview16DeletePersonDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeletePersonDialog(personName = "Ana Ruiz", onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-secure-folder-relock-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview17SecureFolderRelockDialog() {
+        DynamicTheme(darkTheme = true) {
+            SecureFolderRelockDialog(relockOnExit = true, onCheckedChange = {}, onDismiss = {})
         }
     }
 }

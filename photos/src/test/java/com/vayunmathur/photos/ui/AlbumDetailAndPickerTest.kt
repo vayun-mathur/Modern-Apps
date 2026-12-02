@@ -1,4 +1,5 @@
 package com.vayunmathur.photos.ui
+import com.vayunmathur.photos.ui.dialogs.AlbumPickerDialog
 import com.vayunmathur.photos.platform.Album
 
 import android.app.Application

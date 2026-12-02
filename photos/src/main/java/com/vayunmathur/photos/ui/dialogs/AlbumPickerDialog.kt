@@ -1,4 +1,4 @@
-package com.vayunmathur.photos.ui
+package com.vayunmathur.photos.ui.dialogs
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column

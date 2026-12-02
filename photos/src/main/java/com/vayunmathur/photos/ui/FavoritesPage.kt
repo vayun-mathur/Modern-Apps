@@ -29,6 +29,7 @@ fun FavoritesPage(
         derivedStateOf { allSelected.intersect(favorites.mapTo(HashSet()) { it.id }) }
     }
 
+    val actions = rememberGalleryActions(galleryViewModel, secureFolderViewModel, favorites, selectedIds)
     FavoritesScreen(
         backStack = backStack,
         state = GalleryUiState(
@@ -37,6 +38,6 @@ fun FavoritesPage(
             isRefreshing = isRefreshing,
             albums = albums,
         ),
-        actions = rememberGalleryActions(galleryViewModel, secureFolderViewModel, favorites, selectedIds),
+        actions = actions,
     )
 }

@@ -65,7 +65,6 @@ fun FavoritesScreen(
     val allFavorite = remember(photos, state.selectedIds) {
         !FavoriteRule.targetValue(photos.filter { it.id in state.selectedIds }.map { it.isFavorite })
     }
-    var showAlbumPicker by remember { mutableStateOf(false) }
     var columnCount by LocalColumnCount.current
     val resources = LocalResources.current
 
@@ -86,7 +85,7 @@ fun FavoritesScreen(
         onClose = if (isSelectionMode) ({ actions.clearSelection() }) else null,
         actions = {
             if (isSelectionMode) {
-                GallerySelectionActions(allFavorite, actions, onAddToAlbum = { showAlbumPicker = true })
+                GallerySelectionActions(allFavorite, actions, onAddToAlbum = { backStack.add(Route.AlbumPickerDialog) })
             }
         },
         isRefreshing = state.isRefreshing,
@@ -141,14 +140,4 @@ fun FavoritesScreen(
         }
     }
 
-    if (showAlbumPicker) {
-        AlbumPickerDialog(
-            existingAlbums = state.albums.map { it.name },
-            onDismiss = { showAlbumPicker = false },
-            onConfirm = { name ->
-                showAlbumPicker = false
-                actions.addSelectionToAlbum(name)
-            },
-        )
-    }
 }

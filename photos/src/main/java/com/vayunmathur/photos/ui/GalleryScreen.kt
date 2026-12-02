@@ -103,7 +103,6 @@ fun GalleryScreen(
 ) {
     var columnCount by LocalColumnCount.current
     var searchActive by remember { mutableStateOf(initialSearchActive) }
-    var showAlbumPicker by remember { mutableStateOf(false) }
     val isSelectionMode = state.selectedIds.isNotEmpty()
     val allFavorite = remember(state.photos, state.selectedIds) {
         !FavoriteRule.targetValue(state.photos.filter { it.id in state.selectedIds }.map { it.isFavorite })
@@ -154,7 +153,7 @@ fun GalleryScreen(
                             }
                         },
                         actions = {
-                            GallerySelectionActions(allFavorite, actions, onAddToAlbum = { showAlbumPicker = true })
+                            GallerySelectionActions(allFavorite, actions, onAddToAlbum = { backStack.add(Route.AlbumPickerDialog) })
                         }
                     )
                 } else {
@@ -318,14 +317,4 @@ fun GalleryScreen(
             }
     }
 
-    if (showAlbumPicker) {
-        AlbumPickerDialog(
-            existingAlbums = state.albums.map { it.name },
-            onDismiss = { showAlbumPicker = false },
-            onConfirm = { name ->
-                showAlbumPicker = false
-                actions.addSelectionToAlbum(name)
-            },
-        )
-    }
 }

@@ -99,16 +99,6 @@ fun AlbumDetailPage(
             galleryViewModel.setAlbumCover(albumName, photoId)
             galleryViewModel.clearSelection()
         },
-        onRenameAlbum = { newName ->
-            val sanitized = AlbumMediaStore.sanitizeAlbumName(newName)
-            if (sanitized.isNotBlank() && sanitized != albumName) {
-                launchMove(album?.photos.orEmpty(), sanitized)
-            }
-        },
-        onDeleteAlbum = {
-            pendingPop = true
-            launchMove(album?.photos.orEmpty(), null)
-        },
         isRefreshing = isRefreshing,
         onRefresh = { galleryViewModel.runSync() },
     )
