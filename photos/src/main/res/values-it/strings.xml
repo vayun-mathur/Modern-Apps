@@ -19,7 +19,6 @@
     <string name="taken_on">Scattata: %1$s</string>
     <string name="detecting">Rilevamento in corso…</string>
     <string name="grant_image_video_permissions">Concedi autorizzazioni Immagine/video</string>
-    <string name="search_placeholder">Cerca foto…</string>
     <string name="label_people">Persone</string>
     <string name="people_empty">Nessuna persona trovata. La scansione avviene in background — controlla più tardi, dopo che le tue foto sono state indicizzate.</string>
     <string name="people_scanning">Raggruppamento volti… le persone appariranno qui non appena verranno trovate.</string>

@@ -74,8 +74,6 @@
     <string name="vault_viewer_not_found">This item is no longer in the Secure Folder</string>
     <!-- Gallery grouping header: month + year. %1$s = month name e.g. January, %2$d = year e.g. 2024 -->
     <string name="month_year_format"><xliff:g id="month" example="January">%1$s</xliff:g> <xliff:g id="year" example="2024">%2$d</xliff:g></string>
-    <!-- Search bar placeholder hint. Noun phrase with ellipsis -->
-    <string name="search_placeholder">Search photos…</string>
     <!-- Gallery progress when query empty: percent of photos processed. %1$d = percent 0-100, %% literal percent sign -->
     <string name="of_photos_processed"><xliff:g id="percent" example="45">%1$d</xliff:g>%% of photos processed</string>
     <!-- Gallery progress: visual search embedding index progress. %1$d = done, %2$d = total -->

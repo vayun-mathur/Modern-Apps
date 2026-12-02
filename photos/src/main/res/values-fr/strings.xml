@@ -2,7 +2,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Photos</string>
     <string name="month_year_format"><xliff:g id="month" example="janvier">%1$s</xliff:g> <xliff:g id="year" example="2024">%2$d</xliff:g></string>
-    <string name="search_placeholder">Rechercher des photos…</string>
     <string name="label_people">Personnes</string>
     <string name="face_indexing_progress">Indexation <xliff:g id="processed" example="20">%1$d</xliff:g> / <xliff:g id="total" example="100">%2$d</xliff:g></string>
     <string name="action_save_as_copy">Enregistrer en tant que copie</string>

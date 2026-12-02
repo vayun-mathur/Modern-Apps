@@ -22,7 +22,6 @@
         <item quantity="other">تم تحديد <xliff:g id="count" example="5">%1$d</xliff:g></item>
     </plurals>
     <string name="month_year_format"><xliff:g id="month" example="January">%1$s</xliff:g> <xliff:g id="year" example="2024">%2$d</xliff:g></string>
-    <string name="search_placeholder">البحث في الصور…</string>
     <string name="of_photos_processed">تمت معالجة <xliff:g id="percent" example="45"> %1$d</xliff:g> %% من الصور</string>
     <plurals name="photos_indexed_for_visual_search">
         <item quantity="one">تم فهرسة <xliff:g id="done" example="120"> %1$d</xliff:g>/<xliff:g id="total" example="500">%2$d من</xliff:g> الصور للبحث المرئي</item>

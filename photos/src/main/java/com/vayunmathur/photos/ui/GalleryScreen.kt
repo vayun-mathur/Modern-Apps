@@ -57,6 +57,7 @@ import androidx.fragment.app.FragmentActivity
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.invisibleClickable
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.photos.ui.LocalColumnCount
@@ -165,7 +166,7 @@ fun GalleryScreen(
                                 onSearch = { searchActive = false },
                                 expanded = searchActive,
                                 onExpandedChange = { searchActive = it },
-                                placeholder = { Text(stringResource(R.string.search_placeholder)) },
+                                placeholder = { Text(stringResource(UiR.string.search)) },
                                 leadingIcon = {
                                     IconSearch()
                                 },

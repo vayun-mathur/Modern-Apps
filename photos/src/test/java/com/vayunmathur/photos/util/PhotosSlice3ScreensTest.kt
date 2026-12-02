@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.photos.ui.LocalColumnCount
 import com.vayunmathur.photos.R
@@ -116,7 +117,7 @@ class PhotosSlice3ScreensTest {
     @Test
     fun galleryEmptyGridShowsSearchPlaceholder() {
         setGallery(GalleryUiState())
-        composeRule.onNodeWithText(str(R.string.search_placeholder)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(UiR.string.search)).assertIsDisplayed()
     }
 
     @Test
@@ -125,7 +126,7 @@ class PhotosSlice3ScreensTest {
         // While the first library emission is in flight the fake-empty state
         // must not render; the loading indicator takes its place instead.
         composeRule.onNodeWithText(str(R.string.gallery_empty_title)).assertDoesNotExist()
-        composeRule.onNodeWithText(str(R.string.search_placeholder)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(UiR.string.search)).assertIsDisplayed()
     }
 
     @Test
@@ -269,7 +270,7 @@ class PhotosSlice3ScreensTest {
             override fun setSearchQuery(q: String) { query = q }
         }
         setGallery(GalleryUiState(), actions, initialSearchActive = true)
-        composeRule.onNodeWithText(str(R.string.search_placeholder)).performClick()
+        composeRule.onNodeWithText(str(UiR.string.search)).performClick()
         composeRule.onNodeWithText("", useUnmergedTree = true).performTextInput("sunset")
         assertEquals("sunset", query)
     }

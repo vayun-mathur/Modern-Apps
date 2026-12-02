@@ -17,7 +17,6 @@
     <string name="resolution">分辨率：<xliff:g id="width" example="4000">%1$d</xliff:g> × <xliff:g id="height" example="3000">%2$d</xliff:g></string>
     <string name="detecting">正在检测…</string>
     <string name="grant_image_video_permissions">授予图片/视频权限</string>
-    <string name="search_placeholder">搜索照片…</string>
     <string name="label_people">人物</string>
     <string name="people_empty">尚未找到人物。扫描正在后台进行 — 请在照片索引完成后再查看。</string>
     <string name="people_scanning">正在分组面孔… 找到人物后将显示在此处。</string>

@@ -18,7 +18,6 @@
     <string name="resolution">Eraldusvõime: <xliff:g id="width" example="4000">%1$d</xliff:g> x <xliff:g id="height" example="3000">%2$d</xliff:g></string>
     <string name="detecting">Tuvastan…</string>
     <string name="grant_image_video_permissions">Luba õigused piltide ja videote vaatamiseks</string>
-    <string name="search_placeholder">Otsi fotosid…</string>
     <string name="label_people">Inimesed</string>
     <string name="people_empty">Inimesi veel ei leidu. Skaneerimine toimub taustal - vaata uuesti peale fotode skaneerimise lõppu.</string>
     <string name="face_indexing_progress">Indekseerimisel: <xliff:g id="processed" example="20">%1$d</xliff:g> / <xliff:g id="total" example="100">%2$d</xliff:g></string>

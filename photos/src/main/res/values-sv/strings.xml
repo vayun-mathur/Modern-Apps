@@ -35,7 +35,6 @@
     <string name="vault_viewer_decrypt_failed">Kunde inte öppna objektet</string>
     <string name="vault_viewer_not_found">Objektet finns inte längre i den säkra mappen</string>
     <string name="month_year_format"><xliff:g id="month" example="January">%1$s</xliff:g> <xliff:g id="year" example="2024">%2$d</xliff:g></string>
-    <string name="search_placeholder">Sök bilder…</string>
     <string name="of_photos_processed"><xliff:g id="percent" example="45">%1$d</xliff:g> %% av bilderna bearbetade</string>
     <plurals name="photos_indexed_for_visual_search">
         <item quantity="one"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> bilder indexerade för visuell sökning</item>

@@ -14,7 +14,6 @@
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> 個のアイテムを選択済</item>
     </plurals>
     <string name="month_year_format"><xliff:g id="year" example="2024">%2$d</xliff:g>年<xliff:g id="month" example="January">%1$s</xliff:g></string>
-    <string name="search_placeholder">写真を検索…</string>
     <string name="of_photos_processed"><xliff:g id="percent" example="45">%1$d</xliff:g>%% 個の写真を処理済</string>
     <string name="people_scanning">顔を分類中… 人物が見つかるとここに表示されます。</string>
     <plurals name="people_photo_count">

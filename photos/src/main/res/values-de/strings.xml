@@ -18,5 +18,4 @@
     <string name="resolution">Auflösung: %1$d x %2$d</string>
     <string name="detecting">Erkenne…</string>
     <string name="grant_image_video_permissions">Erlaube Bild/Video Berechtigung</string>
-    <string name="search_placeholder">Suche Fotos…</string>
 </resources>

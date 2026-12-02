@@ -23,7 +23,6 @@
     <string name="view_360">Zobrazit 360°</string>
     <string name="detecting">Detekuji…</string>
     <string name="grant_image_video_permissions">Udělit přístup k fotkám/videím</string>
-    <string name="search_placeholder">Hledat fokty…</string>
     <string name="people_empty">Nenalezeni žádní lidé. Skenováni probíha v pozadí - zkontroluje po indexaci vašich fotek.</string>
     <string name="people_scanning">Seskupování obličejů… lidé se zde budou zobrazovat, jak budou nalezeni.</string>
     <string name="face_indexing_progress">Indexování %1$d / %2$d</string>

@@ -20,7 +20,6 @@
     <string name="resolution">Rozdzielczość: %1$d x %2$d</string>
     <string name="detecting">Wykrywanie…</string>
     <string name="grant_image_video_permissions">Udziel uprawnień do obrazów/wideo</string>
-    <string name="search_placeholder">Szukaj zdjęć…</string>
     <string name="photo_widget_description">Zmieniające się zdjęcie z Twojej galerii — stuknij, aby wylosować</string>
     <string name="label_people">Ludzie</string>
     <string name="people_empty">Nie znaleziono jeszcze żadnych osób. Skanowanie odbywa się w tle — sprawdź ponownie po zindeksowaniu zdjęć.</string>

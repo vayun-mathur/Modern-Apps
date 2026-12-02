@@ -94,7 +94,7 @@ class PhotosGridTest {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val GALLERY_LABEL = "Gallery"
-        private const val SEARCH_HINT = "Search photos…"
+        private const val SEARCH_HINT = "Search"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
         /**
