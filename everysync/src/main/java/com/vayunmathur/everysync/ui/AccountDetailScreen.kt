@@ -53,6 +53,19 @@ fun AccountDetailScreen(backStack: NavBackStack<Route>, viewModel: EverySyncView
 
             override fun restoreSnapshot(snapshot: SnapshotMeta) = viewModel.restoreSnapshot(snapshot)
 
+            override fun openRestoreSnapshot(snapshot: SnapshotMeta) {
+                backStack.add(
+                    Route.RestoreSnapshotDialog(
+                        vaultId = snapshot.vaultId,
+                        dataType = snapshot.dataType,
+                        dayEpochMs = snapshot.dayEpochMs,
+                        recordCount = snapshot.recordCount,
+                        blobCount = snapshot.blobCount,
+                        takenAtMs = snapshot.takenAtMs,
+                    ),
+                )
+            }
+
             override fun snapshotNow() = viewModel.snapshotNow()
 
             override fun removeAccount(accountName: String) {
@@ -185,7 +198,7 @@ fun AccountDetailScreen(state: AccountDetailUiState, actions: AccountDetailActio
             SnapshotSection(
                 snapshots = state.snapshots,
                 restoring = state.restoring,
-                onRestore = { actions.restoreSnapshot(it) },
+                onRestoreRequest = { actions.openRestoreSnapshot(it) },
                 onSnapshotNow = { actions.snapshotNow() },
             )
         }

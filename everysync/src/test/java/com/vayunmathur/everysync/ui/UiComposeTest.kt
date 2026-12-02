@@ -91,17 +91,30 @@ class UiComposeTest {
         rule.setContent {
             androidx.compose.foundation.layout.Column {
                 SyncErrorBanner("Something failed")
-                SnapshotSection(listOf(meta), restoring = false, onRestore = { restored = it }, onSnapshotNow = { snapNow = true })
+                SnapshotSection(listOf(meta), restoring = false, onRestoreRequest = { restored = it }, onSnapshotNow = { snapNow = true })
             }
         }
         rule.onNodeWithText("Something failed").assertIsDisplayed()
         rule.onNodeWithText("Restore", substring = true).performClick()
-        rule.waitForIdle() // dialog opens; confirm
-        rule.onAllNodesWithText("Restore")[1].performClick(); assertEquals(meta, restored)
+        // Clicking Restore now pushes the dialog route; the request itself
+        // is the seam the binder turns into that navigation.
+        assertEquals(meta, restored)
     }
     @Test fun snapshotEmptySection() {
-        rule.setContent { SnapshotSection(emptyList(), restoring = true, onRestore = {}, onSnapshotNow = {}) }
+        rule.setContent { SnapshotSection(emptyList(), restoring = true, onRestoreRequest = {}, onSnapshotNow = {}) }
         rule.waitForIdle()
+    }
+    @Test fun restoreSnapshotDialogConfirms() {
+        var confirmed = false; var dismissed = false
+        rule.setContent {
+            com.vayunmathur.everysync.ui.dialogs.RestoreSnapshotDialog(
+                dayEpochMs = 1700000000000, dataType = "notes",
+                onConfirm = { confirmed = true }, onDismiss = { dismissed = true },
+            )
+        }
+        rule.onAllNodesWithText("Restore")[0].performClick()
+        // ConfirmDialog dismisses first, then confirms.
+        assertTrue(dismissed); assertTrue(confirmed)
     }
     @Test fun vaultSharingEmptyAndCreate() {
         var created = ""

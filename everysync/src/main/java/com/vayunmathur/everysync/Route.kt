@@ -14,4 +14,20 @@ sealed interface Route : NavKey {
     @Serializable data class AccountDetail(val accountName: String) : Route
     /** Destination showing EverySync settings. */
     @Serializable data object Settings : Route
+
+    /**
+     * Restore-snapshot confirmation dialog for one snapshot. The snapshot
+     * identity travels in the arguments (never as pending-target state in
+     * the account screen that asked), so Back, process death and
+     * screenshots all see which snapshot is being restored.
+     */
+    @Serializable
+    data class RestoreSnapshotDialog(
+        val vaultId: String,
+        val dataType: String,
+        val dayEpochMs: Long,
+        val recordCount: Int,
+        val blobCount: Int = 0,
+        val takenAtMs: Long = 0L,
+    ) : Route
 }

@@ -77,7 +77,7 @@ class UiComposeWave3Test {
             override fun removeAccount(a: String) { removed = a }
             override fun back() { backed = true }
             override fun snapshotNow() { snapshotNow = true }
-            override fun restoreSnapshot(s: SnapshotStore.SnapshotMeta) { restoredDay = s.dayEpochMs }
+            override fun openRestoreSnapshot(s: SnapshotStore.SnapshotMeta) { restoredDay = s.dayEpochMs }
             override fun offerableRoles(d: String) = listOf("editor", "viewer")
         }
         val snap = SnapshotStore.SnapshotMeta("v-ui-1", "contacts", 1_700_000_000_000L, 4, takenAtMs = 1_700_000_000_000L)
@@ -101,11 +101,9 @@ class UiComposeWave3Test {
         assertTrue(toggled.any { it.startsWith("CONTACTS") }, toggled.toString())
         rule.onNodeWithText("Sync now").performScrollTo().performClick()
         assertEquals("alice", synced)
-        // Snapshot row: open the confirm dialog and cancel it (no restore).
+        // Snapshot row: tapping Restore requests the dialog route for it.
         rule.onNodeWithText("Restore").performScrollTo().performClick()
-        rule.waitForIdle()
-        rule.onAllNodesWithText("Cancel")[0].performClick()
-        assertEquals(0L, restoredDay)
+        assertEquals(1_700_000_000_000L, restoredDay)
         // Take a snapshot now.
         rule.onNodeWithText("Back up now", substring = true).performClick()
         assertTrue(snapshotNow)
@@ -269,7 +267,7 @@ class UiComposeWave3Test {
         assertEquals(false, settingsOpened || addOpened) // chrome clicks covered by binders elsewhere
     }
 
-    @Test fun snapshotSectionRestoreConfirmEmptyAndRestoring() {
+    @Test fun snapshotSectionRestoreRequestEmptyAndRestoring() {
         var restored: SnapshotStore.SnapshotMeta? = null
         var now = false
         val first = SnapshotStore.SnapshotMeta("v1", "notes", 1_700_000_000_000L, 2)
@@ -277,23 +275,20 @@ class UiComposeWave3Test {
         rule.setContent {
             SnapshotSection(
                 listOf(first, second), restoring = false,
-                onRestore = { restored = it }, onSnapshotNow = { now = true },
+                onRestoreRequest = { restored = it }, onSnapshotNow = { now = true },
             )
         }
         rule.onNodeWithText("Back up now", substring = true).performClick()
         assertTrue(now)
-        // Confirm the restore of the second row via its dialog: the row
-        // button opens it, the dialog's own Restore button confirms it.
+        // Tapping the second row's Restore requests its dialog route; the
+        // binder pushes Route.RestoreSnapshotDialog for exactly that snapshot.
         rule.onAllNodesWithText("Restore")[1].performClick()
-        rule.waitForIdle()
-        val count = rule.onAllNodesWithText("Restore").fetchSemanticsNodes().size
-        rule.onAllNodesWithText("Restore")[count - 1].performClick()
         assertEquals(second, restored)
     }
 
     @Test fun snapshotSectionEmptyRestoring() {
         rule.setContent {
-            SnapshotSection(emptyList(), restoring = true, onRestore = {}, onSnapshotNow = {})
+            SnapshotSection(emptyList(), restoring = true, onRestoreRequest = {}, onSnapshotNow = {})
         }
         rule.onNodeWithText("No snapshots yet", substring = true).assertIsDisplayed()
     }

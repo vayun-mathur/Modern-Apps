@@ -98,6 +98,8 @@ interface AccountDetailActions {
     fun back() {}
     /** Restores a daily snapshot (replays its records through the sinks). */
     fun restoreSnapshot(snapshot: SnapshotMeta) {}
+    /** Pushes the restore-snapshot confirmation dialog route for [snapshot]. */
+    fun openRestoreSnapshot(snapshot: SnapshotMeta) {}
     /** Takes today's snapshots now (idempotent — same-day vaults are skipped). */
     fun snapshotNow() {}
 

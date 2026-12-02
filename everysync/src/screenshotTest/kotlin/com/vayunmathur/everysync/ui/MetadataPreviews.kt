@@ -10,6 +10,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.everysync.data.Settings
 import com.vayunmathur.everysync.provider.DataType
+import com.vayunmathur.everysync.ui.dialogs.RestoreSnapshotDialog
 import com.vayunmathur.everysync.platform.AccountDetailActions
 import com.vayunmathur.everysync.platform.AccountDetailUiState
 import com.vayunmathur.everysync.platform.AccountRow
@@ -76,7 +77,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-account", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-account-detail", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3Account() {
         DynamicTheme(darkTheme = true) {
@@ -168,6 +169,20 @@ class MetadataPreviews {
                 onApproveRequest = {},
                 onDenyRequest = {},
                 onComputeSafetyCode = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-restore-snapshot-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7RestoreSnapshotDialog() {
+        DynamicTheme(darkTheme = true) {
+            RestoreSnapshotDialog(
+                dayEpochMs = 1_741_651_200_000L,
+                dataType = "notes",
+                onConfirm = {},
                 onDismiss = {},
             )
         }

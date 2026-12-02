@@ -156,7 +156,7 @@ class BinderNavigationWave3Test {
             AccountConfig("worker-ghost", "no-such-provider", setOf(DataType.NOTES)),
         )
         fun params(input: androidx.work.Data) = androidx.work.WorkerParameters(
-            java.util.UUID.randomUUID(), input, emptyList(),
+            java.util.UUID.fromString("00000000-0000-0000-0000-000000000001"), input, emptyList(),
             androidx.work.WorkerParameters.RuntimeExtras(), 0, 0,
             java.util.concurrent.Executor { it.run() }, kotlinx.coroutines.Dispatchers.Default,
             object : androidx.work.impl.utils.taskexecutor.TaskExecutor {
