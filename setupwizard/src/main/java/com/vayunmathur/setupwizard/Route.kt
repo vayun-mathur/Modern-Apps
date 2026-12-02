@@ -9,8 +9,14 @@ import kotlinx.serialization.Serializable
  * The order is not declared here - it depends on who is setting up, so it lives in
  * [com.vayunmathur.setupwizard.platform.SetupFlow]. These are only the destinations.
  */
+// SCREENSHOT COVERAGE EXCEPTION: Wifi: handoff step with no UI of its own; it launches the system Wi-Fi setup activity and draws nothing
+// SCREENSHOT COVERAGE EXCEPTION: Security: handoff step with no UI of its own; it launches the system lock-screen/biometric enrolment activities and draws nothing
 @Serializable
 sealed interface Route : NavKey {
+
+    /** Language picker dialog over [Welcome]. */
+    @Serializable
+    data object LanguagePickerDialog : Route
 
     /** Greeting, language, accessibility, and the unlocked-bootloader warning. */
     @Serializable

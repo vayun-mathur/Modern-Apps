@@ -79,6 +79,17 @@ fun Navigation(viewModel: SetupViewModel) {
                 onOpen = { open(it) },
                 onNextOemUnlock = { backStack.add(Route.OemUnlock) },
                 onNext = { advance(Route.Welcome) },
+                onOpenLanguagePicker = { backStack.add(Route.LanguagePickerDialog) },
+            )
+        }
+        entry<Route.LanguagePickerDialog>(metadata = com.vayunmathur.library.util.DialogPage()) {
+            com.vayunmathur.setupwizard.ui.dialogs.LanguagePickerDialog(
+                languages = viewModel::availableLanguages,
+                onSelected = {
+                    viewModel.setLanguage(it)
+                    backStack.pop()
+                },
+                onDismiss = { backStack.pop() },
             )
         }
         entry<Route.OemUnlock> {

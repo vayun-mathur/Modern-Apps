@@ -61,6 +61,7 @@ object SetupFlow {
         Route.Migration to "migration",
         Route.Gestures to "gestures",
         Route.Finish to "finish",
+        Route.LanguagePickerDialog to "language-picker",
     )
 
     fun encodeStack(stack: List<Route>): String =
@@ -88,6 +89,9 @@ object SetupFlow {
         var lastIndex = -1
         for (route in parsed) {
             if (route == null) break
+            // The language picker is a transient dialog over Welcome, not a
+            // step: a stack persisted while it was open resumes at Welcome.
+            if (route == Route.LanguagePickerDialog) break
             if (route == Route.OemUnlock) {
                 // The diversion only ever sits directly after Welcome, and only the
                 // device owner is ever diverted to it.

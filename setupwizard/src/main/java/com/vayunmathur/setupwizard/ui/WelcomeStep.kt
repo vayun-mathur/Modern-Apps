@@ -17,6 +17,7 @@ internal fun WelcomeStep(
     onOpen: (Intent) -> Unit,
     onNextOemUnlock: () -> Unit,
     onNext: () -> Unit,
+    onOpenLanguagePicker: () -> Unit = {},
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { viewModel.onEnterWelcome() }
@@ -35,5 +36,6 @@ internal fun WelcomeStep(
         onNext = {
             if (viewModel.welcomeLeadsToBootloaderWarning()) onNextOemUnlock() else onNext()
         },
+        onOpenLanguagePicker = onOpenLanguagePicker,
     )
 }

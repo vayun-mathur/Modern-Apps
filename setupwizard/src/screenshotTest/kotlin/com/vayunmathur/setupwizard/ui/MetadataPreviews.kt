@@ -5,6 +5,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.setupwizard.platform.SetupUiState
+import com.vayunmathur.setupwizard.ui.dialogs.LanguagePickerDialog
 import java.util.Locale
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi. */
@@ -22,10 +23,9 @@ private val fixtureState = SetupUiState(
  * Store listing images for `:setupwizard` in the `phone` bucket — every route with
  * UI of its own (welcome, OEM-unlock warning, location, migration, gestures, finish).
  *
- * Exceptions (no UI exists to capture): `Route.Wifi` and `Route.Security` are
+ * `Route.Wifi` and `Route.Security` are exempted in Route.kt: they are
  * `HandoffScreen` steps that draw nothing and launch the system's Wi-Fi/lock
- * activities, so there is no setupwizard screen for them — capturing one would
- * mean faking a system screen.
+ * activities, so there is no setupwizard screen for them.
  * `./gradlew :setupwizard:metadata` copies renders into `metadata_data/photos/setupwizard/phone/`.
  */
 class MetadataPreviews {
@@ -69,6 +69,15 @@ class MetadataPreviews {
     @Composable
     fun Preview5Gestures() {
         PreviewTheme { GesturesScreen(onTryIt = {}, onSkip = {}) }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-language-picker-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview7LanguagePickerDialog() {
+        PreviewTheme {
+            LanguagePickerDialog(languages = { listOf(Locale.US, Locale.FRENCH, Locale.GERMAN) }, onSelected = {}, onDismiss = {})
+        }
     }
 
     @PreviewTest

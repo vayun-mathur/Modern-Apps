@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,7 +23,6 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.setupwizard.R
 import com.vayunmathur.setupwizard.platform.SetupUiState
-import com.vayunmathur.setupwizard.ui.dialogs.LanguagePickerDialog
 import java.util.Locale
 
 /**
@@ -45,8 +40,8 @@ fun WelcomeScreen(
     onAccessibility: () -> Unit,
     onEmergencyCall: (() -> Unit)?,
     onNext: () -> Unit,
+    onOpenLanguagePicker: () -> Unit = {},
 ) {
-    var pickingLanguage by remember { mutableStateOf(false) }
 
     SetupScaffold(
         title = stringResource(R.string.welcome_to_modern_apps_os),
@@ -70,7 +65,7 @@ fun WelcomeScreen(
         EntryRow(
             label = state.language.ifBlank { stringResource(R.string.english_united_states) },
             icon = { IconLanguage() },
-            onClick = { pickingLanguage = true },
+            onClick = onOpenLanguagePicker,
         )
         EntryRow(
             label = stringResource(R.string.accessibility),
@@ -79,16 +74,6 @@ fun WelcomeScreen(
         )
     }
 
-    if (pickingLanguage) {
-        LanguagePickerDialog(
-            languages = languages,
-            onSelected = {
-                pickingLanguage = false
-                onLanguageSelected(it)
-            },
-            onDismiss = { pickingLanguage = false },
-        )
-    }
 }
 
 /**

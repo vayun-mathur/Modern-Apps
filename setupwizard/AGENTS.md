@@ -8,7 +8,7 @@ _Install: ./install setupwizard (dev by default)._
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: (none declared)
 - Metadata: metadata_data/setupwizard.md (present)
-- Rust: no / screenshotTest: no
+- Rust: no / screenshotTest: yes (Wifi and Security routes are exempted in Route.kt: handoff steps with no UI of their own)
 
 ## Overview
 **Purpose:** First-run OS setup — language, Wi-Fi, time, location, lock, restore, bootloader warning; hands steps to owner apps, disables itself when done. Shorter secondary-user flow.
@@ -36,7 +36,7 @@ _Install: ./install setupwizard (dev by default)._
 - com/vayunmathur/setupwizard/ui/HandoffScreen.kt
 - com/vayunmathur/setupwizard/ui/FinishScreen.kt
 - com/vayunmathur/setupwizard/ui/components/SetupCheckboxRow.kt
-- com/vayunmathur/setupwizard/ui/dialogs/LanguagePickerDialog.kt
+- com/vayunmathur/setupwizard/ui/dialogs/LanguagePickerDialog.kt (stateless content for the `Route.LanguagePickerDialog` route; the route is transient in the persisted stack — SetupFlow drops it on resume)
 
 ## Verify (this module only)
 ```
