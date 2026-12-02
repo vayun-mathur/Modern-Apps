@@ -117,6 +117,9 @@ internal fun CategoryRow(
     selected: String?,
     onSelect: (String?) -> Unit,
 ) {
+    // The "TV" category is never a chip: TV limiting is automatic on a TV
+    // device (CatalogRepository), not a filter the user picks.
+    val visible = categories.filterNot { it.equals("TV", ignoreCase = true) }
     LazyRow(
         Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
@@ -129,7 +132,7 @@ internal fun CategoryRow(
                 label = { Text(stringResource(R.string.filter_all)) },
             )
         }
-        items(categories, key = { it }) { category ->
+        items(visible, key = { it }) { category ->
             FilterChip(
                 selected = selected == category,
                 onClick = { onSelect(if (selected == category) null else category) },

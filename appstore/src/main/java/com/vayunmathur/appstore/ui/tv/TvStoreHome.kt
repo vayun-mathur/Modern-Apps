@@ -157,7 +157,10 @@ private fun TvCategoryChips(
 ) {
     // FlowRow would want the experimental layout API; a fixed 6-per-row chunk
     // reads the same on a TV and keeps the imports stable. The All chip leads.
-    val cells = listOf<String?>(null) + categories.take(CATEGORY_CHIP_LIMIT)
+    // The "TV" category is never a chip: TV limiting is automatic on a TV
+    // device (CatalogRepository), not a filter the user picks.
+    val visible = categories.filterNot { it.equals("TV", ignoreCase = true) }
+    val cells = listOf<String?>(null) + visible.take(CATEGORY_CHIP_LIMIT)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         cells.chunked(CATEGORY_CHIPS_PER_ROW).forEach { chunk ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

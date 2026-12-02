@@ -52,6 +52,17 @@ class CatalogRepository(
     context: Context,
     private val db: AppDatabase,
     scope: CoroutineScope,
+    /**
+     * Whether this device is a TV — the only thing that may limit catalogue
+     * results to TV-compatible apps. Defaults to the device's leanback
+     * feature set (see [com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider.isTv]);
+     * tests fake it to pin the TV and phone behaviours.
+     */
+    private val isTvDevice: () -> Boolean = {
+        com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider(
+            context.applicationContext,
+        ).isTv()
+    },
 ) {
     private val appContext = context.applicationContext
     private val fdroidProvider = FDroidAppProvider(db, appContext, DefaultRepos.FDROID)
@@ -64,9 +75,7 @@ class CatalogRepository(
      * without a reboot, and every catalogue read below consults it for TV-compat
      * filtering.
      */
-    private val isTv: Boolean by lazy {
-        com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider(appContext).isTv()
-    }
+    private val isTv: Boolean by lazy { isTvDevice() }
 
     private fun List<UnifiedApp>.filterTv(): List<UnifiedApp> =
         AppProvider.filterTvCompatible(isTv, this)
@@ -87,7 +96,7 @@ class CatalogRepository(
     /** This repo's own apps. Small, always shown in full, so it stays a live flow. */
     val modernApps: StateFlow<List<UnifiedApp>> =
         db.cachedAppDao().bySourceFlow(AppSource.MODERN_APPS.name)
-            .map { rows -> rows.map { it.toUnifiedApp() } }
+            .map { rows -> rows.map { it.toUnifiedApp() }.filterTv() }
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     fun sourceOf(packageName: String): AppSource? =
@@ -137,8 +146,10 @@ class CatalogRepository(
         }
 
     /**
-     * Categories present in the catalogue, most-populated first. On a TV the "TV" category
-     * is dropped: every listing shown there is already TV-compatible.
+     * Categories present in the catalogue, most-populated first. The "TV" category
+     * is never offered as a filter: whether results are limited to TV-compatible
+     * apps depends only on this device being a TV (see [filterTv]), never on a
+     * chip the user taps.
      */
     suspend fun categories(): List<String> = withContext(Dispatchers.IO) {
         runCatching {
@@ -146,7 +157,7 @@ class CatalogRepository(
                 .flatMap { it.split(",") }
                 .map { it.trim() }
                 .filter { it.isNotBlank() }
-                .filterNot { isTv && it.equals(TV_CATEGORY, ignoreCase = true) }
+                .filterNot { it.equals(TV_CATEGORY, ignoreCase = true) }
                 .groupingBy { it }
                 .eachCount()
                 .entries
@@ -323,7 +334,7 @@ class CatalogRepository(
     private companion object {
         /** SQLite's default host-parameter ceiling; `IN (:packages)` binds one each. */
         const val SQLITE_VARIABLE_LIMIT = 900
-        /** The F-Droid category that marks a TV build. */
+        /** The F-Droid category that marks a TV build; never a filter chip. */
         const val TV_CATEGORY = "TV"
     }
 }

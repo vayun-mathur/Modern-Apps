@@ -96,6 +96,22 @@ class TvStoreHomeScreenTest {
     }
 
     @Test
+    fun `tv category is not offered as a filter chip`() {
+        rule.setContent {
+            TvStoreHomeScreen(
+                state = TvHomeUiState(
+                    sections = listOf(section(apps = listOf(app("com.example.a", "Alpha")))),
+                    categories = listOf("TV", "Games"),
+                ),
+                onSelectCategory = {},
+            )
+        }
+
+        rule.onNodeWithText("TV").assertDoesNotExist()
+        rule.onNodeWithText("Games").assertIsDisplayed()
+    }
+
+    @Test
     fun `sync status line shows`() {
         val state = TvHomeUiState(
             sections = listOf(section(apps = listOf(app("com.example.a", "Alpha")))),

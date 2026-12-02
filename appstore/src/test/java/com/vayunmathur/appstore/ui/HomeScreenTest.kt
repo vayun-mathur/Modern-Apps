@@ -106,6 +106,20 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `tv category is not offered as a filter chip`() {
+        rule.setContent {
+            HomeScreen(
+                state = HomeUiState(categories = listOf("TV", "Games")),
+                actions = HomeActions.Noop,
+            )
+        }
+
+        rule.onNodeWithText("TV").assertDoesNotExist()
+        rule.onNodeWithText("Games").assertIsDisplayed()
+        rule.onNodeWithText("All").assertIsDisplayed()
+    }
+
+    @Test
     fun `list-layout section renders rows`() {
         val state = HomeUiState(
             sections = listOf(
