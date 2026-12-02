@@ -78,20 +78,20 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TvListRow(
                         headline = stringResource(R.string.manifest_label),
-                        onClick = {},
+                        onClick = {}, enabled = false,
                         supporting = entity.manifestUrl,
                     )
                     if (entity.version.isNotBlank()) {
                         TvListRow(
                             headline = stringResource(R.string.version_label),
-                            onClick = {},
+                            onClick = {}, enabled = false,
                             supporting = entity.version,
                         )
                     }
                     entity.lastError?.let { error ->
                         TvListRow(
                             headline = stringResource(R.string.last_error_label),
-                            onClick = {},
+                            onClick = {}, enabled = false,
                             supporting = error,
                         )
                     }
@@ -130,7 +130,7 @@ fun TvAddonDetailPage(backStack: NavBackStack<TvRoute>, addonDbId: Long) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TvListRow(
                         headline = stringResource(R.string.addon_settings),
-                        onClick = {},
+                        onClick = {}, enabled = false,
                     )
                     TvTextField(
                         value = configDraft,
