@@ -147,36 +147,36 @@ object SafePdfImages {
     }
 
     /**
-     * Format 2: raw ARGB words -> ARGB_8888 bitmap with no per-pixel loop
-     * and no intermediate pixel array.
+     * Format 2: raw ARGB words -> ARGB_8888 bitmap with no per-pixel loop.
      *
-     * Before (format 0, the only raw layout): wire bytes -> per-image
-     * `ByteArray` -> `IntArray(w*h)` (one RGBA->ARGB iteration per pixel)
-     * -> bitmap: at the 16 MP cap that is 64 MB + 64 MB transient on top of
-     * the 64 MB bitmap. Android stores ARGB_8888 pixels as little-endian
-     * ARGB words (B,G,R,A bytes in memory), which the wire's RGBA8888 bytes
-     * are NOT — a plain [android.graphics.Bitmap.copyPixelsFromBuffer] over
-     * RGBA swaps R and B (pinned by `SafePdfImagesZeroCopyTest`). So the
-     * Rust serializer now emits format 2: each pixel as an ARGB word, which
-     * is byte-for-byte the bitmap's in-memory layout. The caller hands a
-     * slice/view of the already-materialised wire buffer; we allocate only
-     * the bitmap and let `copyPixelsFromBuffer` move the bytes.
+     * The wire payload is one little-endian ARGB word per pixel (bytes
+     * B,G,R,A; the int value is `0xAARRGGBB`). It must be read AS WORDS,
+     * through the int-based Bitmap APIs whose colour semantics are defined
+     * identically on every runtime — never through
+     * [android.graphics.Bitmap.copyPixelsFromBuffer]. That call interprets
+     * the buffer in the bitmap's in-memory byte order, which for ARGB_8888
+     * on a real device is R,G,B,A (device-verified: feeding it these
+     * B,G,R,A bytes renders red as blue — the captured-scan colour swap),
+     * while Robolectric's graphics stack interprets the same bytes as
+     * B,G,R,A, which is why the old copyPixelsFromBuffer version passed
+     * every unit test and still swapped R/B on device. Captured PDFs hit
+     * this arm on every page (Skia writes them FlateDecode, so Rust
+     * decodes them to raw rasters); JPEG-in-PDF pages bypass it via the
+     * format-1 passthrough, which is why only captures shifted.
+     *
+     * The transfer is a bulk [java.nio.IntBuffer] get out of a duplicate of
+     * the caller's slice (its position is left unchanged), so the payload
+     * is never copied to a per-image ByteArray; the one IntArray matches
+     * what the legacy format-0 path below has always allocated.
      */
     private fun decodeArgbWords(w: Int, h: Int, data: ByteBuffer): android.graphics.Bitmap? {
         if (data.remaining().toLong() < w.toLong() * h * BYTES_PER_PIXEL) return null
-        val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-        // The wire carries straight (unpremultiplied) alpha, while a bitmap's
-        // storage is premultiplied by default: copying the bytes in without
-        // this flag would have draw/getPixel un-premultiply them a second
-        // time and brighten every translucent pixel. The flag relabels the
-        // storage without converting it, so drawing premultiplies once,
-        // exactly as the int-array path did.
-        bitmap.setPremultiplied(false)
-        // copyPixelsFromBuffer consumes from the buffer's position, so hand
-        // it a duplicate: the caller's position must stay where the next
-        // primitive starts being measured from.
-        bitmap.copyPixelsFromBuffer(data.duplicate())
-        return bitmap
+        val pixels = IntArray(w * h)
+        val view = data.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        view.asIntBuffer().get(pixels)
+        return android.graphics.Bitmap.createBitmap(
+            pixels, w, h, android.graphics.Bitmap.Config.ARGB_8888
+        )
     }
 
     /**
@@ -205,7 +205,7 @@ object SafePdfImages {
     private const val FORMAT_JPEG = 1
     private const val FORMAT_RAW = 0
 
-    /** Raw pixels as little-endian ARGB words (B,G,R,A bytes in memory). */
+    /** Raw pixels as little-endian ARGB words (int value `0xAARRGGBB`). */
     internal const val FORMAT_ARGB_WORDS = 2
     private const val CHANNEL_MASK = 0xFF
     private const val BYTES_PER_PIXEL = 4L

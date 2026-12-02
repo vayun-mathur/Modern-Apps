@@ -80,6 +80,8 @@ mod images;
 pub(crate) use images::*;
 
 #[cfg(test)]
+mod capture_color_tests;
+#[cfg(test)]
 mod cov_annotations_tests;
 #[cfg(test)]
 mod cov_cff_tests;

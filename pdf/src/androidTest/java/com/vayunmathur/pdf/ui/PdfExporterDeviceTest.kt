@@ -77,6 +77,71 @@ class PdfExporterDeviceTest {
         savePdfToUri(ctx, listOf(CapturedImage(Uri.fromFile(pngFile("page3.png")))), Uri.fromFile(File(ctx.cacheDir, "out-ocr.pdf")), ScanFilter.NONE, addOcr = true)
     } }
 
+    /**
+     * Colour round-trip: known patches -> capture save -> reopen through
+     * the app's own viewer -> rendered pixels. This is the regression test
+     * for the captured-PDF colour shift: Skia writes captured pages as
+     * FlateDecode raw rasters, which the Rust renderer returns as wire
+     * format 2 (ARGB words); the old consumer fed those words to
+     * `Bitmap.copyPixelsFromBuffer`, whose on-device ARGB_8888 byte order
+     * is R,G,B,A, swapping every red patch to blue. Robolectric decodes
+     * that call the other way round, so only a device test can pin this.
+     */
+    @Test
+    fun capturedPdfReopensWithFaithfulColours() { runBlocking {
+        val patches = intArrayOf(
+            Color.rgb(255, 0, 0), Color.rgb(0, 255, 0), Color.rgb(0, 0, 255),
+            Color.rgb(255, 128, 0), Color.rgb(0, 128, 192), Color.rgb(128, 128, 128),
+            Color.rgb(232, 180, 150), Color.rgb(32, 48, 64),
+        )
+        val srcBmp = Bitmap.createBitmap(320, 40, Bitmap.Config.ARGB_8888)
+        val srcCanvas = android.graphics.Canvas(srcBmp)
+        patches.forEachIndexed { i, c ->
+            srcCanvas.drawRect(
+                i * 40f, 0f, (i + 1) * 40f, 40f,
+                android.graphics.Paint().apply { color = c },
+            )
+        }
+        // PNG is lossless, so its round-trip must be tight; JPEG (the
+        // camera-capture source) gets the wider band its encode earns.
+        val cases = listOf(
+            Triple("png", Bitmap.CompressFormat.PNG, 4),
+            Triple("jpg", Bitmap.CompressFormat.JPEG, 12),
+        )
+        for ((name, format, tolerance) in cases) {
+            val src = File(ctx.cacheDir, "colour-$name.${if (name == "jpg") "jpg" else "png"}")
+            src.outputStream().use { srcBmp.compress(format, 95, it) }
+            val out = File(ctx.cacheDir, "colour-$name.pdf")
+            assertTrue(
+                "save $name",
+                savePdfToUri(ctx, listOf(CapturedImage(Uri.fromFile(src))), Uri.fromFile(out)),
+            )
+            val doc = com.vayunmathur.pdf.platform.SafePdfDocument.open(ctx, Uri.fromFile(out))
+            assertTrue("reopen $name", doc != null)
+            val page = doc!!.renderPage(0)
+            val bmp = page?.primitives
+                ?.filterIsInstance<com.vayunmathur.pdf.platform.PdfPrimitive.Image>()
+                ?.firstOrNull()?.bitmap
+            assertTrue("rendered image $name", bmp != null)
+            patches.forEachIndexed { i, want ->
+                val x = ((i + 0.5) * bmp!!.width / patches.size).toInt()
+                val got = bmp.getPixel(x, bmp.height / 2)
+                for ((chan, w, g) in listOf(
+                    Triple("R", Color.red(want), Color.red(got)),
+                    Triple("G", Color.green(want), Color.green(got)),
+                    Triple("B", Color.blue(want), Color.blue(got)),
+                )) {
+                    assertTrue(
+                        "$name patch $i channel $chan: want $w, got $g " +
+                            "(an R/B swap renders patch 0 blue and patch 2 red)",
+                        kotlin.math.abs(w - g) <= tolerance,
+                    )
+                }
+            }
+            doc.close()
+        }
+    } }
+
     @Test
     fun warpQuadOnDevice() {
         val src = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }

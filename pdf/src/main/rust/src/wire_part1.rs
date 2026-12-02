@@ -423,10 +423,13 @@ mod tests {
         );
     }
 
-    /// Raw rasters leave the serializer as format 2 (ARGB words, B,G,R,A
-    /// bytes) so the Kotlin consumer can `copyPixelsFromBuffer` them with
-    /// no per-pixel swizzle; JPEG payloads are untouched. The byte count
-    /// does not change — only the format byte and the channel order.
+    /// Raw rasters leave the serializer as format 2 (ARGB words: one
+    /// little-endian `0xAARRGGBB` word, i.e. B,G,R,A bytes) so the Kotlin
+    /// consumer can bulk-read them as words with no per-pixel swizzle;
+    /// JPEG payloads are untouched. The byte count does not change — only
+    /// the format byte and the channel order. The payload is words, not
+    /// bitmap memory: a `copyPixelsFromBuffer` consumer reads it in the
+    /// device's R,G,B,A bitmap byte order and swaps R/B.
     #[test]
     fn raw_images_are_emitted_as_argb_words_and_jpeg_is_untouched() {
         let image_page = |format: u8, data: Vec<u8>| PageData {

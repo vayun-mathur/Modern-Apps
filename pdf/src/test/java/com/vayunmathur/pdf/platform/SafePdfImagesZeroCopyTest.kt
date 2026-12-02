@@ -27,7 +27,16 @@ class SafePdfImagesZeroCopyTest {
         10, 20, 30, 255, 200, 150, 100, 255, 12, 34, 56, 128,
     ).map { it.toByte() }.toByteArray()
 
-    /** The same pixels as [rgba], in format 2's ARGB-word (B,G,R,A) byte order. */
+    /**
+     * The same pixels as [rgba], in format 2's ARGB-word byte order
+     * (little-endian `0xAARRGGBB` words, i.e. B,G,R,A bytes). The decoder
+     * must read these AS WORDS: on a real device `copyPixelsFromBuffer`
+     * interprets a raw buffer in ARGB_8888's R,G,B,A memory order and
+     * would render the red pixel below as blue (device-verified in
+     * `PdfExporterDeviceTest.capturedPdfReopensWithFaithfulColours`;
+     * Robolectric reads the buffer the other way, so this test alone
+     * cannot catch that swap).
+     */
     private val argbWords: ByteArray = ByteArray(rgba.size).also { out ->
         for (p in rgba.indices step 4) {
             out[p] = rgba[p + 2]; out[p + 1] = rgba[p + 1]
