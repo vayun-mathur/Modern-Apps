@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,14 +78,22 @@ internal fun BrowserChrome(
         // At the bottom, TopAppBar's hardcoded top inset would be a status bar's
         // height of dead space, and nothing else applies the navigation bar inset.
         // The bar's own container color stops at the padding, so the surface is
-        // painted here instead to reach the screen edge. The IME inset is left alone
-        // on purpose: MainNavigation already owns it, and navigationBarsPadding
-        // resolves to zero once the keyboard has consumed more than a navigation
-        // bar's height.
+        // painted here instead to reach the screen edge.
+        //
+        // A bar in Scaffold's bottomBar slot must claim its insets itself: the
+        // shared Scaffold wrapper unions IME into the *content* insets, but M3
+        // Scaffold replaces the content's bottom inset with the bottom bar's
+        // measured height and never lifts the bar itself. So the bottom bar
+        // pads by navigationBars ∪ ime (union, not sum — a visible keyboard
+        // already covers the navigation bar), exactly like library.ui's
+        // BottomAppBar/BottomNavBar. That rides the bar flush onto the
+        // keyboard with no gap, and because Scaffold then insets the content
+        // by the bar's full measured height (padding included), the page is
+        // not double-padded either.
         val barModifier = if (atBottom) {
             Modifier
                 .background(MaterialTheme.colorScheme.surface)
-                .navigationBarsPadding()
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                 .consumeWindowInsets(WindowInsets.statusBars)
         } else {
             Modifier

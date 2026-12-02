@@ -27,6 +27,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -111,7 +112,11 @@ internal fun PwaBrowser(
 
     PwaBackHandler(activity, deps) { webViewRef }
 
-    Box(modifier = modifier.fillMaxSize().statusBarsPadding()) {
+    // No Scaffold here (chromeless window), so nothing else owns the IME inset:
+    // imePadding shrinks the WebView above the keyboard when a page input is
+    // focused, instead of the keyboard covering the page's bottom. It is zero
+    // while the keyboard is hidden, so the edge-to-edge layout is unchanged.
+    Box(modifier = modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->

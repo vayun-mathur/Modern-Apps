@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -146,8 +149,15 @@ internal fun OmniboxEditor(
                 bottomBar = {
                     Surface(Modifier.fillMaxWidth()) {
                         Row(
+                            // bottomBar slot: Scaffold insets only the content,
+                            // never lifts the bar — so the editing bar claims
+                            // navigationBars ∪ ime itself (union, not sum: the
+                            // keyboard already covers the nav bar), riding flush
+                            // onto the keyboard instead of hiding under it. The
+                            // suggestions' bottom padding is this bar's measured
+                            // height, so nothing is double-padded.
                             modifier = Modifier
-                                .navigationBarsPadding()
+                                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                                 .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
