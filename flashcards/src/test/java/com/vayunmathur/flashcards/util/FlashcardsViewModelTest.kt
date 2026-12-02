@@ -1,4 +1,6 @@
 package com.vayunmathur.flashcards.util
+
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.flashcards.domain.Grade
 import com.vayunmathur.flashcards.domain.Scheduler
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel

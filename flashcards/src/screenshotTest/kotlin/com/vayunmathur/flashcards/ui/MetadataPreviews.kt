@@ -26,13 +26,15 @@ import com.vayunmathur.flashcards.ui.ReviewUiState
 import com.vayunmathur.flashcards.ui.StatsActions
 import com.vayunmathur.flashcards.ui.StatsUiState
 import com.vayunmathur.library.ui.DynamicTheme
-import java.time.LocalDate
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 
 /** Expanded desktop/tablet window — comfortably above the 840dp expanded-width threshold. */
 private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
+
+/** Fixed fixture "today" as an epoch day: 2026-01-17. */
+private const val FIXED_TODAY_EPOCH_DAY = 20_470L
 
 /**
  * Store listing images for `:flashcards`. See `common-conventions-preview-metadata`.
@@ -135,7 +137,7 @@ class MetadataPreviews {
     @Preview(name = "4-stats", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview4Stats() {
-        val today = LocalDate.now().toEpochDay()
+        val today = FIXED_TODAY_EPOCH_DAY
         val counts = listOf(6, 14, 9, 21, 3, 17, 11, 25, 8, 19, 13, 22, 7, 16)
         val daily = counts.mapIndexed { i, c -> DailyStat(today - (counts.size - 1 - i), c) }
         val forecast = (0 until 30).map { DailyStat(today + it, (it * 7 + 3) % 18) }

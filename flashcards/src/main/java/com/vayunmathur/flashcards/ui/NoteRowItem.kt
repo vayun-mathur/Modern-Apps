@@ -2,16 +2,19 @@ package com.vayunmathur.flashcards.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.flashcards.ui.NoteRow
 import com.vayunmathur.library.ui.Checkbox
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDragHandle
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
@@ -60,7 +63,9 @@ fun NoteRowItem(
                     Text(pluralStringResource(R.plurals.card_count_badge, row.cardCount, row.cardCount))
                 }
                 if (!selection.isActive && draggable) {
-                    IconButton(onClick = {}, modifier = modifier) { IconDragHandle() }
+                    // Drag handle demoted from IconButton: not a button — the
+                    // caller's reorder modifier owns the gesture (NoDeadClick).
+                    Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) { IconDragHandle() }
                 }
             }
         },

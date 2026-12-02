@@ -1,4 +1,6 @@
 package com.vayunmathur.flashcards.util
+
+// FIXTURE RELATIVE-TIME EXCEPTION: generated ids/keys must be unique per call; their values are never asserted, only their distinctness is used.
 import com.vayunmathur.flashcards.platform.MediaStore
 import com.vayunmathur.flashcards.platform.ReviewReminder
 import com.vayunmathur.flashcards.platform.ReviewReminderWorker

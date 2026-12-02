@@ -1,5 +1,7 @@
 package com.vayunmathur.library.ui
 
+// FIXTURE RELATIVE-TIME EXCEPTION: HistoryScrubberState.goNow()/tickNow() read the
+// real wall clock, so the "not in the future" assertions must compare against it.
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText

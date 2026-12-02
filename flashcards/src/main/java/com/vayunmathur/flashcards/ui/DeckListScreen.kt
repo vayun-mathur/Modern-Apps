@@ -3,6 +3,7 @@ package com.vayunmathur.flashcards.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
@@ -202,7 +204,9 @@ private fun DeckRow(
                 if (summary.dueCount > 0 || summary.newCount > 0) {
                     IconButton(onClick = onReview) { IconPlay() }
                 }
-                IconButton(onClick = {}, modifier = modifier) { IconDragHandle() }
+                // Drag handle demoted from IconButton: not a button — the
+                // caller's reorder modifier owns the gesture (NoDeadClick).
+                Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) { IconDragHandle() }
             }
         },
         modifier = Modifier.combinedClickable(onClick = onOpen, onLongClick = onLongPress),
