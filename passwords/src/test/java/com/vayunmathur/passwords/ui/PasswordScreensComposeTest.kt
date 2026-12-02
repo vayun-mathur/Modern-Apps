@@ -8,8 +8,11 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.ui.dialogs.PasskeyLinkDialog
@@ -154,10 +157,24 @@ class PasswordScreensComposeTest {
         assertTrue(!saved)
     }
 
-    @Test fun editScreenSaveCommitsPendingWebsiteWithoutImeDone() {
-        // Regression (#949): typing a website and tapping Save without pressing
-        // IME Done used to drop the website silently, because only IME Done
-        // committed the field's local text into the draft.
+    @Test fun editScreenWebsiteFieldUsesSendImeAction() {
+        rule.setContent {
+            PasswordEditScreen(
+                state = PasswordEditUiState(saved = sample, draft = sample),
+                actions = PasswordsActions.Noop,
+            )
+        }
+        val fields = rule.onAllNodes(hasSetTextAction())
+        val websiteField = fields[fields.fetchSemanticsNodes().size - 1]
+        assertEquals(
+            ImeAction.Send,
+            websiteField.fetchSemanticsNode().config[SemanticsProperties.ImeAction],
+        )
+    }
+
+    @Test fun editScreenSaveDoesNotCommitPendingWebsite() {
+        // Follow-up (#949): Save must not auto-add the website field's pending
+        // text; only the IME action or the trailing + icon adds it.
         var draft = Password(id = 5, name = "GitHub", username = "octocat")
         var savedDraft: Password? = null
         val actions = object : PasswordsActions {
@@ -173,10 +190,10 @@ class PasswordScreensComposeTest {
         val fields = rule.onAllNodes(hasSetTextAction())
         fields[fields.fetchSemanticsNodes().size - 1].performTextReplacement("example.com")
         rule.onNodeWithText("Save").performClick()
-        assertEquals(listOf("example.com"), savedDraft?.websites)
+        assertEquals(emptyList(), savedDraft?.websites)
     }
 
-    @Test fun editScreenSaveWithImplausibleWebsiteShowsErrorAndDoesNotSave() {
+    @Test fun editScreenSaveWithImplausiblePendingWebsiteStillSaves() {
         var draft = Password(id = 5, name = "GitHub", username = "octocat")
         var saved = false
         val actions = object : PasswordsActions {
@@ -192,9 +209,42 @@ class PasswordScreensComposeTest {
         val fields = rule.onAllNodes(hasSetTextAction())
         fields[fields.fetchSemanticsNodes().size - 1].performTextReplacement("exa mple.com")
         rule.onNodeWithText("Save").performClick()
-        // The error renders at the top of the form, above the scrolled-to website field.
+        assertTrue(saved)
+        assertEquals(emptyList(), draft.websites)
+    }
+
+    @Test fun editScreenTrailingAddIconAddsPendingWebsite() {
+        var draft = Password(id = 5, name = "GitHub", username = "octocat")
+        val actions = object : PasswordsActions {
+            override fun updateDraft(transform: (Password) -> Password) { draft = transform(draft) }
+        }
+        rule.setContent {
+            PasswordEditScreen(
+                state = PasswordEditUiState(saved = draft, draft = draft),
+                actions = actions,
+            )
+        }
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[fields.fetchSemanticsNodes().size - 1].performTextReplacement("example.com")
+        rule.onNodeWithContentDescription("Add").performClick()
+        assertEquals(listOf("example.com"), draft.websites)
+    }
+
+    @Test fun editScreenTrailingAddWithImplausibleWebsiteShowsError() {
+        var draft = Password(id = 5, name = "GitHub", username = "octocat")
+        val actions = object : PasswordsActions {
+            override fun updateDraft(transform: (Password) -> Password) { draft = transform(draft) }
+        }
+        rule.setContent {
+            PasswordEditScreen(
+                state = PasswordEditUiState(saved = draft, draft = draft),
+                actions = actions,
+            )
+        }
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[fields.fetchSemanticsNodes().size - 1].performTextReplacement("exa mple.com")
+        rule.onNodeWithContentDescription("Add").performClick()
         rule.onNodeWithText("Enter a website without spaces, e.g. example.com").assertExists()
-        assertTrue(!saved)
         assertEquals(emptyList(), draft.websites)
     }
 

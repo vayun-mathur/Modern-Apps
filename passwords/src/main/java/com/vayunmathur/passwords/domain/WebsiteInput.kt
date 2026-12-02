@@ -14,8 +14,9 @@ sealed interface PendingWebsite {
 /**
  * Merges [rawInput] (the website field's not-yet-committed text) into this draft.
  *
- * The field keeps its text in local UI state until it is committed, so every exit
- * from the editor — IME Done and Save alike — must go through here. Accepting is
+ * The field keeps its text in local UI state until it is committed, so the
+ * explicit add actions — the IME Send action and the field's trailing + icon —
+ * must go through here; Save deliberately does not commit pending text. Accepting is
  * deliberately broad: a scheme-less host such as `example.com` is a valid website
  * (the detail screen adds `https://` when opening it and [DomainMatch] strips the
  * scheme when matching), and a full URL is stored as typed. Only text that cannot

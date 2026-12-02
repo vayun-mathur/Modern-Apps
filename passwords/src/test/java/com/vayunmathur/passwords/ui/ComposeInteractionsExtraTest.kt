@@ -242,7 +242,7 @@ class ComposeInteractionsExtraTest {
         assertTrue("note=work account" in copied, "got $copied")
     }
 
-    // ---- PasswordEditScreen: add website through the IME Done action ----
+    // ---- PasswordEditScreen: add website through the IME Send action ----
 
     @Test fun editScreenAddWebsiteViaImeDone() {
         var draft = Password(id = 0, name = "New", username = "u", password = "p")

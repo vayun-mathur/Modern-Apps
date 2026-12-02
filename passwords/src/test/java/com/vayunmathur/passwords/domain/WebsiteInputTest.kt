@@ -8,10 +8,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The pending-website merge is the hand-off that used to lose websites: the edit
- * form keeps the field's text outside the draft until it is committed, so Save
- * must merge it (scheme-less and full URLs alike) and the merged value must then
- * round-trip through the Room converter and the KDBX field map.
+ * The pending-website merge is the hand-off behind the edit form's explicit add
+ * actions: the form keeps the field's text outside the draft until the IME Send
+ * action or the trailing + icon commits it (scheme-less and full URLs alike),
+ * and the merged value must then round-trip through the Room converter and the
+ * KDBX field map.
  */
 class WebsiteInputTest {
 

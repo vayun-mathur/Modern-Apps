@@ -24,6 +24,8 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconAdd
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.InputChip
 import com.vayunmathur.library.ui.LabeledTextField
@@ -97,12 +99,9 @@ fun PasswordEditScreen(
                     saveError = nameRequired
                     return@Button
                 }
-                // The website field's text lives outside the draft until committed;
-                // commit it here too, or typing a website and tapping Save would
-                // silently drop it. An implausible website aborts the save with a
-                // visible error instead.
-                if (!addWebsiteFromInput()) return@Button
-                // Normalize empty TOTP to null before saving.
+                // Normalize empty TOTP to null before saving. The website field's
+                // pending text is deliberately not committed here: it is added
+                // only via the field's IME action or its trailing + icon.
                 actions.updateDraft { it.copy(totpSecret = it.totpSecret?.ifBlank { null }) }
                 if (d.id == 0L) {
                     actions.saveDraft { newId -> onCreated(newId) }
@@ -183,7 +182,8 @@ fun PasswordEditScreen(
 
             Card(shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Input for websites: pressing IME Done (Enter) adds to list
+                    // Input for websites: the IME Send action or the trailing
+                    // + icon adds the typed text to the list below.
                     OutlinedTextField(
                         value = websiteInput,
                         onValueChange = { websiteInput = it },
@@ -191,12 +191,20 @@ fun PasswordEditScreen(
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Uri,
-                            imeAction = ImeAction.Done,
+                            imeAction = ImeAction.Send,
                         ),
-                        keyboardActions = KeyboardActions(onDone = {
+                        keyboardActions = KeyboardActions(onSend = {
                             addWebsiteFromInput()
                             focusManager.clearFocus()
-                        })
+                        }),
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { addWebsiteFromInput() },
+                                enabled = websiteInput.isNotBlank(),
+                            ) {
+                                IconAdd()
+                            }
+                        }
                     )
 
                     // websites preview as chips with remove X
