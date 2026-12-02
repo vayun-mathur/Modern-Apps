@@ -26,6 +26,11 @@ class PreviewGestureRouter(
     private val onZoom: (Float) -> Unit,
     private val onTap: (x: Float, y: Float) -> Unit,
     private val onLongPress: (x: Float, y: Float) -> Unit,
+    // Committed pinch zoom (gesture end only): lens-stop selection sync
+    // and persistence run here, once — never per live pinch move, where
+    // a sync at a stop ratio would rebind the session mid-gesture and
+    // fight the pinch at exactly that ratio.
+    private val onZoomCommitted: ((Float) -> Unit)? = null,
 ) {
     /** Device zoom range; updated from the live session before each pinch. */
     var minZoomRatio: Float = 1f
@@ -43,6 +48,7 @@ class PreviewGestureRouter(
     private var lastY = 0f
     private var zoomAtPinchStart = 1f
     private var accumulatedScale = 1f
+    private var lastPinchRatio: Float? = null
 
     val isPinchActive: Boolean get() = pinchActive
     val isLongPressFired: Boolean get() = longPressFired
@@ -81,6 +87,7 @@ class PreviewGestureRouter(
             pinchActive = true
             zoomAtPinchStart = currentZoom.takeIf { it.isFinite() && it > 0f } ?: 1f
             accumulatedScale = 1f
+            lastPinchRatio = null
         }
     }
 
@@ -110,6 +117,7 @@ class PreviewGestureRouter(
         accumulatedScale *= scaleFactor
         val target = (zoomAtPinchStart * accumulatedScale)
             .coerceIn(minZoomRatio, maxZoomRatio)
+        lastPinchRatio = target
         onZoom(target)
     }
 
@@ -125,9 +133,11 @@ class PreviewGestureRouter(
         val wasPinch = pinchActive
         val wasLongPress = longPressFired
         val wasSlop = movedBeyondSlop
+        val pinchRatio = lastPinchRatio
         val x = lastX
         val y = lastY
         reset()
+        if (wasPinch && pinchRatio != null) onZoomCommitted?.invoke(pinchRatio)
         if (!wasPinch && !wasLongPress && !wasSlop) onTap(x, y)
     }
 
@@ -140,5 +150,6 @@ class PreviewGestureRouter(
         longPressFired = false
         movedBeyondSlop = false
         accumulatedScale = 1f
+        lastPinchRatio = null
     }
 }

@@ -99,7 +99,7 @@ internal fun CameraScreenEffects(
     }
 
     // Re-render (not close) the settings pane on a mode switch: a pane the
-    // new mode also offers (BRIGHTNESS/ZOOM in VIDEO) stays open with its
+    // new mode also offers (BRIGHTNESS in VIDEO) stays open with its
     // correct control; a photo-only pane (SHADOWS/WARMTH/EXPOSURE_TIME/
     // ISO/PORTRAIT_BLUR) is cleared so the column falls back to the new
     // mode's zoom bar instead of showing the stale photo slider, and

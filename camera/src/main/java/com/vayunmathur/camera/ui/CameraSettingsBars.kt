@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -31,7 +32,6 @@ import com.vayunmathur.library.ui.IconIso
 import com.vayunmathur.library.ui.IconLightbulb
 import com.vayunmathur.library.ui.IconSunny
 import com.vayunmathur.library.ui.IconTimer
-import com.vayunmathur.library.ui.IconZoomIn
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.SliderDefaults
 import com.vayunmathur.library.ui.Text
@@ -91,15 +91,18 @@ internal fun SettingsButtonRow(
     activeSetting: CameraSetting?,
     cameraMode: CameraMode,
     onSelect: (CameraSetting?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Glyph rotation for the physical device orientation (icons rotate
+    // in place, the row layout does not), like the top/shutter chrome.
+    iconRotation: Float = 0f,
 ) {
     // Offer only settings the capture path honours in this mode (see
     // settingsForMode): elsewhere they'd silently move a preview effect
-    // that the capture path drops. Video gets brightness (exposure
-    // compensation) and zoom, both CameraControl-driven. Zoom-locked
-    // modes (PANORAMA/PHOTOSPHERE) offer nothing at all — in particular
-    // no ZOOM magnifier for the locked 1x — so the row itself is hidden
-    // rather than rendering an empty pill.
+    // that the capture path drops. Zoom is not in this row: the ZoomBar
+    // above it is the zoom control (shown by default), so there is no
+    // magnifier entry to re-open it. Zoom-locked modes
+    // (PANORAMA/PHOTOSPHERE) offer nothing at all, so the row itself is
+    // hidden rather than rendering an empty pill.
     val settings: List<Pair<CameraSetting, @Composable (Modifier, Color) -> Unit>> =
         settingsForMode(cameraMode).map { setting ->
             setting to when (setting) {
@@ -109,7 +112,6 @@ internal fun SettingsButtonRow(
                 CameraSetting.EXPOSURE_TIME -> { m: Modifier, c: Color -> IconTimer(m, c) }
                 CameraSetting.ISO -> { m: Modifier, c: Color -> IconIso(m, c) }
                 CameraSetting.PORTRAIT_BLUR -> { m: Modifier, c: Color -> IconBlur(m, c) }
-                CameraSetting.ZOOM -> { m: Modifier, c: Color -> IconZoomIn(m, c) }
             }
         }
     if (settings.isEmpty()) return
@@ -131,7 +133,7 @@ internal fun SettingsButtonRow(
                     .clickable { onSelect(if (isActive) null else setting) },
                 contentAlignment = Alignment.Center
             ) {
-                icon(Modifier.size(20.dp), if (isActive) Color.White else Color(0xFFBBBBBB))
+                icon(Modifier.size(20.dp).rotate(iconRotation), if (isActive) Color.White else Color(0xFFBBBBBB))
             }
         }
     }

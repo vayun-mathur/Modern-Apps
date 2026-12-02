@@ -41,6 +41,7 @@ import com.vayunmathur.camera.data.setShadows
 import com.vayunmathur.camera.data.setWarmth
 import com.vayunmathur.camera.platform.currentZoomRange
 import com.vayunmathur.camera.platform.setZoomRatio
+import com.vayunmathur.camera.platform.setZoomRatioLive
 import com.vayunmathur.camera.platform.toggleNightModeOverride
 
 /**
@@ -167,7 +168,8 @@ internal fun BoxWithConstraintsScope.CameraPreviewBox(
                     mirrorPreview = state.mirrorPreview,
                     currentZoom = { viewModel.zoomRatio.value },
                     zoomRange = { viewModel.currentZoomRange() },
-                    onZoom = { viewModel.setZoomRatio(it) },
+                    onZoom = { viewModel.setZoomRatioLive(it) },
+                    onZoomCommitted = { viewModel.setZoomRatio(it) },
                     onFocus = { x, y -> viewModel.startFocusAndMeteringAt(x, y) },
                     onLockFocus = { x, y -> viewModel.lockFocusAndMeteringAt(x, y) },
                     onFallback = { viewModel.fallbackToDefaultMetering() },
@@ -179,6 +181,11 @@ internal fun BoxWithConstraintsScope.CameraPreviewBox(
         viewModel = viewModel,
         previewModifier = previewModifier,
         screenshotFakePreview = screenshotFakePreview,
+        // Display-only preview rotation (physical orientation, same
+        // animated icon-rotation value the chrome uses): the live image
+        // turns with the device while the session/capture rotation is
+        // untouched (CaptureRotation still decides EXIF/muxer output).
+        previewRotation = animatedRotation,
     )
 
     CaptureFlashOverlay(viewModel.shutterFeedback, previewSize.clip(RoundedCornerShape(12.dp)))
@@ -211,6 +218,8 @@ internal fun BoxWithConstraintsScope.CameraPreviewBox(
         zoomRatio = state.zoomRatio,
         availableZoomLevels = state.availableZoomLevels,
         onZoomSelected = { viewModel.setZoomRatio(it) },
+        onZoomLive = { viewModel.setZoomRatioLive(it) },
+        iconRotation = animatedRotation,
         zoomRange = viewModel.currentZoomRange(),
         exposureComp = state.exposureComp,
         onExposureComp = { viewModel.setExposureCompensation(it) },

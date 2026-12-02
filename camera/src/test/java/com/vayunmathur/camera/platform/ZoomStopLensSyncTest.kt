@@ -110,6 +110,26 @@ class ZoomStopLensSyncTest {
     }
 
     @Test
+    fun liveZoomToAStopDoesNotSyncLensUntilCommitted() {
+        val viewModel = vmWithLenses()
+        viewModel.lowLightDetectedMutable.value = true
+
+        // A scrub/pinch move landing exactly on the tele stop is live
+        // only: the ratio applies, but the lens must not commit mid-
+        // gesture (that commit rebinds the session and fights the scrub).
+        viewModel.setZoomRatioLive(2f)
+        assertEquals(2f, viewModel.zoomRatio.value)
+        assertEquals(wide, viewModel.selectedLens.value, "live zoom must not sync the lens")
+        assertTrue(viewModel.lowLightDetected.value, "live zoom must not reset night detection")
+
+        // Committing the same ratio runs the sync exactly as before.
+        viewModel.setZoomRatio(2f)
+        assertEquals(tele, viewModel.selectedLens.value)
+        assertFalse(viewModel.lowLightDetected.value, "commit must reset night detection")
+        awaitStored(viewModel, LAST_LENS_ID_KEY, "2")
+    }
+
+    @Test
     fun selectLensStillAppliesZoomWithoutRecursing() {
         val viewModel = vmWithLenses()
 

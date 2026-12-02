@@ -45,19 +45,24 @@ fun CameraViewModel.currentZoomRange(): Pair<Float, Float> {
     return if (range != null) range.lower to range.upper else 1f to 1f
 }
 
-fun CameraViewModel.setZoomRatio(ratio: Float) {
+/**
+ * Applies a zoom change to the live session (and recording engine) and
+ * the displayed ratio, clamped to the session range. Shared by the live
+ * and committed paths; committed-only side effects (persistence,
+ * lens-stop sync) are the caller's, in [setZoomRatio].
+ */
+private fun CameraViewModel.applyZoomRatio(ratio: Float): Float? {
     // Zoom-locked modes ignore the request entirely (the zoom bar is
     // hidden there; this is the backstop for any other caller): apply
     // 1x to the session, never to the stored/persisted ratio.
     if (cameraModeMutable.value.isZoomLockedTo1x()) {
         activeCamera2Session?.setZoomRatio(ZOOM_LOCK_RATIO)
-        return
+        return null
     }
     val session = activeCamera2Session
     val range = session?.characteristics?.zoomRatioRange
     val clamped = if (range != null) ratio.coerceIn(range.lower, range.upper) else ratio
     zoomRatioMutable.value = clamped
-    viewModelScope.launch { ds.setString("camera_zoom_ratio", clamped.toString()) }
     session?.setZoomRatio(clamped)
     // While recording, the preview session above is torn down and the
     // recording engine owns the camera: forward the change there (it
@@ -65,6 +70,26 @@ fun CameraViewModel.setZoomRatio(ratio: Float) {
     // change mid-take silently left the encoder at the record-press
     // framing while the UI showed the new ratio.
     camera2RecordingState.engine?.setZoomRatio(clamped)
+    return clamped
+}
+
+/**
+ * Live (in-gesture) zoom: a ZoomBar scrub or preview pinch move. Applies
+ * the ratio continuously, but runs NO committed side effects — no
+ * DataStore persist per move and no lens-stop sync. Syncing the lens
+ * mid-scrub changes `selectedLens`, which the session bind is keyed on,
+ * so crossing a stop (0.5x/1x/2x/5x) rebound the session and fought
+ * the gesture at exactly those ratios (the scrub jitter). The gesture's
+ * final ratio is committed through [setZoomRatio] on release.
+ */
+fun CameraViewModel.setZoomRatioLive(ratio: Float) {
+    applyZoomRatio(ratio)
+}
+
+/** Committed zoom (chip tap, scrub/pinch release, lens/Wear selection). */
+fun CameraViewModel.setZoomRatio(ratio: Float) {
+    val clamped = applyZoomRatio(ratio) ?: return
+    viewModelScope.launch { ds.setString("camera_zoom_ratio", clamped.toString()) }
     // A committed zoom landing on a lens stop commits that lens too
     // (selectedLens + startup persistence + night reset); between stops
     // the selection is left alone. See syncSelectedLensToZoomStop.

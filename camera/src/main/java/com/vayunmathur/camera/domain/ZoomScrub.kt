@@ -132,9 +132,26 @@ fun zoomRatioForDragDelta(
  * scrub once it moves past the touch slop (touch-down and sub-slop
  * movement emit nothing); the handler uses [dragEnd]'s result to tell
  * a scrub from a chip tap.
+ *
+ * Smoothness invariants (the jitter fix):
+ * - No slop step: the delta that drives the ratio is the movement
+ *   *past* the slop (`dx - sign(dx) * slop`), so the first emission
+ *   sits on the anchor ratio instead of jumping by a slop-sized factor.
+ * - No detents: nothing rounds, snaps or quantises the ratio on the
+ *   way out — the log-scale mapping is strictly monotonic in the
+ *   effective delta, including across lens-stop ratios, so a steady
+ *   drag emits a strictly monotonic sequence (a reversal of the finger
+ *   reverses the ratio, by design).
+ * - Live vs committed: live emissions go to [onZoom] only. Lens-stop
+ *   selection sync and persistence are *committed* side effects and
+ *   must not run per move (syncing mid-scrub changes `selectedLens`,
+ *   which the session bind is keyed on, and the rebind fights the
+ *   scrub at exactly the stop ratios). [onCommit] fires once, from
+ *   [dragEnd], with the final ratio.
  */
 class ZoomScrubRouter(
     private val onZoom: (Float) -> Unit,
+    private val onCommit: ((Float) -> Unit)? = null,
 ) {
     var minZoomRatio: Float = 1f
         private set
@@ -145,6 +162,8 @@ class ZoomScrubRouter(
     private var downXPx = 0f
     private var anchorRatio = 1f
     private var scrubbing = false
+    private var slopAtScrubStartPx = 0f
+    private var lastEmittedRatio: Float? = null
 
     val isScrubbing: Boolean get() = scrubbing
 
@@ -165,6 +184,8 @@ class ZoomScrubRouter(
         widthAtDragStartPx = widthPx
         anchorRatio = currentRatio
         scrubbing = false
+        slopAtScrubStartPx = 0f
+        lastEmittedRatio = null
     }
 
     /**
@@ -174,26 +195,38 @@ class ZoomScrubRouter(
      * never from the absolute position.
      */
     fun dragTo(xPx: Float, touchSlopPx: Float = 0f) {
+        val dx = xPx - downXPx
         if (!scrubbing) {
-            val dx = xPx - downXPx
             if (dx * dx <= touchSlopPx * touchSlopPx) return
             scrubbing = true
+            slopAtScrubStartPx = touchSlopPx
         }
-        onZoom(
-            zoomRatioForDragDelta(
-                anchorRatio,
-                xPx - downXPx,
-                widthAtDragStartPx,
-                minZoomRatio,
-                maxZoomRatio,
-            )
+        // Drive the ratio from the movement past the slop, not the raw
+        // delta: at the moment the scrub starts the effective delta is
+        // ~0 and the ratio is the anchor, so there is no onset step.
+        val effectiveDx = dx - kotlin.math.sign(dx) * slopAtScrubStartPx
+        val ratio = zoomRatioForDragDelta(
+            anchorRatio,
+            effectiveDx,
+            widthAtDragStartPx,
+            minZoomRatio,
+            maxZoomRatio,
         )
+        lastEmittedRatio = ratio
+        onZoom(ratio)
     }
 
-    /** All pointers up: true when the gesture was a scrub (not a tap). */
+    /**
+     * All pointers up: true when the gesture was a scrub (not a tap).
+     * A scrub commits its final ratio through `onCommit` (committed-zoom
+     * side effects — lens-stop sync, persistence — run there, once,
+     * never per live move); a tap commits nothing here.
+     */
     fun dragEnd(): Boolean {
         val wasScrubbing = scrubbing
+        val committed = lastEmittedRatio
         reset()
+        if (wasScrubbing && committed != null) onCommit?.invoke(committed)
         return wasScrubbing
     }
 
@@ -204,5 +237,7 @@ class ZoomScrubRouter(
         scrubbing = false
         widthAtDragStartPx = 0f
         anchorRatio = 1f
+        slopAtScrubStartPx = 0f
+        lastEmittedRatio = null
     }
 }

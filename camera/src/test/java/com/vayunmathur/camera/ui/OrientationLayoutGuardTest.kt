@@ -62,6 +62,36 @@ class OrientationLayoutGuardTest {
     }
 
     @Test
+    fun previewDisplayRotationFollowsTheSamePhysicalQuadrant() {
+        // The live preview image rotates with the same OrientationEventListener
+        // quadrant as the icons (not the always-0 window rotation), and that
+        // quadrant is the exact inverse of CaptureRotation's physical display
+        // rotation, so preview and capture can never disagree about the holding
+        // and the display rotation is never applied twice to a capture.
+        for ((angle, icon) in listOf(0 to 0, 90 to 270, 180 to 180, 270 to 90)) {
+            assertEquals(icon, previewRotationForOrientation(angle), "preview rotation for angle $angle")
+            assertEquals(
+                com.vayunmathur.camera.domain.CaptureRotation.displayRotationForOrientationAngle(angle),
+                com.vayunmathur.camera.domain.CaptureRotation.displayRotationDegrees(icon),
+                "capture display rotation must be the inverse of the preview/icon rotation at $angle",
+            )
+        }
+        assertNull(previewRotationForOrientation(-1))
+    }
+
+    @Test
+    fun previewCoverScaleKeepsRotatedPreviewCoveringItsBox() {
+        // Upright / upside-down in a portrait box: no scale needed at 180,
+        // and a quarter turn needs max(w/h, h/w) to keep covering.
+        assertEquals(1f, previewCoverScale(0f, 300f, 400f), 0.001f)
+        assertEquals(1f, previewCoverScale(180f, 300f, 400f), 0.001f)
+        assertEquals(400f / 300f, previewCoverScale(90f, 300f, 400f), 0.001f)
+        assertEquals(400f / 300f, previewCoverScale(270f, 300f, 400f), 0.001f)
+        assertEquals(1f, previewCoverScale(90f, 400f, 400f), 0.001f)
+        assertEquals(1f, previewCoverScale(45f, 0f, 400f), 0.001f)
+    }
+
+    @Test
     fun controlPlacementIdenticalAcrossOrientations() {
         for (rotation in listOf(0, 90, 180, 270)) {
             assertFalse(

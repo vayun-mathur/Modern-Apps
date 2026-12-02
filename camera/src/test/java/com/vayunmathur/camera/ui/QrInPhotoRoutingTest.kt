@@ -38,9 +38,10 @@ class QrInPhotoRoutingTest {
     @Test
     fun photoSettingsIncludePhotoControlsZoomIncluded() {
         // PHOTO keeps its full control set; scanning adds no mode-specific
-        // pane and removes none.
+        // pane and removes none. Zoom is not a config-row setting (the
+        // ZoomBar is the default pane), so it is absent here by design.
         val settings = settingsForMode(CameraMode.PHOTO)
-        assertTrue(CameraSetting.ZOOM in settings)
+        assertTrue(CameraSetting.entries.none { it.name == "ZOOM" })
         assertTrue(CameraSetting.BRIGHTNESS in settings)
     }
 }

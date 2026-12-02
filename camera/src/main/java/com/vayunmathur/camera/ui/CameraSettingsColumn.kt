@@ -27,6 +27,10 @@ internal fun CameraSettingsColumn(
     zoomRatio: Float,
     availableZoomLevels: List<Pair<String, Float>>,
     onZoomSelected: (Float) -> Unit,
+    // Live in-scrub zoom (no committed side effects); defaults to the
+    // committed callback for previews/tests without a live session.
+    onZoomLive: (Float) -> Unit = onZoomSelected,
+    iconRotation: Float = 0f,
     zoomRange: Pair<Float, Float> =
         (availableZoomLevels.minOfOrNull { it.second } ?: 1f) to
             (availableZoomLevels.maxOfOrNull { it.second } ?: 1f),
@@ -87,7 +91,10 @@ internal fun CameraSettingsColumn(
         // clears the stored pane so it does not resurrect on switching back.
         val effectiveSetting = effectiveSettingForMode(activeSetting, cameraMode)
         when (effectiveSetting) {
-            null, CameraSetting.ZOOM -> {
+            null -> {
+                // The single zoom surface, shown by default (no pane
+                // selected): zoom is not a config-row pane, so nothing
+                // else renders a second zoom bar above this one.
                 // Zoom-locked modes (PANORAMA/PHOTOSPHERE) show no zoom
                 // bar: it is a control that cannot take effect at the
                 // locked 1x, which is exactly the field-of-view change
@@ -98,7 +105,9 @@ internal fun CameraSettingsColumn(
                         currentZoom = zoomRatio,
                         zoomLevels = availableZoomLevels,
                         onZoomSelected = onZoomSelected,
-                        zoomRange = zoomRange
+                        onZoomLive = onZoomLive,
+                        zoomRange = zoomRange,
+                        iconRotation = iconRotation,
                     )
                 }
             }
@@ -138,7 +147,8 @@ internal fun CameraSettingsColumn(
         SettingsButtonRow(
             activeSetting = effectiveSetting,
             cameraMode = cameraMode,
-            onSelect = onSelectSetting
+            onSelect = onSelectSetting,
+            iconRotation = iconRotation,
         )
     }
 }

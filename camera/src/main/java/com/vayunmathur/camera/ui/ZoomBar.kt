@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -54,11 +55,19 @@ internal fun ZoomBar(
     // defaults to the offered levels' span for previews/tests without a
     // live session.
     zoomRange: Pair<Float, Float> =
-        (zoomLevels.minOfOrNull { it.second } ?: 1f) to (zoomLevels.maxOfOrNull { it.second } ?: 1f)
+        (zoomLevels.minOfOrNull { it.second } ?: 1f) to (zoomLevels.maxOfOrNull { it.second } ?: 1f),
+    // Live in-scrub ratios (applied continuously, no committed side
+    // effects); chip taps and the scrub's final ratio go through
+    // [onZoomSelected] as committed zoom. Defaults to [onZoomSelected]
+    // for previews/tests without a live session.
+    onZoomLive: (Float) -> Unit = onZoomSelected,
+    // Glyph rotation for the physical device orientation: the numbers
+    // rotate in place like the other chrome, the bar layout does not.
+    iconRotation: Float = 0f,
 ) {
     // Insert the live zoom ratio between the two fixed levels it falls between,
     // unless it already matches one of the listed options.
-    val displayLevels = remember(zoomLevels, currentZoom) {
+    val liveDisplayLevels = remember(zoomLevels, currentZoom) {
         if (zoomLevels.any { kotlin.math.abs(it.second - currentZoom) < 0.05f }) {
             zoomLevels
         } else {
@@ -68,10 +77,18 @@ internal fun ZoomBar(
             else zoomLevels.toMutableList().apply { add(insertAt, entry) }
         }
     }
+    // While scrubbing, the chip set is frozen at its drag-start shape:
+    // inserting/removing the live-ratio chip mid-scrub resized the row
+    // under the finger and made the bar itself jitter, even though the
+    // ratio mapping (frozen width + anchor) was stable.
+    var frozenLevels by remember { mutableStateOf<List<Pair<String, Float>>?>(null) }
+    val displayLevels = frozenLevels ?: liveDisplayLevels
     // Latest values for the long-lived gesture handler below.
     val currentOnZoomSelected by rememberUpdatedState(onZoomSelected)
+    val currentOnZoomLive by rememberUpdatedState(onZoomLive)
     val currentZoomRange by rememberUpdatedState(zoomRange)
     val currentZoomState by rememberUpdatedState(currentZoom)
+    val currentDisplayLevels by rememberUpdatedState(liveDisplayLevels)
     var chipBounds by remember { mutableStateOf<List<ZoomChipBounds>>(emptyList()) }
     val currentChipBounds by rememberUpdatedState(chipBounds)
     Row(
@@ -83,18 +100,24 @@ internal fun ZoomBar(
             // anchored at drag start is scaled log-scale by the drag delta
             // (never by the finger's absolute position, so touch-down alone
             // emits nothing and a small move never jumps) and is applied
-            // live through onZoomSelected (CameraViewModel.setZoomRatio, so
-            // clamping and the panorama/photosphere zoom lock compose
-            // exactly as for pinch); a release without scrubbing selects
+            // live through onZoomLive (CameraViewModel.setZoomRatioLive:
+            // clamping and the panorama/photosphere zoom lock, but no
+            // lens-stop sync or persistence mid-scrub); the release
+            // commits the final ratio through onZoomSelected, and a
+            // release without scrubbing selects
             // the chip under the finger. Chips carry only a semantics click
             // action (accessibility / test clicks), no touch detector of
             // their own.
             .pointerInput(Unit) {
-                val router = ZoomScrubRouter(onZoom = { currentOnZoomSelected(it) })
+                val router = ZoomScrubRouter(
+                    onZoom = { currentOnZoomLive(it) },
+                    onCommit = { currentOnZoomSelected(it) },
+                )
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val (minZoom, maxZoom) = currentZoomRange
                     router.updateZoomRange(minZoom, maxZoom)
+                    frozenLevels = currentDisplayLevels
                     router.dragStart(down.position.x, size.width.toFloat(), currentZoomState)
                     try {
                         while (true) {
@@ -104,12 +127,18 @@ internal fun ZoomBar(
                             router.dragTo(pressed[0].position.x, viewConfiguration.touchSlop)
                             if (router.isScrubbing) event.changes.forEach { it.consume() }
                         }
-                        if (!router.dragEnd()) {
+                        // dragEnd commits a scrub's final ratio (lens-stop
+                        // sync + persistence run there, once); a release
+                        // without scrubbing selects the chip under the finger.
+                        val wasScrub = router.dragEnd()
+                        frozenLevels = null
+                        if (!wasScrub) {
                             zoomChipAt(currentChipBounds, down.position.x)
                                 ?.let { currentOnZoomSelected(it) }
                         }
                     } catch (e: Exception) {
                         router.dragCancel()
+                        frozenLevels = null
                         throw e
                     }
                 }
@@ -146,7 +175,8 @@ internal fun ZoomBar(
                     label,
                     color = if (isSelected) Color.White else Color(0xFFBBBBBB),
                     fontSize = 13.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.rotate(iconRotation),
                 )
             }
         }

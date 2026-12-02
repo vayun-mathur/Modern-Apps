@@ -9,17 +9,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.camera.platform.CameraMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 
 /**
- * Panorama/Photosphere zoom lock, UI side: no ZOOM setting is offered,
- * and the settings column renders no zoom bar (a zoom change would
- * change the native field of view, which is the change the lock
- * forbids for stitch input).
+ * Panorama/Photosphere zoom lock, UI side: zoom is not a config-row
+ * setting anywhere, and the settings column renders no zoom bar in the
+ * locked modes (a zoom change would change the native field of view,
+ * which is the change the lock forbids for stitch input).
  */
 @RunWith(AndroidJUnit4::class)
 class PanoramaZoomLockComposeTest {
@@ -43,20 +42,19 @@ class PanoramaZoomLockComposeTest {
     }
 
     @Test
-    fun settingsForModeExcludesZoomOnlyInLockedModes() {
+    fun zoomIsNotAConfigRowSettingInAnyMode() {
+        // The magnifier is gone from the config row: zoom lives only in
+        // the default ZoomBar pane, so no mode offers a ZOOM setting.
+        assertTrue(CameraSetting.entries.none { it.name == "ZOOM" })
         for (mode in listOf(CameraMode.PANORAMA, CameraMode.PHOTOSPHERE)) {
-            assertFalse(CameraSetting.ZOOM in settingsForMode(mode), "ZOOM offered in $mode")
             assertEquals(emptyList(), settingsForMode(mode), "settings offered in $mode")
-            // A ZOOM pane left open from Photo resolves to no pane there.
-            assertNull(effectiveSettingForMode(CameraSetting.ZOOM, mode))
         }
-        // Every other mode keeps its zoom entry, unchanged.
-        for (mode in CameraMode.entries - CameraMode.PANORAMA - CameraMode.PHOTOSPHERE) {
-            assertTrue(CameraSetting.ZOOM in settingsForMode(mode), "ZOOM missing in $mode")
-        }
+        // A stale photo-only pane left open resolves to no pane (the
+        // default ZoomBar, hidden in the locked modes) there.
+        assertNull(effectiveSettingForMode(CameraSetting.SHADOWS, CameraMode.PANORAMA))
         assertEquals(
-            CameraSetting.ZOOM,
-            effectiveSettingForMode(CameraSetting.ZOOM, CameraMode.PHOTO),
+            CameraSetting.BRIGHTNESS,
+            effectiveSettingForMode(CameraSetting.BRIGHTNESS, CameraMode.PHOTO),
         )
     }
 
@@ -71,7 +69,7 @@ class PanoramaZoomLockComposeTest {
 
     @Test
     fun photosphereShowsNoZoomBar() {
-        column(CameraMode.PHOTOSPHERE, CameraSetting.ZOOM)
+        column(CameraMode.PHOTOSPHERE, null)
         assertTrue(rule.onAllNodesWithText("2x").fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText("1x").fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText(".5").fetchSemanticsNodes().isEmpty())

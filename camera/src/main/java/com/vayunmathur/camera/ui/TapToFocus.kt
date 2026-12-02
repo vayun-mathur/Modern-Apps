@@ -97,6 +97,9 @@ internal fun Modifier.previewGestures(
     currentZoom: () -> Float,
     zoomRange: () -> Pair<Float, Float>,
     onZoom: (Float) -> Unit,
+    // Committed pinch zoom at gesture end (lens-stop sync/persistence
+    // run there, once); live moves go through [onZoom] only.
+    onZoomCommitted: ((Float) -> Unit)? = null,
     onFocus: (Float, Float) -> Unit,
     onLockFocus: (Float, Float) -> Unit,
     onFallback: () -> Unit,
@@ -127,6 +130,7 @@ internal fun Modifier.previewGestures(
 
     val router = PreviewGestureRouter(
         onZoom = onZoom,
+        onZoomCommitted = onZoomCommitted,
         onTap = { x, y ->
             val now = SystemClock.uptimeMillis()
             if (now - state.lastTapMs >= FOCUS_TAP_DEBOUNCE_MS) {

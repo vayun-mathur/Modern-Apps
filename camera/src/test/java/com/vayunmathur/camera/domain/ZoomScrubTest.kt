@@ -92,10 +92,11 @@ class ZoomScrubTest {
         router.dragTo(200f, touchSlopPx = 10f)
         assertTrue(router.isScrubbing)
         assertEquals(2, emitted.size)
-        // Relative from the 1x anchor: dx=50 -> 16^(50/400) = 1.414x,
-        // dx=100 -> 16^(100/400) = 2x. Position on the bar is irrelevant.
-        assertEquals(1.4142f, emitted[0], 0.001f)
-        assertEquals(2f, emitted[1], 0.001f)
+        // Relative from the 1x anchor, driven by the movement PAST the
+        // 10px slop: dx=50 -> eff 40 -> 16^(40/400) = 1.32x, dx=100 ->
+        // eff 90 -> 16^(90/400) = 1.87x. Position on the bar is irrelevant.
+        assertEquals(1.3195f, emitted[0], 0.001f)
+        assertEquals(1.8661f, emitted[1], 0.001f)
         assertTrue(router.dragEnd(), "a scrubbed gesture must not read as a tap")
     }
 
@@ -144,7 +145,7 @@ class ZoomScrubTest {
         router.dragStart(195f, 200f, currentRatio = 1f)
         router.dragTo(215f, touchSlopPx = 1f)
         assertEquals(1, emitted.size)
-        assertEquals(1.1487f, emitted[0], 0.001f)
+        assertEquals(1.1408f, emitted[0], 0.001f)
         assertTrue(emitted[0] < 1.3f, "small drag must stay near anchor, got $emitted")
     }
 
@@ -188,12 +189,71 @@ class ZoomScrubTest {
         router.dragStart(50f, 100f, currentRatio = 2f)
         // Same delta always yields the same ratio within one gesture, even
         // though the live-chip insertion would widen the real bar and the
-        // live ratio has since moved: dx=50 -> 2x * 4^(50/200) = 2.83x.
+        // live ratio has since moved: dx=50, past the 1px slop ->
+        // 2x * 4^(49/200) = 2.81x.
         router.dragTo(100f, touchSlopPx = 1f)
         router.dragTo(100f, touchSlopPx = 1f)
         assertEquals(2, emitted.size)
-        assertEquals(2.8284f, emitted[0], 0.001f)
+        assertEquals(2.8089f, emitted[0], 0.001f)
         assertEquals(emitted[0], emitted[1], 0.0001f)
+    }
+
+    @Test
+    fun scrubIsStrictlyMonotonicAcrossLensStops() {
+        // A steady rightward drag must emit a strictly increasing sequence
+        // over the whole range, with no plateau, snap or reversal at the
+        // 1x/2x/5x lens-stop ratios it crosses.
+        val emitted = mutableListOf<Float>()
+        val router = ZoomScrubRouter(onZoom = { emitted.add(it) })
+        router.updateZoomRange(0.5f, 10f)
+        router.dragStart(0f, 200f, currentRatio = 0.5f)
+        for (x in 10..400 step 10) router.dragTo(x.toFloat(), touchSlopPx = 0f)
+        assertTrue(router.dragEnd())
+        assertTrue(emitted.size > 20, "expected many live emissions, got $emitted")
+        assertTrue(
+            emitted.zipWithNext().all { (a, b) -> b > a },
+            "scrub must be strictly monotonic across stops: $emitted",
+        )
+        assertTrue(emitted.first() > 0.5f && emitted.last() == 10f, "endpoints: $emitted")
+        // It really crossed the stops (values on both sides of each).
+        for (stop in listOf(1f, 2f, 5f)) {
+            assertTrue(emitted.any { it < stop } && emitted.any { it > stop }, "must cross $stop: $emitted")
+        }
+    }
+
+    @Test
+    fun scrubOnsetHasNoSlopStep() {
+        // The first emission past the slop sits on the anchor, not a
+        // slop-sized factor away from it.
+        val emitted = mutableListOf<Float>()
+        val router = ZoomScrubRouter(onZoom = { emitted.add(it) })
+        router.updateZoomRange(0.5f, 10f)
+        router.dragStart(100f, 200f, currentRatio = 2f)
+        router.dragTo(121f, touchSlopPx = 20f)
+        assertEquals(1, emitted.size)
+        assertTrue(
+            kotlin.math.abs(emitted[0] / 2f - 1f) < 0.02f,
+            "first scrub emission must stay near the 2x anchor, got $emitted",
+        )
+    }
+
+    @Test
+    fun scrubCommitsOnceAtDragEndAndNeverOnCancel() {
+        val live = mutableListOf<Float>()
+        val committed = mutableListOf<Float>()
+        val router = ZoomScrubRouter(onZoom = { live.add(it) }, onCommit = { committed.add(it) })
+        router.updateZoomRange(0.5f, 10f)
+        router.dragStart(0f, 200f, currentRatio = 1f)
+        router.dragTo(80f, touchSlopPx = 0f)
+        router.dragTo(160f, touchSlopPx = 0f)
+        assertTrue(committed.isEmpty(), "no commit may fire mid-scrub: $committed")
+        assertTrue(router.dragEnd())
+        assertEquals(listOf(live.last()), committed, "one commit with the final ratio")
+
+        router.dragStart(0f, 200f, currentRatio = 1f)
+        router.dragTo(80f, touchSlopPx = 0f)
+        router.dragCancel()
+        assertEquals(1, committed.size, "a cancelled scrub must not commit: $committed")
     }
 
     @Test

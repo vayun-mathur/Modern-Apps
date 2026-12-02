@@ -18,7 +18,8 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 
-/** Video-mode settings: no stale photo panes, zoom + exposure available. */
+/** Video-mode settings: no stale photo panes; the ZoomBar is the default
+ * pane (not a config-row setting), exposure stays a pane. */
 @RunWith(AndroidJUnit4::class)
 class CameraVideoSettingsComposeTest {
 
@@ -49,12 +50,12 @@ class CameraVideoSettingsComposeTest {
         assertEquals(
             listOf(
                 CameraSetting.BRIGHTNESS, CameraSetting.SHADOWS, CameraSetting.WARMTH,
-                CameraSetting.EXPOSURE_TIME, CameraSetting.ISO, CameraSetting.ZOOM,
+                CameraSetting.EXPOSURE_TIME, CameraSetting.ISO,
             ),
             settingsForMode(CameraMode.PHOTO),
         )
         assertEquals(
-            listOf(CameraSetting.BRIGHTNESS, CameraSetting.ZOOM),
+            listOf(CameraSetting.BRIGHTNESS),
             settingsForMode(CameraMode.VIDEO),
         )
         assertEquals(settingsForMode(CameraMode.VIDEO), settingsForMode(CameraMode.TIMELAPSE))
@@ -69,10 +70,8 @@ class CameraVideoSettingsComposeTest {
             CameraSetting.BRIGHTNESS,
             effectiveSettingForMode(CameraSetting.BRIGHTNESS, CameraMode.VIDEO),
         )
-        assertEquals(
-            CameraSetting.ZOOM,
-            effectiveSettingForMode(CameraSetting.ZOOM, CameraMode.VIDEO),
-        )
+        // Zoom is not a setting at all: there is no zoom entry to resolve.
+        assertTrue(CameraSetting.entries.none { it.name == "ZOOM" })
     }
 
     @Test fun switchingPhotoShadowsPanelToVideoShowsZoomAndAppliesIt() {
@@ -107,18 +106,20 @@ class CameraVideoSettingsComposeTest {
         rule.onNodeWithText("+0.5").assertIsDisplayed()
     }
 
-    @Test fun videoModeZoomSettingShowsZoomBar() {
-        column(CameraMode.VIDEO, CameraSetting.ZOOM)
+    @Test fun videoModeDefaultPaneShowsZoomBar() {
+        // No pane selected: the ZoomBar is the default (and only) zoom
+        // surface in video too — it is not opened from the config row.
+        column(CameraMode.VIDEO, null)
         rule.onNodeWithText("2x").assertIsDisplayed()
     }
 
-    @Test fun videoSettingsRowOffersOnlyBrightnessAndZoom() {
+    @Test fun videoSettingsRowOffersOnlyBrightness() {
         rule.setContent {
             SettingsButtonRow(
                 activeSetting = null, cameraMode = CameraMode.VIDEO, onSelect = {},
             )
         }
         rule.waitForIdle()
-        assertEquals(2, rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size)
+        assertEquals(1, rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size)
     }
 }

@@ -135,6 +135,37 @@ class PreviewGestureRouterTest {
     }
 
     @Test
+    fun pinchIsMonotonicAcrossLensStopsAndCommitsOnceAtEnd() {
+        val zooms = mutableListOf<Float>()
+        val committed = mutableListOf<Float>()
+        val router = PreviewGestureRouter(
+            onZoom = { zooms.add(it) },
+            onTap = { _, _ -> },
+            onLongPress = { _, _ -> },
+            onZoomCommitted = { committed.add(it) },
+        )
+        router.updateZoomRange(0.5f, 10f)
+        router.pointerDown(1, 100f, 100f, 0.5f)
+        router.pointerDown(2, 150f, 100f, 0.5f)
+        repeat(12) { router.pinch(1.25f) }
+        assertTrue(committed.isEmpty(), "no commit may fire mid-pinch: $committed")
+        assertTrue(
+            zooms.zipWithNext().all { (a, b) -> b > a },
+            "pinch must be strictly monotonic across stops: $zooms",
+        )
+        assertTrue(zooms.any { it < 1f } && zooms.any { it > 5f }, "must cross stops: $zooms")
+        router.gestureEnd()
+        assertEquals(listOf(zooms.last()), committed, "one commit with the final ratio")
+
+        // A cancelled pinch commits nothing.
+        router.pointerDown(1, 100f, 100f, 1f)
+        router.pointerDown(2, 150f, 100f, 1f)
+        router.pinch(2f)
+        router.gestureCancel()
+        assertEquals(1, committed.size, "cancelled pinch must not commit: $committed")
+    }
+
+    @Test
     fun degenerateZoomRangeCollapsesToOne() {
         val r = Recorder()
         r.router.updateZoomRange(Float.NaN, -1f)
