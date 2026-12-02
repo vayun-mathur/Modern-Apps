@@ -48,7 +48,7 @@ class ProductMetadataPreviews {
     )
 
     @PreviewTest
-    @Preview(name = "3-product", group = "phone", widthDp = 360, heightDp = 780)
+    @Preview(name = "3-product-detail", group = "phone", widthDp = 360, heightDp = 780)
     @Composable
     fun Preview3Product() {
         DynamicTheme(darkTheme = false) {

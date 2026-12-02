@@ -73,8 +73,8 @@ class ShopViewModelCoverage2Test {
         } else { f.set(vm, value) }
     }
     private fun await(cond: () -> Boolean) {
-        val d = System.currentTimeMillis() + 15_000
-        while (!cond() && System.currentTimeMillis() < d) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(20) }
+        val deadline = System.currentTimeMillis() + 15_000
+        while (!cond() && System.currentTimeMillis() < deadline) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(20) }
         assertTrue(cond(), "condition not met")
     }
 

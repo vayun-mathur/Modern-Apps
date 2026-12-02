@@ -10,7 +10,10 @@ import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.shop.data.CartLine
 import com.vayunmathur.shop.data.Money
+import com.vayunmathur.shop.data.OrderTracking
+import com.vayunmathur.shop.data.PlacedOrder
 import com.vayunmathur.shop.data.ProductVariant
+import com.vayunmathur.shop.data.ShopProfile
 import com.vayunmathur.shop.data.UcpProduct
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
@@ -128,6 +131,56 @@ class MetadataPreviews {
             AppScaffold(topBar = {}) { padding ->
                 CartContent(cart = cart, modifier = Modifier.fillMaxSize().padding(padding))
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-profile-setup", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview4ProfileSetup() {
+        DynamicTheme(darkTheme = false) {
+            ProfileContent(profile = null, required = true, onSave = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-profile", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Profile() {
+        DynamicTheme(darkTheme = false) {
+            ProfileContent(
+                profile = ShopProfile(
+                    firstName = "Ada", lastName = "Lovelace", email = "ada@example.com",
+                    phone = "+14155550123", city = "London", country = "GB",
+                ),
+                required = false,
+                onSave = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-orders", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Orders() {
+        DynamicTheme(darkTheme = false) {
+            OrdersContent(
+                orders = listOf(
+                    PlacedOrder(
+                        checkoutId = "chk-fixture-1", placedAtMs = 1_768_651_200_000L,
+                        total = Money(12999, "USD"), itemCount = 1, status = "completed",
+                        shopDomain = "example.myshopify.com", storeName = "Trail Co.",
+                        orderId = "ord-fixture-1",
+                        tracking = OrderTracking(
+                            orderId = "ord-fixture-1", status = "shipped", currency = "USD",
+                            permalinkUrl = "https://example.myshopify.com/orders/ord-fixture-1",
+                        ),
+                    ),
+                ),
+                refreshing = false,
+                onRefresh = {},
+                onOpenUrl = {},
+            )
         }
     }
 }

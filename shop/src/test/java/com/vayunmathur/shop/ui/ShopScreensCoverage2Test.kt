@@ -43,8 +43,8 @@ class ShopScreensCoverage2Test {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private fun str(id: Int) = context.getString(id)
     private fun await(cond: () -> Boolean) {
-        val d = System.currentTimeMillis() + 15_000
-        while (!cond() && System.currentTimeMillis() < d) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(20) }
+        val deadline = System.currentTimeMillis() + 15_000
+        while (!cond() && System.currentTimeMillis() < deadline) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(20) }
         assertTrue(cond(), "condition not met")
     }
     private fun scrollTo(i: Int) { composeRule.onAllNodes(hasScrollAction())[0].performScrollToIndex(i) }

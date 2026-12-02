@@ -87,6 +87,7 @@ SCREENSHOT_COVERAGE	notes/src/main/java/com/vayunmathur/notes/Route.kt	ExternalN
 SCREENSHOT_COVERAGE	notes/src/main/java/com/vayunmathur/notes/Route.kt	InkEditor: ink editor draws on Room-backed block state with a stylus canvas; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	photos/src/main/java/com/vayunmathur/photos/Route.kt	Map: MapLibre GL surface backed by live basemap tiles; Layoutlib has no GL surface or tile source to render	1
 SCREENSHOT_COVERAGE	photos/src/main/java/com/vayunmathur/photos/Route.kt	SecureFolder: biometric/Keystore-gated vault grid whose thumbnails are decrypted with the vault password; no stateless Layoutlib slice	1
+SCREENSHOT_COVERAGE	shop/src/main/java/com/vayunmathur/shop/Route.kt	EmbeddedCheckout: merchant WebView checkout loads a secret-bearing live continue_url held only in in-memory ViewModel state; Layoutlib cannot render the merchant page	1
 SCREENSHOT_COVERAGE	taxi/src/main/java/com/vayunmathur/taxi/Route.kt	Accounts: screen reads the Lyft token store and live payment methods from the provider; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	taxi/src/main/java/com/vayunmathur/taxi/Route.kt	CurrentRide: tab polls the Lyft provider for a live active ride and delegates to live tracking; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	taxi/src/main/java/com/vayunmathur/taxi/Route.kt	LyftSignIn: live phone/SMS sign-in with a per-session UUID and token-store persistence; no stateless slice for Layoutlib	1
