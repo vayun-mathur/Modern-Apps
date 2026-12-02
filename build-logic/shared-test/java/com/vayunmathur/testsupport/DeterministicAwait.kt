@@ -27,6 +27,8 @@ import org.robolectric.Shadows
  * - [awaitSemantics] is a Compose semantics wait on a terminal node state,
  *   pumping the looper *and* the composition's test scheduler on every
  *   check for the same reason (see its doc).
+ * - [pumpUntil] is the step-bounded pumped wait the per-class copies used
+ *   for ViewModel/DataStore terminal states, now shared verbatim.
  *
  * None of these sleep, burn CPU, or read `System.currentTimeMillis`.
  */
@@ -129,3 +131,54 @@ fun ComposeContentTestRule.awaitSemantics(description: String, condition: () -> 
  * point where virtual time itself becomes the thing being tested.
  */
 private const val SCHEDULER_ADVANCE_SECONDS = 60
+
+/**
+ * Step-bounded pumped wait on a terminal [condition]: every step pumps
+ * the paused main looper (running the ViewModel/DataStore work queued
+ * there, including delayed tasks), then parks briefly so
+ * Dispatchers.IO/Default producers get a CPU slice on a contended box.
+ * The bound is pumping steps, never wall-clock seconds that CI contention
+ * can burn before any work runs. This is the shared form of the identical
+ * `pumpUntil` copies that used to live in individual test classes.
+ *
+ * With `stepMs > 0` each step also advances the looper's clock by that
+ * many milliseconds, running delayed work due in that window; classes
+ * whose delayed work must not be driven early pass `stepMs = 0`, which
+ * idles without advancing the clock. Pump first, then check: work that is
+ * already queued still needs that one pump to settle before the condition
+ * behind it can hold.
+ */
+fun pumpUntil(description: String, stepMs: Long = 200L, condition: () -> Boolean) {
+    var steps = 0
+    while (true) {
+        // Pump first, then check: the loops this replaces always idled at
+        // least once before judging the condition, and a condition that is
+        // already true at entry can still need that one pump for the work
+        // behind it to settle.
+        val looper = Looper.getMainLooper()
+        if (looper != null) {
+            val shadow = Shadows.shadowOf(looper)
+            if (stepMs > 0L) {
+                shadow.idleFor(stepMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+            } else {
+                shadow.idle()
+            }
+        }
+        if (condition()) break
+        java.util.concurrent.locks.LockSupport.parkNanos(
+            java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(PUMP_PARK_MS),
+        )
+        if (++steps >= MAX_PUMP_STEPS) {
+            throw AssertionError(
+                "timed out waiting for: $description",
+                AssertionError("timed out (step-bounded): $description after $MAX_PUMP_STEPS pumps"),
+            )
+        }
+    }
+}
+
+/** Park between [pumpUntil] steps so IO/Default producers get a CPU slice. */
+private const val PUMP_PARK_MS = 50L
+
+/** Step bound for [pumpUntil]: steps are looper pumps, never wall-clock time. */
+private const val MAX_PUMP_STEPS = 6_000
