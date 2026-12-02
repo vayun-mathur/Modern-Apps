@@ -31,7 +31,6 @@
     <string name="sync_failed_fdroid">F-Droid wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>
     <string name="sync_failed_modern_apps">Modern Apps wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>
     <string name="play_unavailable">Play Store Ergebnisse nicht verfügbar: %1$s</string>
-    <string name="search_placeholder">Suche nach einer App</string>
     <string name="search_prompt_title">Durchsuche alle Quellen auf einmal</string>
     <string name="search_prompt_message">Modern Apps und F-Droid antworten direkt von diesem Handy; Play Store Ergebnisse folgen einen Moment später.</string>
     <string name="search_no_results_title">Keine Ergebnisse für \"%1$s\"</string>

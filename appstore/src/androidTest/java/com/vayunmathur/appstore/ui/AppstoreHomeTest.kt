@@ -103,7 +103,7 @@ class AppstoreHomeTest {
         private const val SHORT_TIMEOUT_MS = 5_000L
         private const val HOME_TAB_LABEL = "Home"
         private const val SEARCH_TAB_LABEL = "Search"
-        private const val SEARCH_PLACEHOLDER = "Search for an app"
+        private const val SEARCH_PLACEHOLDER = "Search"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
         /**

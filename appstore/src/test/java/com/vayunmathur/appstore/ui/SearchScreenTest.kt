@@ -44,7 +44,7 @@ class SearchScreenTest {
         }
         rule.setContent { SearchScreen(state = SearchUiState(), actions = actions) }
 
-        rule.onNodeWithText("Search for an app").performTextInput("sign")
+        rule.onNodeWithText("Search").performTextInput("sign")
         rule.waitForIdle()
         assertEquals("sign", query)
     }

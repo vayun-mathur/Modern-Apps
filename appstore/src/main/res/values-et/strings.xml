@@ -9,7 +9,6 @@
     <string name="installed_2">Paigaldatud: %1$s</string>
     <string name="uninstall_3">Kas eemaldad „%1$s“ rakenduse?</string>
     <string name="this_will_uninstall_you_can_reinstall_la">„%1$s“ saab järgnevaga eemaldatud. Võid ta alati uuesti paigaldada.</string>
-    <string name="search_placeholder">Otsi rakendust</string>
     <string name="filter_all">Kõik</string>
     <string name="updates_checking">Kontrollin uuenduste olemasolu…</string>
     <string name="source_chip_fdroid">F-Droid</string>

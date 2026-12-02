@@ -37,7 +37,6 @@
     <string name="sync_failed_fdroid">F-Droid nie został zsynchronizowany. Istniejące aplikacje pozostały niezmienione.</string>
     <string name="sync_failed_modern_apps">Modern Apps nie zostało zsynchronizowane. Istniejące aplikacje pozostały niezmienione.</string>
     <string name="play_unavailable">Wyniki w Sklepie Play są niedostępne: %1$s</string>
-    <string name="search_placeholder">Wyszukaj aplikację</string>
     <string name="search_prompt_title">Przeszukaj wszystkie źródła na raz</string>
     <string name="search_prompt_message">Modern Apps i F-Droid odpowiadają bezpośrednio z tego telefonu; wyniki z Google Play pojawią się chwilę później.</string>
     <string name="search_no_results_title">Brak wyników dla „%1$s”</string>

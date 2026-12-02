@@ -31,7 +31,6 @@
     <string name="sync_failed_fdroid">F-Droid 未同步。现有应用未更改。</string>
     <string name="sync_failed_modern_apps">Modern Apps 未同步。现有应用未更改。</string>
     <string name="play_unavailable">Play 商店结果不可用：%1$s</string>
-    <string name="search_placeholder">搜索应用</string>
     <string name="search_prompt_title">一次搜索所有来源</string>
     <string name="search_prompt_message">Modern Apps 和 F-Droid 直接从本机返回结果；Play 商店结果稍后显示。</string>
     <string name="search_no_results_title">“%1$s”没有结果</string>

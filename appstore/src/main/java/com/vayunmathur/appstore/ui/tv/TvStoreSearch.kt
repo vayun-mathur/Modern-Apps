@@ -34,6 +34,7 @@ import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.tv.tvFullWidth
 import com.vayunmathur.library.ui.IconPackage
 import com.vayunmathur.library.ui.IconSearch
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The TV search hub: a D-pad text field, source-filter chips, and the
@@ -90,7 +91,7 @@ internal fun TvStoreSearchScreen(
             TvTextField(
                 value = state.query,
                 onValueChange = onQueryChange,
-                placeholder = stringResource(R.string.search_placeholder),
+                placeholder = stringResource(UiR.string.search),
                 leading = { IconSearch() },
                 imeAction = ImeAction.Search,
                 focusRequester = fieldFocus,

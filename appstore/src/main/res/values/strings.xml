@@ -68,7 +68,6 @@
     <string name="play_rate_limited">Play Store is limiting requests — waiting before trying again…</string>
 
     <!-- Search. -->
-    <string name="search_placeholder">Search for an app</string>
     <string name="search_prompt_title">Search every source at once</string>
     <string name="search_prompt_message">Modern Apps and F-Droid answer straight from this phone; Play results follow a moment later.</string>
     <string name="search_failed_title">Search failed</string>

@@ -33,7 +33,6 @@
     <string name="sync_failed_fdroid">F-Droid sinxronizasiya olunmadı. Onun mövcud tətbiqləri dəyişməz qalıb.</string>
     <string name="sync_failed_modern_apps">Müasir tətbiqlər sinxronlaşdırılmadı. Mövcud tətbiqlər dəyişməz qalıb.</string>
     <string name="play_unavailable">Play Store nəticələri əlçatan deyil: %1$s</string>
-    <string name="search_placeholder">Tətbiq axtarın</string>
     <string name="search_prompt_title">Bütün mənbələrdə eyni anda axtarış aparın</string>
     <string name="search_prompt_message">\"Modern Apps\" və \"F-Droid\" birbaşa bu telefondan cavab verir; \"Play\" nəticələri isə bir az sonra görünür.</string>
     <string name="search_no_results_title">\"%1$s\" üçün nəticə yoxdur</string>

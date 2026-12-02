@@ -33,7 +33,6 @@
     <string name="sync_failed_fdroid">لم تتم مزامنة F-Droid. تطبيقاته الحالية لم تتغير.</string>
     <string name="sync_failed_modern_apps">لم تتم مزامنة Modern Apps. تطبيقاتها الحالية لم تتغير.</string>
     <string name="play_unavailable">نتائج متجر Play غير متوفرة: %1$s</string>
-    <string name="search_placeholder">البحث عن تطبيق</string>
     <string name="search_prompt_title">البحث في كل مصدر في وقت واحد</string>
     <string name="search_prompt_message">تجيب Modern Apps وF-Droid مباشرة من هذا الهاتف؛ وتَتبَع نتائج Play بعد لحظة.</string>
     <string name="search_no_results_title">لا نتائج لـ \"%1$s\"</string>

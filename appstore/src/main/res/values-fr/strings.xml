@@ -49,7 +49,6 @@
     <string name="source_chip_play">Play Store</string>
     <string name="search_no_results_message">Essayez une recherche plus courte ou une partie du nom du paquet.</string>
     <string name="search_no_results_title">Aucun résultat pour « %1$s »</string>
-    <string name="search_placeholder">Rechercher une application</string>
     <string name="search_prompt_message">Les résultats de Modern Apps et de F-Droid s’affichent directement depuis ce téléphone ; ceux du Play Store arrivent quelques instants plus tard.</string>
     <string name="search_prompt_title">Rechercher dans toutes les sources à la fois</string>
     <string name="section_category_subtitle">Applications de cette catégorie issues du catalogue hors ligne</string>

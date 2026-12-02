@@ -33,6 +33,7 @@ import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Search across every source at once.
@@ -60,7 +61,7 @@ fun SearchScreen(
         search = ScaffoldSearch(
             query = state.query,
             onQueryChange = actions::setSearch,
-            placeholder = stringResource(R.string.search_placeholder),
+            placeholder = stringResource(UiR.string.search),
             modifier = Modifier.focusRequester(focusRequester),
         ),
     ) { padding ->

@@ -108,7 +108,7 @@ class TvMainActivityTest {
         composeRule.onNodeWithText("Search").performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitUntil(timeoutMillis = 15_000) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-            composeRule.onAllNodesWithText("Search for an app", substring = true)
+            composeRule.onAllNodesWithText("Search", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         // Return home the way the frame's own test does (TvRouteAppFrameTest):

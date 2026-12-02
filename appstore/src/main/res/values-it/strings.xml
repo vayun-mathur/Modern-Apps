@@ -41,7 +41,6 @@
     <string name="sync_failed_fdroid">Impossibile sincronizzare F-Droid. Le app esistenti sono rimaste invariate.</string>
     <string name="sync_failed_modern_apps">Impossibile sincronizzare Modern Apps. Le app esistenti sono rimaste invariate.</string>
     <string name="play_unavailable">Risultati del Play Store non disponibili: %1$s</string>
-    <string name="search_placeholder">Cerca un\'app</string>
     <string name="library_empty_title">Nessun elemento corrisponde a questo filtro</string>
     <string name="library_empty_message">Le app che installi sono elencate qui, raggruppate in base alla fonte di provenienza.</string>
     <string name="action_check_again">Controlla di nuovo</string>

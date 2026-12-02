@@ -36,7 +36,6 @@
     <string name="sync_all_sources_off">Inget att synkronisera. Alla källor är avstängda.</string>
     <string name="play_unavailable">Resultat från Play Butik är inte tillgängliga: %1$s</string>
     <string name="play_rate_limited">Play Butik begränsar förfrågningar. Väntar innan nästa försök…</string>
-    <string name="search_placeholder">Sök efter en app</string>
     <string name="search_prompt_title">Sök i alla källor samtidigt</string>
     <string name="search_prompt_message">Modern Apps och F-Droid svarar direkt från telefonen; resultat från Play kommer strax efter.</string>
     <string name="search_no_results_title">Inga resultat för ”%1$s”</string>
