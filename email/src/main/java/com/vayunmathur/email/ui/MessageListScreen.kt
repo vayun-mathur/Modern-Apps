@@ -69,6 +69,7 @@ import com.vayunmathur.library.ui.SnackbarHost
 import com.vayunmathur.library.ui.SnackbarHostState
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.sharedText
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,6 +153,7 @@ fun MessageListScreen(
         search = if (isSearching && !selectionActive) ScaffoldSearch(
             query = state.searchQuery,
             onQueryChange = { actions.setSearchQuery(it) },
+            placeholder = stringResource(UiR.string.search),
         ) else null,
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
