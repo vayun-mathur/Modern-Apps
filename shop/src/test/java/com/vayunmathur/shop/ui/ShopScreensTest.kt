@@ -2,8 +2,11 @@ package com.vayunmathur.shop.ui
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasScrollAction
@@ -247,6 +250,54 @@ class ShopScreensTest {
         composeRule.onNodeWithText("2 items · $120.00").assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.view_order)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.track_package)).assertIsDisplayed()
+    }
+
+    @Test
+    fun ordersContent_inProgressShowsDeleteCompletedDoesNot() {
+        val pending = PlacedOrder(
+            checkoutId = "chk-pending", placedAtMs = 1_700_000_000_000, total = Money(5_000, "USD"),
+            itemCount = 1, continueUrl = "https://cool.example/checkout", status = "pending",
+            shopDomain = "cool.example", storeName = "Cool Store",
+        )
+        val completed = PlacedOrder(
+            checkoutId = "chk-done", placedAtMs = 1_700_000_100_000, total = Money(9_000, "USD"),
+            itemCount = 1, continueUrl = "https://kitchen.example/orders/1", status = "completed",
+            shopDomain = "kitchen.example", storeName = "Kitchen",
+        )
+        var deleted: PlacedOrder? = null
+        composeRule.setContent {
+            OrdersContent(
+                orders = listOf(pending, completed), refreshing = false, onRefresh = {},
+                onOpenUrl = {}, onDeleteOrder = { deleted = it },
+            )
+        }
+        composeRule.onNodeWithText(str(R.string.continue_in_browser)).assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Delete").assertCountEquals(1)
+        composeRule.onNodeWithContentDescription("Delete").performClick()
+        assertEquals(pending, deleted)
+    }
+
+    @Test
+    fun ordersScreen_deleteInProgressRemovesItFromStore() {
+        val pending = PlacedOrder(
+            checkoutId = "chk-pending", placedAtMs = 1_700_000_000_000, total = Money(5_000, "USD"),
+            itemCount = 1, continueUrl = "https://cool.example/checkout", status = "pending",
+            shopDomain = "cool.example", storeName = "Cool Store",
+        )
+        val completed = PlacedOrder(
+            checkoutId = "chk-done", placedAtMs = 1_700_000_100_000, total = Money(9_000, "USD"),
+            itemCount = 1, status = "completed", shopDomain = "kitchen.example", storeName = "Kitchen",
+        )
+        runBlocking { OrderStore.add(context, completed); OrderStore.add(context, pending) }
+        val vm = ShopViewModel()
+        vm.loadOrders(context)
+        await { vm.orders.size == 2 }
+        composeRule.setContent { OrdersScreen(vm) }
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithContentDescription("Delete").assertCountEquals(1)
+        composeRule.onNodeWithContentDescription("Delete").performClick()
+        await { vm.orders == listOf(completed) }
+        runBlocking { assertEquals(listOf(completed), OrderStore.getAll(context)) }
     }
 
     @Test

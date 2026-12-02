@@ -319,6 +319,15 @@ class ShopViewModel(
         }
     }
 
+    /** Deletes an in-progress order entirely from the persisted store. Completed orders are kept. */
+    fun deleteOrder(order: PlacedOrder, context: Context) {
+        if (!order.isInProgress) return
+        viewModelScope.launch {
+            orders = OrderStore.remove(context, order)
+            OrderTrackingSync.schedule(context, orders)
+        }
+    }
+
     fun refreshTracking(context: Context) {
         if (refreshingTracking) return
         refreshingTracking = true

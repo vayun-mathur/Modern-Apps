@@ -17,6 +17,8 @@
     <string name="orders">Orders</string>
     <string name="no_orders_yet">No orders yet</string>
     <string name="continue_in_browser">Continue in browser</string>
+    <!-- OrdersScreen: confirmation after an in-progress order is deleted from the orders list -->
+    <string name="order_deleted">Order deleted</string>
     <string name="estimated_subtotal">Estimated subtotal</string>
     <string name="checkout_pending">Payment not confirmed</string>
     <string name="order_placed">Order placed</string>

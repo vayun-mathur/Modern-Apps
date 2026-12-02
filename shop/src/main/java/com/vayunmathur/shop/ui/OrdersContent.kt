@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
@@ -46,6 +48,7 @@ fun OrdersContent(
     refreshing: Boolean,
     onRefresh: () -> Unit,
     onOpenUrl: (String) -> Unit,
+    onDeleteOrder: (PlacedOrder) -> Unit = {},
 ) {
     AppScaffold(
         title = stringResource(R.string.orders),
@@ -69,7 +72,7 @@ fun OrdersContent(
                 modifier = Modifier.fillMaxSize().padding(padding),
             ) {
                 items(orders, key = { "${it.shopDomain}-${it.checkoutId}-${it.placedAtMs}" }) { order ->
-                    OrderRow(order = order, onOpen = onOpenUrl)
+                    OrderRow(order = order, onOpen = onOpenUrl, onDelete = { onDeleteOrder(order) })
                 }
             }
         }
@@ -77,7 +80,7 @@ fun OrdersContent(
 }
 
 @Composable
-private fun OrderRow(order: PlacedOrder, onOpen: (String) -> Unit) {
+private fun OrderRow(order: PlacedOrder, onOpen: (String) -> Unit, onDelete: () -> Unit = {}) {
     val tracking = order.tracking
     val completed = order.status == "completed"
     Card {
@@ -89,6 +92,9 @@ private fun OrderRow(order: PlacedOrder, onOpen: (String) -> Unit) {
                     modifier = Modifier.weight(1f),
                 )
                 tracking?.label?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+                if (order.isInProgress) {
+                    IconButton(onClick = onDelete) { IconDelete() }
+                }
             }
             Text(
                 stringResource(

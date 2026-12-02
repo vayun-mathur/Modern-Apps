@@ -167,6 +167,9 @@ data class PlacedOrder(
     val tracking: OrderTracking? = null,
 ) {
     val displayName: String get() = storeName.ifBlank { shopDomain }
+
+    /** In-progress checkouts are the not-yet-completed records shown as "Continue in browser". */
+    val isInProgress: Boolean get() = status != "completed"
 }
 
 /** Contract for ucp error. */

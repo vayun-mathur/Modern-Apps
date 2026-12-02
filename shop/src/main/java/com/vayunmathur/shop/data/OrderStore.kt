@@ -23,6 +23,14 @@ object OrderStore {
         runCatching { json.decodeFromString<List<PlacedOrder>>(raw) }.getOrDefault(emptyList())
     }
 
+    /** Removes one stored record entirely, matched by its list identity. */
+    suspend fun remove(context: Context, order: PlacedOrder): List<PlacedOrder> = update(context) { current ->
+        current.filterNot {
+            it.checkoutId == order.checkoutId && it.shopDomain == order.shopDomain &&
+                it.placedAtMs == order.placedAtMs
+        }
+    }
+
     suspend fun add(context: Context, order: PlacedOrder) = update(context) { current ->
         val others = current.filterNot {
             it.checkoutId == order.checkoutId && it.shopDomain == order.shopDomain
