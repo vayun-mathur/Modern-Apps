@@ -9,7 +9,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ListItem
@@ -18,11 +17,9 @@ import com.vayunmathur.news.R
 import com.vayunmathur.news.platform.NewsViewModel
 
 /**
- * News settings: holds the Local news location preference (reader
- * options are in the reader). Picking a location is navigation
- * ([com.vayunmathur.news.Route.LocalLocation]), not local screen state.
- * There is no feed-order setting: the feed has one ordering (see
- * [com.vayunmathur.news.domain.FeedRanking]).
+ * News settings. Holds the Local news location preference. Picking a
+ * location is navigation ([com.vayunmathur.news.Route.LocalLocation]),
+ * not local screen state.
  */
 @Composable
 fun SettingsScreen(
@@ -61,10 +58,6 @@ internal fun SettingsContent(
                     Text(localLocation ?: stringResource(R.string.local_location_unset))
                 },
                 modifier = Modifier.clickable { onOpenLocalLocation() },
-            )
-            Text(
-                stringResource(R.string.settings_note),
-                modifier = Modifier.padding(16.dp),
             )
         }
         }

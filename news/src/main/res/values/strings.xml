@@ -18,7 +18,6 @@
     <string name="feed_local_empty">No downloaded news from %1$s yet. Pull to refresh, or pick a wider place (for example your state or region) in Settings.</string>
     <!-- SettingsScreen -->
     <string name="settings_title">Settings</string>
-    <string name="settings_note">Reader text options are in the reader.</string>
     <!-- LocalLocationScreen / SettingsScreen setting -->
     <string name="local_location_title">Local news location</string>
     <string name="local_location_note">Choose where Local news comes from. Local shows only sources from that place; other places are not mixed in. This is only a preference — the app never uses your device location.</string>
