@@ -118,7 +118,7 @@ internal fun SearchContent(
         search = ScaffoldSearch(
             query = query,
             onQueryChange = onQueryChange,
-            placeholder = stringResource(R.string.search_products),
+            placeholder = stringResource(UiR.string.search),
             modifier = Modifier.focusRequester(focusRequester),
             onSearch = {
                 if (!searching && query.isNotBlank()) {

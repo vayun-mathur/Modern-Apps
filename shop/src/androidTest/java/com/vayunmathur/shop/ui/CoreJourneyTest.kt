@@ -47,7 +47,7 @@ class CoreJourneyTest {
             device.swipe(500, 1200, 500, 400, 20)
         }
         clickText(device, "Continue")
-        waitAny(device, "Search products", "Shop", "No products found")
+        waitAny(device, "Search", "Shop", "No products found")
         assertEquals(packageName, device.currentPackageName)
     }
 

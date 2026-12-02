@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Shop</string>
     <string name="search">Search</string>
-    <string name="search_products">Search products</string>
     <string name="no_products_found">No products found</string>
     <string name="check_connection_retry">Enter a search or try a different query</string>
     <!-- SearchScreen: initial state before any search has run -->

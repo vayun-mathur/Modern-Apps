@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Pood</string>
     <string name="search">Otsi</string>
-    <string name="search_products">Otsi tooteid</string>
     <string name="no_products_found">Ühtegi toodet ei leidu</string>
     <string name="check_connection_retry">Sisesta otsing või proovi muud märingt</string>
     <string name="cart">Ostukorv</string>

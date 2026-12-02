@@ -63,7 +63,7 @@ class FullE2eTest {
         assertNotNull(
             "profile setup form never appeared; the app may have crashed on launch",
             device.wait(Until.findObject(By.text(PROFILE_SETUP_HEADING)), CONTENT_TIMEOUT_MS)
-                ?: device.findObject(By.text("Search products")),
+                ?: device.findObject(By.text("Search")),
         )
         // Still alive in front: the process did not crash after painting content.
         assertEquals(packageName, device.currentPackageName)
