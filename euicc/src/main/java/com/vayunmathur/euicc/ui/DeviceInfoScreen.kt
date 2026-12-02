@@ -1,16 +1,11 @@
 package com.vayunmathur.euicc.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.euicc.R
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.euicc.Route
 import com.vayunmathur.euicc.platform.EuiccScreenState
-import com.vayunmathur.euicc.ui.dialogs.EidDialog
 import androidx.compose.ui.Modifier
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.SettingsRow
@@ -31,7 +26,6 @@ import com.vayunmathur.library.util.NavBackStack
  */
 @Composable
 fun DeviceInfoScreen(state: EuiccScreenState, backStack: NavBackStack<Route>, onRemoveNotification: (Int) -> Unit) {
-    var showEidQr by remember { mutableStateOf(false) }
     val eid = state.eid
     val messenger = rememberMessenger()
     val removedMessage = stringResource(R.string.notification_removed)
@@ -46,7 +40,7 @@ fun DeviceInfoScreen(state: EuiccScreenState, backStack: NavBackStack<Route>, on
                 title = stringResource(R.string.eid_number),
                 supportingText = eid ?: stringResource(R.string.eid_not_found),
                 enabled = eid != null,
-                onClick = if (eid != null) ({ showEidQr = true }) else null,
+                onClick = if (eid != null) ({ backStack.add(Route.EidDialog(eid)) }) else null,
             )
             SettingsRow(
                 title = stringResource(R.string.sgp22_version),
@@ -75,9 +69,5 @@ fun DeviceInfoScreen(state: EuiccScreenState, backStack: NavBackStack<Route>, on
                 }
             }
         }
-    }
-
-    if (showEidQr && eid != null) {
-        EidDialog(eid = eid, onDismiss = { showEidQr = false })
     }
 }

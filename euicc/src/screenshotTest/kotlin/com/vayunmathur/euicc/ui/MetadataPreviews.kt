@@ -12,7 +12,13 @@ import com.vayunmathur.euicc.Route
 import com.vayunmathur.euicc.data.EuiccInfo
 import com.vayunmathur.euicc.data.Notification
 import com.vayunmathur.euicc.data.Profile
+import com.vayunmathur.euicc.platform.DownloadState
 import com.vayunmathur.euicc.platform.EuiccScreenState
+import com.vayunmathur.euicc.ui.dialogs.DisableProfileDialogContent
+import com.vayunmathur.euicc.ui.dialogs.EidDialog
+import com.vayunmathur.euicc.ui.dialogs.EnableProfileDialogContent
+import com.vayunmathur.euicc.ui.dialogs.EraseProfileDialogContent
+import com.vayunmathur.euicc.ui.dialogs.RenameDialog
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.NavBackStack
 
@@ -64,7 +70,7 @@ class MetadataPreviews {
     private val sampleInfo = EuiccInfo(svn = "2.2.0")
 
     @PreviewTest
-    @Preview(name = "1-profiles", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-home", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Profiles() {
         DynamicTheme(darkTheme = true) {
@@ -84,7 +90,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-empty", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-home-empty", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Empty() {
         DynamicTheme(darkTheme = true) {
@@ -104,7 +110,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "3-profile-detail", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview3Expanded() {
         DynamicTheme(darkTheme = true) {
@@ -131,13 +137,122 @@ class MetadataPreviews {
                         iccid = sampleProfiles.first().iccid,
                         state = state,
                         backStack = NavBackStack(arrayOf(Route.Home)),
-                        onEnable = {},
-                        onDisable = {},
-                        onErase = {},
-                        onRename = { _, _ -> },
                     )
                 }
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-device-info", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview4DeviceInfo() {
+        DynamicTheme(darkTheme = true) {
+            DeviceInfoScreen(
+                state = EuiccScreenState(
+                    loading = false,
+                    eid = "89044000001234567890123456789012",
+                    info = sampleInfo,
+                    profiles = sampleProfiles,
+                    notifications = sampleNotifications,
+                ),
+                backStack = NavBackStack(arrayOf(Route.Home, Route.DeviceInfo)),
+                onRemoveNotification = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-add-sim", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5AddSim() {
+        DynamicTheme(darkTheme = true) {
+            AddSimScreen(backStack = NavBackStack(arrayOf(Route.Home, Route.AddSim)))
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-scan-qr", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6ScanQr() {
+        DynamicTheme(darkTheme = true) {
+            QrScannerScreen(
+                backStack = NavBackStack(arrayOf(Route.Home, Route.ScanQr)),
+                onResult = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-activation-code", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7ActivationCode() {
+        DynamicTheme(darkTheme = true) {
+            ActivationCodeScreen(backStack = NavBackStack(arrayOf(Route.Home, Route.ActivationCode)))
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-download", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Download() {
+        DynamicTheme(darkTheme = true) {
+            DownloadScreen(
+                activationCode = "LPA:1\$smdp.example.com\$MATCH1",
+                imei = null,
+                confirmationCode = null,
+                state = DownloadState.Confirm(carrier = "Example Mobile", profileName = "Example Prepaid"),
+                onStart = { _, _, _ -> },
+                onConfirm = {},
+                onSubmitCode = {},
+                onCancelSession = {},
+                onDone = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-eid-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9EidDialog() {
+        DynamicTheme(darkTheme = true) {
+            EidDialog(eid = "89044000001234567890123456789012", onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-enable-profile-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10EnableProfileDialog() {
+        DynamicTheme(darkTheme = true) {
+            EnableProfileDialogContent(profileLabel = "Global Data 5GB", currentLabel = "Work", onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-disable-profile-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11DisableProfileDialog() {
+        DynamicTheme(darkTheme = true) {
+            DisableProfileDialogContent(profileLabel = "Work", onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-erase-profile-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12EraseProfileDialog() {
+        DynamicTheme(darkTheme = true) {
+            EraseProfileDialogContent(profileLabel = "Work", onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-rename-profile-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13RenameProfileDialog() {
+        DynamicTheme(darkTheme = true) {
+            RenameDialog(profile = sampleProfiles.first(), onConfirm = {}, onDismiss = {})
         }
     }
 }

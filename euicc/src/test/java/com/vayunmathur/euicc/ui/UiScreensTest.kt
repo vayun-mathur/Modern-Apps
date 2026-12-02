@@ -17,6 +17,10 @@ import com.vayunmathur.euicc.data.EuiccInfo
 import com.vayunmathur.euicc.data.Notification
 import com.vayunmathur.euicc.data.Profile
 import com.vayunmathur.euicc.platform.EuiccScreenState
+import com.vayunmathur.euicc.ui.dialogs.DisableProfileDialogContent
+import com.vayunmathur.euicc.ui.dialogs.EnableProfileDialogContent
+import com.vayunmathur.euicc.ui.dialogs.EraseProfileDialogContent
+import com.vayunmathur.euicc.ui.dialogs.RenameDialog
 import com.vayunmathur.library.util.NavBackStack
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -165,8 +169,9 @@ class UiScreensTest {
         rule.onNodeWithText(str(R.string.no_notifications)).assertExists()
     }
 
-    @Test fun `device info shows version notifications remove and eid dialog`() {
+    @Test fun `device info shows version notifications remove and pushes eid dialog`() {
         var removed: Int? = null
+        val backStack = stack(Route.Home, Route.DeviceInfo)
         rule.setContent {
             DeviceInfoScreen(
                 state = EuiccScreenState(
@@ -174,7 +179,7 @@ class UiScreensTest {
                     info = EuiccInfo(svn = "2.2.0"),
                     notifications = listOf(Notification(seqNumber = 3, operation = "install", address = "smdp.example.com")),
                 ),
-                backStack = stack(Route.Home), onRemoveNotification = { removed = it },
+                backStack = backStack, onRemoveNotification = { removed = it },
             )
         }
         rule.onNodeWithText("2.2.0").assertExists()
@@ -182,72 +187,108 @@ class UiScreensTest {
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.remove)).performClick()
         assertEquals(3, removed)
         rule.onNodeWithText("89044000001234567890123456789012").performClick()
-        rule.onNodeWithText("8904 4000 0012 3456 7890 1234 5678 9012").assertIsDisplayed()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.done)).performClick()
-        rule.onNodeWithText(str(R.string.eid_qr_code_dialog_title)).assertDoesNotExist()
+        assertEquals(Route.EidDialog("89044000001234567890123456789012"), backStack.last())
     }
 
     // ---- ProfileDetail ----
 
-    @Test fun `profile detail disabled profile enable dialog confirms`() {
-        var enabled: Profile? = null
+    @Test fun `profile detail disabled profile pushes enable dialog and content confirms`() {
+        val backStack = stack(Route.Home, Route.ProfileDetail("iccid-2"))
         rule.setContent {
             ProfileDetailScreen(
                 iccid = "iccid-2",
                 state = EuiccScreenState(loading = false, profiles = listOf(enabledProfile, disabledProfile)),
-                backStack = stack(Route.Home),
-                onEnable = { enabled = it }, onDisable = {}, onErase = {}, onRename = { _, _ -> },
+                backStack = backStack,
             )
         }
         rule.onNodeWithText(str(R.string.profile_status_disabled)).assertExists()
         rule.onNodeWithText("Travel eSIM").assertExists()
         rule.onNodeWithText("8901000002").assertExists()
         rule.onNodeWithText(str(R.string.enable_profile_title)).performClick()
-        rule.onNodeWithText(str(R.string.enable_carrier_dialog_text, "Global Data", "Work")).assertIsDisplayed()
-        // Confirm button carries the same Enable label; click the last match (dialog).
-        rule.onAllNodesWithText(str(R.string.enable_profile_title))[1].performClick()
-        assertEquals(disabledProfile, enabled)
+        assertEquals(Route.EnableProfileDialog("iccid-2"), backStack.last())
     }
 
-    @Test fun `profile detail enabled profile disable and erase dialogs dismiss and confirm`() {
-        var disabled: Profile? = null; var erased: Profile? = null
+    @Test fun `enable profile dialog content confirms`() {
+        var confirmed = 0
+        rule.setContent {
+            EnableProfileDialogContent(
+                profileLabel = "Global Data", currentLabel = "Work",
+                onConfirm = { confirmed++ }, onDismiss = {},
+            )
+        }
+        rule.onNodeWithText(str(R.string.enable_carrier_dialog_text, "Global Data", "Work")).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.enable_profile_title)).performClick()
+        assertEquals(1, confirmed)
+    }
+
+    @Test fun `profile detail enabled profile pushes disable and erase dialogs`() {
+        val backStack = stack(Route.Home, Route.ProfileDetail("iccid-1"))
         rule.setContent {
             ProfileDetailScreen(
                 iccid = "iccid-1",
                 state = EuiccScreenState(loading = false, profiles = listOf(enabledProfile)),
-                backStack = stack(Route.Home),
-                onEnable = {}, onDisable = { disabled = it }, onErase = { erased = it }, onRename = { _, _ -> },
+                backStack = backStack,
             )
         }
         rule.onNodeWithText(str(R.string.profile_status_enabled)).assertExists()
         rule.onNodeWithText(str(R.string.disable_profile_title)).performClick()
-        rule.onNodeWithText(str(R.string.disable_carrier_dialog_text, "Work")).assertIsDisplayed()
-        rule.onAllNodesWithText(str(R.string.disable_profile_title))[1].performClick()
-        assertEquals(enabledProfile, disabled)
+        assertEquals(Route.DisableProfileDialog("iccid-1"), backStack.last())
+        backStack.pop()
         rule.onNodeWithText(str(R.string.erase_sim_confirm_button)).performClick()
-        rule.onNodeWithText(str(R.string.erase_sim_dialog_title, "Work")).assertIsDisplayed()
-        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
-        assertTrue(erased == null)
-        rule.onNodeWithText(str(R.string.erase_sim_confirm_button)).performClick()
-        rule.onAllNodesWithText(str(R.string.erase_sim_confirm_button))[1].performClick()
-        assertEquals(enabledProfile, erased)
+        assertEquals(Route.EraseProfileDialog("iccid-1"), backStack.last())
     }
 
-    @Test fun `profile detail rename dialog saves new name`() {
-        var renamed: Pair<Profile, String>? = null
+    @Test fun `disable dialog content confirms after dismiss`() {
+        var confirmed = 0; var dismissed = 0
+        rule.setContent {
+            DisableProfileDialogContent(
+                profileLabel = "Work",
+                onConfirm = { confirmed++ }, onDismiss = { dismissed++ },
+            )
+        }
+        rule.onNodeWithText(str(R.string.disable_carrier_dialog_text, "Work")).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.disable_profile_title)).performClick()
+        // ConfirmDialog dismisses first, then confirms.
+        assertEquals(1, dismissed)
+        assertEquals(1, confirmed)
+    }
+
+    @Test fun `erase dialog content dismisses on cancel`() {
+        var confirmed = 0; var dismissed = 0
+        rule.setContent {
+            EraseProfileDialogContent(
+                profileLabel = "Work",
+                onConfirm = { confirmed++ }, onDismiss = { dismissed++ },
+            )
+        }
+        rule.onNodeWithText(str(R.string.erase_sim_dialog_title, "Work")).assertIsDisplayed()
+        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        assertEquals(1, dismissed)
+        assertEquals(0, confirmed)
+    }
+
+    @Test fun `profile detail pushes rename dialog and rename content saves`() {
+        val backStack = stack(Route.Home, Route.ProfileDetail("iccid-1"))
         rule.setContent {
             ProfileDetailScreen(
                 iccid = "iccid-1",
                 state = EuiccScreenState(loading = false, profiles = listOf(enabledProfile)),
-                backStack = stack(Route.Home),
-                onEnable = {}, onDisable = {}, onErase = {}, onRename = { p, n -> renamed = p to n },
+                backStack = backStack,
             )
         }
         rule.onNodeWithText(str(R.string.rename_profile_title)).performClick()
+        assertEquals(Route.RenameProfileDialog("iccid-1"), backStack.last())
+    }
+
+    @Test fun `rename dialog content saves new name`() {
+        var renamed: String? = null
+        rule.setContent {
+            RenameDialog(profile = enabledProfile, onConfirm = { renamed = it }, onDismiss = {})
+        }
         val field = rule.onAllNodes(hasSetTextAction())[0]
         field.performTextReplacement("Personal")
         rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.save)).performClick()
-        assertEquals(enabledProfile to "Personal", renamed)
+        assertEquals("Personal", renamed)
     }
 
     @Test fun `profile detail without provider hides provider row`() {
@@ -259,7 +300,6 @@ class UiScreensTest {
                     profiles = listOf(Profile(iccid = "iccid-9", iccidDisplay = "89019", state = "disabled")),
                 ),
                 backStack = stack(Route.Home),
-                onEnable = {}, onDisable = {}, onErase = {}, onRename = { _, _ -> },
             )
         }
         rule.onNodeWithText(str(R.string.profile_provider)).assertDoesNotExist()
@@ -273,7 +313,6 @@ class UiScreensTest {
                 iccid = "gone",
                 state = EuiccScreenState(loading = false, profiles = emptyList()),
                 backStack = backStack,
-                onEnable = {}, onDisable = {}, onErase = {}, onRename = { _, _ -> },
             )
         }
         rule.waitForIdle()

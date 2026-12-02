@@ -41,6 +41,9 @@ _Install: ./install euicc (dev by default)._
 - com/vayunmathur/euicc/ui/QrScanner.kt
 - com/vayunmathur/euicc/ui/dialogs/EidDialog.kt
 - com/vayunmathur/euicc/ui/dialogs/RenameDialog.kt
+- com/vayunmathur/euicc/ui/dialogs/EnableProfileDialog.kt — stateless enable confirmation (`Route.EnableProfileDialog`)
+- com/vayunmathur/euicc/ui/dialogs/DisableProfileDialog.kt — stateless disable confirmation (`Route.DisableProfileDialog`)
+- com/vayunmathur/euicc/ui/dialogs/EraseProfileDialog.kt — stateless erase confirmation (`Route.EraseProfileDialog`)
 - com/vayunmathur/euicc/ui/download/ConfirmCarrierContent.kt
 - com/vayunmathur/euicc/ui/download/ConfirmationCodeContent.kt
 - com/vayunmathur/euicc/ui/download/InstallingContent.kt

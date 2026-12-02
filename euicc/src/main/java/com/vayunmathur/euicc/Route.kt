@@ -45,6 +45,26 @@ sealed interface Route : NavKey {
      * up front); QR/universal-link entries leave them null and the flow collects the
      * confirmation code mid-download when the SM-DP+ demands one.
      */
+    /** EID QR dialog (`DialogPage()`), pushed from the device-info EID row. */
+    @Serializable
+    data class EidDialog(val eid: String) : Route
+
+    /** Enable-profile confirmation dialog (`DialogPage()`), keyed by ICCID. */
+    @Serializable
+    data class EnableProfileDialog(val iccid: String) : Route
+
+    /** Disable-profile confirmation dialog (`DialogPage()`), keyed by ICCID. */
+    @Serializable
+    data class DisableProfileDialog(val iccid: String) : Route
+
+    /** Erase-profile confirmation dialog (`DialogPage()`), keyed by ICCID. */
+    @Serializable
+    data class EraseProfileDialog(val iccid: String) : Route
+
+    /** Rename-profile dialog (`DialogPage()`), keyed by ICCID. */
+    @Serializable
+    data class RenameProfileDialog(val iccid: String) : Route
+
     @Serializable
     data class Download(
         val activationCode: String,
