@@ -2,12 +2,15 @@ package com.vayunmathur.taxi.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,72 +103,96 @@ internal fun RideWideContent(
     )
 }
 
+/** Map height on the narrow layout when the window is tall (keyboard closed). */
+private const val NARROW_MAP_MAX_DP = 220
+
+/** Map height floor: the smallest map that still gives location context. */
+private const val NARROW_MAP_MIN_DP = 104
+
+/**
+ * Narrow-layout map height, in dp, for [availableHeightDp] of content height.
+ *
+ * The shared Scaffold folds the keyboard into the content padding, so when
+ * the keyboard opens the content height shrinks by the keyboard's height. A
+ * fixed 220.dp map plus the two route fields no longer fit that height and
+ * the destination field clipped behind the keyboard; the map therefore
+ * yields a share of the available height (capped at the tall-window height,
+ * floored so it never vanishes entirely).
+ */
+internal fun narrowMapHeightDp(availableHeightDp: Int): Int =
+    (availableHeightDp * 32 / 100).coerceIn(NARROW_MAP_MIN_DP, NARROW_MAP_MAX_DP)
+
 @Composable
 internal fun RideNarrowContent(
     data: RideContentData,
     events: RideContentEvents,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)),
-        ) {
-            VectorMap(cameraState = data.camera, route = data.routeOverlay, modifier = Modifier.fillMaxSize(), options = MapOptions(gestureOptions = GestureOptions.TiltLocked), online = ConnectivityMonitor.isOnline)
-            // Overlay pins for pickup and destination, positioned from the live camera
-            // projection so they track pan/zoom (same pattern as fooddelivery's map).
-            val projection = data.camera.projection
-            if (projection != null) {
-                data.pickup?.let {
-                    MapPin(
-                        projection.screenLocationFromPosition(
-                            GeoPoint(it.location.longitude, it.location.latitude),
-                        ),
-                        PickupDotColor,
-                    ) { IconMyLocation(tint = Color.White) }
-                }
-                data.destination?.let {
-                    MapPin(
-                        projection.screenLocationFromPosition(
-                            GeoPoint(it.location.longitude, it.location.latitude),
-                        ),
-                        DestinationPinColor,
-                    ) { IconLocationOn(tint = Color.White) }
+    BoxWithConstraints(modifier) {
+        val mapHeight = narrowMapHeightDp(maxHeight.value.toInt()).dp
+        Column(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(mapHeight)
+                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)),
+            ) {
+                VectorMap(cameraState = data.camera, route = data.routeOverlay, modifier = Modifier.fillMaxSize(), options = MapOptions(gestureOptions = GestureOptions.TiltLocked), online = ConnectivityMonitor.isOnline)
+                // Overlay pins for pickup and destination, positioned from the live camera
+                // projection so they track pan/zoom (same pattern as fooddelivery's map).
+                val projection = data.camera.projection
+                if (projection != null) {
+                    data.pickup?.let {
+                        MapPin(
+                            projection.screenLocationFromPosition(
+                                GeoPoint(it.location.longitude, it.location.latitude),
+                            ),
+                            PickupDotColor,
+                        ) { IconMyLocation(tint = Color.White) }
+                    }
+                    data.destination?.let {
+                        MapPin(
+                            projection.screenLocationFromPosition(
+                                GeoPoint(it.location.longitude, it.location.latitude),
+                            ),
+                            DestinationPinColor,
+                        ) { IconLocationOn(tint = Color.White) }
+                    }
                 }
             }
-        }
 
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            RouteInputs(
-                pickupQuery = data.pickupQuery,
-                onPickupChange = events.onPickupChange,
-                onPickupFocus = events.onPickupFocus,
-                onResetPickup = events.onResetPickup,
-                destinationQuery = data.destinationQuery,
-                onDestinationChange = events.onDestinationChange,
-                onDestinationFocus = events.onDestinationFocus,
-                onClearDestination = events.onClearDestination,
-                onSearch = events.onSearch,
+            // Scrolls in the space the (keyboard-shrunk) map leaves, so the
+            // destination field stays reachable on short windows too.
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                RouteInputs(
+                    pickupQuery = data.pickupQuery,
+                    onPickupChange = events.onPickupChange,
+                    onPickupFocus = events.onPickupFocus,
+                    onResetPickup = events.onResetPickup,
+                    destinationQuery = data.destinationQuery,
+                    onDestinationChange = events.onDestinationChange,
+                    onDestinationFocus = events.onDestinationFocus,
+                    onClearDestination = events.onClearDestination,
+                    onSearch = events.onSearch,
+                )
+
+                if (data.suggestions.isNotEmpty() && data.active != null) {
+                    SuggestionList(data.suggestions) { events.onSelect(it) }
+                } else if (data.searching && data.active != null) {
+                    LoadingRow(stringResource(R.string.searching))
+                }
+            }
+
+            ResultsSection(
+                results = data.results,
+                comparing = data.comparing,
+                hasRoute = data.pickup != null && data.destination != null,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                onBook = events.onBook,
             )
-
-            if (data.suggestions.isNotEmpty() && data.active != null) {
-                SuggestionList(data.suggestions) { events.onSelect(it) }
-            } else if (data.searching && data.active != null) {
-                LoadingRow(stringResource(R.string.searching))
-            }
         }
-
-        ResultsSection(
-            results = data.results,
-            comparing = data.comparing,
-            hasRoute = data.pickup != null && data.destination != null,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            onBook = events.onBook,
-        )
     }
 }

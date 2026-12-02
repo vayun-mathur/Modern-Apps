@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,8 +66,11 @@ fun LyftSignInScreen(onBack: () -> Unit) {
     }
 
     AppScaffold(title = stringResource(R.string.provider_lyft), onNavigateBack = onBack) { padding ->
+        // The scaffold padding already includes the keyboard; scrolling is
+        // what keeps the later fields and the submit button reachable once
+        // that padding shrinks the column (challenge field, short windows).
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (done) {

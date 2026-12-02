@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -108,8 +111,11 @@ internal fun RideInputsPane(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
+        // Scrolls when the keyboard (folded into the scaffold padding by the
+        // shared Scaffold) shrinks the panel: the focused field and the
+        // suggestion list stay reachable instead of clipping below the keys.
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             RouteInputs(
@@ -201,10 +207,31 @@ internal fun MapPin(at: DpOffset, color: Color, icon: @Composable () -> Unit) {
     }
 }
 
+/** Height budget of one suggestion row (vertical padding plus name/address lines). */
+private const val SUGGESTION_ROW_DP = 68
+
+/** Suggestion rows visible at once; any more scroll inside the card. */
+private const val SUGGESTION_MAX_VISIBLE_ROWS = 4
+
+/**
+ * Height cap for the suggestion card, in dp: tall enough for every suggestion
+ * up to [SUGGESTION_MAX_VISIBLE_ROWS], then flat. Without a cap the card grew
+ * without bound inside a non-scrollable column, so opening the keyboard (which
+ * the shared Scaffold folds into the content padding) left lower suggestions
+ * clipped with no way to scroll to them.
+ */
+internal fun suggestionListMaxHeightDp(suggestionCount: Int): Int =
+    (suggestionCount.coerceAtLeast(0) * SUGGESTION_ROW_DP)
+        .coerceAtMost(SUGGESTION_MAX_VISIBLE_ROWS * SUGGESTION_ROW_DP)
+
 @Composable
 internal fun SuggestionList(suggestions: List<Place>, onSelect: (Place) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
-        Column {
+        Column(
+            Modifier
+                .heightIn(max = suggestionListMaxHeightDp(suggestions.size).dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
             suggestions.forEachIndexed { index, place ->
                 Row(
                     Modifier
