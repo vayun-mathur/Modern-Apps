@@ -12,6 +12,9 @@ import com.vayunmathur.passwords.platform.MenuUiState
 import com.vayunmathur.passwords.platform.PasswordEditUiState
 import com.vayunmathur.passwords.platform.PasswordUiState
 import com.vayunmathur.passwords.platform.PasswordsActions
+import com.vayunmathur.passwords.ui.dialogs.PasskeyLinkDialog
+import com.vayunmathur.passwords.ui.dialogs.ResolveQuarantineDialog
+import com.vayunmathur.passwords.ui.dialogs.VaultPasswordDialog
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -91,7 +94,7 @@ private val SamplePasskey = Passkey(
 class MetadataPreviews {
 
     @PreviewTest
-    @Preview(name = "1-vault", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-menu", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Vault() {
         DynamicTheme(darkTheme = true) {
@@ -108,7 +111,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-entry", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-password-page", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Entry() {
         DynamicTheme(darkTheme = true) {
@@ -124,13 +127,69 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-edit", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-password-edit-page", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3Edit() {
         DynamicTheme(darkTheme = true) {
             PasswordEditScreen(
                 state = PasswordEditUiState(saved = SampleBank, draft = SampleBank),
                 actions = PasswordsActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-passkey-page", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview4PasskeyPage() {
+        DynamicTheme(darkTheme = true) {
+            PasskeyScreen(
+                backStack = rememberNavBackStack<Route>(Route.Menu),
+                passkey = SamplePasskey,
+                linkedName = SampleMail.name,
+                isDetached = false,
+                isManual = true,
+                createdText = "Nov 14, 2023 10:13 AM",
+                lastUsedText = "Nov 14, 2023 10:13 AM",
+                onDelete = {},
+                onPickLink = {},
+                onUnlink = {},
+                onUseAuto = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-vault-password-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5VaultPasswordDialog() {
+        DynamicTheme(darkTheme = true) {
+            VaultPasswordDialog(onDismiss = {}, onSave = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-resolve-quarantine-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6ResolveQuarantineDialog() {
+        DynamicTheme(darkTheme = true) {
+            ResolveQuarantineDialog(
+                reason = "Decryption header mismatch",
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-passkey-link-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7PasskeyLinkDialog() {
+        DynamicTheme(darkTheme = true) {
+            PasskeyLinkDialog(
+                passwords = listOf(SampleMail, SampleBank, SampleShop),
+                onDismiss = {},
+                onSelect = {},
             )
         }
     }

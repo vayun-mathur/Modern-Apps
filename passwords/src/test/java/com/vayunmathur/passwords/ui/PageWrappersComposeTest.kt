@@ -158,8 +158,9 @@ class PageWrappersComposeTest {
         val backStack = NavBackStack<Route>(arrayOf(Route.Menu, Route.PasskeyPage(7)))
         rule.setContent { PasskeyPage(backStack, 7, viewModel) }
         // "nobody" does not auto-match GitHub's octocat, so the picker can open.
+        // The picker is a route: clicking requests its destination.
         rule.onNodeWithText(app.getString(R.string.passkey_link_dialog_title)).performClick()
-        rule.onNodeWithText("GitHub").assertIsDisplayed()
+        assertEquals(Route.PasskeyLinkDialog(7), backStack.backStack.last())
     }
 
     @Test fun passkeyPageForUnknownIdRendersNothing() {

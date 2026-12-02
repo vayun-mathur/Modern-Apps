@@ -18,15 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsDivider
 import com.vayunmathur.library.ui.SettingsRow
@@ -43,7 +38,10 @@ import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun KdbxSyncSection() {
+fun KdbxSyncSection(
+    onOpenVaultPassword: () -> Unit = {},
+    onOpenResolveQuarantine: (String) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -55,9 +53,9 @@ fun KdbxSyncSection() {
     val quarantine by KdbxSyncSettings.quarantineFlow(context).collectAsState("")
     val quarantineAt by KdbxSyncSettings.quarantineAtFlow(context).collectAsState(0L)
 
-    // Re-read on every recomposition rather than remembering: the dialog below writes it.
-    var passwordSaved by remember { mutableStateOf(KdbxPasswordHelper(context).isKeyGenerated()) }
-    var showPasswordDialog by remember { mutableStateOf(false) }
+    // Re-read on every recomposition: the vault-password route writes it, and the
+    // settings page must show the saved state when that destination pops.
+    val passwordSaved = KdbxPasswordHelper(context).isKeyGenerated()
     var fileMenuExpanded by remember { mutableStateOf(false) }
 
     fun persistPermission(uri: Uri) {
@@ -131,7 +129,7 @@ fun KdbxSyncSection() {
             supportingText = stringResource(
                 if (passwordSaved) UiR.string.saved else R.string.sync_vault_password_unset,
             ),
-            onClick = { showPasswordDialog = true },
+            onClick = onOpenVaultPassword,
         )
         SettingsDivider()
 
@@ -145,12 +143,7 @@ fun KdbxSyncSection() {
             QuarantineSection(
                 reason = quarantine,
                 quarantinedAt = quarantineAt,
-                onResolveKeepFile = {
-                    scope.launch {
-                        KdbxSyncSettings.clearQuarantine(context)
-                        KdbxSyncScheduler.syncNow(context)
-                    }
-                },
+                onResolveKeepFile = { onOpenResolveQuarantine(quarantine) },
             )
             SettingsDivider()
         }
@@ -162,16 +155,6 @@ fun KdbxSyncSection() {
         )
     }
 
-    if (showPasswordDialog) {
-        VaultPasswordDialog(
-            onDismiss = { showPasswordDialog = false },
-            onSave = { value ->
-                KdbxPasswordHelper(context).storePassphrase(value)
-                passwordSaved = true
-                showPasswordDialog = false
-            },
-        )
-    }
 }
 
 @Composable
@@ -203,7 +186,6 @@ private fun QuarantineSection(
     onResolveKeepFile: () -> Unit,
 ) {
     val context = LocalContext.current
-    var showResolveDialog by remember { mutableStateOf(false) }
     val whenText = if (quarantinedAt == 0L) {
         ""
     } else {
@@ -214,56 +196,6 @@ private fun QuarantineSection(
     SettingsRow(
         title = stringResource(R.string.sync_quarantine_title),
         supportingText = stringResource(R.string.sync_quarantine_description, whenText),
-        onClick = { showResolveDialog = true },
-    )
-
-    if (showResolveDialog) {
-        AlertDialog(
-            onDismissRequest = { showResolveDialog = false },
-            title = { Text(stringResource(R.string.sync_quarantine_title)) },
-            text = { Text(stringResource(R.string.sync_quarantine_dialog, reason)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showResolveDialog = false
-                        onResolveKeepFile()
-                    },
-                ) {
-                    Text(stringResource(R.string.sync_quarantine_resolve))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResolveDialog = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            },
-        )
-    }
-}
-
-@Composable
-private fun VaultPasswordDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var value by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.sync_vault_password)) },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                label = { Text(stringResource(R.string.sync_vault_password)) },
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(value) }, enabled = value.isNotEmpty()) {
-                Text(stringResource(UiR.string.save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
+        onClick = onResolveKeepFile,
     )
 }

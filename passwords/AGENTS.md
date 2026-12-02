@@ -87,8 +87,11 @@ _Install: ./install passwords (dev by default)._
 - com/vayunmathur/passwords/ui/PasswordEditPage.kt
 - com/vayunmathur/passwords/ui/PasswordScreenSection.kt
 - com/vayunmathur/passwords/ui/PasskeyPage.kt
+- com/vayunmathur/passwords/ui/PasskeyScreen.kt — stateless passkey detail rendered by `PasskeyPage`
 - com/vayunmathur/passwords/ui/PasskeyAuthActivity.kt
-- com/vayunmathur/passwords/ui/PasskeyLinkDialog.kt
+- com/vayunmathur/passwords/ui/dialogs/PasskeyLinkDialog.kt
+- com/vayunmathur/passwords/ui/dialogs/VaultPasswordDialog.kt
+- com/vayunmathur/passwords/ui/dialogs/ResolveQuarantineDialog.kt
 - com/vayunmathur/passwords/ui/MenuScreen.kt
 - com/vayunmathur/passwords/ui/MenuPage.kt
 - com/vayunmathur/passwords/ui/SettingsPage.kt

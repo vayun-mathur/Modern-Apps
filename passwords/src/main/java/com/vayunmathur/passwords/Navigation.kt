@@ -1,6 +1,11 @@
 package com.vayunmathur.passwords
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.ListPage
@@ -13,6 +18,15 @@ import com.vayunmathur.passwords.ui.PasskeyPage
 import com.vayunmathur.passwords.ui.PasswordEditPage
 import com.vayunmathur.passwords.ui.PasswordPage
 import com.vayunmathur.passwords.ui.SettingsPage
+import com.vayunmathur.passwords.ui.dialogs.PasskeyLinkDialog
+import com.vayunmathur.passwords.ui.dialogs.ResolveQuarantineDialog
+import com.vayunmathur.passwords.ui.dialogs.VaultPasswordDialog
+import com.vayunmathur.passwords.domain.PasskeyLink
+import com.vayunmathur.passwords.sync.KdbxPasswordHelper
+import com.vayunmathur.passwords.sync.KdbxSyncScheduler
+import com.vayunmathur.passwords.sync.KdbxSyncSettings
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 
 @Composable
 fun Navigation(
@@ -36,6 +50,59 @@ fun Navigation(
         }
         entry<Route.Settings>(metadata = ListDetailPage()) {
             SettingsPage(backStack, passwordsViewModel)
+        }
+        entry<Route.VaultPasswordDialog>(metadata = DialogPage()) {
+            val context = LocalContext.current
+            VaultPasswordDialog(
+                onDismiss = { backStack.pop() },
+                onSave = { value ->
+                    KdbxPasswordHelper(context).storePassphrase(value)
+                    backStack.pop()
+                },
+            )
+        }
+        entry<Route.ResolveQuarantineDialog>(metadata = DialogPage()) { route ->
+            val context = LocalContext.current
+            val scope = rememberCoroutineScope()
+            ResolveQuarantineDialog(
+                reason = route.reason,
+                onConfirm = {
+                    scope.launch {
+                        KdbxSyncSettings.clearQuarantine(context)
+                        KdbxSyncScheduler.syncNow(context)
+                    }
+                    backStack.pop()
+                },
+                onDismiss = { backStack.pop() },
+            )
+        }
+        entry<Route.PasskeyLinkDialog>(metadata = DialogPage()) { route ->
+            val passwords by passwordsViewModel.passwords.collectAsState()
+            val passkeys by passwordsViewModel.passkeys.collectAsState()
+            val messenger = rememberMessenger()
+            val noNameText = androidx.compose.ui.res.stringResource(
+                com.vayunmathur.passwords.R.string.no_name,
+            )
+            val linkedTemplate = androidx.compose.ui.res.stringResource(
+                com.vayunmathur.passwords.R.string.passkey_linked_message,
+            )
+            PasskeyLinkDialog(
+                passwords = passwords,
+                onDismiss = { backStack.pop() },
+                onSelect = { password ->
+                    val passkey = passkeys.firstOrNull { it.id == route.passkeyId }
+                    if (passkey != null) {
+                        passwordsViewModel.setPasskeyLink(
+                            passkey,
+                            PasskeyLink.To(password.syncId),
+                        )
+                        messenger.show(
+                            linkedTemplate.format(password.name.ifBlank { noNameText }),
+                        )
+                    }
+                    backStack.pop()
+                },
+            )
         }
     }
 }

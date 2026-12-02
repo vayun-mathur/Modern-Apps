@@ -100,6 +100,15 @@ fun SettingsPage(
                 Text(it)
             }
 
-            KdbxSyncSection()
+            KdbxSyncSection(
+                onOpenVaultPassword = {
+                    backStack.add(com.vayunmathur.passwords.Route.VaultPasswordDialog)
+                },
+                onOpenResolveQuarantine = { reason ->
+                    backStack.add(
+                        com.vayunmathur.passwords.Route.ResolveQuarantineDialog(reason),
+                    )
+                },
+            )
     }
 }

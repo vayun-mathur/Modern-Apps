@@ -14,6 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -42,21 +44,39 @@ class KdbxSyncSectionComposeTest {
         rule.onNodeWithText("Sync now").assertIsDisplayed()
     }
 
-    @Test fun vaultPasswordDialogOpensAndCancels() {
-        rule.setContent { KdbxSyncSection() }
+    @Test fun vaultPasswordRowRequestsDialogRoute() {
+        var requested = false
+        rule.setContent { KdbxSyncSection(onOpenVaultPassword = { requested = true }) }
         rule.onNodeWithText("Vault password").performClick()
+        // The dialog is a route: the section only requests the destination.
+        assertTrue(requested)
+    }
+
+    @Test fun vaultPasswordDialogOpensAndCancels() {
+        var dismissed = false
+        rule.setContent {
+            com.vayunmathur.passwords.ui.dialogs.VaultPasswordDialog(
+                onDismiss = { dismissed = true },
+                onSave = {},
+            )
+        }
         rule.onNodeWithText("Save").assertIsDisplayed()
         rule.onNodeWithText("Cancel").performClick()
-        rule.onNodeWithText("Sync now").assertIsDisplayed()
+        assertTrue(dismissed)
     }
 
     @Test fun vaultPasswordDialogSavesEnteredPassword() {
-        rule.setContent { KdbxSyncSection() }
-        rule.onNodeWithText("Vault password").performClick()
-                // The dialog's text field is the editable node in the dialog.
+        var saved: String? = null
+        rule.setContent {
+            com.vayunmathur.passwords.ui.dialogs.VaultPasswordDialog(
+                onDismiss = {},
+                onSave = { saved = it },
+            )
+        }
+        // The dialog's text field is the editable node in the dialog.
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("vault-pw-123")
         rule.onNodeWithText("Save").performClick()
-        rule.onNodeWithText("Sync now").assertIsDisplayed()
+        assertEquals("vault-pw-123", saved)
     }
 
     @Test fun quarantinedStateShowsReviewRowAndResolveDialog() {
@@ -66,14 +86,17 @@ class KdbxSyncSectionComposeTest {
             com.vayunmathur.passwords.sync.KdbxSyncSettings
                 .recordQuarantine(ctx, com.vayunmathur.passwords.sync.KdbxSyncSettings.QUARANTINE_FOREIGN_DELETE)
         }
-        rule.setContent { KdbxSyncSection() }
+        var resolveReason: String? = null
+        rule.setContent {
+            KdbxSyncSection(onOpenResolveQuarantine = { resolveReason = it })
+        }
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("Review paused sync").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithText("Review paused sync").assertIsDisplayed()
         rule.onNodeWithText("Review paused sync").performClick()
-        rule.onNodeWithText("Re-check and resume").assertIsDisplayed()
-        rule.onNodeWithText("Cancel").performClick()
+        // The confirmation is a route: the section only requests it, with the reason.
+        assertTrue(resolveReason != null)
     }
 
     @Test fun fileMenuShowsChooseAndCreate() {

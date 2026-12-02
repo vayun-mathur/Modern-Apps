@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.Password
+import com.vayunmathur.passwords.ui.dialogs.PasskeyLinkDialog
 import com.vayunmathur.passwords.platform.PasswordEditUiState
 import com.vayunmathur.passwords.platform.PasswordUiState
 import com.vayunmathur.passwords.platform.PasswordsActions

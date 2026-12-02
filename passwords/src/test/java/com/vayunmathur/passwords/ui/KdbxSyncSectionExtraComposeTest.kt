@@ -97,10 +97,20 @@ class KdbxSyncSectionExtraComposeTest {
         runBlocking {
             KdbxSyncSettings.recordQuarantine(ctx, KdbxSyncSettings.QUARANTINE_FOREIGN_DELETE)
         }
-        rule.setContent { KdbxSyncSection() }
-        awaitText("Review paused sync")
-        rule.onNodeWithText("Review paused sync").performClick()
+        // The section requests the route; the dialog content itself confirms out.
+        var confirmed = false
+        rule.setContent {
+            com.vayunmathur.passwords.ui.dialogs.ResolveQuarantineDialog(
+                reason = "foreign delete",
+                onConfirm = {
+                    confirmed = true
+                    runBlocking { KdbxSyncSettings.clearQuarantine(ctx) }
+                },
+                onDismiss = {},
+            )
+        }
         rule.onNodeWithText("Re-check and resume").performClick()
+        assertTrue(confirmed)
         rule.waitUntil(timeoutMillis = 5_000) {
             runBlocking { KdbxSyncSettings.quarantineFlow(ctx).first() } == ""
         }
@@ -108,12 +118,17 @@ class KdbxSyncSectionExtraComposeTest {
     }
 
     @Test fun passwordDialogSaveDisabledUntilTextEntered() {
-        rule.setContent { KdbxSyncSection() }
-        rule.onNodeWithText("Vault password").performClick()
+        var dismissed = false
+        rule.setContent {
+            com.vayunmathur.passwords.ui.dialogs.VaultPasswordDialog(
+                onDismiss = { dismissed = true },
+                onSave = {},
+            )
+        }
         rule.onNodeWithText("Save").assertIsNotEnabled()
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("x")
         rule.onNodeWithText("Cancel").performClick()
-        rule.onNodeWithText("Sync now").assertIsDisplayed()
+        assertTrue(dismissed)
     }
 
     @Test fun documentUriIsShownWhenConfigured() {

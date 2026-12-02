@@ -23,6 +23,20 @@ sealed interface Route : NavKey {
     data class PasskeyPage(val id: Long) : Route
 
     /** Singleton holding settings state and operations. */
+    // SCREENSHOT COVERAGE EXCEPTION: Settings: settings page reads the ViewModel's
+    // import flows and the DataStore-backed KDBX sync section; no stateless slice.
     @Serializable
     data object Settings : Route
+
+    /** Vault-password prompt for KDBX sync. */
+    @Serializable
+    data object VaultPasswordDialog : Route
+
+    /** Quarantine-resolve confirmation for KDBX sync. */
+    @Serializable
+    data class ResolveQuarantineDialog(val reason: String) : Route
+
+    /** Password picker that links a passkey to a vault entry. */
+    @Serializable
+    data class PasskeyLinkDialog(val passkeyId: Long) : Route
 }
