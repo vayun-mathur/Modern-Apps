@@ -51,7 +51,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-recovery-code", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-onboarding-recovery-code", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Onboarding() {
         DynamicTheme(darkTheme = true) {
