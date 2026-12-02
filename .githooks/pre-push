@@ -33,6 +33,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     [ -f "$m/build.gradle.kts" ] || continue
     g="$(echo "$m" | tr / :)"
     case "$m" in *-wear) g="${g%-wear}:wear" ;; esac
+    # Pure infra carries no lint task at all (mirrors pre-commit).
+    if [ "$g" = "lint-rules" ] || [ "$g" = "build-logic" ]; then
+      continue
+    fi
     # Pure-JVM/library modules have no release variant — gate on :lint.
     if grep -Eq 'common-conventions-library|java-library|kotlin\("jvm"\)|org.jetbrains.kotlin.jvm' "$m/build.gradle.kts" 2>/dev/null; then
       tasks="$tasks :${g}:lint"
