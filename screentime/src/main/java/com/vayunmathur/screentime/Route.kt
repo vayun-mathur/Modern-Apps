@@ -17,4 +17,8 @@ sealed interface Route : NavKey {
     @Serializable
     /** The overnight wind-down schedule, reached from Settings. */
     data object WindDown : Route
+
+    @Serializable
+    /** Timer picker dialog over [AppDetails] for the app with [packageName]. */
+    data class AppTimerPickerDialog(val packageName: String) : Route
 }

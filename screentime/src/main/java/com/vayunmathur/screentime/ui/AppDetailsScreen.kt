@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.IconArrowForward
 import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.LazyListScaffold
@@ -36,7 +35,6 @@ import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.appBarScrollBehavior
 import com.vayunmathur.screentime.R
@@ -54,8 +52,8 @@ fun AppDetailsScreen(
     onStep: (Boolean) -> Unit,
     onTimerChange: (Int?) -> Unit,
     onPausedChange: (Boolean) -> Unit,
+    onOpenTimerPicker: () -> Unit = {},
 ) {
-    var picking by remember { mutableStateOf(false) }
     val scrollBehavior = appBarScrollBehavior()
     val title = state.label ?: stringResource(R.string.details_title)
 
@@ -99,7 +97,7 @@ fun AppDetailsScreen(
                     title = stringResource(R.string.details_timer),
                     supportingText = state.timerMinutes?.let { formatMinutes(it.toLong()) }
                         ?: stringResource(R.string.timer_none),
-                    onClick = { picking = true },
+                    onClick = onOpenTimerPicker,
                 )
             }
         }
@@ -120,32 +118,7 @@ fun AppDetailsScreen(
         }
     }
 
-    if (picking) {
-        AlertDialog(
-            onDismissRequest = { picking = false },
-            title = { Text(title) },
-            text = {
-                SettingsSection {
-                    SettingsRow(
-                        title = stringResource(R.string.timer_none),
-                        onClick = { onTimerChange(null); picking = false },
-                    )
-                    for (minutes in DETAILS_CHOICES) {
-                        SettingsRow(
-                            title = formatMinutes(minutes.toLong()),
-                            onClick = { onTimerChange(minutes); picking = false },
-                        )
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { picking = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-        )
-    }
+
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -247,4 +220,3 @@ private fun DetailStepButton(enabled: Boolean, forward: Boolean, onStep: (Boolea
     }
 }
 
-private val DETAILS_CHOICES = listOf(15, 30, 45, 60, 90, 120, 180, 240)

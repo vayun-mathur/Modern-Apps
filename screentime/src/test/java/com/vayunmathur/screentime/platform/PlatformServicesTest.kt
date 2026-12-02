@@ -32,10 +32,10 @@ class PlatformServicesTest {
 
     @Test fun usageHistory_noAccess_returnsZeros() {
         val history = UsageHistory(ctx())
-        val week = history.aggregate(UsagePeriod.Week, LocalDate.now())
+        val week = history.aggregate(UsagePeriod.Week, LocalDate.of(2026, 10, 14))
         assertEquals(0L, week.totalMillis)
         assertTrue(week.bars.isEmpty() || week.bars.all { it.millis == 0L })
-        val day = history.forPackage(UsagePeriod.Day, LocalDate.now(), "com.a.app")
+        val day = history.forPackage(UsagePeriod.Day, LocalDate.of(2026, 10, 14), "com.a.app")
         assertEquals(0L, day.totalMillis)
         assertTrue(day.perApp.isEmpty())
     }

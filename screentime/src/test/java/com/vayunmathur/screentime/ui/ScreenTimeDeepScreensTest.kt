@@ -37,14 +37,15 @@ class ScreenTimeDeepScreensTest {
             totalMillis = 7_200_000, timerMinutes = null,
             chart = listOf(UsageBar("Mon", 7_200_000)),
         )
+        var opened = false
         rule.setContent {
-            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onStep = {}, onTimerChange = { timer = it; timerSet = true }, onPausedChange = {})
+            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onStep = {}, onTimerChange = { timer = it; timerSet = true }, onPausedChange = {}, onOpenTimerPicker = { opened = true })
         }
         swipeUp()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Timer").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Timer").performClick()
-        rule.onNodeWithText("30 min").performClick()
-        rule.runOnIdle { assertTrue(timerSet); assertEquals(30, timer) }
+        // The picker itself is a dialog route; the screen only requests it.
+        rule.runOnIdle { assertTrue(opened) }
     }
 
     @Test fun appDetails_pauseSwitch() {

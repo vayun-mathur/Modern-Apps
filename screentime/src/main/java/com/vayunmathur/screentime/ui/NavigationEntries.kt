@@ -30,6 +30,9 @@ internal fun AppDetailsEntry(
         onPausedChange = { paused ->
             state.packageName?.let { viewModel.setAppPaused(it, paused) }
         },
+        onOpenTimerPicker = {
+            backStack.add(com.vayunmathur.screentime.Route.AppTimerPickerDialog(route.packageName))
+        },
     )
 }
 

@@ -1,4 +1,5 @@
 package com.vayunmathur.screentime.platform
+// FIXTURE RELATIVE-TIME EXCEPTION: pruneToToday stamps the spent-day marker from the real wall clock inside the code under test, so the assertion must read the same real today
 
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 

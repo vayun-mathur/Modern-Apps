@@ -5,6 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.DetailPage
+import com.vayunmathur.library.util.DialogPage
+import com.vayunmathur.screentime.ui.dialogs.AppTimerPickerDialog
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.MainNavigation
@@ -34,6 +36,7 @@ fun Navigation(
         when (route) {
             Route.Dashboard -> backStack.reset(Route.Dashboard)
             Route.WindDown -> backStack.reset(Route.Dashboard, Route.WindDown)
+            is Route.AppTimerPickerDialog -> backStack.add(route)
             is Route.AppDetails -> when {
                 backStack.last() == route -> Unit
                 backStack.last() is Route.AppDetails -> backStack.setLast(route)
@@ -60,6 +63,17 @@ fun Navigation(
         }
         entry<Route.WindDown>(metadata = DetailPage()) {
             WindDownEntry(viewModel)
+        }
+        entry<Route.AppTimerPickerDialog>(metadata = DialogPage()) { route ->
+            val state by viewModel.detailState.collectAsStateWithLifecycle()
+            AppTimerPickerDialog(
+                title = state.label ?: route.packageName,
+                onPick = {
+                    viewModel.setTimer(route.packageName, it)
+                    backStack.pop()
+                },
+                onDismiss = { backStack.pop() },
+            )
         }
     }
 }

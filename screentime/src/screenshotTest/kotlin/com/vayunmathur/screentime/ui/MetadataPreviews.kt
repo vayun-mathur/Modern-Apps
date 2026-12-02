@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.screentime.ui.dialogs.AppTimerPickerDialog
 import com.vayunmathur.screentime.data.AppTimer
 import com.vayunmathur.screentime.data.WindDownSchedule
 import com.vayunmathur.screentime.platform.AppDetailsUiState
@@ -192,6 +193,15 @@ class MetadataPreviews {
                 ),
                 actions = noActions,
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-app-timer-picker-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview7AppTimerPickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            AppTimerPickerDialog(title = "Alpha App", onPick = {}, onDismiss = {})
         }
     }
 }
