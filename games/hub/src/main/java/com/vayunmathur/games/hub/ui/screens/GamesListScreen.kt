@@ -77,7 +77,7 @@ fun GamesListScreen(
         search = ScaffoldSearch(
             query = search,
             onQueryChange = { search = it },
-            placeholder = stringResource(com.vayunmathur.games.hub.R.string.search_games),
+            placeholder = stringResource(UiR.string.search),
         ),
         actions = {
             IconButton(onClick = { showSortMenu = true }) { IconMoreVert() }

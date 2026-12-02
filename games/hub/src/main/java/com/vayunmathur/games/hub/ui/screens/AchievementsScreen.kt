@@ -74,7 +74,7 @@ fun AchievementsScreen(
 
     AppScaffold(
         title = "",
-        search = ScaffoldSearch(query = search, onQueryChange = { search = it }),
+        search = ScaffoldSearch(query = search, onQueryChange = { search = it }, placeholder = stringResource(UiR.string.search)),
     ) { padding ->
         LazyColumn(modifier = modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             item {

@@ -136,7 +136,7 @@ class HubBrowseTest {
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val NAV_TIMEOUT_MS = 30_000L
         private const val GAMES_TAB_LABEL = "Games"
-        private const val SEARCH_GAMES = "Search games"
+        private const val SEARCH_GAMES = "Search"
         private const val INSTALLED_BADGE = "Installed"
         private const val NOT_INSTALLED_BADGE = "Not installed"
         private const val DETAIL_LAST_LABEL = "Last"
