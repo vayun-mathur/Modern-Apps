@@ -66,13 +66,13 @@ class MainPageInteractionsTest {
         }
         rule.setContent {
             MainPageContent(state = state, familyActions = actions,
-                actions = MainPageActions.Noop, map = {}, backupPassphrase = "pw")
+                actions = MainPageActions.Noop, map = {})
         }
         rule.waitForIdle()
         assertTrue(rule.onAllNodesWithText("Alice", substring = true).fetchSemanticsNodes().isNotEmpty())
         assertTrue(accepted == null)
     }
-    @Test fun personDetailShowsSharingControls() {
+    @Test fun personDetailShowsControls() {
         val u = user(7L, "Carol")
         rule.setContent { PersonDetailSheet(PersonUiState(user = u), PersonActions.Noop) }
         rule.onNodeWithText("Carol").assertIsDisplayed()

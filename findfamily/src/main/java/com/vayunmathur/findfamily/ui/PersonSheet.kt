@@ -37,7 +37,7 @@ import com.vayunmathur.library.util.NavBackStack
  * person is selected, and dismissing it (back / scrim) pops back to the map.
  *
  * Hosts the person detail sheet plus the actions that used to branch on the
- * selected user in the map overlay/FAB: Find Nearby, verify, delete, and
+ * selected user in the map overlay/FAB: Find Nearby, verify, and
  * entering history mode (the scrubber renders here; the map underneath
  * keeps showing the historical pin for [userId]).
  */
@@ -161,24 +161,12 @@ fun PersonSheet(
                                 Modifier.weight(1f),
                             ) { Text(stringResource(R.string.verify_security_code_content_description)) }
                         }
-                        Row(
+                        OutlinedButton(
+                            { ffViewModel.mapState.setShowingPresent(false) },
                             Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            OutlinedButton(
-                                { ffViewModel.mapState.setShowingPresent(false) },
-                                Modifier.weight(1f),
-                            ) {
-                                IconRestore()
-                                Text(stringResource(R.string.history_title, user.name))
-                            }
-                            OutlinedButton(
-                                {
-                                    ffViewModel.deleteUser(user)
-                                    backStack.pop()
-                                },
-                                Modifier.weight(1f),
-                            ) { Text(stringResource(R.string.delete_person_content_description)) }
+                            IconRestore()
+                            Text(stringResource(R.string.history_title, user.name))
                         }
                     }
                 }

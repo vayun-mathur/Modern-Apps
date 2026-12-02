@@ -16,7 +16,7 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 ## Overview
 **Purpose:** End-to-end encrypted location sharing for family and friends — no emails, phone numbers, or personal info required. Requires internet.
 **Key features:**
-- Temporary per-person sharing toggles, `findfamily://add/<base26>` invites with key-fingerprint check, and temporary links
+- `findfamily://add/<base26>` invites with key-fingerprint check, and temporary links; the people page offers no per-person hide/sharing toggle, no delete-person action, and no overflow menu icon (pause sharing via the Quick Settings tile)
 - Saved places (waypoints) with enter/leave notifications plus no-show alerts driven by `domain/NoShowPolicy`
 - Live battery, speed, and dwell-time per person; UWB precision ranging where hardware supports it
 - Powered-off finding (BLE beacons) and a Quick Settings tile to stop sharing instantly
@@ -101,6 +101,7 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - com/vayunmathur/findfamily/ui/FamilyListSheet.kt
 - com/vayunmathur/findfamily/ui/PersonDetailSheet.kt
 - com/vayunmathur/findfamily/ui/UserCard.kt
+- com/vayunmathur/findfamily/ui/UserPicture.kt — face icons via `peopleFaceRequest`: stable SHA-256 memory+disk cache keys and explicit decode size through `:library:image`, so scrolling the people list does not refetch/re-decode faces
 - com/vayunmathur/findfamily/ui/AutoToggleRow.kt
 - com/vayunmathur/findfamily/ui/FindFamilyWideLayout.kt
 - com/vayunmathur/findfamily/ui/UwbRangingScreen.kt

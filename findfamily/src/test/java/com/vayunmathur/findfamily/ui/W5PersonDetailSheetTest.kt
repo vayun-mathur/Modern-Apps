@@ -20,8 +20,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Robolectric Compose tests for [PersonDetailSheet]: others get sharing
- * controls + no-show entry, self hides them; switch toggles sharing.
+ * Robolectric Compose tests for [PersonDetailSheet]: no hide/sharing or
+ * delete controls on the people page; no-show entry remains.
  */
 @RunWith(AndroidJUnit4::class)
 class W5PersonDetailSheetTest {
@@ -40,7 +40,7 @@ class W5PersonDetailSheetTest {
     )
 
     @Test
-    fun otherPersonShowsSharingControls() {
+    fun otherPersonHasNoHideOrDeleteControls() {
         // Networking.userid defaults to 0L and cannot be set from tests;
         // any nonzero user id is therefore "another person".
                 rule.setContent {
@@ -49,14 +49,20 @@ class W5PersonDetailSheetTest {
                 actions = PersonActions.Noop,
             )
         }
-        rule.onNodeWithText("Share your location with this person", substring = true)
-            .assertIsDisplayed()
+        assertTrue(
+            rule.onAllNodesWithText("Share your location with this person", substring = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        assertTrue(
+            rule.onAllNodesWithText("Remove person", substring = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
         rule.onNodeWithText("Watch for no-show", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Change connected contact", substring = true).assertIsDisplayed()
     }
 
     @Test
-    fun selfHidesSharingControls() {
+    fun selfHasNoHideControls() {
         rule.setContent {
             PersonDetailSheet(
                 state = PersonUiState(user = user(0L)),
@@ -71,14 +77,17 @@ class W5PersonDetailSheetTest {
     }
 
     @Test
-    fun pausedNoteShowsWhenGloballyDisabled() {
+    fun pausedNoteNotShown() {
                 rule.setContent {
             PersonDetailSheet(
                 state = PersonUiState(user = user(1L), sharingGloballyEnabled = false),
                 actions = PersonActions.Noop,
             )
         }
-        rule.onNodeWithText("Sharing is paused", substring = true).assertIsDisplayed()
+        assertTrue(
+            rule.onAllNodesWithText("Sharing is paused", substring = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     @Test

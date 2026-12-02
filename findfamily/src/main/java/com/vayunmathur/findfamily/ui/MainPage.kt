@@ -255,7 +255,6 @@ fun MainPage(
         state = state,
         familyActions = familyActions,
         actions = mainActions,
-        backupPassphrase = ffViewModel.backupPassphrase,
         map = {
             MainMapSlot(
                 ffViewModel = ffViewModel,

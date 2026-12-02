@@ -42,7 +42,6 @@ fun MainPageContent(
     familyActions: FamilyListActions,
     actions: MainPageActions,
     map: @Composable () -> Unit,
-    backupPassphrase: String? = null,
 ) {
     val scaffoldState = rememberBottomSheetScaffoldState()
 
@@ -144,7 +143,7 @@ fun MainPageContent(
             // light, whatever the app's theme.
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
                 MaterialTheme(colorScheme = lightScheme) {
-                    MapOverlayBar(state, actions, backupPassphrase)
+                    MapOverlayBar(state, actions)
                 }
             }
 

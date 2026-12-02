@@ -29,13 +29,13 @@ class OverlayBarsTest {
         sendingEnabled = true, requestStatus = RequestStatus.MUTUAL_CONNECTION, id = id)
 
     @Test fun overlayBarNothingSelected() {
-        rule.setContent { MapOverlayBar(MainPageUiState(usingGpsFallback = true), MainPageActions.Noop, "pw") }
+        rule.setContent { MapOverlayBar(MainPageUiState(usingGpsFallback = true), MainPageActions.Noop) }
         rule.waitForIdle()
     }
     @Test fun overlayBarWithoutGpsFallback() {
         // Selection-scoped overlay actions moved to the sheet destinations;
         // the map overlay renders in its only (unselected) shape.
-        rule.setContent { MapOverlayBar(MainPageUiState(), MainPageActions.Noop, "pw") }
+        rule.setContent { MapOverlayBar(MainPageUiState(), MainPageActions.Noop) }
         rule.waitForIdle()
     }
     @Test fun fabOverlayNothingSelected() {
