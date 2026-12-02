@@ -108,4 +108,46 @@ sealed interface Route : NavKey {
     /** Singleton holding settings state and operations. */
     @Serializable
     data object Settings : Route
+
+    /**
+     * Single-date picker dialog. [key] names the result the caller consumes
+     * with `ResultEffect<LocalDate>`; [initialDate]/[minDate]/[maxDate] are
+     * ISO `YYYY-MM-DD` strings (empty/null when unset).
+     */
+    @Serializable
+    data class DatePickerDialog(
+        val key: String,
+        val initialDate: String,
+        val minDate: String? = null,
+        val maxDate: String? = null,
+    ) : Route
+
+    /**
+     * Range date picker dialog (depart/return, check-in/check-out). [key]
+     * names the `DateRangeSelection` result; labels and bounds travel in the
+     * route like the single-date picker.
+     */
+    @Serializable
+    data class DateRangeDialog(
+        val key: String,
+        val startLabel: String,
+        val endLabel: String,
+        val start: String,
+        val end: String,
+        val minDate: String? = null,
+        val allowSameDay: Boolean = true,
+    ) : Route
+
+    /**
+     * Passenger-mix picker dialog. [key] names the `PassengerMix` result;
+     * the current mix travels in the route instead of screen-local state.
+     */
+    @Serializable
+    data class PassengerPickerDialog(
+        val key: String,
+        val adults: Int,
+        val childAges: List<Int>,
+        val infantsInSeat: Int,
+        val infantsOnLap: Int,
+    ) : Route
 }

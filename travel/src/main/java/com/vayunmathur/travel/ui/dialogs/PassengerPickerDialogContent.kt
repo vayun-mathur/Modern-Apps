@@ -1,4 +1,4 @@
-package com.vayunmathur.travel.ui
+package com.vayunmathur.travel.ui.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,15 +20,18 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.travel.R
+import com.vayunmathur.travel.ui.CountStepper
+import com.vayunmathur.travel.ui.PassengerMix
 import com.vayunmathur.library.ui.R as UiR
 
 /**
- * Google-Flights-style passenger popup: Adults, Children (aged 2-11),
- * Infants in seat, Infants on lap — each a +/- stepper — with Cancel/Done.
- * State is staged locally so Cancel discards edits.
+ * Google-Flights-style passenger popup content for the
+ * `PassengerPickerDialog` route: Adults, Children (aged 2-11), Infants in
+ * seat, Infants on lap — each a +/- stepper — with Cancel/Done. State is
+ * staged locally so Cancel discards edits.
  */
 @Composable
-fun PassengerDialog(
+fun PassengerPickerDialogContent(
     mix: PassengerMix,
     onDone: (PassengerMix) -> Unit,
     onCancel: () -> Unit,

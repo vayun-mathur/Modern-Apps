@@ -82,7 +82,7 @@ class TravelDeepUiTest {
 
     @Test fun change_offers_priceAndConfirmButtons() {
         val v = vm(); val s = stack()
-        rule.setContent { ChangePage(s, v, Route.Change("ord_1")) }
+        rule.setTravelContent { ChangePage(s, v, Route.Change("ord_1")) }
         rule.waitUntil(5000) {
             v.orderDetailMutable.value = OrderDetailState(order = OrderDetailDto(orderId = "ord_1", bookingReference = "ABC123", slices = listOf(slice()), canChange = true))
             v.changeMutable.value = ChangeState(requested = true, offers = listOf(ChangeOfferDto(id = "chg_1", changeTotalAmount = "50.00", changeTotalCurrency = "USD", newTotalAmount = "300.00", newTotalCurrency = "USD", slices = listOf(slice()))))
@@ -96,7 +96,7 @@ class TravelDeepUiTest {
         val v = vm()
         v.reviewMutable.value = OfferReviewState(offer = offer())
         v.ancillariesMutable.value = AncillariesState(ancillaries = TripAncillariesDto(services = listOf(ServiceDto(id = "bag_1", type = "baggage", title = "Checked bag", totalAmount = "30.00", maxQuantity = 3))))
-        rule.setContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
+        rule.setTravelContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
         rule.onNodeWithText("Checked bag").assertIsDisplayed()
         rule.runOnIdle { v.setBaggageQuantity("bag_1", 2) }
         rule.onNodeWithText("2").assertExists()
@@ -107,14 +107,14 @@ class TravelDeepUiTest {
         val v = vm()
         v.reviewMutable.value = OfferReviewState(offer = offer())
         v.checkoutMutable.value = CheckoutState.Ready(CheckoutDto(clientSecret = "cs", publishableKey = "pk", totalAmount = "300.00", priceChanged = true, originalAmount = "250.00"))
-        rule.setContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
+        rule.setTravelContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
         rule.onNodeWithText("Price changed", substring = true).assertExists()
     }
 
     @Test fun offerReview_operatingCarrierAndContinue() {
         val v = vm(); v.reviewMutable.value = OfferReviewState(offer = offer())
         val s = stack()
-        rule.setContent { OfferReviewPage(s, v, Route.OfferReview("off_1")) }
+        rule.setTravelContent { OfferReviewPage(s, v, Route.OfferReview("off_1")) }
         rule.onNodeWithText("Review flight").assertIsDisplayed()
         rule.onNodeWithText("$250").assertExists()
         rule.onAllNodesWithText("Continue", substring = true)[0].assertExists()
@@ -123,7 +123,7 @@ class TravelDeepUiTest {
 
     @Test fun passengers_fullTyping() {
         val v = vm(); v.initPassengers(offer())
-        rule.setContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
+        rule.setTravelContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
         rule.onNodeWithText("Family name").performTextInput("Doe")
         rule.runOnIdle {
             assertEquals("Doe", v.passengers.value[0].familyName)
@@ -131,7 +131,7 @@ class TravelDeepUiTest {
     }
 
     @Test fun settings_addCustomerForm() {
-        rule.setContent { SettingsPage(stack(), vm()) }
+        rule.setTravelContent { SettingsPage(stack(), vm()) }
         rule.onNodeWithText("Settings").assertIsDisplayed()
         rule.onNodeWithText("Email", substring = true).assertExists()
     }
@@ -139,14 +139,14 @@ class TravelDeepUiTest {
     @Test fun home_tripCardClick_navigates() {
         repo.trips.value = listOf(BookedTrip(orderId = "ord_1", bookingReference = "ABC123", route = "SFO → JFK", departDate = "2027-06-24", amount = "250", currency = "USD"))
         val s = stack()
-        rule.setContent { HomePage(s, vm(), Route.FlightsHome) }
+        rule.setTravelContent { HomePage(s, vm(), Route.FlightsHome) }
         rule.onAllNodesWithText("SFO → JFK")[0].performScrollTo().performClick()
         rule.runOnIdle { assertTrue(s.backStack.last() is Route.Confirmation, "last=${s.backStack.last()}") }
     }
 
     @Test fun orderDetail_actionsVisible() {
         val v = vm(); val s = stack()
-        rule.setContent { OrderDetailPage(s, v, Route.OrderDetail("ord_1")) }
+        rule.setTravelContent { OrderDetailPage(s, v, Route.OrderDetail("ord_1")) }
         rule.waitUntil(5000) {
             v.orderDetailMutable.value = OrderDetailState(order = OrderDetailDto(orderId = "ord_1", bookingReference = "ABC123", totalAmount = "250.00", slices = listOf(slice()), passengerNames = listOf("Jane Doe"), canCancel = true, canChange = false))
             rule.onAllNodesWithText("Jane Doe").fetchSemanticsNodes().isNotEmpty()

@@ -73,7 +73,7 @@ class TravelInteractionsTest {
         val v = vm()
         v.orderDetailMutable.value = OrderDetailState(order = OrderDetailDto(orderId = "ord_1", bookingReference = "ABC123", slices = listOf(slice()), canChange = true))
         v.changeMutable.value = ChangeState(requested = true, offers = listOf(ChangeOfferDto(id = "chg_1", newTotalAmount = "300.00", newTotalCurrency = "USD", slices = listOf(slice()))))
-        rule.setContent { ChangePage(stack(), v, Route.Change("ord_1")) }
+        rule.setTravelContent { ChangePage(stack(), v, Route.Change("ord_1")) }
         rule.runOnIdle {
             v.orderDetailMutable.value = OrderDetailState(order = OrderDetailDto(orderId = "ord_1", bookingReference = "ABC123", slices = listOf(slice()), canChange = true))
             v.changeMutable.value = ChangeState(requested = true, offers = listOf(ChangeOfferDto(id = "chg_1", newTotalAmount = "300.00", newTotalCurrency = "USD", slices = listOf(slice()))))
@@ -84,7 +84,7 @@ class TravelInteractionsTest {
 
     @Test fun cancellation_error_showsMessage() {
         val v = vm()
-        rule.setContent { CancellationPage(stack(), v, Route.Cancel("ord_1")) }
+        rule.setTravelContent { CancellationPage(stack(), v, Route.Cancel("ord_1")) }
         rule.runOnIdle { v.cancellationMutable.value = CancellationState(error = "Cannot cancel") }
         rule.onNodeWithText("Cancel order").assertIsDisplayed()
         rule.onNodeWithText("Cannot cancel").assertExists()
@@ -93,7 +93,7 @@ class TravelInteractionsTest {
     @Test fun cancellation_done_showsCancelled() {
         val v = vm()
         v.cancellationMutable.value = CancellationState(done = true)
-        rule.setContent { CancellationPage(stack(), v, Route.Cancel("ord_1")) }
+        rule.setTravelContent { CancellationPage(stack(), v, Route.Cancel("ord_1")) }
         rule.runOnIdle { v.cancellationMutable.value = CancellationState(done = true) }
         rule.onNodeWithText("Order cancelled", substring = true).assertExists()
     }
@@ -101,7 +101,7 @@ class TravelInteractionsTest {
     @Test fun stayDetail_withRates_showsRoom() {
         val v = vm()
         v.stayRatesMutable.value = StayRatesState(rates = StayRatesDto(name = "Grand Hotel", rooms = listOf(StayRoomDto(name = "Deluxe King", rates = listOf(StayRateDto(id = "r1", boardType = "breakfast", totalAmount = "180.00", cancellation = "Free cancellation"))))))
-        rule.setContent { StayDetailPage(stack(), v, Route.StayDetail("sr_1", "Grand Hotel")) }
+        rule.setTravelContent { StayDetailPage(stack(), v, Route.StayDetail("sr_1", "Grand Hotel")) }
         rule.runOnIdle { v.stayRatesMutable.value = StayRatesState(rates = StayRatesDto(name = "Grand Hotel", rooms = listOf(StayRoomDto(name = "Deluxe King", rates = listOf(StayRateDto(id = "r1", boardType = "breakfast", totalAmount = "180.00", cancellation = "Free cancellation")))))) }
         // StayDetailPage's LaunchedEffect reloads rates on entry and
         // overwrites the seeded state (loading, then an error with no
@@ -123,7 +123,7 @@ class TravelInteractionsTest {
     @Test fun orderDetailPage_withOrder_showsReference() {
         val v = vm()
         v.orderDetailMutable.value = OrderDetailState(order = OrderDetailDto(orderId = "ord_1", bookingReference = "ABC123", totalAmount = "250.00", slices = listOf(slice()), passengerNames = listOf("Jane Doe")))
-        rule.setContent { OrderDetailPage(stack(), v, Route.OrderDetail("ord_1")) }
+        rule.setTravelContent { OrderDetailPage(stack(), v, Route.OrderDetail("ord_1")) }
         rule.runOnIdle { v.orderDetailMutable.value = OrderDetailState(order = OrderDetailDto(orderId = "ord_1", bookingReference = "ABC123", totalAmount = "250.00", slices = listOf(slice()), passengerNames = listOf("Jane Doe"))) }
         rule.onNodeWithText("ABC123", substring = true).assertExists()
         rule.onNodeWithText("Jane Doe").assertExists()
@@ -131,14 +131,14 @@ class TravelInteractionsTest {
 
     @Test fun passengers_typingUpdates() {
         val v = vm(); v.initPassengers(offer())
-        rule.setContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
+        rule.setTravelContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
         rule.onNodeWithText("Given name").performTextInput("Jane")
         rule.runOnIdle { kotlin.test.assertEquals("Jane", v.passengers.value[0].givenName) }
     }
 
     @Test fun offerReview_continueVisible() {
         val v = vm(); v.reviewMutable.value = OfferReviewState(offer = offer())
-        rule.setContent { OfferReviewPage(stack(), v, Route.OfferReview("off_1")) }
+        rule.setTravelContent { OfferReviewPage(stack(), v, Route.OfferReview("off_1")) }
         rule.onNodeWithText("Continue", substring = true).assertExists()
     }
 }

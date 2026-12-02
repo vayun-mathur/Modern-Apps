@@ -15,6 +15,7 @@ import com.vayunmathur.travel.data.RecentSearch
 import com.vayunmathur.travel.data.TravelRepository
 import com.vayunmathur.travel.network.TravelRaw
 import com.vayunmathur.travel.network.travelTransport
+import com.vayunmathur.travel.platform.autocomplete
 import com.vayunmathur.travel.platform.TravelViewModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -71,9 +72,9 @@ class TravelJourneyW6Test {
             depart = "2027-06-24", returnDate = "2027-06-28",
         )
         var searched: com.vayunmathur.travel.platform.FlightQuery? = null
-        rule.setContent {
+        rule.setTravelContent {
             FlightSearchForm(
-                viewModel = v, state = form,
+                backStack = com.vayunmathur.library.util.NavBackStack(arrayOf(Route.FlightsHome)), autocomplete = { q -> v.autocomplete(q) }, state = form,
                 onState = { form = it },
                 onSearch = { searched = it },
             )
@@ -104,7 +105,7 @@ class TravelJourneyW6Test {
     fun flightSearchForm_fillAndSearch() {
         val stack = NavBackStack<Route>(arrayOf(Route.FlightsHome))
         val v = vm()
-        rule.setContent { HomePage(stack, v, Route.FlightsHome) }
+        rule.setTravelContent { HomePage(stack, v, Route.FlightsHome) }
         rule.waitForIdle()
         // Type into the From/To fields; catalog suggestions should appear for SFO.
         val fields = rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()

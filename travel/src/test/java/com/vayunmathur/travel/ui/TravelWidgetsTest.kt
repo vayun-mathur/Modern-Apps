@@ -1,6 +1,14 @@
 package com.vayunmathur.travel.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.NavResultRegistry
+import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.travel.Route
+import com.vayunmathur.travel.ui.dialogs.PassengerPickerDialogContent
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -40,7 +48,11 @@ class TravelWidgetsTest {
 
     @Test fun dateField_showsLabelAndOpens() {
         var picked: String? = null
-        rule.setContent { DateField(label = "Depart", value = "2026-06-24", onDate = { picked = it }) }
+        rule.setContent {
+            CompositionLocalProvider(LocalNavResultRegistry provides remember { NavResultRegistry() }) {
+                DateField(label = "Depart", value = "2026-06-24", onDate = { picked = it }, backStack = rememberNavBackStack(Route.FlightsHome), resultKey = "test-date")
+            }
+        }
         rule.onNodeWithText("Depart").assertIsDisplayed()
         rule.onNodeWithText("Depart").performClick()
         rule.runOnIdle { assertTrue(picked == null) }
@@ -48,7 +60,9 @@ class TravelWidgetsTest {
 
     @Test fun dateRangeFields_showsLabels() {
         rule.setContent {
-            DateRangeFields(startLabel = "Check-in", endLabel = "Check-out", start = "2026-06-24", end = "2026-06-26", onRange = { _, _ -> })
+            CompositionLocalProvider(LocalNavResultRegistry provides remember { NavResultRegistry() }) {
+                DateRangeFields(startLabel = "Check-in", endLabel = "Check-out", start = "2026-06-24", end = "2026-06-26", onRange = { _, _ -> }, backStack = rememberNavBackStack(Route.FlightsHome), resultKey = "test-range")
+            }
         }
         rule.onNodeWithText("Check-in").assertIsDisplayed()
         rule.onNodeWithText("Check-out").assertIsDisplayed()
@@ -79,14 +93,18 @@ class TravelWidgetsTest {
 
     @Test fun passengerField_opensDialogAndDone() {
         var done: PassengerMix? = null
-        rule.setContent { PassengerField(mix = PassengerMix(adults = 2), onMix = { done = it }) }
+        rule.setContent {
+            CompositionLocalProvider(LocalNavResultRegistry provides remember { NavResultRegistry() }) {
+                PassengerField(mix = PassengerMix(adults = 2), onMix = { done = it }, backStack = rememberNavBackStack(Route.FlightsHome), resultKey = "test-passengers")
+            }
+        }
         rule.onNodeWithText("2").assertIsDisplayed()
     }
 
     @Test fun passengerDialog_doneReturnsMix() {
         var done: PassengerMix? = null
         var cancelled = false
-        rule.setContent { PassengerDialog(mix = PassengerMix(adults = 1), onDone = { done = it }, onCancel = { cancelled = true }) }
+        rule.setContent { PassengerPickerDialogContent(mix = PassengerMix(adults = 1), onDone = { done = it }, onCancel = { cancelled = true }) }
         rule.onNodeWithText("Done").performClick()
         rule.runOnIdle { assertEquals(1, done?.adults); assertTrue(!cancelled) }
     }

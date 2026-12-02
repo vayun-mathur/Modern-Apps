@@ -78,7 +78,7 @@ class TravelFlowUiTest {
 
     @Test fun changePage_loadsOrderAndOffersFlow() {
         val v = vm()
-        rule.setContent { ChangePage(stack(), v, Route.Change("ord_1")) }
+        rule.setTravelContent { ChangePage(stack(), v, Route.Change("ord_1")) }
         rule.waitUntil(5000) { rule.onAllNodesWithText("Pick a flight to change", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Change flights").assertIsDisplayed()
         assertTrue(v.orderDetail.value.order != null)
@@ -86,25 +86,25 @@ class TravelFlowUiTest {
 
     @Test fun cancellationPage_loadsQuote() {
         val v = vm()
-        rule.setContent { CancellationPage(stack(), v, Route.Cancel("ord_1")) }
+        rule.setTravelContent { CancellationPage(stack(), v, Route.Cancel("ord_1")) }
         rule.waitUntil(5000) { v.cancellation.value.quote != null }
         rule.onNodeWithText("Cancel order").assertIsDisplayed()
         assertTrue(v.cancellation.value.quote?.commitable == true)
     }
 
     @Test fun confirmationPage_showsBookedTrip() {
-        rule.setContent { ConfirmationPage(stack(), vm(), Route.Confirmation("ord_1")) }
+        rule.setTravelContent { ConfirmationPage(stack(), vm(), Route.Confirmation("ord_1")) }
         rule.onNodeWithText("ABC123", substring = true).assertExists()
     }
 
     @Test fun stayConfirmationPage_showsTrip() {
-        rule.setContent { StayConfirmationPage(stack(), vm(), Route.StayConfirmation("ord_1")) }
+        rule.setTravelContent { StayConfirmationPage(stack(), vm(), Route.StayConfirmation("ord_1")) }
         rule.onNodeWithText("ABC123", substring = true).assertExists()
     }
 
     @Test fun orderDetailPage_loadsFromServer() {
         val v = vm()
-        rule.setContent { OrderDetailPage(stack(), v, Route.OrderDetail("ord_1")) }
+        rule.setTravelContent { OrderDetailPage(stack(), v, Route.OrderDetail("ord_1")) }
         rule.waitUntil(5000) { v.orderDetail.value.order != null }
         rule.onNodeWithText("Jane Doe").assertExists()
     }

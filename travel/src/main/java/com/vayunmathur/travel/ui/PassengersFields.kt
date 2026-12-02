@@ -29,6 +29,8 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.travel.R
 import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.travel.Route
 import com.vayunmathur.travel.network.AirlineDto
 import com.vayunmathur.travel.network.IdentityDocumentDto
 import com.vayunmathur.travel.network.LoyaltyAccountDto
@@ -61,7 +63,12 @@ internal fun ProfilePrefillRow(
 }
 
 @Composable
-internal fun IdentityDocumentFields(doc: IdentityDocumentDto?, onChange: (IdentityDocumentDto) -> Unit) {
+internal fun IdentityDocumentFields(
+    doc: IdentityDocumentDto?,
+    backStack: NavBackStack<Route>,
+    resultKey: String,
+    onChange: (IdentityDocumentDto) -> Unit,
+) {
     val current = doc ?: IdentityDocumentDto()
     Text(
         stringResource(R.string.passport),
@@ -88,6 +95,8 @@ internal fun IdentityDocumentFields(doc: IdentityDocumentDto?, onChange: (Identi
         stringResource(R.string.expiry_date),
         current.expiresOn,
         onDate = { onChange(current.copy(expiresOn = it)) },
+        backStack = backStack,
+        resultKey = resultKey,
         dateFormat = DateString::monthDayYear,
     )
 }

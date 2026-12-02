@@ -122,7 +122,7 @@ class TravelPagesC5Test {
             ),
             ticketNumbers = listOf("0011234567890"),
         )
-        rule.setContent {
+        rule.setTravelContent {
             OrderDetailScreen(
                 state = com.vayunmathur.travel.platform.OrderDetailUiState(order = hotelOrder),
                 actions = com.vayunmathur.travel.platform.OrderDetailActions.Noop,
@@ -140,7 +140,7 @@ class TravelPagesC5Test {
     @Test
     fun orderDetail_hotelCard_blankFieldsAreOmitted() {
         val hotelOrder = order().copy(hotel = StayBookingHotelDto(name = "Airport Inn"))
-        rule.setContent {
+        rule.setTravelContent {
             OrderDetailScreen(
                 state = com.vayunmathur.travel.platform.OrderDetailUiState(order = hotelOrder),
                 actions = com.vayunmathur.travel.platform.OrderDetailActions.Noop,
@@ -153,7 +153,7 @@ class TravelPagesC5Test {
     fun orderDetail_priceChanged_requiresAcceptBeforePay() {
         var accepted = 0
         var paid = 0
-        rule.setContent {
+        rule.setTravelContent {
             OrderDetailScreen(
                 state = com.vayunmathur.travel.platform.OrderDetailUiState(
                     order = order(),
@@ -185,7 +185,7 @@ class TravelPagesC5Test {
 
     @Test
     fun orderDetail_checkoutError_showsMessage() {
-        rule.setContent {
+        rule.setTravelContent {
             OrderDetailScreen(
                 state = com.vayunmathur.travel.platform.OrderDetailUiState(
                     order = order(),
@@ -202,7 +202,7 @@ class TravelPagesC5Test {
 
     private fun setChange(v: TravelViewModel, change: ChangeState, text: String) {
         val s = stack()
-        rule.setContent { ChangePage(s, v, Route.Change("ord_1")) }
+        rule.setTravelContent { ChangePage(s, v, Route.Change("ord_1")) }
         rule.waitUntil(5_000) {
             v.orderDetailMutable.value = OrderDetailState(order = order())
             v.changeMutable.value = change
@@ -288,7 +288,7 @@ class TravelPagesC5Test {
 
     private fun setCancellation(v: TravelViewModel, state: CancellationState, text: String) {
         val s = stack()
-        rule.setContent { CancellationPage(s, v, Route.Cancel("ord_1")) }
+        rule.setTravelContent { CancellationPage(s, v, Route.Cancel("ord_1")) }
         rule.waitUntil(5_000) {
             v.cancellationMutable.value = state
             rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
@@ -345,7 +345,7 @@ class TravelPagesC5Test {
     fun confirmation_failedShowsFailureMessage() {
         repo.trips.value = listOf(trip("failed", failure = "Card declined by issuer"))
         val v = vm()
-        rule.setContent { ConfirmationPage(stack(), v, Route.Confirmation("ord_1")) }
+        rule.setTravelContent { ConfirmationPage(stack(), v, Route.Confirmation("ord_1")) }
         rule.waitUntil(5_000) {
             rule.onAllNodesWithText("Card declined by issuer").fetchSemanticsNodes().isNotEmpty()
         }
@@ -357,7 +357,7 @@ class TravelPagesC5Test {
     fun confirmation_processingAndPartialShowRefresh() {
         repo.trips.value = listOf(trip("processing"))
         val v = vm()
-        rule.setContent { ConfirmationPage(stack(), v, Route.Confirmation("ord_1")) }
+        rule.setTravelContent { ConfirmationPage(stack(), v, Route.Confirmation("ord_1")) }
         rule.onAllNodesWithText("Confirming payment…")[0].assertExists()
         // Swap to partial: refresh button appears for polling statuses.
         repo.trips.value = listOf(trip("partial"))
@@ -371,7 +371,7 @@ class TravelPagesC5Test {
     fun confirmation_pendingExpiredShowsExpiredNotice() {
         repo.trips.value = listOf(trip("pending_payment", expires = "2000-01-01T00:00:00Z"))
         val v = vm()
-        rule.setContent { ConfirmationPage(stack(), v, Route.Confirmation("ord_1")) }
+        rule.setTravelContent { ConfirmationPage(stack(), v, Route.Confirmation("ord_1")) }
         rule.waitUntil(5_000) {
             rule.onAllNodesWithText("booking session has expired", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
@@ -382,7 +382,7 @@ class TravelPagesC5Test {
     fun confirmation_pendingWithErrorsShowsBothMessages() {
         repo.trips.value = listOf(trip("pending_payment", expires = "2999-01-01T00:00:00Z"))
         val v = vm()
-        rule.setContent { ConfirmationPage(stack(), v, Route.Confirmation("ord_1")) }
+        rule.setTravelContent { ConfirmationPage(stack(), v, Route.Confirmation("ord_1")) }
         rule.waitUntil(5_000) {
             v.tripPollMutable.value = TripPollState.Error("Poll failed")
             v.checkoutMutable.value = CheckoutState.Error("Checkout failed")
@@ -397,7 +397,7 @@ class TravelPagesC5Test {
     fun confirmation_unknownTripOffersBackToSearch() {
         val v = vm()
         val s = stack()
-        rule.setContent { ConfirmationPage(s, v, Route.Confirmation("missing")) }
+        rule.setTravelContent { ConfirmationPage(s, v, Route.Confirmation("missing")) }
         rule.onNodeWithText("Trip not found.").assertIsDisplayed()
         rule.onNodeWithText("Back to search").performClick()
         rule.runOnIdle { assertTrue(s.backStack.last() is Route.FlightsHome) }
@@ -408,7 +408,7 @@ class TravelPagesC5Test {
         repo.trips.value = listOf(trip("confirmed"))
         val v = vm()
         val s = stack()
-        rule.setContent { ConfirmationPage(s, v, Route.Confirmation("ord_1")) }
+        rule.setTravelContent { ConfirmationPage(s, v, Route.Confirmation("ord_1")) }
         rule.onNodeWithText("You're booked!").assertIsDisplayed()
         rule.onNodeWithText("View full itinerary").performScrollTo().performClick()
         rule.runOnIdle { assertTrue(s.backStack.last() is Route.OrderDetail, "last=${s.backStack.last()}") }
@@ -419,7 +419,7 @@ class TravelPagesC5Test {
     fun stayConfirmation_pendingAndConfirmedStates() {
         repo.trips.value = listOf(trip("confirmed"))
         val v = vm()
-        rule.setContent { StayConfirmationPage(stack(), v, Route.StayConfirmation("ord_1")) }
+        rule.setTravelContent { StayConfirmationPage(stack(), v, Route.StayConfirmation("ord_1")) }
         rule.onNodeWithText("You're booked!").assertIsDisplayed()
         rule.onNodeWithText("ABC123").assertExists()
 
@@ -436,27 +436,36 @@ class TravelPagesC5Test {
     @Test
     fun dateRangeFields_openDialogAndCancelKeepsValue() {
         var range: Pair<String, String>? = null
-        rule.setContent {
+        val stack = NavBackStack<Route>(arrayOf(Route.FlightsHome))
+        rule.setTravelContent {
             DateRangeFields(
                 startLabel = "Depart", endLabel = "Return",
                 start = "2027-06-24", end = "2027-06-28",
                 onRange = { s, e -> range = s to e },
+                backStack = stack,
+                resultKey = "test-range",
             )
         }
         rule.onNodeWithText("Depart").assertIsDisplayed()
         rule.onNodeWithText("Depart").performClick()
-        rule.onNodeWithText("Select dates").assertExists()
-        rule.onNodeWithText("Cancel").performClick()
-        rule.runOnIdle { assertEquals(null, range) }
+        // The field pushes the range dialog route; with no result dispatched
+        // the caller's value is untouched (the route-entry host renders the
+        // dialog content and pops on Cancel).
+        rule.runOnIdle {
+            assertTrue(stack.backStack.lastOrNull() is Route.DateRangeDialog)
+            assertEquals(null, range)
+        }
     }
 
     @Test
     fun dateRangeFields_invalidIsoFallsBackToRawText() {
-        rule.setContent {
+        rule.setTravelContent {
             DateRangeFields(
                 startLabel = "Check-in", endLabel = "Check-out",
                 start = "not-a-date", end = "",
                 onRange = { _, _ -> },
+                backStack = NavBackStack<Route>(arrayOf(Route.FlightsHome)),
+                resultKey = "test-range-invalid",
                 allowSameDay = false,
             )
         }

@@ -1,50 +1,24 @@
 package com.vayunmathur.travel.ui
 
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.ElevatedCard
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconFlight
-import com.vayunmathur.library.ui.IconHotel
-import com.vayunmathur.library.ui.IconSettings
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedCard
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.util.BottomNavBar
-import com.vayunmathur.library.util.BottomNavBarItem
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.travel.Route
 import com.vayunmathur.travel.data.BookedTrip
 import com.vayunmathur.travel.data.RecentSearch
+import com.vayunmathur.travel.platform.FlightQuery
+import com.vayunmathur.travel.platform.HomeActions
 import com.vayunmathur.travel.platform.TravelViewModel
+import com.vayunmathur.travel.platform.autocomplete
 import com.vayunmathur.travel.platform.clearRecents
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.travel.R
+import com.vayunmathur.travel.platform.staySuggestions
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Binds [TravelViewModel], the saved form states and the back stack to [HomeScreen]. */
 @Composable
 fun HomePage(backStack: NavBackStack<Route>, viewModel: TravelViewModel, homeRoute: Route) {
     val recents by viewModel.recentSearches.collectAsStateWithLifecycle()
@@ -55,175 +29,111 @@ fun HomePage(backStack: NavBackStack<Route>, viewModel: TravelViewModel, homeRou
     var flightForm by rememberSaveable(stateSaver = FlightFormSaver) { mutableStateOf(FlightFormState()) }
     var stayForm by rememberSaveable(stateSaver = StayFormSaver) { mutableStateOf(StayFormState()) }
 
-    AppScaffold(
-        title = stringResource(R.string.app_name),
-        actions = {
-            if (trips.isNotEmpty()) {
-                TextButton(onClick = { backStack.add(Route.Trips) }) { Text(stringResource(R.string.my_trips)) }
+    val actions = remember(viewModel, backStack) {
+        object : HomeActions {
+            override fun onFlightState(state: FlightFormState) {
+                flightForm = state
             }
-            IconButton(onClick = { backStack.add(Route.Settings) }) {
-                IconSettings()
-            }
-        },
-        bottomBar = {
-            BottomNavBar {
-                BottomNavBarItem(
-                    selected = !isStays,
-                    onClick = { backStack.reset(Route.FlightsHome) },
-                    icon = { IconFlight() },
-                    label = stringResource(R.string.flights),
-                )
-                BottomNavBarItem(
-                    selected = isStays,
-                    onClick = { backStack.reset(Route.StaysHome) },
-                    icon = { IconHotel() },
-                    label = stringResource(R.string.stays),
-                )
-            }
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
-        ) {
 
-            if (!isStays) {
-                FlightSearchForm(
-                    viewModel,
-                    state = flightForm,
-                    onState = { flightForm = it },
-                    onSearch = { query ->
-                        if (query.isRoundTrip) {
-                            backStack.add(
-                                Route.OutboundSelect(
-                                    slices = query.slices,
-                                    adults = query.adults,
-                                    children = query.children,
-                                    infants = query.infants,
-                                    cabin = query.cabin,
-                                    maxConnections = query.maxConnections,
-                                )
-                            )
-                        } else {
-                            backStack.add(
-                                Route.FlightResults(
-                                    slices = query.slices,
-                                    adults = query.adults,
-                                    children = query.children,
-                                    infants = query.infants,
-                                    cabin = query.cabin,
-                                    maxConnections = query.maxConnections,
-                                )
-                            )
-                        }
-                    },
-                )
-            } else {
-                StaySearchForm(viewModel, stayForm, { stayForm = it }) { place, checkIn, checkOut, rooms, adults, lat, lng ->
+            override fun onStayState(state: StayFormState) {
+                stayForm = state
+            }
+
+            override fun searchFlights(query: FlightQuery) {
+                if (query.isRoundTrip) {
                     backStack.add(
-                        Route.StayResults(
-                            place = place,
-                            checkIn = checkIn,
-                            checkOut = checkOut,
-                            rooms = rooms,
-                            adults = adults,
-                            latitude = lat ?: Double.NaN,
-                            longitude = lng ?: Double.NaN,
+                        Route.OutboundSelect(
+                            slices = query.slices,
+                            adults = query.adults,
+                            children = query.children,
+                            infants = query.infants,
+                            cabin = query.cabin,
+                            maxConnections = query.maxConnections,
+                        )
+                    )
+                } else {
+                    backStack.add(
+                        Route.FlightResults(
+                            slices = query.slices,
+                            adults = query.adults,
+                            children = query.children,
+                            infants = query.infants,
+                            cabin = query.cabin,
+                            maxConnections = query.maxConnections,
                         )
                     )
                 }
             }
 
-            if (recents.isNotEmpty()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(end = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    SectionHeader(stringResource(R.string.recent_searches))
-                    TextButton(onClick = { viewModel.clearRecents() }) { Text(stringResource(UiR.string.clear)) }
-                }
-                recents.forEach { recent ->
-                    RecentSearchCard(recent) { openRecent(backStack, recent) }
-                }
+            override fun searchStays(
+                place: String,
+                checkIn: String,
+                checkOut: String,
+                rooms: Int,
+                adults: Int,
+                latitude: Double?,
+                longitude: Double?,
+            ) {
+                backStack.add(
+                    Route.StayResults(
+                        place = place,
+                        checkIn = checkIn,
+                        checkOut = checkOut,
+                        rooms = rooms,
+                        adults = adults,
+                        latitude = latitude ?: Double.NaN,
+                        longitude = longitude ?: Double.NaN,
+                    )
+                )
             }
 
-            if (trips.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.my_trips))
-                trips.take(3).forEach { trip ->
-                    TripSummaryCard(trip) { backStack.add(destinationForTrip(trip)) }
-                }
-                if (trips.size > 3) {
-                    TextButton(
-                        onClick = { backStack.add(Route.Trips) },
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    ) { Text(pluralStringResource(R.plurals.see_all_trips, trips.size, trips.size)) }
-                }
+            override fun openTrips() {
+                backStack.add(Route.Trips)
             }
 
-            Column(Modifier.padding(bottom = 24.dp)) {}
+            override fun openSettings() {
+                backStack.add(Route.Settings)
+            }
+
+            override fun clearRecents() = viewModel.clearRecents()
+            override fun openRecent(recent: RecentSearch) {
+                backStack.add(routeForRecent(recent))
+            }
+
+            override fun openTrip(trip: BookedTrip) {
+                backStack.add(destinationForTrip(trip))
+            }
+
+            override fun seeAllTrips() {
+                backStack.add(Route.Trips)
+            }
+
+            override fun selectFlights() {
+                backStack.reset(Route.FlightsHome)
+            }
+
+            override fun selectStays() {
+                backStack.reset(Route.StaysHome)
+            }
         }
     }
+
+    HomeScreen(
+        isStays = isStays,
+        flightForm = flightForm,
+        stayForm = stayForm,
+        recents = recents,
+        trips = trips,
+        backStack = backStack,
+        autocomplete = { query -> viewModel.autocomplete(query) },
+        staySuggestions = { query -> viewModel.staySuggestions(query) },
+        actions = actions,
+    )
 }
 
 /** Where tapping a trip summary goes, depending on flight vs stay. */
 private fun destinationForTrip(trip: BookedTrip): Route =
     if (trip.type == "stay") Route.StayConfirmation(trip.orderId) else Route.Confirmation(trip.orderId)
-
-@Composable
-private fun RecentSearchCard(recent: RecentSearch, onClick: () -> Unit) {
-    OutlinedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clickable { onClick() },
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            IconFlight()
-            Text(recent.label, style = MaterialTheme.typography.bodyLarge)
-        }
-    }
-}
-
-@Composable
-private fun TripSummaryCard(trip: BookedTrip, onClick: () -> Unit) {
-    ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clickable { onClick() },
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(trip.route, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "${TravelViewModel.prettyDate(trip.departDate)} · ${trip.bookingReference}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                formatMoney(trip.amount, trip.currency),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
-}
-
-/** Rebuild the results Route for a stored search (flight or stay). */
-private fun openRecent(backStack: NavBackStack<Route>, recent: RecentSearch) {
-    backStack.add(routeForRecent(recent))
-}
 
 /**
  * The results route that re-runs [recent] with the query it was recorded

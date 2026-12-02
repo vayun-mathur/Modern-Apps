@@ -133,7 +133,7 @@ class TravelPagesC5bTest {
             listOf("passport"), "Passport details are required",
         )
         v.airlinesMutable.value = listOf(AirlineDto(iataCode = "AS", name = "Alaska Airlines"))
-        rule.setContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
+        rule.setTravelContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
         rule.onNodeWithText("Passport details are required").assertIsDisplayed()
         rule.onNodeWithText("Adult 1").performScrollTo().assertExists()
         rule.onNodeWithText("Child (7) 2").performScrollTo().assertExists()
@@ -175,7 +175,7 @@ class TravelPagesC5bTest {
                 type = "seat", designator = "14A", available = true, serviceId = "seat_1", totalAmount = "25.00",
             ),
         )
-        rule.setContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
+        rule.setTravelContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
         rule.onNodeWithText("Checked bag").assertIsDisplayed()
         rule.onNodeWithText("Priority boarding").performScrollTo().assertExists()
         rule.onAllNodesWithText("Child 2", substring = true)[0].performScrollTo().assertExists()
@@ -196,7 +196,7 @@ class TravelPagesC5bTest {
             ancillaries = TripAncillariesDto(services = emptyList()),
             seatMapsLoading = true,
         )
-        rule.setContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
+        rule.setTravelContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
         rule.onNodeWithText("Seat maps are still loading", substring = true).performScrollTo().assertExists()
         rule.onNodeWithText("Retry").performScrollTo().assertExists()
     }
@@ -204,7 +204,7 @@ class TravelPagesC5bTest {
     @Test
     fun ancillaries_noOffer_showsEmptyState() {
         val v = vm()
-        rule.setContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
+        rule.setTravelContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
         rule.onNodeWithText("No offer selected.").assertIsDisplayed()
     }
 
@@ -213,7 +213,7 @@ class TravelPagesC5bTest {
         val v = vm()
         v.reviewMutable.value = OfferReviewState(offer = offer())
         val s = stack()
-        rule.setContent { OfferReviewPage(s, v, Route.OfferReview("off_1")) }
+        rule.setTravelContent { OfferReviewPage(s, v, Route.OfferReview("off_1")) }
         rule.onNodeWithText("Alaska").assertIsDisplayed()
         rule.onNodeWithText("Main Cabin").performScrollTo().assertExists()
         rule.onNodeWithText("Refundable").performScrollTo().assertExists()

@@ -1,7 +1,11 @@
 package com.vayunmathur.travel.ui
 
+<<<<<<< HEAD
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 
+=======
+// FIXTURE RELATIVE-TIME EXCEPTION: expired/live offer fixtures seed one hour either side of now because the results screen computes time-to-expiry from the real clock
+>>>>>>> 813e881df (travel: dialog routes and per-route screenshot captures)
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -112,7 +116,7 @@ class TravelW6Test {
             AirlineDto(iataCode = "AS", name = "Alaska Airlines"),
             AirlineDto(iataCode = "UA", name = "United Airlines"),
         )
-        rule.setContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
+        rule.setTravelContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
         // Type into the editable fields (given name, family name, email...).
         val fields = rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
         assertTrue(fields.size >= 3, "passenger form fields: ${fields.size}")
@@ -134,7 +138,7 @@ class TravelW6Test {
         }
         val past = java.time.Instant.now().minusSeconds(3600).toString()
         val future = java.time.Instant.now().plusSeconds(3600).toString()
-        rule.setContent {
+        rule.setTravelContent {
             FlightResultsScreen(
                 title = "SFO → JFK",
                 state = FlightResultsState(
@@ -179,7 +183,7 @@ class TravelW6Test {
         v.ancillariesMutable.value = com.vayunmathur.travel.platform.AncillariesState(
             ancillaries = com.vayunmathur.travel.network.TripAncillariesDto(seatMaps = listOf(cabin)),
         )
-        rule.setContent { SeatMapPage(stack(), v, Route.SeatMap("off_1", "seg_1")) }
+        rule.setTravelContent { SeatMapPage(stack(), v, Route.SeatMap("off_1", "seg_1")) }
         rule.waitForIdle()
         rule.onAllNodesWithText("14A", substring = true)[0].performClick()
         rule.waitForIdle()
@@ -198,7 +202,7 @@ class TravelW6Test {
         }
         try {
             val v = vm()
-            rule.setContent {
+            rule.setTravelContent {
                 OutboundSelectPage(stack(), v, Route.OutboundSelect("SFO:JFK:2027-06-24,JFK:SFO:2027-06-28", 1, "", 0, "economy", -1))
             }
             rule.waitUntil(8_000) {
@@ -216,7 +220,7 @@ class TravelW6Test {
     @Test
     fun stayGuests_typingGuestDetails() {
         val v = vm()
-        rule.setContent { StayGuestsPage(stack(), v, Route.StayGuests("rate-1")) }
+        rule.setTravelContent { StayGuestsPage(stack(), v, Route.StayGuests("rate-1")) }
         rule.waitForIdle()
         val fields = rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
         assertTrue(fields.size >= 4, "guest fields: ${fields.size}")
@@ -233,7 +237,7 @@ class TravelW6Test {
             BookedTrip(orderId = "ord_2", bookingReference = "XYZ789", route = "LAX → ORD", departDate = "2027-07-01", amount = "180.00", currency = "USD", status = "processing", tripId = "trip_2"),
         )
         val s = stack()
-        rule.setContent { TripsPage(s, v) }
+        rule.setTravelContent { TripsPage(s, v) }
         rule.waitForIdle()
         rule.onAllNodesWithText("ABC123", substring = true)[0].performScrollTo().assertExists()
         rule.onAllNodesWithText("XYZ789", substring = true)[0].performScrollTo().performClick()
@@ -250,7 +254,7 @@ class TravelW6Test {
             BookedTrip(orderId = "ord_1", bookingReference = "ABC123", route = "SFO → JFK", departDate = "2027-06-24", amount = "250.00", currency = "USD", status = "confirmed", tripId = "trip_1"),
         )
         val s = stack()
-        rule.setContent { HomePage(s, v, Route.FlightsHome) }
+        rule.setTravelContent { HomePage(s, v, Route.FlightsHome) }
         rule.waitForIdle()
         rule.onAllNodesWithText("SFO", substring = true)[0].performScrollTo().assertExists()
         // Switch to the stays product tab and back.

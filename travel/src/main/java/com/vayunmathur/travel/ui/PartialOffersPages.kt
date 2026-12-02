@@ -67,37 +67,17 @@ fun OutboundSelectPage(
         )
     }
     val state by viewModel.partialFlow.collectAsStateWithLifecycle()
-    // Each outbound (cheapest round trip using it) with the returns it pairs with.
-    val outbounds = remember(state.allOffers) {
-        groupOutboundSlices(state.allOffers).map { out ->
-            out to groupInboundSlices(state.allOffers, sliceSignature(out.slices[0]))
-        }
-    }
-    val expanded = remember { mutableStateListOf<String>() }
-    PartialScaffold(
-        title = stringResource(R.string.choose_flights),
-        subtitle = stringResource(R.string.step_1_of_2),
-        backStack = backStack,
-        state = state,
-        isEmpty = outbounds.isEmpty(),
-        horizontalPadding = 16.dp,
-    ) {
-        outbounds.forEach { (outbound, returns) ->
-            val signature = sliceSignature(outbound.slices[0])
-            item(key = signature) {
-                OutboundFlightCard(
-                    outbound = outbound,
-                    returns = returns,
-                    expanded = signature in expanded,
-                    onToggle = { if (!expanded.remove(signature)) expanded.add(signature) },
-                    onPickReturn = { offer ->
-                        val inbound = offer.slices.getOrNull(1)?.let { sliceSignature(it) }.orEmpty()
-                        backStack.add(Route.FareSelect(signature, inbound))
-                    },
-                )
+    val actions = remember(backStack) {
+        object : com.vayunmathur.travel.platform.OutboundSelectActions {
+            override fun pickReturn(offer: OfferDto, outboundSignature: String) {
+                val inbound = offer.slices.getOrNull(1)?.let { sliceSignature(it) }.orEmpty()
+                backStack.add(Route.FareSelect(outboundSignature, inbound))
             }
+
+            override fun back() = backStack.pop()
         }
     }
+    OutboundSelectScreen(state = state, actions = actions)
 }
 
 /** Round-trip step 2: pick the fare for the chosen outbound + return, then review. */
@@ -106,7 +86,7 @@ fun OutboundSelectPage(
 internal fun PartialScaffold(
     title: String,
     subtitle: String,
-    backStack: NavBackStack<Route>,
+    onBack: () -> Unit,
     state: PartialFlowState,
     isEmpty: Boolean,
     horizontalPadding: androidx.compose.ui.unit.Dp = 0.dp,
@@ -125,7 +105,7 @@ internal fun PartialScaffold(
                         )
                     }
                 },
-                navigationIcon = { IconNavigation(backStack) },
+                navigationIcon = { IconNavigation { onBack() } },
             )
         },
         horizontalPadding = horizontalPadding,

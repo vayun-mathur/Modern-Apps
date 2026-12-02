@@ -23,6 +23,7 @@ import com.vayunmathur.travel.network.SliceDto
 import com.vayunmathur.travel.network.TravelRaw
 import com.vayunmathur.travel.network.travelTransport
 import com.vayunmathur.travel.platform.TravelViewModel
+import com.vayunmathur.travel.platform.autocomplete
 import com.vayunmathur.travel.platform.initPassengers
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -85,7 +86,7 @@ class TravelDeep2Test {
 
     @Test fun passengers_identityFields_typing() {
         val v = vm(); v.reviewMutable.value = com.vayunmathur.travel.platform.OfferReviewState(offer = offer(identity = true)); v.initPassengers(offer(identity = true))
-        rule.setContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
+        rule.setTravelContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
         rule.onNodeWithText("Given name").performTextInput("Jane")
         rule.onAllNodesWithText("Family name")[0].performScrollTo()
         rule.onAllNodesWithText("Date of birth")[0].performScrollTo()
@@ -101,7 +102,7 @@ class TravelDeep2Test {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         AirportCatalog.ensureLoaded(ctx)
         val v = vm()
-        rule.setContent { FlightSearchForm(v, FlightFormState(tripType = TripType.ONE_WAY), {}, onSearch = {}) }
+        rule.setTravelContent { FlightSearchForm(stack(), { q -> v.autocomplete(q) }, FlightFormState(tripType = TripType.ONE_WAY), {}, onSearch = {}) }
         rule.onNodeWithText("From").performTextInput("New York")
         rule.waitUntil(5000) { rule.onAllNodesWithText("JFK", substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(rule.onAllNodesWithText("JFK", substring = true).fetchSemanticsNodes().isNotEmpty())
@@ -109,14 +110,14 @@ class TravelDeep2Test {
 
     @Test fun outboundSelect_withTransportOffers() {
         val v = vm()
-        rule.setContent { OutboundSelectPage(stack(), v, Route.OutboundSelect("SFO:JFK:2027-06-24,JFK:SFO:2027-06-26", 1, "", 0, "economy", 2)) }
+        rule.setTravelContent { OutboundSelectPage(stack(), v, Route.OutboundSelect("SFO:JFK:2027-06-24,JFK:SFO:2027-06-26", 1, "", 0, "economy", 2)) }
         rule.waitUntil(5000) { v.partialFlow.value.allOffers.isNotEmpty() }
         rule.onNodeWithText("Choose flights").assertIsDisplayed()
         rule.onAllNodesWithText("SFO", substring = true)[0].assertExists()
     }
 
     @Test fun stayGuests_formFields() {
-        rule.setContent { StayGuestsPage(stack(), vm(), Route.StayGuests("rate-1")) }
+        rule.setTravelContent { StayGuestsPage(stack(), vm(), Route.StayGuests("rate-1")) }
         rule.onNodeWithText("Guest details").assertIsDisplayed()
         rule.onNodeWithText("Given name").performTextInput("Jane")
         rule.onNodeWithText("Family name").assertExists()

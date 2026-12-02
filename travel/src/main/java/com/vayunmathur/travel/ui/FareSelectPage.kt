@@ -52,18 +52,15 @@ fun FareSelectPage(
         viewModel.loadPartialFares(route.outboundSignature, route.inboundSignature)
     }
     val state by viewModel.partialFlow.collectAsStateWithLifecycle()
-    PartialScaffold(
-        title = stringResource(R.string.choose_fare),
-        subtitle = stringResource(R.string.step_2_of_2),
-        backStack = backStack,
-        state = state,
-        isEmpty = state.offers.isEmpty(),
-    ) {
-        items(state.offers) { offer ->
-            FareCard(offer) {
+    val actions = remember(viewModel, backStack) {
+        object : com.vayunmathur.travel.platform.FareSelectActions {
+            override fun selectFare(offer: OfferDto) {
                 viewModel.selectOffer(offer)
                 backStack.add(Route.OfferReview(offer.offerId))
             }
+
+            override fun back() = backStack.pop()
         }
     }
+    FareSelectScreen(state = state, actions = actions)
 }

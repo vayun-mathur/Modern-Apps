@@ -76,14 +76,14 @@ class TravelPopulatedPagesTest {
 
     @Test fun passengers_withSeededPassenger_showsForm() {
         val v = vm(); v.initPassengers(offer())
-        rule.setContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
+        rule.setTravelContent { PassengersPage(stack(), v, Route.Passengers("off_1")) }
         rule.onNodeWithText("Passengers").assertIsDisplayed()
         rule.onNodeWithText("Given name").assertIsDisplayed()
     }
 
     @Test fun offerReview_withOffer_showsPrice() {
         val v = vm(); v.reviewMutable.value = OfferReviewState(offer = offer())
-        rule.setContent { OfferReviewPage(stack(), v, Route.OfferReview("off_1")) }
+        rule.setTravelContent { OfferReviewPage(stack(), v, Route.OfferReview("off_1")) }
         rule.onNodeWithText("Review flight").assertIsDisplayed()
         rule.onNodeWithText("$250").assertExists()
     }
@@ -98,41 +98,41 @@ class TravelPopulatedPagesTest {
                 ServiceDto(id = "ext_1", type = "extra", title = "Priority boarding", totalAmount = "15.00", maxQuantity = 1),
             ),
         ))
-        rule.setContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
+        rule.setTravelContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
         rule.onNodeWithText("Checked bag").assertIsDisplayed()
         rule.onNodeWithText("Priority boarding").assertIsDisplayed()
     }
 
     @Test fun trips_withTrip_showsRoute() {
         repo.trips.value = listOf(trip())
-        rule.setContent { TripsPage(stack(), vm()) }
+        rule.setTravelContent { TripsPage(stack(), vm()) }
         rule.onNodeWithText("SFO → JFK").assertIsDisplayed()
         rule.onNodeWithText("ABC123", substring = true).assertExists()
     }
 
     @Test fun confirmation_withTrip_showsReference() {
         repo.trips.value = listOf(trip())
-        rule.setContent { ConfirmationPage(stack(), vm(), Route.Confirmation("ord_1")) }
+        rule.setTravelContent { ConfirmationPage(stack(), vm(), Route.Confirmation("ord_1")) }
         rule.onNodeWithText("ABC123").assertIsDisplayed()
     }
 
     @Test fun home_withRecentsAndTrips_showsCards() {
         repo.trips.value = listOf(trip())
         repo.recents.value = listOf(RecentSearch(vertical = "flights", label = "SFO → JFK"))
-        rule.setContent { HomePage(stack(), vm(), Route.FlightsHome) }
+        rule.setTravelContent { HomePage(stack(), vm(), Route.FlightsHome) }
         rule.onNodeWithText("Recent searches").assertExists()
     }
 
     @Test fun settings_withCustomerAndFlyer_showsRows() {
         repo.customers.value = listOf(Customer(id = "c1", email = "a@b.c", givenName = "Jane", familyName = "Doe"))
         repo.flyers.value = listOf(FrequentFlyer(airlineIata = "AS", accountNumber = "12345", airlineName = "Alaska"))
-        rule.setContent { SettingsPage(stack(), vm()) }
+        rule.setTravelContent { SettingsPage(stack(), vm()) }
         rule.onNodeWithText("Jane Doe").assertExists()
     }
 
     @Test fun payment_withReview_showsTotal() {
         val v = vm(); v.reviewMutable.value = OfferReviewState(offer = offer())
-        rule.setContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
+        rule.setTravelContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
         rule.onNodeWithText("Payment").assertIsDisplayed()
     }
 }

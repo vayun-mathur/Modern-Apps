@@ -19,8 +19,10 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconSwapLanguages
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.travel.Route
+import com.vayunmathur.travel.network.PlaceDto
 import com.vayunmathur.travel.platform.FlightQuery
-import com.vayunmathur.travel.platform.TravelViewModel
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import com.vayunmathur.travel.R
@@ -61,7 +63,8 @@ enum class MaxStops(val apiValue: Int, @StringRes val label: Int) {
  */
 @Composable
 fun FlightSearchForm(
-    viewModel: TravelViewModel,
+    backStack: NavBackStack<Route>,
+    autocomplete: suspend (String) -> List<PlaceDto>,
     state: FlightFormState,
     onState: (FlightFormState) -> Unit,
     modifier: Modifier = Modifier,
@@ -87,7 +90,7 @@ fun FlightSearchForm(
                 selectedValue = state.tripType.name,
                 onSelect = { name -> onState(state.copy(tripType = TripType.valueOf(name))) },
             )
-            PassengerField(mix = state.mix, onMix = { onState(state.copy(mix = it)) })
+            PassengerField(mix = state.mix, onMix = { onState(state.copy(mix = it)) }, backStack = backStack, resultKey = "travel-flight-passengers")
             SearchDropdown(
                 display = stringResource(state.cabin.label),
                 options = Cabin.entries.map { it.name to stringResource(it.label) },
@@ -110,7 +113,7 @@ fun FlightSearchForm(
             androidx.compose.runtime.key(swapNonce) {
                 PlaceAutocompleteField(
                     "From",
-                    viewModel,
+                    autocomplete,
                     onChange = { code, text -> onState(state.copy(origin = code, originText = text)) },
                     modifier = Modifier.weight(1f),
                     initialText = state.originText.ifBlank { state.origin },
@@ -123,7 +126,7 @@ fun FlightSearchForm(
             androidx.compose.runtime.key(swapNonce) {
                 PlaceAutocompleteField(
                     "To",
-                    viewModel,
+                    autocomplete,
                     onChange = { code, text -> onState(state.copy(destination = code, destinationText = text)) },
                     modifier = Modifier.weight(1f),
                     initialText = state.destinationText.ifBlank { state.destination },
@@ -138,6 +141,8 @@ fun FlightSearchForm(
                 start = state.depart,
                 end = state.returnDate,
                 onRange = { start, end -> onState(state.copy(depart = start, returnDate = end)) },
+                backStack = backStack,
+                resultKey = "travel-flight-range",
                 minDate = today,
             )
         } else {
@@ -145,6 +150,8 @@ fun FlightSearchForm(
                 stringResource(R.string.depart),
                 state.depart,
                 onDate = { onState(state.copy(depart = it)) },
+                backStack = backStack,
+                resultKey = "travel-flight-depart",
                 modifier = Modifier.fillMaxWidth(),
                 minDate = today,
             )

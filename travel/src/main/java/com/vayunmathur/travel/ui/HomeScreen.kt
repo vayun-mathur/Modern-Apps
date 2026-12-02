@@ -1,0 +1,192 @@
+package com.vayunmathur.travel.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.ElevatedCard
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconFlight
+import com.vayunmathur.library.ui.IconHotel
+import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedCard
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.util.BottomNavBar
+import com.vayunmathur.library.util.BottomNavBarItem
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.travel.R
+import com.vayunmathur.travel.Route
+import com.vayunmathur.travel.data.BookedTrip
+import com.vayunmathur.travel.data.RecentSearch
+import com.vayunmathur.travel.network.PlaceDto
+import com.vayunmathur.travel.network.StaySuggestionDto
+import com.vayunmathur.travel.platform.HomeActions
+import com.vayunmathur.travel.platform.TravelViewModel
+
+/**
+ * Stateless home: the flights or stays search form (kept filled by the
+ * hoisted form states) over recent searches and saved trips. Rendered from
+ * literals by previews; the forms push the date/passenger dialog routes via
+ * [backStack].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    isStays: Boolean,
+    flightForm: FlightFormState,
+    stayForm: StayFormState,
+    recents: List<RecentSearch>,
+    trips: List<BookedTrip>,
+    backStack: NavBackStack<Route>,
+    autocomplete: suspend (String) -> List<PlaceDto>,
+    staySuggestions: suspend (String) -> List<StaySuggestionDto>,
+    actions: HomeActions,
+) {
+    AppScaffold(
+        title = stringResource(R.string.app_name),
+        actions = {
+            if (trips.isNotEmpty()) {
+                TextButton(onClick = { actions.openTrips() }) { Text(stringResource(R.string.my_trips)) }
+            }
+            IconButton(onClick = { actions.openSettings() }) {
+                IconSettings()
+            }
+        },
+        bottomBar = {
+            BottomNavBar {
+                BottomNavBarItem(
+                    selected = !isStays,
+                    onClick = { actions.selectFlights() },
+                    icon = { IconFlight() },
+                    label = stringResource(R.string.flights),
+                )
+                BottomNavBarItem(
+                    selected = isStays,
+                    onClick = { actions.selectStays() },
+                    icon = { IconHotel() },
+                    label = stringResource(R.string.stays),
+                )
+            }
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            if (!isStays) {
+                FlightSearchForm(
+                    backStack = backStack,
+                    autocomplete = autocomplete,
+                    state = flightForm,
+                    onState = { actions.onFlightState(it) },
+                    onSearch = { query -> actions.searchFlights(query) },
+                )
+            } else {
+                StaySearchForm(
+                    backStack = backStack,
+                    staySuggestions = staySuggestions,
+                    state = stayForm,
+                    onState = { actions.onStayState(it) },
+                    onSearch = { place, checkIn, checkOut, rooms, adults, lat, lng ->
+                        actions.searchStays(place, checkIn, checkOut, rooms, adults, lat, lng)
+                    },
+                )
+            }
+
+            if (recents.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    SectionHeader(stringResource(R.string.recent_searches))
+                    TextButton(onClick = { actions.clearRecents() }) { Text(stringResource(UiR.string.clear)) }
+                }
+                recents.forEach { recent ->
+                    RecentSearchCard(recent) { actions.openRecent(recent) }
+                }
+            }
+
+            if (trips.isNotEmpty()) {
+                SectionHeader(stringResource(R.string.my_trips))
+                trips.take(3).forEach { trip ->
+                    TripSummaryCard(trip) { actions.openTrip(trip) }
+                }
+                if (trips.size > 3) {
+                    TextButton(
+                        onClick = { actions.seeAllTrips() },
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    ) { Text(pluralStringResource(R.plurals.see_all_trips, trips.size, trips.size)) }
+                }
+            }
+
+            Column(Modifier.padding(bottom = 24.dp)) {}
+        }
+    }
+}
+
+@Composable
+private fun RecentSearchCard(recent: RecentSearch, onClick: () -> Unit) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable { onClick() },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconFlight()
+            Text(recent.label, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+@Composable
+private fun TripSummaryCard(trip: BookedTrip, onClick: () -> Unit) {
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable { onClick() },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(trip.route, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${TravelViewModel.prettyDate(trip.departDate)} · ${trip.bookingReference}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                formatMoney(trip.amount, trip.currency),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}

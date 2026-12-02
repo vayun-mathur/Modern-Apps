@@ -25,8 +25,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.travel.network.PlaceDto
-import com.vayunmathur.travel.platform.TravelViewModel
-import com.vayunmathur.travel.platform.autocomplete
 
 private const val MAX_SUGGESTIONS = 6
 
@@ -41,7 +39,7 @@ private const val MAX_SUGGESTIONS = 6
 @Composable
 fun PlaceAutocompleteField(
     label: String,
-    viewModel: TravelViewModel,
+    autocomplete: suspend (String) -> List<PlaceDto>,
     onChange: (code: String, text: String) -> Unit,
     modifier: Modifier = Modifier,
     initialText: String = "",
@@ -62,7 +60,7 @@ fun PlaceAutocompleteField(
             return@LaunchedEffect
         }
         kotlinx.coroutines.delay(100)
-        suggestions = viewModel.autocomplete(text).take(MAX_SUGGESTIONS)
+        suggestions = autocomplete(text).take(MAX_SUGGESTIONS)
         expanded = suggestions.isNotEmpty()
     }
 

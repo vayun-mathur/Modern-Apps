@@ -87,7 +87,7 @@ class TravelW6bTest {
                 priceChanged = true, originalAmount = "250.00",
             ),
         )
-        rule.setContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
+        rule.setTravelContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
         rule.waitForIdle()
         // Accept the new price, which flips the checkout state to accepted.
         rule.onAllNodesWithText("Accept", substring = true).fetchSemanticsNodes().let {
@@ -102,7 +102,7 @@ class TravelW6bTest {
         val v = vm()
         v.reviewMutable.value = OfferReviewState(offer = offer())
         v.checkoutMutable.value = CheckoutState.Error("Card declined")
-        rule.setContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
+        rule.setTravelContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
         rule.waitForIdle()
         rule.onAllNodesWithText("Card declined", substring = true)[0].assertExists()
     }
@@ -116,7 +116,7 @@ class TravelW6bTest {
             FrequentFlyer(airlineIata = "AS", accountNumber = "AS123456", airlineName = "Alaska"),
         )
         val v = vm()
-        rule.setContent { SettingsPage(stack(), v) }
+        rule.setTravelContent { SettingsPage(stack(), v) }
         rule.waitForIdle()
         rule.onAllNodesWithText("Jane", substring = true)[0].performScrollTo().assertExists()
         val fields = rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
@@ -130,7 +130,7 @@ class TravelW6bTest {
         val v = vm()
         // Stays is its own route now: render the stays home directly (the
         // bottom nav only resets the stack to Route.StaysHome).
-        rule.setContent { HomePage(stack(), v, Route.StaysHome) }
+        rule.setTravelContent { HomePage(stack(), v, Route.StaysHome) }
         rule.waitForIdle()
         val fields = rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
         assertTrue(fields.isNotEmpty(), "stay form should have a destination field")

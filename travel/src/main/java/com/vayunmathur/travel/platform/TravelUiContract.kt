@@ -94,3 +94,185 @@ interface OrderDetailActions {
         val Noop: OrderDetailActions = object : OrderDetailActions {}
     }
 }
+
+/** Home (flights/stays search) callbacks. Same no-op-default arrangement. */
+interface HomeActions {
+    fun onFlightState(state: com.vayunmathur.travel.ui.FlightFormState) {}
+    fun onStayState(state: com.vayunmathur.travel.ui.StayFormState) {}
+    fun searchFlights(query: FlightQuery) {}
+    fun searchStays(place: String, checkIn: String, checkOut: String, rooms: Int, adults: Int, latitude: Double?, longitude: Double?) {}
+    fun openTrips() {}
+    fun openSettings() {}
+    fun clearRecents() {}
+    fun openRecent(recent: com.vayunmathur.travel.data.RecentSearch) {}
+    fun openTrip(trip: com.vayunmathur.travel.data.BookedTrip) {}
+    fun seeAllTrips() {}
+    fun selectFlights() {}
+    fun selectStays() {}
+
+    companion object {
+        val Noop: HomeActions = object : HomeActions {}
+    }
+}
+
+/** Offer-review callbacks. */
+interface OfferReviewActions {
+    fun continueToPassengers(offer: OfferDto) {}
+    fun refreshOffer(offerId: String) {}
+    fun back() {}
+
+    companion object {
+        val Noop: OfferReviewActions = object : OfferReviewActions {}
+    }
+}
+
+/** Round-trip outbound-selection callbacks. */
+interface OutboundSelectActions {
+    fun pickReturn(offer: OfferDto, outboundSignature: String) {}
+    fun back() {}
+
+    companion object {
+        val Noop: OutboundSelectActions = object : OutboundSelectActions {}
+    }
+}
+
+/** Round-trip fare-selection callbacks. */
+interface FareSelectActions {
+    fun selectFare(offer: OfferDto) {}
+    fun back() {}
+
+    companion object {
+        val Noop: FareSelectActions = object : FareSelectActions {}
+    }
+}
+
+/** Ancillaries (extras) callbacks. */
+interface AncillariesActions {
+    fun setBaggageQuantity(serviceId: String, quantity: Long) {}
+    fun setExtraQuantity(serviceId: String, quantity: Long) {}
+    fun retrySeatMaps() {}
+    fun openSeatMap(offerId: String, segmentId: String) {}
+    fun continueToPayment(offer: OfferDto) {}
+    fun back() {}
+
+    companion object {
+        val Noop: AncillariesActions = object : AncillariesActions {}
+    }
+}
+
+/** Passengers-form callbacks. */
+interface PassengersActions {
+    fun prefillProfile(customer: com.vayunmathur.travel.data.Customer) {}
+    fun updatePassenger(index: Int, passenger: com.vayunmathur.travel.network.PassengerInputDto) {}
+    fun createTrip() {}
+    fun back() {}
+
+    companion object {
+        val Noop: PassengersActions = object : PassengersActions {}
+    }
+}
+
+/** Payment callbacks. */
+interface PaymentActions {
+    fun pay() {}
+    fun acceptNewPrice() {}
+    fun retryCheckout() {}
+    fun back() {}
+
+    companion object {
+        val Noop: PaymentActions = object : PaymentActions {}
+    }
+}
+
+/** Flight-confirmation callbacks. */
+interface ConfirmationActions {
+    fun completePayment() {}
+    fun refreshStatus() {}
+    fun done() {}
+    fun viewItinerary() {}
+    fun viewTrips() {}
+    fun backToSearch() {}
+
+    companion object {
+        val Noop: ConfirmationActions = object : ConfirmationActions {}
+    }
+}
+
+/** Stay-confirmation callbacks. */
+interface StayConfirmationActions {
+    fun completePayment() {}
+    fun refreshStatus() {}
+    fun done() {}
+
+    companion object {
+        val Noop: StayConfirmationActions = object : StayConfirmationActions {}
+    }
+}
+
+/** Cancellation callbacks. */
+interface CancellationActions {
+    fun confirm() {}
+    fun done() {}
+    fun back() {}
+
+    companion object {
+        val Noop: CancellationActions = object : CancellationActions {}
+    }
+}
+
+/** Change-flight callbacks. */
+interface ChangeActions {
+    fun requestChange(slice: com.vayunmathur.travel.network.SliceDto, newDate: String) {}
+    fun priceChange(offer: com.vayunmathur.travel.network.ChangeOfferDto) {}
+    fun confirmChange(offer: com.vayunmathur.travel.network.ChangeOfferDto) {}
+    fun done() {}
+    fun back() {}
+
+    companion object {
+        val Noop: ChangeActions = object : ChangeActions {}
+    }
+}
+
+/** Trips-hub callbacks. */
+interface TripsActions {
+    fun openTrip(trip: com.vayunmathur.travel.data.BookedTrip) {}
+    fun refreshTrip(trip: com.vayunmathur.travel.data.BookedTrip) {}
+    fun back() {}
+
+    companion object {
+        val Noop: TripsActions = object : TripsActions {}
+    }
+}
+
+/** Settings callbacks. */
+interface SettingsActions {
+    fun removeFrequentFlyer(airlineIata: String) {}
+    fun saveFrequentFlyer(iata: String, number: String, name: String) {}
+    fun removeCustomer(id: String) {}
+    fun createCustomer(email: String, given: String, family: String, phone: String) {}
+    fun back() {}
+
+    companion object {
+        val Noop: SettingsActions = object : SettingsActions {}
+    }
+}
+
+/** Stay-detail callbacks. */
+interface StayDetailActions {
+    fun openRate(rateId: String) {}
+    fun back() {}
+
+    companion object {
+        val Noop: StayDetailActions = object : StayDetailActions {}
+    }
+}
+
+/** Stay-guests callbacks. */
+interface StayGuestsActions {
+    fun bookStay(guest: com.vayunmathur.travel.network.StayGuestInputDto, email: String, phone: String) {}
+    fun back() {}
+
+    companion object {
+        val Noop: StayGuestsActions = object : StayGuestsActions {}
+    }
+}

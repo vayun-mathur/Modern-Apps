@@ -1,6 +1,12 @@
 package com.vayunmathur.travel.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.NavResultRegistry
+import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.travel.Route
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -32,7 +38,11 @@ class TravelFieldsTest {
 
     @Test fun identityFields_typing() {
         var doc: IdentityDocumentDto? = null
-        rule.setContent { IdentityDocumentFields(doc = null, onChange = { doc = it }) }
+        rule.setContent {
+            CompositionLocalProvider(LocalNavResultRegistry provides remember { NavResultRegistry() }) {
+                IdentityDocumentFields(doc = null, backStack = rememberNavBackStack(Route.Passengers("off_1")), resultKey = "test-expiry", onChange = { doc = it })
+            }
+        }
         rule.onNodeWithText("Passport number").performTextInput("X123")
         rule.runOnIdle { assertEquals("X123", doc?.uniqueIdentifier) }
         rule.onAllNodesWithText("Issuing country", substring = true)[0].performTextInput("gb")

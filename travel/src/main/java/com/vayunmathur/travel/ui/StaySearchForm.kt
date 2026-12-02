@@ -22,8 +22,9 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.travel.platform.TravelViewModel
-import com.vayunmathur.travel.platform.staySuggestions
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.travel.Route
+import com.vayunmathur.travel.network.StaySuggestionDto
 import androidx.compose.ui.res.stringResource
 import kotlinx.datetime.LocalDate
 
@@ -38,7 +39,8 @@ import kotlinx.datetime.LocalDate
  */
 @Composable
 fun StaySearchForm(
-    viewModel: TravelViewModel,
+    backStack: NavBackStack<Route>,
+    staySuggestions: suspend (String) -> List<StaySuggestionDto>,
     state: StayFormState,
     onState: (StayFormState) -> Unit,
     modifier: Modifier = Modifier,
@@ -69,7 +71,7 @@ fun StaySearchForm(
         }
         StaySuggestField(
             label = stringResource(R.string.destination_or_hotel),
-            viewModel = viewModel,
+            staySuggestions = staySuggestions,
             initialText = state.placeText.ifBlank { state.place },
             onSelect = { name, lat, lng, text ->
                 onState(state.copy(place = name, latitude = lat, longitude = lng, placeText = text))
@@ -81,6 +83,8 @@ fun StaySearchForm(
             start = state.checkIn,
             end = state.checkOut,
             onRange = { start, end -> onState(state.copy(checkIn = start, checkOut = end)) },
+            backStack = backStack,
+            resultKey = "travel-stay-range",
             minDate = today,
             allowSameDay = false,
         )
@@ -103,7 +107,7 @@ fun StaySearchForm(
 @Composable
 private fun StaySuggestField(
     label: String,
-    viewModel: TravelViewModel,
+    staySuggestions: suspend (String) -> List<StaySuggestionDto>,
     initialText: String,
     onSelect: (name: String, latitude: Double?, longitude: Double?, text: String) -> Unit,
 ) {
@@ -122,7 +126,7 @@ private fun StaySuggestField(
             return@LaunchedEffect
         }
         kotlinx.coroutines.delay(100)
-        suggestions = viewModel.staySuggestions(text)
+        suggestions = staySuggestions(text)
     }
 
     Column {

@@ -59,7 +59,7 @@ class TravelClicksTest {
     private fun stack() = NavBackStack<Route>(arrayOf(Route.FlightsHome))
 
     @Test fun seatMapPage_renders() {
-        rule.setContent { SeatMapPage(stack(), vm(), Route.SeatMap("off_1", "seg_1")) }
+        rule.setTravelContent { SeatMapPage(stack(), vm(), Route.SeatMap("off_1", "seg_1")) }
         rule.onNodeWithText("Choose seats").assertExists()
     }
 
@@ -67,22 +67,22 @@ class TravelClicksTest {
         val v = vm()
         v.reviewMutable.value = OfferReviewState(offer = OfferDto(offerId = "off_1", totalAmount = "250.00", slices = listOf(SliceDto(origin = "SFO", destination = "JFK", segments = listOf(SegmentDto(carrierIata = "AS"))))))
         v.checkoutMutable.value = CheckoutState.Ready(CheckoutDto(clientSecret = "cs", publishableKey = "pk", totalAmount = "250.00"))
-        rule.setContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
+        rule.setTravelContent { PaymentPage(stack(), v, Route.Payment("off_1")) }
         rule.onNodeWithText("Pay securely").assertExists()
     }
 
 
     @Test fun flightSearch_searchButtonEnabledWithState() {
         var searched = false
-        rule.setContent {
-            FlightSearchForm(vm(), FlightFormState(tripType = TripType.ONE_WAY, origin = "SFO", destination = "JFK", originText = "SFO", destinationText = "JFK", depart = "2027-06-24"), {}, onSearch = { searched = true })
+        rule.setTravelContent {
+            FlightSearchForm(stack(), { emptyList() }, FlightFormState(tripType = TripType.ONE_WAY, origin = "SFO", destination = "JFK", originText = "SFO", destinationText = "JFK", depart = "2027-06-24"), {}, onSearch = { searched = true })
         }
         rule.onNodeWithText("Search flights").performClick()
         rule.runOnIdle { assertTrue(searched) }
     }
 
     @Test fun stayGuests_rendersForm() {
-        rule.setContent { StayGuestsPage(stack(), vm(), Route.StayGuests("rate-1")) }
+        rule.setTravelContent { StayGuestsPage(stack(), vm(), Route.StayGuests("rate-1")) }
         rule.onNodeWithText("Guest details").assertIsDisplayed()
         rule.onNodeWithText("Given name").assertExists()
     }

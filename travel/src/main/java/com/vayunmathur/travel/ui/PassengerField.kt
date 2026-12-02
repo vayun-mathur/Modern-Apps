@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -16,21 +12,37 @@ import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.ResultEffect
+import com.vayunmathur.travel.Route
 
 /**
  * Compact passenger field for the dropdown row: shows a person icon + total
- * count, opening the Google-Flights-style passenger popup ([PassengerDialog]).
+ * count, pushing the `PassengerPickerDialog` route on tap. The edited mix
+ * returns through the nav result registry under [resultKey].
  */
 @Composable
 fun PassengerField(
     mix: PassengerMix,
     onMix: (PassengerMix) -> Unit,
+    backStack: NavBackStack<Route>,
+    resultKey: String,
     modifier: Modifier = Modifier,
 ) {
-    var show by remember { mutableStateOf(false) }
+    ResultEffect<PassengerMix>(resultKey) { picked -> onMix(picked) }
     Box(modifier) {
         Surface(
-            onClick = { show = true },
+            onClick = {
+                backStack.add(
+                    Route.PassengerPickerDialog(
+                        key = resultKey,
+                        adults = mix.adults,
+                        childAges = mix.childAges,
+                        infantsInSeat = mix.infantsInSeat,
+                        infantsOnLap = mix.infantsOnLap,
+                    )
+                )
+            },
             shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
@@ -44,15 +56,5 @@ fun PassengerField(
                 Text("▾", style = MaterialTheme.typography.labelLarge)
             }
         }
-    }
-    if (show) {
-        PassengerDialog(
-            mix = mix,
-            onDone = {
-                onMix(it)
-                show = false
-            },
-            onCancel = { show = false },
-        )
     }
 }
