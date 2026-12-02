@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.DetailPage
+import com.vayunmathur.library.util.DialogPage
+import com.vayunmathur.parentalcontrols.ui.dialogs.DailyLimitPickerDialog
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.NavBackStack
@@ -90,7 +92,16 @@ internal fun EntryProviderScope<Route>.gatedEntries(
 ) {
     entry<Route.DailyLimit>(metadata = DetailPage()) {
         GateRedirect(pinVerified.value, backStack, PinGateTarget.DailyLimit)
-        if (pinVerified.value) DailyLimitEntry(viewModel)
+        if (pinVerified.value) DailyLimitEntry(viewModel, backStack)
+    }
+    entry<Route.DailyLimitPickerDialog>(metadata = DialogPage()) {
+        DailyLimitPickerDialog(
+            onPick = {
+                viewModel.setDeviceDailyLimit(it)
+                backStack.pop()
+            },
+            onDismiss = { backStack.pop() },
+        )
     }
     entry<Route.AppLimits>(metadata = DetailPage()) {
         GateRedirect(pinVerified.value, backStack, PinGateTarget.AppLimits)
@@ -119,11 +130,14 @@ internal fun EntryProviderScope<Route>.gatedEntries(
 
 /** The verified daily-limit editor. */
 @Composable
-internal fun DailyLimitEntry(viewModel: SupervisionViewModel) {
+internal fun DailyLimitEntry(viewModel: SupervisionViewModel, backStack: NavBackStack<Route>) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DailyLimitScreen(
         currentMinutes = state.dailyLimitMinutes,
-        actions = DailyLimitActions(onLimitChange = viewModel::setDeviceDailyLimit),
+        actions = DailyLimitActions(
+            onLimitChange = viewModel::setDeviceDailyLimit,
+            onOpenPicker = { backStack.add(Route.DailyLimitPickerDialog) },
+        ),
     )
 }
 

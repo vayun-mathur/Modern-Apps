@@ -56,6 +56,7 @@ _Install: ./install parentalcontrols (dev by default)._
 - com/vayunmathur/parentalcontrols/ui/LockActivities.kt
 - com/vayunmathur/parentalcontrols/ui/AppLimitsScreen.kt
 - com/vayunmathur/parentalcontrols/ui/DailyLimitScreen.kt
+- com/vayunmathur/parentalcontrols/ui/dialogs/DailyLimitPickerDialog.kt (stateless content for the `Route.DailyLimitPickerDialog` route)
 - com/vayunmathur/parentalcontrols/ui/BedtimeScreen.kt
 - com/vayunmathur/parentalcontrols/ui/WindowScheduleScreen.kt
 - com/vayunmathur/parentalcontrols/ui/WebContentFiltersScreen.kt

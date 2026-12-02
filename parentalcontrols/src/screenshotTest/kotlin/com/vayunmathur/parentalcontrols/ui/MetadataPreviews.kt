@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.parentalcontrols.ui.dialogs.DailyLimitPickerDialog
 import com.vayunmathur.parentalcontrols.data.AppRule
 import com.vayunmathur.parentalcontrols.data.BedtimeSchedule
 import com.vayunmathur.parentalcontrols.data.DowntimeSchedule
@@ -245,6 +246,15 @@ class MetadataPreviews {
     fun Preview10WebFilters() {
         DynamicTheme(darkTheme = true) {
             WebContentFiltersScreen(enabled = true, onEnabledChange = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-daily-limit-picker-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview11DailyLimitPickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            DailyLimitPickerDialog(onPick = {}, onDismiss = {})
         }
     }
 }

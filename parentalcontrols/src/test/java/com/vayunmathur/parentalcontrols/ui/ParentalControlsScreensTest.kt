@@ -229,13 +229,33 @@ class ParentalControlsScreensTest {
 
     @Test
     fun dailyLimitPickerSetsBudget() {
-        var change: Int? = -1; var called = false
+        var opened = false
         rule.setContent {
-            DynamicTheme { DailyLimitScreen(null, DailyLimitActions { called = true; change = it }) }
+            DynamicTheme {
+                DailyLimitScreen(
+                    null,
+                    DailyLimitActions(onLimitChange = {}, onOpenPicker = { opened = true }),
+                )
+            }
         }
         rule.onNodeWithText("Daily limit").assertIsDisplayed()
         rule.onNodeWithText("No limit").assertIsDisplayed()
         rule.onNodeWithText("Daily budget").performClick()
+        // The picker itself is a dialog route; the screen only requests it.
+        assertTrue(opened)
+    }
+
+    @Test
+    fun dailyLimitPickerDialogPicksBudget() {
+        var change: Int? = -1; var called = false
+        rule.setContent {
+            DynamicTheme {
+                com.vayunmathur.parentalcontrols.ui.dialogs.DailyLimitPickerDialog(
+                    onPick = { called = true; change = it },
+                    onDismiss = {},
+                )
+            }
+        }
         rule.onNodeWithText("2 h").performClick()
         assertTrue(called)
         assertEquals(120, change)
@@ -243,7 +263,7 @@ class ParentalControlsScreensTest {
 
     @Test
     fun dailyLimitShowsCurrentBudget() {
-        rule.setContent { DynamicTheme { DailyLimitScreen(45, DailyLimitActions {}) } }
+        rule.setContent { DynamicTheme { DailyLimitScreen(45, DailyLimitActions(onLimitChange = {})) } }
         rule.onNodeWithText("45 min").assertIsDisplayed()
     }
 

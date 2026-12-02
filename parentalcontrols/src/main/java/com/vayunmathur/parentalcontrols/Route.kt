@@ -20,6 +20,10 @@ sealed interface Route : NavKey {
     data object AppLimits : Route
 
     @Serializable
+    /** Budget picker dialog over [DailyLimit]. */
+    data object DailyLimitPickerDialog : Route
+
+    @Serializable
     /** The nightly bedtime window. Parent-gated. */
     data object Bedtime : Route
 
