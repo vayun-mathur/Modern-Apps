@@ -1,6 +1,8 @@
 package com.vayunmathur.taxi.ui
 
 import android.content.Context
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -71,6 +73,16 @@ class TaxiPass3TrackingScreenTest {
         rule.onNodeWithText(text).assertExists()
     }
 
+
+    private fun setContentTrackingViaNavigation() {
+        rule.setContent {
+            com.vayunmathur.taxi.Navigation(
+                trackRideId = remember { mutableStateOf<String?>("r1") },
+                bookingTrip = remember { mutableStateOf(null) },
+            )
+        }
+    }
+
     private fun rideJson(status: String): String =
         """{"ride":{"ride_id":"r1","status":"$status",
           "driver":{"first_name":"Jo","last_name":"Smith","phone_number":"+15550001","rating":4.9},
@@ -85,7 +97,7 @@ class TaxiPass3TrackingScreenTest {
         http.on("/driver-location") {
             http.raw(200, """{"location":{"lat":37.71,"lng":-122.41}}""", url = it.url)
         }
-        rule.setContent { RideTrackingScreen(rideId = "r1") }
+        rule.setContent { androidx.compose.runtime.CompositionLocalProvider(com.vayunmathur.library.util.LocalNavResultRegistry provides remember { com.vayunmathur.library.util.NavResultRegistry() }) { RideTrackingScreen(rideId = "r1") } }
         waitForText(str(R.string.ride_complete))
         rule.onNodeWithText("Jo Smith").assertIsDisplayed()
         // Terminal rides offer no cancel.
@@ -99,7 +111,7 @@ class TaxiPass3TrackingScreenTest {
             http.raw(200, """{"location":{"lat":37.71,"lng":-122.41}}""", url = it.url)
         }
         http.on("/cancel") { http.raw(200, "Cancelled with fee", "text/plain", it.url) }
-        rule.setContent { RideTrackingScreen(rideId = "r1") }
+        setContentTrackingViaNavigation()
         waitForText(str(R.string.cancel_ride))
         rule.onNodeWithText(str(R.string.cancel_ride)).performClick()
         waitForText(str(R.string.cancel_ride_title))
@@ -119,7 +131,7 @@ class TaxiPass3TrackingScreenTest {
             http.raw(200, """{"location":{"lat":37.71,"lng":-122.41}}""", url = it.url)
         }
         http.on("/cancel") { http.raw(500, "kaput", "text/plain", it.url) }
-        rule.setContent { RideTrackingScreen(rideId = "r1") }
+        setContentTrackingViaNavigation()
         waitForText(str(R.string.cancel_ride))
         rule.onNodeWithText(str(R.string.cancel_ride)).performClick()
         waitForText(str(R.string.cancel_ride_title))
@@ -141,7 +153,7 @@ class TaxiPass3TrackingScreenTest {
         http.on("/driver-location") {
             http.raw(200, """{"location":{"lat":37.71,"lng":-122.41}}""", url = it.url)
         }
-        rule.setContent { RideTrackingScreen(rideId = "r1") }
+        setContentTrackingViaNavigation()
         waitForText(str(R.string.cancel_ride))
         rule.onNodeWithText(str(R.string.cancel_ride)).performClick()
         waitForText(str(R.string.keep_ride))
@@ -167,7 +179,7 @@ class TaxiPass3TrackingScreenTest {
                 http.raw(200, rideJson("approaching"), url = it.url)
             }
         }
-        rule.setContent { RideTrackingScreen(rideId = "r1") }
+        rule.setContent { androidx.compose.runtime.CompositionLocalProvider(com.vayunmathur.library.util.LocalNavResultRegistry provides remember { com.vayunmathur.library.util.NavResultRegistry() }) { RideTrackingScreen(rideId = "r1") } }
         // The transient failure must not end tracking: the next poll recovers
         // and the ride renders with cancel still offered.
         waitForText("Jo Smith")
@@ -179,7 +191,7 @@ class TaxiPass3TrackingScreenTest {
         http.on("/v1/activeride") { http.raw(500, "kaput", "text/plain", it.url) }
         http.on("/v1/rides/") { http.raw(500, "kaput", "text/plain", it.url) }
         http.on("/driver-location") { http.raw(500, "x", "text/plain", it.url) }
-        rule.setContent { RideTrackingScreen(rideId = "r1") }
+        rule.setContent { androidx.compose.runtime.CompositionLocalProvider(com.vayunmathur.library.util.LocalNavResultRegistry provides remember { com.vayunmathur.library.util.NavResultRegistry() }) { RideTrackingScreen(rideId = "r1") } }
         // Active fails with an error, so the screen keeps polling and shows
         // the error - it settles out of its initial state without crashing
         // (loading or error, never a stuck spinner assertion here).
@@ -201,7 +213,7 @@ class TaxiPass3TrackingScreenTest {
         http.on("/driver-location") {
             http.raw(200, """{"location":{"lat":37.71,"lng":-122.41}}""", url = it.url)
         }
-        rule.setContent { CurrentRideScreen() }
+        rule.setContent { androidx.compose.runtime.CompositionLocalProvider(com.vayunmathur.library.util.LocalNavResultRegistry provides remember { com.vayunmathur.library.util.NavResultRegistry() }) { CurrentRideScreen() } }
         waitForText(str(R.string.status_arrived))
     }
 }

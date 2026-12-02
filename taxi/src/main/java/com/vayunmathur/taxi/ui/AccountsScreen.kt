@@ -4,12 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
@@ -32,9 +28,9 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.util.ResultEffect
 import com.vayunmathur.taxi.R
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.taxi.data.AddCardResult
 import com.vayunmathur.taxi.data.ChargeAccount
 import com.vayunmathur.taxi.data.PaymentActionResult
 import com.vayunmathur.taxi.data.PaymentMethodsResult
@@ -43,7 +39,11 @@ import com.vayunmathur.taxi.data.lyft.LyftTokenStore
 import kotlinx.coroutines.launch
 
 @Composable
-fun AccountsScreen(onConnectLyft: () -> Unit) {
+fun AccountsScreen(
+    onConnectLyft: () -> Unit,
+    onSignOutRequest: () -> Unit = {},
+    onAddCardRequest: () -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val provider = remember { LyftProvider(context.applicationContext) }
@@ -54,13 +54,8 @@ fun AccountsScreen(onConnectLyft: () -> Unit) {
     var paymentError by remember { mutableStateOf<String?>(null) }
     // The id of the account a live set-default/remove is currently running against.
     var busyId by remember { mutableStateOf<String?>(null) }
-    // Add-card dialog state.
-    var showAddCard by remember { mutableStateOf(false) }
-    var addingCard by remember { mutableStateOf(false) }
-    var addCardError by remember { mutableStateOf<String?>(null) }
-    var showSignOut by remember { mutableStateOf(false) }
-    val addCardUnsupportedMessage = stringResource(R.string.add_card_unsupported)
-    var signingOut by remember { mutableStateOf(false) }
+    // Sign-out and add-card are dialog routes (Route.SignOutDialog /
+    // Route.AddCardDialog); they report back here so this screen reloads.
 
     suspend fun loadPayments() {
         loadingPayments = true
@@ -75,6 +70,17 @@ fun AccountsScreen(onConnectLyft: () -> Unit) {
             PaymentMethodsResult.Unsupported -> paymentError = null
         }
         loadingPayments = false
+    }
+
+    ResultEffect<String>(RESULT_ACCOUNTS_CHANGED) { change ->
+        if (change == "signed-out") {
+            lyftSignedIn = false
+            accounts = emptyList()
+            paymentError = null
+        } else {
+            lyftSignedIn = LyftTokenStore(context.applicationContext).isSignedIn()
+            if (lyftSignedIn) loadPayments()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -113,7 +119,7 @@ fun AccountsScreen(onConnectLyft: () -> Unit) {
 
             if (lyftSignedIn) {
                 TextButton(
-                    onClick = { showSignOut = true },
+                    onClick = onSignOutRequest,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error)
@@ -162,81 +168,13 @@ fun AccountsScreen(onConnectLyft: () -> Unit) {
 
             if (lyftSignedIn && !loadingPayments) {
                 Button(
-                    onClick = {
-                        addCardError = null
-                        showAddCard = true
-                    },
+                    onClick = onAddCardRequest,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.add_card))
                 }
             }
         }
-    }
-
-    if (showSignOut) {
-        AlertDialog(
-            onDismissRequest = { if (!signingOut) showSignOut = false },
-            title = { Text(stringResource(R.string.sign_out_title)) },
-            text = { Text(stringResource(R.string.sign_out_message)) },
-            confirmButton = {
-                TextButton(
-                    enabled = !signingOut,
-                    onClick = {
-                        signingOut = true
-                        scope.launch {
-                            provider.signOut()
-                            signingOut = false
-                            showSignOut = false
-                            lyftSignedIn = false
-                            accounts = emptyList()
-                            paymentError = null
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(enabled = !signingOut, onClick = { showSignOut = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            },
-        )
-    }
-
-    if (showAddCard) {
-        AddCardDialog(
-            adding = addingCard,
-            error = addCardError,
-            onDismiss = {
-                if (!addingCard) {
-                    showAddCard = false
-                    addCardError = null
-                }
-            },
-            onSubmit = { card, makeDefault ->
-                addingCard = true
-                addCardError = null
-                scope.launch {
-                    when (val result = provider.addCard(card, makeDefault)) {
-                        is AddCardResult.Success -> {
-                            if (result.accounts != null) accounts = result.accounts else loadPayments()
-                            addingCard = false
-                            showAddCard = false
-                        }
-                        is AddCardResult.Failed -> {
-                            addCardError = result.message
-                            addingCard = false
-                        }
-                        AddCardResult.Unsupported -> {
-                            addCardError = addCardUnsupportedMessage
-                            addingCard = false
-                        }
-                    }
-                }
-            },
-        )
     }
 }
 

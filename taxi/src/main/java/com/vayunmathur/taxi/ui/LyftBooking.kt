@@ -1,5 +1,7 @@
 package com.vayunmathur.taxi.ui
 
+// DIALOG LOCAL EXCEPTION: multi-step Lyft booking wizard (payment fetch, picker, confirm, booking, dry-run/result) whose intermediate state is a non-serializable quote/places/charge-account set plus pending-ride persistence for process-death reconciliation; it has no route/result shape yet
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager

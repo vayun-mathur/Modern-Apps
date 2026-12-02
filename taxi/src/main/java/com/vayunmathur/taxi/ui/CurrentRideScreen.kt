@@ -28,7 +28,7 @@ import com.vayunmathur.taxi.network.lyft.LyftProvider
  * navigation or ride mutations happen here beyond the explicit Cancel button inside tracking.
  */
 @Composable
-fun CurrentRideScreen() {
+fun CurrentRideScreen(onCancelRideRequest: (String) -> Unit = {}) {
     val context = LocalContext.current
     var rideId by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -45,7 +45,7 @@ fun CurrentRideScreen() {
 
     val id = rideId
     if (id != null) {
-        RideTrackingScreen(rideId = id)
+        RideTrackingScreen(rideId = id, onCancelRideRequest = onCancelRideRequest)
         return
     }
 

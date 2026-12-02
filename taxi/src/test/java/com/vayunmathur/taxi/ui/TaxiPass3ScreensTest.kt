@@ -118,12 +118,24 @@ class TaxiPass3ScreensTest {
         rule.onNodeWithText(text).assertExists()
     }
 
+
+    private fun setContentOnAccountsTab() {
+        rule.setContent {
+            com.vayunmathur.taxi.Navigation(
+                trackRideId = remember { mutableStateOf(null) },
+                bookingTrip = remember { mutableStateOf(null) },
+            )
+        }
+        waitForText("Settings")
+        rule.onNodeWithText("Settings").performClick()
+    }
+
     // --- Accounts ---
 
     @Test
     fun accountsSignedOutShowsConnectPrompt() {
         var connect = 0
-        rule.setContent { AccountsScreen(onConnectLyft = { connect++ }) }
+        rule.setContent { androidx.compose.runtime.CompositionLocalProvider(com.vayunmathur.library.util.LocalNavResultRegistry provides remember { com.vayunmathur.library.util.NavResultRegistry() }) { AccountsScreen(onConnectLyft = { connect++ }) } }
         waitForText(str(R.string.payment_sign_in))
         rule.onNodeWithText(str(R.string.provider_lyft)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.not_signed_in)).assertIsDisplayed()
@@ -137,7 +149,7 @@ class TaxiPass3ScreensTest {
         seedSignedIn()
         http.on("/chargeaccounts") { http.raw(200, ACCOUNTS_JSON, url = it.url) }
         http.on("/charge-accounts-multi-provider") { http.raw(200, ACCOUNTS_JSON, url = it.url) }
-        rule.setContent { AccountsScreen(onConnectLyft = {}) }
+        rule.setContent { androidx.compose.runtime.CompositionLocalProvider(com.vayunmathur.library.util.LocalNavResultRegistry provides remember { com.vayunmathur.library.util.NavResultRegistry() }) { AccountsScreen(onConnectLyft = {}) } }
         waitForText("Visa ••1111")
         rule.onNodeWithText("Mastercard ••2222").assertIsDisplayed()
         rule.onNodeWithText(str(R.string.payment_default)).assertIsDisplayed()
@@ -156,7 +168,7 @@ class TaxiPass3ScreensTest {
     fun accountsPaymentsErrorShowsMessage() {
         seedSignedIn()
         http.on("/chargeaccounts") { http.raw(500, "kaput", "text/plain", it.url) }
-        rule.setContent { AccountsScreen(onConnectLyft = {}) }
+        rule.setContent { androidx.compose.runtime.CompositionLocalProvider(com.vayunmathur.library.util.LocalNavResultRegistry provides remember { com.vayunmathur.library.util.NavResultRegistry() }) { AccountsScreen(onConnectLyft = {}) } }
         val expected = str(R.string.payment_methods_error, "Lyft returned HTTP 500: kaput")
         waitForText(expected)
         rule.onNodeWithText(expected).assertIsDisplayed()
@@ -167,7 +179,7 @@ class TaxiPass3ScreensTest {
         seedSignedIn()
         http.on("/chargeaccounts") { http.raw(200, ACCOUNTS_JSON, url = it.url) }
         http.performHandler = { http.simple(200, "", it.url) }
-        rule.setContent { AccountsScreen(onConnectLyft = {}) }
+        setContentOnAccountsTab()
         waitForText("Visa ••1111")
         rule.onNodeWithText(str(R.string.sign_out)).performClick()
         waitForText(str(R.string.sign_out_title))
@@ -186,7 +198,7 @@ class TaxiPass3ScreensTest {
         }
         http.on("api.stripe.com") { http.raw(200, """{"id":"tok_new"}""", url = it.url) }
         http.on("/charge-accounts-multi-provider") { http.raw(200, ACCOUNTS_JSON, url = it.url) }
-        rule.setContent { AccountsScreen(onConnectLyft = {}) }
+        setContentOnAccountsTab()
         waitForText(str(R.string.add_card))
         rule.onNode(
             androidx.compose.ui.test.hasText(str(R.string.add_card)) and
@@ -216,7 +228,7 @@ class TaxiPass3ScreensTest {
         }
         http.on("api.stripe.com") { http.raw(200, """{"id":"tok_new"}""", url = it.url) }
         http.on("/charge-accounts-multi-provider") { http.raw(200, ACCOUNTS_JSON, url = it.url) }
-        rule.setContent { AccountsScreen(onConnectLyft = {}) }
+        setContentOnAccountsTab()
         waitForText(str(R.string.add_card))
         rule.onNode(
             androidx.compose.ui.test.hasText(str(R.string.add_card)) and

@@ -8,6 +8,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.taxi.R
 import com.vayunmathur.taxi.data.NewCard
+import com.vayunmathur.taxi.ui.dialogs.AddCardDialog
+import com.vayunmathur.taxi.ui.dialogs.luhnValid
+import com.vayunmathur.taxi.ui.dialogs.parseExpiry
+import com.vayunmathur.taxi.ui.dialogs.validateCard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

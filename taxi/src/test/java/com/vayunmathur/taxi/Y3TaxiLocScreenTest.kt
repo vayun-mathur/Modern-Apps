@@ -46,7 +46,7 @@ class Y3TaxiLocScreenTest {
         val shadow = Shadows.shadowOf(manager)
         shadow.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
         val loc = Location(LocationManager.GPS_PROVIDER).apply {
-            latitude = 37.5; longitude = -122.5; time = System.currentTimeMillis()
+            latitude = 37.5; longitude = -122.5; time = 1_700_000_000_000L
         }
         shadow.setLastKnownLocation(LocationManager.GPS_PROVIDER, loc)
         val here = LocationProvider.current(ctx)

@@ -4,12 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -18,31 +15,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.util.ResultEffect
 import com.vayunmathur.taxi.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.taxi.data.ActiveRide
-import com.vayunmathur.taxi.data.CancelResult
 import com.vayunmathur.taxi.data.DriverLocation
 import com.vayunmathur.taxi.data.RideStatusResult
 import com.vayunmathur.taxi.network.lyft.LyftProvider
 import com.vayunmathur.taxi.notifications.RideTrackingService
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Live tracking for one ride: the driver's position against the pickup and destination, the
@@ -54,18 +46,30 @@ import kotlinx.coroutines.launch
  * only the explicit Cancel button does.
  */
 @Composable
-fun RideTrackingScreen(rideId: String) {
+fun RideTrackingScreen(
+    rideId: String,
+    onCancelRideRequest: (String) -> Unit = {},
+) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val provider = remember { LyftProvider(context.applicationContext) }
 
     var ride by remember { mutableStateOf<ActiveRide?>(null) }
     var liveLocation by remember { mutableStateOf<DriverLocation?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var ended by remember { mutableStateOf(false) }
-    var confirmingCancel by remember { mutableStateOf(false) }
     var cancelling by remember { mutableStateOf(false) }
-    var cancelResult by remember { mutableStateOf<CancelResult?>(null) }
+    // Cancel confirmation and its result are dialog routes
+    // (Route.CancelRideDialog / Route.CancelResultDialog); the cancel
+    // attempt reports back here so a confirmed cancel ends tracking.
+    ResultEffect<String>(RESULT_RIDE_CANCEL_ATTEMPT) { encoded ->
+        val outcome = encoded.substringBefore(':')
+        cancelling = outcome == "started"
+        // A failed cancel leaves the ride live: only a confirmed
+        // cancel ends tracking, so the user can retry after a
+        // transient failure instead of being stranded on a
+        // screen that claims the ride ended.
+        if (outcome == "done") ended = true
+    }
 
     fun isDone() = ended || ride?.status?.isTerminal == true
 
@@ -142,7 +146,7 @@ fun RideTrackingScreen(rideId: String) {
                             )
                             if (!isDone()) {
                                 Button(
-                                    onClick = { confirmingCancel = true },
+                                    onClick = { onCancelRideRequest(rideId) },
                                     enabled = !cancelling,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
@@ -170,54 +174,5 @@ fun RideTrackingScreen(rideId: String) {
                 }
             }
         }
-    }
-
-    if (confirmingCancel) {
-        AlertDialog(
-            onDismissRequest = { confirmingCancel = false },
-            title = { Text(stringResource(R.string.cancel_ride_title)) },
-            text = { Text(stringResource(R.string.cancel_ride_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmingCancel = false
-                    cancelling = true
-                    scope.launch {
-                        val result = provider.cancelRide(rideId)
-                        cancelResult = result
-                        cancelling = false
-                        // A failed cancel leaves the ride live: only a confirmed
-                        // cancel ends tracking, so the user can retry after a
-                        // transient failure instead of being stranded on a
-                        // screen that claims the ride ended.
-                        if (result is CancelResult.Done) ended = true
-                    }
-                }) {
-                    Text(stringResource(R.string.cancel_ride), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingCancel = false }) {
-                    Text(stringResource(R.string.keep_ride))
-                }
-            },
-        )
-    }
-
-    cancelResult?.let { result ->
-        AlertDialog(
-            onDismissRequest = { cancelResult = null },
-            title = {
-                Text(
-                    when (result) {
-                        is CancelResult.Done -> stringResource(R.string.ride_cancelled)
-                        is CancelResult.Failed -> stringResource(R.string.cancel_failed, result.message)
-                        CancelResult.Unsupported -> stringResource(R.string.cancel_failed, "unsupported")
-                    },
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { cancelResult = null }) { Text(stringResource(UiR.string.close)) }
-            },
-        )
     }
 }

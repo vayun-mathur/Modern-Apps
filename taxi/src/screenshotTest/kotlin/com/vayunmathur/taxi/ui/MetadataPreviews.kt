@@ -27,6 +27,10 @@ import com.vayunmathur.taxi.data.Place
 import com.vayunmathur.taxi.data.Provider
 import com.vayunmathur.taxi.data.QuoteResult
 import com.vayunmathur.taxi.data.RideQuote
+import com.vayunmathur.taxi.ui.dialogs.AddCardDialog
+import com.vayunmathur.taxi.ui.dialogs.CancelResultDialog
+import com.vayunmathur.taxi.ui.dialogs.CancelRideDialog
+import com.vayunmathur.taxi.ui.dialogs.SignOutDialog
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -99,6 +103,42 @@ class MetadataPreviews {
                 events = ridePreviewEvents(),
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "3-sign-out-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview3SignOutDialog() {
+        DynamicTheme(darkTheme = true) {
+            SignOutDialog(signingOut = false, onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-add-card-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview4AddCardDialog() {
+        DynamicTheme(darkTheme = true) {
+            AddCardDialog(adding = false, error = null, onDismiss = {}, onSubmit = { _, _ -> })
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-cancel-ride-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview5CancelRideDialog() {
+        DynamicTheme(darkTheme = true) {
+            CancelRideDialog(onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-cancel-result-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview6CancelResultDialog() {
+        DynamicTheme(darkTheme = true) {
+            CancelResultDialog(outcome = "done", message = "", onDismiss = {})
         }
     }
 }

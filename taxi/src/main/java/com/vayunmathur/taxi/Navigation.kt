@@ -19,6 +19,7 @@ import com.vayunmathur.taxi.ui.CurrentRideScreen
 import com.vayunmathur.taxi.ui.LyftSignInScreen
 import com.vayunmathur.taxi.ui.RideScreen
 import com.vayunmathur.taxi.ui.RideTrackingScreen
+import com.vayunmathur.taxi.ui.dialogEntries
 
 @Composable
 fun Navigation(trackRideId: MutableState<String?>, bookingTrip: MutableState<BookingTrip?>) {
@@ -49,11 +50,23 @@ fun Navigation(trackRideId: MutableState<String?>, bookingTrip: MutableState<Boo
         bottomBar = { BottomNavBar(backStack, pages, currentPage) },
     ) {
         entry<Route.Ride>(metadata = SiblingPage()) { RideScreen(bookingTrip) }
-        entry<Route.CurrentRide>(metadata = SiblingPage()) { CurrentRideScreen() }
+        entry<Route.CurrentRide>(metadata = SiblingPage()) {
+            CurrentRideScreen(onCancelRideRequest = { backStack.add(Route.CancelRideDialog(it)) })
+        }
         entry<Route.Accounts>(metadata = SiblingPage()) {
-            AccountsScreen(onConnectLyft = { backStack.add(Route.LyftSignIn) })
+            AccountsScreen(
+                onConnectLyft = { backStack.add(Route.LyftSignIn) },
+                onSignOutRequest = { backStack.add(Route.SignOutDialog) },
+                onAddCardRequest = { backStack.add(Route.AddCardDialog) },
+            )
         }
         entry<Route.LyftSignIn> { LyftSignInScreen(onBack = { backStack.pop() }) }
-        entry<Route.RideTracking> { route -> RideTrackingScreen(rideId = route.rideId) }
+        entry<Route.RideTracking> { route ->
+            RideTrackingScreen(
+                rideId = route.rideId,
+                onCancelRideRequest = { backStack.add(Route.CancelRideDialog(it)) },
+            )
+        }
+        dialogEntries(backStack)
     }
 }

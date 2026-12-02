@@ -8,7 +8,7 @@ _Install: ./install taxi (dev by default)._
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:network, :library:map, :library:image
 - Metadata: metadata_data/taxi.md (present)
-- Rust: no / screenshotTest: no
+- Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** US/CA ride-hailing aggregator — side-by-side Uber vs Lyft fare comparison, Lyft booking without the Lyft app, live tracking; address search with no Google Places/Play Services.
@@ -21,7 +21,7 @@ _Install: ./install taxi (dev by default)._
 **Gotchas:**
 - `ipc/` is NOT a closed package root — don't add more files there
 - Unofficial-provider APIs are brittle — isolate Uber/Lyft failures from each other and from the quote UI
-- Screenshot tests are off for this module (`screenshotTest: no`) — verify ride flows on device
+- Dialogs are `Route` destinations (`SignOutDialog`, `AddCardDialog`, `CancelRideDialog(rideId)`, `CancelResultDialog(rideId, outcome, message)` — `DialogPage()` entries in `ui/TaxiDialogEntries.kt`, stateless content under `ui/dialogs/`, results via `RESULT_*` keys in that file); the Lyft booking wizard in `ui/LyftBooking.kt` is a local multi-step dialog flow by exception marker. Screenshot captures in `src/screenshotTest` cover the ride tab and the dialog routes; the live/provider-backed routes are exempted per route in `Route.kt`
 
 ## Key files
 ### Root — entry + navigation
@@ -65,7 +65,11 @@ _Install: ./install taxi (dev by default)._
 - com/vayunmathur/taxi/ui/LyftSignInScreen.kt
 - com/vayunmathur/taxi/ui/UberSignInScreen.kt
 - com/vayunmathur/taxi/ui/UberConnectScreen.kt
-- com/vayunmathur/taxi/ui/AddCardDialog.kt
+- com/vayunmathur/taxi/ui/TaxiDialogEntries.kt
+- com/vayunmathur/taxi/ui/dialogs/AddCardDialog.kt
+- com/vayunmathur/taxi/ui/dialogs/SignOutDialog.kt
+- com/vayunmathur/taxi/ui/dialogs/CancelRideDialog.kt
+- com/vayunmathur/taxi/ui/dialogs/CancelResultDialog.kt
 - com/vayunmathur/taxi/ui/CurrentRideScreen.kt
 - com/vayunmathur/taxi/ui/RideTrackingScreen.kt
 - com/vayunmathur/taxi/ui/RideTrackingMap.kt

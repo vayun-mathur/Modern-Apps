@@ -1,4 +1,4 @@
-package com.vayunmathur.taxi.ui
+package com.vayunmathur.taxi.ui.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
