@@ -80,7 +80,14 @@ internal object ShopHttpBackend : ShopBackend {
         url: String,
         body: String?,
     ) -> BackendRawResponse = { method, url, body ->
-        val response = withTimeout(30_000) {
+        // The server holds a search response until its slowest source
+        // answers: a full search fans out to directory merchants (8s cap)
+        // plus the Shopify Global Catalog, which the server allows 30s
+        // (CALL_TIMEOUT) and which takes 10-18s on a cold tail. A 10s read
+        // timeout aborted those slow-but-successful searches, so the read
+        // budget matches the server's 30s call budget and the coroutine
+        // cap leaves room for connect + read back to back.
+        val response = withTimeout(45_000) {
             NetworkClient.execute(
                 url, method,
                 headers = mapOf(
@@ -90,7 +97,7 @@ internal object ShopHttpBackend : ShopBackend {
                 body = body,
                 followRedirects = false,
                 connectTimeoutMs = 10_000,
-                readTimeoutMs = 10_000,
+                readTimeoutMs = 30_000,
             )
         }
         BackendRawResponse(response.status, response.text, response.headers, response.header("Retry-After"))
