@@ -81,7 +81,7 @@ class HealthConnectHelperTest {
     @Test
     fun `write hydration swallows provider failures`() = runBlocking {
         val fake = FakeHealthConnect(insertError = IllegalStateException("provider died"))
-        HealthConnectHelper.writeHydration(fake.client, Instant.now(), 0.2)
+        HealthConnectHelper.writeHydration(fake.client, Instant.ofEpochMilli(1_788_277_018_000L), 0.2)
         // Reaching here without throwing is the assertion the production catch promises.
         assertTrue(fake.inserted.isEmpty())
     }
@@ -121,7 +121,7 @@ class HealthConnectHelperTest {
         val fake = FakeHealthConnect()
         HealthConnectHelper.writeBodyComposition(
             client = fake.client,
-            instant = Instant.now(),
+            instant = Instant.ofEpochMilli(1_788_277_018_000L),
             weightKg = 80.0,
             bodyFatPct = 0.0,
             leanMassKg = null,
@@ -139,7 +139,7 @@ class HealthConnectHelperTest {
     fun `write body composition swallows provider failures`() = runBlocking {
         val fake = FakeHealthConnect(insertError = RuntimeException("ipc failed"))
         HealthConnectHelper.writeBodyComposition(
-            fake.client, Instant.now(), 75.0, 20.0, 60.0, 3.0, 40.0, 1700,
+            fake.client, Instant.ofEpochMilli(1_788_277_018_000L), 75.0, 20.0, 60.0, 3.0, 40.0, 1700,
         )
         assertTrue(fake.inserted.isEmpty())
     }

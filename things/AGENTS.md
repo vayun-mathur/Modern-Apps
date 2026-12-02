@@ -33,6 +33,7 @@ _Install: ./install things (dev by default)._
 ### ui/ — home, devices, permissions
 - com/vayunmathur/things/ui/HomePage.kt
 - com/vayunmathur/things/ui/DevicesPage.kt
+- com/vayunmathur/things/ui/dialogs/DevicePickerDialog.kt + ResetScaleConfirmDialog.kt (stateless content for the `Route.BottlePickerDialog`/`ScalePickerDialog`/`ResetScaleConfirmDialog` routes)
 - com/vayunmathur/things/ui/PermissionsPage.kt
 - com/vayunmathur/things/ui/PermissionsRationaleActivity.kt
 

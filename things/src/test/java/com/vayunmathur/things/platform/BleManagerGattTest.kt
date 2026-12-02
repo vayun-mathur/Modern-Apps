@@ -222,7 +222,7 @@ class BleManagerGattTest {
         flush()
         assertEquals(19, DeviceController.waterTempC.value)
         // Wrong char and short values are ignored.
-        val other = BluetoothGattCharacteristic(UUID.randomUUID(), 0, 0)
+        val other = BluetoothGattCharacteristic(UUID.fromString("00000000-0000-0000-0000-000000000001"), 0, 0)
         cb.onCharacteristicChanged(gatt, other, rt)
         cb.onCharacteristicChanged(gatt, char, byteArrayOf(0x52))
         flush()

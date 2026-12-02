@@ -1,7 +1,11 @@
 package com.vayunmathur.things
 
 import androidx.compose.runtime.Composable
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
+import com.vayunmathur.things.platform.requestScaleReset
+import com.vayunmathur.things.ui.dialogs.DevicePickerDialog
+import com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog
 import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.things.platform.BleManager
@@ -37,6 +41,7 @@ fun Navigation(
                 onForgetBottle = onForgetBottle,
                 onForgetScale = onForgetScale,
                 onOpenDevices = { backStack.add(Route.Devices) },
+                onOpenResetConfirm = { backStack.add(Route.ResetScaleConfirmDialog) },
             )
         }
         entry<Route.Devices>(SiblingPage()) {
@@ -50,6 +55,41 @@ fun Navigation(
                 } else {
                     null
                 },
+                onOpenBottlePicker = { backStack.add(Route.BottlePickerDialog) },
+                onOpenScalePicker = { backStack.add(Route.ScalePickerDialog) },
+            )
+        }
+        entry<Route.BottlePickerDialog>(metadata = DialogPage()) {
+            DevicePickerDialog(
+                searching = DeviceController.scanning.value,
+                entries = DeviceController.discoveredDevices.map { it.name to it.address },
+                onPick = { address ->
+                    DeviceController.discoveredDevices.firstOrNull { it.address == address }
+                        ?.let(onDeviceClick)
+                    backStack.pop()
+                },
+                onDismiss = { backStack.pop() },
+            )
+        }
+        entry<Route.ScalePickerDialog>(metadata = DialogPage()) {
+            DevicePickerDialog(
+                searching = DeviceController.scaleScanning.value,
+                entries = DeviceController.scaleDevices.map { it.name to it.address },
+                onPick = { address ->
+                    DeviceController.scaleDevices.firstOrNull { it.address == address }
+                        ?.let(onScaleDeviceClick)
+                    backStack.pop()
+                },
+                onDismiss = { backStack.pop() },
+            )
+        }
+        entry<Route.ResetScaleConfirmDialog>(metadata = DialogPage()) {
+            ResetScaleConfirmDialog(
+                onConfirm = {
+                    DeviceController.requestScaleReset()
+                    backStack.pop()
+                },
+                onDismiss = { backStack.pop() },
             )
         }
     }

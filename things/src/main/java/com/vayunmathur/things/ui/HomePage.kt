@@ -9,10 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,7 +19,6 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.Checkbox
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FilterChip
@@ -31,7 +27,6 @@ import com.vayunmathur.library.ui.IconWidgets
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.things.R
 import com.vayunmathur.things.platform.DeviceController.LinkState
@@ -75,6 +70,7 @@ fun HomePage(
     onForgetScale: () -> Unit,
     onResetScale: () -> Unit,
     onOpenDevices: () -> Unit,
+    onOpenResetConfirm: () -> Unit = {},
 ) {
     AppScaffold(
         title = stringResource(R.string.app_name),
@@ -123,6 +119,7 @@ fun HomePage(
                         onAthleteChange = onScaleAthleteChange,
                         onForget = onForgetScale,
                         onReset = onResetScale,
+                        onOpenResetConfirm = onOpenResetConfirm,
                     )
                 }
             }
@@ -253,8 +250,8 @@ private fun ScaleCard(
     onAthleteChange: (Boolean) -> Unit,
     onForget: () -> Unit,
     onReset: () -> Unit,
+    onOpenResetConfirm: () -> Unit = {},
 ) {
-    var confirmReset by remember { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.scale_title), style = MaterialTheme.typography.titleSmall)
@@ -303,27 +300,12 @@ private fun ScaleCard(
                 stringResource(R.string.syncs_to_health_connect),
                 style = MaterialTheme.typography.bodySmall
             )
-            OutlinedButton(onClick = { confirmReset = true }) {
+            OutlinedButton(onClick = onOpenResetConfirm) {
                 Text(stringResource(R.string.scale_reset_users))
             }
             OutlinedButton(onClick = onForget) { Text(stringResource(R.string.forget_device)) }
         }
     }
 
-    if (confirmReset) {
-        ConfirmDialog(
-            title = stringResource(R.string.scale_reset_title),
-            message = stringResource(R.string.scale_reset_message),
-            confirmLabel = stringResource(UiR.string.reset),
-            // Without an explicit dismiss label the dialog renders no cancel button, which is a
-            // poor way to guard something destructive.
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = {
-                confirmReset = false
-                onReset()
-            },
-            onDismiss = { confirmReset = false },
-        )
-    }
+
 }

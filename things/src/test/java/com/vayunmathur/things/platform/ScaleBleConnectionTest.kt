@@ -260,7 +260,7 @@ class ScaleBleConnectionTest {
         flush()
         assertEquals(75.0, DeviceController.scaleRealtimeWeight.value)
         // Other chars and empty values are ignored; the deprecated overload works too.
-        val other = BluetoothGattCharacteristic(UUID.randomUUID(), 0, 0)
+        val other = BluetoothGattCharacteristic(UUID.fromString("00000000-0000-0000-0000-000000000001"), 0, 0)
         cb.onCharacteristicChanged(gatt, other, pkt)
         cb.onCharacteristicChanged(gatt, notifyChar, byteArrayOf())
         notifyChar.setValue(pkt)

@@ -6,6 +6,8 @@ import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.things.platform.DeviceController.LinkState
 import com.vayunmathur.things.platform.Sex
+import com.vayunmathur.things.ui.dialogs.DevicePickerDialog
+import com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -123,6 +125,43 @@ class MetadataPreviews {
                 onResetScale = {},
                 onOpenDevices = {},
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-bottle-picker-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview5BottlePickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            DevicePickerDialog(
+                searching = false,
+                entries = listOf("Smart Bottle" to "AA:BB:CC:DD:EE:FF"),
+                onPick = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-scale-picker-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview6ScalePickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            DevicePickerDialog(
+                searching = true,
+                entries = emptyList(),
+                onPick = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-reset-scale-confirm-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview7ResetScaleConfirmDialog() {
+        DynamicTheme(darkTheme = true) {
+            ResetScaleConfirmDialog(onConfirm = {}, onDismiss = {})
         }
     }
 }

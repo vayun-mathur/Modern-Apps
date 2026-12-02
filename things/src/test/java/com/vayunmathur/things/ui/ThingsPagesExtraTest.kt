@@ -45,6 +45,7 @@ class ThingsPagesExtraTest {
         onForgetScale: () -> Unit = {},
         onResetScale: () -> Unit = {},
         onOpenDevices: () -> Unit = {},
+        onOpenResetConfirm: () -> Unit = {},
     ) {
         composeRule.setContent {
             HomePage(
@@ -65,6 +66,7 @@ class ThingsPagesExtraTest {
                 onForgetBottle = onForgetBottle, onForgetScale = onForgetScale,
                 onResetScale = onResetScale,
                 onOpenDevices = onOpenDevices,
+                onOpenResetConfirm = onOpenResetConfirm,
             )
         }
     }
@@ -123,77 +125,95 @@ class ThingsPagesExtraTest {
 
     @Test
     fun scaleResetDialogConfirmAndDismiss() {
+        var opened = false
+        home(scalePaired = true, onOpenResetConfirm = { opened = true })
+        composeRule.onNodeWithText(str(R.string.scale_reset_users)).performScrollTo().performClick()
+        // The confirmation itself is a dialog route; the card only requests it.
+        assertTrue(opened)
+    }
+
+    @Test
+    fun resetScaleConfirmDialogConfirms() {
         var resets = 0
-        home(scalePaired = true, onResetScale = { resets++ })
-        composeRule.onNodeWithText(str(R.string.scale_reset_users)).performScrollTo().performClick()
+        composeRule.setContent {
+            com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog(
+                onConfirm = { resets++ },
+                onDismiss = {},
+            )
+        }
         composeRule.onNodeWithText(str(R.string.scale_reset_title)).assertIsDisplayed()
-        // Dismiss first: no reset.
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
-        assertEquals(0, resets)
-        // Reopen and confirm.
-        composeRule.onNodeWithText(str(R.string.scale_reset_users)).performScrollTo().performClick()
         composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.reset)).performClick()
         assertEquals(1, resets)
     }
 
     @Test
     fun devicesPickerListsAndPicksBottle() {
-        var picked: BleManager.BleDevice? = null
         var scanned = false
+        var opened = false
         val device = BleManager.BleDevice("WaterH Bottle", "00:11:22:33:44:55")
         composeRule.setContent {
             DevicesPage(
                 scanning = true, discoveredDevices = listOf(device),
                 scaleScanning = false, scaleDevices = emptyList(),
-                onScanClick = { scanned = true }, onDeviceClick = { picked = it },
+                onScanClick = { scanned = true }, onDeviceClick = {},
                 onScaleScanClick = {}, onScaleDeviceClick = {},
                 onNavigateBack = null,
+                onOpenBottlePicker = { opened = true },
             )
         }
         composeRule.onNodeWithText(str(R.string.connect_new_bottle)).performClick()
         assertTrue(scanned)
+        // The picker itself is a dialog route; the page only requests it.
+        assertTrue(opened)
+    }
+
+    @Test
+    fun devicePickerDialogPicksBottle() {
+        var picked: String? = null
+        composeRule.setContent {
+            com.vayunmathur.things.ui.dialogs.DevicePickerDialog(
+                searching = true,
+                entries = listOf("WaterH Bottle" to "00:11:22:33:44:55"),
+                onPick = { picked = it },
+                onDismiss = {},
+            )
+        }
         composeRule.onNodeWithText(str(R.string.select_device)).assertIsDisplayed()
         composeRule.onNodeWithText("WaterH Bottle").assertIsDisplayed()
         composeRule.onNodeWithText("00:11:22:33:44:55").performClick()
-        assertEquals(device, picked)
+        assertEquals("00:11:22:33:44:55", picked)
     }
 
     @Test
     fun devicesPickerListsAndPicksScaleAndDismisses() {
-        var picked: ScaleBleManager.ScaleBleDevice? = null
+        var opened = false
         val device = ScaleBleManager.ScaleBleDevice("QN-Scale", "00:11:22:33:44:66")
         composeRule.setContent {
             DevicesPage(
                 scanning = false, discoveredDevices = emptyList(),
                 scaleScanning = false, scaleDevices = listOf(device),
                 onScanClick = {}, onDeviceClick = {},
-                onScaleScanClick = {}, onScaleDeviceClick = { picked = it },
+                onScaleScanClick = {}, onScaleDeviceClick = {},
                 onNavigateBack = {},
+                onOpenScalePicker = { opened = true },
             )
         }
         composeRule.onNodeWithText(str(R.string.connect_new_scale)).performClick()
-        composeRule.onNodeWithText("QN-Scale").performClick()
-        assertEquals(device, picked)
-        // Reopen and dismiss with Cancel: nothing more is picked.
-        composeRule.onNodeWithText(str(R.string.connect_new_scale)).performClick()
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
-        composeRule.onNodeWithText(str(R.string.connect_new_scale)).assertIsDisplayed()
+        assertTrue(opened)
     }
 
     @Test
     fun devicesPickerSearchingAndEmptyStates() {
         composeRule.setContent {
-            DevicesPage(
-                scanning = true, discoveredDevices = emptyList(),
-                scaleScanning = false, scaleDevices = emptyList(),
-                onScanClick = {}, onDeviceClick = {},
-                onScaleScanClick = {}, onScaleDeviceClick = {},
-                onNavigateBack = {},
+            com.vayunmathur.things.ui.dialogs.DevicePickerDialog(
+                searching = true,
+                entries = emptyList(),
+                onPick = {},
+                onDismiss = {},
             )
         }
-        composeRule.onNodeWithText(str(R.string.connect_new_bottle)).performClick()
         composeRule.onNodeWithText(str(R.string.searching)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
+        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).assertIsDisplayed()
     }
 
     @Test

@@ -12,6 +12,8 @@ internal fun DevicesEntry(
     onScaleScanClick: () -> Unit,
     onScaleDeviceClick: (ScaleBleManager.ScaleBleDevice) -> Unit,
     onNavigateBack: (() -> Unit)?,
+    onOpenBottlePicker: () -> Unit = {},
+    onOpenScalePicker: () -> Unit = {},
 ) {
     DevicesPage(
         scanning = DeviceController.scanning.value,
@@ -23,5 +25,7 @@ internal fun DevicesEntry(
         onScaleScanClick = onScaleScanClick,
         onScaleDeviceClick = onScaleDeviceClick,
         onNavigateBack = onNavigateBack,
+        onOpenBottlePicker = onOpenBottlePicker,
+        onOpenScalePicker = onOpenScalePicker,
     )
 }

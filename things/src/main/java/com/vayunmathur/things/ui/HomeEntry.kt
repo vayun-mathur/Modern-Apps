@@ -10,6 +10,7 @@ internal fun HomeEntry(
     onForgetBottle: () -> Unit,
     onForgetScale: () -> Unit,
     onOpenDevices: () -> Unit,
+    onOpenResetConfirm: () -> Unit = {},
 ) {
     HomePage(
         bottlePaired = DeviceController.bottlePaired.value,
@@ -49,6 +50,7 @@ internal fun HomeEntry(
         onForgetScale = onForgetScale,
         onResetScale = { DeviceController.requestScaleReset() },
         onOpenDevices = onOpenDevices,
+        onOpenResetConfirm = onOpenResetConfirm,
     )
 }
 

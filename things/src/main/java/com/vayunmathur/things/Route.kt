@@ -13,4 +13,16 @@ sealed interface Route : NavKey {
     /** Hydration home destination. */
     @Serializable
     data object Home : Route
+
+    /** Bottle picker dialog over [Devices], fed by the live BLE scan. */
+    @Serializable
+    data object BottlePickerDialog : Route
+
+    /** Scale picker dialog over [Devices], fed by the live BLE scan. */
+    @Serializable
+    data object ScalePickerDialog : Route
+
+    /** Scale-reset confirmation dialog over [Home]. */
+    @Serializable
+    data object ResetScaleConfirmDialog : Route
 }
