@@ -44,9 +44,13 @@ _Install: ./install madeveloper (dev by default)._
 ### ui/ — screens
 - com/vayunmathur/madeveloper/ui/HomeScreen.kt
 - com/vayunmathur/madeveloper/ui/RepoScreen.kt
+- com/vayunmathur/madeveloper/ui/RepoScreenContent.kt
 - com/vayunmathur/madeveloper/ui/CommitsScreen.kt
+- com/vayunmathur/madeveloper/ui/CommitsScreenContent.kt
 - com/vayunmathur/madeveloper/ui/CommitScreen.kt
+- com/vayunmathur/madeveloper/ui/CommitScreenContent.kt
 - com/vayunmathur/madeveloper/ui/FileScreen.kt
+- com/vayunmathur/madeveloper/ui/FileScreenContent.kt
 - com/vayunmathur/madeveloper/ui/TestsScreen.kt
 - com/vayunmathur/madeveloper/ui/CatalogScreen.kt
 - com/vayunmathur/madeveloper/ui/PushScreen.kt

@@ -43,79 +43,8 @@ fun FileScreen(repoName: String, path: String, branch: String, viewModel: MaDevV
         file = runCatching { viewModel.file(repoName, branch, path) }
             .getOrElse { error = it.message; null }
     }
-    val fileName = path.substringAfterLast('/')
-    AppScaffold(
-        isRefreshing = file == null && error == null,
-        title = fileName,
-        subtitle = "$repoName · $branch",
-        onNavigateBack = onBack,
-    ) { padding ->
-        Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            Text(
-                path,
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-            )
-            error?.let {
-                ErrorState(
-                    title = "Could not load this file",
-                    message = friendlyErrorMessage(it),
-                    retryLabel = "Retry",
-                    onRetry = { reloadTick++ },
-                )
-            }
-            val loaded = file
-            when {
-                loaded == null && error == null -> Text("Loading file…", modifier = Modifier.fillMaxWidth().height(160.dp))
-                loaded == null -> Unit
-                loaded.isBinary -> DashboardSection(
-                    title = "Binary file",
-                    leadingIcon = { modifier, tint -> IconDescription(modifier, tint) },
-                ) {
-                    Text(
-                        "Binary file · ${loaded.size} B · ${DevPresentation.shortSha(loaded.sha)}",
-                        modifier = Modifier.padding(Spacing.lg),
-                    )
-                }
-
-                else -> {
-                    if (loaded.truncated) {
-                        Text(
-                            "File truncated by the server · ${loaded.size} B",
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = Spacing.lg),
-                        )
-                    }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ) {
-                        Row(Modifier.horizontalScroll(rememberScrollState())) {
-                            Text(
-                                (loaded.content ?: "").lines()
-                                    .mapIndexed { index, line ->
-                                        (index + 1).toString().padStart(LINE_NUMBER_WIDTH) + "  " + line
-                                    }
-                                    .joinToString("\n"),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.padding(Spacing.md),
-                            )
-                        }
-                    }
-                    if ((loaded.content ?: "").isBlank()) {
-                        EmptyState(title = "Empty file", message = "This file has no text content.")
-                    }
-                }
-            }
-        }
-    }
+    FileScreenContent(
+        repoName = repoName, path = path, branch = branch, file = file, error = error,
+        onBack = onBack, onRetry = { reloadTick++ },
+    )
 }
-
-private const val LINE_NUMBER_WIDTH = 4

@@ -48,6 +48,7 @@ import com.vayunmathur.library.ui.friendlyErrorMessage
 import com.vayunmathur.madeveloper.domain.DevPresentation
 import com.vayunmathur.madeveloper.domain.FileKind
 import com.vayunmathur.madeveloper.domain.TreeEntry
+import com.vayunmathur.madeveloper.platform.MaDevUiState
 import com.vayunmathur.madeveloper.platform.MaDevViewModel
 
 /** One repository: branch switching, recent commits and its file tree. */
@@ -65,7 +66,6 @@ fun RepoScreen(
     val repo = viewModel.repoByName(repoName)
     val context = LocalContext.current
     var entries by remember { mutableStateOf<List<TreeEntry>>(emptyList()) }
-    var filter by remember { mutableStateOf("") }
     var treeError by remember { mutableStateOf<String?>(null) }
     var treeLoading by remember { mutableStateOf(false) }
     var treeRetry by remember { mutableIntStateOf(0) }
@@ -78,225 +78,21 @@ fun RepoScreen(
             .getOrElse { treeError = context.friendlyError(it); emptyList() }
         treeLoading = false
     }
-    AppScaffold(
-        isRefreshing = browser == null || treeLoading,
-        title = repoName,
-        subtitle = repo?.defaultBranch?.takeIf { it.isNotBlank() }?.let { "Default branch $it" },
-        onNavigateBack = onBack,
-    ) { padding ->
-        LazyColumn(
-            Modifier.padding(padding),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            state.repoError?.let { error ->
-                item {
-                    ErrorState(
-                        title = "Could not load this repository",
-                        message = friendlyErrorMessage(error),
-                        retryLabel = "Retry",
-                        onRetry = { viewModel.loadRepo(repoName) },
-                    )
-                }
-            }
-            if (browser == null) {
-                if (state.repoError == null) {
-                    item { Text("Loading repository…", modifier = Modifier.fillMaxWidth().height(160.dp)) }
-                }
-            } else {
-                item {
-                    DashboardSection(
-                        title = "Repository",
-                        leadingIcon = { modifier, tint -> IconCode(modifier, tint) },
-                    ) {
-                        ListItem(
-                            headlineContent = {
-                                Text(
-                                    repo?.cloneUrl ?: "https://git.maproj.org/$repoName.git",
-                                    fontFamily = FontFamily.Monospace,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            },
-                            supportingContent = { Text("Clone URL") },
-                            leadingContent = { IconLink() },
-                        )
-                        DashboardSectionDivider()
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        ) {
-                            Text("Branch", style = MaterialTheme.typography.titleSmall)
-                            SelectDropdown(
-                                label = browser.branch.ifBlank { "—" },
-                                options = browser.branches.map { it.name },
-                                selected = browser.branch,
-                                itemLabel = { it },
-                                onSelect = { viewModel.selectBranch(repoName, it) },
-                            )
-                        }
-                    }
-                }
-                item {
-                    DashboardSection(
-                        title = "Recent commits",
-                        actionLabel = "All commits",
-                        onAction = { onOpenCommits(browser.branch) },
-                        leadingIcon = { modifier, tint -> IconHistory(modifier, tint) },
-                    ) {
-                        if (browser.commits.isEmpty()) {
-                            Text(
-                                "No commits",
-                                modifier = Modifier.padding(Spacing.lg),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        browser.commits.take(RECENT_COMMITS).forEachIndexed { index, commit ->
-                            if (index > 0) DashboardSectionDivider()
-                            CommitRow(
-                                commit = commit,
-                                onClick = { onOpenCommit(browser.branch, commit.sha) },
-                            )
-                        }
-                    }
-                }
-                item {
-                    DashboardSection(
-                        title = "Files",
-                        leadingIcon = { modifier, tint -> IconFolder(modifier, tint) },
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        ) {
-                            TextField(
-                                value = filter, onValueChange = { filter = it },
-                                label = { Text("Filter files") }, modifier = Modifier.fillMaxWidth(),
-                            )
-                            BreadcrumbRow(
-                                path = browser.path,
-                                breadcrumbs = browser.breadcrumbs,
-                                onNavigate = { viewModel.navigateTree(repoName, it) },
-                                onUp = {
-                                    viewModel.navigateTree(
-                                        repoName,
-                                        browser.path.substringBeforeLast('/', ""),
-                                    )
-                                },
-                            )
-                            treeError?.let { error ->
-                                ErrorState(
-                                    title = "Could not load files",
-                                    message = friendlyErrorMessage(error),
-                                    retryLabel = "Retry",
-                                    onRetry = { treeRetry++ },
-                                )
-                            }
-                        }
-                    }
-                }
-                if (treeLoading) {
-                    item {
-                        Text(
-                            "Loading files…",
-                            modifier = Modifier.fillMaxWidth().height(120.dp),
-                        )
-                    }
-                } else {
-                    val visible = entries.filter { it.name.contains(filter, ignoreCase = true) }
-                    if (visible.isEmpty()) {
-                        item {
-                            Text(
-                                if (filter.isBlank()) "No files" else "No files match \"$filter\".",
-                                modifier = Modifier.padding(horizontal = Spacing.lg),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    items(visible) { entry ->
-                        TreeEntryRow(
-                            entry = entry,
-                            onClick = {
-                                if (entry.isDir) {
-                                    viewModel.navigateTree(repoName, entry.path)
-                                } else {
-                                    onOpenFile(browser.branch, entry.path)
-                                }
-                            },
-                        )
-                    }
-                }
-                item {
-                    Button(
-                        onClick = {
-                            ExternalIntents.openUrl(context, "https://git.maproj.org/$repoName")
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-                    ) {
-                        IconGlobe()
-                        Text("View on git host", modifier = Modifier.padding(start = Spacing.sm))
-                    }
-                }
-            }
-        }
-    }
-}
-
-private const val RECENT_COMMITS = 5
-
-@Composable
-private fun BreadcrumbRow(
-    path: String,
-    breadcrumbs: List<Pair<String, String>>,
-    onNavigate: (String) -> Unit,
-    onUp: () -> Unit,
-) {
-    if (path.isEmpty()) {
-        Text(
-            "Repository root",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        TextButton(onClick = { onNavigate("") }) { Text("Root") }
-        for ((label, target) in breadcrumbs) {
-            Text("/", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { onNavigate(target) }) { Text(label) }
-        }
-        TextButton(onClick = onUp) { Text("Up") }
-    }
-}
-
-@Composable
-private fun TreeEntryRow(entry: TreeEntry, onClick: () -> Unit) {
-    val kind = DevPresentation.fileKindFor(entry.name, entry.isDir)
-    ListItem(
-        headlineContent = { Text(entry.name) },
-        supportingContent = {
-            Text(
-                when {
-                    entry.isDir -> "Folder"
-                    entry.size != null -> "${entry.size} B"
-                    else -> "File"
-                },
-            )
-        },
-        leadingContent = {
-            when (kind) {
-                FileKind.Folder -> IconFolder()
-                FileKind.Code -> IconCode()
-                FileKind.Markup, FileKind.Text -> IconDescription()
-                FileKind.Image -> IconImage()
-                FileKind.Archive, FileKind.Data -> IconFile()
-                FileKind.Other -> IconFile()
-            }
-        },
-        trailingContent = { IconChevronRight() },
-        modifier = Modifier.clickable(onClick = onClick),
+    RepoScreenContent(
+        repoName = repoName,
+        state = state,
+        browser = browser,
+        repo = repo,
+        entries = entries,
+        treeError = treeError,
+        treeLoading = treeLoading,
+        onBack = onBack,
+        onSelectBranch = { viewModel.selectBranch(repoName, it) },
+        onNavigateTree = { viewModel.navigateTree(repoName, it) },
+        onOpenFile = onOpenFile,
+        onOpenCommits = onOpenCommits,
+        onOpenCommit = onOpenCommit,
+        onRetryRepo = { viewModel.loadRepo(repoName) },
+        onRetryTree = { treeRetry++ },
     )
 }

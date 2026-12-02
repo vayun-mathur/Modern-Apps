@@ -34,59 +34,12 @@ fun CommitsScreen(
         viewModel.loadRepo(repoName)
         if (browser != null && browser.commits.isEmpty()) viewModel.loadCommits(repoName, loadMore = false)
     }
-    AppScaffold(
-        title = "Commits",
-        subtitle = "$repoName · $branch",
-        onNavigateBack = onBack,
-        isRefreshing = browser == null,
+    CommitsScreenContent(
+        repoName = repoName, branch = branch, browser = browser,
+        repoError = viewModel.state.repoError,
+        onBack = onBack,
         onRefresh = { viewModel.loadCommits(repoName, loadMore = false) },
-    ) { padding ->
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            LazyColumn(
-                Modifier.fillMaxSize().padding(padding),
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            ) {
-                viewModel.state.repoError?.let { error ->
-                    item {
-                        ErrorState(
-                            title = "Could not load commits",
-                            message = error,
-                            retryLabel = "Retry",
-                            onRetry = { viewModel.loadCommits(repoName, loadMore = false) },
-                        )
-                    }
-                }
-                if (browser == null) {
-                    if (viewModel.state.repoError == null) {
-                        item { Text("Loading commits…", modifier = Modifier.fillMaxWidth().height(160.dp)) }
-                    }
-                } else {
-                    item {
-                        DashboardSection(title = "Commits on $branch") {
-                            if (browser.commits.isEmpty()) {
-                                Text(
-                                    "No commits",
-                                    modifier = Modifier.padding(Spacing.lg),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                    items(browser.commits) { commit ->
-                        CommitRow(commit = commit, onClick = { onOpenCommit(commit.sha) })
-                    }
-                    if (!browser.commitsExhausted && browser.commits.isNotEmpty()) {
-                        item {
-                            Button(
-                                onClick = { viewModel.loadCommits(repoName, loadMore = true) },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-                            ) { Text("Load more") }
-                        }
-                    }
-                }
-            }
-        }
-    }
+        onOpenCommit = onOpenCommit,
+        onLoadMore = { viewModel.loadCommits(repoName, loadMore = true) },
+    )
 }
