@@ -50,6 +50,17 @@ internal class PathDataParser(private val data: String) {
     var command: Char = NO_COMMAND
         internal set
 
+    /**
+     * The last command whose segment actually executed, normalised by the
+     * handlers (`M` becomes `L`, a relative curve becomes its uppercase
+     * family). Smooth-curve reflection keys off this, not [command]: by the
+     * time an `S`/`T` handler runs, [command] already holds the incoming
+     * `S`/`T` token, so reading it there would always see a continuation and
+     * reflect a stale control point after moves, lines and closes.
+     */
+    var previousCommand: Char = NO_COMMAND
+        internal set
+
     val path = Path()
 
     fun parse(): Path {
@@ -92,6 +103,7 @@ internal class PathDataParser(private val data: String) {
             'A' -> applyArc(command.isLowerCase())
             'Z' -> applyClose()
         }
+        previousCommand = command
     }
 
     fun isRelative(): Boolean = command.isLowerCase()
@@ -201,6 +213,7 @@ internal fun PathDataParser.applyMovePoint(point: Pair<Float, Float>, relative: 
     }
     moveCursorTo(absolute.first, absolute.second)
     command = if (relative) MOVE_AS_LINE_RELATIVE else MOVE_AS_LINE_ABSOLUTE
+    previousCommand = command
     return false
 }
 
@@ -224,6 +237,7 @@ internal fun PathDataParser.applyLinePoint(point: Pair<Float, Float>) {
     val y = absoluteY(point.second)
     path.lineTo(x, y)
     moveCursorTo(x, y)
+    previousCommand = command
 }
 
 internal fun PathDataParser.applyHorizontal() {
@@ -243,6 +257,7 @@ internal fun PathDataParser.applyHorizontalValue(x: Float) {
     val (_, y) = cursorPosition()
     path.lineTo(absolute, y)
     moveCursorTo(absolute, y)
+    previousCommand = command
 }
 
 internal fun PathDataParser.applyVertical() {
@@ -262,6 +277,7 @@ internal fun PathDataParser.applyVerticalValue(y: Float) {
     val absolute = absoluteY(y)
     path.lineTo(x, absolute)
     moveCursorTo(x, absolute)
+    previousCommand = command
 }
 
 internal fun PathDataParser.applyCubic(relative: Boolean) {
@@ -284,6 +300,7 @@ internal fun PathDataParser.applyCubicValues(values: List<Float>, relative: Bool
     recordCubicControl(x2, y2)
     moveCursorTo(x, y)
     command = CUBIC_COMMAND
+    previousCommand = command
 }
 
 internal const val CUBIC_COMMAND = 'C'
@@ -330,6 +347,7 @@ internal fun PathDataParser.applySmoothCubicValues(values: List<Float>, relative
     recordCubicControl(x2, y2)
     moveCursorTo(x, y)
     command = SMOOTH_CUBIC_COMMAND
+    previousCommand = command
 }
 
 internal const val SMOOTH_CUBIC_COMMAND = 'S'
@@ -339,7 +357,7 @@ internal const val SMOOTH_CUBIC_X_INDEX = 2
 internal const val SMOOTH_CUBIC_Y_INDEX = 3
 
 internal fun PathDataParser.reflectedCubicControl(): Pair<Float, Float> {
-    val previous = command.uppercaseChar()
+    val previous = previousCommand.uppercaseChar()
     if (previous != CUBIC_SMOOTH_PREVIOUS && previous != CUBIC_SMOOTH_CONTINUATION) {
         return cursorPosition()
     }
@@ -367,6 +385,7 @@ internal fun PathDataParser.applyQuadraticValues(values: List<Float>, relative: 
     recordQuadControl(controlX, controlY)
     moveCursorTo(x, y)
     command = QUADRATIC_COMMAND
+    previousCommand = command
 }
 
 internal const val QUADRATIC_COMMAND = 'Q'
@@ -394,12 +413,13 @@ internal fun PathDataParser.applySmoothQuadPoint(point: Pair<Float, Float>, rela
     recordQuadControl(controlX, controlY)
     moveCursorTo(x, y)
     command = SMOOTH_QUAD_COMMAND
+    previousCommand = command
 }
 
 internal const val SMOOTH_QUAD_COMMAND = 'T'
 
 internal fun PathDataParser.reflectedQuadControl(): Pair<Float, Float> {
-    val previous = command.uppercaseChar()
+    val previous = previousCommand.uppercaseChar()
     if (previous != QUAD_SMOOTH_PREVIOUS && previous != QUAD_SMOOTH_CONTINUATION) {
         return cursorPosition()
     }
@@ -435,6 +455,7 @@ internal fun PathDataParser.applySingleArc(relative: Boolean): Boolean {
     )
     moveCursorTo(x, y)
     command = ARC_COMMAND
+    previousCommand = command
     return true
 }
 
@@ -463,6 +484,7 @@ internal fun PathDataParser.applyClose() {
     val (x, y) = subpathStart()
     moveCursorTo(x, y)
     command = 'Z'
+    previousCommand = command
 }
 
 internal fun parsePathData(data: String): Path = PathDataParser(data).parse()
