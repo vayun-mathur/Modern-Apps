@@ -74,7 +74,6 @@
     <string name="import_to_existing_calendar">Importuj do istniejącego kalendarza</string>
     <string name="create_new_calendar_option">Utwórz nowy kalendarz</string>
     <string name="no_events_found">Nie znaleziono wydarzeń</string>
-    <string name="search_countries">Wyszukaj kraje</string>
     <string name="choose_language">Wybierz język</string>
     <string name="holiday_calendars">Kalendarz świąt</string>
     <string name="please_grant_calendar_permission">Zezwól na dostęp do kalendarza</string>

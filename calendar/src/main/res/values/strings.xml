@@ -261,8 +261,6 @@
     <string name="default_layout">Default Layout</string>
 
     <!-- Holiday calendars and permissions -->
-    <!-- HolidayCalendarsScreen: search field hint for filtering countries -->
-    <string name="search_countries">Search countries</string>
     <!-- Language picker dialog title for holiday calendar language -->
     <string name="choose_language">Choose language</string>
     <!-- Settings: row title for managing holiday calendars -->

@@ -102,7 +102,6 @@
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> tədbirləri idxal etməyə hazırdır</item>
     </plurals>
     <string name="default_layout">Standart Düzən</string>
-    <string name="search_countries">Ölkələri axtarın</string>
     <string name="choose_language">Dil seçin</string>
     <string name="holiday_calendars">Bayram təqvimləri</string>
     <string name="please_grant_calendar_permission">Təqvimə icazə verin</string>

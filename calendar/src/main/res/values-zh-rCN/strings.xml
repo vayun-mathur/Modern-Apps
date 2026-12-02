@@ -91,7 +91,6 @@
         <item quantity="other">每 <xliff:g id="count" example="3">%1$d</xliff:g> 天</item>
     </plurals>
     <string name="layout_work_week_summary">工作周摘要</string>
-    <string name="search_countries">搜索国家/地区</string>
     <string name="layout_short_agenda">A</string>
     <string name="please_grant_calendar_permission">请授予日历权限</string>
     <string name="rrule_yearly">每年</string>

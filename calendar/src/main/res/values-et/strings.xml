@@ -98,7 +98,6 @@
         <item quantity="other">Iga <xliff:g id="count" example="3">%1$d</xliff:g> päeva järel</item>
     </plurals>
     <string name="layout_work_week_summary">Töönädala kokkuvõte</string>
-    <string name="search_countries">Otsi riike</string>
     <string name="layout_short_agenda">Pl</string>
     <string name="please_grant_calendar_permission">Palun anna õigused kalendri kasutamiseks</string>
     <string name="rrule_yearly">Iga aasta</string>

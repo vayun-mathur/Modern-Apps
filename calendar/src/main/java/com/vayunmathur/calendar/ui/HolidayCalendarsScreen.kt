@@ -143,7 +143,7 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
         search = ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(R.string.search_countries),
+            placeholder = stringResource(UiR.string.search),
         ),
     ) { paddingValues ->
         Column(Modifier.padding(paddingValues).fillMaxSize()) {

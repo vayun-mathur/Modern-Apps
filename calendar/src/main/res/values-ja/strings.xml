@@ -80,7 +80,6 @@
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> 個のイベントのインポートの準備ができました</item>
     </plurals>
     <string name="default_layout">デフォルトのレイアウト</string>
-    <string name="search_countries">国を検索</string>
     <string name="choose_language">言語を選択</string>
     <string name="holiday_calendars">祝日のカレンダー</string>
     <string name="please_grant_calendar_permission">カレンダーの権限を許可してください</string>

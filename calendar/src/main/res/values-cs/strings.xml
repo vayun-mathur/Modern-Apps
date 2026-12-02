@@ -82,7 +82,6 @@
         <item quantity="many"><xliff:g id="count" example="5">%1$d</xliff:g> událostí připraveno k importování</item>
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> událostí připraveno k importování</item>
     </plurals>
-    <string name="search_countries">Hledat státy</string>
     <string name="choose_language">Vybrat jazyk</string>
     <string name="holiday_calendars">Kalendáře svátků</string>
     <string name="please_grant_calendar_permission">Prosím povolte přístup ke kalendáři</string>

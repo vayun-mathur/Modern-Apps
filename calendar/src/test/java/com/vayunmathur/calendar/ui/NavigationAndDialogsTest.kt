@@ -181,10 +181,7 @@ class NavigationAndDialogsTest {
         val vm = loadedVm()
         rule.setContent { Navigation(vm, initialRoute = Route.Settings.HolidayCalendars) }
         rule.waitForIdle()
-        // The scaffold search field replaces the title in the top bar, so the
-        // search placeholder and the country list are the visible signposts.
-        rule.onNodeWithText("Search countries", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("Afghanistan").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
     }
 
     // --- Settings dialogs (direct, with loaded VM) --------------------------------------

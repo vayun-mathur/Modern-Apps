@@ -169,7 +169,7 @@ class ImportGlanceHolidayTest {
         }
         rule.onNodeWithText("Afghanistan").assertIsDisplayed()
         // Search narrows the list.
-        rule.onNodeWithText("Search countries", substring = true).performTextInput("Zimbab")
+        rule.onNodeWithText("Search", substring = true).performTextInput("Zimbab")
         rule.waitForIdle()
         rule.onAllNodesWithText("Zimbabwe")[0].assertIsDisplayed()
     }

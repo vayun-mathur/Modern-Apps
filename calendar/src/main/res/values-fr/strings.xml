@@ -105,7 +105,6 @@
         <item quantity="other">À intervalles de <xliff:g id="count" example="3">%1$d</xliff:g> jours</item>
     </plurals>
     <string name="layout_work_week_summary">Résumé de la semaine de travail</string>
-    <string name="search_countries">Rechercher des pays</string>
     <string name="layout_short_agenda">A</string>
     <string name="please_grant_calendar_permission">Veuillez autoriser l’accès au calendrier</string>
     <string name="rrule_yearly">Chaque année</string>

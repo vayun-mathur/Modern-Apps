@@ -99,7 +99,6 @@
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> händelser klara att importera</item>
     </plurals>
     <string name="default_layout">Standardlayout</string>
-    <string name="search_countries">Sök efter länder</string>
     <string name="choose_language">Välj språk</string>
     <string name="holiday_calendars">Helgdagkalendrar</string>
     <string name="please_grant_calendar_permission">Ge kalenderbehörighet</string>
