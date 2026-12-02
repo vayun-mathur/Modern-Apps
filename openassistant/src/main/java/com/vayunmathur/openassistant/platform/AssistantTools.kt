@@ -155,13 +155,9 @@ class AssistantTools(
             intents.runTool { intents.getWeather(a.number("latitude"), a.number("longitude")) }
         },
         "get_weather_by_name" to { a -> intents.runTool { intents.getWeatherByName(a.string("location")) } },
-        "screentime_get_usage" to { _ ->
+        "health_get_metric_summary" to { a ->
             intents.runTool {
-                com.vayunmathur.openassistant.platform.summarizeScreentimeUsage(
-                    intents.getScreentimeUsage(
-                        com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery.MAX_TOP_APPS,
-                    ),
-                )
+                intents.getHealthMetricSummary(a.string("metric"), a.string("range", "7d"))
             }
         },
         "get_directions" to { a ->
@@ -449,40 +445,6 @@ class AssistantTools(
                 com.vayunmathur.openassistant.platform.summarizeShopOrders(intents.getShopOrders())
             }
         },
-        "news_search_headlines" to { a ->
-            intents.runTool {
-                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
-                com.vayunmathur.openassistant.platform.summarizeNewsHeadlines(
-                    intents.searchNewsHeadlines(
-                        a.string("query"),
-                        a.string("category").takeIf { it.isNotBlank() },
-                        limit,
-                    ),
-                )
-            }
-        },
-        "news_top_stories" to { a ->
-            intents.runTool {
-                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
-                com.vayunmathur.openassistant.platform.summarizeNewsHeadlines(
-                    intents.topNewsStories(a.string("category").takeIf { it.isNotBlank() }, limit),
-                )
-            }
-        },
-        "news_get_story" to { a ->
-            intents.runTool {
-                com.vayunmathur.openassistant.platform.summarizeNewsStory(
-                    intents.getNewsStory(a.string("story_id")),
-                )
-            }
-        },
-        "news_read_article" to { a ->
-            intents.runTool {
-                com.vayunmathur.openassistant.platform.summarizeNewsArticle(
-                    intents.readNewsArticle(a.string("url"), a.number("offset").toInt()),
-                )
-            }
-        },
         "web_search" to { a ->
             val count = a.number("count").toInt().takeIf { it > 0 } ?: 5
             val result = runBlocking { webTools.webSearch(a.string("query"), count, a.string("kind", "text")) }
@@ -494,11 +456,6 @@ class AssistantTools(
             runBlocking { webTools.webReadResult(a.number("index").toInt(), a.number("offset").toInt()) }
         },
         "render_ui" to { a -> renderUi(a.string("components_json"), a.string("data_json")) },
-        "education_get_progress" to { _ ->
-            intents.runTool {
-                com.vayunmathur.openassistant.platform.summarizeEducationProgress(intents.getEducationProgress())
-            }
-        },
         "get_memories" to { _ -> intents.runTool { device.getMemories(memoryDao) } },
         "remove_memory" to { a -> intents.runTool { device.removeMemory(memoryDao, a.number("id")) } },
         "add_to_memory" to { a -> intents.runTool { device.addToMemory(memoryDao, a.string("content")) } },

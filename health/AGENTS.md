@@ -4,7 +4,7 @@
 
 _Install: ./install health (dev by default)._
 - Gradle: :health / dir: health/
-- Package roots present: ui, data, domain, platform, service, notifications
+- Package roots present: ui, data, domain, platform, service, notifications, intents
 - Entry files: MainActivity.kt, Route.kt (sealed nav destinations incl. DialogPage dialog routes), Navigation.kt + ui/NavigationEntries.kt
 - Deps: :library:room
 - Metadata: metadata_data/health.md (present)
@@ -61,6 +61,8 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/platform/DoseActionReceiver.kt
 - com/vayunmathur/health/platform/DoseReminderActivity.kt
 - com/vayunmathur/health/platform/HealthBootReceiver.kt
+### intents/ — assistant IPC
+- com/vayunmathur/health/intents/GetMetricSummaryIntent.kt — OpenAssistant `health_get_metric_summary`: validated metric/range over a recent local-calendar window, SQL aggregates only (latest/average/min/max/total/count via `HealthRepository` aggregate queries); no raw records cross in the `library.intents.health` DTO
 ### notifications/ + service/ — channels and dose sound
 - com/vayunmathur/health/notifications/DoseNotification.kt
 - com/vayunmathur/health/notifications/MedicationChannels.kt

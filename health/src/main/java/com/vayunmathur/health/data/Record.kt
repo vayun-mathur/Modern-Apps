@@ -236,7 +236,10 @@ interface HealthDao {
         startTime: kotlin.time.Instant,
         endTime: kotlin.time.Instant,
     ): Flow<NutritionData>
-
+    @Query("SELECT AVG(value) FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime")
+    suspend fun avgInRange(type: RecordType, startTime: kotlin.time.Instant, endTime: kotlin.time.Instant): Double?
+    @Query("SELECT COUNT(*) FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime")
+    suspend fun countInRange(type: RecordType, startTime: kotlin.time.Instant, endTime: kotlin.time.Instant): Int
     @Query("SELECT MIN(value) FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime")
     fun minInRange(type: RecordType, startTime: kotlin.time.Instant, endTime: kotlin.time.Instant): Flow<Double?>
     @Query("SELECT MAX(value) FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime")

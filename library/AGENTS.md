@@ -29,7 +29,7 @@
 - com/vayunmathur/library/intents/music/MusicData.kt
 - com/vayunmathur/library/intents/taxi/RideEstimateData.kt
 - com/vayunmathur/library/intents/weather/WeatherData.kt
-- com/vayunmathur/library/intents/news/NewsData.kt
+- com/vayunmathur/library/intents/health/HealthMetricData.kt — aggregate-only health summary query/result (no record-level fields)
 ### util/ — navigation, intents, messenger, storage, games glue
 - com/vayunmathur/library/util/Navigation.kt — `NavKey` + `MainNavigation` + `rememberNavBackStack`
 - com/vayunmathur/library/util/NavigationBottomBar.kt

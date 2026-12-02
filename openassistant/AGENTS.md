@@ -70,7 +70,7 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/platform/AssistantViewModel.kt
 - com/vayunmathur/openassistant/platform/MamlChatEngine.kt
 - com/vayunmathur/openassistant/platform/AssistantDeviceTools.kt
-- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — includes the News tools (`news_search_headlines`, `news_top_stories`, `news_get_story`, `news_read_article`) launching `com.vayunmathur.news` intents, with host summarizers re-clamping headlines/story/article pages
+- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — cross-app intent back ends + host summarizers (incl. `summarizeHealthMetric`: one ≤300-char aggregate line for `health_get_metric_summary`, never record-level data)
 - com/vayunmathur/openassistant/platform/AudioRecorder.kt
 - com/vayunmathur/openassistant/platform/AssistantTools.kt
 - com/vayunmathur/openassistant/platform/AssistantCatalog.kt — A2UI component catalog + its prompt section

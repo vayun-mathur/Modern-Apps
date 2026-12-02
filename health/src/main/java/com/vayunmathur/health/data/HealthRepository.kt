@@ -40,6 +40,16 @@ class HealthRepository private constructor(context: Context) :
         startTime: kotlin.time.Instant,
         endTime: kotlin.time.Instant,
     ): Flow<NutritionData> = dao.sumNutritionInRange(type, startTime, endTime)
+    suspend fun avgInRange(
+        type: RecordType,
+        startTime: kotlin.time.Instant,
+        endTime: kotlin.time.Instant,
+    ): Double? = dao.avgInRange(type, startTime, endTime)
+    suspend fun countInRange(
+        type: RecordType,
+        startTime: kotlin.time.Instant,
+        endTime: kotlin.time.Instant,
+    ): Int = dao.countInRange(type, startTime, endTime)
     fun minInRange(
         type: RecordType,
         startTime: kotlin.time.Instant,

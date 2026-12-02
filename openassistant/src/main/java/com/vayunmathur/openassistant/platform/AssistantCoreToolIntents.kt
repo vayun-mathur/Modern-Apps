@@ -55,6 +55,8 @@ import com.vayunmathur.library.intents.maps.DirectionsResult
 import com.vayunmathur.library.intents.taxi.RideEstimateRequest
 import com.vayunmathur.library.intents.taxi.RideEstimateResult
 import com.vayunmathur.library.intents.weather.WeatherData
+import com.vayunmathur.library.intents.health.HealthMetricQuery
+import com.vayunmathur.library.intents.health.HealthMetricSummaryData
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.MemoryDao
 import kotlinx.datetime.TimeZone
@@ -71,7 +73,7 @@ import kotlinx.serialization.serializer
 
 /**
  * Core cross-app intents (notes, todos, contacts, calendar, family, music,
- * email, clock, weather, maps, taxi) backing [AssistantToolIntents]; the
+ * email, clock, weather, health, maps, taxi) backing [AssistantToolIntents]; the
  * commerce/communicate intents live in the subclass so neither class
  * exceeds the TooManyFunctions limit.
  */
@@ -244,6 +246,16 @@ internal abstract class AssistantCoreToolIntents(
             WeatherNameRequest(location),
         )
         return result.error ?: result.toString()
+    }
+
+    suspend fun getHealthMetricSummary(metric: String, range: String): String {
+        val result: HealthMetricSummaryData = launchIntent(
+            context,
+            "com.vayunmathur.health",
+            "com.vayunmathur.health.intents.GetMetricSummaryIntent",
+            HealthMetricQuery(metric, range.ifBlank { "7d" }),
+        )
+        return summarizeHealthMetric(result)
     }
 
     suspend fun getDirections(

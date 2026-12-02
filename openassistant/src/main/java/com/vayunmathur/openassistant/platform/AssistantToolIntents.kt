@@ -51,17 +51,8 @@ import com.vayunmathur.library.intents.shop.SearchProductsQuery
 import com.vayunmathur.library.intents.maps.DirectionsResult
 import com.vayunmathur.library.intents.taxi.RideEstimateRequest
 import com.vayunmathur.library.intents.taxi.RideEstimateResult
-import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.intents.weather.WeatherData
-import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
-import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
-import com.vayunmathur.library.intents.news.NewsArticleExcerptData
-import com.vayunmathur.library.intents.news.NewsArticleQuery
-import com.vayunmathur.library.intents.news.NewsHeadlineData
-import com.vayunmathur.library.intents.news.NewsSearchQuery
-import com.vayunmathur.library.intents.news.NewsStoryData
-import com.vayunmathur.library.intents.news.NewsStoryQuery
-import com.vayunmathur.library.intents.news.NewsTopQuery
+import com.vayunmathur.library.intents.health.HealthMetricSummaryData
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.MemoryDao
 import kotlinx.datetime.TimeZone
@@ -95,6 +86,7 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.music" to "Music",
             "com.vayunmathur.email" to "Email",
             "com.vayunmathur.weather" to "Weather",
+            "com.vayunmathur.health" to "Health",
             "com.vayunmathur.clock" to "Clock",
             "com.vayunmathur.todo" to "Todo",
             "com.vayunmathur.maps" to "Maps",
@@ -102,7 +94,6 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.fooddelivery" to "FoodDelivery",
             "com.vayunmathur.communicate" to "Communicate",
             "com.vayunmathur.shop" to "Shop",
-            "com.vayunmathur.news" to "News",
         )
 
         fun getMissingAppMessage(packageName: String): String {
@@ -236,34 +227,6 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
         Unit,
     )
 
-    suspend fun searchNewsHeadlines(query: String, category: String?, limit: Int): List<NewsHeadlineData> = launchIntent(
-        context,
-        "com.vayunmathur.news",
-        "com.vayunmathur.news.intents.SearchHeadlinesIntent",
-        NewsSearchQuery(query, category, limit),
-    )
-
-    suspend fun topNewsStories(category: String?, limit: Int): List<NewsHeadlineData> = launchIntent(
-        context,
-        "com.vayunmathur.news",
-        "com.vayunmathur.news.intents.TopStoriesIntent",
-        NewsTopQuery(category, limit),
-    )
-
-    suspend fun getNewsStory(storyId: String): NewsStoryData = launchIntent(
-        context,
-        "com.vayunmathur.news",
-        "com.vayunmathur.news.intents.GetStoryIntent",
-        NewsStoryQuery(storyId),
-    )
-
-    suspend fun readNewsArticle(url: String, offset: Int): NewsArticleExcerptData = launchIntent(
-        context,
-        "com.vayunmathur.news",
-        "com.vayunmathur.news.intents.ReadArticleIntent",
-        NewsArticleQuery(url, offset),
-    )
-
     suspend fun getContactsList(): List<ContactData> = launchIntent<Unit, List<ContactData>>(
         context,
         "com.vayunmathur.contacts",
@@ -348,6 +311,46 @@ fun summarizeDirections(result: DirectionsResult): String {
         else -> "${result.durationSeconds.toInt()}s"
     }
     return "Route: $dist, $dur, ${result.segments.size} segment(s), ${result.polyline.size} point(s)"
+}
+
+private const val HEALTH_SUMMARY_CHARS = 300
+
+/** Formats an aggregate health value without trailing zeros (8000, 7.5, 72.25). */
+fun formatHealthValue(value: Double): String =
+    if (value == value.toLong().toDouble()) {
+        value.toLong().toString()
+    } else {
+        "%.2f".format(value).trimEnd('0').trimEnd('.')
+    }
+
+/**
+ * One-line aggregate health summary for the model. The DTO already carries
+ * aggregates only; this renders them (latest, average, min/max, total,
+ * counts) in a few hundred characters and never any record-level data.
+ */
+fun summarizeHealthMetric(summary: HealthMetricSummaryData): String {
+    if (summary.error != null) return "Error: health summary unavailable (${summary.error})".take(HEALTH_SUMMARY_CHARS)
+    val rangeLabel = when (summary.range) {
+        "today" -> "today"
+        "7d" -> "last 7 days"
+        "30d" -> "last 30 days"
+        else -> summary.range
+    }
+    if (summary.recordCount == 0) return "No ${summary.metric} data in the $rangeLabel."
+    val parts = mutableListOf<String>()
+    summary.latestValue?.let { parts += "latest ${formatHealthValue(it)} ${summary.unit}".trim() }
+    summary.average?.let {
+        val label = if (summary.cumulative) "avg/day" else "avg"
+        parts += "$label ${formatHealthValue(it)} ${summary.unit}".trim()
+    }
+    val min = summary.min
+    val max = summary.max
+    if (min != null && max != null) {
+        parts += "range ${formatHealthValue(min)}-${formatHealthValue(max)} ${summary.unit}".trim()
+    }
+    summary.total?.let { parts += "total ${formatHealthValue(it)} ${summary.unit}".trim() }
+    parts += "${summary.recordCount} records over ${summary.daysWithData} day(s)"
+    return "${summary.metric} ($rangeLabel): ${parts.joinToString("; ")}".take(HEALTH_SUMMARY_CHARS)
 }
 
 /** Short ride-estimate summary for the model. */
@@ -519,36 +522,6 @@ fun summarizeShopOrders(list: List<ShopOrderData>, cap: Int = 10): String =
         }
     }
 
-/** Host-truncated headline list for the model (provider caps already applied; re-clamped here). */
-fun summarizeNewsHeadlines(list: List<NewsHeadlineData>): String =
-    if (list.isEmpty()) {
-        "No headlines found"
-    } else {
-        list.take(10).joinToString("\n") { h ->
-            "story_id=${h.storyId} url=${h.url} [${h.sourceCount} source(s)] " +
-                h.title.take(160) + (h.oneLiner?.take(200)?.let { " — $it" } ?: "")
-        }
-    }
-
-/** Host-truncated story coverage for the model. */
-fun summarizeNewsStory(data: NewsStoryData): String {
-    if (data.members.isEmpty()) return "No story found for story_id=${data.storyId}"
-    val header = "Story ${data.title.take(160)}" +
-        (data.oneLiner?.take(300)?.let { "\n$it" } ?: "")
-    val lines = data.members.take(8).joinToString("\n") { m ->
-        "url=${m.url} [${m.sourceName}] ${m.title.take(160)}"
-    }
-    return "$header\n$lines"
-}
-
-/** Host-truncated article page for the model; never the whole body in one result. */
-fun summarizeNewsArticle(data: NewsArticleExcerptData): String {
-    if (data.excerpt.isEmpty() && data.title.isEmpty()) return "Article unavailable"
-    val byline = data.byline?.takeIf { it.isNotBlank() }?.let { "\n$it" } ?: ""
-    val more = data.nextOffset?.let { "\n(next page: news_read_article offset=$it)" } ?: ""
-    return "${data.title.take(160)}$byline\n${data.excerpt.take(3_000)}$more"
-}
-
 /** Maps a provider send outcome to the model-facing string; GV is typed. */
 fun summarizeSendResult(result: SendMessageResult): String = when {
     result.success -> "Success: Message sent"
@@ -574,55 +547,3 @@ suspend inline fun <reified Input : Any> launchIntentU(
     )
     if (stringOutput == "package $packageName doesn't exist") throw MissingAppException(packageName)
 }
-
-fun summarizeScreentimeUsage(data: ScreentimeUsageData): String {
-    if (!data.hasUsageAccess || data.error != null) {
-        return "Screen time unavailable: usage access is not granted in Screentime"
-    }
-    if (data.apps.isEmpty()) return "No screen time recorded today (0m total)"
-    val lines = data.apps.take(ScreentimeUsageQuery.MAX_TOP_APPS)
-        .joinToString("\n") { app ->
-            "${app.label.take(ScreentimeUsageQuery.MAX_LABEL_CHARS)} " +
-                "(${app.packageName}): ${formatUsageDuration(app.totalMillis)}"
-        }
-    return "Today: ${formatUsageDuration(data.totalMillis)} total\n$lines"
-}
-
-/** Compact duration for usage summaries: `2h 15m`, `45m`, or `30s`. */
-
-fun formatUsageDuration(millis: Long): String {
-    val totalSeconds = millis / 1_000
-    val hours = totalSeconds / 3_600
-    val minutes = (totalSeconds % 3_600) / 60
-    val seconds = totalSeconds % 60
-    return when {
-        hours > 0 -> "${hours}h ${minutes}m"
-        minutes > 0 -> "${minutes}m"
-        else -> "${seconds}s"
-    }
-}
-
-/** Maps a provider send outcome to the model-facing string; GV is typed. */
-
-fun summarizeEducationProgress(data: EducationProgressData): String {
-    val header = buildString {
-        data.learnerFirstName?.let { append("$it: ") }
-        append("streak ${data.streakDays}d, ${data.totalStars} stars, ")
-        append("${data.skillsMastered}/${data.totalSkills} skills mastered, ")
-        append("${data.skillsStarted} started")
-        data.band?.let { append(" (band $it)") }
-    }
-    val courses = data.courses.joinToString("\n") { c ->
-        "course ${c.title.take(120)} [${c.subject}]: " +
-            "${c.masteredSkills}/${c.totalSkills} mastered (${c.completionPercent}%), ${c.startedSkills} started"
-    }
-    val subjects = data.subjects.joinToString("\n") { s ->
-        "subject ${s.subject}: ${s.masteredSkills}/${s.totalSkills} mastered (${s.completionPercent}%), ${s.startedSkills} started"
-    }
-    val deadlines = data.upcomingDeadlines.take(5).joinToString("\n") { d ->
-        "deadline ${d.title.take(120)} [${d.moduleType}] dueEpochDay=${d.dueEpochDay}"
-    }
-    return listOf(header, courses, subjects, deadlines).filter { it.isNotBlank() }.joinToString("\n")
-}
-
-/** Short ride-estimate summary for the model. */

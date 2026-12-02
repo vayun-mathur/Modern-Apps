@@ -8,6 +8,12 @@
     <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
+    <!-- Assistant tool (health_get_metric_summary) for openassistant.
+         Signature-level: only apps signed with the Modern Apps key can call. -->
+    <permission
+        android:name="com.vayunmathur.health.permissions.ACCESS_HEALTH"
+        android:protectionLevel="signature" />
+
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
 
@@ -146,6 +152,12 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <activity
+            android:name=".intents.GetMetricSummaryIntent"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="com.vayunmathur.health.permissions.ACCESS_HEALTH" />
 
         <activity
             android:name=".platform.DoseReminderActivity"
