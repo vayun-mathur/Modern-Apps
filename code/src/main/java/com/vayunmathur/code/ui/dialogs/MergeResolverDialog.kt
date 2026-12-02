@@ -1,4 +1,4 @@
-package com.vayunmathur.code.ui
+package com.vayunmathur.code.ui.dialogs
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

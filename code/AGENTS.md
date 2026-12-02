@@ -4,8 +4,8 @@
 
 _Install: ./install code (dev by default)._
 - Gradle: :code / dir: code/
-- Package roots present: ui
-- Entry files: MainActivity.kt (no Route.kt — editor workspace with pages, not nav destinations)
+- Package roots present: ui, data, domain, platform
+- Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: (none declared — tree-sitter via Rust JNI, SAF file access)
 - Metadata: metadata_data/code.md (present)
 - Rust: yes / screenshotTest: yes
@@ -16,8 +16,9 @@ _Install: ./install code (dev by default)._
 - Canvas-rendered editor (`CodeEditor*`: canvas/content/draw/gestures/input/keys) with minimap, folding, completions, diagnostics, outline, merge-conflict UI
 - Tree-sitter highlighting via Rust JNI (`TreeSitterNative`) with regex fallback (`SyntaxHighlighting`); formatting, fuzzy match, text encodings
 - Git panel (`GitPage`, `EditorGitOps`, `GitRepo`, `GitIgnore`), file tree + folder browser, preview + markdown pages, snippets, settings, terminal sessions
-**Architecture / data-flow:** `ui/` editor shell + pages → `util/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`) → `util/EditorDocument` over SAF (`FileFiles`, `EditorFileTreeOps`); highlighting flows Rust → `SyntaxHighlighting` → `CodeEditorDraw`; git flows `GitRepo` → `EditorGitOps` → `GitPage`.
-**Entry points + reading order:** `MainActivity.kt` → `ui/EditorScreen.kt` → `util/EditorViewModel.kt` → `util/EditorDocument.kt` → `ui/CodeEditor.kt` → `syntax/SyntaxHighlighting.kt`.
+**Architecture / data-flow:** `Navigation.kt` back stack (`Route` in `Route.kt`) → `ui/` editor shell + pages (stateless `*Content` bodies in their own files) → `platform/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`) → `domain/EditorDocument` over SAF (`FileFiles`, `EditorFileTreeOps`); highlighting flows Rust → `SyntaxHighlighting` → `CodeEditorDraw`; git flows `GitRepo` → `EditorGitOps` → `GitPage`. Project search is declared through the scaffold's `search` slot on `SearchPage`.
+**Dialogs:** every dialog is a `Route.…Dialog` destination with `DialogPage()` metadata, its identity in the route arguments and stateless content under `ui/dialogs/`, entered from `ui/CodeDialogEntries.kt`; screens only report which dialog to open. The snippet language picker is dialog-local sub-state inside `ui/dialogs/SnippetEditDialog.kt`. `Route.Preview` has a screenshot exemption in `Route.kt` (WebView surface).
+**Entry points + reading order:** `MainActivity.kt` → `Navigation.kt` → `ui/EditorScreen.kt` → `platform/EditorViewModel.kt` → `domain/EditorDocument.kt` → `ui/CodeEditor.kt` → `syntax/SyntaxHighlighting.kt`.
 **Gotchas:**
 - `syntax/` and `util/` are NOT closed package roots — don't add more files there
 - Editor state (tabs, undo, cursors) is session-scoped in the ViewModel — file writes go through `EditorSaveOps`, never direct
@@ -26,7 +27,9 @@ _Install: ./install code (dev by default)._
 ## Key files
 ### Root + syntax/ — entry and highlighting
 - com/vayunmathur/code/MainActivity.kt
-- com/vayunmathur/code/syntax/SyntaxHighlighting.kt
+- com/vayunmathur/code/Route.kt
+- com/vayunmathur/code/Navigation.kt
+- com/vayunmathur/code/domain/syntax/SyntaxHighlighting.kt
 ### ui/ — editor shell, canvas, pages
 - com/vayunmathur/code/ui/EditorScreen.kt
 - com/vayunmathur/code/ui/CodeEditor.kt
@@ -51,9 +54,17 @@ _Install: ./install code (dev by default)._
 - com/vayunmathur/code/ui/GitPageSection.kt
 - com/vayunmathur/code/ui/PreviewPage.kt
 - com/vayunmathur/code/ui/SearchPage.kt
+- com/vayunmathur/code/ui/SearchContent.kt
 - com/vayunmathur/code/ui/SettingsPage.kt
+- com/vayunmathur/code/ui/SettingsContent.kt
 - com/vayunmathur/code/ui/SnippetsPage.kt
+- com/vayunmathur/code/ui/SnippetsContent.kt
 - com/vayunmathur/code/ui/TerminalPage.kt
+- com/vayunmathur/code/ui/TerminalContent.kt
+- com/vayunmathur/code/ui/FolderBrowserContent.kt
+- com/vayunmathur/code/ui/GitContent.kt
+- com/vayunmathur/code/ui/CodeDialogEntries.kt
+- com/vayunmathur/code/ui/dialogs/ — stateless dialog contents (FuzzyPickerDialog, GoToLineDialog, MergeResolverDialog, NameDialog, ChoiceDialog, SnippetEditDialog, …)
 ### util/ — ViewModel, document, ops
 - com/vayunmathur/code/util/EditorViewModel.kt
 - com/vayunmathur/code/util/CodeUiContract.kt

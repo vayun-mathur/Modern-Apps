@@ -52,6 +52,7 @@ internal fun EditorBody(
     onOpenProblems: () -> Unit,
     onToggleFind: () -> Unit,
     onGoToLine: () -> Unit,
+    onOpenDiscardTab: (Int) -> Unit = {},
     showFind: Boolean,
     onCloseFind: () -> Unit,
     initialFind: String?,
@@ -62,7 +63,7 @@ internal fun EditorBody(
         if (tab == null) {
             EmptyEditorState(onOpenFolder = onOpenFolder, onOpenFile = onOpenFile)
         } else {
-            TabStrip(state, actions)
+            TabStrip(state, actions, onOpenDiscardTab)
             HorizontalDivider()
             EditorToolbar(
                 state = state,
@@ -160,6 +161,11 @@ internal fun ExpandedEditorScaffold(
     onOpenOutline: () -> Unit,
     onResolveConflicts: () -> Unit,
     onOpenProblems: () -> Unit,
+    onOpenDiscardTab: (Int) -> Unit = {},
+    onOpenNewFile: (Int?) -> Unit = {},
+    onOpenNewFolder: (Int?) -> Unit = {},
+    onOpenRenameNode: (Int, String) -> Unit = { _, _ -> },
+    onOpenDeleteNode: (Int, String) -> Unit = { _, _ -> },
     initialFind: String?,
 ) {
     AppScaffold(
@@ -177,6 +183,10 @@ internal fun ExpandedEditorScaffold(
                     onOpenFolder = onOpenFolder,
                     onOpenFile = onOpenFile,
                     onFileOpened = {},
+                    onOpenNewFile = onOpenNewFile,
+                    onOpenNewFolder = onOpenNewFolder,
+                    onOpenRename = onOpenRenameNode,
+                    onOpenDelete = onOpenDeleteNode,
                 )
             },
             editor = { editorModifier ->
@@ -196,6 +206,7 @@ internal fun ExpandedEditorScaffold(
                     onOpenProblems = onOpenProblems,
                     onToggleFind = onToggleFind,
                     onGoToLine = onGoToLine,
+                    onOpenDiscardTab = onOpenDiscardTab,
                     showFind = showFind,
                     onCloseFind = onToggleFind,
                     initialFind = initialFind,

@@ -90,9 +90,10 @@ class RepoAndBodyUiTest {
     fun gitNewBranchDialogOpens() {
         val (v, dir) = realRepo(clean = true)
         try {
-            rule.setContent { GitPage(v, backStack()) }
+            val stack = backStack()
+            rule.setContent { GitPage(v, stack) }
             clickRow("New branch")
-            rule.onNodeWithText("Name").assertExists()
+            assertTrue(stack.last() == Route.NewBranchDialog)
         } finally { dir.deleteRecursively() }
     }
 

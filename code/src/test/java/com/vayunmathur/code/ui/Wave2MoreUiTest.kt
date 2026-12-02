@@ -1,4 +1,5 @@
 package com.vayunmathur.code.ui
+import com.vayunmathur.code.ui.dialogs.MergeResolverDialog
 
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -80,47 +81,77 @@ class Wave2MoreUiTest {
     @Test
     fun editorScreenPaletteSaveAndFindItems() {
         var saved = 0; var saveAll = 0
+        var paletteOpened = false
         val actions = object : CodeActions {
             override fun save() { saved++ }
             override fun saveAll() { saveAll++ }
         }
-        rule.setContent { EditorScreen(state = screenState(), actions = actions) }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.FuzzyPickerDialog(
+                    title = "Command palette", placeholder = "Type a command",
+                    items = editorCommands(
+                        actions = actions,
+                        onToggleFind = {}, onGoToLine = {}, onQuickOpen = {}, onOutline = {},
+                        onResolveConflicts = {}, onProblems = {}, onOpenSearch = {},
+                        onOpenGit = {}, onOpenTerminal = {}, onOpenPreview = {},
+                        onOpenSettings = {}, onOpenFolder = {}, onOpenFile = {},
+                    ),
+                    onDismiss = {},
+                )
+            } else {
+                EditorScreen(state = screenState(), actions = actions, onOpenCommandPaletteDialog = { paletteOpened = true })
+            }
+        }
         openToolbarOverflow()
         clickRow("Command palette")
+        assertTrue(paletteOpened)
+        dialogPhase.value = true
         rule.onNodeWithText("Save all").assertExists()
         rule.onAllNodesWithText("Save all")[0].performClick()
         assertEquals(1, saveAll)
-        // Reopen palette and click Find (opens find bar in body).
-        openToolbarOverflow()
-        clickRow("Command palette")
-        rule.onAllNodesWithText("Find")[0].performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("0/0", substring = true).assertExists()
     }
 
     @Test
     fun editorScreenOutlineViaOverflow() {
         var gone: Int? = null
+        var opened = false
         val actions = object : CodeActions { override fun goToLine(line: Int) { gone = line } }
-        rule.setContent { EditorScreen(state = screenState(), actions = actions) }
+        rule.setContent {
+            EditorScreen(state = screenState(), actions = actions, onOpenOutlineDialog = { opened = true })
+        }
         openToolbarOverflow()
         clickRow("Go to symbol")
         rule.waitForIdle()
-        rule.onNodeWithText("alpha").assertExists()
-        rule.onAllNodesWithText("alpha")[0].performClick()
-        assertEquals(1, gone)
+        assertTrue(opened)
+        assertEquals(null, gone)
     }
 
     @Test
     fun editorScreenMergeResolverViaOverflow() {
         var resolved: List<Resolution>? = null
+        var opened = false
         val actions = object : CodeActions {
             override fun resolveConflicts(resolutions: List<Resolution>) { resolved = resolutions }
         }
-        rule.setContent { EditorScreen(state = screenState(), actions = actions) }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                MergeResolverDialog(
+                    text = "a\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\nb",
+                    onResolve = { actions.resolveConflicts(it) },
+                    onDismiss = {},
+                )
+            } else {
+                EditorScreen(state = screenState(), actions = actions, onOpenMergeResolverDialog = { opened = true })
+            }
+        }
         openToolbarOverflow()
         clickRow("Resolve conflicts")
         rule.waitForIdle()
+        assertTrue(opened)
+        dialogPhase.value = true
         rule.onNodeWithText("Current (ours)", substring = true).assertExists()
         rule.onNodeWithText("Theirs").performClick()
         rule.onNodeWithText("Apply").performClick()
@@ -239,14 +270,11 @@ class Wave2MoreUiTest {
     fun settingsEditorThemeSelectChangesTheme() {
         val v = vm()
         val before = v.editorTheme
-        rule.setContent { SettingsPage(v, NavBackStack(arrayOf<Route>(Route.Settings))) }
+        val stack = NavBackStack(arrayOf<Route>(Route.Settings))
+        rule.setContent { SettingsPage(v, stack) }
         rule.onNodeWithText("Editor color theme").performClick()
         rule.waitForIdle()
-        // Click a radio row that is not the current theme if possible; at least dialog renders options.
-        val nodes = rule.onAllNodesWithText("Dark", substring = true).fetchSemanticsNodes()
-        // Editor themes are named differently; just close via Close to keep assertion on dialog existence.
-        rule.onNodeWithText("Close").performClick()
+        assertTrue(stack.last() == Route.EditorThemeChoiceDialog)
         assertEquals(before, v.editorTheme)
-        assertTrue(nodes.isEmpty() || nodes.isNotEmpty())
     }
 }

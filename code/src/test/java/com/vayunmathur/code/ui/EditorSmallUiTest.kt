@@ -1,4 +1,7 @@
 package com.vayunmathur.code.ui
+import com.vayunmathur.code.ui.dialogs.MergeResolverDialog
+import com.vayunmathur.code.ui.dialogs.FuzzyPickerDialog
+import com.vayunmathur.code.ui.dialogs.GoToLineDialog
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule

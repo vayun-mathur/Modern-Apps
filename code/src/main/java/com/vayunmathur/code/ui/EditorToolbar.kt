@@ -12,25 +12,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.code.R
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.code.platform.CodeActions
 import com.vayunmathur.code.platform.CodeUiState
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconFindReplace
@@ -41,15 +33,13 @@ import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconUndo
 import com.vayunmathur.library.ui.IconWrapText
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.OverflowMenu
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 
 /** Horizontally scrollable strip of open tabs, each with a dirty indicator and close button. */
 @Composable
-internal fun TabStrip(state: CodeUiState, actions: CodeActions) {
-    var pendingCloseIndex by remember { mutableStateOf<Int?>(null) }
+internal fun TabStrip(state: CodeUiState, actions: CodeActions, onOpenDiscardTab: (Int) -> Unit = {}) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         state.tabs.forEachIndexed { index, tab ->
             val selected = index == state.currentIndex
@@ -80,7 +70,7 @@ internal fun TabStrip(state: CodeUiState, actions: CodeActions) {
                 }
                 IconButton(
                     onClick = {
-                        if (tab.isDirty) pendingCloseIndex = index else actions.closeTab(index)
+                        if (tab.isDirty) onOpenDiscardTab(index) else actions.closeTab(index)
                     },
                     modifier = Modifier.size(32.dp),
                 ) {
@@ -88,17 +78,6 @@ internal fun TabStrip(state: CodeUiState, actions: CodeActions) {
                 }
             }
         }
-    }
-
-    pendingCloseIndex?.let { index ->
-        ConfirmDialog(
-            title = stringResource(R.string.discard_changes_title),
-            confirmLabel = stringResource(R.string.discard),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = { actions.closeTab(index) },
-            onDismiss = { pendingCloseIndex = null },
-        )
     }
 }
 
@@ -200,35 +179,6 @@ internal fun DiskChangedBanner(onReload: () -> Unit, onKeep: () -> Unit) {
         TextButton(onClick = onReload) { Text(stringResource(R.string.reload)) }
         TextButton(onClick = onKeep) { Text(stringResource(R.string.keep_mine)) }
     }
-}
-
-/** A small dialog that reads a line number and jumps the caret to it. */
-@Composable
-internal fun GoToLineDialog(onGo: (Int) -> Unit, onDismiss: () -> Unit) {
-    var value by remember { mutableStateOf("") }
-    val line = value.toIntOrNull()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.go_to_line)) },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { new -> value = new.filter { it.isDigit() } },
-                singleLine = true,
-                label = { Text(stringResource(R.string.line)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { line?.let(onGo); onDismiss() },
-                enabled = line != null && line > 0,
-            ) { Text(stringResource(R.string.go)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
-    )
 }
 
 /** The command-palette registry: named actions mapped to editor callbacks and nav destinations. */

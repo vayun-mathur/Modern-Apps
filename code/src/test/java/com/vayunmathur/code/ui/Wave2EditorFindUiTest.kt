@@ -219,8 +219,28 @@ class Wave2EditorFindUiTest {
     @Test
     fun settingsThemeDialogSelectsDark() {
         val v = vm()
-        rule.setContent { SettingsPage(v, NavBackStack(arrayOf<Route>(Route.Settings))) }
+        val stack = NavBackStack(arrayOf<Route>(Route.Settings))
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.ChoiceDialog(
+                    title = "Theme",
+                    options = listOf(
+                        com.vayunmathur.code.data.EditorPrefs.THEME_SYSTEM to "System",
+                        com.vayunmathur.code.data.EditorPrefs.THEME_LIGHT to "Light",
+                        com.vayunmathur.code.data.EditorPrefs.THEME_DARK to "Dark",
+                    ),
+                    selected = v.themeMode,
+                    onSelect = { v.actions.setThemeMode(it) },
+                    onDismiss = {},
+                )
+            } else {
+                SettingsPage(v, stack)
+            }
+        }
         rule.onNodeWithText("Theme").performClick()
+        assertTrue(stack.last() == Route.ThemeChoiceDialog)
+        dialogPhase.value = true
         rule.onNodeWithText("Dark").assertExists()
         rule.onNodeWithText("Dark").performClick()
         rule.waitForIdle()
@@ -230,9 +250,25 @@ class Wave2EditorFindUiTest {
     @Test
     fun settingsTabWidthDialogSelects8() {
         val v = vm()
-        rule.setContent { SettingsPage(v, NavBackStack(arrayOf<Route>(Route.Settings))) }
+        val stack = NavBackStack(arrayOf<Route>(Route.Settings))
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.ChoiceDialog(
+                    title = "Tab width",
+                    options = listOf(2 to "2", 4 to "4", 8 to "8"),
+                    selected = v.tabWidth,
+                    onSelect = { v.actions.setTabWidth(it) },
+                    onDismiss = {},
+                )
+            } else {
+                SettingsPage(v, stack)
+            }
+        }
         rule.onNodeWithText("Tab width").performScrollTo().performClick()
         rule.waitForIdle()
+        assertTrue(stack.last() == Route.TabWidthChoiceDialog)
+        dialogPhase.value = true
         // Radio rows are clickable ancestors of their labels.
         rule.onNode(hasClickAction() and hasAnyDescendant(hasText("8", substring = true)), useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.waitForIdle()
@@ -242,11 +278,26 @@ class Wave2EditorFindUiTest {
     @Test
     fun settingsEditorThemeDialogOpensAndCloses() {
         val v = vm()
-        rule.setContent { SettingsPage(v, NavBackStack(arrayOf<Route>(Route.Settings))) }
+        val stack = NavBackStack(arrayOf<Route>(Route.Settings))
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.ChoiceDialog(
+                    title = "Editor theme",
+                    options = com.vayunmathur.code.domain.syntax.EditorThemes.ALL,
+                    selected = v.editorTheme,
+                    onSelect = {},
+                    onDismiss = {},
+                )
+            } else {
+                SettingsPage(v, stack)
+            }
+        }
         rule.onNodeWithText("Editor color theme").performClick()
         rule.waitForIdle()
+        assertTrue(stack.last() == Route.EditorThemeChoiceDialog)
+        dialogPhase.value = true
         rule.onNodeWithText("Close").performClick()
-        rule.onNodeWithText("Font size", substring = true).assertExists()
     }
 
     @Test

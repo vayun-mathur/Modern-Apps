@@ -1,4 +1,5 @@
 package com.vayunmathur.code.ui
+import com.vayunmathur.code.ui.dialogs.FuzzyPickerDialog
 
 import android.os.Environment
 import androidx.compose.ui.test.assertIsDisplayed
@@ -149,8 +150,22 @@ class ExperimentalAndPagesUiTest {
     @Test
     fun snippetsAddDialogSavesSnippet() {
         val v = vm()
-        rule.setContent { SnippetsPage(v, backStack()) }
+        val stack = backStack()
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.SnippetEditDialog(
+                    initial = null,
+                    onSave = { v.addSnippet(it) },
+                    onDismiss = {},
+                )
+            } else {
+                SnippetsPage(v, stack)
+            }
+        }
         rule.onNodeWithText("Add snippet").performClick()
+        assertTrue(stack.last() == Route.SnippetEditDialog(-1))
+        dialogPhase.value = true
         rule.onNodeWithText("Trigger").performTextInput("logx")
         rule.onNodeWithText("Template").performTextInput("println(1)")
         rule.onNodeWithText("Save").performClick()
@@ -161,10 +176,25 @@ class ExperimentalAndPagesUiTest {
     fun snippetsEditDialogPrefills() {
         val v = vm()
         v.userSnippets.add(com.vayunmathur.code.domain.UserSnippet("log", "println()", "KOTLIN"))
-        rule.setContent { SnippetsPage(v, backStack()) }
+        val stack = backStack()
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.SnippetEditDialog(
+                    initial = v.userSnippets.first { it.trigger == "log" },
+                    onSave = {},
+                    onDismiss = {},
+                )
+            } else {
+                SnippetsPage(v, stack)
+            }
+        }
         rule.onNodeWithText("log").assertIsDisplayed()
         rule.onNodeWithText("Kotlin").assertIsDisplayed()
-        rule.onNodeWithText("log").performClick()
+        rule.onNode(hasClickAction() and hasAnyDescendant(hasText("log")), useUnmergedTree = true)
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        assertTrue(stack.last() is Route.SnippetEditDialog, "stack=${stack.backStack}")
+        dialogPhase.value = true
         rule.onNodeWithText("Edit snippet").assertIsDisplayed()
     }
 
@@ -222,13 +252,14 @@ class ExperimentalAndPagesUiTest {
 
     @Test
     fun settingsTabWidthAndEditorThemeDialogs() {
-        rule.setContent { SettingsPage(vm(), backStack()) }
+        val stack = backStack()
+        rule.setContent { SettingsPage(vm(), stack) }
         rule.onNode(hasClickAction() and hasAnyDescendant(hasText("Tab width")), useUnmergedTree = true)
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        rule.onNodeWithText("8").assertExists()
-        rule.onNodeWithText("Close").performClick()
+        assertTrue(stack.last() == Route.TabWidthChoiceDialog)
         rule.onNode(hasClickAction() and hasAnyDescendant(hasText("Editor color theme")), useUnmergedTree = true)
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        assertTrue(stack.last() == Route.EditorThemeChoiceDialog)
         rule.waitForIdle()
     }
 }

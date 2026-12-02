@@ -16,10 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,9 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.code.platform.CodeActions
 import com.vayunmathur.code.platform.CodeUiState
 import com.vayunmathur.code.platform.TreeRowUiState
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconChevronRight
@@ -43,24 +37,16 @@ import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconNewFile
 import com.vayunmathur.library.ui.IconNewFolder
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.OverflowMenu
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-
-/** The file-management dialog the tree pane is currently showing, if any. UI-local state. */
-private sealed interface TreeDialog {
-    data class NewFile(val parentIndex: Int?) : TreeDialog
-    data class NewFolder(val parentIndex: Int?) : TreeDialog
-    data class Rename(val index: Int, val current: String) : TreeDialog
-    data class Delete(val index: Int, val name: String) : TreeDialog
-}
 
 /**
  * The drawer's file browser: a header with folder/create actions and a lazily-built, flat file
  * tree. Tapping a directory expands/collapses it; tapping a file opens it (and the caller closes
  * the drawer). Each row carries an overflow menu for create/rename/delete. File-management
- * dialog state is kept local here so the ViewModel stays focused on the model.
+ * dialogs are routes: the pane only reports which one to open (identity in the route
+ * arguments), so the ViewModel stays focused on the model.
  */
 @Composable
 fun FileTreePane(
@@ -69,9 +55,11 @@ fun FileTreePane(
     onOpenFolder: () -> Unit,
     onOpenFile: () -> Unit,
     onFileOpened: () -> Unit,
+    onOpenNewFile: (Int?) -> Unit = {},
+    onOpenNewFolder: (Int?) -> Unit = {},
+    onOpenRename: (Int, String) -> Unit = { _, _ -> },
+    onOpenDelete: (Int, String) -> Unit = { _, _ -> },
 ) {
-    var dialog by remember { mutableStateOf<TreeDialog?>(null) }
-
     Column(Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
@@ -85,8 +73,8 @@ fun FileTreePane(
                 style = MaterialTheme.typography.titleMedium,
             )
             if (state.folderOpen) {
-                IconButton(onClick = { dialog = TreeDialog.NewFile(null) }) { IconNewFile() }
-                IconButton(onClick = { dialog = TreeDialog.NewFolder(null) }) { IconNewFolder() }
+                IconButton(onClick = { onOpenNewFile(null) }) { IconNewFile() }
+                IconButton(onClick = { onOpenNewFolder(null) }) { IconNewFolder() }
             }
             IconButton(onClick = onOpenFolder) { IconFolderOpen() }
         }
@@ -121,7 +109,10 @@ fun FileTreePane(
                             actions.toggleNode(index)
                             if (wasFile) onFileOpened()
                         },
-                        onOpenDialog = { dialog = it },
+                        onOpenNewFile = onOpenNewFile,
+                        onOpenNewFolder = onOpenNewFolder,
+                        onOpenRename = onOpenRename,
+                        onOpenDelete = onOpenDelete,
                         index = index,
                     )
                 }
@@ -129,44 +120,16 @@ fun FileTreePane(
         }
     }
 
-    when (val d = dialog) {
-        is TreeDialog.NewFile -> NameDialog(
-            title = stringResource(R.string.new_file),
-            confirmLabel = stringResource(UiR.string.create),
-            onConfirm = { actions.createFile(d.parentIndex, it) },
-            onDismiss = { dialog = null },
-        )
-        is TreeDialog.NewFolder -> NameDialog(
-            title = stringResource(R.string.new_folder),
-            confirmLabel = stringResource(UiR.string.create),
-            onConfirm = { actions.createFolder(d.parentIndex, it) },
-            onDismiss = { dialog = null },
-        )
-        is TreeDialog.Rename -> NameDialog(
-            title = stringResource(UiR.string.rename),
-            confirmLabel = stringResource(UiR.string.rename),
-            initial = d.current,
-            onConfirm = { actions.renameNode(d.index, it) },
-            onDismiss = { dialog = null },
-        )
-        is TreeDialog.Delete -> ConfirmDialog(
-            title = stringResource(R.string.delete_title, d.name),
-            message = stringResource(R.string.delete_message),
-            confirmLabel = stringResource(UiR.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = { actions.deleteNode(d.index) },
-            onDismiss = { dialog = null },
-        )
-        null -> {}
-    }
 }
 
 @Composable
 private fun TreeRow(
     node: TreeRowUiState,
     onClick: () -> Unit,
-    onOpenDialog: (TreeDialog) -> Unit,
+    onOpenNewFile: (Int?) -> Unit,
+    onOpenNewFolder: (Int?) -> Unit,
+    onOpenRename: (Int, String) -> Unit,
+    onOpenDelete: (Int, String) -> Unit,
     index: Int,
 ) {
     Row(
@@ -197,53 +160,20 @@ private fun TreeRow(
         OverflowMenu(icon = { IconMoreVert() }) {
             if (node.isDirectory) {
                 Item(text = stringResource(R.string.new_file)) {
-                    onOpenDialog(TreeDialog.NewFile(index))
+                    onOpenNewFile(index)
                 }
                 Item(text = stringResource(R.string.new_folder)) {
-                    onOpenDialog(TreeDialog.NewFolder(index))
+                    onOpenNewFolder(index)
                 }
             }
             Item(
                 text = stringResource(UiR.string.rename),
                 leadingIcon = { IconEdit() },
-            ) { onOpenDialog(TreeDialog.Rename(index, node.name)) }
+            ) { onOpenRename(index, node.name) }
             Item(
                 text = stringResource(UiR.string.delete),
                 leadingIcon = { IconDelete() },
-            ) { onOpenDialog(TreeDialog.Delete(index, node.name)) }
+            ) { onOpenDelete(index, node.name) }
         }
     }
-}
-
-/** A single-field name-entry dialog used for create-file/create-folder/rename. */
-@Composable
-private fun NameDialog(
-    title: String,
-    confirmLabel: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-    initial: String = "",
-) {
-    var value by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                singleLine = true,
-                label = { Text(stringResource(UiR.string.name)) },
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(value.trim()); onDismiss() },
-                enabled = value.isNotBlank(),
-            ) { Text(confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
-    )
 }

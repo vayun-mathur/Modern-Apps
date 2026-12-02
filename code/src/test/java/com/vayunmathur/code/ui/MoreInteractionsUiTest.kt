@@ -98,27 +98,59 @@ class MoreInteractionsUiTest {
 
     @Test
     fun fileTreeDeleteDialogConfirms() {
+        var requested: Pair<Int, String>? = null
         var deleted = -1
         val actions = object : CodeActions {
             override fun deleteNode(index: Int) { deleted = index }
         }
-        rule.setContent { FileTreePane(treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {}) }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.DeleteNodeDialog(
+                    name = requested!!.second,
+                    onConfirm = { actions.deleteNode(requested!!.first) },
+                    onDismiss = {},
+                )
+            } else {
+                FileTreePane(
+                    treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {},
+                    onOpenDelete = { index, name -> requested = index to name },
+                )
+            }
+        }
         // Clickables: header new-file, new-folder, open-folder, row, row overflow.
         clickClickableAt(4)
         clickRow("Delete")
+        assertEquals(0, requested?.first)
+        dialogPhase.value = true
         clickRow("Delete")
         assertEquals(0, deleted)
     }
 
     @Test
     fun fileTreeNewFolderDialogCreates() {
+        var requested: Int? = -2
         var created: Pair<Int?, String>? = null
         val actions = object : CodeActions {
             override fun createFolder(parentIndex: Int?, name: String) { created = parentIndex to name }
         }
-        rule.setContent { FileTreePane(treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {}) }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.NameDialog(
+                    title = "New folder", confirmLabel = "Create",
+                    onConfirm = { actions.createFolder(requested, it) }, onDismiss = {},
+                )
+            } else {
+                FileTreePane(
+                    treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {},
+                    onOpenNewFolder = { requested = it },
+                )
+            }
+        }
         clickClickableAt(1)
-        rule.onNodeWithText("New folder").assertIsDisplayed()
+        assertEquals(null, requested)
+        dialogPhase.value = true
         rule.onNode(hasSetTextAction()).performTextInput("pkg")
         clickRow("Create")
         assertEquals(null to "pkg", created)
@@ -127,8 +159,22 @@ class MoreInteractionsUiTest {
     @Test
     fun snippetsLanguageChoiceSetsLanguage() {
         val v = vm()
-        rule.setContent { SnippetsPage(v, NavBackStack(arrayOf(Route.Editor))) }
+        val stack = NavBackStack(arrayOf<Route>(Route.Editor))
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.SnippetEditDialog(
+                    initial = null,
+                    onSave = { v.addSnippet(it) },
+                    onDismiss = {},
+                )
+            } else {
+                SnippetsPage(v, stack)
+            }
+        }
         rule.onNodeWithText("Add snippet").performClick()
+        assertTrue(stack.last() == Route.SnippetEditDialog(-1))
+        dialogPhase.value = true
         rule.onNodeWithText("Trigger").performTextInput("logx")
         clickRow("All languages")
         clickRow("Kotlin")

@@ -1,4 +1,6 @@
 package com.vayunmathur.code.ui
+import com.vayunmathur.code.platform.gitCreateBranch
+import com.vayunmathur.code.ui.dialogs.GoToLineDialog
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
@@ -121,8 +123,21 @@ class Wave2GitToolbarUiTest {
     fun gitNewBranchDialogCreatesAndChecksOut() {
         val (v, dir) = repoWithChanges()
         try {
-            rule.setContent { GitPage(v, backStack()) }
+            val stack = backStack()
+            val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+            rule.setContent {
+                if (dialogPhase.value) {
+                    com.vayunmathur.code.ui.dialogs.NewBranchDialog(
+                        onCreate = { name -> v.gitCreateBranch(name) },
+                        onDismiss = {},
+                    )
+                } else {
+                    GitPage(v, stack)
+                }
+            }
             clickRow("New branch")
+            assertTrue(stack.last() == Route.NewBranchDialog)
+            dialogPhase.value = true
             rule.onAllNodes(hasSetTextAction()).let { it[it.fetchSemanticsNodes().size-1].performTextReplacement("feature-w2") }
             clickRow("Create")
             rule.waitUntil(5_000) { GitRepo.branches(dir).contains("feature-w2") }

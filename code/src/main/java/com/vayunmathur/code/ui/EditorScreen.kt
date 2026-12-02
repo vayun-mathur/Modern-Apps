@@ -2,15 +2,15 @@ package com.vayunmathur.code.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -19,13 +19,8 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.code.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.code.platform.CodeActions
 import com.vayunmathur.code.platform.CodeUiState
-import com.vayunmathur.code.domain.extractSymbols
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DrawerValue
 import com.vayunmathur.library.ui.IconButton
@@ -34,8 +29,6 @@ import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.ModalDrawerSheet
 import com.vayunmathur.library.ui.ModalNavigationDrawer
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.rememberDrawerState
 import kotlinx.coroutines.launch
@@ -44,6 +37,11 @@ import kotlinx.coroutines.launch
  * Top-level editor scaffold: a navigation drawer holding the [FileTreePane], a top bar to
  * open it, then a tab strip, toolbar, optional find bar and the [CodeEditor] itself. Opening a
  * folder navigates to the in-app folder browser; single files still use the system file picker.
+ *
+ * Dialogs (quick-open, command palette, go-to-line, outline, merge resolver, problems,
+ * exit guard, tab/tree confirmations) are navigation routes, not local state here: this
+ * screen only reports which dialog to open through the `onOpen…Dialog` callbacks, and the
+ * route entries render the dialog content. The find bar is in-screen sub-state and stays.
  *
  * No dependency on the ViewModel, so it can be rendered from a `@Preview` — see
  * `src/screenshotTest`, which is where the store listing images come from.
@@ -60,6 +58,23 @@ fun EditorScreen(
     onOpenTerminal: () -> Unit = {},
     onOpenPreview: () -> Unit = {},
     onExitApp: () -> Unit = {},
+    onOpenQuickOpenDialog: () -> Unit = {},
+    onOpenCommandPaletteDialog: () -> Unit = {},
+    onOpenGoToLineDialog: () -> Unit = {},
+    onOpenOutlineDialog: () -> Unit = {},
+    onOpenMergeResolverDialog: () -> Unit = {},
+    onOpenProblemsDialog: () -> Unit = {},
+    onOpenExitGuardDialog: () -> Unit = {},
+    onOpenDiscardTabDialog: (Int) -> Unit = {},
+    onOpenNewFileDialog: (Int?) -> Unit = {},
+    onOpenNewFolderDialog: (Int?) -> Unit = {},
+    onOpenRenameNodeDialog: (Int, String) -> Unit = { _, _ -> },
+    onOpenDeleteNodeDialog: (Int, String) -> Unit = { _, _ -> },
+    /**
+     * Incremented by the command-palette route entry when its Find command is chosen:
+     * each new value opens the in-screen find bar once.
+     */
+    findRequest: Int = 0,
     /**
      * Seeds for the screen's own UI-only state (is the drawer showing, is the find bar open
      * and on what query). The app always takes the defaults; previews set them so a given
@@ -73,17 +88,15 @@ fun EditorScreen(
     )
     val scope = rememberCoroutineScope()
     var showFind by remember { mutableStateOf(initialFind != null) }
-    var showGoToLine by remember { mutableStateOf(false) }
-    var showQuickOpen by remember { mutableStateOf(false) }
-    var showPalette by remember { mutableStateOf(false) }
-    var showOutline by remember { mutableStateOf(false) }
-    var showMergeResolver by remember { mutableStateOf(false) }
-    var showProblems by remember { mutableStateOf(false) }
-    var showExitGuard by remember { mutableStateOf(false) }
     val anyDirty = state.tabs.any { it.isDirty }
 
-    // Guard back/close when there are unsaved changes; offer Save all / Discard / Cancel.
-    BackHandler(enabled = anyDirty) { showExitGuard = true }
+    LaunchedEffect(findRequest) {
+        if (findRequest > 0) showFind = true
+    }
+
+    // Guard back/close when there are unsaved changes; the guard is a dialog route
+    // offering Save all / Discard / Cancel.
+    BackHandler(enabled = anyDirty) { onOpenExitGuardDialog() }
 
     // Expanded windows keep the tree beside the editor instead of in a drawer.
     val expanded = isExpandedWidth()
@@ -98,16 +111,16 @@ fun EditorScreen(
                 when (event.key) {
                     Key.P -> {
                         if (event.isShiftPressed) {
-                            showPalette = true
+                            onOpenCommandPaletteDialog()
                         } else {
                             actions.refreshProjectFiles()
-                            showQuickOpen = true
+                            onOpenQuickOpenDialog()
                         }
                         true
                     }
                     Key.O -> {
                         if (event.isShiftPressed) {
-                            showOutline = true
+                            onOpenOutlineDialog()
                             true
                         } else {
                             false
@@ -130,15 +143,20 @@ fun EditorScreen(
             onOpenPreview = onOpenPreview,
             showFind = showFind,
             onToggleFind = { showFind = !showFind },
-            onGoToLine = { showGoToLine = true },
+            onGoToLine = onOpenGoToLineDialog,
             onOpenQuickOpen = {
                 actions.refreshProjectFiles()
-                showQuickOpen = true
+                onOpenQuickOpenDialog()
             },
-            onOpenPalette = { showPalette = true },
-            onOpenOutline = { showOutline = true },
-            onResolveConflicts = { showMergeResolver = true },
-            onOpenProblems = { showProblems = true },
+            onOpenPalette = onOpenCommandPaletteDialog,
+            onOpenOutline = onOpenOutlineDialog,
+            onResolveConflicts = onOpenMergeResolverDialog,
+            onOpenProblems = onOpenProblemsDialog,
+            onOpenDiscardTab = onOpenDiscardTabDialog,
+            onOpenNewFile = onOpenNewFileDialog,
+            onOpenNewFolder = onOpenNewFolderDialog,
+            onOpenRenameNode = onOpenRenameNodeDialog,
+            onOpenDeleteNode = onOpenDeleteNodeDialog,
             initialFind = initialFind,
         )
     } else {
@@ -152,6 +170,10 @@ fun EditorScreen(
                     onOpenFolder = onOpenFolder,
                     onOpenFile = onOpenFile,
                     onFileOpened = { scope.launch { drawerState.close() } },
+                    onOpenNewFile = onOpenNewFileDialog,
+                    onOpenNewFolder = onOpenNewFolderDialog,
+                    onOpenRename = onOpenRenameNodeDialog,
+                    onOpenDelete = onOpenDeleteNodeDialog,
                 )
             }
         },
@@ -164,7 +186,7 @@ fun EditorScreen(
             actions = {
                 IconButton(onClick = {
                     actions.refreshProjectFiles()
-                    showQuickOpen = true
+                    onOpenQuickOpenDialog()
                 }) { IconSearch() }
                 IconButton(onClick = onOpenSettings) { IconSettings() }
             },
@@ -180,14 +202,15 @@ fun EditorScreen(
                 onOpenPreview = onOpenPreview,
                 onOpenQuickOpen = {
                     actions.refreshProjectFiles()
-                    showQuickOpen = true
+                    onOpenQuickOpenDialog()
                 },
-                onOpenPalette = { showPalette = true },
-                onOpenOutline = { showOutline = true },
-                onResolveConflicts = { showMergeResolver = true },
-                onOpenProblems = { showProblems = true },
+                onOpenPalette = onOpenCommandPaletteDialog,
+                onOpenOutline = onOpenOutlineDialog,
+                onResolveConflicts = onOpenMergeResolverDialog,
+                onOpenProblems = onOpenProblemsDialog,
                 onToggleFind = { showFind = !showFind },
-                onGoToLine = { showGoToLine = true },
+                onGoToLine = onOpenGoToLineDialog,
+                onOpenDiscardTab = onOpenDiscardTabDialog,
                 showFind = showFind,
                 onCloseFind = { showFind = false },
                 initialFind = initialFind,
@@ -195,110 +218,6 @@ fun EditorScreen(
             )
         }
     }
-    }
-
-    if (showQuickOpen) {
-        FuzzyPickerDialog(
-            title = stringResource(R.string.quick_open),
-            placeholder = stringResource(R.string.quick_open_hint),
-            items = quickOpenItems(state) { actions.openPath(it) },
-            emptyQueryItems = recentOpenItems(state) { actions.openPath(it) },
-            onDismiss = { showQuickOpen = false },
-        )
-    }
-    if (showPalette) {
-        FuzzyPickerDialog(
-            title = stringResource(R.string.command_palette),
-            placeholder = stringResource(R.string.command_palette_hint),
-            items = editorCommands(
-                actions = actions,
-                onToggleFind = { showFind = true },
-                onGoToLine = { showGoToLine = true },
-                onQuickOpen = {
-                    actions.refreshProjectFiles()
-                    showQuickOpen = true
-                },
-                onOutline = { showOutline = true },
-                onResolveConflicts = { showMergeResolver = true },
-                onProblems = { showProblems = true },
-                onOpenSearch = onOpenSearch,
-                onOpenGit = onOpenGit,
-                onOpenTerminal = onOpenTerminal,
-                onOpenPreview = onOpenPreview,
-                onOpenSettings = onOpenSettings,
-                onOpenFolder = onOpenFolder,
-                onOpenFile = onOpenFile,
-            ),
-            onDismiss = { showPalette = false },
-        )
-    }
-    if (showGoToLine) {
-        GoToLineDialog(
-            onGo = { actions.goToLine(it) },
-            onDismiss = { showGoToLine = false },
-        )
-    }
-    val outlineTab = state.activeTab
-    if (showOutline && outlineTab != null) {
-        val symbols = remember(outlineTab.value.text, outlineTab.language) {
-            extractSymbols(outlineTab.value.text, outlineTab.language)
-        }
-        FuzzyPickerDialog(
-            title = stringResource(R.string.go_to_symbol),
-            placeholder = stringResource(R.string.go_to_symbol_hint),
-            items = symbols.map { symbol ->
-                PickerItem(
-                    primary = symbol.name,
-                    secondary = "${symbol.kind.name.lowercase()} \u00B7 ${symbol.line}",
-                    matchKey = symbol.name,
-                ) { actions.goToLine(symbol.line) }
-            },
-            onDismiss = { showOutline = false },
-        )
-    }
-    val conflictTab = state.activeTab
-    if (showMergeResolver && conflictTab != null) {
-        MergeResolverDialog(
-            text = conflictTab.value.text,
-            onResolve = { actions.resolveConflicts(it) },
-            onDismiss = { showMergeResolver = false },
-        )
-    }
-    if (showProblems) {
-        FuzzyPickerDialog(
-            title = stringResource(R.string.problems),
-            placeholder = stringResource(R.string.problems),
-            items = state.diagnostics.map { d ->
-                PickerItem(
-                    primary = d.message,
-                    secondary = "${d.severity.name.lowercase()} \u00B7 ${d.line + 1}",
-                    matchKey = d.message,
-                ) { actions.goToLine(d.line + 1) }
-            },
-            onDismiss = { showProblems = false },
-        )
-    }
-    if (showExitGuard) {
-        AlertDialog(
-            onDismissRequest = { showExitGuard = false },
-            title = { Text(stringResource(R.string.exit_unsaved_title)) },
-            text = { Text(stringResource(R.string.exit_unsaved_message)) },
-            confirmButton = {
-                Row {
-                    TextButton(onClick = { showExitGuard = false; onExitApp() }) {
-                        Text(stringResource(R.string.discard))
-                    }
-                    TextButton(onClick = { actions.saveAll(); showExitGuard = false; onExitApp() }) {
-                        Text(stringResource(R.string.save_all))
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showExitGuard = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            },
-        )
     }
     }
 }

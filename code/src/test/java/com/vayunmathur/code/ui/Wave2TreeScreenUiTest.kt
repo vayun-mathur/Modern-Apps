@@ -58,13 +58,28 @@ class Wave2TreeScreenUiTest {
 
     @Test
     fun fileTreeNewFolderDialogCreates() {
+        var requested: Int? = -2
         var created: Pair<Int?, String>? = null
         val actions = object : CodeActions {
             override fun createFolder(parentIndex: Int?, name: String) { created = parentIndex to name }
         }
-        rule.setContent { FileTreePane(treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {}) }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.NameDialog(
+                    title = "New folder", confirmLabel = "Create",
+                    onConfirm = { actions.createFolder(requested, it) }, onDismiss = {},
+                )
+            } else {
+                FileTreePane(
+                    treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {},
+                    onOpenNewFolder = { requested = it },
+                )
+            }
+        }
         clickClickableAt(1) // header new-folder
-        rule.onNodeWithText("New folder").assertIsDisplayed()
+        assertEquals(null, requested)
+        dialogPhase.value = true
         rule.onNodeWithText("Name").performTextInput("docs")
         clickRow("Create")
         assertEquals(null to "docs", created)
@@ -72,14 +87,31 @@ class Wave2TreeScreenUiTest {
 
     @Test
     fun fileTreeDeleteDialogConfirms() {
+        var requested: Pair<Int, String>? = null
         var deleted = -1
         val actions = object : CodeActions {
             override fun deleteNode(index: Int) { deleted = index }
         }
-        rule.setContent { FileTreePane(treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {}) }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.DeleteNodeDialog(
+                    name = requested!!.second,
+                    onConfirm = { actions.deleteNode(requested!!.first) },
+                    onDismiss = {},
+                )
+            } else {
+                FileTreePane(
+                    treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {},
+                    onOpenDelete = { index, name -> requested = index to name },
+                )
+            }
+        }
         // Open overflow for README.md row: clickables = header3 + rows( row+overflow )*3 ; last overflow is index?
         clickClickableAt(8) // README.md overflow (header 3 + 2 clickables per row)
         rule.onNodeWithText("Delete").performClick()
+        assertTrue(requested != null)
+        dialogPhase.value = true
         rule.onNodeWithText("This cannot be undone.").assertExists()
         rule.onAllNodesWithText("Delete")[0].performClick()
         assertTrue(deleted >= 0, "deleted=$deleted")
@@ -87,16 +119,32 @@ class Wave2TreeScreenUiTest {
 
     @Test
     fun fileTreeDirectoryOverflowNewFile() {
+        var requested: Int? = null
         var created: Pair<Int?, String>? = null
         val actions = object : CodeActions {
             override fun createFile(parentIndex: Int?, name: String) { created = parentIndex to name }
         }
-        rule.setContent { FileTreePane(treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {}) }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.NameDialog(
+                    title = "New file", confirmLabel = "Create",
+                    onConfirm = { actions.createFile(requested, it) }, onDismiss = {},
+                )
+            } else {
+                FileTreePane(
+                    treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {},
+                    onOpenNewFile = { requested = it },
+                )
+            }
+        }
         clickClickableAt(4) // src row overflow (header3, src row, src overflow?) - try first overflow after header
         rule.waitForIdle()
         // If menu opened, New file item exists; otherwise fail visibly via assertion below.
         rule.onNodeWithText("New file").assertExists()
         clickRow("New file")
+        assertEquals(0, requested)
+        dialogPhase.value = true
         rule.onNodeWithText("Name").performTextInput("in-src.kt")
         clickRow("Create")
         assertEquals(0 to "in-src.kt", created)
@@ -163,13 +211,18 @@ class Wave2TreeScreenUiTest {
     @Test
     fun editorScreenGoToLineViaToolbarOverflow() {
         var gone: Int? = null
+        var opened = false
         val actions = object : CodeActions {
             override fun goToLine(line: Int) { gone = line }
         }
-        rule.setContent { EditorScreen(state = screenState(), actions = actions) }
-        // Open toolbar overflow: find via menu items after opening - clickables include top bar + tabstrip + toolbar.
-        // Use text-based approach: open overflow by clicking last toolbar icon before diagnostics.
-        // Fallback: drive through command palette below if this fails; here we attempt all clickables until Go to line appears.
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.GoToLineDialog(onGo = { actions.goToLine(it) }, onDismiss = {})
+            } else {
+                EditorScreen(state = screenState(), actions = actions, onOpenGoToLineDialog = { opened = true })
+            }
+        }
         var found = false
         val total = rule.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().size
         for (i in 0 until total) {
@@ -179,6 +232,8 @@ class Wave2TreeScreenUiTest {
         }
         assertTrue(found, "overflow menu not found")
         clickRow("Go to line")
+        assertTrue(opened)
+        dialogPhase.value = true
         rule.onNodeWithText("Line", substring = true).performTextInput("2")
         clickRow("Go")
         assertEquals(2, gone)
@@ -187,13 +242,15 @@ class Wave2TreeScreenUiTest {
     @Test
     fun editorScreenProblemsViaToolbarDiagnostics() {
         var gone: Int? = null
+        var opened = false
         val actions = object : CodeActions { override fun goToLine(line: Int) { gone = line } }
-        rule.setContent { EditorScreen(state = screenState(), actions = actions) }
+        rule.setContent {
+            EditorScreen(state = screenState(), actions = actions, onOpenProblemsDialog = { opened = true })
+        }
         clickRow("1/0")
         rule.waitForIdle()
-        rule.onNodeWithText("boom-w2").assertExists()
-        rule.onNodeWithText("boom-w2").performClick()
-        assertEquals(1, gone)
+        assertTrue(opened)
+        assertEquals(null, gone)
     }
 
     @Test

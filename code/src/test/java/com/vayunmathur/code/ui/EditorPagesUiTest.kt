@@ -40,12 +40,12 @@ class EditorPagesUiTest {
 
     @Test
     fun settingsPageOpensThemeDialog() {
-        rule.setContent { SettingsPage(vm(), backStack()) }
-        // Tapping the theme row opens a choice dialog.
+        val stack = backStack()
+        rule.setContent { SettingsPage(vm(), stack) }
+        // Tapping the theme row pushes the theme choice dialog route.
         rule.onAllNodesWithText("System", substring = true).assertCountEquals(1)
         rule.onNodeWithText("Theme", substring = true).performClick()
-        // A dialog with theme choices appears (adds a second "System" node).
-        rule.onAllNodesWithText("System", substring = true).assertCountEquals(2)
+        assertTrue(stack.last() == Route.ThemeChoiceDialog)
     }
 
     @Test

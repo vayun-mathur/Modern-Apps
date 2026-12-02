@@ -48,6 +48,7 @@ SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Set
 SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.HolidayCalendars: holiday picker reads generated data through LocalContext and ViewModel state; no stateless slice	1
 SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.ImportIcs: import reads SAF file URIs and provider writes; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	calendar/src/main/java/com/vayunmathur/calendar/Route.kt	Settings.RenameCalendar: rename dialog writes through the ViewModel to the system CalendarProvider; no stateless slice	1
+SCREENSHOT_COVERAGE	code/src/main/java/com/vayunmathur/code/Route.kt	Preview: file preview renders the current file in a WebView (rendered Markdown/HTML or executed JS); Layoutlib cannot render the WebView surface	1
 SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.kt	Accounts: reads Keystore-sealed DataStore line sessions; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.kt	Call: live WebRTC/telecom call surface (mic/camera); the car in-call template is the renderable in-call capture	1
 SCREENSHOT_COVERAGE	communicate/src/main/java/com/vayunmathur/communicate/Route.kt	GoogleVoiceSignIn: WebView sign-in page; Layoutlib cannot render the live voice.google.com WebView	1

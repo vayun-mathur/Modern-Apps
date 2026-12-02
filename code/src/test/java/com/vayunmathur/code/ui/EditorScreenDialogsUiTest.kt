@@ -42,10 +42,13 @@ class EditorScreenDialogsUiTest {
 
     @Test
     fun quickOpenDialogFromTopBar() {
-        rule.setContent { EditorScreen(state = tabbed(), actions = CodeActions.Noop) }
+        var opened = false
+        rule.setContent {
+            EditorScreen(state = tabbed(), actions = CodeActions.Noop, onOpenQuickOpenDialog = { opened = true })
+        }
         rule.onNodeWithContentDescription("Search")
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-        rule.onNodeWithText("Quick open").assertIsDisplayed()
+        assertTrue(opened)
     }
 
     @Test
@@ -59,50 +62,68 @@ class EditorScreenDialogsUiTest {
 
     @Test
     fun commandPaletteDialogFromOverflow() {
-        rule.setContent { EditorScreen(state = tabbed(), actions = CodeActions.Noop) }
+        var opened = false
+        rule.setContent {
+            EditorScreen(state = tabbed(), actions = CodeActions.Noop, onOpenCommandPaletteDialog = { opened = true })
+        }
         openMore()
         clickRow("Command palette")
-        rule.onNodeWithText("Type a command").assertExists()
+        assertTrue(opened)
     }
 
     @Test
     fun goToLineDialogFromOverflow() {
         var line = -1
+        var opened = false
         val actions = object : CodeActions {
             override fun goToLine(target: Int) { line = target }
         }
-        rule.setContent { EditorScreen(state = tabbed(), actions = actions) }
+        rule.setContent {
+            EditorScreen(state = tabbed(), actions = actions, onOpenGoToLineDialog = { opened = true })
+        }
         openMore()
         clickRow("Go to line")
-        rule.onNodeWithText("Line", substring = true).assertExists()
+        assertTrue(opened)
         assertTrue(line == -1)
     }
 
     @Test
     fun outlineDialogFromOverflow() {
-        rule.setContent { EditorScreen(state = tabbed("fun alpha() {}\nfun beta() {}"), actions = CodeActions.Noop) }
+        var opened = false
+        rule.setContent {
+            EditorScreen(
+                state = tabbed("fun alpha() {}\nfun beta() {}"),
+                actions = CodeActions.Noop,
+                onOpenOutlineDialog = { opened = true },
+            )
+        }
         openMore()
         clickRow("Go to symbol")
-        rule.onNodeWithText("alpha").assertExists()
+        assertTrue(opened)
     }
 
     @Test
     fun problemsDialogFromOverflow() {
+        var opened = false
         val s = tabbed().copy(diagnostics = listOf(Diagnostic(0, 0, 3, DiagnosticSeverity.ERROR, "boom-marker")))
-        rule.setContent { EditorScreen(state = s, actions = CodeActions.Noop) }
+        rule.setContent {
+            EditorScreen(state = s, actions = CodeActions.Noop, onOpenProblemsDialog = { opened = true })
+        }
         openMore()
         clickRow("Problems")
-        rule.onNodeWithText("boom-marker").assertExists()
+        assertTrue(opened)
     }
 
     @Test
     fun mergeResolverFromOverflow() {
+        var opened = false
         val text = "a\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> branch\nb"
-        rule.setContent { EditorScreen(state = tabbed(text), actions = CodeActions.Noop) }
+        rule.setContent {
+            EditorScreen(state = tabbed(text), actions = CodeActions.Noop, onOpenMergeResolverDialog = { opened = true })
+        }
         openMore()
         clickRow("Resolve conflicts")
-        rule.onNodeWithText("ours").assertExists()
-        rule.onNodeWithText("theirs").assertExists()
+        assertTrue(opened)
     }
 
     @Test
@@ -116,14 +137,16 @@ class EditorScreenDialogsUiTest {
 
     @Test
     fun exitGuardOnBackWithDirtyTab() {
-        var exited = false
+        var guardOpened = false
         rule.setContent {
-            EditorScreen(state = tabbed(dirty = true), actions = CodeActions.Noop, onExitApp = { exited = true })
+            EditorScreen(
+                state = tabbed(dirty = true),
+                actions = CodeActions.Noop,
+                onOpenExitGuardDialog = { guardOpened = true },
+            )
         }
         rule.runOnUiThread<Unit> { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        rule.onNodeWithText("Unsaved changes").assertIsDisplayed()
-        clickRow("Discard")
-        assertTrue(exited)
+        assertTrue(guardOpened)
     }
 
     @Test

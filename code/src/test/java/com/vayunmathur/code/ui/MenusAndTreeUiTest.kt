@@ -1,4 +1,5 @@
 package com.vayunmathur.code.ui
+import com.vayunmathur.code.ui.dialogs.GoToLineDialog
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
@@ -89,6 +90,7 @@ class MenusAndTreeUiTest {
     @Test
     fun dirtyTabCloseShowsDiscardDialog() {
         var closed = -1
+        var requested = -1
         val actions = object : CodeActions {
             override fun closeTab(index: Int) { closed = index }
         }
@@ -96,9 +98,21 @@ class MenusAndTreeUiTest {
             tabs = listOf(TabUiState(name = "dirty.kt", language = Language.KOTLIN, isDirty = true)),
             currentIndex = 0,
         )
-        rule.setContent { TabStrip(s, actions) }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.DiscardTabDialog(
+                    onConfirm = { actions.closeTab(requested) },
+                    onDismiss = {},
+                )
+            } else {
+                TabStrip(s, actions, onOpenDiscardTab = { requested = it })
+            }
+        }
         // Clickables: tab row, then its close button.
         clickClickableAt(1)
+        assertEquals(0, requested)
+        dialogPhase.value = true
         clickRow("Discard")
         assertEquals(0, closed)
     }
@@ -128,15 +142,29 @@ class MenusAndTreeUiTest {
 
     @Test
     fun fileTreeNewFileDialogCreates() {
+        var requested: Int? = -2
         var created: Pair<Int?, String>? = null
         val actions = object : CodeActions {
             override fun createFile(parentIndex: Int?, name: String) { created = parentIndex to name }
         }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
         rule.setContent {
-            FileTreePane(treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {})
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.NameDialog(
+                    title = "New file", confirmLabel = "Create",
+                    onConfirm = { actions.createFile(requested, it) }, onDismiss = {},
+                )
+            } else {
+                FileTreePane(
+                    treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {},
+                    onOpenNewFile = { requested = it },
+                )
+            }
         }
         // Header buttons: new file, new folder, open folder.
         clickClickableAt(0)
+        assertEquals(null, requested)
+        dialogPhase.value = true
         rule.onNodeWithText("New file").assertIsDisplayed()
         rule.onNodeWithText("Name").performTextInput("new.kt")
         clickRow("Create")
@@ -160,16 +188,30 @@ class MenusAndTreeUiTest {
 
     @Test
     fun fileTreeRenameViaOverflow() {
+        var requested: Pair<Int, String>? = null
         var renamed: Pair<Int, String>? = null
         val actions = object : CodeActions {
             override fun renameNode(index: Int, newName: String) { renamed = index to newName }
         }
+        val dialogPhase = androidx.compose.runtime.mutableStateOf(false)
         rule.setContent {
-            FileTreePane(treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {})
+            if (dialogPhase.value) {
+                com.vayunmathur.code.ui.dialogs.NameDialog(
+                    title = "Rename", confirmLabel = "Rename", initial = requested!!.second,
+                    onConfirm = { actions.renameNode(requested!!.first, it) }, onDismiss = {},
+                )
+            } else {
+                FileTreePane(
+                    treeState(), actions, onOpenFolder = {}, onOpenFile = {}, onFileOpened = {},
+                    onOpenRename = { index, current -> requested = index to current },
+                )
+            }
         }
         // Clickables: header(3), row0 row, row0 overflow, row1 row, row1 overflow.
         clickClickableAt(6)
         clickRow("Rename")
+        assertEquals(1, requested?.first)
+        dialogPhase.value = true
         rule.onNode(hasSetTextAction()).performTextReplacement("b.kt")
         clickRow("Rename")
         assertEquals(1 to "b.kt", renamed)
