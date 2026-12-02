@@ -62,7 +62,7 @@ fun ContactListPick(
         search = ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(R.string.search_contacts),
+            placeholder = stringResource(UiR.string.search),
         ),
         topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
         floatingActionButton = {

@@ -33,6 +33,7 @@ import com.vayunmathur.contacts.platform.ContactsActions
 import com.vayunmathur.contacts.platform.GroupWithContacts
 import com.vayunmathur.contacts.platform.GroupsUiState
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.R as UiR
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -139,7 +140,7 @@ class ContactsScreensPass2Test {
                 ContactListScreen(ContactListUiState(contacts = listOf(aisha)), actions)
             }
         }
-        rule.onNodeWithText(str(R.string.search_contacts), substring = true).assertExists()
+        rule.onNodeWithText(str(UiR.string.search), substring = true).assertExists()
         rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("Aisha")
         assertEquals(listOf("Aisha"), actions.queries.takeLast(1))
     }

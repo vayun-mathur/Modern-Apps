@@ -83,7 +83,7 @@ fun InsertOrEditContactScreen(
         search = ScaffoldSearch(
             query = searchQuery,
             onQueryChange = { viewModel.setSearchQuery(it) },
-            placeholder = stringResource(R.string.search_contacts),
+            placeholder = stringResource(UiR.string.search),
         ),
         bottomBar = {
             Row(

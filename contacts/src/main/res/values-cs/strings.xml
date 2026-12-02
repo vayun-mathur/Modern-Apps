@@ -34,7 +34,6 @@
     <string name="anniversary">Výročí</string>
     <string name="backup_and_export">Záloha a Export</string>
     <string name="delete_selected_contacts_title">Smazat vybrané kontakty</string>
-    <string name="search_contacts">Hledat kontakty</string>
     <string name="name_nickname_format"><xliff:g id="name" example="John Doe">%1$s</xliff:g> (<xliff:g id="nickname" example="Johnny">%2$s</xliff:g>)</string>
     <string name="about_name">O <xliff:g id="first_name" example="John">%1$s</xliff:g></string>
     <string name="account_display_format"><xliff:g id="account_name" example="Personal">%1$s</xliff:g> (<xliff:g id="account_type" example="com.google">%2$s</xliff:g>)</string>

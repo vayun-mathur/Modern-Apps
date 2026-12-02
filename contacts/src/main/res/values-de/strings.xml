@@ -153,8 +153,6 @@
     <string name="display">Anzeige</string>
     <!-- Settings toggle: show account label chips in contact list -->
     <string name="show_account_labels">Account anzeigen</string>
-    <!-- Search bar hint text to filter contacts -->
-    <string name="search_contacts">In Kontakten suchen</string>
     <!-- EventDatePickerDialog: toggle whether year is included for birthday (yearless birthdays) -->
     <string name="include_year">Jahr hinzufügen</string>
     <!-- Dropdown option: use system default app for calling/messaging -->

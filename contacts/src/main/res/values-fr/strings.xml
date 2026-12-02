@@ -58,7 +58,6 @@
         <item quantity="many">Voulez-vous vraiment supprimer les <xliff:g id="count" example="5">%1$d</xliff:g> contacts sélectionnés ? Cette action est irréversible.</item>
         <item quantity="other">Voulez-vous vraiment supprimer les <xliff:g id="count" example="5">%1$d</xliff:g> contacts sélectionnés ? Cette action est irréversible.</item>
     </plurals>
-    <string name="search_contacts">Rechercher un contact</string>
     <string name="include_year">Inclure l\'année</string>
     <string name="system_default">Préférence système</string>
     <string name="signal">Signal</string>

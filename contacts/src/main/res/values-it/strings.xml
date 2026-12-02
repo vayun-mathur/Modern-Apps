@@ -57,7 +57,6 @@
     </plurals>
     <string name="contact_photo_description">Foto di <xliff:g id="contact_name" example="John Doe">%1$s</xliff:g></string>
     <string name="show_account_labels">Mostra account del contatto</string>
-    <string name="search_contacts">Cerca contatti</string>
     <string name="include_year">Inclusi anno</string>
     <string name="display">Mostra</string>
     <string name="system_default">Predefinito di sistema</string>

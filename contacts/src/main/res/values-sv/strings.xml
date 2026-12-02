@@ -64,7 +64,6 @@
     </plurals>
     <string name="display">Visning</string>
     <string name="show_account_labels">Visa kontaktkonton</string>
-    <string name="search_contacts">Sök kontakter</string>
     <string name="include_year">Inkludera år</string>
     <string name="system_default">Systemstandard</string>
     <string name="signal">Signal</string>

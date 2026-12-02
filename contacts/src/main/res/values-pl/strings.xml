@@ -54,7 +54,6 @@
     </plurals>
     <string name="show_account_labels">Pokaż konta kontaktów</string>
     <string name="display">Wyświetl</string>
-    <string name="search_contacts">Szukaj kontakty</string>
     <string name="include_year">Uwzględnij rok</string>
     <string name="groups">Grupy</string>
     <string name="add_to_group">Dodaj do grupy</string>

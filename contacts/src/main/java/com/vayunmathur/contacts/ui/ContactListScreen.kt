@@ -110,7 +110,7 @@ fun ContactListScreen(
         search = if (isSelectionMode) null else ScaffoldSearch(
             query = state.searchQuery,
             onQueryChange = { actions.setSearchQuery(it) },
-            placeholder = stringResource(R.string.search_contacts),
+            placeholder = stringResource(UiR.string.search),
             modifier = Modifier
                 .focusProperties { canFocus = isFocusableBySystem }
                 .pointerInput(Unit) {
