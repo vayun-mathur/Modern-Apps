@@ -10,6 +10,7 @@ import com.vayunmathur.astronomy.data.model.DeepSkyObject
 import com.vayunmathur.astronomy.data.model.Star
 import com.vayunmathur.astronomy.domain.engine.AltAz
 import com.vayunmathur.astronomy.domain.engine.RaDec
+import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
 import com.vayunmathur.astronomy.platform.ConstellationLine
 import com.vayunmathur.astronomy.platform.ConstellationMode
 import com.vayunmathur.astronomy.platform.ObserverLocation
@@ -26,9 +27,11 @@ import com.vayunmathur.astronomy.platform.VisibleSky
 import com.vayunmathur.astronomy.platform.VisibleStar
 import com.vayunmathur.astronomy.platform.VisibleSun
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.dialog.DatePickerDialog
 import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.NavResultRegistry
 import com.vayunmathur.library.util.rememberNavBackStack
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
@@ -124,6 +127,67 @@ class MetadataPreviews {
                 actions = SampleSearch,
                 initialQuery = "al",
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-object-detail", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5ObjectDetail() {
+        DynamicTheme(darkTheme = true) {
+            ObjectDetailScreen(
+                backStack =
+                    rememberNavBackStack<Route>(
+                        Route.SkyMap,
+                        Route.ObjectDetail("PLANET_JUPITER"),
+                    ),
+                // Jupiter from SampleSky: RA/Dec and alt/az are the same fixed
+                // coordinates the sky-map capture uses (rad values converted to
+                // degrees the way resolveDetail presents them), rise/transit/set
+                // are fixed Julian dates on that same night.
+                detail =
+                    DetailInfo(
+                        title = "Jupiter",
+                        subtitle = "Planet",
+                        raDeg = 73.50,
+                        decDeg = 21.50,
+                        altAz = 68.8 to 224.4,
+                        mag = -2.31,
+                        raDec = 1.28282 to 0.37525,
+                        extra = "Dist 4.523 AU",
+                    ),
+                objectId = "PLANET_JUPITER",
+                riseSet =
+                    RiseSetCalculator.RiseTransitSet(
+                        riseJd = 2461085.20,
+                        transitJd = 2461085.52,
+                        setJd = 2461085.84,
+                    ),
+                hasTrajectory = true,
+                timeZone = TimeZone.of("America/Los_Angeles"),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-history-date-picker", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6HistoryDatePicker() {
+        DynamicTheme(darkTheme = true) {
+            // DatePickerDialog dispatches its result through LocalNavResultRegistry,
+            // which only MainNavigation provides; hand it a throwaway one like the
+            // sky-map preview does — no preview confirms a date.
+            CompositionLocalProvider(LocalNavResultRegistry provides remember { NavResultRegistry() }) {
+                DatePickerDialog(
+                    backStack =
+                        rememberNavBackStack<Route>(
+                            Route.SkyMap,
+                            Route.HistoryDatePicker(LocalDate(2026, 2, 14)),
+                        ),
+                    resultKey = "AstroHistoryDatePicker",
+                    initialDate = LocalDate(2026, 2, 14),
+                )
+            }
         }
     }
 }

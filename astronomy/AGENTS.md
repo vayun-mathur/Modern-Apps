@@ -49,6 +49,7 @@ _Install: ./install astronomy (dev by default)._
 - com/vayunmathur/astronomy/ui/SkyGrid.kt
 - com/vayunmathur/astronomy/ui/SkyArt.kt
 - com/vayunmathur/astronomy/ui/ObjectDetailPage.kt
+- com/vayunmathur/astronomy/ui/ObjectDetailScreen.kt
 - com/vayunmathur/astronomy/ui/SearchPage.kt
 - com/vayunmathur/astronomy/ui/SettingsPage.kt
 - com/vayunmathur/astronomy/ui/components/CameraBackground.kt
