@@ -9,6 +9,7 @@ import com.vayunmathur.library.intents.calendar.EventData
 import com.vayunmathur.library.intents.clock.SetAlarmData
 import com.vayunmathur.library.intents.clock.SetTimerData
 import com.vayunmathur.library.intents.contacts.ContactData
+import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.intents.email.EmailData
 import com.vayunmathur.library.intents.email.EmailSearchQuery
 import com.vayunmathur.library.intents.findfamily.FamilyMemberData
@@ -94,7 +95,7 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.fooddelivery" to "FoodDelivery",
             "com.vayunmathur.communicate" to "Communicate",
             "com.vayunmathur.shop" to "Shop",
-            "com.vayunmathur.screentime" to "Screentime",
+            "com.vayunmathur.education" to "Education",
         )
 
         fun getMissingAppMessage(packageName: String): String {
@@ -314,6 +315,32 @@ fun summarizeDirections(result: DirectionsResult): String {
     return "Route: $dist, $dur, ${result.segments.size} segment(s), ${result.polyline.size} point(s)"
 }
 
+/**
+ * Aggregates-only education summary for the model: per-course/per-subject
+ * counts, streak/stars, and upcoming deadlines (host re-caps the list and
+ * re-truncates titles, so no content beyond the provider DTO can appear).
+ */
+fun summarizeEducationProgress(data: EducationProgressData): String {
+    val header = buildString {
+        data.learnerFirstName?.let { append("$it: ") }
+        append("streak ${data.streakDays}d, ${data.totalStars} stars, ")
+        append("${data.skillsMastered}/${data.totalSkills} skills mastered, ")
+        append("${data.skillsStarted} started")
+        data.band?.let { append(" (band $it)") }
+    }
+    val courses = data.courses.joinToString("\n") { c ->
+        "course ${c.title.take(120)} [${c.subject}]: " +
+            "${c.masteredSkills}/${c.totalSkills} mastered (${c.completionPercent}%), ${c.startedSkills} started"
+    }
+    val subjects = data.subjects.joinToString("\n") { s ->
+        "subject ${s.subject}: ${s.masteredSkills}/${s.totalSkills} mastered (${s.completionPercent}%), ${s.startedSkills} started"
+    }
+    val deadlines = data.upcomingDeadlines.take(5).joinToString("\n") { d ->
+        "deadline ${d.title.take(120)} [${d.moduleType}] dueEpochDay=${d.dueEpochDay}"
+    }
+    return listOf(header, courses, subjects, deadlines).filter { it.isNotBlank() }.joinToString("\n")
+}
+
 /** Short ride-estimate summary for the model. */
 fun summarizeRideEstimate(result: RideEstimateResult): String =
     if (!result.available) {
@@ -483,37 +510,6 @@ fun summarizeShopOrders(list: List<ShopOrderData>, cap: Int = 10): String =
         }
     }
 
-/**
- * Host summary for `screentime_get_usage`: today's total plus the top apps
- * with durations. Aggregates only — the provider returns no per-event data,
- * and this caps the list again host-side so the model never sees more.
- */
-fun summarizeScreentimeUsage(data: ScreentimeUsageData): String {
-    if (!data.hasUsageAccess || data.error != null) {
-        return "Screen time unavailable: usage access is not granted in Screentime"
-    }
-    if (data.apps.isEmpty()) return "No screen time recorded today (0m total)"
-    val lines = data.apps.take(ScreentimeUsageQuery.MAX_TOP_APPS)
-        .joinToString("\n") { app ->
-            "${app.label.take(ScreentimeUsageQuery.MAX_LABEL_CHARS)} " +
-                "(${app.packageName}): ${formatUsageDuration(app.totalMillis)}"
-        }
-    return "Today: ${formatUsageDuration(data.totalMillis)} total\n$lines"
-}
-
-/** Compact duration for usage summaries: `2h 15m`, `45m`, or `30s`. */
-fun formatUsageDuration(millis: Long): String {
-    val totalSeconds = millis / 1_000
-    val hours = totalSeconds / 3_600
-    val minutes = (totalSeconds % 3_600) / 60
-    val seconds = totalSeconds % 60
-    return when {
-        hours > 0 -> "${hours}h ${minutes}m"
-        minutes > 0 -> "${minutes}m"
-        else -> "${seconds}s"
-    }
-}
-
 /** Maps a provider send outcome to the model-facing string; GV is typed. */
 fun summarizeSendResult(result: SendMessageResult): String = when {
     result.success -> "Success: Message sent"
@@ -539,3 +535,32 @@ suspend inline fun <reified Input : Any> launchIntentU(
     )
     if (stringOutput == "package $packageName doesn't exist") throw MissingAppException(packageName)
 }
+
+fun summarizeScreentimeUsage(data: ScreentimeUsageData): String {
+    if (!data.hasUsageAccess || data.error != null) {
+        return "Screen time unavailable: usage access is not granted in Screentime"
+    }
+    if (data.apps.isEmpty()) return "No screen time recorded today (0m total)"
+    val lines = data.apps.take(ScreentimeUsageQuery.MAX_TOP_APPS)
+        .joinToString("\n") { app ->
+            "${app.label.take(ScreentimeUsageQuery.MAX_LABEL_CHARS)} " +
+                "(${app.packageName}): ${formatUsageDuration(app.totalMillis)}"
+        }
+    return "Today: ${formatUsageDuration(data.totalMillis)} total\n$lines"
+}
+
+/** Compact duration for usage summaries: `2h 15m`, `45m`, or `30s`. */
+
+fun formatUsageDuration(millis: Long): String {
+    val totalSeconds = millis / 1_000
+    val hours = totalSeconds / 3_600
+    val minutes = (totalSeconds % 3_600) / 60
+    val seconds = totalSeconds % 60
+    return when {
+        hours > 0 -> "${hours}h ${minutes}m"
+        minutes > 0 -> "${minutes}m"
+        else -> "${seconds}s"
+    }
+}
+
+/** Maps a provider send outcome to the model-facing string; GV is typed. */

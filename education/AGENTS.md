@@ -4,7 +4,7 @@
 
 _Install: ./install education (dev by default)._
 - Gradle: :education / dir: education/
-- Package roots present: ui, data
+- Package roots present: ui, data, intents
 - Entry files: MainActivity.kt + Route.kt + Navigation.kt (catalog → course/unit/lesson/quiz flow; dialogs are routes)
 - Deps: :library:room, :youpipe:extractor, :library:network
 - Metadata: metadata_data/education.md (present)
@@ -35,6 +35,9 @@ _Install: ./install education (dev by default)._
 - com/vayunmathur/education/data/Learner.kt
 - com/vayunmathur/education/data/SkillProgress.kt
 - com/vayunmathur/education/data/Deadline.kt
+### intents/ — assistant IPC
+- com/vayunmathur/education/intents/GetProgressIntent.kt — OpenAssistant `education_get_progress` (aggregates only)
+- com/vayunmathur/education/intents/EducationProgressSummary.kt — validated summary builder: per-course/subject skill counts, ≤5 upcoming deadlines (titles ≤120 chars), no lesson/question content or deadline notes
 ### util/ — ViewModel + helpers
 - com/vayunmathur/education/util/EducationViewModel.kt
 - com/vayunmathur/education/util/EducationUiContract.kt

@@ -20,6 +20,7 @@
     <uses-permission android:name="com.vayunmathur.maps.permissions.ACCESS_MAPS" />
     <uses-permission android:name="com.vayunmathur.taxi.permissions.ACCESS_RIDES" />
     <uses-permission android:name="com.vayunmathur.fooddelivery.permissions.ACCESS_ORDERS" />
+    <uses-permission android:name="com.vayunmathur.education.permissions.ACCESS_EDUCATION" />
 
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
@@ -58,6 +59,7 @@
         <package android:name="com.vayunmathur.maps" />
         <package android:name="com.vayunmathur.taxi" />
         <package android:name="com.vayunmathur.fooddelivery" />
+        <package android:name="com.vayunmathur.education" />
     </queries>
 
     <application

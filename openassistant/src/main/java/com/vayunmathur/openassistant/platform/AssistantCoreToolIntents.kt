@@ -9,6 +9,7 @@ import com.vayunmathur.library.intents.calendar.EventData
 import com.vayunmathur.library.intents.clock.SetAlarmData
 import com.vayunmathur.library.intents.clock.SetTimerData
 import com.vayunmathur.library.intents.contacts.ContactData
+import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.intents.email.EmailData
 import com.vayunmathur.library.intents.email.EmailSearchQuery
 import com.vayunmathur.library.intents.findfamily.FamilyMemberData
@@ -143,6 +144,14 @@ internal abstract class AssistantCoreToolIntents(
         "com.vayunmathur.contacts.intents.InsertIntent",
         data,
     )
+
+    suspend fun getEducationProgress(): EducationProgressData =
+        launchIntent<Unit, EducationProgressData>(
+            context,
+            "com.vayunmathur.education",
+            "com.vayunmathur.education.intents.GetProgressIntent",
+            Unit,
+        )
 
     suspend fun getCalendarEvents(): String = launchIntent<Unit, List<EventData>>(
         context,

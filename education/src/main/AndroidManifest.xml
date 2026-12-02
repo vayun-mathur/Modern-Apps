@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <permission
+        android:name="com.vayunmathur.education.permissions.ACCESS_EDUCATION"
+        android:protectionLevel="signature" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -27,6 +31,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".intents.GetProgressIntent"
+            android:exported="true"
+            android:permission="com.vayunmathur.education.permissions.ACCESS_EDUCATION"
+            android:theme="@android:style/Theme.NoDisplay" />
     </application>
 
 </manifest>
