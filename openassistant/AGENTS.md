@@ -18,7 +18,7 @@ _Install: ./install openassistant (dev by default)._
 - Tool calling into other Modern Apps over local IPC, with JSON-schema validation
 - A model-managed memory plus an editable system prompt; can be set as the device's default digital assistant (Assist API + voice interaction service)
 - Generative UI: replies can carry an A2UI block (cards, forms, buttons) rendered natively; button events come back to the model as user turns
-**Architecture / data-flow:** `ui/LiteRTChatUi` → `platform/AssistantViewModel` → `data/OpenAssistantRepository` (Room) + `util/InferenceService` → `platform/MamlChatEngine` (Gemma 4 on `:library:ml`'s `Gemma4Handle`; own tool loop, max 6 rounds) with `platform/AssistantTools` (explicit registry over `domain/AssistantToolSpecs`) dispatching IPC tool calls. Pure logic (tool-call parsing/markup stripping, tool loop, WAV decode, history fitting) lives in `domain/` with unit tests. `onCreateBeforeContent` only wires the `IntentLauncher` and picks up Assist-API screen context; `Content()` gates on the initial model download before the chat renders.
+**Architecture / data-flow:** `ui/LiteRTChatUi` → `platform/AssistantViewModel` → `data/OpenAssistantRepository` (Room) + `util/InferenceService` → `platform/MamlChatEngine` (Gemma 4 on `:library:ml`'s `Gemma4Handle`; own tool loop, max 6 rounds) with `platform/AssistantTools` (explicit registry over `domain/AssistantToolSpecs`) dispatching IPC tool calls. Turns for different conversations run concurrently in the service (`domain/TurnGate`, max 3 active, same conversation serialised); the engine lock covers model calls only, never tool execution, and streamed replies flow through the bounded `domain/ReplyStreamBuffer` to the DB writer. Pure logic (tool-call parsing/markup stripping, tool loop, WAV decode, history fitting) lives in `domain/` with unit tests. `onCreateBeforeContent` only wires the `IntentLauncher` and picks up Assist-API screen context; `Content()` gates on the initial model download before the chat renders.
 **Entry points + reading order:** `Route` (`ConversationPage(id)` / `SettingsPage`) → `MainActivity.kt` → `ui/LiteRTChatUi.kt` → `platform/AssistantViewModel.kt` → `util/InferenceService.kt` → `platform/MamlChatEngine.kt` → `data/OpenAssistantRepository.kt`.
 **Gotchas:**
 - Chat UI files are `LiteRT*` in `ui/`; device tools and tool intents are in `platform/`, `JsonSchemaValidator` is in `domain/`; the engine entry is `platform/MamlChatEngine`
@@ -30,6 +30,8 @@ _Install: ./install openassistant (dev by default)._
 - `util/` is NOT a closed package root — don't add more files there (it holds only `InferenceService`); assistant surfaces are in `service/`
 - A2UI: the model writes only ```` ```a2ui {"components":[...],"data":{...}} ```` and `domain/A2uiEnvelope` adds the protocol envelope. Surface id is `m<messageId>`; the block is stored in `Message.a2ui` (DB v4) and replayed by `platform/A2uiController.sync`. androidx.a2ui ships no renderer — `ui/A2uiSurfaceView` is ours. Add a component in `platform/AssistantCatalog` (schema + prompt line together) AND the `when` in `A2uiSurfaceView`
 - `AssistantCatalog.PROMPT_SECTION` is appended to every system prompt, so changing it (or the catalog) invalidates the baked `gemma4_prefix.kv`: still correct, but first turns prefill until it is rebaked with `bake_gemma4_prefix`
+- The system header (default prompt + A2UI section + all tool declarations) is prefilled on every cold turn; `domain/PromptBudgetTest` pins its total size — keep prompt/tool-description edits within that budget
+- Kept photos are vision-encoded once and cached in the engine (LRU, 4 images ≈ 7 MB of soft tokens, keyed by path+size+mtime); the shared `AssistantTools` render-UI stash is consumed by whichever turn finishes next, so concurrent turns should not both rely on it in the same instant
 
 ## Key files
 ### Root — entry + inline navigation
@@ -40,7 +42,7 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/service/OpenAssistantVoiceInteractionService.kt
 - com/vayunmathur/openassistant/service/StubRecognitionService.kt — placeholder recognizer hook
 ### network/ — web tools
-- com/vayunmathur/openassistant/network/AssistantWebTools.kt — the app's networking entry point for web tools: `web_search` calls the server's `GET /api/search` (type=text/news) through `NetworkClient` (FIRST_PARTY bundle inited in MainActivity) and reshapes results on device into {title,url,snippet} hits (n<=10); `web_read`/`web_read_result` fetch the page on device (per-request system trust, since page hosts are arbitrary) and extract readable text locally via `domain/WebPageExtractor` — http/https only, localhost/.local/private IP literals refused, 10s timeouts, 2M-char body cap, 6000-char pages paged by character offset. Tool failures are typed `Error: ...` strings, never silent empties
+- com/vayunmathur/openassistant/network/AssistantWebTools.kt — the app's networking entry point for web tools: `web_search` calls the server's `GET /api/search` (type=text/news) through `NetworkClient` (FIRST_PARTY bundle inited in MainActivity) and reshapes results on device into {title,url,snippet} hits (n<=10); `web_read`/`web_read_result` fetch the page on device (per-request system trust, since page hosts are arbitrary) and extract readable text locally via `domain/WebPageExtractor` — http/https only, localhost/.local/private IP literals refused, 10s timeouts, 2M-char body cap, 6000-char pages paged by character offset. Extracts are cached process-wide (LRU, 4 pages × 24k chars, raw HTML never retained) so paging or re-reading a page fetches once. Tool failures are typed `Error: ...` strings, never silent empties
 ### data/ — chats + repository
 - com/vayunmathur/openassistant/data/Database.kt
 - com/vayunmathur/openassistant/data/OpenAssistantRepository.kt
@@ -62,6 +64,8 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/domain/A2uiEnvelope.kt — block → A2UI protocol messages, action → user turn
 - com/vayunmathur/openassistant/domain/ModelLoadFailure.kt — missing vs incomplete vs refused model load, for the error text
 - com/vayunmathur/openassistant/domain/WebPageExtractor.kt — on-device readable-text extraction (title + block text, chrome stripped) and the web_read URL policy; a small tolerant duplicate of the readability idea (news's richer extractor is module-private to news)
+- com/vayunmathur/openassistant/domain/ReplyStream.kt — bounded chunk buffer between cumulative model callbacks and the DB writer (<=64 pending chunks, 32k live snapshot cap)
+- com/vayunmathur/openassistant/domain/TurnGate.kt — bounded concurrent turns (max 3 active, per-conversation serialisation)
 ### platform/ — ViewModel, engine + tool registry
 - com/vayunmathur/openassistant/platform/AssistantViewModel.kt
 - com/vayunmathur/openassistant/platform/MamlChatEngine.kt

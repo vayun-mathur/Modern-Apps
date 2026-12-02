@@ -20,8 +20,35 @@ object WebPageExtractor {
         "noscript", "iframe", "svg", "button", "select", "textarea",
     )
 
+    // Precompiled once: extract() runs over up to 2M chars of page HTML, and
+    // rebuilding ~25 Regex objects (each then scanning the whole body) per
+    // call was pure overhead on every web_read.
+    private val flags = setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    private val COMMENT_RE = Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL)
+    private val CHROME_RES: List<Pair<Regex, Regex>> = stripTags.map { tag ->
+        Regex("<$tag\\b[^>]*>.*?</$tag\\s*>", flags) to Regex("<$tag\\b[^>]*>.*\\z", flags)
+    }
+    private val UNCLOSED_HINT = Regex(
+        "<(script|style|nav|header|footer|aside|form|noscript|iframe|svg|button|select|textarea)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+    private val TITLE_RE = Regex("<title\\b[^>]*>(.*?)</title\\s*>", flags)
+    private val OG_TITLE_RE = Regex("<meta\\b[^>]*property\\s*=\\s*\"og:title\"[^>]*>", RegexOption.IGNORE_CASE)
+    private val H1_RE = Regex("<h1\\b[^>]*>(.*?)</h1\\s*>", flags)
+    private val ROOT_RES = listOf("main", "article", "body").map { tag ->
+        Regex("<$tag\\b[^>]*>(.*)</$tag\\s*>", flags)
+    }
+    private val BLOCK_RE = Regex("<(p|h1|h2|h3|h4|h5|h6|li|pre|blockquote)\\b[^>]*>(.*?)</\\1\\s*>", flags)
+    private val TAG_RE = Regex("<[^>]*>")
+    private val WS_RE = Regex("\\s+")
+    private val HEX_ENTITY_RE = Regex("&#x([0-9a-fA-F]+);")
+    private val DEC_ENTITY_RE = Regex("&#(\\d+);")
+    /** Extracted text cap; see [blockTexts]. */
+    const val MAX_EXTRACT_CHARS = 65_536
+    private val CONTENT_ATTR_RE = Regex("content\\s*=\\s*\"([^\"]*)\"|content\\s*=\\s*'([^']*)'", RegexOption.IGNORE_CASE)
+
     fun extract(html: String): ExtractedPage {
-        val withoutComments = html.replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), " ")
+        val withoutComments = html.replace(COMMENT_RE, " ")
         val stripped = stripChromeBlocks(withoutComments)
         val title = extractTitle(stripped)
         val root = rootInner(stripped)
@@ -42,66 +69,62 @@ object WebPageExtractor {
 
     private fun stripChromeBlocks(html: String): String {
         var out = html
-        for (tag in stripTags) {
-            out = out.replace(
-                Regex("<$tag\\b[^>]*>.*?</$tag\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)),
-                " ",
-            )
-            // Unclosed chrome opener: drop from the tag to end of input.
-            out = out.replace(
-                Regex("<$tag\\b[^>]*>.*\\z", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)),
-                " ",
-            )
+        for ((closed, unclosed) in CHROME_RES) {
+            out = out.replace(closed, " ")
+            // Unclosed chrome opener: drop from the tag to end of input. Only
+            // scanned when a lone opener survives the closed-block pass, so
+            // well-formed pages pay one pass per tag, not two.
+            if (closed.find(out) == null && UNCLOSED_HINT.containsMatchIn(out)) {
+                out = out.replace(unclosed, " ")
+            }
         }
         return out
     }
 
     private fun extractTitle(html: String): String {
-        val titleTag = Regex("<title\\b[^>]*>(.*?)</title\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-            .find(html)?.groupValues?.get(1)?.let { collapseWs(stripTags(it)) }.orEmpty()
+        val titleTag = TITLE_RE.find(html)?.groupValues?.get(1)?.let { collapseWs(stripTags(it)) }.orEmpty()
         if (titleTag.isNotBlank()) return titleTag
-        val og = Regex(
-            "<meta\\b[^>]*property\\s*=\\s*\"og:title\"[^>]*>",
-            RegexOption.IGNORE_CASE,
-        ).find(html)?.value?.let { attrValue(it, "content") }.orEmpty()
+        val og = OG_TITLE_RE.find(html)?.value?.let { attrValue(it, "content") }.orEmpty()
         if (og.isNotBlank()) return collapseWs(og)
-        val h1 = Regex("<h1\\b[^>]*>(.*?)</h1\\s*>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-            .find(html)?.groupValues?.get(1)?.let { collapseWs(stripTags(it)) }.orEmpty()
-        return h1
+        return H1_RE.find(html)?.groupValues?.get(1)?.let { collapseWs(stripTags(it)) }.orEmpty()
     }
 
     private fun attrValue(tag: String, name: String): String? {
-        val m = Regex("$name\\s*=\\s*\"([^\"]*)\"|$name\\s*=\\s*'([^']*)'", RegexOption.IGNORE_CASE).find(tag)
-            ?: return null
+        if (name != "content") return null
+        val m = CONTENT_ATTR_RE.find(tag) ?: return null
         return m.groupValues.drop(1).firstOrNull { it.isNotEmpty() }
     }
 
     /** Inner HTML of <main>, else <article>, else <body>, else the whole input. */
     private fun rootInner(html: String): String {
-        for (tag in listOf("main", "article", "body")) {
-            val m = Regex(
-                "<$tag\\b[^>]*>(.*)</$tag\\s*>",
-                setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
-            ).find(html)
+        for (re in ROOT_RES) {
+            val m = re.find(html)
             if (m != null) return m.groupValues[1]
         }
         return html
     }
 
     private fun blockTexts(root: String): List<String> {
-        val blockRe = Regex(
-            "<(p|h1|h2|h3|h4|h5|h6|li|pre|blockquote)\\b[^>]*>(.*?)</\\1\\s*>",
-            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
-        )
-        return blockRe.findAll(root).mapNotNull { m ->
-            collapseWs(stripTags(m.groupValues[2])).takeIf { it.isNotEmpty() }
-        }.toList()
+        // Stop once far more text is collected than any caller can use:
+        // web_read pages at 6000 chars and the extract cache retains 24k,
+        // so extracting a 450 KB article body to completion is wasted CPU
+        // and memory on device. Pages remain pageable up to the cap.
+        val out = ArrayList<String>()
+        var chars = 0
+        for (m in BLOCK_RE.findAll(root)) {
+            val text = collapseWs(stripTags(m.groupValues[2]))
+            if (text.isEmpty()) continue
+            out += text
+            chars += text.length
+            if (chars >= MAX_EXTRACT_CHARS) break
+        }
+        return out
     }
 
     fun stripTags(fragment: String): String =
-        decodeEntities(fragment.replace(Regex("<[^>]*>"), " "))
+        decodeEntities(fragment.replace(TAG_RE, " "))
 
-    fun collapseWs(text: String): String = text.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+    fun collapseWs(text: String): String = text.split(WS_RE).filter { it.isNotEmpty() }.joinToString(" ")
 
     fun decodeEntities(text: String): String {
         var out = text
@@ -111,10 +134,10 @@ object WebPageExtractor {
             .replace("&quot;", "\"")
             .replace("&#39;", "'")
             .replace("&apos;", "'")
-        out = Regex("&#x([0-9a-fA-F]+);").replace(out) { m ->
+        out = HEX_ENTITY_RE.replace(out) { m ->
             m.groupValues[1].toIntOrNull(16)?.takeIf { it in 0..0x10FFFF }?.let { Character.toChars(it).concatToString() } ?: m.value
         }
-        out = Regex("&#(\\d+);").replace(out) { m ->
+        out = DEC_ENTITY_RE.replace(out) { m ->
             m.groupValues[1].toIntOrNull()?.takeIf { it in 0..0x10FFFF }?.let { Character.toChars(it).concatToString() } ?: m.value
         }
         // &amp; last so &amp;lt; stays a literal &lt; text, not a tag char.

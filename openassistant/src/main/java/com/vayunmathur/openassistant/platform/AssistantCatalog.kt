@@ -140,48 +140,23 @@ class AssistantCatalog(urlOpener: A2uiUrlOpener, messageFormatter: A2uiMessageFo
             """"action":{"event":{"name":"rsvp","context":{"name":{"path":"/name"},"veg":{"path":"/veg"}}}}}],""" +
             """"data":{"name":"","veg":false}}"""
 
-        /** Appended to the system prompt; describes exactly [COMPONENTS]. */
+        /** Appended to the system prompt; describes exactly [COMPONENTS]. Kept terse: this text is prefilled on every cold turn. */
         val PROMPT_SECTION: String = buildString {
-            appendLine("RICH UI:")
-            appendLine(
-                "When a card, list, set of choices or form would help more than plain text " +
-                    "(collecting details, offering options, showing structured results), prefer the " +
-                    "render_ui tool (components_json, optional data_json) over writing UI in your reply. " +
-                    "The app also shows host-templated cards after some tool results; you do not write those. " +
-                    "Only when render_ui is unavailable, add ONE block after your text as a fallback:",
-            )
+            appendLine("RICH UI: for cards/lists/choices/forms prefer the render_ui tool (components_json, optional data_json). Host cards after tool results are not yours to write. Only if render_ui is unavailable, add ONE fallback block after your text:")
             appendLine(A2UI_FENCE_OPEN)
             appendLine("""{"components":[...],"data":{...}}""")
             appendLine("```")
-            appendLine("""Each component is {"id":"...","component":"<Type>", ...props}.""")
-            appendLine("""The component with id "root" is shown. Types:""")
+            appendLine("""Each component is {"id":"...","component":"<Type>", ...props}; id "root" is shown. Types:""")
             COMPONENTS.forEach { appendLine("- ${it.name}: ${it.promptProps}") }
-            appendLine("""Any text may be {"path":"/field"} to show a data value. "data" sets initial values.""")
+            appendLine("""Text may be {"path":"/field"} to show a data value; "data" sets initial values. Button/Picker context values may be {"path":"/field"}. Steppers/fields only edit card data; Buttons/Pickers send a turn like [UI action "name": {...}].""")
             appendLine(
-                """Button/Picker context values may be {"path":"/field"} to send """ +
-                    "what the user entered or picked.",
+                "Actions (exact names): pick.* (Picker choice, context \"id\"; pick.conversation has thread_key), " +
+                    "confirm.tool/cancel.tool, msg.send/msg.cancel (host-gated, do not invent), " +
+                    "cart.food.update ({\"merchantId\":n,\"items\":[...]}), handoff.food_checkout, " +
+                    "shop.add ({\"shop_domain\":...,\"variant_id\":...,\"quantity\":n}), handoff.shop_checkout, " +
+                    "open.conversation, web.read ({\"index\":n}), web.open ({\"url\":...}).",
             )
-            appendLine(
-                "Steppers and text fields only edit the card's data; they do not send a turn. " +
-                    "Buttons and Picker selections do.",
-            )
-            appendLine(
-                """When the user taps a control you receive a turn """ +
-                    """like [UI action "name": {...}]. Respond to it.""",
-            )
-            appendLine(
-                "Action names are namespaced: pick.* (a Picker/list choice, context has \"id\"; " +
-                    "pick.conversation carries a thread_key), " +
-                    "confirm.tool / cancel.tool (host confirmation, do not invent these), " +
-                    "msg.send (composer Send; host-gated, do not invent) and msg.cancel, " +
-                    "cart.food.update ({\"merchantId\": n, \"items\": [...]}) after stepping menu quantities, " +
-                    "handoff.food_checkout (opens FoodDelivery checkout; host action, do not invent), " +
-                    "shop.add ({\"shop_domain\": ..., \"variant_id\": ..., \"quantity\": n}) from the product card, " +
-                    "handoff.shop_checkout (opens the Shop cart; host action, do not invent), " +
-                    "open.conversation (opens a message thread in Communicate), " +
-                    "web.read ({\"index\": n}) and web.open ({\"url\": ...}). Use those names exactly.",
-            )
-            appendLine("Keep blocks small (under 15 components). Never use a block for a plain answer. Example:")
+            appendLine("Keep blocks small (<15 components), never for a plain answer. Example:")
             appendLine(A2UI_FENCE_OPEN)
             appendLine(EXAMPLE)
             append("```")

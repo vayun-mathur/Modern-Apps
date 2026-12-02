@@ -168,6 +168,10 @@ class AssistantWebTools(
             is UrlCheck.Ok -> c.url
             is UrlCheck.Refused -> return "Error: could not read page: ${c.refusal.code}: ${c.refusal.message}"
         }
+        cachedPage(checked)?.let { page ->
+            val (slice, truncated, nextOffset) = paginate(page.text, offset.coerceAtLeast(0))
+            return formatReadResult(page.title, checked, slice, truncated, nextOffset)
+        }
         val fetched = try {
             pageTransport(checked)
         } catch (e: CancellationException) {
@@ -193,8 +197,19 @@ class AssistantWebTools(
             ContentKind.PlainText -> WebPageExtractor.extractPlainText(fetched.body)
             ContentKind.Html -> WebPageExtractor.extract(fetched.body)
         }
+        storeCachedPage(checked, page)
+        if (finalUrl != checked) storeCachedPage(finalUrl, page)
         val (slice, truncated, nextOffset) = paginate(page.text, offset.coerceAtLeast(0))
         return formatReadResult(page.title, finalUrl, slice, truncated, nextOffset)
+    }
+
+    private fun cachedPage(url: String): WebPageExtractor.ExtractedPage? = PageCache.get(url)
+
+    private fun storeCachedPage(url: String, page: WebPageExtractor.ExtractedPage) {
+        // Only the extract the model can actually page through is kept:
+        // four 6000-char pages. Longer extracts are re-fetched on demand
+        // rather than pinning hundreds of KB per page in memory.
+        PageCache.put(url, WebPageExtractor.ExtractedPage(page.title, page.text.take(CACHE_TEXT_CHARS)))
     }
 
     suspend fun webReadResult(index: Int, offset: Int = 0): String {
@@ -231,6 +246,10 @@ class AssistantWebTools(
         const val MAX_READ_CHARS = 6000
         /** Hard cap on the fetched page body we will extract from (chars). */
         const val MAX_BODY_CHARS = 2 * 1024 * 1024
+        /** Extracted text retained per cached page (four model pages). */
+        const val CACHE_TEXT_CHARS = 4 * MAX_READ_CHARS
+        /** Pages retained process-wide, shared by every conversation. */
+        const val CACHE_MAX_PAGES = 4
         const val FETCH_TIMEOUT_MS = 10_000L
 
         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
@@ -254,7 +273,11 @@ class AssistantWebTools(
             sharedHits = emptyList()
             sharedAtMillis = 0L
             sharedQuery = ""
+            PageCache.clear()
         }
+
+        /** Cached page count, for tests. */
+        fun cachedPageCount(): Int = PageCache.size()
 
         suspend fun defaultTransport(url: String): String {
             val response = NetworkClient.performRequest(url)
@@ -339,6 +362,26 @@ class AssistantWebTools(
             }
             return body + note
         }
+    }
+
+    /**
+     * Process-wide LRU of extracted pages, shared by all conversations and
+     * by the ViewModel host instance, so paging a result (offset 0, 6000, ...)
+     * or re-reading it in a follow-up turn fetches and extracts once.
+     * Bound: at most [CACHE_MAX_PAGES] pages, each at most [CACHE_TEXT_CHARS]
+     * of extracted text (titles excluded, negligible) - under 100 KB total,
+     * never the raw HTML.
+     */
+    internal object PageCache {
+        private data class Entry(val page: WebPageExtractor.ExtractedPage)
+        private val entries = object : LinkedHashMap<String, Entry>(CACHE_MAX_PAGES, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?): Boolean =
+                size > CACHE_MAX_PAGES
+        }
+        @Synchronized fun get(url: String): WebPageExtractor.ExtractedPage? = entries[url]?.page
+        @Synchronized fun put(url: String, page: WebPageExtractor.ExtractedPage) { entries[url] = Entry(page) }
+        @Synchronized fun clear() = entries.clear()
+        @Synchronized fun size(): Int = entries.size
     }
 
     enum class ContentKind { Html, PlainText, Unsupported }

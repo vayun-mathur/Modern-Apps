@@ -64,8 +64,12 @@ sealed interface ChatResult {
  * Gemma 4 on the maml runtime, replacing LiteRT-LM's Engine/Conversation.
  *
  * The handles are not thread-safe, so every JNI call runs on one dedicated thread and a
- * [Mutex] covers a whole turn, tool rounds included. The vision and audio towers load on
- * first use and close after [TOWER_IDLE_MILLIS] without one.
+ * [Mutex] covers each model call (setup, each generation round, extraction). It is NOT
+ * held across tool execution: a turn waiting on a web fetch or an IPC tool must not stop
+ * another conversation from generating. Correctness across interleaved turns comes from
+ * [Gemma4Handle.generate] re-feeding the whole prompt each round - the shared-cache reuse
+ * is only an optimisation and simply misses after another conversation ran. The vision
+ * and audio towers load on first use and close after [TOWER_IDLE_MILLIS] without one.
  */
 open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "maml-engine") }
@@ -145,6 +149,20 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         }
         return RealTextModel(opened) to null
     }
+    // Bounded vision-encode cache: a kept photo used to be re-encoded by the
+    // vision tower on every turn of its conversation. Soft tokens are
+    // 280 x 1536 floats (~1.7 MB) per photo, so the cache holds at most
+    // MAX_CACHED_IMAGES entries (~7 MB) and evicts least-recently-used.
+    private val imageCache = object : LinkedHashMap<String, FloatArray>(MAX_CACHED_IMAGES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FloatArray>?): Boolean =
+            size > MAX_CACHED_IMAGES
+    }
+
+    private fun imageCacheKey(path: String): String {
+        val file = File(path)
+        return if (file.isFile) "$path|${file.length()}|${file.lastModified()}" else path
+    }
+
     private var vision: Gemma4VisionHandle? = null
     private var audio: Gemma4AudioHandle? = null
     private var towerIdleJob: Job? = null
@@ -156,20 +174,21 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
     /** Why the last load failed, for the error the user sees. Null when loaded. */
     open suspend fun loadError(): String? = mutex.withLock { lastLoadError }
 
-    open suspend fun chat(request: ChatRequest, tools: AssistantTools, onText: (String) -> Boolean): ChatResult =
-        mutex.withLock {
-            // A stashed render_ui card belongs to the turn that produced it: the loop
-            // below either consumes it into that turn's reply (Finished) or discards it
-            // on every other outcome. Discarding here too keeps a card stashed outside
-            // a finishing turn (e.g. by a confirmed tool whose follow-up turn then
-            // cannot run) from being attached to an unrelated later reply.
+    open suspend fun chat(request: ChatRequest, tools: AssistantTools, onText: (String) -> Boolean): ChatResult {
+        // A stashed render_ui card belongs to the turn that produced it: the loop
+        // below either consumes it into that turn's reply (Finished) or discards it
+        // on every other outcome. Discarding here too keeps a card stashed outside
+        // a finishing turn (e.g. by a confirmed tool whose follow-up turn then
+        // cannot run) from being attached to an unrelated later reply.
+        val declarations = tools.declarations
+        // Setup under the lock, on the engine thread: loading the model,
+        // encoding kept photos with the vision tower and measuring the
+        // prompt all touch handles that are not thread-safe.
+        val prepared = mutex.withLock {
             val model = withContext(engineThread) { model() } ?: run {
                 tools.consumePendingRenderUi()
-                return@withLock ChatResult.Unavailable
+                return ChatResult.Unavailable
             }
-            val declarations = tools.declarations
-            // History turns are built on the engine thread too: encoding a
-            // kept photo runs the vision tower, which is not thread-safe.
             val (current, history) = withContext(engineThread) {
                 val builtHistory = request.history.map { historyTurn(it) }
                 currentTurn(request) to builtHistory
@@ -182,69 +201,76 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                 }
             } ?: run {
                 tools.consumePendingRenderUi()
-                return@withLock ChatResult.TooLong
+                return ChatResult.TooLong
             }
-            if (conversation.size < history.size + 1) {
-                Log.status(TAG, "dropped ${history.size + 1 - conversation.size} oldest turns to fit")
-            }
-            val sampling = Sampling.Chat.copy(seed = System.nanoTime())
-            val generator = ChatGenerator { continuation, onRaw ->
+            Triple(model, conversation, history)
+        }
+        val (model, conversation, history) = prepared
+        if (conversation.size < history.size + 1) {
+            Log.status(TAG, "dropped ${history.size + 1 - conversation.size} oldest turns to fit")
+        }
+        val sampling = Sampling.Chat.copy(seed = System.nanoTime())
+        val generator = ChatGenerator { continuation, onRaw ->
+            // One model round under the lock; tool execution between rounds
+            // (below) runs unlocked so other turns can generate meanwhile.
+            mutex.withLock {
                 withContext(engineThread) {
                     model.generate(
                         conversation, request.system, declarations, CHAT_REPLY_LIMIT, continuation, sampling, onRaw,
                     )
                 }
             }
-            val outcome = runToolLoop(
-                generator = generator,
-                parseCall = { reply ->
-                    Gemma4Handle.parseToolCall(reply)?.let { ParsedToolCall(it.name, it.arguments) }
-                },
-                executeTool = { call ->
-                    // Emit progress the moment a tool starts, not when its
-                    // whole round-trip returns: a web search can sit on
-                    // socket timeouts for most of a minute, and without this
-                    // the first visible feedback waited for the tool result
-                    // plus the next generation round. The next generated
-                    // token overwrites this with the cumulative reply text.
-                    onText(toolProgressLabel(call.name))
-                    withContext(Dispatchers.IO) { tools.invoke(call) }.also {
-                        Log.status(TAG, "tool ${call.name} -> ${it.take(LOG_CHARS)}")
-                    }
-                },
-                renderToolResponse = Gemma4Handle::renderToolResponse,
-                pendingFor = { call -> tools.createPending(call) },
-                onVisible = onText,
-            )
-            when (outcome) {
-                is ToolLoopOutcome.Finished -> {
-                    // A render_ui call stashed its envelope on the tools (it cannot write
-                    // the DB); append it as an a2ui fence so storeReply/splitA2ui persists
-                    // it on this assistant message.
-                    val pendingUi = tools.consumePendingRenderUi()
-                    val text = if (pendingUi != null) withA2uiBlock(outcome.text, pendingUi) else outcome.text
-                    ChatResult.Reply(text, halted = false)
+        }
+        val outcome = runToolLoop(
+            generator = generator,
+            parseCall = { reply ->
+                Gemma4Handle.parseToolCall(reply)?.let { ParsedToolCall(it.name, it.arguments) }
+            },
+            executeTool = { call ->
+                // Emit progress the moment a tool starts, not when its
+                // whole round-trip returns: a web search can sit on
+                // socket timeouts for most of a minute, and without this
+                // the first visible feedback waited for the tool result
+                // plus the next generation round. The next generated
+                // token overwrites this with the cumulative reply text.
+                onText(toolProgressLabel(call.name))
+                withContext(Dispatchers.IO) { tools.invoke(call) }.also {
+                    Log.status(TAG, "tool ${call.name} -> ${it.take(LOG_CHARS)}")
                 }
-                is ToolLoopOutcome.Halted -> {
-                    tools.consumePendingRenderUi()
-                    ChatResult.Reply(outcome.text, halted = true)
-                }
-                is ToolLoopOutcome.Failed -> {
-                    tools.consumePendingRenderUi()
-                    ChatResult.Unavailable
-                }
-                is ToolLoopOutcome.PendingConfirmation -> {
-                    // The confirmation card replaces any card this turn rendered;
-                    // keeping the stash would attach it to the follow-up reply.
-                    tools.consumePendingRenderUi()
-                    ChatResult.Pending(
-                        pendingId = outcome.pendingId,
-                        summary = tools.pendingById(outcome.pendingId)?.summary ?: outcome.callName,
-                        text = outcome.text,
-                    )
-                }
+            },
+            renderToolResponse = Gemma4Handle::renderToolResponse,
+            pendingFor = { call -> tools.createPending(call) },
+            onVisible = onText,
+        )
+        return when (outcome) {
+            is ToolLoopOutcome.Finished -> {
+                // A render_ui call stashed its envelope on the tools (it cannot write
+                // the DB); append it as an a2ui fence so storeReply/splitA2ui persists
+                // it on this assistant message.
+                val pendingUi = tools.consumePendingRenderUi()
+                val text = if (pendingUi != null) withA2uiBlock(outcome.text, pendingUi) else outcome.text
+                ChatResult.Reply(text, halted = false)
+            }
+            is ToolLoopOutcome.Halted -> {
+                tools.consumePendingRenderUi()
+                ChatResult.Reply(outcome.text, halted = true)
+            }
+            is ToolLoopOutcome.Failed -> {
+                tools.consumePendingRenderUi()
+                ChatResult.Unavailable
+            }
+            is ToolLoopOutcome.PendingConfirmation -> {
+                // The confirmation card replaces any card this turn rendered;
+                // keeping the stash would attach it to the follow-up reply.
+                tools.consumePendingRenderUi()
+                ChatResult.Pending(
+                    pendingId = outcome.pendingId,
+                    summary = tools.pendingById(outcome.pendingId)?.summary ?: outcome.callName,
+                    text = outcome.text,
+                )
             }
         }
+    }
 
     /** Single-turn structured extraction: greedy, no tools, no history. Null when unavailable. */
     open suspend fun extract(
@@ -316,18 +342,29 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
     }
 
     private fun encodeImages(paths: List<String>): List<FloatArray> {
-        imageEncoder?.let { encode -> return paths.mapNotNull(encode) }
+        return paths.mapNotNull { path ->
+            val key = imageCacheKey(path)
+            synchronized(imageCache) { imageCache[key] }?.let { return@mapNotNull it }
+            val encoded = encodeImageUncached(path) ?: return@mapNotNull null
+            synchronized(imageCache) { imageCache[key] = encoded }
+            encoded
+        }
+    }
+
+    private fun encodeImageUncached(path: String): FloatArray? {
+        imageEncoder?.let { encode -> return encode(path) }
         val tower = vision?.takeIf { it.isAvailable }
             ?: Gemma4VisionHandle.inDirectory(modelDir).also { vision = it }
         if (!tower.isAvailable) {
-            Log.status(TAG, "vision tower unavailable; dropping ${paths.size} images")
-            return emptyList()
+            Log.status(TAG, "vision tower unavailable; dropping image $path")
+            return null
         }
-        return paths.mapNotNull { path ->
-            val bitmap = decodeDownscaled(path) ?: return@mapNotNull null
-            tower.encode(bitmap, Gemma4VisionHandle.SOFT_TOKENS_DEFAULT).also { bitmap.recycle() }
-        }
+        val bitmap = decodeDownscaled(path) ?: return null
+        return tower.encode(bitmap, Gemma4VisionHandle.SOFT_TOKENS_DEFAULT).also { bitmap.recycle() }
     }
+
+    /** Cached photo count, for tests. */
+    internal fun cachedImageCount(): Int = synchronized(imageCache) { imageCache.size }
 
     private fun encodeAudio(path: String): FloatArray? {
         val file = File(path)
@@ -389,6 +426,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         const val TOWER_IDLE_MILLIS = 3 * 60_000L
         const val MAX_IMAGE_SIDE = 1024
         const val LOG_CHARS = 120
+        const val MAX_CACHED_IMAGES = 4
 
         internal fun decodeDownscaled(path: String): Bitmap? {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
