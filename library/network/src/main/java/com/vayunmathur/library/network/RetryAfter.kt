@@ -37,7 +37,16 @@ object RetryAfter {
     fun parseMs(header: String?, nowMs: Long = System.currentTimeMillis()): Long {
         val value = header?.trim()?.takeIf { it.isNotEmpty() } ?: return 0L
         value.toLongOrNull()?.let { seconds ->
-            return if (seconds >= 0) seconds * MILLIS_PER_SECOND else 0L
+            if (seconds < 0) return 0L
+            // Saturate rather than wrap: seconds * 1000 overflows past
+            // Long.MAX_VALUE / 1000, and a wrapped negative delay would be
+            // read as "no server delay named" by the retry loop. Callers
+            // cap the result at their policy maximum anyway.
+            return if (seconds > Long.MAX_VALUE / MILLIS_PER_SECOND) {
+                Long.MAX_VALUE
+            } else {
+                seconds * MILLIS_PER_SECOND
+            }
         }
         val dateMs = parseHttpDateMs(value) ?: return 0L
         return (dateMs - nowMs).coerceAtLeast(0L)
