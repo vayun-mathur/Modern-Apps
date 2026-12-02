@@ -91,6 +91,18 @@ class MetadataPreviews {
     }
 
     @PreviewTest
+    @Preview(name = "5-cast", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Cast() {
+        DynamicTheme(darkTheme = true) {
+            CastContent(
+                state = CastUiState(devices = Receivers, isScanning = false),
+                actions = CastActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "4-mirroring", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview4Mirroring() {

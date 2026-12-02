@@ -46,10 +46,7 @@ class EphemeralTlsTest {
         // A TV that has been unplugged can come up hours behind. Anything in the stack that
         // checks dates would reject a certificate stamped in what it believes is the future.
         val certificate = EphemeralTls.server(listOf(loopback)).certificate
-        assertTrue(
-            certificate.notBefore.toInstant().isBefore(java.time.Instant.now().minusSeconds(3_600)),
-            "the certificate must already be valid by an hour at least",
-        )
+        assertTrue(certificate.notBefore.toInstant().isBefore(java.time.Instant.now().minusSeconds(3_600)), "must be valid by an hour")
     }
 
     @Test
