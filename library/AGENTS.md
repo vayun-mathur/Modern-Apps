@@ -29,6 +29,7 @@
 - com/vayunmathur/library/intents/music/MusicData.kt
 - com/vayunmathur/library/intents/taxi/RideEstimateData.kt
 - com/vayunmathur/library/intents/weather/WeatherData.kt
+- com/vayunmathur/library/intents/screentime/ScreentimeData.kt — aggregates-only usage summary DTOs (total + top-5 apps)
 ### util/ — navigation, intents, messenger, storage, games glue
 - com/vayunmathur/library/util/Navigation.kt — `NavKey` + `MainNavigation` + `rememberNavBackStack`
 - com/vayunmathur/library/util/NavigationBottomBar.kt

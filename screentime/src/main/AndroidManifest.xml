@@ -44,6 +44,11 @@
         tools:ignore="QueryAllPackagesPermission" />
     <!-- Timer/friction notices. A normal runtime permission. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Guards the assistant usage-summary intent below: same-signature callers only. -->
+    <permission
+        android:name="com.vayunmathur.screentime.permissions.ACCESS_SCREENTIME"
+        android:protectionLevel="signature" />
     <!-- Wind-down couples to Do Not Disturb. Normal permission; the user grants the
          policy access once in Settings, after which the schedule toggles it directly. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
@@ -172,6 +177,13 @@
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- Assistant usage summary: aggregates only (today's total + top apps). -->
+        <activity
+            android:name=".intents.GetUsageIntent"
+            android:exported="true"
+            android:permission="com.vayunmathur.screentime.permissions.ACCESS_SCREENTIME"
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <receiver
             android:name=".widget.ScreenTimeGlanceWidgetReceiver"

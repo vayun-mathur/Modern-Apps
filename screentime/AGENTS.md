@@ -4,7 +4,7 @@
 
 _Install: ./install screentime (dev by default)._
 - Gradle: :screentime / dir: screentime/
-- Package roots present: ui, data, domain, platform, service, widget, notifications
+- Package roots present: ui, data, domain, platform, service, widget, notifications, intents
 - Entry files: MainActivity.kt + Route.kt + Navigation.kt (single host; FrictionActivity stays a system-triggered activity)
 - Deps: :library:room, :library:widgets
 - Metadata: metadata_data/screentime.md (present)
@@ -12,7 +12,7 @@ _Install: ./install screentime (dev by default)._
 
 ## Overview
 **Purpose:** On-device screen-time dashboard — per-app usage, app timers + instant pauses, Wind Down (grayscale + DND), friction nudges, Glance widget. Sibling of `parentalcontrols/` (self-control vs supervised control). No account, nothing uploaded.
-**Key features:** `platform/UsageHistory` + `domain/HourBuckets` feed dashboard/charts; `AppTimers`/`Suspender`/`Coordinator` enforce limits; `WindDownApplier` + `WindowScheduler` run bedtime; widget mirrors the dashboard.
+**Key features:** `platform/UsageHistory` + `domain/HourBuckets` feed dashboard/charts; `AppTimers`/`Suspender`/`Coordinator` enforce limits; `WindDownApplier` + `WindowScheduler` run bedtime; widget mirrors the dashboard. Assistant read via `intents/GetUsageIntent` (`screentime_get_usage`): aggregates only — today's total + top 5 apps with durations, built by `domain/ScreentimeUsageSummary` from `UsageHistory` per-package totals; no per-event data crosses, and missing usage access returns a typed empty summary.
 **Entry points:** `MainActivity.kt` → `Navigation.kt` (`Route.Dashboard/AppDetails(packageName)/WindDown`) → `ui/DashboardScreen.kt` → `platform/ScreenTimeViewModel.kt` → `platform/Coordinator.kt` → `data/Rules.kt`.
 **Gotchas:**
 - `receiver/` is NOT a closed package root — don't add more files there
@@ -25,6 +25,9 @@ _Install: ./install screentime (dev by default)._
 - com/vayunmathur/screentime/data/Rules.kt
 - com/vayunmathur/screentime/data/Migrations.kt
 - com/vayunmathur/screentime/domain/HourBuckets.kt
+- com/vayunmathur/screentime/domain/ScreentimeUsageSummary.kt — aggregates-only assistant summary (today's total + top 5 apps, capped/truncated)
+### intents/ — assistant IPC
+- com/vayunmathur/screentime/intents/GetUsageIntent.kt — validated `screentime_get_usage` contract (signature-guarded, NoDisplay)
 ### platform/ — coordination + enforcement
 - com/vayunmathur/screentime/platform/Coordinator.kt
 - com/vayunmathur/screentime/platform/ScreenTimeViewModel.kt

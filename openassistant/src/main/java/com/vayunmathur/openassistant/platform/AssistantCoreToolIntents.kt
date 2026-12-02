@@ -40,6 +40,8 @@ import com.vayunmathur.library.intents.fooddelivery.RestaurantData
 import com.vayunmathur.library.intents.fooddelivery.SetCart
 import com.vayunmathur.library.intents.fooddelivery.SetCartItem
 import com.vayunmathur.library.intents.maps.DirectionsRequest
+import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
+import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
 import com.vayunmathur.library.intents.shop.AddToCartRequest
 import com.vayunmathur.library.intents.shop.CartData as ShopCartData
 import com.vayunmathur.library.intents.shop.GetProductQuery
@@ -250,6 +252,13 @@ internal abstract class AssistantCoreToolIntents(
         )
         return summarizeDirections(result)
     }
+
+    suspend fun getScreentimeUsage(limit: Int): ScreentimeUsageData = launchIntent(
+        context,
+        "com.vayunmathur.screentime",
+        "com.vayunmathur.screentime.intents.GetUsageIntent",
+        ScreentimeUsageQuery(limit),
+    )
 
     suspend fun getRideEstimate(
         pickupLat: Double,

@@ -52,6 +52,8 @@ import com.vayunmathur.library.intents.maps.DirectionsResult
 import com.vayunmathur.library.intents.taxi.RideEstimateRequest
 import com.vayunmathur.library.intents.taxi.RideEstimateResult
 import com.vayunmathur.library.intents.weather.WeatherData
+import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
+import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.MemoryDao
 import kotlinx.datetime.TimeZone
@@ -92,6 +94,7 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.fooddelivery" to "FoodDelivery",
             "com.vayunmathur.communicate" to "Communicate",
             "com.vayunmathur.shop" to "Shop",
+            "com.vayunmathur.screentime" to "Screentime",
         )
 
         fun getMissingAppMessage(packageName: String): String {
@@ -479,6 +482,37 @@ fun summarizeShopOrders(list: List<ShopOrderData>, cap: Int = 10): String =
             "order_id=${o.orderId} ${o.storeName} ${o.status} ${o.total} ${o.currency} items=${o.itemCount}"
         }
     }
+
+/**
+ * Host summary for `screentime_get_usage`: today's total plus the top apps
+ * with durations. Aggregates only — the provider returns no per-event data,
+ * and this caps the list again host-side so the model never sees more.
+ */
+fun summarizeScreentimeUsage(data: ScreentimeUsageData): String {
+    if (!data.hasUsageAccess || data.error != null) {
+        return "Screen time unavailable: usage access is not granted in Screentime"
+    }
+    if (data.apps.isEmpty()) return "No screen time recorded today (0m total)"
+    val lines = data.apps.take(ScreentimeUsageQuery.MAX_TOP_APPS)
+        .joinToString("\n") { app ->
+            "${app.label.take(ScreentimeUsageQuery.MAX_LABEL_CHARS)} " +
+                "(${app.packageName}): ${formatUsageDuration(app.totalMillis)}"
+        }
+    return "Today: ${formatUsageDuration(data.totalMillis)} total\n$lines"
+}
+
+/** Compact duration for usage summaries: `2h 15m`, `45m`, or `30s`. */
+fun formatUsageDuration(millis: Long): String {
+    val totalSeconds = millis / 1_000
+    val hours = totalSeconds / 3_600
+    val minutes = (totalSeconds % 3_600) / 60
+    val seconds = totalSeconds % 60
+    return when {
+        hours > 0 -> "${hours}h ${minutes}m"
+        minutes > 0 -> "${minutes}m"
+        else -> "${seconds}s"
+    }
+}
 
 /** Maps a provider send outcome to the model-facing string; GV is typed. */
 fun summarizeSendResult(result: SendMessageResult): String = when {

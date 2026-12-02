@@ -155,6 +155,15 @@ class AssistantTools(
             intents.runTool { intents.getWeather(a.number("latitude"), a.number("longitude")) }
         },
         "get_weather_by_name" to { a -> intents.runTool { intents.getWeatherByName(a.string("location")) } },
+        "screentime_get_usage" to { _ ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeScreentimeUsage(
+                    intents.getScreentimeUsage(
+                        com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery.MAX_TOP_APPS,
+                    ),
+                )
+            }
+        },
         "get_directions" to { a ->
             intents.runTool {
                 intents.getDirections(

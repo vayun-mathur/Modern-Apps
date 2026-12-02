@@ -93,17 +93,18 @@ send_message_v2|C|Send via Communicate (requires confirmation, EXPLICIT request 
 find_restaurants|-|Find restaurants near a location via the FoodDelivery app, optionally filtered by name or tag.|query^S^0^optional name or tag filter~lat^N^1^latitude~lng^N^1^longitude~limit^N^0^optional max results (default 5)
 get_restaurant_menu|-|Get the menu of a restaurant (merchant_id from find_restaurants). Items carry ids, prices in cents, availability and modifier groups.|merchant_id^N^1^merchant id from find_restaurants
 food_get_cart|-|Get the current FoodDelivery cart (items and total)|
-food_set_cart|L|Replace the FoodDelivery cart with items_json: a JSON array like [{"itemId":1,"qty":2,"modifierIds":[]}]. The cart is re-validated and shown back to the user right away; no order is placed and no money moves.|merchant_id^N^1^merchant id the items belong to~items_json^S^1^JSON array of {itemId, qty, modifierIds}
+food_set_cart|L|Replace the FoodDelivery cart with items_json ([{"itemId":1,"qty":2,"modifierIds":[]}]); re-validated, shown back; no order placed.|merchant_id^N^1^merchant id the items belong to~items_json^S^1^JSON array of {itemId, qty, modifierIds}
 food_prepare_order|-|Price the current cart (pickup or delivery) without creating an order; returns the summary the user confirms in FoodDelivery.|merchant_id^N^1^merchant id of the cart~is_pickup^N^0^1 for pickup, 0 (default) for delivery~address_id^S^0^optional saved address id~tip_cents^N^0^optional tip in cents~promo^S^0^optional promo code
-place_food_order|H|Show the order summary for the current cart. The user places and pays for the order in the FoodDelivery app itself; this never creates an order or charges a card.|merchant_id^N^1^merchant id of the cart
+place_food_order|H|Show the cart's order summary; the user pays in FoodDelivery. Never creates an order or charges.|merchant_id^N^1^merchant id of the cart
 get_food_orders|-|Get the user's past FoodDelivery orders|
 search_products|-|Search the Shop catalog. Each result is one purchasable variant with its variant_id, store and exact price.|query^S^1^search text~limit^N^0^optional max results (default 5)
 get_product_detail|-|Get one product's variants with exact prices and availability. Confirm the exact variant with the user before adding it to the cart.|shop_domain^S^1^store domain from search_products~product_id^S^1^product id from search_products~variant_id^S^0^optional variant to price
 shop_get_cart|-|Get the current Shop cart, grouped by store|
 shop_add_to_cart|L|Add an exact variant to the Shop cart (re-verified first, shown back; no checkout).|shop_domain^S^1^store domain from search_products~variant_id^S^1^exact variant id from get_product_detail~quantity^N^0^quantity 1-99 (default 1)
 shop_remove_from_cart|L|Remove a variant from the Shop cart; the cart is shown back to the user.|variant_id^S^1^variant id to remove
-start_shop_checkout|H|Show the per-store cart summary for one store. The user checks out in the Shop app itself; this never creates a checkout or charges anything, and opening the cart is not a paid order.|shop_domain^S^1^store domain to check out
+start_shop_checkout|H|Show one store's cart summary; the user checks out in Shop. Never charges; opening the cart is not an order.|shop_domain^S^1^store domain to check out
 get_shop_orders|-|Get the user's Shop order summaries|
+screentime_get_usage|-|Get today's screen time: total + top 5 apps with durations.|
 get_memories|-|Get a list of all memories|
 remove_memory|C|Remove a memory by its id (requires confirmation)|id^N^1^
 add_to_memory|-|Add a new memory to the list of memories|content^S^1^

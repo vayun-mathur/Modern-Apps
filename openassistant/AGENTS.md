@@ -70,7 +70,8 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/platform/AssistantViewModel.kt
 - com/vayunmathur/openassistant/platform/MamlChatEngine.kt
 - com/vayunmathur/openassistant/platform/AssistantDeviceTools.kt
-- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt
+- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — commerce/communicate/screentime intent back ends + host summarizers (incl. `summarizeScreentimeUsage`)
+- com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app intent back ends (notes/todo/contacts/calendar/family/music/email/clock/weather/maps/taxi/screentime)
 - com/vayunmathur/openassistant/platform/AudioRecorder.kt
 - com/vayunmathur/openassistant/platform/AssistantTools.kt
 - com/vayunmathur/openassistant/platform/AssistantCatalog.kt — A2UI component catalog + its prompt section
