@@ -14,20 +14,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconShare
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 
 /**
@@ -48,9 +42,10 @@ fun AppDetailScreen(
     onOpenTrust: () -> Unit = {},
     /** Opens the full-screen viewer at this index into `app.screenshots` (#918). */
     onOpenScreenshot: (Int) -> Unit = {},
+    /** Pushes the uninstall confirmation dialog route for the shown app. */
+    onOpenUninstallDialog: () -> Unit = {},
 ) {
     val app = state.app ?: return
-    var showUninstallConfirm by remember { mutableStateOf(false) }
 
     AppScaffold(
         title = { Text(app.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -70,7 +65,7 @@ fun AppDetailScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             AppDetailHeader(state)
-            AppInstallActions(state, actions, onUninstall = { showUninstallConfirm = true })
+            AppInstallActions(state, actions, onUninstall = onOpenUninstallDialog)
             AppWearSection(state, actions)
             if (app.screenshots.isNotEmpty()) {
                 AppScreenshotStrip(app.screenshots, app.name, onOpen = onOpenScreenshot)
@@ -85,15 +80,4 @@ fun AppDetailScreen(
         }
     }
 
-    if (showUninstallConfirm) {
-        ConfirmDialog(
-            title = stringResource(R.string.uninstall_3, app.name),
-            message = stringResource(R.string.this_will_uninstall_you_can_reinstall_la, app.packageName),
-            confirmLabel = stringResource(R.string.uninstall),
-            dismissLabel = stringResource(UiR.string.cancel),
-            onConfirm = { actions.uninstallApp(app.packageName) },
-            onDismiss = { showUninstallConfirm = false },
-            destructive = true,
-        )
-    }
 }

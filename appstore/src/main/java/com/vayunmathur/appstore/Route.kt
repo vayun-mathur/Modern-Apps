@@ -29,6 +29,10 @@ sealed interface Route : NavKey {
      */
     @Serializable
     data class Screenshots(val appName: String, val urls: List<String>, val index: Int) : Route
+
+    /** Uninstall confirmation dialog for the app named by [packageName]. */
+    @Serializable
+    data class UninstallDialog(val packageName: String, val appName: String) : Route
 }
 
 /**

@@ -4,8 +4,8 @@
 
 _Install: ./install appstore (dev by default)._
 - Gradle: :appstore / dir: appstore/
-- Package roots present: ui, data, domain
-- Entry files: MainActivity.kt (no Route.kt — home/library/search/sources/trust/updates pages flow)
+- Package roots present: ui, data, domain, platform
+- Entry files: MainActivity.kt, Route.kt (home/library/search/sources/trust/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes)
 - Deps: :library:room, :library:network, :library:work, :library:image
 - Metadata: metadata_data/appstore.md (present)
 - Rust: yes / screenshotTest: yes
@@ -16,18 +16,18 @@ _Install: ./install appstore (dev by default)._
 - Multi-source catalogs: F-Droid (reproducible-builds only), Accrescent (Signify trust), anonymous Play (no Google account), GrapheneOS bundle one-tap
 - Install pipeline: `InstallCoordinator` → `SessionInstaller` → `InstallStatusReceiver`, verified by `InstallVerifier` (APK certs, signed-jar index, source stamps) before the system installer sees anything
 - `UpdateCheckWorker` background checks; outdated-target-API apps refused, not hidden
-**Architecture / data-flow:** `ui/` home/search/detail/library/updates/sources/trust → `util/AppStoreViewModel` (+ per-area `*Ops`, `AppStoreUiContract`) → `data/` providers per source (`*Repository`, Play/F-Droid/Accrescent clients) + `data/installer/` + `data/security/`; `domain/SearchRanking` is pure ranking.
+**Architecture / data-flow:** `ui/` home/search/detail/library/updates/sources/trust (+ `ui/dialogs/` stateless dialog contents for the `Route.UninstallDialog` / TV `UninstallDialog` routes) → `platform/AppStoreViewModel` (+ per-area `*Ops`, `AppStoreUiContract`) → `data/` providers per source (`*Repository`, Play/F-Droid/Accrescent clients) + `data/installer/` + `data/security/`; `domain/SearchRanking` is pure ranking.
 **Repo addresses:** our own F-Droid-format repos are consumed from the static R2 bucket — `DefaultRepos.MODERN_APPS` = `https://static.maproj.org/fdroid/repo`, `DefaultRepos.PROPRIETARY` = `https://static.maproj.org/proprietary/repo` (same signed indexes/APKs the server publishes on every build; signing fingerprint pinned as before). The legacy origin addresses (`maproj.org/fdroid/repo`, `maproj.org/proprietary/repo`) keep serving external F-Droid clients and are named only as `LEGACY_*_ORIGIN_URL` constants: stored repo records and cached rows are keyed by URL, so `CatalogRepository.ensureDefaultRepos` prunes rows written under the old addresses and the next sync re-imports under the static ones (no double-added repos).
-**Entry points + reading order:** `MainActivity.kt` → `ui/HomePage.kt` → `util/AppStoreViewModel.kt` → `data/CatalogRepository.kt` → `data/installer/InstallCoordinator.kt` → `data/security/InstallVerifier.kt`.
+**Entry points + reading order:** `MainActivity.kt` → `Route.kt` → `ui/AppRoot.kt` → `ui/HomePage.kt` → `platform/AppStoreViewModel.kt` → `data/CatalogRepository.kt` → `data/installer/InstallCoordinator.kt` → `data/security/InstallVerifier.kt`.
 **Gotchas:**
-- `util/` is NOT a closed package root — don't add more files there
 - Signature verification is the product — never shortcut it for UX; trust-profile changes need adversarial review
 - Anonymous Play auth sessions are fragile by nature; isolate Play failures from other sources
 - Upgrades from app versions before v2.6.0 start fresh: the `AppDatabase` floor is DB v3 (the first AppStore database shipped, in app v2.6.4, so no released pre-v2.6.0 database exists), pre-floor DB v1–v2 opens destructively (no data carried over), and DB v3 onward migrates normally
 
 ## Key files
-### Root — entry (no Route.kt)
+### Root — entry
 - com/vayunmathur/appstore/MainActivity.kt
+- com/vayunmathur/appstore/Route.kt
 ### data/ — catalog, providers, installer, security
 - com/vayunmathur/appstore/data/CatalogRepository.kt
 - com/vayunmathur/appstore/data/AppProvider.kt
@@ -69,14 +69,14 @@ _Install: ./install appstore (dev by default)._
 - com/vayunmathur/appstore/data/RestrictedPackages.kt
 ### domain/ — pure ranking (no Android)
 - com/vayunmathur/appstore/domain/SearchRanking.kt
-### util/ — ViewModel + per-area ops
-- com/vayunmathur/appstore/util/AppStoreViewModel.kt
-- com/vayunmathur/appstore/util/AppStoreUiContract.kt
-- com/vayunmathur/appstore/util/AppStoreHomeOps.kt
-- com/vayunmathur/appstore/util/AppStoreSearchOps.kt
-- com/vayunmathur/appstore/util/AppStoreDetailOps.kt
-- com/vayunmathur/appstore/util/AppStoreUpdateOps.kt
-- com/vayunmathur/appstore/util/AppStoreActionOps.kt
+### platform/ — ViewModel + per-area ops
+- com/vayunmathur/appstore/platform/AppStoreViewModel.kt
+- com/vayunmathur/appstore/platform/AppStoreUiContract.kt
+- com/vayunmathur/appstore/platform/AppStoreHomeOps.kt
+- com/vayunmathur/appstore/platform/AppStoreSearchOps.kt
+- com/vayunmathur/appstore/platform/AppStoreDetailOps.kt
+- com/vayunmathur/appstore/platform/AppStoreUpdateOps.kt
+- com/vayunmathur/appstore/platform/AppStoreActionOps.kt
 ### ui/ — store pages
 - com/vayunmathur/appstore/ui/HomePage.kt
 - com/vayunmathur/appstore/ui/SearchPage.kt
@@ -90,7 +90,10 @@ _Install: ./install appstore (dev by default)._
 - com/vayunmathur/appstore/ui/LibraryPage.kt
 - com/vayunmathur/appstore/ui/UpdatesPage.kt
 - com/vayunmathur/appstore/ui/SourcesPage.kt
+- com/vayunmathur/appstore/ui/SourcesScreen.kt — stateless sources screen (previews/tests)
 - com/vayunmathur/appstore/ui/TrustPage.kt
+- com/vayunmathur/appstore/ui/dialogs/UninstallDialog.kt — `Route.UninstallDialog` content
+- com/vayunmathur/appstore/ui/dialogs/TvUninstallDialog.kt — TV `UninstallDialog` content
 
 ## Verify (this module only)
 ```

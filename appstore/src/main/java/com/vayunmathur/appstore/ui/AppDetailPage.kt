@@ -39,6 +39,7 @@ fun AppDetailPage(
     onBack: () -> Unit,
     onOpenTrust: () -> Unit = {},
     onOpenScreenshot: (Int) -> Unit = {},
+    onOpenUninstallDialog: () -> Unit = {},
 ) {
     LaunchedEffect(packageName) { viewModel.loadDetail(packageName) }
     val state by viewModel.detail.collectAsState()
@@ -48,6 +49,7 @@ fun AppDetailPage(
         onBack = onBack,
         onOpenTrust = onOpenTrust,
         onOpenScreenshot = onOpenScreenshot,
+        onOpenUninstallDialog = onOpenUninstallDialog,
     )
 }
 

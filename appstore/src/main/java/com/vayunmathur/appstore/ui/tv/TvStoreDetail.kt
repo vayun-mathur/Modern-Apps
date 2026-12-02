@@ -27,13 +27,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.library.tv.TvButton
-import com.vayunmathur.library.tv.TvDialog
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.tvContentStart
 import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.IconPackage
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * One app's TV page: two panes side by side, no backdrop. Left is identity plus
@@ -50,6 +48,7 @@ fun TvStoreDetail(
     packageName: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUninstallDialog: () -> Unit = {},
 ) {
     // The Detail route's argument, reloaded whenever it changes so a
     // restored entry shows its own app.
@@ -66,6 +65,7 @@ fun TvStoreDetail(
         onDismissFailure = viewModel::dismissInstallFailure,
         onBack = onBack,
         modifier = modifier,
+        onOpenUninstallDialog = onOpenUninstallDialog,
     )
 }
 
@@ -80,10 +80,10 @@ internal fun TvStoreDetailScreen(
     onOpenInPlayStore: (String) -> Unit = {},
     onDismissFailure: (String) -> Unit = {},
     onBack: () -> Unit = {},
+    onOpenUninstallDialog: () -> Unit = {},
 ) {
     val app = state.app
     val primaryFocus = remember(app?.packageName) { FocusRequester() }
-    var showUninstallConfirm by remember(app?.packageName) { mutableStateOf(false) }
     if (app == null) {
         TvEmptyState(
             title = stringResource(R.string.home_empty_title),
@@ -110,7 +110,7 @@ internal fun TvStoreDetailScreen(
                 focusRequester = primaryFocus,
                 onInstall = { onInstall(app) },
                 onOpen = { onOpen(app.packageName) },
-                onUninstall = { showUninstallConfirm = true },
+                onUninstall = onOpenUninstallDialog,
                 onDismissFailure = { onDismissFailure(app.packageName) },
                 modifier = Modifier.weight(DETAIL_IDENTITY_WEIGHT).fillMaxHeight(),
             )
@@ -121,42 +121,6 @@ internal fun TvStoreDetailScreen(
                 modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
             )
         }
-    }
-    if (showUninstallConfirm) {
-        TvUninstallConfirm(
-            app = app,
-            onDismiss = { showUninstallConfirm = false },
-            onConfirm = {
-                showUninstallConfirm = false
-                onUninstall(app.packageName)
-            },
-        )
-    }
-}
-
-/** Uninstall confirmation dialog for the detail screen. */
-@Composable
-private fun TvUninstallConfirm(
-    app: UnifiedApp,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    TvDialog(
-        title = stringResource(R.string.uninstall_3, app.name),
-        body = stringResource(
-            R.string.this_will_uninstall_you_can_reinstall_la, app.packageName
-        ),
-        onDismissRequest = onDismiss,
-    ) {
-        TvButton(
-            text = stringResource(UiR.string.cancel),
-            onClick = onDismiss,
-        )
-        TvButton(
-            text = stringResource(R.string.uninstall),
-            onClick = onConfirm,
-            primary = true,
-        )
     }
 }
 

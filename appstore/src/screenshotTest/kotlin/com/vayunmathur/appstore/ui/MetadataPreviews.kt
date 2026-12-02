@@ -9,8 +9,11 @@ import com.vayunmathur.appstore.platform.LibraryUiState
 import com.vayunmathur.appstore.platform.SearchActions
 import com.vayunmathur.appstore.platform.SearchUiState
 import com.vayunmathur.appstore.platform.SectionLayout
+import com.vayunmathur.appstore.platform.BrowseUiState
+import com.vayunmathur.appstore.platform.UpdateCheckStatus
 import com.vayunmathur.appstore.platform.UpdatesActions
 import com.vayunmathur.appstore.platform.UpdatesUiState
+import com.vayunmathur.appstore.ui.dialogs.UninstallDialog
 
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -170,6 +173,73 @@ class MetadataPreviews {
     @Composable
     fun Preview6Library() {
         ChromePreview(selectedTab = 3)
+    }
+
+    @PreviewTest
+    @Preview(name = "7-sources", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Sources() {
+        DynamicTheme(darkTheme = true) {
+            SourcesScreen(
+                autoInstallUpdates = true,
+                enabledSources = setOf(
+                    AppSource.MODERN_APPS, AppSource.FDROID, AppSource.ACCRESCENT,
+                ),
+                updateCheckStatus = UpdateCheckStatus(
+                    lastCheckMs = 1_785_566_534_600,
+                    scheduled = true,
+                    workerState = "ENQUEUED",
+                ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-browse", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Browse() {
+        DynamicTheme(darkTheme = true) {
+            BrowseScreen(
+                state = BrowseUiState(
+                    sectionId = "modern-recent",
+                    title = "New from Modern Apps",
+                    apps = MODERN,
+                    installedPackages = setOf("com.vayunmathur.calculator"),
+                    installedIcons = ICONS,
+                ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-screenshots", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9Screenshots() {
+        DynamicTheme(darkTheme = true) {
+            ScreenshotViewerScreen(
+                appName = "Aegis Authenticator",
+                urls = listOf(
+                    "https://f-droid.org/repo/com.beemdevelopment.aegis/en-US/phoneScreenshot/1.png",
+                    "https://f-droid.org/repo/com.beemdevelopment.aegis/en-US/phoneScreenshot/2.png",
+                ),
+                initialIndex = 0,
+                onClose = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-uninstall-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10UninstallDialog() {
+        DynamicTheme(darkTheme = true) {
+            UninstallDialog(
+                appName = "Aegis Authenticator",
+                packageName = "com.beemdevelopment.aegis",
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
     }
 }
 

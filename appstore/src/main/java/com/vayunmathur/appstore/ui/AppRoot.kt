@@ -17,6 +17,7 @@ import com.vayunmathur.appstore.ui.SearchPage
 import com.vayunmathur.appstore.ui.SourcesPage
 import com.vayunmathur.appstore.ui.TrustPage
 import com.vayunmathur.appstore.ui.UpdatesPage
+import com.vayunmathur.appstore.ui.dialogs.UninstallDialog
 import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconHome
@@ -25,6 +26,7 @@ import com.vayunmathur.library.ui.IconProvider
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
@@ -151,6 +153,23 @@ private fun AppTabs(
                             backStack.add(Route.Screenshots(app.name, app.screenshots, index))
                         }
                     },
+                    onOpenUninstallDialog = {
+                        val app = viewModel.detail.value.app
+                        if (app != null) {
+                            backStack.add(Route.UninstallDialog(app.packageName, app.name))
+                        }
+                    },
+                )
+            }
+            entry<Route.UninstallDialog>(metadata = DialogPage()) { route ->
+                UninstallDialog(
+                    appName = route.appName,
+                    packageName = route.packageName,
+                    onConfirm = {
+                        backStack.pop()
+                        viewModel.uninstallApp(route.packageName)
+                    },
+                    onDismiss = { backStack.pop() },
                 )
             }
             entry<Route.Screenshots> { route ->

@@ -2,6 +2,9 @@ package com.vayunmathur.appstore.ui
 import com.vayunmathur.appstore.platform.AppDetailActions
 import com.vayunmathur.appstore.platform.AppDetailUiState
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasClickAction
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.InstalledInfo
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.ui.dialogs.UninstallDialog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -19,9 +23,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Detail-screen action flows: uninstall asks first (the dialog names
- * the app and package) and only the confirm reaches the actions; the
- * dismiss path leaves the installed app installed.
+ * Detail-screen action flows: uninstall asks first — the screen pushes
+ * the uninstall dialog route (the dialog names the app and package)
+ * and only the dialog confirm reaches the actions; the dismiss path
+ * leaves the installed app installed.
  */
 @RunWith(RobolectricTestRunner::class)
 class AppDetailActionsFlowTest {
@@ -48,17 +53,15 @@ class AppDetailActionsFlowTest {
     )
 
     /** The uninstall affordance is an icon-only button: walk the
-     *  clickables (back, Open, delete) until the dialog appears. */
-    private fun openUninstallDialog() {
+     *  clickables (back, Open, delete) until the dialog route is pushed. */
+    private fun openUninstallDialog(onPushed: () -> Boolean) {
         val count = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size
         for (i in 0 until count) {
             runCatching { rule.onAllNodes(hasClickAction())[i].performClick() }
             rule.waitForIdle()
-            if (rule.onAllNodesWithText("Uninstall Example?").fetchSemanticsNodes().isNotEmpty()) {
-                return
-            }
+            if (onPushed()) return
         }
-        throw AssertionError("uninstall dialog never appeared")
+        throw AssertionError("uninstall dialog route was never pushed")
     }
 
     @Test
@@ -69,9 +72,23 @@ class AppDetailActionsFlowTest {
                 uninstalled = packageName
             }
         }
-        rule.setContent { AppDetailScreen(state = state(), actions = actions) }
-        openUninstallDialog()
-        // The dialog is up; nothing has been uninstalled yet.
+        var pushed by mutableStateOf(false)
+        rule.setContent {
+            if (pushed) {
+                UninstallDialog(
+                    appName = "Example", packageName = "com.example.app",
+                    onConfirm = { actions.uninstallApp("com.example.app") },
+                    onDismiss = {},
+                )
+            } else {
+                AppDetailScreen(
+                    state = state(), actions = actions,
+                    onOpenUninstallDialog = { pushed = true },
+                )
+            }
+        }
+        openUninstallDialog { pushed }
+        // The dialog route is pushed; nothing has been uninstalled yet.
         assertNull(uninstalled)
         rule.onNodeWithText("Uninstall Example?").assertIsDisplayed()
         rule.onNodeWithText("Uninstall").performClick()
@@ -86,8 +103,22 @@ class AppDetailActionsFlowTest {
                 uninstalled = packageName
             }
         }
-        rule.setContent { AppDetailScreen(state = state(), actions = actions) }
-        openUninstallDialog()
+        var pushed by mutableStateOf(false)
+        rule.setContent {
+            if (pushed) {
+                UninstallDialog(
+                    appName = "Example", packageName = "com.example.app",
+                    onConfirm = { actions.uninstallApp("com.example.app") },
+                    onDismiss = {},
+                )
+            } else {
+                AppDetailScreen(
+                    state = state(), actions = actions,
+                    onOpenUninstallDialog = { pushed = true },
+                )
+            }
+        }
+        openUninstallDialog { pushed }
         rule.onNodeWithText("Cancel").performClick()
         assertNull(uninstalled)
     }

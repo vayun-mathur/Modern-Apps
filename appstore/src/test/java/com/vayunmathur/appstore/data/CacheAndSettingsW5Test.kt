@@ -18,12 +18,17 @@ import org.robolectric.RobolectricTestRunner
 /** W5: DownloadCache sweeping rules and SettingsRepository persisted reads. */
 @RunWith(RobolectricTestRunner::class)
 class CacheAndSettingsW5Test {
+    private companion object {
+        /** Fixed sweep clock: stale is 100s before it, fresh is at it. */
+        const val FIXED_NOW_MS = 1_700_000_000_000L
+    }
+
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
     fun sweepRemovesStaleApksAndVersionDirsButKeepsFreshAndVerified() {
         val root = File(ctx.cacheDir, "w5-sweep-${System.nanoTime()}").apply { mkdirs() }
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW_MS
         val stale = now - 100_000_000L
         fun file(path: String, modified: Long, content: String = "x"): File {
             val f = File(root, path)

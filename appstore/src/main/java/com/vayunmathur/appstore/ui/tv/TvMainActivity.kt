@@ -22,6 +22,8 @@ import com.vayunmathur.library.ui.IconPackage
 import com.vayunmathur.library.ui.IconProvider
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.appstore.ui.dialogs.TvUninstallDialog
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
@@ -72,6 +74,10 @@ sealed interface TvStoreRoute : NavKey {
     /** One app's page, pushed over the rail tab that opened it. */
     @Serializable
     data class Detail(val packageName: String) : TvStoreRoute
+
+    /** Uninstall confirmation dialog for the app named by [packageName]. */
+    @Serializable
+    data class UninstallDialog(val packageName: String, val appName: String) : TvStoreRoute
 }
 
 /**
@@ -187,6 +193,25 @@ private fun TvStoreNavigation(viewModel: TvStoreViewModel) {
                 viewModel = viewModel,
                 packageName = route.packageName,
                 onBack = { backStack.pop() },
+                onOpenUninstallDialog = {
+                    val app = viewModel.detail.value.app
+                    if (app != null) {
+                        backStack.add(
+                            TvStoreRoute.UninstallDialog(app.packageName, app.name)
+                        )
+                    }
+                },
+            )
+        }
+        entry<TvStoreRoute.UninstallDialog>(metadata = DialogPage()) { route ->
+            TvUninstallDialog(
+                appName = route.appName,
+                packageName = route.packageName,
+                onDismiss = { backStack.pop() },
+                onConfirm = {
+                    backStack.pop()
+                    viewModel.uninstallApp(route.packageName)
+                },
             )
         }
     }

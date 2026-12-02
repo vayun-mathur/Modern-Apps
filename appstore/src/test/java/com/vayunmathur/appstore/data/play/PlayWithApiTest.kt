@@ -1,4 +1,5 @@
 package com.vayunmathur.appstore.data.play
+// FIXTURE RELATIVE-TIME EXCEPTION: PlayRepository.withApi checks the cached dispensed-at stamp against the real wall clock (12h freshness window), so the fixture must seed relative to now or a fixed stamp would read as expired
 
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 

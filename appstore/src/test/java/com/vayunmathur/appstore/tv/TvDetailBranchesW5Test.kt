@@ -1,7 +1,11 @@
 package com.vayunmathur.appstore.tv
 import com.vayunmathur.appstore.platform.TvDetailUiState
+import com.vayunmathur.appstore.ui.dialogs.TvUninstallDialog
 import com.vayunmathur.appstore.ui.tv.TvStoreDetailScreen
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -62,27 +66,36 @@ class TvDetailBranchesW5Test {
     @Test
     fun installedAppUninstallConfirmAndCancel() {
         var uninstalled: String? = null
+        var pushed by mutableStateOf(false)
         rule.setContent {
-            TvStoreDetailScreen(
-                state = TvDetailUiState(
-                    app = app(),
-                    installedInfo = InstalledInfo("com.example.tvdetail", "TV Detail App", "1.0", 2L),
-                ),
-                onUninstall = { uninstalled = it },
-            )
+            if (pushed) {
+                TvUninstallDialog(
+                    appName = "TV Detail App", packageName = "com.example.tvdetail",
+                    onDismiss = { pushed = false },
+                    onConfirm = { uninstalled = "com.example.tvdetail" },
+                )
+            } else {
+                TvStoreDetailScreen(
+                    state = TvDetailUiState(
+                        app = app(),
+                        installedInfo = InstalledInfo("com.example.tvdetail", "TV Detail App", "1.0", 2L),
+                    ),
+                    onUninstall = { uninstalled = it },
+                    onOpenUninstallDialog = { pushed = true },
+                )
+            }
         }
         rule.onNodeWithText("Uninstall", substring = true).assertIsDisplayed()
         click("Uninstall")
-        // Confirmation appears; cancel first.
+        // The dialog route is pushed; nothing has been uninstalled yet.
+        assertTrue(pushed)
+        assertEquals(null, uninstalled)
         assertTrue(exists("Cancel"))
         click("Cancel")
         assertEquals(null, uninstalled)
-        // Again and confirm.
+        // Reopen and confirm in the dialog.
         click("Uninstall")
-        // Confirm in the dialog (the second Uninstall node).
-        val nodes = rule.onAllNodes(hasClickAction() and hasText("Uninstall", substring = true))
-        nodes[nodes.fetchSemanticsNodes().lastIndex]
-            .performSemanticsAction(SemanticsActions.OnClick)
+        click("Uninstall")
         assertEquals("com.example.tvdetail", uninstalled)
     }
 

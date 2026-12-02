@@ -23,6 +23,11 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class TvStoreUpdatesRichTest {
+    private companion object {
+        /** Fixed last-checked stamp (one minute before the updates preview epoch). */
+        const val FIXED_LAST_CHECKED_MS = 1_785_566_474_600L
+    }
+
 
     @get:Rule
     val rule = createComposeRule()
@@ -82,7 +87,7 @@ class TvStoreUpdatesRichTest {
 
     @Test
     fun `last checked time renders a status line`() {
-        val state = TvUpdatesUiState(lastCheckedAt = System.currentTimeMillis() - 60_000L)
+        val state = TvUpdatesUiState(lastCheckedAt = FIXED_LAST_CHECKED_MS)
         rule.setContent { TvStoreUpdatesScreen(state = state) }
         rule.waitForIdle()
         assertTrue(exists("Everything is up to date"))
