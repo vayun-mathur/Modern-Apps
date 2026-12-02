@@ -170,6 +170,54 @@ class AssistantTools(
                 )
             }
         },
+        "screentime_get_usage" to { _ ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeScreentimeUsage(
+                    intents.getScreentimeUsage(
+                        com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery.MAX_TOP_APPS,
+                    ),
+                )
+            }
+        },
+        "education_get_progress" to { _ ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeEducationProgress(intents.getEducationProgress())
+            }
+        },
+        "news_search_headlines" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
+                com.vayunmathur.openassistant.platform.summarizeNewsHeadlines(
+                    intents.searchNewsHeadlines(
+                        a.string("query"),
+                        a.string("category").takeIf { it.isNotBlank() },
+                        limit,
+                    ),
+                )
+            }
+        },
+        "news_top_stories" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
+                com.vayunmathur.openassistant.platform.summarizeNewsHeadlines(
+                    intents.topNewsStories(a.string("category").takeIf { it.isNotBlank() }, limit),
+                )
+            }
+        },
+        "news_get_story" to { a ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeNewsStory(
+                    intents.getNewsStory(a.string("story_id")),
+                )
+            }
+        },
+        "news_read_article" to { a ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeNewsArticle(
+                    intents.readNewsArticle(a.string("url"), a.number("offset").toInt()),
+                )
+            }
+        },
         "get_directions" to { a ->
             intents.runTool {
                 intents.getDirections(

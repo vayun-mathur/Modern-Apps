@@ -68,6 +68,16 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
+import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
+import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
+import com.vayunmathur.library.intents.education.EducationProgressData
+import com.vayunmathur.library.intents.news.NewsArticleExcerptData
+import com.vayunmathur.library.intents.news.NewsArticleQuery
+import com.vayunmathur.library.intents.news.NewsHeadlineData
+import com.vayunmathur.library.intents.news.NewsSearchQuery
+import com.vayunmathur.library.intents.news.NewsStoryData
+import com.vayunmathur.library.intents.news.NewsStoryQuery
+import com.vayunmathur.library.intents.news.NewsTopQuery
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
@@ -285,6 +295,34 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
         memoryDao.upsert(Memory(content))
         return "Success: Added memory"
     }
+    suspend fun topNewsStories(category: String?, limit: Int): List<NewsHeadlineData> = launchIntent(
+        context,
+        "com.vayunmathur.news",
+        "com.vayunmathur.news.intents.TopStoriesIntent",
+        NewsTopQuery(category, limit),
+    )
+
+    suspend fun readNewsArticle(url: String, offset: Int): NewsArticleExcerptData = launchIntent(
+        context,
+        "com.vayunmathur.news",
+        "com.vayunmathur.news.intents.ReadArticleIntent",
+        NewsArticleQuery(url, offset),
+    )
+
+    suspend fun searchNewsHeadlines(query: String, category: String?, limit: Int): List<NewsHeadlineData> = launchIntent(
+        context,
+        "com.vayunmathur.news",
+        "com.vayunmathur.news.intents.SearchHeadlinesIntent",
+        NewsSearchQuery(query, category, limit),
+    )
+
+    suspend fun getNewsStory(storyId: String): NewsStoryData = launchIntent(
+        context,
+        "com.vayunmathur.news",
+        "com.vayunmathur.news.intents.GetStoryIntent",
+        NewsStoryQuery(storyId),
+    )
+
 }
 
 /** Missing App Exception: a string implementation for missing app exception. */
@@ -427,6 +465,7 @@ fun filterContacts(query: String, contacts: List<ContactData>, cap: Int = 10): L
     return contacts.filter {
         it.name.lowercase().contains(needle) || it.phoneNumber.lowercase().contains(needle)
     }.take(cap)
+
 }
 
 /**
@@ -686,45 +725,3 @@ suspend inline fun <reified Input : Any> launchIntentU(
     )
     if (stringOutput == "package $packageName doesn't exist") throw MissingAppException(packageName)
 }
-
-private const val HEALTH_SUMMARY_CHARS = 300
-
-fun formatHealthValue(value: Double): String =
-    if (value == value.toLong().toDouble()) {
-        value.toLong().toString()
-    } else {
-        "%.2f".format(value).trimEnd('0').trimEnd('.')
-    }
-
-/**
- * One-line aggregate health summary for the model. The DTO already carries
- * aggregates only; this renders them (latest, average, min/max, total,
- * counts) in a few hundred characters and never any record-level data.
- */
-
-fun summarizeHealthMetric(summary: HealthMetricSummaryData): String {
-    if (summary.error != null) return "Error: health summary unavailable (${summary.error})".take(HEALTH_SUMMARY_CHARS)
-    val rangeLabel = when (summary.range) {
-        "today" -> "today"
-        "7d" -> "last 7 days"
-        "30d" -> "last 30 days"
-        else -> summary.range
-    }
-    if (summary.recordCount == 0) return "No ${summary.metric} data in the $rangeLabel."
-    val parts = mutableListOf<String>()
-    summary.latestValue?.let { parts += "latest ${formatHealthValue(it)} ${summary.unit}".trim() }
-    summary.average?.let {
-        val label = if (summary.cumulative) "avg/day" else "avg"
-        parts += "$label ${formatHealthValue(it)} ${summary.unit}".trim()
-    }
-    val min = summary.min
-    val max = summary.max
-    if (min != null && max != null) {
-        parts += "range ${formatHealthValue(min)}-${formatHealthValue(max)} ${summary.unit}".trim()
-    }
-    summary.total?.let { parts += "total ${formatHealthValue(it)} ${summary.unit}".trim() }
-    parts += "${summary.recordCount} records over ${summary.daysWithData} day(s)"
-    return "${summary.metric} ($rangeLabel): ${parts.joinToString("; ")}".take(HEALTH_SUMMARY_CHARS)
-}
-
-/** Short ride-estimate summary for the model. */

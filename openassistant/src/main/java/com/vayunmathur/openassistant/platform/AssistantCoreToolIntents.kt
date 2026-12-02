@@ -73,6 +73,9 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
+import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
+import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
+import com.vayunmathur.library.intents.education.EducationProgressData
 
 
 /**
@@ -345,4 +348,19 @@ internal abstract class AssistantCoreToolIntents(
         )
         return summarizeHealthMetric(result)
     }
+    suspend fun getScreentimeUsage(limit: Int): ScreentimeUsageData = launchIntent(
+        context,
+        "com.vayunmathur.screentime",
+        "com.vayunmathur.screentime.intents.GetUsageIntent",
+        ScreentimeUsageQuery(limit),
+    )
+
+    suspend fun getEducationProgress(): EducationProgressData =
+        launchIntent<Unit, EducationProgressData>(
+            context,
+            "com.vayunmathur.education",
+            "com.vayunmathur.education.intents.GetProgressIntent",
+            Unit,
+        )
+
 }
