@@ -15,7 +15,14 @@ import com.vayunmathur.library.ui.Scaffold
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.music.Route
 import com.vayunmathur.music.data.Music
+import com.vayunmathur.music.data.Album
+import com.vayunmathur.music.data.Artist
+import com.vayunmathur.music.data.Playlist
 import com.vayunmathur.music.ui.components.MusicTabsBar
+import com.vayunmathur.music.ui.dialogs.AddToPlaylistDialogContent
+import com.vayunmathur.music.ui.dialogs.CreatePlaylistDialog
+import com.vayunmathur.music.ui.dialogs.DeletePlaylistDialogContent
+import com.vayunmathur.music.ui.dialogs.RenamePlaylistDialogContent
 import com.vayunmathur.music.ui.components.NowPlayingBar
 import com.vayunmathur.music.platform.AlbumDetailUiState
 import com.vayunmathur.music.platform.MusicActions
@@ -136,7 +143,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "1-songs", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-home", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Songs() {
         Tabbed(selectedTab = 0) {
@@ -149,7 +156,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-now-playing", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "5-song", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2NowPlaying() {
         DynamicTheme(darkTheme = true) {
@@ -162,7 +169,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-album", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "6-album-detail", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3Album() {
         DynamicTheme(darkTheme = true) {
@@ -192,7 +199,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "4-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "13-song-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview4Expanded() {
         DynamicTheme(darkTheme = true) {
@@ -212,6 +219,162 @@ class MetadataPreviews {
                     )
                 },
             )
+        }
+    }
+
+    private val albums = listOf(
+        Album(100, "After Hours", "content://media/external/audio/albumart/100"),
+        Album(101, "Coastlines", "content://media/external/audio/albumart/101"),
+        Album(102, "Homebound", "content://media/external/audio/albumart/102"),
+        Album(103, "Meadow", "content://media/external/audio/albumart/103"),
+    )
+
+    private val artists = listOf(
+        Artist(10, "The Neon Owls", "content://media/external/audio/artists/10"),
+        Artist(11, "Marina Vale", "content://media/external/audio/artists/11"),
+        Artist(12, "Kite & Ember", "content://media/external/audio/artists/12"),
+        Artist(13, "June Sparrow", "content://media/external/audio/artists/13"),
+    )
+
+    private val playlists = listOf(
+        Playlist(1, "Driving"),
+        Playlist(2, "Morning"),
+        Playlist(3, "Focus"),
+    )
+
+    @PreviewTest
+    @Preview(name = "2-albums", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewAlbums() {
+        Tabbed(selectedTab = 1) {
+            AlbumsContent(
+                backStack = backStack,
+                albums = albums,
+                loaded = true,
+                artistLabel = { album ->
+                    com.vayunmathur.library.ui.Text(
+                        when (album.id) {
+                            100L -> "The Neon Owls"
+                            101L -> "Marina Vale"
+                            102L -> "Kite & Ember"
+                            else -> "June Sparrow"
+                        },
+                    )
+                },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "3-artists", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewArtists() {
+        Tabbed(selectedTab = 2) {
+            ArtistsContent(
+                backStack = backStack,
+                artists = artists,
+                loaded = true,
+                artUris = { emptyList() },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-playlists", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewPlaylists() {
+        Tabbed(selectedTab = 3) {
+            PlaylistsContent(
+                backStack = backStack,
+                playlists = playlists,
+                loaded = true,
+                emptyAction = {},
+                artUris = { emptyList() },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-artist-detail", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewArtistDetail() {
+        DynamicTheme(darkTheme = true) {
+            ArtistDetailContent(
+                backStack = backStack,
+                artist = artists[0],
+                tracks = library.filter { it.artistId == 10L },
+                albums = albums.filter { it.id == 100L },
+                totalDurationMs = 465_000,
+                isPlaying = { it.id == 1L },
+                onPlay = {},
+                onShuffle = {},
+                onAlbumClick = {},
+                onTrackClick = { _, _ -> },
+                bottomBar = { PreviewNowPlayingBar() },
+                onNavigateBack = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-playlist-detail", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewPlaylistDetail() {
+        DynamicTheme(darkTheme = true) {
+            PlaylistDetailContent(
+                playlist = playlists[0],
+                tracks = library.take(4),
+                isPlaying = { it.id == 1L },
+                onDeleteRequest = {},
+                onRenameRequest = {},
+                onPlay = {},
+                onShuffle = {},
+                onTrackClick = { _, _ -> },
+                onRemoveTrack = {},
+                bottomBar = { PreviewNowPlayingBar() },
+                onNavigateBack = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-add-to-playlist-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewAddToPlaylistDialog() {
+        DynamicTheme(darkTheme = true) {
+            AddToPlaylistDialogContent(
+                playlists = playlists,
+                onCreate = {},
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-create-playlist-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewCreatePlaylistDialog() {
+        DynamicTheme(darkTheme = true) {
+            CreatePlaylistDialog(onDismiss = {}, onCreate = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-delete-playlist-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewDeletePlaylistDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeletePlaylistDialogContent(name = "Driving", onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-rename-playlist-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewRenamePlaylistDialog() {
+        DynamicTheme(darkTheme = true) {
+            RenamePlaylistDialogContent(initialName = "Driving", onConfirm = {}, onDismiss = {})
         }
     }
 }

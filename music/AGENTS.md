@@ -14,7 +14,7 @@ _Install: ./install music (dev by default)._
 **Purpose:** Offline M3Y music player — local library by song/album/artist/playlist, synced lyrics from file tags, Cast to TV, Android Auto. No network permission at all.
 **Key features:**
 - Library scan into Room (`Music`/`Album`/`Artist`/`Playlist`) with `SyncWorker`; now-playing + queue + shuffle, wide-layout player
-- Embedded + synced lyrics views; playlist CRUD dialogs; audio-preview + play/search assistant intents + capped assistant reads (now-playing summary, playlist names/counts ≤10, playlist track titles ≤10, search capped at 20 hits)
+- Embedded + synced lyrics views; playlist CRUD as dialog routes (`CreatePlaylistDialog`, `DeletePlaylistDialog`, `RenamePlaylistDialog`, `AddToPlaylistDialog` with `DialogPage()` metadata and stateless contents under `ui/dialogs/`); audio-preview + play/search assistant intents + capped assistant reads (now-playing summary, playlist names/counts ≤10, playlist track titles ≤10, search capped at 20 hits)
 - Playback in `service/PlaybackService` (local) / `CastingPlayer` (remote via `:sdk:cast`); `MusicLibraryTree` exposes the Auto tree
 **Architecture / data-flow:** `ui/` tabs + now-playing → `platform/MusicViewModel` (+ `MusicUiContract`) + `platform/PlaybackManager` → `data/MusicRepository` over Room + `service/PlaybackService`; `platform/CastPlayback` + `service/CastQueue` take over when casting.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/MusicTabsScreen.kt` → `platform/PlaybackManager.kt` → `service/PlaybackService.kt` → `data/MusicRepository.kt`.
@@ -81,8 +81,17 @@ _Install: ./install music (dev by default)._
 - com/vayunmathur/music/ui/components/AddToPlaylistButton.kt
 - com/vayunmathur/music/ui/components/MusicTabsBar.kt
 - com/vayunmathur/music/ui/components/TrackListItem.kt
+- com/vayunmathur/music/ui/AlbumsContent.kt
+- com/vayunmathur/music/ui/ArtistsContent.kt
+- com/vayunmathur/music/ui/PlaylistsContent.kt
+- com/vayunmathur/music/ui/AlbumDetailContent.kt
+- com/vayunmathur/music/ui/ArtistDetailContent.kt
+- com/vayunmathur/music/ui/PlaylistDetailContent.kt
 - com/vayunmathur/music/ui/dialogs/AddToPlaylistDialog.kt
+- com/vayunmathur/music/ui/dialogs/AddToPlaylistDialogContent.kt
 - com/vayunmathur/music/ui/dialogs/CreatePlaylistDialog.kt
+- com/vayunmathur/music/ui/dialogs/DeletePlaylistDialogContent.kt
+- com/vayunmathur/music/ui/dialogs/RenamePlaylistDialogContent.kt
 
 ## Verify (this module only)
 ```

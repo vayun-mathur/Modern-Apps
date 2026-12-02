@@ -17,7 +17,11 @@ import com.vayunmathur.music.ui.ArtistDetailScreen
 import com.vayunmathur.music.ui.MusicTabsScreen
 import com.vayunmathur.music.ui.PlaylistDetailScreen
 import com.vayunmathur.music.ui.SongScreen
+import com.vayunmathur.music.data.Playlist
 import com.vayunmathur.music.ui.dialogs.AddToPlaylistDialog
+import com.vayunmathur.music.ui.dialogs.CreatePlaylistDialog
+import com.vayunmathur.music.ui.dialogs.DeletePlaylistDialogContent
+import com.vayunmathur.music.ui.dialogs.RenamePlaylistDialogContent
 
 @Composable
 fun Navigation(musicViewModel: MusicViewModel) {
@@ -67,6 +71,37 @@ fun Navigation(musicViewModel: MusicViewModel) {
         }
         entry<Route.AddToPlaylistDialog>(metadata = DialogPage()) {
             AddToPlaylistDialog(backStack, musicViewModel, it.musicId)
+        }
+        entry<Route.CreatePlaylistDialog>(metadata = DialogPage()) {
+            CreatePlaylistDialog(
+                onDismiss = { backStack.pop() },
+                onCreate = { name ->
+                    backStack.pop()
+                    musicViewModel.createPlaylist(name)
+                },
+            )
+        }
+        entry<Route.DeletePlaylistDialog>(metadata = DialogPage()) { route ->
+            DeletePlaylistDialogContent(
+                name = route.name,
+                onConfirm = {
+                    val toDelete = Playlist(route.playlistId, route.name)
+                    backStack.pop()
+                    backStack.pop()
+                    musicViewModel.deletePlaylist(toDelete)
+                },
+                onDismiss = { backStack.pop() },
+            )
+        }
+        entry<Route.RenamePlaylistDialog>(metadata = DialogPage()) { route ->
+            RenamePlaylistDialogContent(
+                initialName = route.name,
+                onConfirm = { newName ->
+                    backStack.pop()
+                    musicViewModel.renamePlaylist(Playlist(route.playlistId, route.name), newName)
+                },
+                onDismiss = { backStack.pop() },
+            )
         }
     }
 }

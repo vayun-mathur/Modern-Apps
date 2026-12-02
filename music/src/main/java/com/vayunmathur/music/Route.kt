@@ -41,4 +41,16 @@ sealed interface Route : NavKey {
     /** Immutable value describing add to playlist dialog; carries musicId. */
     @Serializable
     data class AddToPlaylistDialog(val musicId: Long) : Route
+
+    /** Create-playlist dialog destination. */
+    @Serializable
+    data object CreatePlaylistDialog : Route
+
+    /** Delete confirmation for the playlist [playlistId] named [name]. */
+    @Serializable
+    data class DeletePlaylistDialog(val playlistId: Long, val name: String) : Route
+
+    /** Rename editor for the playlist [playlistId], starting from [name]. */
+    @Serializable
+    data class RenamePlaylistDialog(val playlistId: Long, val name: String) : Route
 }

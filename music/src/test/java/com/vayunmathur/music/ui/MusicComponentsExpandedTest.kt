@@ -119,8 +119,21 @@ class MusicComponentsExpandedTest {
 
     @Test
     fun newPlaylistFabOpensTheDialogAndCancelClosesItWithoutCreating() {
-        val vm = viewModel()
-        composeRule.setContent { NewPlaylistFab(vm) }
+        composeRule.setContent {
+            val nav = androidx.compose.runtime.remember {
+                com.vayunmathur.library.util.NavBackStack<com.vayunmathur.music.Route>(
+                    arrayOf(com.vayunmathur.music.Route.Home),
+                )
+            }
+            NewPlaylistFab(nav)
+            // Host the dialog content the way the CreatePlaylistDialog route entry does.
+            if (nav.last() is com.vayunmathur.music.Route.CreatePlaylistDialog) {
+                com.vayunmathur.music.ui.dialogs.CreatePlaylistDialog(
+                    onDismiss = { nav.pop() },
+                    onCreate = { nav.pop() },
+                )
+            }
+        }
         composeRule.onNodeWithContentDescription("Add").performClick()
         composeRule.onNodeWithText(str(R.string.dialog_create_playlist)).assertIsDisplayed()
         composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.cancel)).performClick()
