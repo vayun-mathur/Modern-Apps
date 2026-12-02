@@ -2,7 +2,6 @@ package com.vayunmathur.health.domain
 
 import com.vayunmathur.health.data.DoseEvent
 import com.vayunmathur.health.data.MedicationEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.MedicationStatus
 import com.vayunmathur.health.data.RepeatUnit
 import kotlinx.serialization.json.JsonArray
@@ -31,11 +30,10 @@ import kotlinx.datetime.LocalDate as KotlinLocalDate
  * `intent` is `plan` rather than `order` because nobody prescribed this — it is the user's own
  * account of what they intend to take. The course dates always travel as
  * `dosageInstruction.timing.repeat.boundsPeriod`, since MedicationRequest has no other field for
- * them; a [schedule] adds the reminder times to the same `repeat`.
+ * them; the dosage timing on the entry itself adds the dose times to the same `repeat`.
  */
 internal fun medicationRequestJson(
     entry: MedicationEntry,
-    schedule: MedicationSchedule? = null,
 ): String = buildJsonObject {
     put("resourceType", "MedicationRequest")
     put("id", entry.fhirId())
@@ -51,7 +49,7 @@ internal fun medicationRequestJson(
         add(
             buildJsonObject {
                 entry.dosageText?.takeIf { it.isNotBlank() }?.let { put("text", it) }
-                putJsonObject("timing") { putRepeat(entry, schedule) }
+                putJsonObject("timing") { putRepeat(entry) }
             }
         )
     }
@@ -86,51 +84,52 @@ private fun JsonObjectBuilder.putMedicationConcept(entry: MedicationEntry) {
  * and chosen weekdays become `dayOfWeek`.
  */
 
-/** Times of day and the derived frequency for a schedule's repeat. */
+/** Times of day and the derived frequency for the entry's repeat. */
 private fun JsonObjectBuilder.putScheduleTimes(
-    schedule: MedicationSchedule,
+    entry: MedicationEntry,
     weekly: Boolean,
     doseDays: Int,
 ) {
-    if (schedule.times.isEmpty()) return
+    if (entry.doseTimes.isEmpty()) return
     putJsonArray("timeOfDay") {
-        schedule.times.sorted().forEach { add(JsonPrimitive(formatTimeOfDay(it))) }
+        entry.doseTimes.sorted().forEach { add(JsonPrimitive(formatTimeOfDay(it))) }
     }
-    // frequency counts doses per period, so a weekly schedule multiplies its times of
+    // frequency counts doses per period, so a weekly timing multiplies its times of
     // day by the number of days it falls on.
     if (!weekly || doseDays > 0) {
-        put("frequency", schedule.times.size * (if (weekly) doseDays else 1))
+        put("frequency", entry.doseTimes.size * (if (weekly) doseDays else 1))
     }
 }
-private fun JsonObjectBuilder.putRepeat(entry: MedicationEntry, schedule: MedicationSchedule?) {
+private fun JsonObjectBuilder.putRepeat(entry: MedicationEntry) {
     putJsonObject("repeat") {
         putJsonObject("boundsPeriod") {
             put("start", formatClinicalDate(entry.startedAt))
-            // A finished course ends when it ended. An ongoing one ends when its reminders do,
-            // if they are set to.
+            // A finished course ends when it ended. An ongoing one ends on its
+            // planned end date, if it has one.
             val end = entry.endedAt?.takeIf { entry.status != MedicationStatus.Active }
                 ?.let { formatClinicalDate(it) }
-                ?: schedule?.endDate?.let { formatScheduleDate(it) }
+                ?: entry.plannedEndDate?.takeIf { entry.status == MedicationStatus.Active }
+                    ?.let { formatScheduleDate(it) }
             end?.let { put("end", it) }
         }
-        if (schedule == null) return@putJsonObject
+        if (entry.doseTimes.isEmpty()) return@putJsonObject
 
-        val weekly = schedule.repeatUnit == RepeatUnit.Weekly
-        val doseDays = Integer.bitCount(schedule.daysOfWeek and ALL_DAYS_MASK)
-        putScheduleTimes(schedule, weekly, doseDays)
-        put("period", schedule.interval)
+        val weekly = entry.repeatUnit == RepeatUnit.Weekly
+        val doseDays = Integer.bitCount(entry.daysOfWeek and ALL_DAYS_MASK)
+        putScheduleTimes(entry, weekly, doseDays)
+        put("period", entry.doseInterval)
         put("periodUnit", if (weekly) "wk" else "d")
         if (weekly && doseDays > 0) {
             putJsonArray("dayOfWeek") {
                 FHIR_DAYS.forEachIndexed { index, day ->
-                    if (schedule.daysOfWeek and (1 shl index) != 0) add(JsonPrimitive(day))
+                    if (entry.daysOfWeek and (1 shl index) != 0) add(JsonPrimitive(day))
                 }
             }
         }
     }
 }
 
-/** Bit 0 is Sunday, matching `MedicationSchedule.daysOfWeek`. */
+/** Bit 0 is Sunday, matching `MedicationEntry.daysOfWeek`. */
 private val FHIR_DAYS = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
 private const val ALL_DAYS_MASK = 0x7F
 
@@ -174,9 +173,10 @@ private fun JsonObject.medicationName(): Pair<String, String?>? {
 /**
  * A medication regimen read back from a `MedicationRequest`.
  *
- * Returns the entry and, when the request carries a `timing.repeat` this app can represent, the
- * schedule behind it — a provider's instructions are worth keeping rather than flattening to a
- * date range. The entry's `id` is the FHIR id; the importer assigns the local row id.
+ * When the request carries a `timing.repeat` this app can represent, its times
+ * land on the entry's own dosage timing — a provider's instructions are worth
+ * keeping rather than flattening to a date range. The entry's `id` is the FHIR
+ * id; the importer assigns the local row id.
  */
 
 /** The shared medication header: root, id, display name and RxCUI. */
@@ -198,7 +198,7 @@ private fun medHeader(data: String, type: String): MedHeader? {
 internal fun parseMedicationRequest(
     data: String,
     dataSourceId: String,
-): Pair<MedicationEntry, MedicationSchedule?>? {
+): MedicationEntry? {
     val header = medHeader(data, "MedicationRequest") ?: return null
     val root = header.root
     val id = header.id
@@ -216,21 +216,47 @@ internal fun parseMedicationRequest(
         ?: return null
     val boundsEnd = parseDateTime(bounds.string("end"))
 
-    val entry = MedicationEntry(
+    val timing = repeat?.let { parseRepeat(it, startedAt, boundsEnd) }
+    return MedicationEntry(
         id = id,
         rxcui = rxcui,
         displayName = displayName,
         status = status,
         startedAt = startedAt,
-        // An ongoing course's end is only planned, and belongs to the reminders.
+        // An ongoing course's end is only planned, so it lands on plannedEndDate.
         endedAt = boundsEnd?.takeIf { status != MedicationStatus.Active },
+        plannedEndDate = if (status == MedicationStatus.Active) {
+            timing?.plannedEndDate ?: boundsEnd?.toScheduleDateOrNull()
+        } else {
+            timing?.plannedEndDate
+        },
+        doseTimes = timing?.doseTimes.orEmpty(),
+        repeatUnit = timing?.repeatUnit ?: RepeatUnit.Daily,
+        doseInterval = timing?.doseInterval ?: 1,
+        daysOfWeek = timing?.daysOfWeek ?: 0,
+        scheduleAnchorDate = timing?.anchorDate,
+        // Imported timings arrive with reminders off. Someone else's record
+        // should not start a phone ringing on its own.
+        remindersEnabled = false,
         dosageText = dosage?.string("text"),
         note = root.firstNoteText(),
         fhirResourceId = id,
         dataSourceId = dataSourceId,
     )
-    return entry to repeat?.let { parseRepeat(it, id, startedAt, boundsEnd) }
 }
+
+/** This instant as a schedule date, or null when there is none. */
+private fun Instant?.toScheduleDateOrNull(): KotlinLocalDate? = this?.toScheduleDate()
+
+/** Dosage timing read from a FHIR `Timing.repeat`, before it lands on an entry. */
+private data class ParsedTiming(
+    val doseTimes: List<Int>,
+    val repeatUnit: RepeatUnit,
+    val doseInterval: Int,
+    val daysOfWeek: Int,
+    val anchorDate: KotlinLocalDate,
+    val plannedEndDate: KotlinLocalDate?,
+)
 
 /**
  * A medication a provider reports the patient as taking, from a `MedicationStatement` that is not
@@ -303,10 +329,9 @@ private fun repeatUnitInterval(
 }
 private fun parseRepeat(
     repeat: JsonObject,
-    medicationId: String,
     startedAt: Instant,
     endsAt: Instant?,
-): MedicationSchedule? {
+): ParsedTiming? {
     val times = (repeat["timeOfDay"] as? JsonArray)
         ?.mapNotNull { (it as? JsonPrimitive)?.content?.let(::parseTimeOfDay) }
         .orEmpty()
@@ -328,18 +353,13 @@ private fun parseRepeat(
     val (unit, interval) = repeatUnitInterval(repeat.string("periodUnit"), days, parsedInterval)
         ?: return null
 
-    return MedicationSchedule(
-        id = medicationId,
-        medicationId = medicationId,
-        // Imported schedules arrive switched off. Someone else's record should not start a
-        // phone ringing on its own.
-        enabled = false,
-        times = times.distinct().sorted(),
+    return ParsedTiming(
+        doseTimes = times.distinct().sorted(),
         repeatUnit = unit,
-        interval = interval,
+        doseInterval = interval,
         daysOfWeek = days,
         anchorDate = startedAt.toScheduleDate(),
-        endDate = endsAt?.toScheduleDate(),
+        plannedEndDate = endsAt?.toScheduleDate(),
     )
 }
 
@@ -352,7 +372,7 @@ private fun parseTimeOfDay(value: String): Int? {
     val s = parts.getOrNull(2)?.substringBefore('.')?.toIntOrNull() ?: 0
     // FHIR timings come from other systems; an out-of-range clock time such as
     // "24:00" or "08:60" is not a dose time. Returning it as seconds-since-
-    // midnight would be stored on the schedule and later crash the editor's
+    // midnight would be stored on the entry and later crash the editor's
     // LocalTime.fromSecondOfDay rendering, so reject it like any other
     // unparseable value.
     if (h !in 0..23 || m !in 0..59 || s !in 0..59) return null

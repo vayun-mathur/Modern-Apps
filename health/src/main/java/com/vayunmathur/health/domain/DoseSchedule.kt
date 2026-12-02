@@ -1,6 +1,6 @@
 package com.vayunmathur.health.domain
 
-import com.vayunmathur.health.data.MedicationSchedule
+import com.vayunmathur.health.data.MedicationEntry
 import com.vayunmathur.health.data.RepeatUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -15,7 +15,12 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
- * Works out when the next dose of a [MedicationSchedule] falls due.
+ * Works out when the next dose of a medication falls due, from the dosage
+ * timing stored on the [MedicationEntry] itself.
+ *
+ * Reminders are just the `remindersEnabled` toggle on that record: the next
+ * dose exists only while the toggle is on, the medication is still being
+ * taken, and the planned end date (if any) has not passed.
  *
  * Pure: no Android, no database, no clock of its own — [nextDose] takes the moment to search from.
  * That is deliberate, because this is the part of the reminder feature most able to be quietly
@@ -29,50 +34,54 @@ object DoseSchedule {
     /** How far ahead to look before giving up. Longer than any sane interval. */
     private const val SEARCH_DAYS = 366 * 2
 
+    /** The date interval counting starts from: the explicit anchor, else the course start. */
+    fun anchorDate(medication: MedicationEntry): LocalDate =
+        medication.scheduleAnchorDate ?: medication.startedAt.toScheduleDate()
+
     /**
-     * The first dose due strictly after [from], or null if the schedule is finished or unusable.
+     * The first dose due strictly after [from], or null if there is none.
      *
      * Strictly after, so re-arming from inside the alarm that just fired cannot pick the same
      * instant again and spin.
      */
     fun nextDose(
-        schedule: MedicationSchedule,
+        medication: MedicationEntry,
         from: Instant,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
     ): Instant? {
-        if (!isUsable(schedule)) return null
+        if (!isUsable(medication)) return null
 
         val startDate = from.toLocalDateTime(timeZone).date
 
         var date = startDate
         repeat(SEARCH_DAYS) {
-            val endDate = schedule.endDate
+            val endDate = medication.plannedEndDate
             if (endDate != null && date > endDate) return null
 
-            firstDoseOn(schedule, date, from, timeZone)?.let { return it }
+            firstDoseOn(medication, date, from, timeZone)?.let { return it }
             date = date.plus(1, DateTimeUnit.DAY)
         }
         return null
     }
 
-    /** Guards that reject a schedule before any date arithmetic runs. */
-    private fun isUsable(schedule: MedicationSchedule): Boolean {
-        if (!schedule.enabled) return false
-        if (schedule.times.filter { it in 0 until SECONDS_PER_DAY }.isEmpty()) return false
-        if (schedule.interval < 1) return false
-        if (schedule.repeatUnit == RepeatUnit.Weekly && schedule.daysOfWeek == 0) return false
+    /** Guards that reject a medication's timing before any date arithmetic runs. */
+    private fun isUsable(medication: MedicationEntry): Boolean {
+        if (!medication.remindersActive) return false
+        if (medication.doseTimes.filter { it in 0 until SECONDS_PER_DAY }.isEmpty()) return false
+        if (medication.doseInterval < 1) return false
+        if (medication.repeatUnit == RepeatUnit.Weekly && medication.daysOfWeek == 0) return false
         return true
     }
 
     /** The first dose due on [date] strictly after [from], or null if none that day. */
     private fun firstDoseOn(
-        schedule: MedicationSchedule,
+        medication: MedicationEntry,
         date: LocalDate,
         from: Instant,
         timeZone: TimeZone,
     ): Instant? {
-        if (!isDoseDay(schedule, date)) return null
-        val times = schedule.times.filter { it in 0 until SECONDS_PER_DAY }.sorted()
+        if (!isDoseDay(medication, date)) return null
+        val times = medication.doseTimes.filter { it in 0 until SECONDS_PER_DAY }.sorted()
         if (times.isEmpty()) return null
         for (seconds in times) {
             val candidate = LocalDateTime(date, LocalTime.fromSecondOfDay(seconds))
@@ -82,24 +91,25 @@ object DoseSchedule {
         return null
     }
 
-    /** Whether [date] is a day this schedule calls for, ignoring the time of day. */
-    fun isDoseDay(schedule: MedicationSchedule, date: LocalDate): Boolean {
-        if (date < schedule.anchorDate) return false
-        schedule.endDate?.let { if (date > it) return false }
+    /** Whether [date] is a day this medication's timing calls for, ignoring the time of day. */
+    fun isDoseDay(medication: MedicationEntry, date: LocalDate): Boolean {
+        val anchor = anchorDate(medication)
+        if (date < anchor) return false
+        medication.plannedEndDate?.let { if (date > it) return false }
 
-        return when (schedule.repeatUnit) {
+        return when (medication.repeatUnit) {
             RepeatUnit.Daily -> {
-                val elapsed = date.toEpochDays() - schedule.anchorDate.toEpochDays()
-                elapsed % schedule.interval == 0L
+                val elapsed = date.toEpochDays() - anchor.toEpochDays()
+                elapsed % medication.doseInterval == 0L
             }
 
             RepeatUnit.Weekly -> {
-                if (!schedule.daysOfWeek.hasDay(date.dayOfWeek)) return false
+                if (!medication.daysOfWeek.hasDay(date.dayOfWeek)) return false
                 // Count in whole weeks from the week the anchor falls in, not from the anchor day
                 // itself: "every other week on Mon and Thu" has to treat both of those as the same
                 // week even though they are three days apart.
-                val elapsedWeeks = weekIndex(date) - weekIndex(schedule.anchorDate)
-                elapsedWeeks % schedule.interval == 0L
+                val elapsedWeeks = weekIndex(date) - weekIndex(anchor)
+                elapsedWeeks % medication.doseInterval == 0L
             }
         }
     }

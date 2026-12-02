@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.health.data.DoseEvent
 import com.vayunmathur.health.data.MedicalKind
 import com.vayunmathur.health.data.MedicationEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.MedicationStatus
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -37,46 +36,35 @@ fun MedicalViewModel.saveMedicationDraft() {
             // The end field is hidden while Active, so a date left over from before would
             // otherwise be saved without the user seeing it.
             endedAt = if (active) null else draft.endedOn?.toInstant(),
+            // The planned end date is shown only while Taking; clear it
+            // when the course is finished/stopped so no hidden date drives
+            // reminders later.
+            plannedEndDate = if (active) draft.plannedEndDate else null,
+            // Dosage timing lives on the medication record itself.
+            doseTimes = draft.times.sorted(),
+            repeatUnit = draft.repeatUnit,
+            doseInterval = draft.interval.coerceAtLeast(1),
+            daysOfWeek = draft.daysOfWeek,
+            scheduleAnchorDate = draft.anchorDate,
+            // Reminders are literally just this toggle: on means fire per
+            // the timing above until plannedEndDate; a course that is no
+            // longer being taken never keeps reminders on.
+            remindersEnabled = draft.remindersEnabled && active && draft.times.isNotEmpty(),
             dosageText = draft.dosage.blankToNull(),
             note = draft.note.blankToNull(),
         )
         val entry = if (detached) edited.copy(fhirResourceId = null, dataSourceId = null) else edited
         repository.upsertMedication(entry)
-        saveSchedule(draft, entry.id)
+        // Re-arm (or cancel) from the stored row, so what fires is what was saved.
+        val context: Context = getApplication()
+        if (entry.remindersActive) {
+            DoseScheduler.arm(context, entry)
+        } else {
+            DoseScheduler.cancel(context, entry.id)
+        }
         repository.markPending(MedicalKind.Medication, entry.id)
         repository.mirrorMedication(entry.id)
     }
-}
-
-/**
- * Writes or clears the reminder schedule for [medicationId] and re-arms the alarm.
- *
- * Always re-arms from the stored row rather than the draft, so what fires is what was saved. A
- * medication that is no longer being taken keeps its schedule but switched off, so it stops ringing.
- */
-private suspend fun MedicalViewModel.saveSchedule(
-    draft: MedicalViewModel.MedicationDraft,
-    medicationId: String,
-) {
-    val context: Context = getApplication()
-    if (!draft.remindersEnabled || draft.times.isEmpty()) {
-        draft.scheduleId?.let { DoseScheduler.cancel(context, it) }
-        repository.deleteScheduleFor(medicationId)
-        return
-    }
-    val schedule = MedicationSchedule(
-        id = draft.scheduleId ?: Uuid.random().toString(),
-        medicationId = medicationId,
-        enabled = draft.status == MedicationStatus.Active,
-        times = draft.times.sorted(),
-        repeatUnit = draft.repeatUnit,
-        interval = draft.interval.coerceAtLeast(1),
-        daysOfWeek = draft.daysOfWeek,
-        anchorDate = draft.anchorDate,
-        endDate = draft.remindersUntil,
-    )
-    repository.upsertSchedule(schedule)
-    DoseScheduler.arm(context, schedule)
 }
 
 fun MedicalViewModel.deleteMedication(entry: MedicationEntry) {

@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
@@ -20,7 +22,9 @@ import com.vayunmathur.library.util.databases
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -90,5 +94,53 @@ class MedicationFormTest {
             rule.waitForIdle()
         }
         assertTrue(saved)
+    }
+
+
+    @Test
+    fun `planned end date is shown only while taking`() {
+        val viewModel = medicalVm()
+        viewModel.startMedicationDraft()
+        viewModel.editMedicationDraft {
+            it.copy(
+                ingredient = "Planned Med",
+                status = MedicationStatus.Active,
+                plannedEndDate = LocalDate(2026, 12, 31),
+            )
+        }
+        val backStack = NavBackStack<Route>(arrayOf(Route.Medical, Route.EditMedication()))
+        rule.setContent {
+            CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) {
+                AddMedicationPage(backStack, viewModel)
+            }
+        }
+        rule.onNodeWithText("Planned end date", substring = true).assertExists()
+        viewModel.editMedicationDraft { it.copy(status = MedicationStatus.Completed) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Planned end date", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Ended", substring = true).assertExists()
+    }
+
+    @Test
+    fun `planned end date clear X clears it`() {
+        val viewModel = medicalVm()
+        viewModel.startMedicationDraft()
+        viewModel.editMedicationDraft {
+            it.copy(
+                ingredient = "Planned Med",
+                status = MedicationStatus.Active,
+                plannedEndDate = LocalDate(2026, 12, 31),
+            )
+        }
+        val backStack = NavBackStack<Route>(arrayOf(Route.Medical, Route.EditMedication()))
+        rule.setContent {
+            CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) {
+                AddMedicationPage(backStack, viewModel)
+            }
+        }
+        rule.onNodeWithText("Planned end date", substring = true).performScrollTo()
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.waitForIdle()
+        assertNull(viewModel.medicationDraft.value.plannedEndDate)
     }
 }

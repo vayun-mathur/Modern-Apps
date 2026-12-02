@@ -11,7 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Re-arms every enabled dose schedule after a reboot or a time change.
+ * Re-arms every medication whose reminder toggle is on after a reboot or a time change.
  *
  * `ACTION_BOOT_COMPLETED` only, unlike the clock's equivalent which also handles
  * `ACTION_LOCKED_BOOT_COMPLETED`. `ClockRepository` is built with `useDeviceProtectedStorage = true`
@@ -41,11 +41,11 @@ class HealthBootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                val schedules = repository.getEnabledSchedules()
-                schedules.forEach { DoseScheduler.arm(context, it) }
-                Log.status(TAG, "$action: re-armed ${schedules.size} schedule(s)")
+                val medications = repository.getReminderMedications()
+                medications.forEach { DoseScheduler.arm(context, it) }
+                Log.status(TAG, "$action: re-armed ${medications.size} medication reminder(s)")
             } catch (e: Exception) {
-                Log.error(TAG, "$action: could not re-arm dose schedules", e)
+                Log.error(TAG, "$action: could not re-arm dose reminders", e)
             } finally {
                 pendingResult.finish()
             }

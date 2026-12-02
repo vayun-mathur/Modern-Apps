@@ -22,7 +22,6 @@ class HealthRepository private constructor(context: Context) :
 
     private val dao get() = db.healthDao()
     private val medicalDao get() = db.medicalDao()
-    private val scheduleDao get() = db.scheduleDao()
 
     // ------------------------------------------------------------------
     // Flow passthroughs — keep DAO names so callers migrating off `HealthAPI.db.healthDao()` stay trivial
@@ -180,14 +179,10 @@ class HealthRepository private constructor(context: Context) :
     suspend fun getAttachmentsFor(vaccinationId: String): List<MedicalAttachment> =
         medicalDao.getAttachmentsFor(vaccinationId)
 
-    // Dose schedules
-    suspend fun upsertSchedule(schedule: MedicationSchedule) = scheduleDao.upsertSchedule(schedule)
-    suspend fun deleteScheduleFor(medicationId: String) = scheduleDao.deleteScheduleFor(medicationId)
-    suspend fun getScheduleFor(medicationId: String): MedicationSchedule? =
-        scheduleDao.getScheduleFor(medicationId)
-    suspend fun getSchedule(id: String): MedicationSchedule? = scheduleDao.getSchedule(id)
-    fun getSchedulesFlow(): Flow<List<MedicationSchedule>> = scheduleDao.getSchedulesFlow()
-    suspend fun getEnabledSchedules(): List<MedicationSchedule> = scheduleDao.getEnabledSchedules()
+    // Reminders are a toggle on MedicationEntry (see remindersEnabled there);
+    // the medications that need an alarm armed are read from that table.
+    suspend fun getReminderMedications(): List<MedicationEntry> =
+        medicalDao.getMedicationsWithReminders()
 
     // Allergies and conditions
     suspend fun upsertAllergy(entry: AllergyEntry) = medicalDao.upsertAllergy(entry)

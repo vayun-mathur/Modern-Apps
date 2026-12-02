@@ -18,7 +18,6 @@ import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.LabResultEntry
 import com.vayunmathur.health.data.MedicalAttachment
 import com.vayunmathur.health.data.MedicationEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.MedicationStatus
 import com.vayunmathur.health.data.PregnancyStatus
 import com.vayunmathur.health.data.ProfileAnswer
@@ -116,12 +115,6 @@ class MedicalViewModel(
             .map { all -> all.groupBy { it.vaccinationId } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** Reminder schedules keyed by the medication they belong to. */
-    val schedules: StateFlow<Map<String, MedicationSchedule>> =
-        repository.getSchedulesFlow()
-            .map { all -> all.associateBy { it.medicationId } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
-
     /** Every dose taken, newest first. */
     val doseEvents: StateFlow<List<DoseEvent>> = repository.getDoseEventsFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -193,16 +186,17 @@ class MedicalViewModel(
         val endedOn: LocalDate? = null,
         val dosage: String = "",
         val note: String = "",
-        // --- Reminder schedule ---
-        val scheduleId: String? = null,
-        val remindersEnabled: Boolean = false,
+        /** Optional planned last day, shown only while the status is Taking. */
+        val plannedEndDate: LocalDate? = null,
+        // --- Dosage timing (on the medication record itself) ---
         /** Seconds since midnight, one per dose. */
         val times: List<Int> = listOf(DEFAULT_DOSE_TIME_SECONDS),
         val repeatUnit: RepeatUnit = RepeatUnit.Daily,
         val interval: Int = 1,
         val daysOfWeek: Int = 0,
         val anchorDate: LocalDate = today(),
-        val remindersUntil: LocalDate? = null,
+        // --- Reminders: literally just this toggle ---
+        val remindersEnabled: Boolean = false,
         /**
          * Which entry in [times] the time picker is currently editing, or [times].size to append.
          *
@@ -366,7 +360,6 @@ class MedicalViewModel(
         if (id == null) return
         viewModelScope.launch {
             val entry = repository.getMedication(id) ?: return@launch
-            val schedule = repository.getScheduleFor(id)
             medicationDraftState.value = MedicationDraft(
                 editingId = entry.id,
                 rxcui = entry.rxcui,
@@ -378,23 +371,22 @@ class MedicalViewModel(
                 endedOn = entry.endedAt?.toLocalDate(),
                 dosage = entry.dosageText.orEmpty(),
                 note = entry.note.orEmpty(),
-                scheduleId = schedule?.id,
-                // A stopped medication's schedule is kept but switched off; showing it as on is
-                // what lets reactivating the medication bring its reminders back.
-                remindersEnabled = schedule != null &&
-                    (schedule.enabled || entry.status != MedicationStatus.Active),
+                plannedEndDate = entry.plannedEndDate,
+                // Show the toggle as the user left it even for a stopped
+                // medication, so reactivating it can bring reminders back;
+                // saving forces it off while not Taking.
+                remindersEnabled = entry.remindersEnabled,
                 // Drop out-of-range dose times stored by older imports: the
                 // editor renders each with LocalTime.fromSecondOfDay, which
                 // throws outside 0..86399. DoseSchedule already ignores them
                 // when arming; this keeps the editor consistent with that.
-                times = schedule?.times?.filter { it in 0 until SECONDS_PER_DAY }
-                    ?.takeIf { it.isNotEmpty() }
+                times = entry.doseTimes.filter { it in 0 until SECONDS_PER_DAY }
+                    .takeIf { it.isNotEmpty() }
                     ?: listOf(DEFAULT_DOSE_TIME_SECONDS),
-                repeatUnit = schedule?.repeatUnit ?: RepeatUnit.Daily,
-                interval = schedule?.interval ?: 1,
-                daysOfWeek = schedule?.daysOfWeek ?: 0,
-                anchorDate = schedule?.anchorDate ?: today(),
-                remindersUntil = schedule?.endDate,
+                repeatUnit = entry.repeatUnit,
+                interval = entry.doseInterval,
+                daysOfWeek = entry.daysOfWeek,
+                anchorDate = entry.scheduleAnchorDate ?: entry.startedAt.toLocalDate(),
             )
         }
     }

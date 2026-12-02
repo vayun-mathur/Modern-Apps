@@ -94,8 +94,9 @@ internal suspend fun HealthRepository.mirrorTarget(
 /**
  * Writes the medication to Health Connect as a `MedicationRequest`.
  *
- * The schedule goes with it, which is what puts the reminder times in the record as
- * `dosageInstruction.timing.repeat` rather than leaving them as a private detail of this app.
+ * The dosage timing on the entry goes with it, which is what puts the dose
+ * times in the record as `dosageInstruction.timing.repeat` rather than leaving
+ * them as a private detail of this app.
  */
 internal suspend fun HealthRepository.mirrorMedication(id: String): Boolean {
     val entry = getMedication(id) ?: run {
@@ -105,7 +106,7 @@ internal suspend fun HealthRepository.mirrorMedication(id: String): Boolean {
     val target = mirrorTarget(MedicalKind.Medication, id, entry.dataSourceId) ?: return false
     val written = PersonalHealthRecords.upsert(
         target,
-        FhirRecords.medicationRequestJson(entry, getScheduleFor(id)),
+        FhirRecords.medicationRequestJson(entry),
     ) ?: return false
     upsertMedication(entry.copy(fhirResourceId = written, dataSourceId = target))
     clearPending(MedicalKind.Medication, id)
@@ -158,14 +159,13 @@ internal suspend fun HealthRepository.recordDose(medicationId: String, takenAt: 
 }
 
 /**
- * Deletes a medication with its schedule and doses, here and in Health Connect.
+ * Deletes a medication with its doses, here and in Health Connect.
  *
  * The doses go with it. Leaving them would strand statements pointing at a MedicationRequest that
  * no longer exists, and the next import would read them back as orphan rows.
  */
 internal suspend fun HealthRepository.deleteMedicationEverywhere(context: Context, entry: MedicationEntry) {
-    getScheduleFor(entry.id)?.let { DoseScheduler.cancel(context, it.id) }
-    deleteScheduleFor(entry.id)
+    DoseScheduler.cancel(context, entry.id)
     val doses = getDosesFor(entry.id)
     deleteDosesFor(entry.id)
     deleteMedication(entry)
@@ -187,9 +187,9 @@ internal suspend fun HealthRepository.deleteMedicationEverywhere(context: Contex
     )
 }
 
-/** Turns a medication's reminders off without discarding the schedule itself. */
+/** Turns a medication's reminder toggle off without discarding its dosage timing. */
 internal suspend fun HealthRepository.disableReminders(context: Context, medicationId: String) {
-    val schedule = getScheduleFor(medicationId) ?: return
-    DoseScheduler.cancel(context, schedule.id)
-    if (schedule.enabled) upsertSchedule(schedule.copy(enabled = false))
+    DoseScheduler.cancel(context, medicationId)
+    val medication = getMedication(medicationId) ?: return
+    if (medication.remindersEnabled) upsertMedication(medication.copy(remindersEnabled = false))
 }

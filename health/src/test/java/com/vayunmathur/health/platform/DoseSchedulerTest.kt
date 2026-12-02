@@ -3,7 +3,8 @@ package com.vayunmathur.health.platform
 import android.app.AlarmManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.health.data.MedicationSchedule
+import com.vayunmathur.health.data.MedicationEntry
+import java.time.Instant
 import com.vayunmathur.health.data.RepeatUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +17,7 @@ import org.robolectric.Shadows
 /**
  * Tests for the dose alarm scheduler: arming, snoozing and cancelling.
  *
- * A missed re-arm silently ends a schedule, so these pin the alarm contents
+ * A missed re-arm silently ends reminders, so these pin the alarm contents
  * through Robolectric's shadow alarm manager rather than trusting the call.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -27,23 +28,24 @@ class DoseSchedulerTest {
     private val shadowAlarms get() = Shadows.shadowOf(alarmManager)
 
     private fun schedule(
-        id: String = "sched-1",
+        id: String = "med-1",
         times: List<Int> = listOf(8 * 3600),
         enabled: Boolean = true,
         endDate: LocalDate? = null,
-    ) = MedicationSchedule(
+    ) = MedicationEntry(
         id = id,
-        medicationId = "med-1",
-        enabled = enabled,
-        times = times,
+        displayName = "Med",
+        startedAt = Instant.parse("2020-01-01T00:00:00Z"),
+        plannedEndDate = endDate,
+        doseTimes = times,
         repeatUnit = RepeatUnit.Daily,
-        interval = 1,
-        anchorDate = LocalDate(2020, 1, 1),
-        endDate = endDate,
+        doseInterval = 1,
+        scheduleAnchorDate = LocalDate(2020, 1, 1),
+        remindersEnabled = enabled,
     )
 
     @Test
-    fun `arming a live schedule sets one alarm`() {
+    fun `arming a live medication sets one alarm`() {
         DoseScheduler.arm(context, schedule())
         assertEquals(1, shadowAlarms.scheduledAlarms.size)
         assertEquals(AlarmManager.RTC_WAKEUP, shadowAlarms.scheduledAlarms[0].type)
@@ -54,12 +56,12 @@ class DoseSchedulerTest {
         DoseScheduler.arm(context, schedule())
         val operation = shadowAlarms.scheduledAlarms.single().operation
         val intent = Shadows.shadowOf(operation).savedIntent
-        assertEquals("sched-1", intent.getStringExtra(DoseScheduler.EXTRA_SCHEDULE_ID))
+        assertEquals("med-1", intent.getStringExtra(DoseScheduler.EXTRA_SCHEDULE_ID))
         assertEquals("med-1", intent.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID))
     }
 
     @Test
-    fun `arming an exhausted schedule cancels instead`() {
+    fun `arming an exhausted medication cancels instead`() {
         DoseScheduler.arm(context, schedule())
         assertEquals(1, shadowAlarms.scheduledAlarms.size)
         // Ended long ago: nothing due, so the live alarm is removed and none is set.
@@ -68,14 +70,14 @@ class DoseSchedulerTest {
     }
 
     @Test
-    fun `arming a disabled schedule cancels instead`() {
+    fun `arming with reminders off cancels instead`() {
         DoseScheduler.arm(context, schedule())
         DoseScheduler.arm(context, schedule(enabled = false))
         assertEquals(0, shadowAlarms.scheduledAlarms.size)
     }
 
     @Test
-    fun `snooze arms an alarm without touching the schedule`() {
+    fun `snooze arms an alarm without touching the timing`() {
         DoseScheduler.armSnooze(context, "sched-9", "med-9", 15 * 60 * 1000L)
         assertEquals(1, shadowAlarms.scheduledAlarms.size)
         val intent = Shadows.shadowOf(shadowAlarms.scheduledAlarms.single().operation).savedIntent

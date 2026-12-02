@@ -7,7 +7,6 @@ import com.vayunmathur.health.data.ConditionEntry
 import com.vayunmathur.health.data.ConditionStatus
 import com.vayunmathur.health.data.DoseEvent
 import com.vayunmathur.health.data.LabResultEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.PregnancyStatus
 import com.vayunmathur.health.data.RepeatUnit
 import com.vayunmathur.health.data.SmokingStatus
@@ -161,7 +160,7 @@ class FhirRecordsParsingTest {
             }
         """.trimIndent()
 
-        val parsed = FhirRecords.parseMedicationRequest(provider, "hospital")?.first
+        val parsed = FhirRecords.parseMedicationRequest(provider, "hospital")
 
         assertNotNull(parsed)
         assertEquals(MedicationStatus.Active, parsed.status)

@@ -11,7 +11,6 @@ import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.LabResultEntry
 import com.vayunmathur.health.data.MedicalKind
 import com.vayunmathur.health.data.MedicationEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.VaccinationEntry
 import com.vayunmathur.library.util.databases
 import java.time.Instant
@@ -100,19 +99,18 @@ class MirrorAndDraftLoadTest {
     }
 
     @Test
-    fun `disable reminders turns schedule off and missing schedule is no-op`() = runTest {
+    fun `disable reminders turns toggle off and missing medication is no-op`() = runTest {
         val repo = repo()
-        repo.upsertSchedule(MedicationSchedule(id = "mirror-sched-1", medicationId = "mirror-med-1", enabled = true, anchorDate = LocalDate(2024, 4, 2)))
+        repo.upsertMedication(MedicationEntry(id = "mirror-med-1", displayName = "Mirror Med", startedAt = at, doseTimes = listOf(28_800), remindersEnabled = true, scheduleAnchorDate = LocalDate(2024, 4, 2)))
         repo.disableReminders(context, "mirror-med-1")
-        assertEquals(false, repo.getScheduleFor("mirror-med-1")?.enabled)
+        assertEquals(false, repo.getMedication("mirror-med-1")?.remindersEnabled)
         repo.disableReminders(context, "no-such-med")
     }
 
     @Test
-    fun `starting a medication draft loads entry and schedule`() = runTest {
+    fun `starting a medication draft loads entry timing and toggle`() = runTest {
         val repo = repo()
-        repo.upsertMedication(MedicationEntry(id = "draft-med-load", displayName = "Loaded Ingredient", strength = "50mg", doseForm = "Capsule", startedAt = at))
-        repo.upsertSchedule(MedicationSchedule(id = "draft-med-load", medicationId = "draft-med-load", enabled = true, times = listOf(28_800), anchorDate = LocalDate(2024, 4, 2)))
+        repo.upsertMedication(MedicationEntry(id = "draft-med-load", displayName = "Loaded Ingredient", strength = "50mg", doseForm = "Capsule", startedAt = at, doseTimes = listOf(28_800), remindersEnabled = true, scheduleAnchorDate = LocalDate(2024, 4, 2)))
         val vm = vm()
         vm.startMedicationDraft("draft-med-load")
         settleUntil { vm.medicationDraft.value.editingId == "draft-med-load" }

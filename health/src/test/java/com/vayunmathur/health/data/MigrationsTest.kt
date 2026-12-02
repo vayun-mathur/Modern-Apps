@@ -73,14 +73,16 @@ class MigrationsTest {
                 .forEach { migration -> migration.migrate(connection) }
         }
 
-        // Tables the chain must have created by v12.
+        // Tables the chain must have created by v13.
         val tables = mutableSetOf<String>()
         raw.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null).use { cursor ->
             while (cursor.moveToNext()) tables.add(cursor.getString(0))
         }
         assertTrue("VaccinationEntry" in tables, "vaccination table created: $tables")
         assertTrue("MedicationEntry" in tables, "medication table created")
-        assertTrue("MedicationSchedule" in tables, "schedule table created")
+        // Created at 6->7, then dropped at 12->13 once its timing had been
+        // copied onto MedicationEntry.
+        assertTrue("MedicationSchedule" !in tables, "schedule table dropped at v13: $tables")
         // 4->5 added the exercise columns to Record.
         val columns = mutableSetOf<String>()
         raw.rawQuery("PRAGMA table_info(Record)", null).use { cursor ->
@@ -88,23 +90,30 @@ class MigrationsTest {
         }
         assertTrue("exercise_title" in columns, "exercise columns added: $columns")
         assertTrue("exercise_hasRoute" in columns)
+        val medColumns = mutableSetOf<String>()
+        raw.rawQuery("PRAGMA table_info(MedicationEntry)", null).use { cursor ->
+            while (cursor.moveToNext()) medColumns.add(cursor.getString(1))
+        }
+        assertTrue("plannedEndDate" in medColumns, "planned end column added: $medColumns")
+        assertTrue("doseTimes" in medColumns, "dose timing column added")
+        assertTrue("remindersEnabled" in medColumns, "reminder toggle column added")
         raw.close()
         file.delete()
     }
 
     @Test
-    fun `migration chain spans version 1 to 12 without gaps`() {
+    fun `migration chain spans version 1 to 13 without gaps`() {
         val migrations = HealthDatabase.migrations
         val sorted = migrations.sortedBy { it.startVersion }
         assertTrue(sorted.first().startVersion == 1)
-        assertTrue(sorted.last().endVersion == 12)
+        assertTrue(sorted.last().endVersion == 13)
         for (i in 0 until sorted.size - 1) {
             assertTrue(sorted[i].endVersion == sorted[i + 1].startVersion, "gap after version ${sorted[i].endVersion}")
         }
     }
 
     @Test
-    fun `v1 database upgrades to v12 shape and keeps its rows`() {
+    fun `v1 database upgrades to v13 shape and keeps its rows`() {
         val file = File(context.cacheDir, "migration-v1-probe.db")
         file.delete()
         val raw = SQLiteDatabase.openOrCreateDatabase(file, null)
@@ -157,6 +166,77 @@ class MigrationsTest {
             assertTrue(cursor.moveToFirst(), "v1 row preserved")
             assertTrue(cursor.getDouble(0) == 42.0, "v1 row value preserved")
         }
+        raw.close()
+        file.delete()
+    }
+
+
+    @Test
+    fun `v12 to v13 copies schedule timing and end date onto the medication`() {
+        val file = File(context.cacheDir, "migration-v12-probe.db")
+        file.delete()
+        val raw = SQLiteDatabase.openOrCreateDatabase(file, null)
+        // The v12 shapes of the two tables, as the v12 schema file records them.
+        raw.execSQL(
+            "CREATE TABLE MedicationEntry (id TEXT NOT NULL PRIMARY KEY, rxcui TEXT, " +
+                "displayName TEXT NOT NULL, strength TEXT, doseForm TEXT, status TEXT NOT NULL, " +
+                "startedAt INTEGER NOT NULL, endedAt INTEGER, dosageText TEXT, note TEXT, " +
+                "fhirResourceId TEXT, dataSourceId TEXT)"
+        )
+        raw.execSQL(
+            "CREATE TABLE MedicationSchedule (id TEXT NOT NULL PRIMARY KEY, medicationId TEXT NOT NULL, " +
+                "enabled INTEGER NOT NULL, times TEXT NOT NULL, repeatUnit TEXT NOT NULL, " +
+                "`interval` INTEGER NOT NULL, daysOfWeek INTEGER NOT NULL, anchorDate INTEGER NOT NULL, " +
+                "endDate INTEGER)"
+        )
+        // LocalDate epoch days: 2026-03-02 = anchor, 2026-06-01 = planned end.
+        val anchorDays = kotlinx.datetime.LocalDate(2026, 3, 2).toEpochDays()
+        val endDays = kotlinx.datetime.LocalDate(2026, 6, 1).toEpochDays()
+        raw.execSQL(
+            "INSERT INTO MedicationEntry (id, displayName, status, startedAt) " +
+                "VALUES ('med-1', 'Copied Med', 'Active', 1000)"
+        )
+        raw.execSQL(
+            "INSERT INTO MedicationSchedule (id, medicationId, enabled, times, repeatUnit, `interval`, daysOfWeek, anchorDate, endDate) " +
+                "VALUES ('sched-1', 'med-1', 1, '28800,72000', 'Weekly', 2, 18, $anchorDays, $endDays)"
+        )
+        raw.execSQL(
+            "INSERT INTO MedicationEntry (id, displayName, status, startedAt) " +
+                "VALUES ('med-2', 'Plain Med', 'Active', 1000)"
+        )
+        val connection = FrameworkConnection(raw)
+        runBlocking {
+            HealthDatabase.migrations
+                .single { it.startVersion == 12 }
+                .migrate(connection)
+        }
+
+        raw.rawQuery(
+            "SELECT doseTimes, repeatUnit, doseInterval, daysOfWeek, scheduleAnchorDate, remindersEnabled, plannedEndDate " +
+                "FROM MedicationEntry WHERE id = 'med-1'", null
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst(), "migrated medication present")
+            assertTrue(cursor.getString(0) == "28800,72000", "dose times copied: ${cursor.getString(0)}")
+            assertTrue(cursor.getString(1) == "Weekly", "repeat unit copied")
+            assertTrue(cursor.getLong(2) == 2L, "interval copied")
+            assertTrue(cursor.getLong(3) == 18L, "weekdays copied")
+            assertTrue(cursor.getLong(4) == anchorDays, "anchor copied")
+            assertTrue(cursor.getLong(5) == 1L, "reminder toggle copied from enabled")
+            assertTrue(cursor.getLong(6) == endDays, "planned end copied from schedule endDate")
+        }
+        raw.rawQuery(
+            "SELECT doseTimes, remindersEnabled, plannedEndDate FROM MedicationEntry WHERE id = 'med-2'", null
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst(), "unscheduled medication present")
+            assertTrue(cursor.getString(0) == "", "no timing defaults to empty")
+            assertTrue(cursor.getLong(1) == 0L, "reminders default off")
+            assertTrue(cursor.isNull(2), "no planned end by default")
+        }
+        val tables = mutableSetOf<String>()
+        raw.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null).use { cursor ->
+            while (cursor.moveToNext()) tables.add(cursor.getString(0))
+        }
+        assertTrue("MedicationSchedule" !in tables, "schedule table dropped: $tables")
         raw.close()
         file.delete()
     }

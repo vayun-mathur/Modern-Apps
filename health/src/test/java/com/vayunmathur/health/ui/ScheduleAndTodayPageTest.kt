@@ -12,7 +12,8 @@ import com.vayunmathur.health.data.HealthDatabase
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.RepeatUnit
 import com.vayunmathur.health.platform.MedicalViewModel
-import com.vayunmathur.health.ui.components.ScheduleSection
+import com.vayunmathur.health.ui.components.DosageTimingSection
+import com.vayunmathur.health.ui.components.ReminderToggleSection
 import com.vayunmathur.health.platform.HealthViewModel
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.databases
@@ -49,34 +50,35 @@ class ScheduleAndTodayPageTest {
     private fun vm(): HealthViewModel = HealthViewModel(context, HealthRepository.get(context))
 
     @Test
-    fun `schedule section disabled shows only toggle`() {
+    fun `reminder toggle shows only the toggle`() {
         var draft = MedicalViewModel.MedicationDraft(remindersEnabled = false)
         rule.setContent {
-            ScheduleSection(draft = draft, onEdit = { draft = it(draft) }, onPickTime = {}, onPickUntil = {})
+            ReminderToggleSection(draft = draft, onEdit = { draft = it(draft) })
         }
         rule.onNodeWithText("Remind me", substring = true).assertIsDisplayed()
+        // Reminders are literally just a toggle: no end date, no schedule fields.
+        rule.onNodeWithText("Until", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Times of day", substring = true).assertDoesNotExist()
     }
 
     @Test
-    fun `schedule section enabled daily shows dose times and interval`() {
+    fun `dosage timing daily shows dose times and interval`() {
         var draft = MedicalViewModel.MedicationDraft(remindersEnabled = true, repeatUnit = RepeatUnit.Daily, interval = 2, times = listOf(8 * 3600))
         rule.setContent {
-            ScheduleSection(draft = draft, onEdit = { draft = it(draft) }, onPickTime = {}, onPickUntil = {})
+            DosageTimingSection(draft = draft, onEdit = { draft = it(draft) }, onPickTime = {})
         }
         rule.onNodeWithText("Times of day", substring = true).assertExists()
     }
 
     @Test
-    fun `schedule section weekly shows day toggles`() {
+    fun `dosage timing weekly shows day toggles`() {
         var draft = MedicalViewModel.MedicationDraft(remindersEnabled = true, repeatUnit = RepeatUnit.Weekly, daysOfWeek = 0b0000011, times = listOf(9 * 3600, 21 * 3600))
         var pickedTime: Int? = null
-        var pickedUntil = false
         rule.setContent {
-            ScheduleSection(draft = draft, onEdit = { draft = it(draft) }, onPickTime = { pickedTime = it }, onPickUntil = { pickedUntil = true })
+            DosageTimingSection(draft = draft, onEdit = { draft = it(draft) }, onPickTime = { pickedTime = it })
         }
         rule.onNodeWithText("On these days", substring = true).assertExists()
         assertEquals(null, pickedTime)
-        assertTrue(!pickedUntil)
     }
 
     @Test

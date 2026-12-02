@@ -8,7 +8,6 @@ import com.vayunmathur.health.data.ConditionStatus
 import com.vayunmathur.health.data.DoseEvent
 import com.vayunmathur.health.data.LabResultEntry
 import com.vayunmathur.health.data.MedicationEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.MedicationStatus
 import com.vayunmathur.health.data.PregnancyStatus
 import com.vayunmathur.health.data.RepeatUnit
@@ -152,7 +151,7 @@ class FhirRecordsGapsTest {
         assertTrue("\"stopped\"" in FhirRecords.medicationRequestJson(stopped))
         val parsed = FhirRecords.parseMedicationRequest(FhirRecords.medicationRequestJson(stopped), "s")
         assertNotNull(parsed)
-        assertEquals(MedicationStatus.Stopped, parsed.first.status)
+        assertEquals(MedicationStatus.Stopped, parsed.status)
     }
 
     @Test
@@ -169,8 +168,8 @@ class FhirRecordsGapsTest {
         """.trimIndent()
         val parsed = FhirRecords.parseMedicationRequest(json, "h")
         assertNotNull(parsed)
-        assertEquals(Instant.parse("2024-05-01T00:00:00Z"), parsed.first.startedAt)
-        assertNull(parsed.second)
+        assertEquals(Instant.parse("2024-05-01T00:00:00Z"), parsed.startedAt)
+        assertEquals(emptyList(), parsed.doseTimes)
     }
 
     @Test
@@ -203,10 +202,7 @@ class FhirRecordsGapsTest {
                 }
             """.trimIndent()
             assertNotNull(FhirRecords.parseMedicationRequest(json, "h"), "entry for $period")
-            assertNull(
-                FhirRecords.parseMedicationRequest(json, "h")?.second,
-                "schedule for $period",
-            )
+            assertEquals(emptyList(), FhirRecords.parseMedicationRequest(json, "h")?.doseTimes, "timing for $period")
         }
     }
 
@@ -225,10 +221,10 @@ class FhirRecordsGapsTest {
               } } } ]
             }
         """.trimIndent()
-        val schedule = FhirRecords.parseMedicationRequest(json, "h")?.second
+        val schedule = FhirRecords.parseMedicationRequest(json, "h")
         assertNotNull(schedule)
         assertEquals(RepeatUnit.Daily, schedule.repeatUnit)
-        assertEquals(1, schedule.interval)
+        assertEquals(1, schedule.doseInterval)
     }
 
     @Test
@@ -247,7 +243,7 @@ class FhirRecordsGapsTest {
               } } } ]
             }
         """.trimIndent()
-        assertNull(FhirRecords.parseMedicationRequest(json, "h")?.second)
+        assertEquals(emptyList(), FhirRecords.parseMedicationRequest(json, "h")?.doseTimes)
     }
 
     @Test
@@ -266,11 +262,11 @@ class FhirRecordsGapsTest {
               } } } ]
             }
         """.trimIndent()
-        val schedule = FhirRecords.parseMedicationRequest(json, "h")?.second
+        val schedule = FhirRecords.parseMedicationRequest(json, "h")
         assertNotNull(schedule)
         assertEquals(RepeatUnit.Weekly, schedule.repeatUnit)
         assertEquals(1 shl 1, schedule.daysOfWeek)
-        assertEquals(listOf(8 * 3600), schedule.times)
+        assertEquals(listOf(8 * 3600), schedule.doseTimes)
     }
 
     @Test
@@ -288,7 +284,7 @@ class FhirRecordsGapsTest {
               } } } ]
             }
         """.trimIndent()
-        assertNull(FhirRecords.parseMedicationRequest(json, "h")?.second)
+        assertEquals(emptyList(), FhirRecords.parseMedicationRequest(json, "h")?.doseTimes)
     }
 
     @Test

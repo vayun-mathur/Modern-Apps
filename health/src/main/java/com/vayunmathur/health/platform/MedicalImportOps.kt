@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.health.data.HealthProfile
 import com.vayunmathur.health.data.MedicalKind
 import com.vayunmathur.health.data.MedicationEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.MedicationStatus
 import com.vayunmathur.health.data.PregnancyStatus
 import com.vayunmathur.health.data.ProfileAnswer
@@ -175,7 +174,6 @@ private suspend fun MedicalViewModel.importVaccinesAndMeds(own: String?) {
         parse = { resource ->
             FhirRecords.parseMedicationRequest(resource.data, resource.dataSourceId)
                 ?: FhirRecords.parseMedicationStatement(resource.data, resource.dataSourceId)
-                    ?.let { it to null }
         },
         retract = { row -> repository.deleteMedicationEverywhere(getApplication(), row) },
         store = { incoming, rowId, existing -> storeMedication(incoming, rowId, existing) },
@@ -201,16 +199,25 @@ private suspend fun MedicalViewModel.importVaccinesAndMeds(own: String?) {
 }
 
 private suspend fun MedicalViewModel.storeMedication(
-    incoming: Pair<MedicationEntry, MedicationSchedule?>,
+    incoming: MedicationEntry,
     rowId: String,
     existing: MedicationEntry?,
 ) {
-    val (entry, schedule) = incoming
-    repository.upsertMedication(entry.copy(id = rowId))
-    if (existing == null) {
-        // An imported schedule arrives disabled, so this cannot start alarms on its own.
-        schedule?.let { repository.upsertSchedule(it.copy(id = rowId, medicationId = rowId)) }
-    } else if (entry.status != MedicationStatus.Active) {
+    // An imported timing arrives with remindersEnabled = false (see
+    // parseMedicationRequest), so this cannot start alarms on its own. For an
+    // existing row, keep the user's own toggle/planned end unless the
+    // provider has stopped the medication.
+    val merged = if (existing == null) {
+        incoming.copy(id = rowId)
+    } else {
+        incoming.copy(
+            id = rowId,
+            remindersEnabled = existing.remindersEnabled,
+            plannedEndDate = existing.plannedEndDate ?: incoming.plannedEndDate,
+        )
+    }
+    repository.upsertMedication(merged)
+    if (existing != null && merged.status != MedicationStatus.Active) {
         // The provider has stopped it, so whatever reminders the user turned on should stop too.
         repository.disableReminders(getApplication(), rowId)
     }

@@ -83,36 +83,37 @@ class FhirLooseW6Test {
         val weekly = FhirRecords.parseMedicationRequest(
             request("""{"frequency":1,"period":1,"periodUnit":"wk","dayOfWeek":["mon","wed"],"timeOfDay":["08:00","20:30:15"]}"""), "s",
         )!!
-        assertEquals(MedicationStatus.Active, weekly.first.status)
-        assertEquals(RepeatUnit.Weekly, weekly.second!!.repeatUnit)
-        assertEquals(listOf(8 * 3600, 20 * 3600 + 30 * 60 + 15), weekly.second!!.times)
+        assertEquals(MedicationStatus.Active, weekly.status)
+        assertEquals(RepeatUnit.Weekly, weekly.repeatUnit)
+        assertEquals(listOf(8 * 3600, 20 * 3600 + 30 * 60 + 15), weekly.doseTimes)
         // Daily with weekdays normalises to weekly; with a 2-day period it is refused.
         val dailyDays = FhirRecords.parseMedicationRequest(
             request("""{"period":1,"periodUnit":"d","dayOfWeek":["fri"],"timeOfDay":["09:00:00"]}"""), "s",
         )!!
-        assertEquals(RepeatUnit.Weekly, dailyDays.second!!.repeatUnit)
-        assertNull(
+        assertEquals(RepeatUnit.Weekly, dailyDays.repeatUnit)
+        assertEquals(
+            emptyList(),
             FhirRecords.parseMedicationRequest(
                 request("""{"period":2,"periodUnit":"d","dayOfWeek":["fri"],"timeOfDay":["09:00:00"]}"""), "s",
-            )!!.second,
+            )!!.doseTimes,
         )
         // Every-8-hours and fractional periods cannot be expressed: no schedule.
-        assertNull(FhirRecords.parseMedicationRequest(request("""{"period":8,"periodUnit":"h","timeOfDay":["09:00:00"]}"""), "s")!!.second)
-        assertNull(FhirRecords.parseMedicationRequest(request("""{"period":0.5,"periodUnit":"d","timeOfDay":["09:00:00"]}"""), "s")!!.second)
+        assertEquals(emptyList(), FhirRecords.parseMedicationRequest(request("""{"period":8,"periodUnit":"h","timeOfDay":["09:00:00"]}"""), "s")!!.doseTimes)
+        assertEquals(emptyList(), FhirRecords.parseMedicationRequest(request("""{"period":0.5,"periodUnit":"d","timeOfDay":["09:00:00"]}"""), "s")!!.doseTimes)
         // No clock times -> no schedule; unknown day names are ignored.
-        assertNull(FhirRecords.parseMedicationRequest(request("""{"period":1,"periodUnit":"d"}"""), "s")!!.second)
+        assertEquals(emptyList(), FhirRecords.parseMedicationRequest(request("""{"period":1,"periodUnit":"d"}"""), "s")!!.doseTimes)
         val badDay = FhirRecords.parseMedicationRequest(
             request("""{"period":1,"periodUnit":"wk","dayOfWeek":["noday","tue"],"timeOfDay":["07:00:00","bad","x:y"]}"""), "s",
         )!!
-        assertEquals(listOf(7 * 3600), badDay.second!!.times)
+        assertEquals(listOf(7 * 3600), badDay.doseTimes)
         // Weekly without weekdays is refused.
-        assertNull(FhirRecords.parseMedicationRequest(request("""{"period":1,"periodUnit":"wk","timeOfDay":["07:00:00"]}"""), "s")!!.second)
+        assertEquals(emptyList(), FhirRecords.parseMedicationRequest(request("""{"period":1,"periodUnit":"wk","timeOfDay":["07:00:00"]}"""), "s")!!.doseTimes)
         // Stopped requests keep their planned end; active ones do not.
         val stopped = FhirRecords.parseMedicationRequest(
             request("""{"period":1,"periodUnit":"d","timeOfDay":["07:00:00"],"boundsPeriod":{"start":"2025-01-01T00:00:00Z","end":"2025-03-01T00:00:00Z"}}""", status = "stopped"), "s",
         )!!
-        assertNotNull(stopped.first.endedAt)
-        assertNull(FhirRecords.parseMedicationRequest(request(null), "s")!!.second)
+        assertNotNull(stopped.endedAt)
+        assertEquals(emptyList(), FhirRecords.parseMedicationRequest(request(null), "s")!!.doseTimes)
         assertNull(FhirRecords.parseMedicationRequest(request("""{"timeOfDay":["07:00:00"]}""", status = "entered-in-error"), "s"))
     }
 

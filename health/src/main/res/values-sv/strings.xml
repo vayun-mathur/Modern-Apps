@@ -174,7 +174,6 @@
     <string name="repeat_days">dag</string>
     <string name="repeat_weeks">vecka</string>
     <string name="on_these_days">På dessa dagar</string>
-    <string name="reminders_until">Till</string>
     <string name="no_end_date">Inget slutdatum</string>
     <string name="full_screen_intent_needed">Påminnelser kan bara visas över hela skärmen när du har tillåtit helskärmsnotiser.</string>
     <string name="grant_full_screen">Tillåt</string>

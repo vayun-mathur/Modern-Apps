@@ -1,5 +1,4 @@
 package com.vayunmathur.health.data
-import androidx.room3.ColumnTypeConverter
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -400,11 +399,11 @@ interface HealthDao {
     entities = [
         Record::class, Ingredient::class, Recipe::class, ServingUnit::class, RecipeIngredient::class,
         VaccinationEntry::class, MedicationEntry::class, MedicalAttachment::class,
-        MedicationSchedule::class, AllergyEntry::class, ConditionEntry::class,
+        AllergyEntry::class, ConditionEntry::class,
         LabResultEntry::class, HealthProfile::class, ProfileAnswer::class, DoseEvent::class,
         DeletedMedicalResource::class, PendingMirror::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 /** Health Database: a room database implementation for health database. */
@@ -412,7 +411,6 @@ interface HealthDao {
 abstract class HealthDatabase : RoomDatabase() {
     abstract fun healthDao(): HealthDao
     abstract fun medicalDao(): MedicalDao
-    abstract fun scheduleDao(): ScheduleDao
 
     /** Shared constants and helpers for HealthDatabase. */
     companion object : com.vayunmathur.library.util.DatabaseMigrations {
@@ -756,44 +754,36 @@ abstract class HealthDatabase : RoomDatabase() {
                             "SELECT '$kind', id FROM $table WHERE fhirResourceId IS NULL"
                     )
                 }
+            },
+            // v12 -> v13: dosage timing and the planned end date move onto
+            // MedicationEntry itself; reminders become just the
+            // remindersEnabled toggle on that record. Copy every existing
+            // schedule's timing into its medication (and its endDate into
+            // plannedEndDate, so existing reminders keep firing on the same
+            // days and stop on the same date), then drop the schedule table.
+            // Medications with no schedule keep the column defaults.
+            Migration(12, 13) {
+                it.execSQL("ALTER TABLE MedicationEntry ADD COLUMN plannedEndDate INTEGER")
+                it.execSQL("ALTER TABLE MedicationEntry ADD COLUMN doseTimes TEXT NOT NULL DEFAULT ''")
+                it.execSQL("ALTER TABLE MedicationEntry ADD COLUMN repeatUnit TEXT NOT NULL DEFAULT 'Daily'")
+                it.execSQL("ALTER TABLE MedicationEntry ADD COLUMN doseInterval INTEGER NOT NULL DEFAULT 1")
+                it.execSQL("ALTER TABLE MedicationEntry ADD COLUMN daysOfWeek INTEGER NOT NULL DEFAULT 0")
+                it.execSQL("ALTER TABLE MedicationEntry ADD COLUMN scheduleAnchorDate INTEGER")
+                it.execSQL("ALTER TABLE MedicationEntry ADD COLUMN remindersEnabled INTEGER NOT NULL DEFAULT 0")
+                it.execSQL(
+                    "UPDATE MedicationEntry SET " +
+                        "doseTimes = (SELECT times FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id), " +
+                        "repeatUnit = (SELECT repeatUnit FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id), " +
+                        "doseInterval = (SELECT interval FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id), " +
+                        "daysOfWeek = (SELECT daysOfWeek FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id), " +
+                        "scheduleAnchorDate = (SELECT anchorDate FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id), " +
+                        "remindersEnabled = (SELECT enabled FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id), " +
+                        "plannedEndDate = (SELECT endDate FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id) " +
+                        "WHERE EXISTS (SELECT 1 FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id)"
+                )
+                it.execSQL("DROP INDEX IF EXISTS index_MedicationSchedule_medicationId")
+                it.execSQL("DROP TABLE IF EXISTS MedicationSchedule")
             }
         )
     }
-}
-
-/** Type representing converters. */
-class Converters {
-    @ColumnTypeConverter
-    fun fromTimestamp(value: Long?): Instant? = value?.let { Instant.ofEpochMilli(it) }
-
-    @ColumnTypeConverter
-    fun dateToTimestamp(date: Instant?): Long? = date?.toEpochMilli()
-
-    @ColumnTypeConverter
-    fun toTS(date: kotlin.time.Instant): Long = date.toEpochMilliseconds()
-
-    @ColumnTypeConverter
-    fun fromTS(timestamp: Long): kotlin.time.Instant = kotlin.time.Instant.fromEpochMilliseconds(timestamp)
-
-    /** Dose times, stored as comma-separated seconds-since-midnight. */
-    @ColumnTypeConverter
-    fun fromIntList(value: List<Int>): String = value.joinToString(",")
-
-    @ColumnTypeConverter
-    fun toIntList(value: String): List<Int> =
-        if (value.isBlank()) emptyList() else value.split(",").mapNotNull { it.trim().toIntOrNull() }
-
-    @ColumnTypeConverter
-    fun fromLocalDate(date: kotlinx.datetime.LocalDate): Long = date.toEpochDays()
-
-    @ColumnTypeConverter
-    fun toLocalDate(days: Long): kotlinx.datetime.LocalDate =
-        kotlinx.datetime.LocalDate.fromEpochDays(days)
-
-    @ColumnTypeConverter
-    fun fromLocalDateNullable(date: kotlinx.datetime.LocalDate?): Long? = date?.toEpochDays()
-
-    @ColumnTypeConverter
-    fun toLocalDateNullable(days: Long?): kotlinx.datetime.LocalDate? =
-        days?.let { kotlinx.datetime.LocalDate.fromEpochDays(it) }
 }

@@ -174,7 +174,6 @@
     <string name="repeat_days">dni</string>
     <string name="repeat_weeks">tygodnie</string>
     <string name="on_these_days">W te dni</string>
-    <string name="reminders_until">Do</string>
     <string name="no_end_date">Brak daty zakończenia</string>
     <string name="full_screen_intent_needed">Przypomnienia mogą przejąć ekran dopiero po zezwoleniu na powiadomienia pełnoekranowe.</string>
     <string name="grant_full_screen">Zezwól</string>

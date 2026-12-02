@@ -11,6 +11,7 @@ import androidx.room3.Query
 import androidx.room3.Update
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
+import kotlinx.datetime.LocalDate
 
 /**
  * A single immunisation, mirrored to Health Connect as a FHIR `Immunization`.
@@ -39,6 +40,9 @@ data class VaccinationEntry(
 /** Whether a medication is still being taken. Maps to FHIR `MedicationRequest.status`. */
 enum class MedicationStatus { Active, Completed, Stopped }
 
+/** Whether [MedicationEntry.doseInterval] counts days or weeks. */
+enum class RepeatUnit { Daily, Weekly }
+
 /**
  * A medication the user takes or has taken, mirrored to Health Connect as a FHIR
  * `MedicationRequest`. Same nullable-FHIR-columns arrangement as [VaccinationEntry].
@@ -54,11 +58,36 @@ data class MedicationEntry(
     val status: MedicationStatus = MedicationStatus.Active,
     val startedAt: Instant,
     val endedAt: Instant? = null,
+    /**
+     * Optional planned last day of the course, shown only while [status] is
+     * [MedicationStatus.Active] ("Taking"). Reminders stop after this date;
+     * it is not [endedAt], which records when a finished course actually ended.
+     */
+    val plannedEndDate: LocalDate? = null,
+    /** Seconds since midnight, one entry per dose, ascending. The dosage timing itself. */
+    val doseTimes: List<Int> = emptyList(),
+    val repeatUnit: RepeatUnit = RepeatUnit.Daily,
+    /** Every N days or every N weeks, according to [repeatUnit]. Always at least 1. */
+    val doseInterval: Int = 1,
+    /** Seven-bit mask, bit 0 = Sunday. Only meaningful when [repeatUnit] is Weekly. */
+    val daysOfWeek: Int = 0,
+    /** The date [doseInterval] counts from; null means it counts from [startedAt]. */
+    val scheduleAnchorDate: LocalDate? = null,
+    /**
+     * The reminder toggle. Reminders are literally just this flag: when on,
+     * they fire per [doseTimes]/[repeatUnit]/[doseInterval]/[daysOfWeek] and
+     * stop after [plannedEndDate]. There is no separate reminder schedule.
+     */
+    val remindersEnabled: Boolean = false,
     val dosageText: String? = null,
     val note: String? = null,
     val fhirResourceId: String? = null,
     val dataSourceId: String? = null,
-)
+) {
+    /** Whether reminders should fire for this record right now, ignoring the time of day. */
+    val remindersActive: Boolean
+        get() = remindersEnabled && status == MedicationStatus.Active
+}
 
 /**
  * A PDF or photo attached to a vaccination — typically a photograph of a vaccination card.
@@ -309,6 +338,10 @@ interface MedicalDao {
 
     @Query("SELECT * FROM MedicationEntry WHERE fhirResourceId = :fhirResourceId")
     suspend fun findMedicationsByFhirId(fhirResourceId: String): List<MedicationEntry>
+
+    /** Medications whose reminder toggle is on and that are still being taken — alarms to arm. */
+    @Query("SELECT * FROM MedicationEntry WHERE remindersEnabled = 1 AND status = 'Active'")
+    suspend fun getMedicationsWithReminders(): List<MedicationEntry>
 
     // --- Attachments -------------------------------------------------------
 

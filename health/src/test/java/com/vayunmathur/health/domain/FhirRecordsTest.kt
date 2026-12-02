@@ -7,7 +7,6 @@ import com.vayunmathur.health.data.ConditionEntry
 import com.vayunmathur.health.data.ConditionStatus
 import com.vayunmathur.health.data.DoseEvent
 import com.vayunmathur.health.data.LabResultEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.PregnancyStatus
 import com.vayunmathur.health.data.RepeatUnit
 import com.vayunmathur.health.data.SmokingStatus
@@ -210,7 +209,7 @@ class FhirRecordsTest {
         val parsed = FhirRecords.parseMedicationRequest(
             FhirRecords.medicationRequestJson(amoxicillin),
             "src-1",
-        )?.first
+        )
 
         assertNotNull(parsed)
         assertEquals(amoxicillin.rxcui, parsed.rxcui)
@@ -248,19 +247,17 @@ class FhirRecordsTest {
 
     @Test
     fun `the dose schedule travels as timing repeat`() {
-        val schedule = MedicationSchedule(
-            id = "sched-1",
-            medicationId = amoxicillin.id,
-            times = listOf(8 * 3600, 20 * 3600),
+        val ongoing = amoxicillin.copy(
+            status = MedicationStatus.Active, endedAt = null,
+            plannedEndDate = KotlinLocalDate(2026, 3, 1),
+            doseTimes = listOf(8 * 3600, 20 * 3600),
             repeatUnit = RepeatUnit.Weekly,
-            interval = 2,
+            doseInterval = 2,
             // Monday and Thursday. Bit 0 is Sunday.
             daysOfWeek = (1 shl 1) or (1 shl 4),
-            anchorDate = KotlinLocalDate(2026, 1, 10),
-            endDate = KotlinLocalDate(2026, 3, 1),
+            scheduleAnchorDate = KotlinLocalDate(2026, 1, 10),
         )
-        val ongoing = amoxicillin.copy(status = MedicationStatus.Active, endedAt = null)
-        val dosage = parse(FhirRecords.medicationRequestJson(ongoing, schedule))[
+        val dosage = parse(FhirRecords.medicationRequestJson(ongoing))[
             "dosageInstruction"
         ]!!.jsonArray.single().jsonObject
         val repeat = dosage["timing"]!!.jsonObject["repeat"]!!.jsonObject
@@ -282,36 +279,34 @@ class FhirRecordsTest {
 
     @Test
     fun `a schedule round trips, but arrives switched off`() {
-        val schedule = MedicationSchedule(
-            id = amoxicillin.id,
-            medicationId = amoxicillin.id,
-            enabled = true,
-            times = listOf(9 * 3600),
+        val timed = amoxicillin.copy(
+            doseTimes = listOf(9 * 3600),
             repeatUnit = RepeatUnit.Daily,
-            interval = 3,
-            anchorDate = KotlinLocalDate(2026, 1, 10),
+            doseInterval = 3,
+            scheduleAnchorDate = KotlinLocalDate(2026, 1, 10),
+            remindersEnabled = true,
         )
         val parsed = FhirRecords.parseMedicationRequest(
-            FhirRecords.medicationRequestJson(amoxicillin, schedule),
+            FhirRecords.medicationRequestJson(timed),
             "src-1",
-        )?.second
+        )
 
         assertNotNull(parsed)
-        assertEquals(listOf(9 * 3600), parsed.times)
+        assertEquals(listOf(9 * 3600), parsed.doseTimes)
         assertEquals(RepeatUnit.Daily, parsed.repeatUnit)
-        assertEquals(3, parsed.interval)
+        assertEquals(3, parsed.doseInterval)
         // Someone else's record must not start this phone ringing.
-        assertEquals(false, parsed.enabled)
+        assertEquals(false, parsed.remindersEnabled)
     }
 
     @Test
-    fun `a medication with no schedule yields no schedule`() {
+    fun `a medication with no timing yields no dose times`() {
         val parsed = FhirRecords.parseMedicationRequest(
             FhirRecords.medicationRequestJson(amoxicillin),
             "src-1",
         )
         assertNotNull(parsed)
-        assertNull(parsed.second)
+        assertEquals(emptyList(), parsed.doseTimes)
     }
 
     private fun requestWithRepeat(repeat: String) = """
@@ -337,7 +332,7 @@ class FhirRecordsTest {
         )
 
         assertNotNull(parsed)
-        assertNull(parsed.second)
+        assertEquals(emptyList(), parsed.doseTimes)
     }
 
     @Test
@@ -348,11 +343,11 @@ class FhirRecordsTest {
                     "period": 1, "periodUnit": "d", "dayOfWeek": ["mon", "wed", "fri"] }"""
             ),
             "hospital",
-        )?.second
+        )
 
         assertNotNull(schedule)
         assertEquals(RepeatUnit.Weekly, schedule.repeatUnit)
-        assertEquals(1, schedule.interval)
+        assertEquals(1, schedule.doseInterval)
         assertEquals((1 shl 1) or (1 shl 3) or (1 shl 5), schedule.daysOfWeek)
     }
 
@@ -371,7 +366,7 @@ class FhirRecordsTest {
             }
         """.trimIndent()
 
-        val parsed = FhirRecords.parseMedicationRequest(provider, "hospital")?.first
+        val parsed = FhirRecords.parseMedicationRequest(provider, "hospital")
 
         assertNotNull(parsed)
         assertEquals(Instant.parse("2026-02-01T00:00:00Z"), parsed.startedAt)

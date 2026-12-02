@@ -5,16 +5,17 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.health.data.MedicationSchedule
+import com.vayunmathur.health.data.MedicationEntry
 import com.vayunmathur.health.domain.DoseSchedule
 import kotlin.time.Clock
 
 /**
- * Arms and cancels the next dose alarm for a schedule.
+ * Arms and cancels the next dose alarm for a medication.
  *
- * Only ever one alarm per schedule, holding the *next* dose and re-armed each time it fires — the
+ * Only ever one alarm per medication, holding the *next* dose and re-armed each time it fires — the
  * clock app's arrangement, which keeps the number of live alarms proportional to the number of
- * schedules rather than the number of doses.
+ * medications rather than the number of doses. The alarm is derived entirely from the medication
+ * record: its dosage timing, its planned end date and its reminder toggle.
  *
  * Uses `setAndAllowWhileIdle` rather than the clock's `setAlarmClock`. Precision is not needed here,
  * and that choice buys a lot: no `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM` permission, no
@@ -29,10 +30,10 @@ object DoseScheduler {
 
     private const val TAG = "DoseScheduler"
 
-    fun arm(context: Context, schedule: MedicationSchedule) {
-        val next = DoseSchedule.nextDose(schedule, Clock.System.now())
+    fun arm(context: Context, medication: MedicationEntry) {
+        val next = DoseSchedule.nextDose(medication, Clock.System.now())
         if (next == null) {
-            cancel(context, schedule.id)
+            cancel(context, medication.id)
             return
         }
 
@@ -40,12 +41,12 @@ object DoseScheduler {
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
             next.toEpochMilliseconds(),
-            pendingIntent(context, schedule.id, schedule.medicationId, PendingIntent.FLAG_UPDATE_CURRENT),
+            pendingIntent(context, medication.id, medication.id, PendingIntent.FLAG_UPDATE_CURRENT),
         )
-        Log.status(TAG, "Schedule ${schedule.id}: next dose at $next")
+        Log.status(TAG, "Medication ${medication.id}: next dose at $next")
     }
 
-    /** Arms an alarm [delayMillis] from now for a snoozed dose, leaving the schedule alone. */
+    /** Arms an alarm [delayMillis] from now for a snoozed dose, leaving the timing alone. */
     fun armSnooze(context: Context, scheduleId: String, medicationId: String, delayMillis: Long) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         alarmManager.setAndAllowWhileIdle(
@@ -57,7 +58,7 @@ object DoseScheduler {
 
     fun cancel(context: Context, scheduleId: String) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-        // FLAG_NO_CREATE so a schedule that was never armed does not get an alarm conjured for it
+        // FLAG_NO_CREATE so a medication that was never armed does not get an alarm conjured for it
         // just to cancel it.
         val existing = PendingIntent.getBroadcast(
             context,

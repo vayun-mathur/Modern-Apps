@@ -46,8 +46,8 @@ class DoseReceiver : BroadcastReceiver() {
                 DoseNotification.post(context, scheduleId, medicationId, name)
 
                 // Re-arm before anything else can fail. A missed re-arm silently ends the
-                // schedule, which is far worse than a reminder that fails to make a noise.
-                repository.getSchedule(scheduleId)?.let { DoseScheduler.arm(context, it) }
+                // reminders, which is far worse than a reminder that fails to make a noise.
+                DoseScheduler.arm(context, medication)
 
                 startSound(context, scheduleId, medicationId, name)
             } catch (e: Exception) {

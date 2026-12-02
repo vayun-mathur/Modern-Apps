@@ -26,6 +26,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
@@ -207,7 +208,7 @@ class MedicalOpsTest {
     }
 
     @Test
-    fun `medication draft saves entry and schedule`() = runTest {
+    fun `medication draft saves entry with timing and reminder toggle`() = runTest {
         val repo = repository()
         val vm = viewModel()
         vm.startMedicationDraft()
@@ -218,14 +219,12 @@ class MedicalOpsTest {
         settle { repo.getPendingMirrors().any { it.kind == MedicalKind.Medication } }
         val row = repo.getMedicationsFlow().first().first { it.displayName == "Metformin Ops" }
         assertEquals("500 mg", row.dosageText)
-        settle { repo.getScheduleFor(row.id) != null }
-        val schedule = repo.getScheduleFor(row.id)
-        assertNotNull(schedule)
-        assertEquals(listOf(9 * 3600), schedule.times)
+        assertEquals(listOf(9 * 3600), row.doseTimes)
+        assertTrue(row.remindersEnabled)
     }
 
     @Test
-    fun `medication without reminders stores no schedule`() = runTest {
+    fun `medication without reminders keeps timing but toggle off`() = runTest {
         val repo = repository()
         val vm = viewModel()
         vm.startMedicationDraft()
@@ -233,7 +232,7 @@ class MedicalOpsTest {
         vm.saveMedicationDraft()
         settle { repo.getMedicationsFlow().first().any { it.displayName == "Aspirin Ops" } }
         val row = repo.getMedicationsFlow().first().first { it.displayName == "Aspirin Ops" }
-        assertNull(repo.getScheduleFor(row.id))
+        assertEquals(false, row.remindersEnabled)
     }
 
     @Test
@@ -284,5 +283,42 @@ class MedicalOpsTest {
     fun `formatNumber trims integral doubles for edit-back`() {
         assertEquals("12", formatNumber(12.0))
         assertEquals("5.4", formatNumber(5.4))
+    }
+
+
+    @Test
+    fun `planned end date saves while taking and clears when finished`() = runTest {
+        val repo = repository()
+        val vm = viewModel()
+        vm.startMedicationDraft()
+        vm.editMedicationDraft {
+            it.copy(
+                ingredient = "Planned Ops",
+                plannedEndDate = LocalDate(2026, 12, 31),
+                remindersEnabled = true,
+            )
+        }
+        vm.saveMedicationDraft()
+        settle { repo.getMedicationsFlow().first().any { it.displayName == "Planned Ops" } }
+        val taking = repo.getMedicationsFlow().first().first { it.displayName == "Planned Ops" }
+        assertEquals(LocalDate(2026, 12, 31), taking.plannedEndDate)
+        assertTrue(taking.remindersEnabled)
+
+        // Re-saving as finished clears the planned end (it was only shown
+        // while Taking) and forces reminders off.
+        vm.startMedicationDraft(taking.id)
+        settle { vm.medicationDraft.value.editingId == taking.id }
+        vm.editMedicationDraft {
+            it.copy(status = com.vayunmathur.health.data.MedicationStatus.Completed)
+        }
+        vm.saveMedicationDraft()
+        settle {
+            repo.getMedicationsFlow().first()
+                .first { it.displayName == "Planned Ops" }.status ==
+                com.vayunmathur.health.data.MedicationStatus.Completed
+        }
+        val finished = repo.getMedicationsFlow().first().first { it.displayName == "Planned Ops" }
+        assertNull(finished.plannedEndDate)
+        assertEquals(false, finished.remindersEnabled)
     }
 }

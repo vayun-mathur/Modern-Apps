@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.health.data.HealthDatabase
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.MedicationEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.MedicationStatus
 import com.vayunmathur.library.util.databases
 import java.time.Instant
@@ -42,8 +41,7 @@ class ReceiversTest {
     private fun repo(): HealthRepository = HealthRepository.get(context)
 
     private fun seedMedication(id: String, status: MedicationStatus = MedicationStatus.Active) = runBlocking {
-        repo().upsertMedication(MedicationEntry(id = id, displayName = "Receiver Med", strength = "10mg", startedAt = at, status = status))
-        repo().upsertSchedule(MedicationSchedule(id = id, medicationId = id, enabled = true, times = listOf(28_800), anchorDate = LocalDate(2024, 6, 1)))
+        repo().upsertMedication(MedicationEntry(id = id, displayName = "Receiver Med", strength = "10mg", startedAt = at, status = status, doseTimes = listOf(28_800), remindersEnabled = true, scheduleAnchorDate = LocalDate(2024, 6, 1)))
     }
 
 
@@ -86,7 +84,7 @@ class ReceiversTest {
         // Coroutine runs on IO; give it a brief window, then the stopped
         // medication's reminders must be disabled by the receiver path.
         repeat(100) {
-            if (repo().getScheduleFor("recv-med-stopped")?.enabled == false) return@repeat
+            if (repo().getMedication("recv-med-stopped")?.remindersEnabled == false) return@repeat
             Thread.sleep(10)
         }
         // The active medication still exists and its schedule is untouched or re-armed.
@@ -126,6 +124,6 @@ class ReceiversTest {
         sendBoot(Intent.ACTION_BOOT_COMPLETED)
         sendBoot(Intent.ACTION_TIMEZONE_CHANGED)
         sendBoot(Intent.ACTION_PACKAGE_REPLACED)
-        assertTrue(repo().getScheduleFor("boot-med-1") != null)
+        assertTrue(repo().getMedication("boot-med-1")?.remindersEnabled == true)
     }
 }

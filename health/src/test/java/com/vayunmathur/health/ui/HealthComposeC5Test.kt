@@ -24,7 +24,8 @@ import com.vayunmathur.health.data.HealthDatabase
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.RepeatUnit
 import com.vayunmathur.health.platform.MedicalViewModel
-import com.vayunmathur.health.ui.components.ScheduleSection
+import com.vayunmathur.health.ui.components.DosageTimingSection
+import com.vayunmathur.health.ui.components.ReminderToggleSection
 import com.vayunmathur.health.data.FoodDatabase
 import com.vayunmathur.health.platform.HealthViewModel
 import com.vayunmathur.library.util.NavBackStack
@@ -187,7 +188,7 @@ class HealthComposeC5Test {
     }
 
     @Test
-    fun scheduleSection_weeklySchedule_editsIntervalDaysAndTimes() {
+    fun dosageTiming_weeklySchedule_editsIntervalDaysAndTimes() {
         var draft = MedicalViewModel.MedicationDraft(
             remindersEnabled = true,
             times = listOf(9 * 3600, 21 * 3600),
@@ -196,18 +197,22 @@ class HealthComposeC5Test {
             daysOfWeek = 0b0000011,
         )
         val pickedTimes = mutableListOf<Int>()
-        var untilPicked = 0
         rule.setContent {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                ScheduleSection(
+                ReminderToggleSection(
+                    draft = draft,
+                    onEdit = { transform -> draft = transform(draft) },
+                )
+                DosageTimingSection(
                     draft = draft,
                     onEdit = { transform -> draft = transform(draft) },
                     onPickTime = { pickedTimes += it },
-                    onPickUntil = { untilPicked++ },
                 )
             }
         }
         rule.onNodeWithText("Remind me", substring = true).assertIsDisplayed()
+        // Dosage timing has no reminder end date of its own any more.
+        rule.onNodeWithText("Until", substring = true).assertDoesNotExist()
         rule.onNodeWithText("On these days").performScrollTo().assertExists()
         // Interval field: it currently shows "2"; replace it with 3.
         val intervalField = rule.onNode(
@@ -219,7 +224,6 @@ class HealthComposeC5Test {
         // Toggling a day flips its bit (Sunday starts selected: bit 0 set).
         rule.onAllNodesWithText("S")[0].performScrollTo().performClick()
         rule.runOnIdle { assertEquals(0, draft.daysOfWeek and 1) }
-        assertNotNull(untilPicked)
         assertTrue(pickedTimes.isEmpty())
     }
 

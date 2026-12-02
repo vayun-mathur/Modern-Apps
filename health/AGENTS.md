@@ -14,9 +14,9 @@ _Install: ./install health (dev by default)._
 **Purpose:** Offline health-metric manager (Google Fit replacement) — activity/vitals/body/exercise/sleep/hydration/nutrition plus FHIR medical records, backed by Health Connect. No account, no cloud sync.
 **Key features:**
 - Per-metric dashboards with charts/history (`GenericLineChart`/`GenericBarChart`, hypnogram for sleep)
-- Medications with dose schedules + exact reminders (`DoseScheduler`, `DoseSoundService`, boot-rescheduled); vaccinations from bundled CVX, drugs from RxNorm; card attachments (PDF/photo)
+- Medications carry their own dosage timing (dose times/repeat) and an optional planned end date (shown only while Taking), with exact reminders as a literal on/off toggle on the medication record (`DoseScheduler`, `DoseSoundService`, boot-rescheduled; reminders fire per the medication timing and stop after its planned end date — there is no separate reminder schedule/end date); vaccinations from bundled CVX, drugs from RxNorm; card attachments (PDF/photo)
 - Food logging against a bundled database + search API; AI insights via the on-device OpenAssistant model; file export
-**Architecture / data-flow:** Dialogs that act on a record/metric are `Route.…Dialog` destinations (`DialogPage()` entries in `ui/NavigationEntries.kt`) pushed from clicks, with stateless content under `ui/dialogs/`; the ingredient search→quantity chain in `RecipeEditorPage` is the one local exception (see its `DIALOG LOCAL EXCEPTION` marker). Screenshot coverage lives in `src/screenshotTest` `MetadataPreviews` (stateless screens: Today/Nutrition/Body/metric detail/nutrition breakdown/recipe list+editor/sleep/exercise + date-time and simple dialog routes); VM-draft routes are exempted per-route in `Route.kt`. `ui/` Today + record pages → `platform/MedicalViewModel` (+ per-area `Medical*Ops`) → `data/HealthRepository` over Room (`Record`, `MedicationSchedule`, `MedicalRecords`) synced with Health Connect; `domain/` holds pure FHIR (Observations, Medication, Immunization, Allergy/Condition) + `DoseSchedule`; reminders flow `DoseScheduler` → receivers → `DoseReminderActivity` + `service/DoseSoundService`.
+**Architecture / data-flow:** Dialogs that act on a record/metric are `Route.…Dialog` destinations (`DialogPage()` entries in `ui/NavigationEntries.kt`) pushed from clicks, with stateless content under `ui/dialogs/`; the ingredient search→quantity chain in `RecipeEditorPage` is the one local exception (see its `DIALOG LOCAL EXCEPTION` marker). Screenshot coverage lives in `src/screenshotTest` `MetadataPreviews` (stateless screens: Today/Nutrition/Body/metric detail/nutrition breakdown/recipe list+editor/sleep/exercise + date-time and simple dialog routes); VM-draft routes are exempted per-route in `Route.kt`. `ui/` Today + record pages → `platform/MedicalViewModel` (+ per-area `Medical*Ops`) → `data/HealthRepository` over Room (`Record`, `MedicalRecords`; dosage timing/planned end/reminder toggle are columns on `MedicationEntry`) synced with Health Connect; `domain/` holds pure FHIR (Observations, Medication, Immunization, Allergy/Condition) + `DoseSchedule` (next-dose arithmetic over a `MedicationEntry`); reminders flow `DoseScheduler` (armed per medication) → receivers → `DoseReminderActivity` + `service/DoseSoundService`. DB is v13, with the medication timing/end/toggle columns living on `MedicationEntry` (migration 12→13 in `data/Record.kt` preserves existing schedules onto that record).
 **Entry points + reading order:** `MainActivity.kt` → `ui/TodayPage.kt` → `platform/MedicalViewModel.kt` → `data/HealthRepository.kt` → `domain/FhirRecords.kt` → `platform/DoseScheduler.kt`.
 **Gotchas:**
 - Day views use half-open local-calendar ranges (`HealthChartData.dayRange`, DAO `startTime in [start, end)`, bucketed by start): DST days are 23/25h, midnight point records belong to the new day, and intervals crossing midnight count on their start day. Day-tab line metrics average their hourly averages; bar metrics sum their hourly sums; basal metabolic rate (stored kcal/day) is an averaged line metric, while Today hydration converts stored litres to ml. Month/year tabs bucket bar metrics into weekly/monthly sums: their per-day average divides the period total by the calendar days in the month/year, and a history row's goal is the daily goal scaled by the days its bucket covers (line metrics keep averaging and comparing bucket averages directly).
@@ -31,9 +31,9 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/Navigation.kt
 ### data/ — Room entities + repository
 - com/vayunmathur/health/data/HealthRepository.kt
+- com/vayunmathur/health/data/HealthConverters.kt — Room type converters (`Converters`)
 - com/vayunmathur/health/data/Record.kt
 - com/vayunmathur/health/data/NutritionScaling.kt
-- com/vayunmathur/health/data/MedicationSchedule.kt
 - com/vayunmathur/health/data/MedicalRecords.kt
 - com/vayunmathur/health/data/FoodModels.kt
 - com/vayunmathur/health/data/ReferenceCatalog.kt
@@ -126,7 +126,8 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/ui/components/AttachmentChip.kt
 - com/vayunmathur/health/ui/components/MedicalStorageNotice.kt
 - com/vayunmathur/health/ui/components/PickerField.kt
-- com/vayunmathur/health/ui/components/ScheduleSection.kt
+- com/vayunmathur/health/ui/components/DosageTimingSection.kt — dosage timing fields on the medication form
+- com/vayunmathur/health/ui/components/ReminderToggleSection.kt — the literal reminder on/off toggle (+ full-screen-intent warning)
 - com/vayunmathur/health/ui/components/SectionLabel.kt
 - com/vayunmathur/health/ui/components/AnswerPickerDialog.kt
 

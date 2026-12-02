@@ -9,6 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -16,12 +17,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * DAO tests for the medical tables and the dose schedules: [MedicalDao] and
- * [ScheduleDao] against an in-memory [HealthDatabase].
+ * DAO tests for the medical tables: [MedicalDao] against an in-memory
+ * [HealthDatabase].
  *
  * These pin the ordering contracts the medical pages rely on (reverse
- * chronology, most-critical-first allergies) and the schedule lookup paths
- * the reminder scheduler uses on boot.
+ * chronology, most-critical-first allergies) and the reminder-medication
+ * query the boot receiver uses.
  */
 @RunWith(RobolectricTestRunner::class)
 class MedicalDaoTest {
@@ -31,7 +32,6 @@ class MedicalDaoTest {
         .allowMainThreadQueries()
         .build()
     private val dao = db.medicalDao()
-    private val schedules = db.scheduleDao()
 
     @AfterTest
     fun closeDb() {
@@ -248,31 +248,26 @@ class MedicalDaoTest {
         assertTrue(dao.getPendingMirrors().isEmpty())
     }
 
-    // --- Schedules -------------------------------------------------------------------------
+    // --- Reminder medications -------------------------------------------------------------
 
-    private fun schedule(id: String, enabled: Boolean = true) = MedicationSchedule(
+    private fun medication(id: String, remindersEnabled: Boolean = true) = MedicationEntry(
         id = id,
-        medicationId = "med-$id",
-        enabled = enabled,
-        times = listOf(8 * 3600),
+        displayName = "Med $id",
+        startedAt = Instant.parse("2026-03-02T00:00:00Z"),
+        doseTimes = listOf(8 * 3600),
         repeatUnit = RepeatUnit.Daily,
-        interval = 1,
-        anchorDate = LocalDate(2026, 3, 2),
+        doseInterval = 1,
+        scheduleAnchorDate = LocalDate(2026, 3, 2),
+        remindersEnabled = remindersEnabled,
     )
 
     @Test
-    fun `schedules look up by medication and list enabled only`() = runTest {
-        schedules.upsertSchedule(schedule("s1"))
-        schedules.upsertSchedule(schedule("s2", enabled = false))
-        assertEquals("s1", schedules.getScheduleFor("med-s1")?.id)
-        assertNull(schedules.getScheduleFor("med-missing"))
-        assertEquals("s1", schedules.getSchedule("s1")?.id)
-        assertEquals(listOf("s1"), schedules.getEnabledSchedules().map { it.id })
-        assertEquals(2, schedules.getSchedulesFlow().first().size)
-
-        schedules.deleteScheduleFor("med-s1")
-        assertNull(schedules.getScheduleFor("med-s1"))
-        schedules.deleteSchedule(schedule("s2"))
-        assertTrue(schedules.getSchedulesFlow().first().isEmpty())
+    fun `reminder medications are the taking medications with the toggle on`() = runTest {
+        dao.upsertMedication(medication("m1"))
+        dao.upsertMedication(medication("m2", remindersEnabled = false))
+        dao.upsertMedication(medication("m3").copy(status = MedicationStatus.Completed, remindersEnabled = true))
+        assertEquals(listOf("m1"), dao.getMedicationsWithReminders().map { it.id })
+        assertEquals("m1", dao.getMedication("m1")?.id)
     }
+
 }

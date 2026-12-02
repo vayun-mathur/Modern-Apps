@@ -5,7 +5,6 @@ import com.vayunmathur.health.data.ConditionEntry
 import com.vayunmathur.health.data.DoseEvent
 import com.vayunmathur.health.data.LabResultEntry
 import com.vayunmathur.health.data.MedicationEntry
-import com.vayunmathur.health.data.MedicationSchedule
 import com.vayunmathur.health.data.PregnancyStatus
 import com.vayunmathur.health.data.SmokingStatus
 import com.vayunmathur.health.data.VaccinationEntry
@@ -78,8 +77,7 @@ object FhirRecords {
 
     fun medicationRequestJson(
         entry: MedicationEntry,
-        schedule: MedicationSchedule? = null,
-    ): String = com.vayunmathur.health.domain.medicationRequestJson(entry, schedule)
+    ): String = com.vayunmathur.health.domain.medicationRequestJson(entry)
 
     /** "Amoxicillin", "500 mg", "Capsule" rendered as one line for `display` and `text`. */
     fun fullMedicationName(entry: MedicationEntry): String =
@@ -99,7 +97,7 @@ object FhirRecords {
     fun parseMedicationRequest(
         data: String,
         dataSourceId: String,
-    ): Pair<MedicationEntry, MedicationSchedule?>? =
+    ): MedicationEntry? =
         com.vayunmathur.health.domain.parseMedicationRequest(data, dataSourceId)
 
     fun doseEventJson(event: DoseEvent, medication: MedicationEntry): String =

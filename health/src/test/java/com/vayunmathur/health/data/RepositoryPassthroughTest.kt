@@ -123,16 +123,18 @@ class RepositoryPassthroughTest {
     }
 
     @Test
-    fun `schedule upsert get enabled and delete`() = runTest {
+    fun `reminder medications come from the medication toggle`() = runTest {
         val repo = repo()
-        val schedule = MedicationSchedule(id = "repo-sched-1", medicationId = "repo-med-1", enabled = true, anchorDate = kotlinx.datetime.LocalDate(2024, 4, 1))
-        repo.upsertSchedule(schedule)
-        assertNotNull(repo.getSchedule("repo-sched-1"))
-        assertEquals("repo-sched-1", repo.getScheduleFor("repo-med-1")?.id)
-        assertTrue(repo.getEnabledSchedules().any { it.id == "repo-sched-1" })
-        assertTrue(repo.getSchedulesFlow().first().any { it.id == "repo-sched-1" })
-        repo.deleteScheduleFor("repo-med-1")
-        assertNull(repo.getScheduleFor("repo-med-1"))
+        repo.upsertMedication(
+            MedicationEntry(
+                id = "repo-med-remind", displayName = "Remind Repo", startedAt = Instant.parse("2024-04-01T00:00:00Z"),
+                doseTimes = listOf(9 * 3600), remindersEnabled = true,
+                scheduleAnchorDate = kotlinx.datetime.LocalDate(2024, 4, 1),
+            )
+        )
+        assertTrue(repo.getReminderMedications().any { it.id == "repo-med-remind" })
+        repo.upsertMedication(repo.getMedication("repo-med-remind")!!.copy(remindersEnabled = false))
+        assertTrue(repo.getReminderMedications().none { it.id == "repo-med-remind" })
     }
 
     @Test

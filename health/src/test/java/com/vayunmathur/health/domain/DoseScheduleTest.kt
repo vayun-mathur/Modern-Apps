@@ -1,6 +1,8 @@
 package com.vayunmathur.health.domain
 
-import com.vayunmathur.health.data.MedicationSchedule
+import com.vayunmathur.health.data.MedicationEntry
+import com.vayunmathur.health.data.MedicationStatus
+import java.time.Instant
 import com.vayunmathur.health.data.RepeatUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -31,16 +33,19 @@ class DoseScheduleTest {
         anchorDate: LocalDate = anchor,
         endDate: LocalDate? = null,
         enabled: Boolean = true,
-    ) = MedicationSchedule(
-        id = "s1",
-        medicationId = "m1",
-        enabled = enabled,
-        times = times,
+        status: MedicationStatus = MedicationStatus.Active,
+    ) = MedicationEntry(
+        id = "m1",
+        displayName = "Med",
+        status = status,
+        startedAt = Instant.parse("2026-03-02T00:00:00Z"),
+        plannedEndDate = endDate,
+        doseTimes = times,
         repeatUnit = unit,
-        interval = interval,
+        doseInterval = interval,
         daysOfWeek = days,
-        anchorDate = anchorDate,
-        endDate = endDate,
+        scheduleAnchorDate = anchorDate,
+        remindersEnabled = enabled,
     )
 
     /** Mon..Sun bits for a `daysOfWeek` mask, bit 0 = Sunday. */
@@ -212,5 +217,31 @@ class DoseScheduleTest {
         val ambiguous = schedule(times = listOf(1 * 3600 + 30 * 60), anchorDate = LocalDate(2026, 10, 24))
         val next = DoseSchedule.nextDose(ambiguous, at(LocalDate(2026, 10, 24), 2, 0, london), london)
         assert(next != null)
+    }
+
+    @Test
+    fun `reminders off never fires even with timing present`() {
+        assertNull(DoseSchedule.nextDose(schedule(enabled = false), at(anchor, 6), utc))
+    }
+
+    @Test
+    fun `a medication no longer being taken never fires`() {
+        assertNull(
+            DoseSchedule.nextDose(schedule(status = MedicationStatus.Completed), at(anchor, 6), utc)
+        )
+        assertNull(
+            DoseSchedule.nextDose(schedule(status = MedicationStatus.Stopped), at(anchor, 6), utc)
+        )
+    }
+
+    @Test
+    fun `reminder fires per medication timing and stops after medication planned end date`() {
+        val med = schedule(
+            times = listOf(8 * 3600, 20 * 3600),
+            endDate = LocalDate(2026, 3, 3),
+        )
+        assertEquals(at(anchor, 20), DoseSchedule.nextDose(med, at(anchor, 9), utc))
+        assertEquals(at(LocalDate(2026, 3, 3), 8), DoseSchedule.nextDose(med, at(anchor, 21), utc))
+        assertNull(DoseSchedule.nextDose(med, at(LocalDate(2026, 3, 3), 21), utc))
     }
 }

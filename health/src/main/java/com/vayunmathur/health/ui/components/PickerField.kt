@@ -4,7 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconChevronRight
+import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedCard
@@ -27,6 +29,7 @@ fun PickerField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    onClear: (() -> Unit)? = null,
 ) {
     OutlinedCard(
         modifier = modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick),
@@ -40,7 +43,13 @@ fun PickerField(
                     Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            trailingContent = { IconChevronRight() },
+            trailingContent = {
+                if (enabled && onClear != null && value.isNotBlank()) {
+                    IconButton(onClick = onClear) { IconClose() }
+                } else {
+                    IconChevronRight()
+                }
+            },
         )
     }
 }

@@ -377,6 +377,8 @@
     <string name="field_started">Started</string>
     <!-- AddMedicationPage: Date the user stopped taking the medication. Noun phrase -->
     <string name="field_ended">Ended</string>
+    <!-- AddMedicationPage: Optional planned last day of a course still being taken. Noun phrase -->
+    <string name="field_planned_end">Planned end date</string>
     <!-- AddMedicationPage: How much and how often, for example one tablet twice a day. Noun -->
     <string name="field_dosage">Dosage</string>
     <!-- AddMedicationPage / AddConditionPage: Label above the status selector. Noun -->
@@ -417,6 +419,8 @@
     <!-- DoseReminderScreen: button postponing the reminder. Verb -->
     <string name="dose_snooze">Snooze</string>
 
+    <!-- AddMedicationPage: Form section heading for the dosage timing on the medication. Noun phrase -->
+    <string name="section_dosage_timing">Dose timing</string>
     <!-- AddMedicationPage: Form section heading for dose reminders. Noun, plural -->
     <string name="section_reminders">Reminders</string>
     <!-- AddMedicationPage: Switch turning dose reminders on. Noun phrase -->
@@ -431,9 +435,7 @@
     <string name="repeat_weeks">weeks</string>
     <!-- AddMedicationPage: Label above the weekday selector. Noun, plural -->
     <string name="on_these_days">On these days</string>
-    <!-- AddMedicationPage: Optional date the course of medication stops. Noun phrase -->
-    <string name="reminders_until">Until</string>
-    <!-- AddMedicationPage: Shown in the Until field when no end date is set. Noun -->
+    <!-- AddMedicationPage: Shown in the planned end date field when none is set. Noun -->
     <string name="no_end_date">No end date</string>
     <!-- AddMedicationPage: Warning that reminders cannot take over the screen without a permission. Sentence -->
     <string name="full_screen_intent_needed">Reminders can only take over the screen once you allow full-screen notifications.</string>
