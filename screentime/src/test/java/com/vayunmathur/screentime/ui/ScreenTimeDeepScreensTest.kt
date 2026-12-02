@@ -30,22 +30,36 @@ class ScreenTimeDeepScreensTest {
     }
 
     @Test fun appDetails_timerPickerSelects() {
-        var timer: Int? = -1
-        var timerSet = false
+        var pickerOpened = false
         val state = AppDetailsUiState(
             packageName = "com.a.app", label = "Alpha App", hasUsageAccess = true,
             totalMillis = 7_200_000, timerMinutes = null,
             chart = listOf(UsageBar("Mon", 7_200_000)),
         )
-        var opened = false
         rule.setContent {
-            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onStep = {}, onTimerChange = { timer = it; timerSet = true }, onPausedChange = {}, onOpenTimerPicker = { opened = true })
+            AppDetailsScreen(
+                state, onBack = {}, onSetPeriod = {}, onStep = {}, onTimerChange = {},
+                onPausedChange = {}, onOpenTimerPicker = { pickerOpened = true },
+            )
         }
         swipeUp()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Timer").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Timer").performClick()
-        // The picker itself is a dialog route; the screen only requests it.
-        rule.runOnIdle { assertTrue(opened) }
+        assertTrue(pickerOpened)
+    }
+
+    @Test fun appTimerPickerDialogDeliversChoice() {
+        var timer: Int? = -1
+        var timerSet = false
+        rule.setContent {
+            com.vayunmathur.screentime.ui.dialogs.AppTimerPickerDialog(
+                title = "Alpha App",
+                onPick = { timer = it; timerSet = true },
+                onDismiss = {},
+            )
+        }
+        rule.onNodeWithText("30 min").performClick()
+        rule.runOnIdle { assertTrue(timerSet); assertEquals(30, timer) }
     }
 
     @Test fun appDetails_pauseSwitch() {

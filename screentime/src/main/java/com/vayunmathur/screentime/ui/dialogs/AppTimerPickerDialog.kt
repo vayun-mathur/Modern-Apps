@@ -10,9 +10,20 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.ui.formatMinutes
 
-/** Timer choices for `Route.AppTimerPickerDialog`, stateless for previews/tests. */
+/** Fixed timer choices offered for one app. */
+internal val TIMER_CHOICES = listOf(15, 30, 45, 60, 90, 120, 180, 240)
+
+/**
+ * Stateless per-app timer picker for the AppDetails route's dialog
+ * destination: picking a choice (or No timer) delivers it through
+ * [onPick]; the host applies it and pops.
+ */
 @Composable
-fun AppTimerPickerDialog(title: String, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
+fun AppTimerPickerDialog(
+    title: String,
+    onPick: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -38,5 +49,3 @@ fun AppTimerPickerDialog(title: String, onPick: (Int?) -> Unit, onDismiss: () ->
         },
     )
 }
-
-private val TIMER_CHOICES = listOf(15, 30, 45, 60, 90, 120, 180, 240)

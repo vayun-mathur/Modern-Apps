@@ -179,6 +179,19 @@ class MetadataPreviews {
     }
 
     @PreviewTest
+    @Preview(name = "7-app-timer-picker-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7AppTimerPickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.screentime.ui.dialogs.AppTimerPickerDialog(
+                title = "Social App",
+                onPick = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "6-loading", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview6Loading() {

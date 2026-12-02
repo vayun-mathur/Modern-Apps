@@ -42,6 +42,8 @@ fun Navigation(
                 backStack.last() is Route.AppDetails -> backStack.setLast(route)
                 else -> backStack.add(route)
             }
+            // A dialog destination is never an external entry point.
+            is Route.AppTimerPickerDialog -> Unit
         }
         onExternalRouteConsumed()
     }
@@ -60,6 +62,11 @@ fun Navigation(
         }
         entry<Route.AppDetails>(metadata = ListDetailPage() + DetailPage()) { route ->
             AppDetailsEntry(viewModel, backStack, route)
+        }
+        entry<Route.AppTimerPickerDialog>(
+            metadata = com.vayunmathur.library.util.DialogPage(),
+        ) { route ->
+            com.vayunmathur.screentime.ui.AppTimerPickerEntry(viewModel, backStack, route)
         }
         entry<Route.WindDown>(metadata = DetailPage()) {
             WindDownEntry(viewModel)

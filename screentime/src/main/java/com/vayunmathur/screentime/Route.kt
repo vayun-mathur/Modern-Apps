@@ -19,6 +19,6 @@ sealed interface Route : NavKey {
     data object WindDown : Route
 
     @Serializable
-    /** Timer picker dialog over [AppDetails] for the app with [packageName]. */
+    /** Timer picker dialog over AppDetails for [packageName]. */
     data class AppTimerPickerDialog(val packageName: String) : Route
 }

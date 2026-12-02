@@ -1,7 +1,5 @@
 package com.vayunmathur.screentime.platform
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
-
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.screentime.data.AppTimer
@@ -32,10 +30,10 @@ class PlatformServicesTest {
 
     @Test fun usageHistory_noAccess_returnsZeros() {
         val history = UsageHistory(ctx())
-        val week = history.aggregate(UsagePeriod.Week, LocalDate.of(2026, 10, 14))
+        val week = history.aggregate(UsagePeriod.Week, LocalDate.of(2026, 7, 15))
         assertEquals(0L, week.totalMillis)
         assertTrue(week.bars.isEmpty() || week.bars.all { it.millis == 0L })
-        val day = history.forPackage(UsagePeriod.Day, LocalDate.of(2026, 10, 14), "com.a.app")
+        val day = history.forPackage(UsagePeriod.Day, LocalDate.of(2026, 7, 15), "com.a.app")
         assertEquals(0L, day.totalMillis)
         assertTrue(day.perApp.isEmpty())
     }

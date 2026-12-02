@@ -1,7 +1,5 @@
 package com.vayunmathur.screentime.ui
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
-
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -51,7 +49,7 @@ class ScreensDeep2Test {
 
     @Test fun dashboardDaySteppingAndTodayLabel() {
         var stepped: Boolean? = null
-        val yesterday = LocalDate.of(2026, 10, 13)
+        val yesterday = LocalDate.of(2026, 7, 14)
         val state = ScreenTimeUiState(
             loading = false, hasUsageAccess = true, installedLoaded = true,
             period = UsagePeriod.Day, anchorDate = yesterday,
@@ -120,20 +118,18 @@ class ScreensDeep2Test {
     }
 
     @Test fun appDetailsTimerCanBeClearedAndBackWorks() {
-        var timer: Int? = 60
-        var timerSet = false
+        var pickerOpened = false
         var backed = false
         val state = AppDetailsUiState(
             packageName = "com.a.app", label = "Alpha App", hasUsageAccess = true,
             totalMillis = 7_200_000, timerMinutes = 60,
             chart = listOf(UsageBar("Mon", 7_200_000)),
         )
-        var opened = false
         rule.setContent {
             AppDetailsScreen(
                 state, onBack = { backed = true }, onSetPeriod = {}, onStep = {},
-                onTimerChange = { timer = it; timerSet = true }, onPausedChange = {},
-                onOpenTimerPicker = { opened = true },
+                onTimerChange = {}, onPausedChange = {},
+                onOpenTimerPicker = { pickerOpened = true },
             )
         }
         // Two Back icons exist (top bar and range stepper); the top bar is the second in tree order.
@@ -145,20 +141,22 @@ class ScreensDeep2Test {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithText(str(com.vayunmathur.screentime.R.string.details_timer)).performClick()
-        // The picker itself is a dialog route; the screen only requests it.
-        assertTrue(opened)
+        assertTrue(pickerOpened)
     }
 
     @Test fun appTimerPickerDialogClearsTimer() {
         var timer: Int? = 60
+        var timerSet = false
         rule.setContent {
             com.vayunmathur.screentime.ui.dialogs.AppTimerPickerDialog(
                 title = "Alpha App",
-                onPick = { timer = it },
+                onPick = { timer = it; timerSet = true },
                 onDismiss = {},
             )
         }
-        rule.onNodeWithText(str(com.vayunmathur.screentime.R.string.timer_none)).performClick()
+        // The "No timer" row clears the existing limit.
+        rule.onNode(androidx.compose.ui.test.hasClickAction() and androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasText(str(com.vayunmathur.screentime.R.string.timer_none))), useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick)
+        assertTrue(timerSet)
         assertEquals(null, timer)
     }
 
@@ -203,7 +201,7 @@ class ScreensDeep2Test {
     @Test fun dashboardWeekSteppingFromPastWeek() {
         var stepped: Boolean? = null
         var period: UsagePeriod? = null
-        val pastWeek = LocalDate.of(2026, 9, 30)
+        val pastWeek = LocalDate.of(2026, 7, 1)
         val state = ScreenTimeUiState(
             loading = false, hasUsageAccess = true, installedLoaded = true,
             period = UsagePeriod.Week, anchorDate = pastWeek,

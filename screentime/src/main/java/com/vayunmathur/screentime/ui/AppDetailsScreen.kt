@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -118,7 +114,6 @@ fun AppDetailsScreen(
         }
     }
 
-
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -219,4 +214,5 @@ private fun DetailStepButton(enabled: Boolean, forward: Boolean, onStep: (Boolea
         if (forward) IconArrowForward(tint = tint) else IconBack(tint = tint)
     }
 }
+
 

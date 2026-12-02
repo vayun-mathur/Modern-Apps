@@ -44,7 +44,7 @@ _Install: ./install screentime (dev by default)._
 - com/vayunmathur/screentime/Navigation.kt
 - com/vayunmathur/screentime/ui/DashboardScreen.kt
 - com/vayunmathur/screentime/ui/AppDetailsScreen.kt
-- com/vayunmathur/screentime/ui/dialogs/AppTimerPickerDialog.kt (stateless content for the `Route.AppTimerPickerDialog` route)
+- com/vayunmathur/screentime/ui/dialogs/AppTimerPickerDialog.kt — stateless timer picker for the Route.AppTimerPickerDialog destination
 - com/vayunmathur/screentime/ui/FocusScreen.kt
 - com/vayunmathur/screentime/ui/FrictionScreen.kt
 - com/vayunmathur/screentime/ui/WindDownScreen.kt

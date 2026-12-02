@@ -31,8 +31,26 @@ internal fun AppDetailsEntry(
             state.packageName?.let { viewModel.setAppPaused(it, paused) }
         },
         onOpenTimerPicker = {
-            backStack.add(com.vayunmathur.screentime.Route.AppTimerPickerDialog(route.packageName))
+            state.packageName?.let { backStack.add(Route.AppTimerPickerDialog(it)) }
         },
+    )
+}
+
+/** Timer-picker dialog destination over the app-details route it was opened from. */
+@Composable
+internal fun AppTimerPickerEntry(
+    viewModel: ScreenTimeViewModel,
+    backStack: NavBackStack<Route>,
+    route: Route.AppTimerPickerDialog,
+) {
+    val state by viewModel.detailState.collectAsStateWithLifecycle()
+    com.vayunmathur.screentime.ui.dialogs.AppTimerPickerDialog(
+        title = state.label ?: route.packageName,
+        onPick = { minutes ->
+            viewModel.setTimer(route.packageName, minutes)
+            backStack.pop()
+        },
+        onDismiss = { backStack.pop() },
     )
 }
 

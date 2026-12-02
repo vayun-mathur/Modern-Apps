@@ -3,6 +3,7 @@ package com.vayunmathur.screentime.platform
 
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 
+// FIXTURE RELATIVE-TIME EXCEPTION: UsageHistory clamps week/day windows to the real today (future days zero, day end min(now)), so anchors must be seeded relative to the real clock
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context

@@ -38,10 +38,7 @@ class SpentStateTest {
         prefs.edit().putString("day", "2000-01-01").apply()
         spent.pruneToToday()
         assertFalse(spent.hasSpent("com.example.b"))
-        assertEquals(
-            java.time.LocalDate.now().toString(),
-            prefs.getString("day", null),
-        )
+        assertEquals(java.time.LocalDate.now().toString(), prefs.getString("day", null))
         spent.clear("com.example.b")
     }
 }
