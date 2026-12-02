@@ -56,6 +56,7 @@ _Install: ./install translate (dev by default)._
 - com/vayunmathur/translate/ui/ImagePicker.kt
 - com/vayunmathur/translate/ui/LanguagePickerScreen.kt
 - com/vayunmathur/translate/ui/LanguagePickerPage.kt
+- screenshotTest `ui/MetadataPreviews.kt` — one deterministic capture per `Route` leaf (`1-text`, `2-text-listening`, `3-text-translating`, `4-language-picker`, `5-history`, `6-camera`, `7-image`); `Camera`/`Image` render the shared `CameraOverlay` slice over a fixed stage (no CameraX viewfinder or URI decode in Layoutlib)
 
 ## Verify (this module only)
 ```

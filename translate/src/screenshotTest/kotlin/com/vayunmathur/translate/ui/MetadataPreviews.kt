@@ -1,6 +1,12 @@
 package com.vayunmathur.translate.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
@@ -35,14 +41,17 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  *  - Everything is a literal. The translations below are written out rather than produced
  *    by the NLLB-200 model, which is a ~620 MB runtime download that no preview can load.
  *
- * Only the text screen is here. The camera screen is a live CameraX viewfinder, and
- * Layoutlib cannot open a camera — a preview of it would be an empty rectangle, which is
- * worse for the listing than leaving it out.
+ * Coverage: every route has a capture. `Text` uses the text screen in its
+ * translated/listening/translating variants, `LanguagePicker` and `History`
+ * their screens, and `Camera`/`Image` the shared [CameraOverlay] slice over a
+ * fixed dark stage: Layoutlib cannot open a CameraX viewfinder or decode a
+ * picked image URI, but the overlay plates and language bar those routes draw
+ * over the feed/image render from fixed literals.
  */
 class MetadataPreviews {
 
     @PreviewTest
-    @Preview(name = "1-translated", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-text", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Translated() {
         DynamicTheme(darkTheme = true) {
@@ -62,7 +71,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-listening", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-text-listening", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Listening() {
         DynamicTheme(darkTheme = true) {
@@ -81,7 +90,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-translating", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-text-translating", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3Translating() {
         DynamicTheme(darkTheme = true) {
@@ -145,6 +154,55 @@ class MetadataPreviews {
                 ),
                 actions = HistoryActions.Noop,
             )
+        }
+    }
+
+    /** One detected line as the camera/image routes draw it: corners in frame pixels. */
+    private fun overlayBox(text: String, top: Float) = OverlayBox(
+        corners = listOf(
+            Offset(90f, top), Offset(990f, top), Offset(990f, top + 130f), Offset(90f, top + 130f),
+        ),
+        text = text,
+    )
+
+    @PreviewTest
+    @Preview(name = "6-camera", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Camera() {
+        DynamicTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF202124))) {
+                CameraOverlay(
+                    overlays = listOf(overlayBox("Nearest station", 640f), overlayBox("Tickets", 840f)),
+                    translations = mapOf("Nearest station" to "Estación más cercana", "Tickets" to "Billetes"),
+                    translationAvailable = true,
+                    frameW = 1080, frameH = 2340, viewW = 1080, viewH = 2340,
+                    sourceLang = "en", targetLang = "es",
+                    paused = false, onTogglePaused = {},
+                    torchOn = false, onToggleTorch = {},
+                    onBack = {}, onOpenLanguagePicker = {},
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-image", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Image() {
+        DynamicTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF202124))) {
+                CameraOverlay(
+                    overlays = listOf(overlayBox("Nearest station", 640f), overlayBox("Tickets", 840f)),
+                    translations = mapOf("Nearest station" to "Estación más cercana", "Tickets" to "Billetes"),
+                    translationAvailable = true,
+                    frameW = 1080, frameH = 2340, viewW = 1080, viewH = 2340,
+                    sourceLang = "en", targetLang = "es",
+                    paused = false, onTogglePaused = {},
+                    torchOn = false, onToggleTorch = {},
+                    onBack = {}, onOpenLanguagePicker = {},
+                    showCaptureControls = false,
+                )
+            }
         }
     }
 }
