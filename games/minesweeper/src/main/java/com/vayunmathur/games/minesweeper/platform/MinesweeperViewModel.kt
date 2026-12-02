@@ -1,6 +1,8 @@
 package com.vayunmathur.games.minesweeper.platform
 
 import android.app.Application
+import android.content.Context
+import android.media.AudioManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.games.minesweeper.data.BoardSize
@@ -42,6 +44,27 @@ class MinesweeperViewModel(application: Application) :
 
     private val statsRepository = MinesweeperStatsRepository(application)
     private val inProgress = InProgressField(application)
+
+    /** Explosion sound, substituted by tests. Created from the application so it never leaks it. */
+    internal var explosionSoundPlayer: ExplosionSoundPlayer =
+        AndroidExplosionSoundPlayer(application)
+
+    /**
+     * Whether the explosion may sound right now. Follows the device ringer
+     * mode: silent and vibrate modes stay silent. There is no in-game sound
+     * toggle today, so the device mode is the setting to honour. Substituted
+     * by tests for the disabled case.
+     */
+    internal var explosionSoundAllowed: () -> Boolean = {
+        val audio = application.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        audio != null && isExplosionAllowedForRingerMode(audio.ringerMode)
+    }
+
+    override fun onCleared() {
+        explosionSoundPlayer.release()
+        super.onCleared()
+    }
+
     private var saveJob: Job? = null
 
     private val _elapsedSeconds = MutableStateFlow(0)
@@ -272,7 +295,14 @@ class MinesweeperViewModel(application: Application) :
         val config = _uiState.value.config
         when (next.outcome) {
             GameOutcome.WON -> onWin()
-            GameOutcome.LOST -> statsRepository.recordGameLost(config.size, config.difficulty)
+            GameOutcome.LOST -> {
+                statsRepository.recordGameLost(config.size, config.difficulty)
+                // The explosion moment, and the only one that sounds: a dig
+                // or a chord that uncovered a mine. Safe reveals, flags,
+                // non-exploding chords and wins stay silent. justEnded makes
+                // this exactly once per game; a finished board ignores taps.
+                if (explosionSoundAllowed()) explosionSoundPlayer.playExplosion()
+            }
             GameOutcome.PLAYING -> Unit
         }
     }
