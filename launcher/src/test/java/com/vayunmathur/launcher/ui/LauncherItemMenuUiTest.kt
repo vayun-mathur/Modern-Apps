@@ -1,6 +1,11 @@
 package com.vayunmathur.launcher.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.vayunmathur.launcher.ui.dialogs.UninstallDialogContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -56,14 +61,26 @@ class LauncherItemMenuUiTest {
     ) {
         rule.setContent {
             CompositionLocalProvider(LocalLauncherDrag provides LauncherDragController()) {
+            // Host the dialog content the way the UninstallDialog route entry does.
+            var pendingUninstall by remember { mutableStateOf<WorkspaceItem?>(null) }
             ItemMenuContent(
                 state = state,
                 actions = object : ItemMenuActions {
                     override fun openAppInfo(item: WorkspaceItem) = onAppInfo(item)
-                    override fun uninstall(item: WorkspaceItem) = onUninstall(item)
                     override fun launchShortcut(entry: ShortcutEntry) = onLaunchShortcut(entry)
                 },
+                onRequestUninstall = { pendingUninstall = it },
             )
+            pendingUninstall?.let { target ->
+                UninstallDialogContent(
+                    label = target.label,
+                    onConfirm = {
+                        pendingUninstall = null
+                        onUninstall(target)
+                    },
+                    onDismiss = { pendingUninstall = null },
+                )
+            }
             }
         }
     }

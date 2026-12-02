@@ -19,12 +19,12 @@ import com.vayunmathur.launcher.domain.LauncherItemType
 import com.vayunmathur.launcher.platform.ItemMenuActions
 import com.vayunmathur.launcher.platform.ItemMenuUiState
 import com.vayunmathur.launcher.platform.ShortcutEntry
+import com.vayunmathur.launcher.platform.WorkspaceItem
 import com.vayunmathur.launcher.ui.components.DragPayload
 import com.vayunmathur.launcher.ui.components.PopupPlacement
 import com.vayunmathur.launcher.ui.components.dragSource
 import com.vayunmathur.launcher.ui.components.launcherPopupSurface
 import com.vayunmathur.launcher.ui.components.onAppWindowBounds
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.IconApps
 import com.vayunmathur.library.ui.IconInfo
 import com.vayunmathur.library.ui.IconUninstall
@@ -54,9 +54,9 @@ fun ItemMenuContent(
     placement: PopupPlacement = PopupPlacement(),
     progress: () -> Float = { 1f },
     onDismiss: () -> Unit = {},
+    onRequestUninstall: (WorkspaceItem) -> Unit = {},
 ) {
     val item = state.item ?: return
-    var confirmUninstall by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -97,24 +97,12 @@ fun ItemMenuContent(
             SettingsRow(
                 title = "Uninstall",
                 leadingContent = { IconUninstall() },
-                onClick = { confirmUninstall = true },
+                onClick = {
+                    onRequestUninstall(item)
+                    onDismiss()
+                },
             )
         }
-    }
-
-    if (confirmUninstall) {
-        ConfirmDialog(
-            title = "Uninstall ${item.label}?",
-            message = "The app and its data will be removed from this device.",
-            confirmLabel = "Uninstall",
-            dismissLabel = "Cancel",
-            destructive = true,
-            onConfirm = {
-                actions.uninstall(item)
-                onDismiss()
-            },
-            onDismiss = { confirmUninstall = false },
-        )
     }
 }
 

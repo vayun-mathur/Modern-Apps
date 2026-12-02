@@ -104,6 +104,7 @@ _Install: ./install launcher (dev by default). For a TV over Wi-Fi: `sh launcher
 - com/vayunmathur/launcher/ui/DrawerCells.kt
 - com/vayunmathur/launcher/ui/DrawerFastScroll.kt
 - com/vayunmathur/launcher/ui/ItemMenuContent.kt
+- com/vayunmathur/launcher/ui/dialogs/UninstallDialogContent.kt (stateless content of the `Route.UninstallDialog` destination)
 - com/vayunmathur/launcher/ui/SettingsPage.kt
 - com/vayunmathur/launcher/ui/SettingsContent.kt
 - com/vayunmathur/launcher/ui/WidgetPickerContent.kt

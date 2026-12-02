@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import com.vayunmathur.launcher.Route
 import com.vayunmathur.launcher.platform.LauncherViewModel
 import com.vayunmathur.launcher.platform.LauncherWidgetOpsHolder
+import com.vayunmathur.launcher.platform.WorkspaceItem
 import com.vayunmathur.launcher.platform.openItemMenuImpl
 import com.vayunmathur.library.util.NavBackStack
 
@@ -46,6 +47,11 @@ fun HomePage(backStack: NavBackStack<Route>, viewModel: LauncherViewModel) {
         }
     }
     val onOpenSettings = remember(backStack) { { backStack.add(Route.Settings) } }
+    val onRequestUninstall = remember(backStack) {
+        { item: WorkspaceItem ->
+            backStack.add(Route.UninstallDialog(item.id, item.label))
+        }
+    }
 
     HomeContent(
         state = state,
@@ -58,6 +64,7 @@ fun HomePage(backStack: NavBackStack<Route>, viewModel: LauncherViewModel) {
         onOpenItemMenu = onOpenItemMenu,
         itemMenuState = itemMenuState,
         itemMenuActions = viewModel,
+        onRequestUninstall = onRequestUninstall,
         onOpenSettings = onOpenSettings,
         onPickWallpaper = onPickWallpaper,
         widgetPickerState = widgetPickerState,

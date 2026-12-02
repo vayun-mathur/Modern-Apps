@@ -27,6 +27,7 @@ import com.vayunmathur.launcher.platform.WidgetPickerUiState
 import com.vayunmathur.launcher.platform.WorkspaceItem
 import com.vayunmathur.launcher.ui.components.LauncherDragController
 import com.vayunmathur.launcher.ui.components.LocalLauncherDrag
+import com.vayunmathur.launcher.ui.dialogs.UninstallDialogContent
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.Surface
 
@@ -157,6 +158,15 @@ class MetadataPreviews {
                 state = SettingsUiState(isDefaultHome = true),
                 actions = SettingsActions.Noop,
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-uninstall-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6UninstallDialog() {
+        DynamicTheme(darkTheme = true) {
+            UninstallDialogContent(label = "Mail", onConfirm = {}, onDismiss = {})
         }
     }
 

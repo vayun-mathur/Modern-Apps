@@ -21,4 +21,12 @@ sealed interface Route : NavKey {
     /** Singleton holding settings state and operations. */
     @Serializable
     data object Settings : Route
+
+    /**
+     * Uninstall confirmation for the workspace item [itemId] named [label].
+     * The item menu that asks for it is an overlay, but the confirmation
+     * itself is a dialog destination.
+     */
+    @Serializable
+    data class UninstallDialog(val itemId: Long, val label: String) : Route
 }

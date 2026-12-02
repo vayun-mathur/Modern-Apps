@@ -10,6 +10,7 @@ import com.vayunmathur.launcher.platform.LocalActivityBridge
 import com.vayunmathur.launcher.platform.LocalIconLoader
 import com.vayunmathur.launcher.ui.HomePage
 import com.vayunmathur.launcher.ui.SettingsPage
+import com.vayunmathur.launcher.ui.dialogs.UninstallDialogContent
 import com.vayunmathur.launcher.ui.components.LauncherDragController
 import com.vayunmathur.launcher.ui.components.LocalLauncherDrag
 import com.vayunmathur.library.util.DialogPage
@@ -40,6 +41,16 @@ fun Navigation(
         MainNavigation(backStack, containerColor = Color.Transparent) {
             entry<Route.Home> { HomePage(backStack, viewModel) }
             entry<Route.Settings>(metadata = DialogPage()) { SettingsPage(backStack, viewModel) }
+            entry<Route.UninstallDialog>(metadata = DialogPage()) { route ->
+                UninstallDialogContent(
+                    label = route.label,
+                    onConfirm = {
+                        backStack.pop()
+                        viewModel.uninstallItem(route.itemId)
+                    },
+                    onDismiss = { backStack.pop() },
+                )
+            }
         }
     }
 }

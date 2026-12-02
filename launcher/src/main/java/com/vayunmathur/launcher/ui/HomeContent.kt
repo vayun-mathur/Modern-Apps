@@ -24,6 +24,7 @@ import com.vayunmathur.launcher.platform.HomeUiState
 import com.vayunmathur.launcher.platform.ItemMenuActions
 import com.vayunmathur.launcher.platform.ItemMenuUiState
 import com.vayunmathur.launcher.platform.WidgetPickerActions
+import com.vayunmathur.launcher.platform.WorkspaceItem
 import com.vayunmathur.launcher.platform.WidgetPickerUiState
 import com.vayunmathur.launcher.ui.components.FastScrollStrip
 import com.vayunmathur.launcher.ui.components.LocalLauncherDrag
@@ -63,6 +64,7 @@ fun HomeContent(
     onPickWallpaper: () -> Unit = {},
     widgetPickerState: WidgetPickerUiState = WidgetPickerUiState(),
     widgetPickerActions: WidgetPickerActions = WidgetPickerActions.Noop,
+    onRequestUninstall: (WorkspaceItem) -> Unit = {},
     widgetView: (Int) -> AppWidgetHostView? = { null },
     updateWidgetSize: (AppWidgetHostView, Int, Int) -> Unit = { _, _, _ -> },
     initialDrawerOpen: Boolean = false,
@@ -311,5 +313,6 @@ fun HomeContent(
         settleDrawer = ::settleDrawer,
         closePopup = ::closePopup,
         widgetPickerState = widgetPickerState,
+        onRequestUninstall = onRequestUninstall,
     )
 }

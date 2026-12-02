@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Rect
 import com.vayunmathur.launcher.platform.ItemMenuActions
 import com.vayunmathur.launcher.platform.ItemMenuUiState
+import com.vayunmathur.launcher.platform.WorkspaceItem
 import com.vayunmathur.launcher.platform.WidgetPickerActions
 import com.vayunmathur.launcher.platform.WidgetPickerUiState
 import com.vayunmathur.launcher.ui.components.LauncherPopup
@@ -26,6 +27,7 @@ internal fun HomePopups(
     settleDrawer: (Float) -> Unit,
     closePopup: () -> Unit,
     widgetPickerState: WidgetPickerUiState,
+    onRequestUninstall: (WorkspaceItem) -> Unit = {},
 ) {
     // The three windows, all outside the gesture-owning root above. Each hosts its content in a
     // window of its own, which is exactly what keeps its rows tappable while the finger that opened
@@ -39,6 +41,7 @@ internal fun HomePopups(
                 placement = placement,
                 progress = { popup.value },
                 onDismiss = onClosePopup,
+                onRequestUninstall = onRequestUninstall,
             )
         }
     }
