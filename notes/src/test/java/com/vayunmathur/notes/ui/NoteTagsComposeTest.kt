@@ -159,9 +159,9 @@ class NoteTagsComposeTest {
         rule.onNode(hasText("Work") and hasText("2")).assertIsSelected()
         assertTrue(shown("Standup") && shown("Roadmap"))
         assertTrue(!shown("Groceries") && !shown("Loose"))
-        // Filtered: no reorder handles, and the hint says why.
+        // Filtered: still no reorder handles, but no "showing one tag" indicator.
         assertTrue(rule.onAllNodesWithContentDescription("Reorder").fetchSemanticsNodes().isEmpty())
-        rule.onNodeWithText("Showing one tag. Select All to reorder notes.").assertIsDisplayed()
+        assertTrue(!shown("Showing one tag. Select All to reorder notes."))
 
         rule.onNodeWithText("All").performClick()
         rule.waitForIdle()

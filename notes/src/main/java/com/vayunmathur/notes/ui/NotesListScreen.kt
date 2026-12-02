@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -225,16 +224,6 @@ fun NotesListScreen(
                         onSelect = { actions.setSelectedTag(it) },
                         onRenameClick = { actions.openRenameTag(it) },
                         onDeleteClick = { actions.openDeleteTag(it) },
-                    )
-                }
-            }
-            if (activeTag != null) {
-                item(key = "tag-hint") {
-                    Text(
-                        stringResource(R.string.tag_filter_reorder_hint),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
