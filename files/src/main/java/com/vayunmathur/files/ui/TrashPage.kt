@@ -29,6 +29,7 @@ fun TrashPage(
     actions: FilesActions,
     isCurrent: Boolean,
     onOpenDrawer: () -> Unit = {},
+    onEmptyTrashRequest: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -53,5 +54,6 @@ fun TrashPage(
         actions = actions,
         snackbarHostState = snackbarHostState,
         onOpenDrawer = onOpenDrawer,
+        onEmptyTrashRequest = onEmptyTrashRequest,
     )
 }

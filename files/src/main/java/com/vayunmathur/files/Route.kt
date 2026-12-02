@@ -43,4 +43,43 @@ sealed interface Route : NavKey {
      */
     @Serializable
     data class Zip(val zipPath: String, val internalPath: String = "") : Route
+
+    /** Archive-name dialog over a directory/category/zip listing: the prefilled name for the current selection. */
+    @Serializable
+    data class ArchiveDialog(val initialName: String) : Route
+
+    /** Rename dialog for the selected item identified by [itemKey]; [itemName] seeds the field. */
+    @Serializable
+    data class RenameDialog(val itemKey: String, val itemName: String) : Route
+
+    /** New-folder name dialog over the current listing. */
+    @Serializable
+    data object NewFolderDialog : Route
+
+    /** New-file name dialog over the current listing. */
+    @Serializable
+    data object NewFileDialog : Route
+
+    /** Properties dialog for the selected item identified by [itemKey]. */
+    @Serializable
+    data class PropertiesDialog(val itemKey: String, val itemName: String) : Route
+
+    /** Empty-trash confirmation dialog over [Trash]. */
+    @Serializable
+    data object EmptyTrashDialog : Route
+
+    /**
+     * Permanent-delete confirmation for [count] items the system trash cannot take. Pushed by the
+     * navigation layer when the view model reports a pending permanent delete; confirming or
+     * dismissing settles that pending state in the view model.
+     */
+    @Serializable
+    data class PermanentDeleteDialog(val count: Int) : Route
+
+    /**
+     * Notification-permission rationale dialog. Pushed once by the navigation layer when files
+     * access is granted and the prompt has not been shown yet; either choice marks it shown.
+     */
+    @Serializable
+    data object EnableNotificationsDialog : Route
 }

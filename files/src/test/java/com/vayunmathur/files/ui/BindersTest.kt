@@ -77,27 +77,29 @@ class BindersTest {
     }
 
     @Test
-    fun `shell shows notification prompt and permanent delete dialog`() {
+    fun `dialog destinations confirm permanent delete and notification prompt`() {
         val actions = RecordingFilesActions()
-        // stage the shell-owned permanent-delete confirmation above the content
-        vm.pendingPermanentDeleteState.value = listOf(
-            com.vayunmathur.files.platform.FileBrowserItem(
-                "doomed.txt", false, 1, File(dir, "doomed.txt"), null, "doomed",
-            ),
-        )
+        val stage = androidx.compose.runtime.mutableIntStateOf(0)
         rule.setContent {
-            FilesShell(vm, actions) {
-                androidx.compose.material3.Text("shell-body")
+            when (stage.intValue) {
+                0 -> com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog(
+                    count = 1,
+                    onConfirm = { actions.confirmPermanentDelete() },
+                    onDismiss = { actions.dismissPermanentDelete() },
+                )
+                else -> com.vayunmathur.files.ui.dialogs.EnableNotificationsDialog(
+                    onConfirm = {},
+                    onDismiss = { vm.setNotificationsPrompted() },
+                )
             }
         }
         rule.onNodeWithText("Delete 1 item permanently?").assertIsDisplayed()
         rule.onNodeWithText("Delete").performClick()
         assertTrue(actions.calls.contains("confirmPD"))
-        // notification prompt (fresh VM in this sandbox has not prompted yet)
-        if (rule.onAllNodesWithText("Enable Notifications?").fetchSemanticsNodes().isNotEmpty()) {
-            rule.onNodeWithText("Skip").performClick()
-            assertTrue(vm.hasPromptedNotifications.value)
-        }
+        rule.runOnIdle { stage.intValue = 1 }
+        rule.onNodeWithText("Enable Notifications?").assertIsDisplayed()
+        rule.onNodeWithText("Skip").performClick()
+        assertTrue(vm.hasPromptedNotifications.value)
     }
 
     @Test

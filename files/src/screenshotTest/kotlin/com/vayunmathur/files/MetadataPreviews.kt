@@ -11,6 +11,13 @@ import com.vayunmathur.files.platform.StorageInfo
 import com.vayunmathur.files.platform.TrashUiState
 import com.vayunmathur.files.ui.DirectoryScreen
 import com.vayunmathur.files.ui.FilesDrawer
+import com.vayunmathur.files.ui.dialogs.ArchiveDialog
+import com.vayunmathur.files.ui.dialogs.EmptyTrashDialog
+import com.vayunmathur.files.ui.dialogs.EnableNotificationsDialog
+import com.vayunmathur.files.ui.dialogs.NameDialog
+import com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog
+import com.vayunmathur.files.ui.dialogs.PropertiesDialog
+import com.vayunmathur.files.ui.dialogs.RenameDialog
 import com.vayunmathur.files.ui.HomeScreen
 import com.vayunmathur.files.ui.TrashScreen
 import com.vayunmathur.library.ui.DrawerValue
@@ -39,9 +46,10 @@ private const val ROOT = "/storage/emulated/0"
  * handed — so these render without a filesystem, a device, or the all-files permission the
  * real app needs before it shows anything at all.
  *
- * Coverage: every `Route` destination — `Home`, `Directory`, `Category`, `Trash` and
- * `Zip` on phone, plus `Home` (main) on large-tablet. The text editor is a separate
- * activity (`TextEditorActivity`, ViewModel + SAF URI), not a `Route` destination.
+ * Coverage: every `Route` destination — `Home`, `Directory`, `Category`, `Trash`,
+ * `Zip` and every dialog destination on phone, plus `Home` (main) on large-tablet.
+ * The text editor is a separate activity (`TextEditorActivity`, ViewModel + SAF URI),
+ * not a `Route` destination.
  */
 class MetadataPreviews {
 
@@ -260,6 +268,117 @@ class MetadataPreviews {
     fun Preview8HomeExpanded() {
         DynamicTheme(darkTheme = true) {
             HomeContent()
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-directory", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9Directory() {
+        val docs = "$ROOT/Documents"
+        DynamicTheme(darkTheme = true) {
+            DirectoryScreen(
+                state = FilesUiState(
+                    rootDirectory = File(ROOT),
+                    rootDisplayName = "Pixel 9 Pro",
+                    currentDirectory = File(docs),
+                    directories = listOf(dir("$docs/invoices")),
+                    files = listOf(
+                        file("$docs/reading-list.md", 12_408),
+                        file("$docs/trip-notes.txt", 4_096),
+                    ),
+                ),
+                actions = FilesActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-archive-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10ArchiveDialog() {
+        DynamicTheme(darkTheme = true) {
+            ArchiveDialog(initialName = "receipts-june.pdf.zip", onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-rename-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11RenameDialog() {
+        DynamicTheme(darkTheme = true) {
+            RenameDialog(itemName = "receipts-june.pdf", onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-new-folder-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12NewFolderDialog() {
+        DynamicTheme(darkTheme = true) {
+            NameDialog(
+                title = "New folder",
+                label = "Folder name",
+                initial = "",
+                confirmLabel = "Create",
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-new-file-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13NewFileDialog() {
+        DynamicTheme(darkTheme = true) {
+            NameDialog(
+                title = "New file",
+                label = "File name",
+                initial = "untitled.txt",
+                confirmLabel = "Create",
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-properties-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14PropertiesDialog() {
+        DynamicTheme(darkTheme = true) {
+            PropertiesDialog(
+                item = file("$ROOT/Download/receipts-june.pdf", 184_320),
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-empty-trash-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview15EmptyTrashDialog() {
+        DynamicTheme(darkTheme = true) {
+            EmptyTrashDialog(onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-permanent-delete-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview16PermanentDeleteDialog() {
+        DynamicTheme(darkTheme = true) {
+            PermanentDeleteDialog(count = 2, onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-enable-notifications-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview17EnableNotificationsDialog() {
+        DynamicTheme(darkTheme = true) {
+            EnableNotificationsDialog(onConfirm = {}, onDismiss = {})
         }
     }
 }

@@ -26,7 +26,6 @@ import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.FileBrowserItem
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.TrashUiState
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
@@ -43,8 +42,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SnackbarHost
 import com.vayunmathur.library.ui.SnackbarHostState
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The system-trash browser, with no dependency on the ViewModel so it can be rendered from a
@@ -56,30 +53,10 @@ fun TrashScreen(
     actions: FilesActions,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onOpenDrawer: () -> Unit = {},
+    /** Asks the host to push the `Route.EmptyTrashDialog` destination. */
+    onEmptyTrashRequest: () -> Unit = {},
 ) {
-    var showEmptyConfirm by remember { mutableStateOf(false) }
     var showOverflow by remember { mutableStateOf(false) }
-
-    if (showEmptyConfirm) {
-        AlertDialog(
-            onDismissRequest = { showEmptyConfirm = false },
-            title = { Text(stringResource(R.string.empty_trash)) },
-            text = { Text(stringResource(R.string.delete_permanently_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        actions.emptyTrash()
-                        showEmptyConfirm = false
-                    },
-                ) { Text(stringResource(R.string.delete_forever)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEmptyConfirm = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            },
-        )
-    }
 
     BackHandler(state.selectedItems.isNotEmpty()) {
         actions.clearTrashSelection()
@@ -107,7 +84,7 @@ fun TrashScreen(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.empty_trash)) },
                         leadingIcon = { IconDeleteForever() },
-                        onClick = { showOverflow = false; showEmptyConfirm = true },
+                        onClick = { showOverflow = false; onEmptyTrashRequest() },
                     )
                 }
             }

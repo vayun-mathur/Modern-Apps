@@ -1,5 +1,8 @@
 package com.vayunmathur.files.ui
 
+import com.vayunmathur.files.ui.dialogs.NameDialog
+import com.vayunmathur.files.ui.dialogs.PermanentDeleteDialog
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction

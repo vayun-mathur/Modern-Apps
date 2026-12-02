@@ -13,6 +13,9 @@ import com.vayunmathur.files.platform.FileBrowserItem
 import com.vayunmathur.files.platform.FilesUiState
 import com.vayunmathur.files.platform.SortBy
 import com.vayunmathur.files.platform.ViewMode
+import com.vayunmathur.files.ui.dialogs.ArchiveDialog
+import com.vayunmathur.files.ui.dialogs.NameDialog
+import com.vayunmathur.files.ui.dialogs.RenameDialog
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -68,7 +71,32 @@ class DirectoryDialogsFlowTest {
     @Test
     fun `overflow menu new folder and new file dialogs create entries`() {
         val actions = RecordingFilesActions()
-        rule.setContent { DirectoryScreen(state = state(), actions = actions) }
+        val showNewFolder = androidx.compose.runtime.mutableStateOf(false)
+        val showNewFile = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            DirectoryScreen(
+                state = state(),
+                actions = actions,
+                onShowNewFolderRequest = { showNewFolder.value = true },
+                onShowNewFileRequest = { showNewFile.value = true },
+            )
+            if (showNewFolder.value) {
+                NameDialog(
+                    title = "New folder", label = "Folder name", initial = "",
+                    confirmLabel = "Create",
+                    onConfirm = { actions.createFolder(it); showNewFolder.value = false },
+                    onDismiss = { showNewFolder.value = false },
+                )
+            }
+            if (showNewFile.value) {
+                NameDialog(
+                    title = "New file", label = "File name", initial = "untitled.txt",
+                    confirmLabel = "Create",
+                    onConfirm = { actions.createFile(it); showNewFile.value = false },
+                    onDismiss = { showNewFile.value = false },
+                )
+            }
+        }
         // top bar: drawer menu (left) ... search, overflow (right side)
         clickTopBar(topBarIndices().size - 1) // overflow
         rule.onNodeWithText("New folder").performClick()
@@ -86,8 +114,37 @@ class DirectoryDialogsFlowTest {
     fun `selection flows rename archive and properties dialogs`() {
         val actions = RecordingFilesActions()
         val single = item("notes.txt")
+        val renameTarget = androidx.compose.runtime.mutableStateOf<FileBrowserItem?>(null)
+        val propsTarget = androidx.compose.runtime.mutableStateOf<FileBrowserItem?>(null)
+        val archiveName = androidx.compose.runtime.mutableStateOf<String?>(null)
         rule.setContent {
-            DirectoryScreen(state = state(selected = setOf(single)), actions = actions)
+            DirectoryScreen(
+                state = state(selected = setOf(single)),
+                actions = actions,
+                onRenameRequest = { renameTarget.value = it },
+                onShowPropertiesRequest = { propsTarget.value = it },
+                onArchiveRequest = { archiveName.value = it },
+            )
+            renameTarget.value?.let { target ->
+                RenameDialog(
+                    itemName = target.name,
+                    onConfirm = { actions.rename(target, it); renameTarget.value = null },
+                    onDismiss = { renameTarget.value = null },
+                )
+            }
+            archiveName.value?.let { initial ->
+                ArchiveDialog(
+                    initialName = initial,
+                    onConfirm = { actions.archive(it); archiveName.value = null },
+                    onDismiss = { archiveName.value = null },
+                )
+            }
+            propsTarget.value?.let { target ->
+                com.vayunmathur.files.ui.dialogs.PropertiesDialog(
+                    item = target,
+                    onDismiss = { propsTarget.value = null },
+                )
+            }
         }
         // selection top bar: clear, delete, overflow are the right-side buttons
         clickTopBar(topBarIndices().size - 1) // overflow

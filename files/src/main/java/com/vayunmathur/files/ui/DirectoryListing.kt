@@ -47,8 +47,6 @@ internal fun DirectoryListing(
     canModifyHere: Boolean,
     isReadOnly: Boolean,
     modifier: Modifier = Modifier,
-    /** Clears the rename dialog target; owned by [DirectoryScreen]. */
-    onClearRenameTarget: () -> Unit = {},
 ) {
     DirectoryListing(
         directories = state.directories,
@@ -64,7 +62,6 @@ internal fun DirectoryListing(
         canModifyHere = canModifyHere,
         isReadOnly = isReadOnly,
         modifier = modifier,
-        onClearRenameTarget = onClearRenameTarget,
     )
 }
 
@@ -81,8 +78,6 @@ internal fun DirectoryListing(
     canModifyHere: Boolean,
     isReadOnly: Boolean,
     modifier: Modifier = Modifier,
-    /** Clears the rename dialog target; owned by [DirectoryScreen]. */
-    onClearRenameTarget: () -> Unit = {},
     /**
      * Recursive-search hits for a non-blank query, flattened with parent
      * subtitles. Null keeps the current-folder fast path/filter (blank query,
@@ -141,7 +136,6 @@ internal fun DirectoryListing(
             }
             val onItemLongClick: (FileBrowserItem) -> Unit = { child ->
                 if (!isReadOnly) {
-                    onClearRenameTarget()
                     actions.toggleSelection(child)
                 }
             }

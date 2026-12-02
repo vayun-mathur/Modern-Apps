@@ -1,10 +1,7 @@
 package com.vayunmathur.files.ui
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,10 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropEvent
@@ -29,13 +23,11 @@ import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.FileBrowserItem
 import com.vayunmathur.files.platform.FileCategory
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesViewModel
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DrawerValue
 import com.vayunmathur.library.ui.IconDelete
@@ -53,16 +45,15 @@ import com.vayunmathur.library.ui.ModalNavigationDrawer
 import com.vayunmathur.library.ui.NavigationDrawerItem
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberDrawerState
-import com.vayunmathur.library.ui.rememberPermissionRequest
 import kotlinx.coroutines.launch
 import java.io.File
 
 
 /**
- * The chrome that is the same on every destination: the all-files permission gate, the notification
- * prompt, and the navigation drawer.
+ * The chrome that is the same on every destination: the all-files permission gate and the
+ * navigation drawer. Dialogs are navigation destinations inside the nav host (see
+ * `filesDialogEntries`), so none are rendered here.
  *
  * Wraps the nav host rather than living inside it, so the drawer is not rebuilt on every navigation
  * and stays open across one. [content] is handed the callback that opens it, because the drawer state
@@ -76,57 +67,11 @@ fun FilesShell(
 ) {
     val context = LocalContext.current
     val isFilesGranted by viewModel.isFilesGranted.collectAsState()
-    val hasPromptedNotifications by viewModel.hasPromptedNotifications.collectAsState()
-    var showNotificationDialog by remember { mutableStateOf(false) }
 
     val filesLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             viewModel.refreshPermissions()
         }
-
-    val notificationsRequest =
-        rememberPermissionRequest("android.permission.POST_NOTIFICATIONS") {
-            viewModel.setNotificationsPrompted()
-            showNotificationDialog = false
-        }
-
-    LaunchedEffect(isFilesGranted, hasPromptedNotifications) {
-        if (isFilesGranted && !hasPromptedNotifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val isGranted = ContextCompat.checkSelfPermission(
-                context, "android.permission.POST_NOTIFICATIONS"
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!isGranted) {
-                showNotificationDialog = true
-            } else {
-                viewModel.setNotificationsPrompted()
-            }
-        }
-    }
-
-    if (showNotificationDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                viewModel.setNotificationsPrompted()
-                showNotificationDialog = false
-            },
-            title = { Text(stringResource(R.string.enable_notifications)) },
-            text = { Text(stringResource(R.string.notification_permission_rationale)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            notificationsRequest()
-                        }
-                    }) { Text(stringResource(R.string.enable)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.setNotificationsPrompted()
-                        showNotificationDialog = false
-                    }) { Text(stringResource(R.string.skip)) }
-            })
-    }
 
     if (!isFilesGranted) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -150,7 +95,6 @@ fun FilesShell(
         }
     } else {
         val bookmarks by viewModel.bookmarks.collectAsState()
-        val pendingPermanentDelete by viewModel.pendingPermanentDelete.collectAsState()
         val drawerState = rememberDrawerState(DrawerValue.Closed)
         val scope = rememberCoroutineScope()
 
@@ -171,16 +115,6 @@ fun FilesShell(
                     viewModel.showMessage(trashRequestFailedMessage)
                 }
             }
-        }
-
-        // Permanent-delete confirmation for items the system trash cannot take (folders,
-        // unindexed files). Shared by the directory and trash flows, so it sits above both.
-        pendingPermanentDelete?.let { pending ->
-            PermanentDeleteDialog(
-                count = pending.size,
-                onConfirm = { actions.confirmPermanentDelete() },
-                onDismiss = { actions.dismissPermanentDelete() },
-            )
         }
 
         ModalNavigationDrawer(

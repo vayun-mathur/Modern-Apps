@@ -25,7 +25,6 @@ fun DirectoryBody(
     isReadOnly: Boolean,
     isCategory: Boolean,
     padding: PaddingValues,
-    onClearRenameTarget: () -> Unit,
 ) {
     // Expanded windows (desktop, large tablets) list the parent folder beside the current
     // one. This stays inside the same destination on purpose: files deliberately has no
@@ -50,7 +49,6 @@ fun DirectoryBody(
                 canModifyHere = canModifyHere,
                 isReadOnly = isReadOnly,
                 modifier = modifier,
-                onClearRenameTarget = onClearRenameTarget,
             )
         },
     )

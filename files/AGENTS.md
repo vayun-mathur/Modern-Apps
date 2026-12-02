@@ -18,6 +18,7 @@ _Install: ./install files (dev by default)._
 - SAF surfaces (`DocumentPickerActivity`, `StorageUris`) so other apps can pick files here
 - OpenAssistant name search (`files_search_files` via `intents/SearchFilesIntent`): filename text query over the MediaStore index, limit clamped to 10, returning name + folder label + size + modified only — no file contents and no full paths
 **Architecture / data-flow:** `ui/FilesShell` + directory pages → `platform/FilesViewModel` (+ `FilesUiContract`) → `platform/FilesListing` over SAF/MediaStore; long ops run in `ZipWorker`/`UnzipWorker` with `ProgressNotificationWorker` surfacing progress.
+**Dialogs / search:** every dialog is a `Route` destination with `DialogPage()` metadata (`ArchiveDialog`, `RenameDialog`, `NewFolderDialog`, `NewFileDialog`, `PropertiesDialog`, `EmptyTrashDialog`, `PermanentDeleteDialog`, `EnableNotificationsDialog` — entries in `ui/FilesDialogEntries.kt`, identity in route args, stateless content under `ui/dialogs/`, results through the shared `FilesViewModel` actions/flows). The navigation layer pushes `PermanentDeleteDialog`/`EnableNotificationsDialog` when the view model calls for them. Screen-level search goes through the scaffold's `search` slot (`ScaffoldSearch` in `DirectoryScreenCore`); `DirectoryTitle` renders only breadcrumbs/category title.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/FilesShell.kt` → `platform/FilesViewModel.kt` → `platform/FilesListing.kt`.
 **Gotchas:**
 - File ops must survive process death — they belong in workers, never in the ViewModel
@@ -53,7 +54,8 @@ _Install: ./install files (dev by default)._
 - com/vayunmathur/files/ui/DirectoryBreadcrumbs.kt
 - com/vayunmathur/files/ui/DirectoryLeading.kt
 - com/vayunmathur/files/ui/DirectoryMenus.kt
-- com/vayunmathur/files/ui/DirectoryDialogs.kt
+- com/vayunmathur/files/ui/DirectoryLabels.kt
+- com/vayunmathur/files/ui/FilesDialogEntries.kt
 - com/vayunmathur/files/ui/DirectoryParentPane.kt
 - com/vayunmathur/files/ui/HomeScreen.kt
 - com/vayunmathur/files/ui/HomeScreenBinder.kt
@@ -61,6 +63,12 @@ _Install: ./install files (dev by default)._
 - com/vayunmathur/files/ui/components/DirectoryItem.kt
 - com/vayunmathur/files/ui/components/GridItem.kt
 - com/vayunmathur/files/ui/dialogs/PropertiesDialog.kt
+- com/vayunmathur/files/ui/dialogs/ArchiveDialog.kt
+- com/vayunmathur/files/ui/dialogs/RenameDialog.kt
+- com/vayunmathur/files/ui/dialogs/NameDialog.kt
+- com/vayunmathur/files/ui/dialogs/EmptyTrashDialog.kt
+- com/vayunmathur/files/ui/dialogs/PermanentDeleteDialog.kt
+- com/vayunmathur/files/ui/dialogs/EnableNotificationsDialog.kt
 
 ## Verify (this module only)
 ```

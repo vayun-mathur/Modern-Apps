@@ -114,7 +114,20 @@ class HomeTrashScreenTest {
     fun `trash empty confirm dialog empties trash`() {
         val actions = RecordingFilesActions()
         val ghost = item("ghost.txt", key = "trash:1")
-        rule.setContent { TrashScreen(state = TrashUiState(items = listOf(ghost)), actions = actions) }
+        val showEmpty = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            TrashScreen(
+                state = TrashUiState(items = listOf(ghost)),
+                actions = actions,
+                onEmptyTrashRequest = { showEmpty.value = true },
+            )
+            if (showEmpty.value) {
+                com.vayunmathur.files.ui.dialogs.EmptyTrashDialog(
+                    onConfirm = { actions.emptyTrash(); showEmpty.value = false },
+                    onDismiss = { showEmpty.value = false },
+                )
+            }
+        }
         // overflow (more-vert) is the right-most top-bar icon button
         val nodes = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
         val topBar = nodes.withIndex()

@@ -44,6 +44,11 @@ fun DirectoryPage(
     actions: FilesActions,
     isCurrent: Boolean,
     onOpenDrawer: () -> Unit = {},
+    onRenameRequest: (FileBrowserItem) -> Unit = {},
+    onShowPropertiesRequest: (FileBrowserItem) -> Unit = {},
+    onArchiveRequest: (initialName: String) -> Unit = {},
+    onShowNewFolderRequest: () -> Unit = {},
+    onShowNewFileRequest: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -93,16 +98,23 @@ fun DirectoryPage(
             }
         }
 
-    // Lowest common consumer for selectedPaths/isSearchActive: DirectoryScreenCore.
+    // Lowest common consumer for selectedPaths/isSearchActive/searchQuery: DirectoryScreenCore.
     val selectedPaths by viewModel.selectedPaths.collectAsStateWithLifecycle()
     val isSearchActive by viewModel.isSearchActive.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     DirectoryScreenCore(
         selectedPaths = frozen(isCurrent, selectedPaths),
         isSearchActive = frozen(isCurrent, isSearchActive),
+        searchQuery = frozen(isCurrent, searchQuery),
         actions = actions,
         snackbarHostState = snackbarHostState,
         onOpenDrawer = onOpenDrawer,
-        title = { searchFocus -> DirectoryTitleLive(viewModel, actions, isCurrent, searchFocus) },
+        onRenameRequest = onRenameRequest,
+        onShowPropertiesRequest = onShowPropertiesRequest,
+        onArchiveRequest = onArchiveRequest,
+        onShowNewFolderRequest = onShowNewFolderRequest,
+        onShowNewFileRequest = onShowNewFileRequest,
+        title = { DirectoryTitleLive(viewModel, actions, isCurrent) },
         topActions = { onRename, onShowProperties, onArchive, onShowNewFolder, onShowNewFile ->
             DirectoryTopActionsLive(
                 viewModel = viewModel,
@@ -116,8 +128,8 @@ fun DirectoryPage(
                 onShowNewFile = onShowNewFile,
             )
         },
-        body = { padding, onClearRenameTarget ->
-            DirectoryBodyLive(viewModel, actions, isCurrent, padding, onClearRenameTarget)
+        body = { padding ->
+            DirectoryBodyLive(viewModel, actions, isCurrent, padding)
         },
     )
 }
@@ -138,13 +150,10 @@ private fun DirectoryTitleLive(
     viewModel: FilesViewModel,
     actions: FilesActions,
     isCurrent: Boolean,
-    searchFocusRequester: androidx.compose.ui.focus.FocusRequester,
 ) {
     val currentDirectory by viewModel.currentDirectory.collectAsStateWithLifecycle()
     val zipPath by viewModel.zipPath.collectAsStateWithLifecycle()
     val zipInternalPath by viewModel.zipInternalPath.collectAsStateWithLifecycle()
-    val isSearchActive by viewModel.isSearchActive.collectAsStateWithLifecycle()
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val categoryTitle by viewModel.categoryTitle.collectAsStateWithLifecycle()
     val shownZipPath = frozen(isCurrent, zipPath)
     val shownCategoryTitle = frozen(isCurrent, categoryTitle)
@@ -154,13 +163,10 @@ private fun DirectoryTitleLive(
         currentDirectory = frozen(isCurrent, currentDirectory),
         zipPath = shownZipPath,
         zipInternalPath = frozen(isCurrent, zipInternalPath),
-        isSearchActive = frozen(isCurrent, isSearchActive),
-        searchQuery = frozen(isCurrent, searchQuery),
         categoryTitle = shownCategoryTitle,
         actions = actions,
         isCategory = shownCategoryTitle != null,
         isReadOnly = shownZipPath != null,
-        searchFocusRequester = searchFocusRequester,
     )
 }
 
@@ -213,7 +219,6 @@ private fun DirectoryBodyLive(
     actions: FilesActions,
     isCurrent: Boolean,
     padding: PaddingValues,
-    onClearRenameTarget: () -> Unit,
 ) {
     val currentDirectory by viewModel.currentDirectory.collectAsStateWithLifecycle()
     val zipPath by viewModel.zipPath.collectAsStateWithLifecycle()
@@ -236,7 +241,6 @@ private fun DirectoryBodyLive(
                 canModifyHere = canModifyHere,
                 isReadOnly = isReadOnly,
                 modifier = modifier,
-                onClearRenameTarget = onClearRenameTarget,
             )
         },
     )
@@ -277,7 +281,6 @@ private fun DirectoryListingLive(
     canModifyHere: Boolean,
     isReadOnly: Boolean,
     modifier: Modifier,
-    onClearRenameTarget: () -> Unit,
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val categoryTitle by viewModel.categoryTitle.collectAsStateWithLifecycle()
@@ -309,6 +312,5 @@ private fun DirectoryListingLive(
         canModifyHere = canModifyHere,
         isReadOnly = isReadOnly,
         modifier = modifier,
-        onClearRenameTarget = onClearRenameTarget,
     )
 }

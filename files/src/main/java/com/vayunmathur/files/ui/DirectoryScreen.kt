@@ -5,39 +5,33 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.FileBrowserItem
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesUiState
-import com.vayunmathur.files.ui.dialogs.PropertiesDialog
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconMenu
+import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.SnackbarHost
 import com.vayunmathur.library.ui.SnackbarHostState
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.TextField
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The directory browser, with no dependency on the ViewModel so it can be rendered from a
  * `@Preview` — see `src/screenshotTest`, which is where the store listing images come from.
+ *
+ * Dialogs are navigation destinations, not state held here: the `on…Request` callbacks ask
+ * the host (the navigation layer in the live app) to push the matching dialog route.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +44,11 @@ fun DirectoryScreen(
     onPickUnzipDestination: () -> Unit = {},
     /** Opens the navigation drawer. */
     onOpenDrawer: () -> Unit = {},
+    onRenameRequest: (FileBrowserItem) -> Unit = {},
+    onShowPropertiesRequest: (FileBrowserItem) -> Unit = {},
+    onArchiveRequest: (initialName: String) -> Unit = {},
+    onShowNewFolderRequest: () -> Unit = {},
+    onShowNewFileRequest: () -> Unit = {},
 ) {
     val isReadOnly = state.zipPath != null
     val isCategory = state.categoryTitle != null
@@ -60,16 +59,21 @@ fun DirectoryScreen(
     DirectoryScreenCore(
         selectedPaths = state.selectedPaths,
         isSearchActive = state.isSearchActive,
+        searchQuery = state.searchQuery,
         actions = actions,
         snackbarHostState = snackbarHostState,
         onOpenDrawer = onOpenDrawer,
-        title = { searchFocusRequester ->
+        onRenameRequest = onRenameRequest,
+        onShowPropertiesRequest = onShowPropertiesRequest,
+        onArchiveRequest = onArchiveRequest,
+        onShowNewFolderRequest = onShowNewFolderRequest,
+        onShowNewFileRequest = onShowNewFileRequest,
+        title = {
             DirectoryTitle(
                 state = state,
                 actions = actions,
                 isCategory = isCategory,
                 isReadOnly = isReadOnly,
-                searchFocusRequester = searchFocusRequester,
             )
         },
         topActions = { onRename, onShowProperties, onArchive, onShowNewFolder, onShowNewFile ->
@@ -86,7 +90,7 @@ fun DirectoryScreen(
                 onShowNewFile = onShowNewFile,
             )
         },
-        body = { padding, onClearRenameTarget ->
+        body = { padding ->
             DirectoryBody(
                 state = state,
                 actions = actions,
@@ -94,30 +98,35 @@ fun DirectoryScreen(
                 isReadOnly = isReadOnly,
                 isCategory = isCategory,
                 padding = padding,
-                onClearRenameTarget = onClearRenameTarget,
             )
         },
     )
 }
 
 /**
- * Scaffold, dialogs and Back handling for the directory browser.
+ * Scaffold, search and Back handling for the directory browser.
  *
- * Only [selectedPaths] and [isSearchActive] are read here: they are the lowest common
- * consumer for those flows (Back, the nav icon, clearing the rename target and the
- * archive name all need them alongside the sections). Every other flow is collected
- * by the section composable that consumes it — see the live binders in `DirectoryPage`.
- * The stateless [DirectoryScreen] above supplies the same slots from a [FilesUiState].
+ * Only [selectedPaths], [isSearchActive] and [searchQuery] are read here: they are the
+ * lowest common consumer for those flows (Back, the nav icon, the scaffold search field
+ * and the sections). Every other flow is collected by the section composable that
+ * consumes it — see the live binders in `DirectoryPage`. The stateless [DirectoryScreen]
+ * above supplies the same slots from a [FilesUiState].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DirectoryScreenCore(
     selectedPaths: Set<FileBrowserItem>,
     isSearchActive: Boolean,
+    searchQuery: String,
     actions: FilesActions,
     snackbarHostState: SnackbarHostState,
     onOpenDrawer: () -> Unit,
-    title: @Composable (androidx.compose.ui.focus.FocusRequester) -> Unit,
+    onRenameRequest: (FileBrowserItem) -> Unit,
+    onShowPropertiesRequest: (FileBrowserItem) -> Unit,
+    onArchiveRequest: (initialName: String) -> Unit,
+    onShowNewFolderRequest: () -> Unit,
+    onShowNewFileRequest: () -> Unit,
+    title: @Composable () -> Unit,
     topActions: @Composable (
         onRename: (FileBrowserItem) -> Unit,
         onShowProperties: (FileBrowserItem) -> Unit,
@@ -125,112 +134,20 @@ internal fun DirectoryScreenCore(
         onShowNewFolder: () -> Unit,
         onShowNewFile: () -> Unit,
     ) -> Unit,
-    body: @Composable (padding: PaddingValues, onClearRenameTarget: () -> Unit) -> Unit,
+    body: @Composable (padding: PaddingValues) -> Unit,
 ) {
-    var itemBeingRenamed by remember { mutableStateOf<FileBrowserItem?>(null) }
-    var itemForProperties by remember { mutableStateOf<FileBrowserItem?>(null) }
-    var showArchiveDialog by remember { mutableStateOf(false) }
-    var archiveName by remember { mutableStateOf("archive.zip") }
-    var showNewFolderDialog by remember { mutableStateOf(false) }
-    var showNewFileDialog by remember { mutableStateOf(false) }
-
-    LaunchedEffect(selectedPaths) {
-        if (selectedPaths.isEmpty()) itemBeingRenamed = null
-    }
-
-    if (showArchiveDialog) {
-        AlertDialog(
-            onDismissRequest = { showArchiveDialog = false },
-            title = { Text(stringResource(R.string.archive_selection)) },
-            text = {
-                TextField(
-                    value = archiveName,
-                    onValueChange = { archiveName = it },
-                    label = { Text(stringResource(R.string.zip_file_name_label)) },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        actions.archive(archiveName)
-                        showArchiveDialog = false
-                    }) { Text(stringResource(R.string.archive)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showArchiveDialog = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            })
-    }
-
-    itemBeingRenamed?.let { renaming ->
-        var newName by remember(renaming.key) { mutableStateOf(renaming.name) }
-        AlertDialog(
-            onDismissRequest = { itemBeingRenamed = null },
-            title = { Text(stringResource(UiR.string.rename)) },
-            text = {
-                TextField(
-                    value = newName,
-                    onValueChange = { newName = it },
-                    label = { Text(stringResource(R.string.new_name_label)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        actions.rename(renaming, newName)
-                        itemBeingRenamed = null
-                    })
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    actions.rename(renaming, newName)
-                    itemBeingRenamed = null
-                }) { Text(stringResource(UiR.string.rename)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { itemBeingRenamed = null }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            })
-    }
-
-    if (showNewFolderDialog) {
-        NameDialog(
-            title = stringResource(R.string.new_folder),
-            label = stringResource(R.string.folder_name_label),
-            initial = "",
-            confirmLabel = stringResource(UiR.string.create),
-            onConfirm = { actions.createFolder(it); showNewFolderDialog = false },
-            onDismiss = { showNewFolderDialog = false },
-        )
-    }
-    if (showNewFileDialog) {
-        NameDialog(
-            title = stringResource(R.string.new_file),
-            label = stringResource(R.string.file_name_label),
-            initial = "untitled.txt",
-            confirmLabel = stringResource(UiR.string.create),
-            onConfirm = { actions.createFile(it); showNewFileDialog = false },
-            onDismiss = { showNewFileDialog = false },
-        )
-    }
-    itemForProperties?.let { item ->
-        PropertiesDialog(item = item, onDismiss = { itemForProperties = null })
-    }
-
     val focusManager = LocalFocusManager.current
-    // Hoisted so the desktop shortcut handler below can (re)focus the search
-    // field in DirectoryTitle; activating search also autofocuses it there.
-    val searchFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
-    val anyDialogOpen = showArchiveDialog || itemBeingRenamed != null ||
-        showNewFolderDialog || showNewFileDialog || itemForProperties != null
+    // Hoisted so the desktop shortcut handler below can (re)focus the scaffold
+    // search field; activating search also autofocuses it.
+    val searchFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(isSearchActive) {
+        if (isSearchActive) searchFocusRequester.requestFocus()
+    }
 
     // Only the parts of Back that are not navigation. Folder, archive and category depth are back
     // stack entries now, so everything else has to fall through to the navigation host - swallowing
     // it here would also swallow the predictive-back gesture and its preview.
     BackHandler(isSearchActive || selectedPaths.isNotEmpty()) {
-        itemBeingRenamed = null
         if (isSearchActive) actions.setSearchActive(false) else actions.handleBack()
     }
 
@@ -239,7 +156,7 @@ internal fun DirectoryScreenCore(
             .onPreviewKeyEvent { event ->
                 handleDirectoryKey(
                     event = event,
-                    dialogOpen = anyDialogOpen,
+                    dialogOpen = false,
                     isSearchActive = isSearchActive,
                     hasSelection = selectedPaths.isNotEmpty(),
                     onFocusSearch = {
@@ -255,7 +172,6 @@ internal fun DirectoryScreenCore(
                 interactionSource = remember { MutableInteractionSource() }, indication = null
             ) {
                 focusManager.clearFocus()
-                itemBeingRenamed = null
                 actions.clearSelection()
             },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -264,22 +180,34 @@ internal fun DirectoryScreenCore(
                     IconButton(onClick = onOpenDrawer) { IconMenu() }
                 }
             },
-        title = { title(searchFocusRequester) },
+        title = title,
+        // Screen-level search belongs to the scaffold: while active it renders the shared
+        // field as the top bar (title replaced), with the query flowing to the view model.
+        search = if (isSearchActive) {
+            ScaffoldSearch(
+                query = searchQuery,
+                onQueryChange = { actions.setSearchQuery(it) },
+                placeholder = stringResource(R.string.search_files),
+                modifier = Modifier.focusRequester(searchFocusRequester),
+            )
+        } else {
+            null
+        },
         actions = {
             topActions(
-                { itemBeingRenamed = it },
-                { itemForProperties = it },
+                onRenameRequest,
+                onShowPropertiesRequest,
                 {
-                    archiveName =
+                    onArchiveRequest(
                         if (selectedPaths.size == 1) "${selectedPaths.first().name}.zip"
                         else "archive.zip"
-                    showArchiveDialog = true
+                    )
                 },
-                { showNewFolderDialog = true },
-                { showNewFileDialog = true },
+                onShowNewFolderRequest,
+                onShowNewFileRequest,
             )
         },
     ) { padding ->
-        body(padding) { itemBeingRenamed = null }
+        body(padding)
     }
 }
