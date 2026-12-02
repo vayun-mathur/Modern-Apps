@@ -89,6 +89,8 @@ import com.vayunmathur.library.intents.travel.TripsQuery
 import com.vayunmathur.library.intents.translate.TRANSLATE_ERROR_MODEL_NOT_DOWNLOADED
 import com.vayunmathur.library.intents.translate.TRANSLATE_MAX_OUTPUT_CHARS
 import com.vayunmathur.library.intents.translate.TranslateResultData
+import com.vayunmathur.library.intents.photos.PHOTOS_MAX_LIMIT
+import com.vayunmathur.library.intents.photos.PhotoSearchResult
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200

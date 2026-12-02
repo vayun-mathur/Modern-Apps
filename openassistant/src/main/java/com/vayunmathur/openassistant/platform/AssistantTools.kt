@@ -229,6 +229,21 @@ class AssistantTools(
                 intents.getWeatherForecast(a.string("location"), days)
             }
         },
+        "photos_search_photos" to { a ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizePhotoSearch(
+                    intents.searchPhotos(
+                        com.vayunmathur.library.intents.photos.PhotoSearchQuery(
+                            query = a.string("query"),
+                            album = a.string("album").takeIf { it.isNotBlank() },
+                            fromMillis = a.number("from_millis").toLong().takeIf { it > 0 },
+                            toMillis = a.number("to_millis").toLong().takeIf { it > 0 },
+                            limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5,
+                        ),
+                    ),
+                )
+            }
+        },
         "get_directions" to { a ->
             intents.runTool {
                 intents.getDirections(

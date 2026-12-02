@@ -176,6 +176,41 @@ interface PhotoDao {
         }
     }
 
+    /**
+     * Metadata-only assistant search: the exact columns
+     * [com.vayunmathur.library.intents.photos.PhotoHitData] carries, so no
+     * URI, OCR text or CLIP embedding is ever loaded for this call. Trashed
+     * items are excluded; the secure-folder vault lives in a separate
+     * database and is never queried here.
+     */
+    @Query(
+        "SELECT id, name, date, width, height, album, mimeType FROM Photo WHERE isTrashed = 0 " +
+            "AND (:album IS NULL OR album = :album COLLATE NOCASE) " +
+            "AND date >= :fromMillis AND date <= :toMillis " +
+            "AND name LIKE :namePattern ESCAPE '\\' ORDER BY date DESC LIMIT :limit"
+    )
+    suspend fun searchPhotoMetadata(
+        album: String?,
+        fromMillis: Long,
+        toMillis: Long,
+        namePattern: String,
+        limit: Int,
+    ): List<PhotoMetadataRow>
+
+    /** Count companion of [searchPhotoMetadata] (same filters, no limit). */
+    @Query(
+        "SELECT count(*) FROM Photo WHERE isTrashed = 0 " +
+            "AND (:album IS NULL OR album = :album COLLATE NOCASE) " +
+            "AND date >= :fromMillis AND date <= :toMillis " +
+            "AND name LIKE :namePattern ESCAPE '\\'"
+    )
+    suspend fun countPhotoMetadata(
+        album: String?,
+        fromMillis: Long,
+        toMillis: Long,
+        namePattern: String,
+    ): Int
+
     /** Photos already scanned by OCR (numerator of the search-index progress bar). */
     @Query("SELECT count(*) FROM Photo WHERE ocrScanned = 1 AND isTrashed = 0 AND duration IS NULL")
     fun getOCRCountFlow(): Flow<Int>
@@ -394,6 +429,21 @@ internal fun photoFtsMatchQuery(query: String): String =
         .filter { token -> token.any { it.isLetterOrDigit() } }
         .take(16)
         .joinToString(" ") { "\"$it*\"" }
+
+/**
+ * The only columns the assistant metadata search reads (see
+ * [PhotoDao.searchPhotoMetadata]). Deliberately has no uri, lat/long,
+ * ocrText/ocrBoxes or clipEmbedding field.
+ */
+data class PhotoMetadataRow(
+    val id: Long,
+    val name: String,
+    val date: Long,
+    val width: Int,
+    val height: Int,
+    val album: String?,
+    val mimeType: String?,
+)
 
 /** Lightweight projection of a photo's CLIP embedding for in-memory search. */
 data class PhotoEmbedding(

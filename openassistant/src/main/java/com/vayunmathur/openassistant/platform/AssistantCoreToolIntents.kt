@@ -19,6 +19,8 @@ import com.vayunmathur.library.intents.findfamily.FamilyMemberData
 import com.vayunmathur.library.intents.music.MusicSearchResult
 import com.vayunmathur.library.intents.music.PlayMusicData
 import com.vayunmathur.library.intents.notes.NoteData
+import com.vayunmathur.library.intents.photos.PhotoSearchQuery
+import com.vayunmathur.library.intents.photos.PhotoSearchResult
 import com.vayunmathur.library.intents.todo.CompleteTodoData
 import com.vayunmathur.library.intents.todo.GetTodosQuery
 import com.vayunmathur.library.intents.todo.InsertTodoData
@@ -198,6 +200,13 @@ internal abstract class AssistantCoreToolIntents(
             "com.vayunmathur.findfamily.intents.CreateLinkIntent",
             CreateLinkRequest(name, durationMillis.toLong()),
         )
+
+    suspend fun searchPhotos(query: PhotoSearchQuery): PhotoSearchResult = launchIntent(
+        context,
+        "com.vayunmathur.photos",
+        "com.vayunmathur.photos.intents.SearchPhotosIntent",
+        query,
+    )
 
     suspend fun searchMusic(query: String): String = summarizeMusicResults(
         launchIntent<String, List<MusicSearchResult>>(

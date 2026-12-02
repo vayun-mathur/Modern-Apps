@@ -44,7 +44,7 @@ class AssistantToolsInvokeTest {
         assertEquals("Error: create_note needs title", call("create_note", "content" to "x"))
         assertTrue(
             call("set_timer", "seconds" to "abc").contains("must be a number"))
-        assertEquals(71, tools.declarations.size)
+        assertEquals(72, tools.declarations.size)
     }
 
     @Test fun crossAppToolsReportMissingApps() {

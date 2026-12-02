@@ -28,11 +28,12 @@ class PromptBudgetTest {
         val header = declared.length + InferenceService.DEFAULT_SYSTEM_PROMPT.length +
             AssistantCatalog.PROMPT_SECTION.length
         println("HEADER declared=${declared.length} prompt=${InferenceService.DEFAULT_SYSTEM_PROMPT.length} a2ui=${AssistantCatalog.PROMPT_SECTION.length} total=$header")
-        assertEquals(71, ASSISTANT_TOOL_SPECS.size)
+        assertEquals(72, ASSISTANT_TOOL_SPECS.size)
         assertTrue(header <= MAX_HEADER_CHARS, "header=$header over budget $MAX_HEADER_CHARS")
     }
 
     companion object {
         const val MAX_HEADER_CHARS = 25_600
+        // 24,500 at 54 tools; +500 for photos_search_photos (55 tools).
     }
 }

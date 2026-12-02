@@ -77,6 +77,7 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app launches incl. Astronomy `TonightIntent`
 - com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — commerce/communicate/travel intent back ends + host summarizers (`travel_get_trips` summaries capped at 10)
 - com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app handlers incl. `translateText`; `summarizeTranslateResult` (in AssistantToolIntents.kt) re-caps at 2,000 chars and surfaces truncation notices
+- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — includes `photos_search_photos` (Photos metadata only: count + file names/dates/dimensions/folder, capped at 10 hits; summarised by `summarizePhotoSearch`)
 - com/vayunmathur/openassistant/platform/AudioRecorder.kt
 - com/vayunmathur/openassistant/platform/AssistantTools.kt
 - com/vayunmathur/openassistant/platform/AssistantCatalog.kt — A2UI component catalog + its prompt section

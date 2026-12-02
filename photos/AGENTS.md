@@ -4,7 +4,7 @@
 
 _Install: ./install photos (dev by default)._
 - Gradle: :photos / dir: photos/
-- Package roots present: ui, data, domain, platform, service, widget
+- Package roots present: ui, data, domain, platform, service, widget, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:map, :library:image, :library:ml, :library:room, :library:ink, :library:widgets, :library:biometric, :library:ocr, :library:downloadservice
 - Metadata: metadata_data/photos.md (present)
@@ -77,6 +77,9 @@ _Install: ./install photos (dev by default)._
 - com/vayunmathur/photos/domain/FaceQuality.kt — which faces may form people
 - com/vayunmathur/photos/domain/FaceClustering.kt — batch average-linkage grouping
 - com/vayunmathur/photos/domain/FaceClusterIdentity.kt — keeps person ids/names across regroups
+### intents/ — assistant IPC (metadata only)
+- com/vayunmathur/photos/intents/SearchPhotosIntent.kt — `photos_search_photos`: filtered (file-name/folder/date) metadata search over `PhotoDao.searchPhotoMetadata`; returns the matching count plus at most 10 hits (`library.intents.photos.PhotoHitData`: id, file name, taken date, dimensions, album, MIME). Never returns image bytes, thumbnails, URIs/paths, location, OCR text or embeddings; trashed items are excluded in SQL and the secure-folder vault is never opened. Guarded by the signature permission `com.vayunmathur.photos.permissions.ACCESS_PHOTOS`.
+- com/vayunmathur/photos/intents/PhotosSearchContract.kt — provider-side validation/clamping (limit 1–10, text/date-range normalisation) and row→hit mapping
 ### widget/ — home widget
 - com/vayunmathur/photos/widget/PhotoGlanceWidget.kt — includes `PhotoGlanceWidgetReceiver` (one widget, one file)
 ### platform/ — motion-photo

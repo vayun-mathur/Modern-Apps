@@ -41,6 +41,7 @@
     <uses-permission android:name="com.vayunmathur.appstore.permissions.ACCESS_APPSTORE" />
     <uses-permission android:name="com.vayunmathur.travel.permissions.ACCESS_TRAVEL" />
     <uses-permission android:name="com.vayunmathur.translate.permissions.ACCESS_TRANSLATE" />
+    <uses-permission android:name="com.vayunmathur.photos.permissions.ACCESS_PHOTOS" />
 
     <permission
         android:name="com.vayunmathur.openassistant.permission.ACCESS_INFERENCE"

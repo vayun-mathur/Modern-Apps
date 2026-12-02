@@ -76,6 +76,23 @@ open class PhotosRepository internal constructor(context: Context) :
     open suspend fun setFavorite(ids: List<Long>, value: Boolean) = photoDao.setFavorite(ids, value)
     suspend fun searchPhotos(query: String): List<Photo> = photoDao.searchPhotos(query)
 
+    /** Metadata-only assistant search (see [PhotoDao.searchPhotoMetadata]). */
+    suspend fun searchPhotoMetadata(
+        album: String?,
+        fromMillis: Long,
+        toMillis: Long,
+        namePattern: String,
+        limit: Int,
+    ): List<PhotoMetadataRow> = photoDao.searchPhotoMetadata(album, fromMillis, toMillis, namePattern, limit)
+
+    /** Count companion of [searchPhotoMetadata] (same filters, no limit). */
+    suspend fun countPhotoMetadata(
+        album: String?,
+        fromMillis: Long,
+        toMillis: Long,
+        namePattern: String,
+    ): Int = photoDao.countPhotoMetadata(album, fromMillis, toMillis, namePattern)
+
     /** Shared constants and helpers for PhotosRepository. */
     companion object {
         @Volatile

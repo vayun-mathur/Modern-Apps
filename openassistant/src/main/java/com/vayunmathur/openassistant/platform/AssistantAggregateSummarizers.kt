@@ -17,6 +17,8 @@ import com.vayunmathur.library.intents.travel.TripSummaryData
 import com.vayunmathur.library.intents.translate.TRANSLATE_ERROR_MODEL_NOT_DOWNLOADED
 import com.vayunmathur.library.intents.translate.TRANSLATE_MAX_OUTPUT_CHARS
 import com.vayunmathur.library.intents.translate.TranslateResultData
+import com.vayunmathur.library.intents.photos.PHOTOS_MAX_LIMIT
+import com.vayunmathur.library.intents.photos.PhotoSearchResult
 
 private const val HEALTH_SUMMARY_CHARS = 300
 
@@ -216,3 +218,14 @@ fun summarizeTranslateResult(result: TranslateResultData): String =
             result.detectedLang?.takeIf { it.isNotBlank() }?.let { append(" (detected source: $it)") }
         }
     }
+
+fun summarizePhotoSearch(result: PhotoSearchResult): String {
+    if (result.totalCount == 0 || result.photos.isEmpty()) return "No photos found"
+    val shown = result.photos.take(PHOTOS_MAX_LIMIT)
+    val lines = shown.joinToString("\n") { p ->
+        "id=${p.id} ${p.fileName.take(120)} taken=${p.takenMillis} ${p.width}x${p.height}" +
+            (p.album?.let { " album=$it" } ?: "") +
+            (p.mimeType?.let { " type=$it" } ?: "")
+    }
+    return "Found ${result.totalCount} photo(s), showing ${shown.size}:\n$lines"
+}
