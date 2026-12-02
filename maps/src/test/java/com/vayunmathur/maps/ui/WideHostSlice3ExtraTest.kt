@@ -1,6 +1,5 @@
 package com.vayunmathur.maps.ui
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.maps.data.ParkingSpot
 import com.vayunmathur.maps.data.SavedPlace
 import com.vayunmathur.maps.data.SpecificFeature
@@ -46,6 +45,8 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+
+private const val FIXED_NOW_EPOCH_MS = 1_768_651_200_000L // 2026-01-17T12:00:00Z
 
 /**
  * Slice 3/3 extra: MapWideHost/MapSidePanel through a fully-constructed
@@ -213,7 +214,7 @@ class WideHostSlice3ExtraTest {
         val progress = com.vayunmathur.maps.domain.NavigationProgress(
             snappedPosition = GeoPoint(-122.4, 37.8), segmentIndex = 0, currentStepIndex = 0,
             distanceAlongRoute = 10.0, distanceRemaining = 500.0, distanceToNextManeuver = 120.0,
-            fractionComplete = 0.2, etaEpochMs = System.currentTimeMillis() + 300_000,
+            fractionComplete = 0.2, etaEpochMs = FIXED_NOW_EPOCH_MS + 300_000,
             courseOverGround = 45f, distanceOffRoute = 0.0, speedMps = 6f,
         )
         rule.setContent {

@@ -1,6 +1,6 @@
 package com.vayunmathur.maps.ui
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+// FIXTURE RELATIVE-TIME EXCEPTION: DeparturesSheet seeds its countdown clock from the wall clock and drops departures outside its 24h display window, so departures must be seeded relative to that real clock for the in-window and outside-window rows to exercise the intended branches; a fixed past instant would be filtered out as history.
 import com.vayunmathur.maps.platform.DeparturesState
 
 import androidx.compose.ui.test.assertIsDisplayed

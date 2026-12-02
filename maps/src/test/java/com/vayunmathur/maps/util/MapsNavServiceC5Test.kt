@@ -1,6 +1,5 @@
 package com.vayunmathur.maps.util
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.maps.data.string
 import com.vayunmathur.maps.domain.NavigationProgress
 import com.vayunmathur.maps.domain.RouteService
@@ -19,6 +18,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+private const val FIXED_NOW_EPOCH_MS = 1_768_651_200_000L // 2026-01-17T12:00:00Z
 
 /**
  * C5 navigation-service notifications: every [NavigationSessionManager.NavState]
@@ -98,7 +99,7 @@ class MapsNavServiceC5Test {
         distanceRemaining = 1_500.0,
         distanceToNextManeuver = 200.0,
         fractionComplete = 0.25,
-        etaEpochMs = System.currentTimeMillis() + 600_000,
+        etaEpochMs = FIXED_NOW_EPOCH_MS + 600_000,
         courseOverGround = 90f,
         distanceOffRoute = 0.0,
     )
@@ -152,7 +153,7 @@ class MapsNavServiceC5Test {
             distanceRemaining = 1_500.0,
             distanceToNextManeuver = 200.0,
             fractionComplete = 0.25,
-            etaEpochMs = System.currentTimeMillis() + 600_000,
+            etaEpochMs = FIXED_NOW_EPOCH_MS + 600_000,
             courseOverGround = 90f,
             distanceOffRoute = 0.0,
         )

@@ -1,6 +1,5 @@
 package com.vayunmathur.maps
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 
 import android.Manifest
 import android.content.Context
@@ -18,6 +17,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+
+private const val FIXED_NOW_EPOCH_MS = 1_768_651_200_000L // 2026-01-17T12:00:00Z
 
 /**
  * W6: warm/cold navigation deep links with a seeded GPS fix, so
@@ -51,7 +52,7 @@ class MapsActivityW6Test {
         shadow.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
         shadow.setProviderEnabled(LocationManager.NETWORK_PROVIDER, true)
         val fix = Location(LocationManager.GPS_PROVIDER).apply {
-            latitude = 37.422; longitude = -122.084; accuracy = 5f; time = System.currentTimeMillis()
+            latitude = 37.422; longitude = -122.084; accuracy = 5f; time = FIXED_NOW_EPOCH_MS
         }
         shadow.setLastKnownLocation(LocationManager.GPS_PROVIDER, fix)
         shadow.setLastKnownLocation(LocationManager.NETWORK_PROVIDER, fix)

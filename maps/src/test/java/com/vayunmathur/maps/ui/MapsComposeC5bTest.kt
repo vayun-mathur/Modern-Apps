@@ -1,6 +1,6 @@
 package com.vayunmathur.maps.ui
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+// FIXTURE RELATIVE-TIME EXCEPTION: TripSheet seeds its stop-time clock from the wall clock, so trip stops must be seeded relative to that real clock for the now / in-minutes / minutes-ago label branches under test to keep their meaning; a fixed past instant would make every stop read as long past.
 import com.vayunmathur.maps.domain.RouteService
 import com.vayunmathur.maps.intents.RideHandoffContract
 import com.vayunmathur.maps.platform.TripItineraryState

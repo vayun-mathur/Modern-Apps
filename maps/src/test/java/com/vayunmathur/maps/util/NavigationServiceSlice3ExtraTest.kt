@@ -1,6 +1,5 @@
 package com.vayunmathur.maps.util
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.maps.domain.RouteService
 import com.vayunmathur.maps.platform.NavigationSessionManager
 import com.vayunmathur.maps.service.NavigationService
@@ -29,6 +28,8 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNotificationManager
 
+private const val FIXED_NOW_EPOCH_MS = 1_768_651_200_000L // 2026-01-17T12:00:00Z
+
 /** Slice 3/3 extra: [NavigationService] state->notification dispatch. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -47,7 +48,7 @@ class NavigationServiceSlice3ExtraTest {
     }
 
     private fun location(lat: Double, lon: Double): Location = Location(LocationManager.GPS_PROVIDER).apply {
-        latitude = lat; longitude = lon; accuracy = 5f; time = System.currentTimeMillis()
+        latitude = lat; longitude = lon; accuracy = 5f; time = FIXED_NOW_EPOCH_MS
     }
 
     private fun pinLastKnown(loc: Location) {
