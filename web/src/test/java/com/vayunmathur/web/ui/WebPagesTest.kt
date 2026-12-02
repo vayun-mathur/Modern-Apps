@@ -1,11 +1,15 @@
 package com.vayunmathur.web.ui
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+// FIXTURE RELATIVE-TIME EXCEPTION: history/download fixtures seed visitedAt/startedAt relative to the real clock because the pages group and label them by today/now, so a fixed past timestamp would change the asserted grouping.
 
 import android.os.Looper
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.library.ui.SingleChoiceDialog
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.web.Route
 import com.vayunmathur.web.data.HistoryEntry
@@ -22,6 +27,8 @@ import com.vayunmathur.web.data.StorageInfo
 import com.vayunmathur.web.data.DownloadEntry
 import com.vayunmathur.web.platform.TestStores
 import com.vayunmathur.web.platform.WebViewModel
+import com.vayunmathur.web.platform.updateCacheMode
+import com.vayunmathur.web.platform.updateSearchEngine
 import com.vayunmathur.web.platform.addBookmark
 import com.vayunmathur.web.platform.newTab
 import kotlin.test.AfterTest
@@ -86,7 +93,21 @@ class WebPagesTest {
 
     @Test fun settingsSearchEngineDialogListsEngines() {
         val v = vm()
-        rule.setContent { SettingsPage(v, backStack()) }
+        rule.setContent {
+            var showEngines by remember { mutableStateOf(false) }
+            SettingsPage(v, backStack(), onRequestSearchEngine = { showEngines = true })
+            if (showEngines) {
+                SingleChoiceDialog(
+                    title = "Search engine",
+                    options = com.vayunmathur.web.platform.SearchEngine.PICKABLE,
+                    selected = v.searchEngine,
+                    label = { it.displayName },
+                    supportingLabel = { it.homepage },
+                    onSelect = { v.updateSearchEngine(it) },
+                    onDismiss = { showEngines = false },
+                )
+            }
+        }
         rule.waitForIdle()
         rule.onNodeWithText("Search engine").performClick()
         rule.waitForIdle()
@@ -98,7 +119,21 @@ class WebPagesTest {
 
     @Test fun settingsCacheDialogSelectsMode() {
         val v = vm()
-        rule.setContent { SettingsPage(v, backStack()) }
+        rule.setContent {
+            var showCache by remember { mutableStateOf(false) }
+            SettingsPage(v, backStack(), onRequestCacheMode = { showCache = true })
+            if (showCache) {
+                SingleChoiceDialog(
+                    title = "Cache mode",
+                    options = com.vayunmathur.web.platform.CacheMode.entries,
+                    selected = v.cacheMode,
+                    label = { it.title },
+                    supportingLabel = { it.description },
+                    onSelect = { v.updateCacheMode(it) },
+                    onDismiss = { showCache = false },
+                )
+            }
+        }
         rule.waitForIdle()
         rule.onNodeWithText("Cache mode").performClick()
         rule.waitForIdle()

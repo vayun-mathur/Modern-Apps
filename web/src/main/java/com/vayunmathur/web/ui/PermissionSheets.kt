@@ -159,112 +159,12 @@ internal fun SiteDataPage(
 ) {
     val storages by viewModel.storageInfos.collectAsStateWithLifecycle()
     val permissions by viewModel.sitePermissions.collectAsStateWithLifecycle()
-
-    LazyListScaffold(
-        horizontalPadding = 12.dp,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.site_data)) },
-                navigationIcon = { IconNavigation(backStack) },
-                actions = {
-                    if (storages.isNotEmpty() || permissions.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.clearAllSiteData() }) { IconDelete() }
-                    }
-                },
-            )
-        },
-    ) {
-        if (storages.isEmpty() && permissions.isEmpty()) {
-            item {
-                Text(
-                    stringResource(R.string.no_site_data_yet_cookies_localstorage_in),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        if (storages.isNotEmpty()) {
-            item { Text(stringResource(R.string.storage), style = MaterialTheme.typography.titleMedium) }
-            items(storages, key = { "storage-${it.id}" }) { info ->
-                StorageInfoCard(info, viewModel)
-            }
-        }
-
-        if (permissions.isNotEmpty()) {
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.permissions), style = MaterialTheme.typography.titleMedium)
-            }
-            items(permissions, key = { "perm-${it.id}" }) { perm ->
-                PermissionInfoCard(perm, viewModel)
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun StorageInfoCard(info: StorageInfo, viewModel: WebViewModel) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(info.host, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(info.origin, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                IconButton(onClick = { viewModel.clearSiteData(info.origin) }) { IconClose() }
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (info.cookieCount > 0) ChipBadge("${info.cookieCount} cookies")
-                if (info.hasLocalStorage) ChipBadge("localStorage")
-                if (info.hasIndexedDb) ChipBadge("IndexedDB")
-                if (info.hasServiceWorker) ChipBadge("ServiceWorker")
-                if (info.estimatedBytes > 0) ChipBadge("${info.estimatedBytes / 1024} KB")
-            }
-        }
-    }
-}
-
-@Composable
-private fun PermissionInfoCard(perm: SitePermission, viewModel: WebViewModel) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(BrowserUtils.hostFromUrl(perm.origin), style = MaterialTheme.typography.titleSmall)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                PermRow("Camera", perm.cameraAllowed) { viewModel.revokePermission(perm.origin, SitePermissionType.CAMERA) }
-                PermRow("Microphone", perm.microphoneAllowed) { viewModel.revokePermission(perm.origin, SitePermissionType.MICROPHONE) }
-                PermRow("Location", perm.locationAllowed) { viewModel.revokePermission(perm.origin, SitePermissionType.LOCATION) }
-                PermRow("Notifications", perm.notificationsAllowed) { viewModel.revokePermission(perm.origin, SitePermissionType.NOTIFICATIONS) }
-            }
-            if (perm.cameraAllowed == null && perm.microphoneAllowed == null && perm.locationAllowed == null && perm.notificationsAllowed == null) {
-                Text(stringResource(R.string.no_permissions_set), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PermRow(label: String, allowed: Boolean?, onClear: () -> Unit) {
-    if (allowed == null) return
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("$label: ${if (allowed) "Allowed" else "Blocked"}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-        TextButton(onClick = onClear) { Text(stringResource(UiR.string.clear)) }
-    }
-}
-
-@Composable
-private fun ChipBadge(text: String) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-        Text(text, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-    }
+    SiteDataContent(
+        storages = storages,
+        permissions = permissions,
+        onNavigateBack = { backStack.pop() },
+        onClearAll = { viewModel.clearAllSiteData() },
+        onClearStorage = { viewModel.clearSiteData(it) },
+        onRevokePermission = { origin, type -> viewModel.revokePermission(origin, type) },
+    )
 }

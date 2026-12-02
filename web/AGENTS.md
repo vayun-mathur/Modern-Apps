@@ -25,6 +25,7 @@ _Install: ./install web (dev by default)._
 - Shields filtering runs on the request path — regressions break all browsing; test with Shields on AND off
 - PWA windows run outside the browser chrome (`PwaActivity` + `PwaHelper`); window-launch bugs live there, not in `BrowserPage`
 - The omnibox is browser navigation chrome, not screen-level search: the read-only address pill (`BrowserChrome`) and the editable address field anchored to its suggestions overlay (`BrowserOmniboxEditor`) carry `// SCAFFOLD SEARCH EXCEPTION:` markers — do not migrate them to `ScaffoldSearch` (String-typed top-title filter field; it cannot host the pill's read-only display, the editor's `TextFieldValue` selection control/Uri IME navigation submit, or bottom docking)
+- Dialogs are `Route` destinations (`NewFolderDialog`, `DeleteBookmarkDialog`, `DeleteFolderDialog`, `ClearHistoryDialog`, `CacheModeDialog`, `SearchEngineDialog`, `ClearBrowsingDataDialog`) with `DialogPage()` entries in `ui/WebDialogEntries.kt`; pages request them via callbacks (default: push the route) and never hold dialog state. Every `Route` leaf has a deterministic capture in `src/screenshotTest` (`<n>-<route-kebab>` in `MetadataPreviews`), rendered from stateless slices (`HistoryContent`, `DownloadsContent`, `InstalledSitesContent`, `SiteDataContent`, `SettingsContent`, `ShieldsContent`, `BookmarksScreen`) or the library dialog primitives
 
 ## Key files
 ### Root — entry + navigation
@@ -82,12 +83,10 @@ _Install: ./install web (dev by default)._
 - com/vayunmathur/web/ui/TabSwitcher.kt
 - com/vayunmathur/web/ui/LinkContextMenu.kt
 - com/vayunmathur/web/ui/BookmarksPage.kt
-- com/vayunmathur/web/ui/HistoryPage.kt
-- com/vayunmathur/web/ui/DownloadsPage.kt
-- com/vayunmathur/web/ui/InstalledSitesPage.kt
-- com/vayunmathur/web/ui/PermissionSheets.kt
-- com/vayunmathur/web/ui/SettingsPage.kt
-- com/vayunmathur/web/ui/ShieldsPanel.kt
+- com/vayunmathur/web/ui/HistoryPage.kt, HistoryContent.kt, DownloadsPage.kt, DownloadsContent.kt, InstalledSitesPage.kt, InstalledSitesContent.kt — page hosts + stateless screenshot slices
+- com/vayunmathur/web/ui/PermissionSheets.kt, SiteDataContent.kt — permission sheets + stateless site-data slice
+- com/vayunmathur/web/ui/SettingsPage.kt, SettingsContent.kt, ShieldsPanel.kt, ShieldsContent.kt — settings/shields hosts + stateless slices
+- com/vayunmathur/web/ui/WebDialogEntries.kt — `DialogPage()` entries for the seven dialog routes
 - com/vayunmathur/web/ui/components/SiteIcon.kt
 - com/vayunmathur/web/ui/components/TabTile.kt
 

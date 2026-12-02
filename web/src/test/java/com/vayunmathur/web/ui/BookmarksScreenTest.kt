@@ -1,11 +1,17 @@
 package com.vayunmathur.web.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.vayunmathur.library.ui.ConfirmDialog
+import com.vayunmathur.library.ui.TextInputDialog
 import com.vayunmathur.web.data.Bookmark
 import com.vayunmathur.web.data.BookmarkFolder
 import kotlin.test.Test
@@ -32,14 +38,38 @@ class BookmarksScreenTest {
         onCreateFolder: (String) -> Unit = {},
     ) {
         rule.setContent {
+            var showNewFolder by remember { mutableStateOf(false) }
+            var pendingDelete by remember { mutableStateOf<Bookmark?>(null) }
             BookmarksScreen(
                 bookmarks = bookmarks,
                 folders = folders,
                 onOpen = onOpen,
-                onDelete = onDelete,
-                onCreateFolder = onCreateFolder,
-                onDeleteFolder = {},
+                onRequestNewFolder = { showNewFolder = true },
+                onRequestDeleteBookmark = { pendingDelete = it },
+                onRequestDeleteFolder = {},
             )
+            if (showNewFolder) {
+                TextInputDialog(
+                    title = "New folder",
+                    placeholder = "Folder name",
+                    confirmLabel = "Create",
+                    dismissLabel = "Cancel",
+                    confirmEnabled = { it.isNotBlank() },
+                    onConfirm = { onCreateFolder(it.trim()) },
+                    onDismiss = { showNewFolder = false },
+                )
+            }
+            pendingDelete?.let { bm ->
+                ConfirmDialog(
+                    title = "Delete bookmark?",
+                    message = bm.title.ifBlank { bm.url },
+                    confirmLabel = "Delete",
+                    dismissLabel = "Cancel",
+                    destructive = true,
+                    onConfirm = { onDelete(bm) },
+                    onDismiss = { pendingDelete = null },
+                )
+            }
         }
         rule.waitForIdle()
     }

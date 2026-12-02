@@ -1,0 +1,182 @@
+package com.vayunmathur.web.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.HorizontalDivider
+import com.vayunmathur.library.ui.IconNavigation
+import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.RadioButton
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.Switch
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.web.R
+import com.vayunmathur.web.data.ShieldSetting
+import com.vayunmathur.web.domain.EffectiveShields
+import com.vayunmathur.web.domain.ShieldLevel
+import com.vayunmathur.web.domain.ShieldsSettings
+
+/**
+ * Stateless shields settings body: global defaults plus site exceptions.
+ * Split out of the shields page so screenshot captures render it from
+ * literal settings.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShieldsContent(
+    global: ShieldsSettings,
+    overrides: List<ShieldSetting>,
+    onNavigateBack: () -> Unit,
+    onUpdateGlobal: (ShieldsSettings) -> Unit = {},
+    onResetOverride: (String) -> Unit = {},
+    onClearOverrides: () -> Unit = {},
+) {
+    AppScaffold(
+        title = stringResource(R.string.shields),
+        navigationIcon = { IconNavigation(onNavigateBack) },
+    ) { padding ->
+        LazyColumn(Modifier.padding(padding)) {
+            item {
+                Text(
+                    stringResource(R.string.shields_level),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+            items(ShieldLevel.entries) { level ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { onUpdateGlobal(global.copy(level = level)) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = global.level == level,
+                        onClick = { onUpdateGlobal(global.copy(level = level)) },
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(stringResource(shieldLevelTitleRes(level)), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(shieldLevelDescriptionRes(level)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+            item {
+                ShieldToggleRow(
+                    R.string.shields_block_trackers,
+                    R.string.shields_block_trackers_desc,
+                    global.blockTrackers != false,
+                ) { on -> onUpdateGlobal(global.copy(blockTrackers = on)) }
+            }
+            item {
+                ShieldToggleRow(
+                    R.string.shields_cosmetic,
+                    R.string.shields_cosmetic_desc,
+                    global.cosmeticFiltering != false,
+                ) { on -> onUpdateGlobal(global.copy(cosmeticFiltering = on)) }
+            }
+            item {
+                ShieldToggleRow(
+                    R.string.shields_fingerprint,
+                    R.string.shields_fingerprint_desc,
+                    global.fingerprintProtection != false,
+                ) { on -> onUpdateGlobal(global.copy(fingerprintProtection = on)) }
+            }
+            item {
+                ShieldToggleRow(
+                    R.string.shields_https,
+                    R.string.shields_https_desc,
+                    global.httpsUpgrade != false,
+                ) { on -> onUpdateGlobal(global.copy(httpsUpgrade = on)) }
+            }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+            item {
+                Text(
+                    stringResource(R.string.shields_site_exceptions),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+            if (overrides.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.shields_no_site_exceptions),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(14.dp),
+                        )
+                    }
+                }
+            } else {
+                items(overrides, key = { it.host }) { override ->
+                    ListItem(
+                        headlineContent = { Text(override.host) },
+                        supportingContent = {
+                            Text(stringResource(shieldLevelTitleRes(EffectiveShields.resolve(global, override.toSettings()).level)))
+                        },
+                        modifier = Modifier.clickable { onResetOverride(override.host) },
+                    )
+                }
+                item {
+                    TextButton(
+                        onClick = onClearOverrides,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    ) { Text(stringResource(R.string.shields_clear_exceptions)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShieldToggleRow(
+    titleRes: Int,
+    descriptionRes: Int,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(stringResource(titleRes)) },
+        supportingContent = { Text(stringResource(descriptionRes)) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = onCheckedChange) },
+    )
+}
+
+private fun shieldLevelTitleRes(level: ShieldLevel): Int = when (level) {
+    ShieldLevel.OFF -> UiR.string.off
+    ShieldLevel.STANDARD -> R.string.shields_level_standard
+    ShieldLevel.AGGRESSIVE -> R.string.shields_level_aggressive
+}
+
+private fun shieldLevelDescriptionRes(level: ShieldLevel): Int = when (level) {
+    ShieldLevel.OFF -> R.string.shields_level_off_desc
+    ShieldLevel.STANDARD -> R.string.shields_level_standard_desc
+    ShieldLevel.AGGRESSIVE -> R.string.shields_level_aggressive_desc
+}

@@ -1,8 +1,12 @@
 package com.vayunmathur.web.ui
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+// FIXTURE RELATIVE-TIME EXCEPTION: history/download fixtures seed visitedAt/startedAt relative to the real clock because the pages group and label them by today/now.
 
 import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextInput
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.web.Route
 import com.vayunmathur.web.data.Bookmark
@@ -28,6 +33,7 @@ import com.vayunmathur.web.data.WebDatabase
 import com.vayunmathur.web.platform.TestStores
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.newTab
+import com.vayunmathur.web.platform.clearHistory
 import com.vayunmathur.web.platform.shieldsFor
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -135,7 +141,21 @@ class WebPagesDeepTest {
 
     @Test fun settingsClearDataDialogCancels() {
         val v = vm()
-        rule.setContent { SettingsPage(v, backStack()) }
+        rule.setContent {
+            var showClear by remember { mutableStateOf(false) }
+            SettingsPage(v, backStack(), onRequestClearBrowsingData = { showClear = true })
+            if (showClear) {
+                ConfirmDialog(
+                    title = "Clear browsing data?",
+                    message = "This clears cookies, cache, storage, history and downloads.",
+                    confirmLabel = "Clear",
+                    dismissLabel = "Cancel",
+                    destructive = true,
+                    onConfirm = {},
+                    onDismiss = { showClear = false },
+                )
+            }
+        }
         rule.waitForIdle()
         scrollToText("Clear browsing data")
         rule.onNodeWithText("Clear browsing data").performClick()
@@ -162,11 +182,23 @@ class WebPagesDeepTest {
     @Test fun bookmarksCreateFolderWithName() {
         var created: String? = null
         rule.setContent {
+            var showNewFolder by remember { mutableStateOf(false) }
             BookmarksScreen(
                 bookmarks = emptyList(),
                 folders = emptyList(),
-                onCreateFolder = { created = it },
+                onRequestNewFolder = { showNewFolder = true },
             )
+            if (showNewFolder) {
+                com.vayunmathur.library.ui.TextInputDialog(
+                    title = "New folder",
+                    placeholder = "Folder name",
+                    confirmLabel = "Create",
+                    dismissLabel = "Cancel",
+                    confirmEnabled = { it.isNotBlank() },
+                    onConfirm = { created = it.trim() },
+                    onDismiss = { showNewFolder = false },
+                )
+            }
         }
         rule.waitForIdle()
         rule.onNodeWithText("No bookmarks yet", substring = true).assertIsDisplayed()
@@ -195,11 +227,23 @@ class WebPagesDeepTest {
     @Test fun bookmarksLongPressDeletes() {
         var deleted: Bookmark? = null
         rule.setContent {
+            var pendingDelete by remember { mutableStateOf<Bookmark?>(null) }
             BookmarksScreen(
                 bookmarks = listOf(Bookmark(id = 1, url = "https://a.example", title = "Delete Me")),
                 folders = emptyList(),
-                onDelete = { deleted = it },
+                onRequestDeleteBookmark = { pendingDelete = it },
             )
+            pendingDelete?.let { bm ->
+                ConfirmDialog(
+                    title = "Delete bookmark?",
+                    message = bm.title.ifBlank { bm.url },
+                    confirmLabel = "Delete",
+                    dismissLabel = "Cancel",
+                    destructive = true,
+                    onConfirm = { deleted = bm },
+                    onDismiss = { pendingDelete = null },
+                )
+            }
         }
         rule.waitForIdle()
         rule.onNodeWithText("Delete Me").performTouchInput { longClick() }
@@ -382,7 +426,21 @@ class WebPagesDeepTest {
         val v = vm()
         runBlocking { stores.history.upsert(com.vayunmathur.web.data.HistoryEntry(url = "https://h.example", title = "Hist", visitedAt = System.currentTimeMillis())) }
         await("history") { v.history.value.isNotEmpty() }
-        rule.setContent { HistoryPage(v, backStack()) }
+        rule.setContent {
+            var showClear by remember { mutableStateOf(false) }
+            HistoryPage(v, backStack(), onRequestClearHistory = { showClear = true })
+            if (showClear) {
+                ConfirmDialog(
+                    title = "Clear history?",
+                    message = "This will permanently delete your browsing history.",
+                    confirmLabel = "Clear",
+                    dismissLabel = "Cancel",
+                    destructive = true,
+                    onConfirm = { v.clearHistory() },
+                    onDismiss = { showClear = false },
+                )
+            }
+        }
         rule.waitForIdle()
         rule.onNode(androidx.compose.ui.test.hasContentDescription("Delete")).performClick()
         rule.waitForIdle()

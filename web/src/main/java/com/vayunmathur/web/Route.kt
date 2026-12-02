@@ -22,4 +22,18 @@ sealed interface Route : NavKey {
     @Serializable data object InstalledSites : Route
     /** Shields settings route. */
     @Serializable data object Shields : Route
+    /** New bookmark folder dialog. */
+    @Serializable data object NewFolderDialog : Route
+    /** Delete one bookmark dialog; identity and label travel in the route. */
+    @Serializable data class DeleteBookmarkDialog(val bookmarkId: Long, val title: String, val url: String) : Route
+    /** Delete one bookmark folder dialog; identity and name travel in the route. */
+    @Serializable data class DeleteFolderDialog(val folderId: Long, val folderName: String) : Route
+    /** Clear all browsing history dialog. */
+    @Serializable data object ClearHistoryDialog : Route
+    /** Cache mode picker dialog. */
+    @Serializable data object CacheModeDialog : Route
+    /** Search engine picker dialog. */
+    @Serializable data object SearchEngineDialog : Route
+    /** Clear browsing data dialog. */
+    @Serializable data object ClearBrowsingDataDialog : Route
 }

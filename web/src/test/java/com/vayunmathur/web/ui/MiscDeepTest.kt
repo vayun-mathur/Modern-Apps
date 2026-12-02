@@ -1,11 +1,15 @@
 package com.vayunmathur.web.ui
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+// FIXTURE RELATIVE-TIME EXCEPTION: history fixtures seed visitedAt relative to the real clock because HistoryPage groups entries by today/yesterday against now.
 
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Looper
 import android.webkit.WebView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.web.Route
 import com.vayunmathur.web.data.FaviconStore
@@ -25,6 +30,7 @@ import com.vayunmathur.web.data.TabThumbnailStore
 import com.vayunmathur.web.data.WebDatabase
 import com.vayunmathur.web.platform.TestStores
 import com.vayunmathur.web.platform.WebViewModel
+import com.vayunmathur.web.platform.clearHistory
 import com.vayunmathur.web.platform.shields.ShieldsEngine
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -171,7 +177,21 @@ class MiscDeepTest {
         val v = vm()
         runBlocking { stores.history.upsert(HistoryEntry(url = "https://clear.example", title = "ClearMe", visitedAt = System.currentTimeMillis())) }
         await("history seeded") { v.history.value.isNotEmpty() }
-        rule.setContent { SettingsPage(v, NavBackStack(arrayOf<Route>(Route.Browser))) }
+        rule.setContent {
+            var showClear by remember { mutableStateOf(false) }
+            SettingsPage(v, NavBackStack(arrayOf<Route>(Route.Browser)), onRequestClearBrowsingData = { showClear = true })
+            if (showClear) {
+                ConfirmDialog(
+                    title = "Clear browsing data?",
+                    message = "This clears cookies, cache, storage, history and downloads.",
+                    confirmLabel = "Clear",
+                    dismissLabel = "Cancel",
+                    destructive = true,
+                    onConfirm = { v.clearHistory() },
+                    onDismiss = { showClear = false },
+                )
+            }
+        }
         rule.waitForIdle()
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Clear browsing data"))
         rule.onNodeWithText("Clear browsing data").performClick()

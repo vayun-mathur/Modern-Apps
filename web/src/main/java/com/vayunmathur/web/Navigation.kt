@@ -13,6 +13,7 @@ import com.vayunmathur.web.ui.InstalledSitesPage
 import com.vayunmathur.web.ui.SettingsPage
 import com.vayunmathur.web.ui.ShieldsPage
 import com.vayunmathur.web.ui.SiteDataPage
+import com.vayunmathur.web.ui.webDialogEntries
 
 @Composable
 fun Navigation(viewModel: WebViewModel) {
@@ -34,5 +35,6 @@ fun Navigation(viewModel: WebViewModel) {
             InstalledSitesPage(viewModel = viewModel, backStack = backStack)
         }
         entry<Route.Shields> { ShieldsPage(viewModel = viewModel, backStack = backStack) }
+        webDialogEntries(viewModel, backStack)
     }
 }

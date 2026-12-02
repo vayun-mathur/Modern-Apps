@@ -180,7 +180,7 @@ private val ShieldLevel.descriptionRes: Int
         ShieldLevel.AGGRESSIVE -> R.string.shields_level_aggressive_desc
     }
 
-/** Global shield defaults plus the list of sites that deviate from them. */
+/** Global shields host: collects overrides and renders [ShieldsContent]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ShieldsPage(
@@ -188,117 +188,12 @@ internal fun ShieldsPage(
     backStack: NavBackStack<Route>,
 ) {
     val overrides by viewModel.shieldSettings.collectAsStateWithLifecycle()
-    val global = viewModel.shields
-
-    AppScaffold(title = stringResource(R.string.shields), backStack = backStack) { padding ->
-        LazyColumn(Modifier.padding(padding)) {
-            item {
-                Text(
-                    stringResource(R.string.shields_level),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                )
-            }
-            items(ShieldLevel.entries) { level ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { viewModel.updateShields(global.copy(level = level)) }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(
-                        selected = global.level == level,
-                        onClick = { viewModel.updateShields(global.copy(level = level)) },
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(stringResource(level.titleRes), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            stringResource(level.descriptionRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-
-            item {
-                ShieldToggle(
-                    R.string.shields_block_trackers,
-                    R.string.shields_block_trackers_desc,
-                    global.blockTrackers != false,
-                ) { on -> viewModel.updateShields(global.copy(blockTrackers = on)) }
-            }
-            item {
-                ShieldToggle(
-                    R.string.shields_cosmetic,
-                    R.string.shields_cosmetic_desc,
-                    global.cosmeticFiltering != false,
-                ) { on -> viewModel.updateShields(global.copy(cosmeticFiltering = on)) }
-            }
-            item {
-                ShieldToggle(
-                    R.string.shields_fingerprint,
-                    R.string.shields_fingerprint_desc,
-                    global.fingerprintProtection != false,
-                ) { on -> viewModel.updateShields(global.copy(fingerprintProtection = on)) }
-            }
-            item {
-                ShieldToggle(
-                    R.string.shields_https,
-                    R.string.shields_https_desc,
-                    global.httpsUpgrade != false,
-                ) { on -> viewModel.updateShields(global.copy(httpsUpgrade = on)) }
-            }
-
-            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
-
-            item {
-                Text(
-                    stringResource(R.string.shields_site_exceptions),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                )
-            }
-
-            if (overrides.isEmpty()) {
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.padding(16.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.shields_no_site_exceptions),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(14.dp),
-                        )
-                    }
-                }
-            } else {
-                items(overrides, key = { it.host }) { override ->
-                    ListItem(
-                        headlineContent = { Text(override.host) },
-                        supportingContent = {
-                            Text(stringResource(EffectiveShields.resolve(global, override.toSettings()).level.titleRes))
-                        },
-                        modifier = Modifier.clickable {
-                            viewModel.updateSiteShields(override.host, ShieldsSettings())
-                        },
-                    )
-                }
-                item {
-                    TextButton(
-                        onClick = { viewModel.clearSiteShields() },
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    ) { Text(stringResource(R.string.shields_clear_exceptions)) }
-                }
-            }
-        }
-    }
+    ShieldsContent(
+        global = viewModel.shields,
+        overrides = overrides,
+        onNavigateBack = { backStack.pop() },
+        onUpdateGlobal = { viewModel.updateShields(it) },
+        onResetOverride = { host -> viewModel.updateSiteShields(host, ShieldsSettings()) },
+        onClearOverrides = { viewModel.clearSiteShields() },
+    )
 }

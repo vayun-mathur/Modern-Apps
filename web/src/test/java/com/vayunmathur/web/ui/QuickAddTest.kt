@@ -1,6 +1,6 @@
 package com.vayunmathur.web.ui
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+// FIXTURE RELATIVE-TIME EXCEPTION: history/tab fixtures seed timestamps relative to the real clock because the browser pages group and order them against now.
 
 import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed

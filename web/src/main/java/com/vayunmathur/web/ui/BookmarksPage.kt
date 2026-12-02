@@ -29,10 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -41,21 +39,15 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconFolder
 import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.TextInputDialog
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.web.Route
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.web.data.Bookmark
 import com.vayunmathur.web.data.BookmarkFolder
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.WebViewModel
-import com.vayunmathur.web.platform.createFolder
-import com.vayunmathur.web.platform.deleteFolder
 import com.vayunmathur.web.platform.externalIntentUrl
-import com.vayunmathur.web.platform.removeBookmark
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -76,9 +68,13 @@ fun BookmarksPage(
             viewModel.externalIntentUrl(bm.url)
             backStack.pop()
         },
-        onDelete = { viewModel.removeBookmark(it) },
-        onCreateFolder = { viewModel.createFolder(it) },
-        onDeleteFolder = { viewModel.deleteFolder(it) },
+        onRequestNewFolder = { backStack.add(Route.NewFolderDialog) },
+        onRequestDeleteBookmark = { bm ->
+            backStack.add(Route.DeleteBookmarkDialog(bm.id, bm.title, bm.url))
+        },
+        onRequestDeleteFolder = { folder ->
+            backStack.add(Route.DeleteFolderDialog(folder.id, folder.name))
+        },
     )
 }
 
@@ -95,14 +91,19 @@ internal fun BookmarksScreen(
     hasLoaded: Boolean = true,
     navigationIcon: @Composable () -> Unit = {},
     onOpen: (Bookmark) -> Unit = {},
-    onDelete: (Bookmark) -> Unit = {},
-    onCreateFolder: (String) -> Unit = {},
-    onDeleteFolder: (BookmarkFolder) -> Unit = {},
+    onRequestNewFolder: () -> Unit = {},
+    onRequestDeleteBookmark: (Bookmark) -> Unit = {},
+    onRequestDeleteFolder: (BookmarkFolder) -> Unit = {},
 ) {
     var selectedFolder by remember { mutableStateOf<Long?>(null) }
-    var showNewFolderDialog by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf<Bookmark?>(null) }
-    var showFolderDeleteDialog by remember { mutableStateOf<BookmarkFolder?>(null) }
+
+    // A folder deleted through its dialog route no longer exists; fall back
+    // to the unfiled list instead of filtering on a stale folder id.
+    androidx.compose.runtime.LaunchedEffect(selectedFolder, folders) {
+        if (selectedFolder != null && folders.none { it.id == selectedFolder }) {
+            selectedFolder = null
+        }
+    }
 
     val filtered = remember(bookmarks, selectedFolder) {
         if (selectedFolder == null) bookmarks.filter { it.folderId == null }
@@ -114,7 +115,7 @@ internal fun BookmarksScreen(
         isRefreshing = !hasLoaded,
         navigationIcon = navigationIcon,
         actions = {
-            IconButton(onClick = { showNewFolderDialog = true }) {
+            IconButton(onClick = onRequestNewFolder) {
                 IconFolder()
             }
         },
@@ -150,7 +151,7 @@ internal fun BookmarksScreen(
                                         text = { Text(stringResource(R.string.delete_folder)) },
                                         onClick = {
                                             showFolderMenu = false
-                                            showFolderDeleteDialog = folder
+                                            onRequestDeleteFolder(folder)
                                         }
                                     )
                                 }
@@ -202,7 +203,7 @@ internal fun BookmarksScreen(
                         BookmarkRow(
                             bookmark = bm,
                             onClick = { onOpen(bm) },
-                            onLongClick = { showDeleteDialog = bm }
+                            onLongClick = { onRequestDeleteBookmark(bm) }
                         )
                     }
                 }
@@ -211,42 +212,6 @@ internal fun BookmarksScreen(
         }
     }
 
-    if (showNewFolderDialog) {
-        TextInputDialog(
-            title = stringResource(R.string.new_folder),
-            placeholder = stringResource(R.string.folder_name),
-            confirmLabel = stringResource(UiR.string.create),
-            dismissLabel = stringResource(UiR.string.cancel),
-            confirmEnabled = { it.isNotBlank() },
-            onConfirm = { onCreateFolder(it.trim()) },
-            onDismiss = { showNewFolderDialog = false },
-        )
-    }
-
-    showDeleteDialog?.let { bm ->
-        ConfirmDialog(
-            title = stringResource(R.string.delete_bookmark),
-            message = bm.title.ifBlank { bm.url },
-            confirmLabel = stringResource(UiR.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = { onDelete(bm) },
-            onDismiss = { showDeleteDialog = null },
-        )
-    }
-
-    showFolderDeleteDialog?.let { folder ->
-        ConfirmDialog(
-            title = stringResource(R.string.delete_folder_2),
-            message = stringResource(R.string.bookmarks_inside_will_also_be_deleted, folder.name),
-            confirmLabel = stringResource(UiR.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
-            onConfirm = { onDeleteFolder(folder)
-                    if (selectedFolder == folder.id) selectedFolder = null },
-            onDismiss = { showFolderDeleteDialog = null },
-            destructive = true,
-        )
-    }
 }
 
 @Composable
