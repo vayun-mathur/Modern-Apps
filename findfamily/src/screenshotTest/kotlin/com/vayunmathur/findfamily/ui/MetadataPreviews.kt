@@ -33,14 +33,17 @@ import com.vayunmathur.findfamily.platform.PersonUiState
 import com.vayunmathur.findfamily.platform.UwbSessionManager
 import com.vayunmathur.findfamily.platform.RangingSample
 import com.vayunmathur.library.ui.DynamicTheme
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 
 /** Expanded desktop window for the wide side-panel layout. */
 private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=420"
+
+/** Fixed fixture instant: 2026-01-17T12:00:00Z. */
+private const val FIXED_NOW_EPOCH_MS = 1_768_651_200_000L
 
 /**
  * Store listing images for `:findfamily`. See `common-conventions-preview-metadata`.
@@ -59,10 +62,10 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=420"
  */
 class MetadataPreviews {
 
-    // Sample timestamps are relative to render time so "5 minutes ago" / "in 45 minutes"
-    // read naturally. UserCard formats against Clock.System.now() internally anyway, so
-    // these images were never going to be byte-identical between runs.
-    private val now = Clock.System.now()
+    // Sample timestamps are relative to a fixed instant so the fixture is
+    // deterministic (FixtureDeterminism lint): "5 minutes ago" / "in 45
+    // minutes" are offsets from FIXED_NOW, never from the wall clock.
+    private val now = Instant.fromEpochMilliseconds(FIXED_NOW_EPOCH_MS)
 
     private fun person(
         id: Long,
