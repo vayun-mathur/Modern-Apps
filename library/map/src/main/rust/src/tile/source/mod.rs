@@ -27,9 +27,11 @@ mod urls;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_flights;
 
 pub use caching::read_batch;
-pub use caching::CachingRangeReader;
+pub use caching::{CachingRangeReader, RangeFlights};
 #[cfg(target_os = "android")]
 pub use fetch::JniRangeFetcher;
 pub use fetch::{RangeFetcher, RangeResponse};

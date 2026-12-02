@@ -20,6 +20,86 @@ pub struct CachingRangeReader<F: RangeFetcher> {
     /// worker: each reader used to carry its own flag, and four workers meant four forced
     /// network reads of the same prefix before any tile was fetched.
     prefix_checked: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// Ranges currently being fetched by any reader sharing this registry.
+    ///
+    /// Without it, a cold viewport's workers raced the same ranges: every worker's
+    /// first tiles share one leaf (4096 tiles per leaf) and often one superblock
+    /// body, and each of the eight workers fetched its own copy before the first
+    /// copy reached the disk cache — measured at 16 fetcher requests for 2 ranges
+    /// from 8 concurrent readers. Shared across a surface's workers (see
+    /// [`new_shared`](Self::new_shared)), so a range in flight is fetched once and
+    /// its followers take the leader's bytes (or its error) instead of issuing a
+    /// duplicate request.
+    flights: std::sync::Arc<RangeFlights>,
+}
+
+/// The shared in-flight registry behind [`CachingRangeReader`]'s single-flight
+/// policy: one leader fetches a range, followers wait for its result.
+///
+/// The leader publishes its final policy result (post status/length checks), so
+/// followers observe exactly what the leader's caller did, including errors.
+/// Publication removes the claim first, so a later read after a failure retries
+/// rather than joining a finished flight.
+pub struct RangeFlights {
+    flights: std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<Flight>>>,
+}
+
+struct Flight {
+    state: std::sync::Mutex<Option<std::result::Result<Vec<u8>, String>>>,
+    done: std::sync::Condvar,
+}
+
+enum Claim {
+    Leader(std::sync::Arc<Flight>),
+    Follower(std::sync::Arc<Flight>),
+}
+
+impl RangeFlights {
+    pub fn new() -> RangeFlights {
+        RangeFlights { flights: std::sync::Mutex::new(std::collections::HashMap::new()) }
+    }
+
+    fn claim(&self, key: &str) -> Claim {
+        let mut flights = self.flights.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(flight) = flights.get(key) {
+            return Claim::Follower(std::sync::Arc::clone(flight));
+        }
+        let flight = std::sync::Arc::new(Flight {
+            state: std::sync::Mutex::new(None),
+            done: std::sync::Condvar::new(),
+        });
+        flights.insert(key.to_string(), std::sync::Arc::clone(&flight));
+        Claim::Leader(flight)
+    }
+
+    fn publish(
+        &self,
+        key: &str,
+        flight: &std::sync::Arc<Flight>,
+        result: std::result::Result<Vec<u8>, String>,
+    ) {
+        {
+            let mut flights = self.flights.lock().unwrap_or_else(|e| e.into_inner());
+            if flights.get(key).is_some_and(|f| std::sync::Arc::ptr_eq(f, flight)) {
+                flights.remove(key);
+            }
+        }
+        let mut state = flight.state.lock().unwrap_or_else(|e| e.into_inner());
+        *state = Some(result);
+        flight.done.notify_all();
+    }
+}
+
+impl Flight {
+    fn wait(&self) -> std::result::Result<Vec<u8>, String> {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            if let Some(result) = &*state {
+                return result.clone();
+            }
+            state = self.done.wait(state).unwrap_or_else(|e| e.into_inner());
+        }
+    }
 }
 
 impl<F: RangeFetcher> CachingRangeReader<F> {
@@ -30,17 +110,21 @@ impl<F: RangeFetcher> CachingRangeReader<F> {
             fetcher,
             online: std::sync::atomic::AtomicBool::new(true),
             prefix_checked: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            flights: std::sync::Arc::new(RangeFlights::new()),
         }
     }
 
-    /// [`new`](Self::new) with a session-wide revalidation gate shared by every worker of one
-    /// surface. The first read across *all* readers sharing the gate goes to the network; the
-    /// rest serve from cache per the usual freshness policy.
+    /// [`new`](Self::new) with the session-wide state shared by every worker of one
+    /// surface: the revalidation gate (the first read across *all* readers sharing
+    /// it goes to the network; the rest serve from cache per the usual freshness
+    /// policy) and the in-flight registry (a range one worker is already fetching
+    /// is not fetched again by another).
     pub fn new_shared(
         url: impl Into<String>,
         cache: RangeCache,
         fetcher: F,
         prefix_checked: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        flights: std::sync::Arc<RangeFlights>,
     ) -> Self {
         CachingRangeReader {
             url: url.into(),
@@ -48,6 +132,7 @@ impl<F: RangeFetcher> CachingRangeReader<F> {
             fetcher,
             online: std::sync::atomic::AtomicBool::new(true),
             prefix_checked,
+            flights,
         }
     }
 
@@ -94,7 +179,26 @@ impl<F: RangeFetcher> CachingRangeReader<F> {
             }
         }
 
-        let response = self.fetcher.fetch(&self.url, &range)?;
+        // Single-flight: another reader may already be fetching this exact range
+        // (the shared leaf or superblock of a cold viewport). Followers take the
+        // leader's result; only the leader pays the request.
+        match self.flights.claim(&key) {
+            Claim::Follower(flight) => flight.wait().map_err(tilecodec::proto::Error),
+            Claim::Leader(flight) => {
+                let result = self.fetch_and_cache(&range, &key, length);
+                self.flights.publish(
+                    &key,
+                    &flight,
+                    result.as_ref().map(|b| b.clone()).map_err(|e| e.0.clone()),
+                );
+                result
+            }
+        }
+    }
+
+    /// Fetch one range, apply the status/length policy and cache a trusted body.
+    fn fetch_and_cache(&self, range: &str, key: &str, length: u32) -> Result<Vec<u8>> {
+        let response = self.fetcher.fetch(&self.url, range)?;
 
         if !(200..300).contains(&response.status) {
             return err(format!(
@@ -104,7 +208,7 @@ impl<F: RangeFetcher> CachingRangeReader<F> {
         }
         // Only a body we trust: a 206 partial whose length matches the request.
         if response.status == 206 && response.body.len() == length as usize {
-            self.cache.write(&key, &response.body);
+            self.cache.write(key, &response.body);
         }
         Ok(response.body)
     }
@@ -136,8 +240,11 @@ impl<F: RangeFetcher> RangeReader for CachingRangeReader<F> {
     /// call and durability-flushes them together, instead of the fsync per range the old
     /// write path paid. Best-effort — a missed flush only risks a re-fetch.
     fn flush_pending(&self) {
-        for key in self.cache.drain() {
-            self.cache.flush_entry(&key);
+        // One directory sync orders the whole wave's renames, instead of the two
+        // fsyncs per entry (one per file of each `.meta`/`.data` pair) the old
+        // per-entry flush paid on the worker before it could tessellate.
+        if !self.cache.drain().is_empty() {
+            self.cache.flush_dir();
         }
     }
 
@@ -190,37 +297,90 @@ impl<F: RangeFetcher> RangeReader for CachingRangeReader<F> {
                 }
             }
         }
-        // Wave: every miss in one `fetch_batch` — one JNI crossing, one dispatcher wave.
+        // Wave: every distinct miss in one `fetch_batch` — one JNI crossing, one
+        // dispatcher wave. A range repeated in this batch, or already in flight
+        // under another reader sharing the registry, is fetched once: this
+        // reader either leads its fetch or follows the leader's result.
         if !miss_slots.is_empty() {
-            let fetched = self.fetcher.fetch_batch(&self.url, &miss_ranges);
-            debug_assert_eq!(fetched.len(), miss_slots.len());
-            for (i, slot) in miss_slots.iter().enumerate() {
-                let range = &miss_ranges[i];
-                let key = &miss_keys[i];
-                let length = miss_lengths[i];
-                match fetched.get(i) {
-                    Some(Ok(response)) => {
-                        if !(200..300).contains(&response.status) {
-                            out[*slot] = Some(err(format!(
-                                "range request for {range} of {} failed with HTTP {}",
-                                self.url, response.status
-                            )));
-                            continue;
-                        }
-                        // Only a body we trust: a 206 partial whose length matches the request.
-                        if response.status == 206 && response.body.len() == length as usize {
-                            self.cache.write(key, &response.body);
-                        }
-                        out[*slot] = Some(Ok(response.body.clone()));
-                    }
-                    Some(Err(e)) => out[*slot] = Some(Err(tilecodec::proto::Error(e.0.clone()))),
+            let mut distinct_of: Vec<usize> = Vec::with_capacity(miss_slots.len());
+            let mut distinct_keys: Vec<String> = Vec::new();
+            for key in &miss_keys {
+                match distinct_keys.iter().position(|k| k == key) {
+                    Some(pos) => distinct_of.push(pos),
                     None => {
-                        out[*slot] = Some(err(format!(
-                            "range request for {range} of {} left its slot unresolved",
-                            self.url
-                        )));
+                        distinct_of.push(distinct_keys.len());
+                        distinct_keys.push(key.clone());
                     }
                 }
+            }
+            let mut distinct_results: Vec<Option<Result<Vec<u8>>>> =
+                distinct_keys.iter().map(|_| None).collect();
+            let mut leader_positions: Vec<usize> = Vec::new();
+            let mut leader_flights: Vec<std::sync::Arc<Flight>> = Vec::new();
+            let mut follower_flights: Vec<(usize, std::sync::Arc<Flight>)> = Vec::new();
+            for (pos, key) in distinct_keys.iter().enumerate() {
+                match self.flights.claim(key) {
+                    Claim::Leader(flight) => {
+                        leader_positions.push(pos);
+                        leader_flights.push(flight);
+                    }
+                    Claim::Follower(flight) => follower_flights.push((pos, flight)),
+                }
+            }
+            if !leader_positions.is_empty() {
+                let leader_ranges: Vec<String> = leader_positions
+                    .iter()
+                    .map(|&pos| {
+                        miss_ranges[distinct_of.iter().position(|&p| p == pos).unwrap()].clone()
+                    })
+                    .collect();
+                let fetched = self.fetcher.fetch_batch(&self.url, &leader_ranges);
+                for (i, &pos) in leader_positions.iter().enumerate() {
+                    let key = &distinct_keys[pos];
+                    let miss = distinct_of.iter().position(|&p| p == pos).unwrap();
+                    let range = &miss_ranges[miss];
+                    let length = miss_lengths[miss];
+                    let result = match fetched.get(i) {
+                        Some(Ok(response)) => {
+                            if !(200..300).contains(&response.status) {
+                                err(format!(
+                                    "range request for {range} of {} failed with HTTP {}",
+                                    self.url, response.status
+                                ))
+                            } else {
+                                // Only a body we trust: a 206 partial whose length matches.
+                                if response.status == 206 && response.body.len() == length as usize
+                                {
+                                    self.cache.write(key, &response.body);
+                                }
+                                Ok(response.body.clone())
+                            }
+                        }
+                        Some(Err(e)) => Err(tilecodec::proto::Error(e.0.clone())),
+                        None => err(format!(
+                            "range request for {range} of {} left its slot unresolved",
+                            self.url
+                        )),
+                    };
+                    self.flights.publish(
+                        key,
+                        &leader_flights[i],
+                        result.as_ref().map(|b| b.clone()).map_err(|e| e.0.clone()),
+                    );
+                    distinct_results[pos] = Some(result);
+                }
+            }
+            // Leaders all published above (and other readers' leaders publish on
+            // their own threads), so following here cannot deadlock.
+            for (pos, flight) in follower_flights {
+                distinct_results[pos] = Some(flight.wait().map_err(tilecodec::proto::Error));
+            }
+            for (i, slot) in miss_slots.iter().enumerate() {
+                out[*slot] = Some(match &distinct_results[distinct_of[i]] {
+                    Some(Ok(body)) => Ok(body.clone()),
+                    Some(Err(e)) => Err(tilecodec::proto::Error(e.0.clone())),
+                    None => err("a range batch left a slot unresolved"),
+                });
             }
         }
         out.into_iter()

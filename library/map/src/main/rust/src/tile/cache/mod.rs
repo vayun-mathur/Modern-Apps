@@ -72,6 +72,13 @@ pub struct RangeCache {
     /// not awaited — and because a poisoned lock degrades to skipping one frame's flush
     /// (re-fetched on demand), never to losing a tile.
     pending_flush: std::sync::Mutex<Vec<String>>,
+    /// Sequence for unique temp-file names in [`write_inner`](Self::write_inner).
+    ///
+    /// Every worker of a surface opens its own `RangeCache` over one directory,
+    /// so a fixed `{key}.tmp` name meant concurrent writers of the same range
+    /// truncated and renamed each other's temp files (the loser’s rename failed
+    /// and its entry silently never cached).
+    tmp_seq: std::sync::atomic::AtomicU64,
 }
 
 /// How many unflushed keys accumulate before the oldest are dropped from the flush list.
@@ -111,6 +118,7 @@ impl RangeCache {
             clock,
             writes_since_evict: std::sync::atomic::AtomicU64::new(0),
             pending_flush: std::sync::Mutex::new(Vec::new()),
+            tmp_seq: std::sync::atomic::AtomicU64::new(0),
         };
         cache.invalidate_on_origin_change(origin);
         cache
@@ -194,6 +202,20 @@ impl RangeCache {
         }
     }
 
+    /// Order every rename in the directory with one sync, instead of two fsyncs
+    /// per entry ([`flush_entry`] on both files of each pair).
+    ///
+    /// This is the wave-level flush the fetch path uses: a cold screenful writes
+    /// dozens of ranges, and per-entry fsyncs on flash storage cost milliseconds
+    /// each on the worker thread before it can tessellate. Best-effort like the
+    /// rest of the cache — a missed flush only risks a re-fetch, and every read
+    /// validates its recorded length, so a torn entry is dropped, never served.
+    pub fn flush_dir(&self) {
+        if let Ok(dir) = fs::File::open(&self.dir) {
+            let _ = dir.sync_all();
+        }
+    }
+
     /// The keys written since the last [`drain`](Self::drain) that still need a
     /// [`flush_entry`](Self::flush_entry). Returned and cleared by `drain`, so the render
     /// thread's once-per-frame drain is what batches durability: writes stream in without
@@ -211,7 +233,9 @@ impl RangeCache {
         // writes dozens of ranges and an fsync per range is the frame-time tail. The rename
         // is still atomic — a crash loses the entry (re-fetched on demand), never serves a
         // torn one (every read validates its recorded length).
-        let meta_tmp = self.dir.join(format!("{key}.meta.tmp"));
+        let seq = self.tmp_seq.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let tmp_suffix = format!("tmp-{}-{seq}", std::process::id());
+        let meta_tmp = self.dir.join(format!("{key}.meta.{tmp_suffix}"));
         {
             let mut file = fs::File::create(&meta_tmp)?;
             writeln!(file, "fetchedAt={now}")?;
@@ -219,7 +243,7 @@ impl RangeCache {
         }
         fs::rename(&meta_tmp, self.dir.join(format!("{key}.meta")))?;
 
-        let data_tmp = self.dir.join(format!("{key}.data.tmp"));
+        let data_tmp = self.dir.join(format!("{key}.data.{tmp_suffix}"));
         {
             let mut file = fs::File::create(&data_tmp)?;
             file.write_all(body)?;

@@ -119,6 +119,10 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_create<'l>(
     // worker). See `spawn_worker`.
     let header = Arc::new(std::sync::OnceLock::new());
     let prefix_gate = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    // One in-flight range registry shared by every worker: a cold leaf or
+    // superblock body one worker is already fetching is not fetched again by
+    // the others (see `tile::source::RangeFlights`).
+    let flights = Arc::new(crate::tile::source::RangeFlights::new());
     // One parsed-leaf cache shared by every worker's archive view (issue 815): a cold leaf is
     // fetched once per surface, not once per worker.
     let leaves = Arc::new(tilecodec::mamaps::read::LeafCache::new());
@@ -135,6 +139,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_create<'l>(
             toggles.clone(),
             header.clone(),
             prefix_gate.clone(),
+            flights.clone(),
             leaves.clone(),
         );
     }

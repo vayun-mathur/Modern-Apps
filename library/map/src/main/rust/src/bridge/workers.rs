@@ -9,7 +9,7 @@ use crate::tile::geometry;
 use crate::tile::select::TileId;
 use crate::tile::source::BASEMAP_ARCHIVE_URL;
 use crate::tile::source::{
-    basemap_origin, discover, CachingRangeReader, FileRangeReader, JniRangeFetcher,
+    basemap_origin, discover, CachingRangeReader, FileRangeReader, JniRangeFetcher, RangeFlights,
 };
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -49,6 +49,7 @@ pub(crate) fn spawn_worker(
     toggles: Arc<SharedToggles>,
     header: Arc<std::sync::OnceLock<Option<u64>>>,
     prefix_gate: Arc<std::sync::atomic::AtomicBool>,
+    flights: Arc<RangeFlights>,
     leaves: Arc<LeafCache>,
 ) {
     let started = std::thread::Builder::new()
@@ -113,6 +114,7 @@ pub(crate) fn spawn_worker(
                 cache,
                 JniRangeFetcher,
                 prefix_gate,
+                flights,
             );
             reader.set_online(online.get());
 
