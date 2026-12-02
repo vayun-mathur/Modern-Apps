@@ -20,6 +20,7 @@ import com.vayunmathur.library.intents.translate.TranslateResultData
 import com.vayunmathur.library.intents.photos.PHOTOS_MAX_LIMIT
 import com.vayunmathur.library.intents.photos.PhotoSearchResult
 import com.vayunmathur.library.intents.youpipe.VideoHitData
+import com.vayunmathur.library.intents.files.FileHitData
 
 private const val HEALTH_SUMMARY_CHARS = 300
 
@@ -239,5 +240,21 @@ fun summarizeYouPipeLatest(list: List<VideoHitData>, cap: Int = 10): String =
             val duration = v.durationSec?.let { " ${it}s" } ?: ""
             "video_id=${v.videoId} ${v.title.take(120)} — ${v.channelName.take(80)}" +
                 " (published ${v.publishedAtMillis})$duration"
+        }
+    }
+private const val FILE_NAME_CHARS = 120
+private const val FILE_LABEL_CHARS = 60
+private const val MAX_FILE_HITS_SHOWN = 10
+
+fun summarizeFileHits(list: List<FileHitData>): String =
+    if (list.isEmpty()) {
+        "No files found"
+    } else {
+        list.take(MAX_FILE_HITS_SHOWN).joinToString("\n") { hit ->
+            val where = hit.directoryLabel.take(FILE_LABEL_CHARS)
+                .takeIf { it.isNotBlank() }?.let { " in $it" } ?: ""
+            val kind = if (hit.isDirectory) " folder" else ""
+            val size = hit.sizeBytes?.let { " ${it}B" } ?: ""
+            "${hit.name.take(FILE_NAME_CHARS)}$where$kind$size modified=${hit.modifiedMillis}"
         }
     }

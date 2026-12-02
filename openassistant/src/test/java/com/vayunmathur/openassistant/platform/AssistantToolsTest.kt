@@ -14,7 +14,7 @@ class AssistantToolsTest {
     @Test
     fun namesAreUniqueSnakeCase() {
         val names = ASSISTANT_TOOL_SPECS.map { it.name }
-        assertEquals(73, names.size)
+        assertEquals(74, names.size)
         assertEquals(names.size, names.toSet().size)
         for (spec in ASSISTANT_TOOL_SPECS) {
             assertTrue(snake.matches(spec.name), spec.name)
@@ -79,6 +79,7 @@ class AssistantToolsTest {
                 "photos_search_photos.from_millis", "photos_search_photos.to_millis",
                 "photos_search_photos.limit",
                 "youpipe_get_subscriptions_latest.limit",
+                "files_search_files.limit",
             ),
             numeric,
         )

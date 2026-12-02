@@ -254,6 +254,14 @@ class AssistantTools(
                 )
             }
         },
+        "files_search_files" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
+                com.vayunmathur.openassistant.platform.summarizeFileHits(
+                    intents.searchFiles(a.string("query"), limit),
+                )
+            }
+        },
         "get_directions" to { a ->
             intents.runTool {
                 intents.getDirections(

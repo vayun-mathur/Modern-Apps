@@ -93,6 +93,8 @@ import com.vayunmathur.library.intents.photos.PHOTOS_MAX_LIMIT
 import com.vayunmathur.library.intents.photos.PhotoSearchResult
 import com.vayunmathur.library.intents.youpipe.SubsLatestQuery
 import com.vayunmathur.library.intents.youpipe.VideoHitData
+import com.vayunmathur.library.intents.files.FileHitData
+import com.vayunmathur.library.intents.files.FileSearchQuery
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
@@ -380,6 +382,12 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             category.takeIf { it.isNotBlank() },
             limit,
         ),
+    )
+    suspend fun searchFiles(query: String, limit: Int): List<FileHitData> = launchIntent(
+        context,
+        "com.vayunmathur.files",
+        "com.vayunmathur.files.intents.SearchFilesIntent",
+        FileSearchQuery(query, limit),
     )
 }
 

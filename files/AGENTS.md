@@ -4,7 +4,7 @@
 
 _Install: ./install files (dev by default)._
 - Gradle: :files / dir: files/
-- Package roots present: ui, data, platform
+- Package roots present: ui, data, platform, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt (no `FilesApplication` class)
 - Deps: :library:image
 - Metadata: metadata_data/files.md (present)
@@ -16,6 +16,7 @@ _Install: ./install files (dev by default)._
 - Directory listing with breadcrumbs, grid/list items, properties dialogs, clipboard (cut/copy/paste) and home screen
 - Built-in text editor (`TextEditorActivity` + `TextEditorViewModel`); zip/unzip via workers with progress notifications
 - SAF surfaces (`DocumentPickerActivity`, `StorageUris`) so other apps can pick files here
+- OpenAssistant name search (`files_search_files` via `intents/SearchFilesIntent`): filename text query over the MediaStore index, limit clamped to 10, returning name + folder label + size + modified only — no file contents and no full paths
 **Architecture / data-flow:** `ui/FilesShell` + directory pages → `platform/FilesViewModel` (+ `FilesUiContract`) → `platform/FilesListing` over SAF/MediaStore; long ops run in `ZipWorker`/`UnzipWorker` with `ProgressNotificationWorker` surfacing progress.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/FilesShell.kt` → `platform/FilesViewModel.kt` → `platform/FilesListing.kt`.
 **Gotchas:**
@@ -40,6 +41,9 @@ _Install: ./install files (dev by default)._
 - com/vayunmathur/files/platform/UnzipWorker.kt
 - com/vayunmathur/files/platform/ProgressNotificationWorker.kt
 - com/vayunmathur/files/platform/ArchiveLimits.kt
+### intents/ — assistant name-search IPC
+- com/vayunmathur/files/intents/SearchFilesIntent.kt
+- com/vayunmathur/files/intents/FilesAssistantBackend.kt
 ### ui/ + ui/components/ + ui/dialogs/ — shell, listing, editor
 - com/vayunmathur/files/ui/FilesShell.kt
 - com/vayunmathur/files/ui/FilesNavActions.kt

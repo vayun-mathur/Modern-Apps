@@ -19,6 +19,12 @@
     <uses-permission android:name="android.permission.MANAGE_DOCUMENTS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Assistant name search for openassistant. Signature-level: only apps signed
+         with the Modern Apps key can call. -->
+    <permission
+        android:name="com.vayunmathur.files.permissions.ACCESS_FILES"
+        android:protectionLevel="signature" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -94,6 +100,12 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".intents.SearchFilesIntent"
+            android:exported="true"
+            android:permission="com.vayunmathur.files.permissions.ACCESS_FILES"
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

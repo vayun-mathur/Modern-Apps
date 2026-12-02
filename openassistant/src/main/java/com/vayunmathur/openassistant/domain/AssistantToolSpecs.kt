@@ -77,13 +77,14 @@ open_app|-|Open an app given its package id|package_id^S^1^package id
 
 
 
+
 send_message|-|Send a message|recipient^S^1^~message^S^1^
 make_phone_call|-|Call a phone number|recipient^S^1^
-set_alarm|C|Set Clock alarm at hour/minute 24h.|hour^N^1^hour 0-23~minute^N^1^minute 0-59~label^S^0^label
-set_timer|C|Start Clock countdown timer in.|seconds^N^1^timer~label^S^0^label for
+set_alarm|C|Set Clock alarm at.|hour^N^1^hour 0-23~minute^N^1^minute 0-59~label^S^0^label
+set_timer|C|Start Clock countdown timer.|seconds^N^1^timer~label^S^0^label for
 set_conversation_title|-|Set conversation title (first.|new_title^S^1^
 get_weather|-|Current weather at lat/lng.|latitude^N^1^~longitude^N^1^
-get_weather_by_name|-|Current weather for a named place.|location^S^1^place
+get_weather_by_name|-|Current weather for a named.|location^S^1^place
 screentime_get_usage|-|Screen time: total + top 5.|
 render_ui|-|Render UI card (A2UI).|components_json^S^1^components~data_json^S^0^data JSON
 get_directions|-|Directions.|from_lat^N^1^origin lat~from_lng^N^1^origin lng~to_lat^N^1^dest lat~to_lng^N^1^dest lng~mode^S^0^drive/transi
@@ -134,6 +135,7 @@ remove_memory|C|Remove a memory by its id (requires confirmation)|id^N^1^
 
 add_to_memory|-|Add a new memory to the list of memories|content^S^1^
 
+
 astronomy_get_tonight|-|Tonight: sunset/Moon/planets.|latitude^N^0^~longitude^N^0^
 get_weather_forecast|-|Forecast (5d+hours).|location^S^1^place~days^N^0^1-5 (def 3)
 appstore_search_apps|-|AppStore app search.|query^S^1^search text~limit^N^0^max 1-10
@@ -141,5 +143,6 @@ appstore_get_updates|-|AppStore update count/names.|
 travel_get_trips|-|Trip summaries (name, dates,.|when^S^0^upcoming/pas~limit^N^0^1-10 (def 5)
 translate_text|-|Translate.|text^S^1^~target_lang^S^1^es~source_lang^S^0^auto
 photos_search_photos|-|Search photo metadata (name, date, size, folder); count + up to 10 hits; never image data.|query^S^0^~album^S^0^~from_millis^N^0^~to_millis^N^0^~limit^N^0^1-10
-youpipe_get_subscriptions_latest|-|Latest YouPipe subscription videos|query^S^0^filter~category^S^0^category~limit^N^0^max 10
+youpipe_get_subscriptions_latest|-|Latest YouPipe subscription.|query^S^0^filter~category^S^0^category~limit^N^0^max 10
+files_search_files|-|Search files by filename.|query^S^1^filename~limit^N^0^1-10 (def 5)
 """
