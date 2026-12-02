@@ -44,8 +44,26 @@ internal fun EntryProviderScope<Route>.emailEntries(
                 backStack.add(Route.Composer(subject = subject, body = quote))
             },
             onCompose = { to, sub -> backStack.add(Route.Composer(to = to, subject = sub)) },
+            onShowUnsubscribe = { method -> backStack.add(unsubscribeRoute(method)) },
+            onShowMessageDetails = { msg ->
+                backStack.add(
+                    Route.MessageDetailsDialog(
+                        accountEmail = msg.accountEmail,
+                        senderName = com.vayunmathur.email.data.senderDisplayName(msg.from).ifEmpty { msg.from },
+                        senderEmail = msg.from.substringAfter("<").substringBefore(">").trim(),
+                        date = msg.date,
+                        folderName = msg.folderName,
+                        toEmail = msg.to ?: "",
+                    ),
+                )
+            },
         )
     }
+    emailDialogEntries(
+        backStack = backStack,
+        actions = viewModel,
+        onCompose = { to, sub -> backStack.add(Route.Composer(to = to, subject = sub)) },
+    )
     // Morph: a draft's subject line travels out of the drafts list into the subject field.
     // The other five ways in carry no draft id, so their subject key is null and the screen
     // simply crossfades.

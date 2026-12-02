@@ -9,6 +9,11 @@ import androidx.compose.ui.test.performClick
 import com.vayunmathur.email.data.Attachment
 import com.vayunmathur.email.data.EmailMessage
 import com.vayunmathur.email.platform.MessageThreadActions
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.vayunmathur.email.ui.dialogs.UnsubscribeDialogContent
+import com.vayunmathur.email.data.UnsubscribeMethod
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -70,6 +75,8 @@ class MessageItemBranchesW5Test {
         backs: MutableList<Unit> = mutableListOf(),
     ) {
         rule.setContent {
+            val pending = remember { mutableStateOf<UnsubscribeMethod?>(null) }
+            val context = LocalContext.current
             MessageItem(
                 msg = message, actions = actions,
                 onBack = { backs += Unit },
@@ -77,7 +84,18 @@ class MessageItemBranchesW5Test {
                 onForward = { subject, _ -> forwards += subject },
                 onCompose = { to, subject -> composed += to to subject },
                 onExportEml = { exported += it },
+                onShowUnsubscribe = { pending.value = it },
             )
+            pending.value?.let { method ->
+                UnsubscribeDialogContent(
+                    method = method,
+                    onDismiss = { pending.value = null },
+                    onConfirm = {
+                        pending.value = null
+                        performUnsubscribe(method, context, actions) { to, subject -> composed += to to subject }
+                    },
+                )
+            }
         }
         rule.waitForIdle()
     }

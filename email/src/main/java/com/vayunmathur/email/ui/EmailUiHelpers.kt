@@ -3,17 +3,11 @@ package com.vayunmathur.email.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.UnsubscribeMethod
 import com.vayunmathur.email.platform.MessageThreadActions
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.AppMessages
 import androidx.core.net.toUri
-import com.vayunmathur.library.ui.R as UiR
 
 internal fun uriName(context: android.content.Context, uri: android.net.Uri): String =
     runCatching {
@@ -80,32 +74,8 @@ private fun splitQuotedText(body: String): Pair<String, String> {
     return body to ""
 }
 
-/** Confirmation dialog shown before acting on a detected unsubscribe option. */
-@Composable
-private fun UnsubscribeDialog(
-    method: UnsubscribeMethod,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    val (message, confirmLabel) = when (method) {
-        is UnsubscribeMethod.OneClickPost ->
-            "Send an unsubscribe request to the sender?" to "Unsubscribe"
-        is UnsubscribeMethod.OpenWeb ->
-            "Open the unsubscribe page in your browser?" to "Open"
-        is UnsubscribeMethod.SendMail ->
-            "Compose an unsubscribe email to ${method.address}?" to "Compose"
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.unsubscribe)) },
-        text = { Text(message) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
-    )
-}
-
 /** Act on a confirmed unsubscribe option. */
-private fun performUnsubscribe(
+internal fun performUnsubscribe(
     method: UnsubscribeMethod,
     context: android.content.Context,
     actions: MessageThreadActions,

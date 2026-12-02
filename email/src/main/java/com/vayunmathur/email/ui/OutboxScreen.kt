@@ -61,36 +61,19 @@ fun OutboxScreen(
             }
         },
     ) { padding ->
-        if (!hasLoaded && outbox.isEmpty()) {
-            // First load: empty placeholder under the scaffold's top indicator,
-            // never the empty state before loaded.
-            Box(Modifier.padding(padding).fillMaxSize())
-        } else if (outbox.isEmpty()) {
-            EmptyState(
-                title = stringResource(R.string.outbox_is_empty),
-                modifier = Modifier.padding(padding).fillMaxSize(),
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.padding(padding).fillMaxSize(),
-            ) {
-                items(outbox, key = { it.id }) { entry ->
-                    OutboxRow(
-                        entry = entry,
-                        onDelete = {
-                            viewModel.send.deleteOutboxEntry(entry)
-                            AppMessages.show(resources.getString(R.string.deleted_from_outbox))
-                        },
-                    )
-                    HorizontalDivider()
-                }
-            }
-        }
+        OutboxContent(
+            outbox = outbox,
+            hasLoaded = hasLoaded,
+            onDelete = { entry ->
+                viewModel.send.deleteOutboxEntry(entry)
+                AppMessages.show(resources.getString(R.string.deleted_from_outbox))
+            },
+            modifier = Modifier.padding(padding),
+        )
     }
 }
-
 @Composable
-private fun OutboxRow(entry: OutboxEntry, onDelete: () -> Unit) {
+internal fun OutboxRow(entry: OutboxEntry, onDelete: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

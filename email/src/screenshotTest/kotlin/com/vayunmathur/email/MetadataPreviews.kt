@@ -12,6 +12,22 @@ import com.vayunmathur.email.ui.AddAccountScreen
 import com.vayunmathur.email.ui.EmailDrawerContent
 import com.vayunmathur.email.ui.MessageListScreen
 import com.vayunmathur.email.ui.MessageThreadScreen
+import com.vayunmathur.email.data.BlockedSender
+import com.vayunmathur.email.data.DraftEntry
+import com.vayunmathur.email.data.OutboxEntry
+import com.vayunmathur.email.data.UnsubscribeMethod
+import com.vayunmathur.email.platform.ParsedEml
+import com.vayunmathur.email.ui.ComposerForm
+import com.vayunmathur.email.ui.DraftsContent
+import com.vayunmathur.email.ui.EmlViewerContent
+import com.vayunmathur.email.ui.OutboxContent
+import com.vayunmathur.email.ui.SettingsContent
+import com.vayunmathur.email.ui.composer.EmailHtmlEditorController
+import com.vayunmathur.email.ui.dialogs.MessageDetailsDialogContent
+import com.vayunmathur.email.ui.dialogs.UnsubscribeDialogContent
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import com.vayunmathur.email.platform.MessageListActions
 import com.vayunmathur.email.platform.MessageListUiState
 import com.vayunmathur.email.platform.MessageThreadActions
@@ -50,17 +66,16 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  *    JUnit tests and needs a real class to attach them to — top-level functions land in a
  *    synthetic `…Kt` facade and are silently skipped.
  *
- * Coverage: `MessageList` (inbox/search/drawer), `MessageThread` (detail) and
- * `AddAccount` + `AddAccountForm` on phone, plus the thread on large-tablet.
- * Exceptions: `Composer` hosts an `AndroidView` HTML editor (WebView) which
- * Layoutlib cannot render; `Outbox`, `Drafts` and `Settings` have no stateless
- * slice (EmailViewModel + Room/DataStore), and `EmlViewer` reads a SAF URI's
- * bytes — none can be shown honestly from literals.
+ * Coverage: every route has a capture. `MessageList` (list/search/drawer),
+ * `MessageThread`, `AddAccount` + `AddAccountForm`, `Composer`, `Outbox`,
+ * `Drafts`, `Settings`, the plain-text `EmlViewer` slice, and the
+ * `UnsubscribeDialog` / `MessageDetailsDialog` dialog routes are rendered
+ * from fixed literals through their stateless slices.
  */
 class MetadataPreviews {
 
     @PreviewTest
-    @Preview(name = "1-inbox", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-message-list", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Inbox() {
         DynamicTheme(darkTheme = true) {
@@ -74,7 +89,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-conversation", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-message-thread", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Conversation() {
         DynamicTheme(darkTheme = true) {
@@ -115,7 +130,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "8-inbox-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "8-message-list-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview8InboxExpanded() {
         DynamicTheme(darkTheme = true) {
@@ -136,7 +151,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "5-conversation-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "5-message-thread-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview5ConversationExpanded() {
         DynamicTheme(darkTheme = true) {
@@ -183,6 +198,129 @@ class MetadataPreviews {
                     actions = MessageListActions.Noop,
                 )
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-composer", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9Composer() {
+        DynamicTheme(darkTheme = true) {
+            val account = EmailAccount(email = WORK, signature = "Sam")
+            val controller = remember { EmailHtmlEditorController("<p>Thanks for the update.</p>") }
+            ComposerForm(
+                padding = PaddingValues(),
+                accounts = listOf(account),
+                fromAccount = account,
+                showAccountPicker = false,
+                onOpenAccountPicker = {},
+                onDismissAccountPicker = {},
+                onSelectAccount = {},
+                to = "priya.raman@northgate.co.uk",
+                onToChange = {},
+                cc = "",
+                onCcChange = {},
+                bcc = "",
+                onBccChange = {},
+                showCcBcc = false,
+                onToggleCcBcc = {},
+                onPickContact = {},
+                subject = "Re: Northgate rebrand",
+                onSubjectChange = {},
+                draftId = null,
+                bodyController = controller,
+                context = LocalContext.current,
+                attachments = emptyList(),
+                onRemoveAttachment = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-outbox", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10Outbox() {
+        DynamicTheme(darkTheme = true) {
+            OutboxContent(
+                outbox = listOf(
+                    OutboxEntry(id = 1, accountEmail = WORK, to = "priya.raman@northgate.co.uk", subject = "Rebrand files", body = "Attached are the final files.", createdAt = 1785566534600, attemptCount = 1),
+                ),
+                hasLoaded = true,
+                onDelete = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-drafts", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11Drafts() {
+        DynamicTheme(darkTheme = true) {
+            DraftsContent(
+                drafts = listOf(
+                    DraftEntry(id = 1, accountEmail = WORK, to = "ellie.grant@gmail.com", subject = "Trail run", body = "Thinking of Saturday morning.", updatedAt = 1785566534600),
+                ),
+                hasLoaded = true,
+                onOpenDraft = {},
+                onDelete = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-settings", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12Settings() {
+        DynamicTheme(darkTheme = true) {
+            SettingsContent(
+                accounts = listOf(EmailAccount(email = WORK, signature = "Sam Whitfield")),
+                blocked = listOf(BlockedSender(address = "spam@example.com")),
+                loadRemoteImages = false,
+                onLoadRemoteImagesChange = {},
+                onSaveSignature = { _, _ -> },
+                onAllowInsecureChange = { _, _ -> },
+                onUnblock = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-eml-viewer", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13EmlViewer() {
+        DynamicTheme(darkTheme = true) {
+            EmlViewerContent(
+                parsed = ParsedEml(
+                    message = message(WORK, 7001, "Signed copy", "Hannah Boyce <h.boyce@ashgrovelegal.com>", "Mon Jul 27 10:05:52 GMT 2026", "Both parties have now signed."),
+                    emlAttachments = emptyList(),
+                ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-unsubscribe-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14UnsubscribeDialog() {
+        DynamicTheme(darkTheme = true) {
+            UnsubscribeDialogContent(method = UnsubscribeMethod.OpenWeb("https://example.com/unsubscribe"), onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-message-details-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview15MessageDetailsDialog() {
+        DynamicTheme(darkTheme = true) {
+            MessageDetailsDialogContent(
+                accountEmail = WORK,
+                senderName = "Priya Raman",
+                senderEmail = "priya.raman@northgate.co.uk",
+                date = "Tue Jul 28 09:14:02 GMT 2026",
+                folderName = "INBOX",
+                toEmail = WORK,
+                onDismiss = {},
+            )
         }
     }
 }

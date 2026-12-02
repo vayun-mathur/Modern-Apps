@@ -35,39 +35,12 @@ fun DraftsScreen(
         onNavigateBack = onBack,
         isRefreshing = !hasLoaded && drafts.isEmpty(),
     ) { padding ->
-        if (!hasLoaded && drafts.isEmpty()) {
-            // First load: empty placeholder under the scaffold's top indicator,
-            // never the empty state before loaded.
-            Box(Modifier.fillMaxSize().padding(padding))
-        } else if (drafts.isEmpty()) {
-            EmptyState(
-                title = stringResource(R.string.no_drafts),
-                modifier = Modifier.fillMaxSize().padding(padding),
-            )
-        } else {
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
-                items(drafts, key = { it.id }) { d ->
-                    ListItem(
-                        content = {
-                            Text(
-                                d.subject.ifBlank { stringResource(R.string.no_subject) },
-                                modifier = Modifier.sharedText("email-draft-subject-${d.id}"),
-                            )
-                        },
-                        supportingContent = {
-                            val prefix = if (d.to.isNotBlank()) "To: ${d.to}  " else ""
-                            Text(prefix + d.body.replace("\n", " ").take(80), maxLines = 2)
-                        },
-                        modifier = Modifier.clickable { onOpenDraft(d.id) },
-                        trailingContent = {
-                            IconButton(onClick = { viewModel.draftsActions.delete(d.id) }) {
-                                com.vayunmathur.library.ui.IconDelete()
-                            }
-                        },
-                    )
-                    HorizontalDivider()
-                }
-            }
-        }
+        DraftsContent(
+            drafts = drafts,
+            hasLoaded = hasLoaded,
+            onOpenDraft = onOpenDraft,
+            onDelete = { id -> viewModel.draftsActions.delete(id) },
+            modifier = Modifier.padding(padding),
+        )
     }
 }

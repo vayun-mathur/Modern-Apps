@@ -42,6 +42,8 @@ fun MessageThreadScreen(
     onReply: (String, String, String?) -> Unit = { _, _, _ -> },
     onForward: (String, String?) -> Unit = { _, _ -> },
     onCompose: (String, String) -> Unit = { _, _ -> },
+    onShowUnsubscribe: (com.vayunmathur.email.data.UnsubscribeMethod) -> Unit = {},
+    onShowMessageDetails: (EmailMessage) -> Unit = {},
 ) {
     var hasMarkedAsRead by remember(threadId) { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<EmailMessage?>(null) }
@@ -108,6 +110,8 @@ fun MessageThreadScreen(
                                 onReply = onReply,
                                 onForward = onForward,
                                 onCompose = onCompose,
+                                onShowUnsubscribe = onShowUnsubscribe,
+                                onShowMessageDetails = onShowMessageDetails,
                                 onExportEml = { toExport ->
                                     pendingExport = toExport
                                     val fileName = EmlUtils.sanitizeFileName(toExport.subject.ifBlank { "email_${toExport.id}" })

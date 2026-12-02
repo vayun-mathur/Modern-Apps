@@ -18,7 +18,7 @@ _Install: ./install email (dev by default)._
 - Composer with inline images (HTML editor + CID spans) and an EML file viewer
 - Home-screen widget, rich notifications with actions, and assistant read/search intents
 **Architecture / data-flow:** `ui/` Compose screens → `platform/EmailViewModel` (+ `EmailManager`, send/draft action helpers) → `data/` Room stores (`*Dao`/`*Store` pairs + `EmailRepository`) fed by workers (`EmailSyncWorker`, `ImapIdleService`, `OutboxSendWorker`, `SnoozeWorker`) → `network/` raw IMAP/SMTP clients. `MainActivity.onCreateBeforeContent`: `NetworkClient.init(SYSTEM)` first, then widget previews, intent handling, hourly-sync schedule, outbox flush, IDLE start, and two one-time backfills.
-**Entry points + reading order:** `Route` (`MessageList` / `MessageThread` / `Composer` / `Outbox` / `Drafts` / `AddAccount` / `Settings` / `EmlViewer`) → `MainActivity.kt` → `Navigation.kt` → `ui/MainContent.kt` → `platform/EmailViewModel.kt` → `data/EmailRepository.kt`.
+**Entry points + reading order:** `Route` (`MessageList` / `MessageThread` / `Composer` / `Outbox` / `Drafts` / `AddAccount` / `AddAccountForm` / `Settings` / `EmlViewer` / `UnsubscribeDialog` / `MessageDetailsDialog`) → `MainActivity.kt` → `Navigation.kt` → `ui/MainContent.kt` → `platform/EmailViewModel.kt` → `data/EmailRepository.kt`.
 **Gotchas:**
 - `NetworkClient.init(this, TrustBundle.SYSTEM)` must stay first in `onCreateBeforeContent` — mail servers need system CAs, not the first-party bundle
 - `DateMillisBackfill`/`PeekContentBackfill` are one-time migrations gated on `runIfNeeded`; skipping them breaks sort order and snippet previews
@@ -63,6 +63,7 @@ _Install: ./install email (dev by default)._
 - com/vayunmathur/email/network/imap/ImapParser.kt
 - com/vayunmathur/email/network/imap/ImapFetchPipeline.kt
 - com/vayunmathur/email/network/imap/MimeParser.kt
+- com/vayunmathur/email/network/imap/MimeDecoding.kt — quoted-printable/charset/RFC2047/date/filename/multipart decoding extracted from MimeParser (MimeParser delegates)
 - com/vayunmathur/email/network/imap/MimeParserParts.kt
 - com/vayunmathur/email/network/imap/ImapAuthException.kt
 - com/vayunmathur/email/network/imap/TrustAll.kt — debug only
@@ -105,7 +106,11 @@ _Install: ./install email (dev by default)._
 - com/vayunmathur/email/ui/composer/EmailHtmlInline.kt
 - com/vayunmathur/email/ui/composer/InlineImage.kt
 - com/vayunmathur/email/ui/composer/CidImageSpan.kt
-- com/vayunmathur/email/ui/DraftsScreen.kt
+- com/vayunmathur/email/ui/DraftsContent.kt, OutboxContent.kt, SettingsContent.kt, EmlViewerContent.kt — stateless slices for previews
+- com/vayunmathur/email/ui/EmailDialogEntries.kt — `DialogPage()` entries for `UnsubscribeDialog` + `MessageDetailsDialog`
+- com/vayunmathur/email/ui/dialogs/UnsubscribeDialogContent.kt — stateless unsubscribe confirmation
+- com/vayunmathur/email/ui/dialogs/MessageDetailsDialogContent.kt — stateless message-details sheet
+- com/vayunmathur/email/ui/NavigationEntries.kt
 - com/vayunmathur/email/ui/OutboxScreen.kt
 - com/vayunmathur/email/ui/EmlViewerScreen.kt
 - com/vayunmathur/email/ui/AddAccountScreen.kt

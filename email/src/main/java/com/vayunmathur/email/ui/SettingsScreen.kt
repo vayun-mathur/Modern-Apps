@@ -36,70 +36,26 @@ import com.vayunmathur.library.ui.R as UiR
 @Composable
 fun SettingsScreen(viewModel: EmailViewModel, onBack: () -> Unit) {
     val accounts by viewModel.accounts.collectAsStateWithLifecycle(emptyList())
+    val blocked by viewModel.blockedSenders.collectAsStateWithLifecycle(emptyList())
     val context = LocalContext.current
     val resources = LocalResources.current
+    val settings = remember(context) { com.vayunmathur.email.data.EmailSettings.get(context) }
+    val loadRemoteImages by settings.loadRemoteImages.collectAsStateWithLifecycle()
     DetailScaffold(
         title = stringResource(UiR.string.settings),
         onNavigateBack = onBack,
     ) {
-        val settings = remember(context) { com.vayunmathur.email.data.EmailSettings.get(context) }
-        val loadRemoteImages by settings.loadRemoteImages.collectAsStateWithLifecycle()
-        Text(stringResource(R.string.reading), style = MaterialTheme.typography.titleMedium)
-        com.vayunmathur.library.ui.SettingsSwitchRow(
-            title = stringResource(R.string.load_remote_images),
-            supportingText = stringResource(R.string.load_remote_images_summary),
-            checked = loadRemoteImages,
-            onCheckedChange = { settings.setLoadRemoteImages(it) },
+        SettingsContent(
+            accounts = accounts,
+            blocked = blocked,
+            loadRemoteImages = loadRemoteImages,
+            onLoadRemoteImagesChange = { settings.setLoadRemoteImages(it) },
+            onSaveSignature = { email, sig ->
+                viewModel.setSignature(email, sig)
+                AppMessages.show(resources.getString(R.string.signature_saved))
+            },
+            onAllowInsecureChange = { email, v -> viewModel.setAllowInsecureCertificates(email, v) },
+            onUnblock = { viewModel.unblockSender(it) },
         )
-        HorizontalDivider()
-
-        Text(stringResource(R.string.signatures), style = MaterialTheme.typography.titleMedium)
-        if (accounts.isEmpty()) {
-            Text(stringResource(R.string.select_account))
-        }
-        accounts.forEach { acc ->
-            var sig by remember(acc.email) { mutableStateOf(acc.signature) }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(acc.email, style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(
-                    value = sig,
-                    onValueChange = { sig = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    placeholder = { Text(stringResource(R.string.your_signature)) },
-                )
-                Button(
-                    onClick = {
-                        viewModel.setSignature(acc.email, sig)
-                        AppMessages.show(resources.getString(R.string.signature_saved))
-                    },
-                    modifier = Modifier.align(Alignment.End),
-                ) {
-                    Text(stringResource(UiR.string.save))
-                }
-                com.vayunmathur.library.ui.SettingsSwitchRow(
-                    title = stringResource(R.string.allow_insecure_certificates),
-                    supportingText = stringResource(R.string.allow_insecure_certificates_summary),
-                    checked = acc.allowInsecureCertificates,
-                    onCheckedChange = { viewModel.setAllowInsecureCertificates(acc.email, it) },
-                )
-            }
-            HorizontalDivider()
-        }
-
-        val blocked by viewModel.blockedSenders.collectAsStateWithLifecycle(emptyList())
-        Text(stringResource(R.string.blocked_senders), style = MaterialTheme.typography.titleMedium)
-        if (blocked.isEmpty()) {
-            Text(stringResource(R.string.none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        blocked.forEach { b ->
-            ListItem(
-                content = { Text(b.address) },
-                trailingContent = {
-                    TextButton(onClick = { viewModel.unblockSender(b.address) }) { Text(stringResource(R.string.unblock)) }
-                },
-            )
-            HorizontalDivider()
-        }
     }
 }

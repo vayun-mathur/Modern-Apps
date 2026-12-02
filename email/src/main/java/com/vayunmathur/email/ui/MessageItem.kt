@@ -47,19 +47,16 @@ import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HtmlText
 import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconInbox
 import com.vayunmathur.library.ui.IconMarkRead
 import com.vayunmathur.library.ui.IconMarkUnread
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconUndo
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.ModalBottomSheet
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.contentColorOn
-import com.vayunmathur.library.ui.rememberModalBottomSheetState
 import com.vayunmathur.library.util.AppMessages
 
 /** Test tag on the HTML body view of the open message. */
@@ -91,10 +88,10 @@ fun MessageItem(
     onCompose: (String, String) -> Unit,
     modifier: Modifier = Modifier,
     onExportEml: (EmailMessage) -> Unit = {},
+    onShowUnsubscribe: (com.vayunmathur.email.data.UnsubscribeMethod) -> Unit = {},
+    onShowMessageDetails: (EmailMessage) -> Unit = {},
 ) {
     var attachments by remember { mutableStateOf<List<Attachment>>(emptyList()) }
-    var showDetails by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState()
     LaunchedEffect(msg.id) {
         attachments = actions.getAttachments(msg.accountEmail, msg.id)
         if (msg.body == null) actions.fetchBodyIfNeeded(msg)
@@ -103,32 +100,16 @@ fun MessageItem(
     val senderEmail = msg.from.substringAfter("<").substringBefore(">").trim()
     val avatarColor = Color(accountColor(msg.accountEmail))
     val footer: @Composable ColumnScope.() -> Unit = {
-        MessageFooter(msg = msg, attachments = attachments, actions = actions, onBack = onBack, onReply = onReply, onForward = onForward, onCompose = onCompose)
+        MessageFooter(msg = msg, attachments = attachments, actions = actions, onBack = onBack, onReply = onReply, onForward = onForward, onCompose = onCompose, onShowUnsubscribe = onShowUnsubscribe)
     }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val footerMaxHeight = maxHeight * FOOTER_MAX_FRACTION
         Column(Modifier.fillMaxSize()) {
-            MessageHeader(msg, senderName, avatarColor, actions, onBack, onReply, onExportEml, onShowDetails = { showDetails = true })
+            MessageHeader(msg, senderName, avatarColor, actions, onBack, onReply, onExportEml, onShowDetails = { onShowMessageDetails(msg) })
             if (msg.isHtml && msg.body != null) {
                 HtmlMessageBody(msg, msg.body, actions, footerMaxHeight, footer)
             } else {
                 PlainMessageBody(msg, footer)
-            }
-        }
-    }
-    if (showDetails) {
-        ModalBottomSheet(onDismissRequest = { showDetails = false }, sheetState = sheetState) {
-            Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-                Text(text = msg.date, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
-                DetailItem(label = stringResource(R.string.from_label), name = senderName, email = senderEmail, avatarColor = avatarColor)
-                DetailItem(label = stringResource(R.string.to_label), name = "me", email = msg.to ?: "", avatarColor = MaterialTheme.colorScheme.surfaceVariant)
-                Spacer(Modifier.height(16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconInbox(modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.width(12.dp))
-                    Text(text = msg.folderName, style = MaterialTheme.typography.bodyMedium)
-                }
-                Spacer(Modifier.height(32.dp))
             }
         }
     }

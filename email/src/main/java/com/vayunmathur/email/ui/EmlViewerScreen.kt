@@ -150,61 +150,21 @@ fun EmlViewerScreen(
                 Box(modifier = Modifier.fillMaxSize().padding(padding))
             }
             else -> {
-                val msg = parsed!!.message
-                val emlAtts = parsed!!.emlAttachments
-                val cidMap = parsed!!.inlineCidMap
-
-                // Same layout as the thread screen (#900): header fixed on top, an
-                // HTML body that fills the rest and scrolls itself, never a
-                // wrap-content WebView inside a scrolling column.
-                BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
-                    val attachmentsMaxHeight = maxHeight * EML_ATTACHMENTS_MAX_FRACTION
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        EmlHeader(msg.from, msg.date, msg.to, msg.cc, msg.subject)
-                        if (msg.isHtml && msg.body != null) {
-                            val settings = remember(context) { com.vayunmathur.email.data.EmailSettings.get(context) }
-                            val loadRemoteByDefault by settings.loadRemoteImages.collectAsStateWithLifecycle()
-                            var loadImages by remember(uriString, loadRemoteByDefault) { mutableStateOf(loadRemoteByDefault) }
-                            if (!loadImages && cidMap.isEmpty()) {
-                                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(stringResource(R.string.remote_images_blocked), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    TextButton(onClick = { loadImages = true }) { Text(stringResource(R.string.load_images)) }
-                                }
-                            }
-                            HtmlText(
-                                html = msg.body,
-                                blockRemoteImages = !loadImages && cidMap.isEmpty(),
-                                cidMap = cidMap,
-                                // An .eml file is received mail too: never run its scripts.
-                                javaScriptEnabled = false,
-                                scrollInternally = true,
-                                fitContentToWidth = true,
-                                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp),
-                            )
-                            if (emlAtts.isNotEmpty()) {
-                                Column(Modifier.fillMaxWidth().heightIn(max = attachmentsMaxHeight).verticalScroll(rememberScrollState())) {
-                                    EmlAttachments(emlAtts)
-                                }
-                            }
-                        } else {
-                            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                                Text(text = msg.body ?: stringResource(R.string.no_content_1), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
-                                EmlAttachments(emlAtts)
-                                Spacer(Modifier.height(24.dp))
-                            }
-                        }
-                    }
-                }
+                EmlViewerContent(
+                    parsed = parsed!!,
+                    onComposeForward = onComposeForward,
+                    modifier = Modifier.padding(padding),
+                )
             }
         }
     }
 }
 
 /** Share of the pane the attachment list under an HTML body may take before it scrolls. */
-private const val EML_ATTACHMENTS_MAX_FRACTION = 0.3f
+internal const val EML_ATTACHMENTS_MAX_FRACTION = 0.3f
 
 @Composable
-private fun EmlHeader(from: String, date: String, to: String?, cc: String?, subject: String) {
+internal fun EmlHeader(from: String, date: String, to: String?, cc: String?, subject: String) {
     val senderName = senderDisplayName(from).ifEmpty { from }
     val avatarColor = Color(accountColor(from.ifBlank { "eml-viewer" }))
     Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -225,7 +185,7 @@ private fun EmlHeader(from: String, date: String, to: String?, cc: String?, subj
 }
 
 @Composable
-private fun EmlAttachments(attachments: List<EmlAttachment>) {
+internal fun EmlAttachments(attachments: List<EmlAttachment>) {
     if (attachments.isEmpty()) return
     Spacer(Modifier.height(16.dp))
     Text(stringResource(R.string.attachments_2), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp))

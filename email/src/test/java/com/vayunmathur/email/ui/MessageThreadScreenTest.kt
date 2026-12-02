@@ -16,6 +16,13 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.email.data.Attachment
 import com.vayunmathur.email.data.EmailMessage
 import com.vayunmathur.email.platform.MessageThreadActions
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.vayunmathur.email.data.UnsubscribeMethod
+import com.vayunmathur.email.ui.dialogs.UnsubscribeDialogContent
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,6 +98,30 @@ class MessageThreadScreenTest {
         listUnsubscribe = listUnsubscribe,
         listUnsubscribePost = listUnsubscribePost,
     )
+
+
+    /** Hosts the unsubscribe dialog route content the way EmailDialogEntries does. */
+    @androidx.compose.runtime.Composable
+    private fun UnsubscribeHost(
+        actions: MessageThreadActions,
+        onCompose: (String, String) -> Unit = { _, _ -> },
+        onShow: (androidx.compose.runtime.MutableState<UnsubscribeMethod?>) -> Unit = {},
+    ): androidx.compose.runtime.MutableState<UnsubscribeMethod?> {
+        val pending = remember { mutableStateOf<UnsubscribeMethod?>(null) }
+        onShow(pending)
+        val context = LocalContext.current
+        pending.value?.let { method ->
+            UnsubscribeDialogContent(
+                method = method,
+                onDismiss = { pending.value = null },
+                onConfirm = {
+                    pending.value = null
+                    performUnsubscribe(method, context, actions, onCompose)
+                },
+            )
+        }
+        return pending
+    }
 
     @Test
     fun `thread renders subject and message bodies`() {
@@ -229,6 +260,7 @@ class MessageThreadScreenTest {
     fun `unsubscribe flow confirms and posts one-click`() {
         val actions = FakeActions()
         composeRule.setContent {
+            val pending = UnsubscribeHost(actions)
             MessageThreadScreen(
                 messages = listOf(
                     msg(
@@ -238,6 +270,7 @@ class MessageThreadScreenTest {
                     )
                 ),
                 actions = actions,
+                onShowUnsubscribe = { pending.value = it },
             )
         }
         composeRule.onNodeWithText("Unsubscribe").performScrollTo()
@@ -256,6 +289,7 @@ class MessageThreadScreenTest {
     fun `unsubscribe confirm posts the one-click request`() {
         val actions = FakeActions()
         composeRule.setContent {
+            val pending = UnsubscribeHost(actions)
             MessageThreadScreen(
                 messages = listOf(
                     msg(
@@ -265,6 +299,7 @@ class MessageThreadScreenTest {
                     )
                 ),
                 actions = actions,
+                onShowUnsubscribe = { pending.value = it },
             )
         }
         composeRule.onNodeWithText("Unsubscribe").performScrollTo()
@@ -282,10 +317,13 @@ class MessageThreadScreenTest {
     fun `unsubscribe by mail routes to the composer`() {
         var composed: Pair<String, String>? = null
         composeRule.setContent {
+            val actions2 = FakeActions()
+            val pending = UnsubscribeHost(actions2, onCompose = { address, subject -> composed = address to subject })
             MessageThreadScreen(
                 messages = listOf(msg(1L, listUnsubscribe = "<mailto:bye@list.com>")),
-                actions = FakeActions(),
+                actions = actions2,
                 onCompose = { address, subject -> composed = address to subject },
+                onShowUnsubscribe = { pending.value = it },
             )
         }
         composeRule.onNodeWithText("Unsubscribe").performScrollTo()
@@ -300,9 +338,12 @@ class MessageThreadScreenTest {
     @Test
     fun `unsubscribe by web opens the browser intent`() {
         composeRule.setContent {
+            val actions2 = FakeActions()
+            val pending = UnsubscribeHost(actions2)
             MessageThreadScreen(
                 messages = listOf(msg(1L, listUnsubscribe = "<https://x.com/leave>")),
-                actions = FakeActions(),
+                actions = actions2,
+                onShowUnsubscribe = { pending.value = it },
             )
         }
         composeRule.onNodeWithText("Unsubscribe").performScrollTo()

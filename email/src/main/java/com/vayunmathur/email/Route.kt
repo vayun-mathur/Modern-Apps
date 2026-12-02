@@ -40,4 +40,26 @@ sealed interface Route : NavKey {
     @Serializable
     /** Destination viewing an opened .eml file identified by its URI string. */
     data class EmlViewer(val uriString: String) : Route
+
+    /**
+     * Unsubscribe confirmation dialog. The detected method travels as
+     * [kind] (`one-click`, `open-web` or `send-mail`) plus its [target]
+     * URL/address, never as pending state in the thread screen.
+     */
+    @Serializable
+    data class UnsubscribeDialog(val kind: String, val target: String) : Route
+
+    /**
+     * Message-details sheet dialog for one message. The sender/date/folder
+     * values it shows travel in the route, never as local sheet state.
+     */
+    @Serializable
+    data class MessageDetailsDialog(
+        val accountEmail: String,
+        val senderName: String,
+        val senderEmail: String,
+        val date: String,
+        val folderName: String,
+        val toEmail: String,
+    ) : Route
 }
