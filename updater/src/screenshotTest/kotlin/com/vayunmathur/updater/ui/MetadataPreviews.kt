@@ -93,6 +93,20 @@ class MetadataPreviews {
     }
 
     @PreviewTest
+    @Preview(name = "6-home", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Home() {
+        DynamicTheme(darkTheme = true) {
+            UpdaterScreen(
+                state = current.copy(lastCheckedMillis = 1_786_500_000_000L),
+                onCheckNow = {},
+                onAutoInstallChanged = {},
+                onMeteredAllowedChanged = {},
+            )
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "5-failed", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview5Failed() {
