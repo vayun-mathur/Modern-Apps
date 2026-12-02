@@ -19,16 +19,23 @@ object Urls {
      */
     fun appendQuery(url: String, params: Map<String, String>): String {
         if (params.isEmpty()) return url
-        val sb = StringBuilder(url)
+        // Query parameters live before the fragment: appended after '#'
+        // they would become part of the fragment and never reach a server,
+        // and a '?' inside the fragment is not a query separator either.
+        val hash = url.indexOf('#')
+        val base = if (hash >= 0) url.substring(0, hash) else url
+        val fragment = if (hash >= 0) url.substring(hash) else ""
+        val sb = StringBuilder(base)
         // Whether a separator is still owed before the next parameter.
-        var needSeparator = url.endsWith('?') || url.endsWith('&')
-        if (!needSeparator) sb.append(if (url.contains('?')) '&' else '?')
+        var needSeparator = base.endsWith('?') || base.endsWith('&')
+        if (!needSeparator) sb.append(if (base.contains('?')) '&' else '?')
         needSeparator = false
         for ((k, v) in params) {
             if (needSeparator) sb.append('&')
             needSeparator = true
             sb.append(encode(k)).append('=').append(encode(v))
         }
+        sb.append(fragment)
         return sb.toString()
     }
 
