@@ -573,6 +573,14 @@ class AssistantTools(
         "get_memories" to { _ -> intents.runTool { device.getMemories(memoryDao) } },
         "remove_memory" to { a -> intents.runTool { device.removeMemory(memoryDao, a.number("id")) } },
         "add_to_memory" to { a -> intents.runTool { device.addToMemory(memoryDao, a.string("content")) } },
+        "travel_get_trips" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
+                com.vayunmathur.openassistant.platform.summarizeTripSummaries(
+                    intents.getTravelTrips(a.string("when", "upcoming"), limit),
+                )
+            }
+        },
     )
 
     init {

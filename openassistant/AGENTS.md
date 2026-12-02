@@ -75,6 +75,7 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app intent back ends (notes/todo/contacts/calendar/family/music/email/clock/weather/calculator/maps/taxi)
 - com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — includes `summarizeAstronomyTonight` (host cap for `astronomy_get_tonight`)
 - com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app launches incl. Astronomy `TonightIntent`
+- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — commerce/communicate/travel intent back ends + host summarizers (`travel_get_trips` summaries capped at 10)
 - com/vayunmathur/openassistant/platform/AudioRecorder.kt
 - com/vayunmathur/openassistant/platform/AssistantTools.kt
 - com/vayunmathur/openassistant/platform/AssistantCatalog.kt — A2UI component catalog + its prompt section

@@ -13,6 +13,7 @@ import com.vayunmathur.library.intents.news.NewsStoryData
 import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
 import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
 import com.vayunmathur.library.intents.weather.WeatherForecastData
+import com.vayunmathur.library.intents.travel.TripSummaryData
 
 private const val HEALTH_SUMMARY_CHARS = 300
 
@@ -182,4 +183,14 @@ fun summarizeAppStoreUpdates(updates: AppUpdatesData): String =
     } else {
         val names = updates.names.take(APPSTORE_MAX_UPDATE_NAMES).joinToString(", ")
         "${updates.count} app update(s) available: $names"
+    }
+
+fun summarizeTripSummaries(list: List<TripSummaryData>, cap: Int = 10): String =
+    if (list.isEmpty()) {
+        "No trips found"
+    } else {
+        list.take(cap).joinToString("\n") { t ->
+            "trip_id=${t.id} ${t.name} type=${t.type} status=${t.status} " +
+                "startMillis=${t.startMillis} destinations=${t.destinationCount}"
+        }
     }

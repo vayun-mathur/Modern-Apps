@@ -73,11 +73,12 @@ get_recent_emails|-|Get recent emails (max 10, excerpts)|
 get_local_current_date_time|-|Get the current date and time in the local timezone.|
 get_app_list|-|Get installed apps (max 100)|
 open_app|-|Open an app given its package id|package_id^S^1^package id
+
 send_message|-|Send a message|recipient^S^1^~message^S^1^
 make_phone_call|-|Call a phone number|recipient^S^1^
 set_alarm|C|Set Clock alarm at hour/minute 24h (confirmation).|hour^N^1^hour 0-23 (24h)~minute^N^1^minute 0-59~label^S^0^label
 set_timer|C|Start Clock countdown timer in seconds (confirmation).|seconds^N^1^timer length in seconds~label^S^0^label for the timer
-set_conversation_title|-|Set current conversation title. Mandatory first response.|new_title^S^1^
+set_conversation_title|-|Set conversation title (first response).|new_title^S^1^
 get_weather|-|Current weather at lat/lng.|latitude^N^1^~longitude^N^1^
 get_weather_by_name|-|Current weather for a named place.|location^S^1^place
 screentime_get_usage|-|Screen time: total + top 5.|
@@ -87,8 +88,8 @@ maps_search_places|-|Maps places; returns lat/lng.|query^S^1^name/category~near_
 maps_get_saved_places|-|Saved Maps places (name + coordinates).|query^S^0^filter~limit^N^0^max 1-10 (def 10)
 get_ride_estimate|-|Taxi fare/ETA.|pickup_lat^N^1^pickup lat~pickup_lng^N^1^pickup lng~dest_lat^N^1^dest lat~dest_lng^N^1^dest lng~pickup_label^S^0^pickup lbl~dest_label^S^0^dest lbl
 food_order_lookup|-|Restaurant orderable nearby? (FoodDelivery).|name^S^1^name~lat^N^1^lat~lng^N^1^lng~address^S^0^address
-calculator_evaluate|-|Evaluate math expression via Calculator (functions, pi/e, units 5km+2mi).|expression^S^1^expression (200 chars)
-calculator_convert_unit|-|Convert units (incl. USD).|value^N^1^value~from_unit^S^1^from e.g. km/USD~to_unit^S^1^to e.g. mi/EUR
+calculator_evaluate|-|Evaluate math via Calculator.|expression^S^1^expression (200 chars)
+calculator_convert_unit|-|Convert units.|value^N^1^value~from_unit^S^1^from e.g. km/USD~to_unit^S^1^to e.g. mi/EUR
 search_contacts|-|Search contacts by name/phone substring (max 10).|query^S^1^name/phone substring
 web_search|-|Web search for current facts. Numbered results; web_read_result reads them.|query^S^1^search query~count^N^0^count 1-10 (def 5)~kind^S^0^text (def) or news
 web_read|-|Read a web page by URL and return its extracted text.|url^S^1^page URL to read
@@ -121,10 +122,12 @@ news_get_story|-|Get a News story by story_id|story_id^S^1^from news search/top
 news_read_article|-|Read a News article (3000 chars/page)|url^S^1^from a news result~offset^N^0^char offset
 health_get_metric_summary|-|Health summary aggregates only: latest/avg/min/max/totals.|metric^S^1^steps/sleep/weight/heart_rate/hydration~range^S^0^today/7d (default)/30d
 
+
 remove_memory|C|Remove a memory by its id (requires confirmation)|id^N^1^
 add_to_memory|-|Add a new memory to the list of memories|content^S^1^
 astronomy_get_tonight|-|Tonight: sunset/Moon/planets.|latitude^N^0^~longitude^N^0^
 get_weather_forecast|-|Forecast (5d+hours).|location^S^1^place~days^N^0^1-5 (def 3)
 appstore_search_apps|-|AppStore app search.|query^S^1^search text~limit^N^0^max 1-10
 appstore_get_updates|-|AppStore update count/names.|
+travel_get_trips|-|Trip summaries (name, dates, destinations).|when^S^0^upcoming/past/all~limit^N^0^1-10 (def 5)
 """

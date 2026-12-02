@@ -44,7 +44,7 @@ class AssistantToolsInvokeTest {
         assertEquals("Error: create_note needs title", call("create_note", "content" to "x"))
         assertTrue(
             call("set_timer", "seconds" to "abc").contains("must be a number"))
-        assertEquals(69, tools.declarations.size)
+        assertEquals(70, tools.declarations.size)
     }
 
     @Test fun crossAppToolsReportMissingApps() {
@@ -95,6 +95,9 @@ class AssistantToolsInvokeTest {
                 .startsWith("The FoodDelivery app is required"))
         assertTrue(
             call("search_contacts", "query" to "ann").startsWith("The Contacts app is required"))
+        assertTrue(
+            call("travel_get_trips", "when" to "upcoming", "limit" to "5")
+                .startsWith("The Travel app is required"))
     }
 
     @Test fun deviceToolsRunLocally() {

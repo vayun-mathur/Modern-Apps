@@ -210,4 +210,17 @@ class SummarizeNewToolsTest {
         )
         assertEquals("No forecast available", summarizeWeatherForecast(WeatherForecastData()))
     }
+    @Test fun tripSummariesAreCappedAndSummaryOnly() {
+        val trips = (1..15).map {
+            com.vayunmathur.library.intents.travel.TripSummaryData(
+                id = "t$it", name = "LHR to JFK $it", startMillis = 1_000L + it,
+                status = "confirmed", type = "flight", destinationCount = 1,
+            )
+        }
+        val text = com.vayunmathur.openassistant.platform.summarizeTripSummaries(trips)
+        assertEquals(10, text.lines().size, text)
+        assertTrue(text.contains("trip_id=t1 LHR to JFK 1"), text)
+        assertTrue(text.contains("destinations=1"), text)
+        assertEquals("No trips found", com.vayunmathur.openassistant.platform.summarizeTripSummaries(emptyList()))
+    }
 }

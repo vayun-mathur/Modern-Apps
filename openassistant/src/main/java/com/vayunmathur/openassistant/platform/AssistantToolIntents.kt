@@ -84,6 +84,8 @@ import com.vayunmathur.library.intents.weather.WeatherForecastData
 import com.vayunmathur.library.intents.appstore.AppHitData
 import com.vayunmathur.library.intents.appstore.AppStoreSearchQuery
 import com.vayunmathur.library.intents.appstore.AppUpdatesData
+import com.vayunmathur.library.intents.travel.TripSummaryData
+import com.vayunmathur.library.intents.travel.TripsQuery
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
@@ -149,6 +151,7 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.health" to "Health",
             "com.vayunmathur.news" to "News",
             "com.vayunmathur.screentime" to "Screentime",
+            "com.vayunmathur.travel" to "Travel",
         )
 
         fun getMissingAppMessage(packageName: String): String {
@@ -350,6 +353,12 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
     )
 
 
+    suspend fun getTravelTrips(whenArg: String, limit: Int): List<TripSummaryData> = launchIntent(
+        context,
+        "com.vayunmathur.travel",
+        "com.vayunmathur.travel.intents.GetTripsIntent",
+        TripsQuery(whenArg.ifBlank { "upcoming" }, limit),
+    )
 }
 
 /** Missing App Exception: a string implementation for missing app exception. */
