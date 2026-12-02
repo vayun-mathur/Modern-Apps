@@ -103,6 +103,27 @@
         </activity>
 
         <activity
+            android:name=".intents.NowPlayingIntent"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="com.vayunmathur.music.permissions.ACCESS_MUSIC">
+        </activity>
+
+        <activity
+            android:name=".intents.GetPlaylistsIntent"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="com.vayunmathur.music.permissions.ACCESS_MUSIC">
+        </activity>
+
+        <activity
+            android:name=".intents.GetPlaylistTracksIntent"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="com.vayunmathur.music.permissions.ACCESS_MUSIC">
+        </activity>
+
+        <activity
             android:name=".intents.AudioPreviewActivity"
             android:exported="true"
             android:excludeFromRecents="true"

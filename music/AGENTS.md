@@ -14,7 +14,7 @@ _Install: ./install music (dev by default)._
 **Purpose:** Offline M3Y music player — local library by song/album/artist/playlist, synced lyrics from file tags, Cast to TV, Android Auto. No network permission at all.
 **Key features:**
 - Library scan into Room (`Music`/`Album`/`Artist`/`Playlist`) with `SyncWorker`; now-playing + queue + shuffle, wide-layout player
-- Embedded + synced lyrics views; playlist CRUD dialogs; audio-preview + play/search assistant intents
+- Embedded + synced lyrics views; playlist CRUD dialogs; audio-preview + play/search assistant intents + capped assistant reads (now-playing summary, playlist names/counts ≤10, playlist track titles ≤10, search capped at 20 hits)
 - Playback in `service/PlaybackService` (local) / `CastingPlayer` (remote via `:sdk:cast`); `MusicLibraryTree` exposes the Auto tree
 **Architecture / data-flow:** `ui/` tabs + now-playing → `platform/MusicViewModel` (+ `MusicUiContract`) + `platform/PlaybackManager` → `data/MusicRepository` over Room + `service/PlaybackService`; `platform/CastPlayback` + `service/CastQueue` take over when casting.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/MusicTabsScreen.kt` → `platform/PlaybackManager.kt` → `service/PlaybackService.kt` → `data/MusicRepository.kt`.
@@ -52,6 +52,9 @@ _Install: ./install music (dev by default)._
 ### intents/ — assistant playback IPC
 - com/vayunmathur/music/intents/PlayIntent.kt
 - com/vayunmathur/music/intents/SearchIntent.kt
+- com/vayunmathur/music/intents/NowPlayingIntent.kt — `music_get_now_playing` (`NowPlayingData`)
+- com/vayunmathur/music/intents/GetPlaylistsIntent.kt — `music_get_playlists` (names/counts, cap 10)
+- com/vayunmathur/music/intents/GetPlaylistTracksIntent.kt — `music_get_playlist_tracks` (titles, cap 10)
 - com/vayunmathur/music/intents/AudioPreviewActivity.kt
 ### ui/ + ui/components/ + ui/dialogs/ — library, player, playlists
 - com/vayunmathur/music/ui/MusicTabsScreen.kt

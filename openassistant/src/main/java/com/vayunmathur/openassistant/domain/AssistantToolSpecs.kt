@@ -145,4 +145,7 @@ translate_text|-|Translate.|text^S^1^~target_lang^S^1^es~source_lang^S^0^auto
 photos_search_photos|-|Search photo metadata (name, date, size, folder); count + up to 10 hits; never image data.|query^S^0^~album^S^0^~from_millis^N^0^~to_millis^N^0^~limit^N^0^1-10
 youpipe_get_subscriptions_latest|-|Latest YouPipe subscription.|query^S^0^filter~category^S^0^category~limit^N^0^max 10
 files_search_files|-|Search files by filename.|query^S^1^filename~limit^N^0^1-10 (def 5)
+music_get_now_playing|-|What is playing now in Music|
+music_get_playlists|-|Music playlists with track counts (max 10)|query^S^0^name filter~limit^N^0^max 1-10 (default 10)
+music_get_playlist_tracks|-|Track titles in one Music playlist (max 10)|playlist_id^N^1^from music_get_playlists~query^S^0^title filter~limit^N^0^max 1-10 (default 10)
 """

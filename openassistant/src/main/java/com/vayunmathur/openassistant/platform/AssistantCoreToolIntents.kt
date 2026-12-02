@@ -16,7 +16,12 @@ import com.vayunmathur.library.intents.contacts.ContactData
 import com.vayunmathur.library.intents.email.EmailData
 import com.vayunmathur.library.intents.email.EmailSearchQuery
 import com.vayunmathur.library.intents.findfamily.FamilyMemberData
+import com.vayunmathur.library.intents.music.MusicPlaylistsQuery
 import com.vayunmathur.library.intents.music.MusicSearchResult
+import com.vayunmathur.library.intents.music.NowPlayingData
+import com.vayunmathur.library.intents.music.PlaylistSummaryData
+import com.vayunmathur.library.intents.music.PlaylistTracksData
+import com.vayunmathur.library.intents.music.PlaylistTracksQuery
 import com.vayunmathur.library.intents.music.PlayMusicData
 import com.vayunmathur.library.intents.notes.NoteData
 import com.vayunmathur.library.intents.photos.PhotoSearchQuery
@@ -215,6 +220,31 @@ internal abstract class AssistantCoreToolIntents(
             "com.vayunmathur.music.intents.SearchIntent",
             query,
         ),
+    )
+
+    suspend fun getMusicNowPlaying(): NowPlayingData = launchIntent(
+        context,
+        "com.vayunmathur.music",
+        "com.vayunmathur.music.intents.NowPlayingIntent",
+        Unit,
+    )
+
+    suspend fun getMusicPlaylists(query: String, limit: Int): List<PlaylistSummaryData> = launchIntent(
+        context,
+        "com.vayunmathur.music",
+        "com.vayunmathur.music.intents.GetPlaylistsIntent",
+        MusicPlaylistsQuery(query, limit),
+    )
+
+    suspend fun getMusicPlaylistTracks(
+        playlistId: Long,
+        query: String,
+        limit: Int,
+    ): PlaylistTracksData = launchIntent(
+        context,
+        "com.vayunmathur.music",
+        "com.vayunmathur.music.intents.GetPlaylistTracksIntent",
+        PlaylistTracksQuery(playlistId, query, limit),
     )
 
     suspend fun playMusic(data: PlayMusicData) = launchIntentU(

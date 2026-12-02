@@ -21,6 +21,9 @@ import com.vayunmathur.library.intents.photos.PHOTOS_MAX_LIMIT
 import com.vayunmathur.library.intents.photos.PhotoSearchResult
 import com.vayunmathur.library.intents.youpipe.VideoHitData
 import com.vayunmathur.library.intents.files.FileHitData
+import com.vayunmathur.library.intents.music.NowPlayingData
+import com.vayunmathur.library.intents.music.PlaylistSummaryData
+import com.vayunmathur.library.intents.music.PlaylistTracksData
 
 private const val HEALTH_SUMMARY_CHARS = 300
 
@@ -258,3 +261,28 @@ fun summarizeFileHits(list: List<FileHitData>): String =
             "${hit.name.take(FILE_NAME_CHARS)}$where$kind$size modified=${hit.modifiedMillis}"
         }
     }
+
+fun summarizePlaylistTracks(data: PlaylistTracksData): String {
+    if (data.playlistName.isBlank()) return "Playlist not found"
+    if (data.titles.isEmpty()) return "No tracks in '${data.playlistName}' (${data.trackCount} total)"
+    val shown = data.titles.joinToString("\n") { "- $it" }
+    return "Playlist '${data.playlistName}' (${data.trackCount} tracks):\n$shown"
+}
+
+fun summarizePlaylists(list: List<PlaylistSummaryData>): String =
+    if (list.isEmpty()) {
+        "No playlists found"
+    } else {
+        list.joinToString("\n") { p -> "playlist_id=${p.id} ${p.name} (${p.trackCount} tracks)" }
+    }
+
+fun summarizeNowPlaying(data: NowPlayingData): String {
+    val title = data.title
+    if (title.isNullOrBlank()) return "Nothing is playing"
+    val state = if (data.isPlaying) "playing" else "paused"
+    val who = listOfNotNull(data.artist, data.album).joinToString(" · ")
+    val pos = data.positionSec
+    val dur = data.durationSec
+    val progress = if (pos != null && dur != null && dur > 0) " ${pos}s/${dur}s" else ""
+    return "Now $state: $title${if (who.isBlank()) "" else " — $who"}$progress"
+}

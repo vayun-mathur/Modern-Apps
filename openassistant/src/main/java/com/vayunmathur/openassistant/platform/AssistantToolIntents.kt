@@ -95,6 +95,9 @@ import com.vayunmathur.library.intents.youpipe.SubsLatestQuery
 import com.vayunmathur.library.intents.youpipe.VideoHitData
 import com.vayunmathur.library.intents.files.FileHitData
 import com.vayunmathur.library.intents.files.FileSearchQuery
+import com.vayunmathur.library.intents.music.NowPlayingData
+import com.vayunmathur.library.intents.music.PlaylistSummaryData
+import com.vayunmathur.library.intents.music.PlaylistTracksData
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200

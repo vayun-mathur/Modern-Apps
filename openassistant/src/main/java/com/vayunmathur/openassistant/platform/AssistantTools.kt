@@ -128,6 +128,29 @@ class AssistantTools(
                 "Success: Playing music"
             }
         },
+        "music_get_now_playing" to { _ ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeNowPlaying(intents.getMusicNowPlaying())
+            }
+        },
+        "music_get_playlists" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 10
+                com.vayunmathur.openassistant.platform.summarizePlaylists(
+                    intents.getMusicPlaylists(a.string("query"), limit),
+                )
+            }
+        },
+        "music_get_playlist_tracks" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 10
+                com.vayunmathur.openassistant.platform.summarizePlaylistTracks(
+                    intents.getMusicPlaylistTracks(
+                        a.number("playlist_id").toLong(), a.string("query"), limit,
+                    ),
+                )
+            }
+        },
         "search_emails" to { a -> intents.runTool { intents.searchEmails(a.string("query")) } },
         "get_recent_emails" to { _ -> intents.runTool { intents.getRecentEmails() } },
         "get_local_current_date_time" to { _ -> device.getLocalCurrentDateTime() },

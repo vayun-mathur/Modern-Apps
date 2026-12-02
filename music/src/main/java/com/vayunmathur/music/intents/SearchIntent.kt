@@ -1,5 +1,6 @@
 package com.vayunmathur.music.intents
 
+import com.vayunmathur.library.intents.music.MAX_MUSIC_SEARCH_RESULTS
 import com.vayunmathur.library.intents.music.MusicSearchResult
 import com.vayunmathur.library.util.AssistantIntent
 import com.vayunmathur.music.data.MusicRepository
@@ -29,6 +30,8 @@ class SearchIntent :
         val playlists = repo.getAllPlaylists()
             .filter { it.name.contains(input, ignoreCase = true) }
             .map { MusicSearchResult(it.id, it.name, "playlist") }
+        // One shared budget across all kinds: a common-letter query must not
+        // return the whole library (audit §3.1). Songs win the budget first.
         return (songs + albums + artists + playlists).take(MAX_RESULTS)
     }
 }
