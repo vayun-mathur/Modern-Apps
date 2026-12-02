@@ -1,5 +1,6 @@
 package com.vayunmathur.fooddelivery.ui
 
+import com.vayunmathur.fooddelivery.ui.dialogs.ModifierDialog
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule

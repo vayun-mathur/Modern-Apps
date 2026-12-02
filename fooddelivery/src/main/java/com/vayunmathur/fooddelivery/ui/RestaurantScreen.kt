@@ -78,6 +78,7 @@ fun RestaurantScreen(
     merchantId: Int,
     onBack: () -> Unit,
     onAddToCart: (CartItem) -> Unit,
+    onCustomizeItem: (MenuItem, String) -> Unit = { _, _ -> },
 ) {
     var merchant by remember { mutableStateOf<MerchantDetail?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -110,6 +111,7 @@ fun RestaurantScreen(
             }
         },
         onBack = onBack,
+        onCustomizeItem = { item -> onCustomizeItem(item, merchant?.name ?: "") },
         onAddItem = { item, selectedModifiers ->
             onAddToCart(CartItem(
                 menuItem = item,
@@ -125,7 +127,7 @@ fun RestaurantScreen(
 /**
  * Pick modifiers for [item]. Pass [initialSelection] to reopen it over an existing choice
  * (editing a cart line) instead of starting empty.
- * Lives in ModifierDialog.kt.
+ * Lives in ui/dialogs/ModifierDialog.kt.
  */
 
 // MenuItemRow + MerchantRewardsCard live in RestaurantSections.kt

@@ -1,7 +1,9 @@
 package com.vayunmathur.fooddelivery.ui
+// FIXTURE RELATIVE-TIME EXCEPTION: the tracking ETA fixture must be in the future relative to the screen's real clock or the live-ETA stage never renders
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
-
+import com.vayunmathur.library.util.NavResultRegistry
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -129,7 +131,7 @@ class FoodFlow6Test {
         installFake("""{"data":[]}""")
         BitesAuth.clearToken() // start signed out; the flow below signs in
         // Sign in through the account binder (phone -> code -> profile).
-        rule.setContent { AccountScreen() }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { AccountScreen() } }
         awaitNode("Sign in to Food Delivery")
         rule.onNodeWithText("Phone number").performTextInput("5551234567")
         rule.onNodeWithText("Send Code").performSemanticsAction(SemanticsActions.OnClick)

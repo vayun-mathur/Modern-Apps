@@ -66,39 +66,15 @@ import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.rememberIs24Hour
 
 @Composable
-fun OrdersScreen(onTrackOrder: (Int) -> Unit = {}) {
+fun OrdersScreen(
+    onTrackOrder: (Int) -> Unit = {},
+    onRateOrder: (Order) -> Unit = {},
+) {
     var isLoggedIn by remember { mutableStateOf(false) }
 
     var orders by remember { mutableStateOf<List<Order>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    var ratingOrder by remember { mutableStateOf<Order?>(null) }
     val scope = rememberCoroutineScope()
-
-    ratingOrder?.let { target ->
-        FeedbackDialog(
-            onDismiss = { ratingOrder = null },
-            onSubmit = { rating, note, extraTipCents ->
-                scope.launch {
-                    val submitted = target.uuid?.let {
-                        BitesOrders.submitFeedback(
-                            it,
-                            FeedbackRequest(
-                                orderId = target.id,
-                                rating = rating,
-                                feedback = note.ifBlank { null },
-                                tips = extraTipCents,
-                            ),
-                        )
-                    } == true
-                    // Only dismiss on success: closing unconditionally made a failed
-                    // submit (offline, server error, no uuid) look exactly like a
-                    // delivered rating -- including an extra tip the user believes
-                    // was sent. Staying open lets them retry or cancel explicitly.
-                    if (submitted) ratingOrder = null
-                }
-            },
-        )
-    }
 
     LaunchedEffect(Unit) {
         // The saved token is restored by the background warm-up, so wait for it before
@@ -111,7 +87,31 @@ fun OrdersScreen(onTrackOrder: (Int) -> Unit = {}) {
         loading = false
     }
 
-    AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
+    OrdersContent(
+        orders = orders,
+        loading = loading,
+        isLoggedIn = isLoggedIn,
+        onTrackOrder = onTrackOrder,
+        onRateOrder = onRateOrder,
+        onPickUp = { order ->
+            scope.launch {
+                if (BitesOrders.pickUpOrder(order.uuid ?: "")) orders = BitesOrders.getOrders()
+            }
+        },
+    )
+}
+
+/** Stateless orders list for previews; [OrdersScreen] owns loading and state. */
+@Composable
+internal fun OrdersContent(
+    orders: List<Order>,
+    loading: Boolean,
+    isLoggedIn: Boolean,
+    onTrackOrder: (Int) -> Unit = {},
+    onRateOrder: (Order) -> Unit = {},
+    onPickUp: (Order) -> Unit = {},
+) {
+AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
         if (loading) {
             Box(Modifier.fillMaxSize().padding(padding))
         } else if (!isLoggedIn) {
@@ -172,14 +172,10 @@ fun OrdersScreen(onTrackOrder: (Int) -> Unit = {}) {
                         // Only finished orders can be rated; pickup orders that haven't been
                         // collected get the pick-up action instead.
                         onRate = if (order.isDone && order.uuid != null) {
-                            { ratingOrder = order }
+                            { onRateOrder(order) }
                         } else null,
                         onPickUp = if (!order.isDone && !order.isDelivery && order.uuid != null) {
-                            {
-                                scope.launch {
-                                    if (BitesOrders.pickUpOrder(order.uuid)) orders = BitesOrders.getOrders()
-                                }
-                            }
+                            { onPickUp(order) }
                         } else null,
                     )
                 }
@@ -282,62 +278,4 @@ private fun OrderCard(
             }
         }
     }
-}
-
-/** Rate a completed order: 1-5 stars, an optional note, and an optional extra tip. */
-@Composable
-private fun FeedbackDialog(
-    onDismiss: () -> Unit,
-    onSubmit: (rating: Int, note: String, extraTipCents: Int) -> Unit,
-) {
-    var rating by remember { mutableIntStateOf(5) }
-    var note by remember { mutableStateOf("") }
-    var extraTip by remember { mutableIntStateOf(0) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.rate_your_order)) },
-        text = {
-            Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (star in 1..5) {
-                        IconButton(onClick = { rating = star }) {
-                            IconStar(
-                                modifier = Modifier.size(28.dp),
-                                tint = if (star <= rating) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text(stringResource(R.string.feedback_optional)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.add_extra_tip), style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0, 100, 200, 500).forEach { cents ->
-                        FilterChip(
-                            selected = extraTip == cents,
-                            onClick = { extraTip = cents },
-                            label = { Text(if (cents == 0) "None" else "$%.2f".format(cents / 100.0)) },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onSubmit(rating, note, extraTip) }) {
-                Text(stringResource(R.string.submit))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
-    )
 }

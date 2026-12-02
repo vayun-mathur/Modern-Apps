@@ -49,6 +49,7 @@ import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.util.ResultEffect
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
@@ -56,7 +57,10 @@ private const val PREFS_NAME = "fooddelivery_prefs"
 private const val KEY_TOKEN = "token_json"
 
 @Composable
-fun AccountScreen() {
+fun AccountScreen(
+    onEditProfile: (Customer) -> Unit = {},
+    onDeleteAccountRequest: () -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -65,8 +69,6 @@ fun AccountScreen() {
     var referrals by remember { mutableStateOf<List<Referral>>(emptyList()) }
     var platformSavings by remember { mutableStateOf<PlatformSavings?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    var editingProfile by remember { mutableStateOf(false) }
     var loggedIn by remember { mutableStateOf(BitesAuth.isLoggedIn()) }
     // The saved token is restored by the background warm-up, so "signed out" isn't known to
     // be true until that has landed — don't offer the sign-in card before then.
@@ -77,6 +79,16 @@ fun AccountScreen() {
     var code by remember { mutableStateOf("") }
     var codeSent by remember { mutableStateOf(false) }
     var authLoading by remember { mutableStateOf(false) }
+
+    ResultEffect<Customer>(RESULT_PROFILE_UPDATED) { saved ->
+        customer = saved
+        notice = "Profile updated"
+    }
+    ResultEffect<Boolean>(RESULT_ACCOUNT_DELETED) {
+        loggedIn = false
+        customer = null
+        savings = null
+    }
 
     var addresses by remember { mutableStateOf<List<SavedAddress>>(emptyList()) }
     var addressesLoaded by remember { mutableStateOf(false) }
@@ -108,7 +120,95 @@ fun AccountScreen() {
         }
     }
 
-    AppScaffold(topBar = {}) { padding ->
+    AccountContent(
+        customer = customer,
+        savings = savings,
+        referrals = referrals,
+        platformSavings = platformSavings,
+        notice = notice,
+        loggedIn = loggedIn,
+        authResolved = authResolved,
+        phone = phone,
+        code = code,
+        codeSent = codeSent,
+        authLoading = authLoading,
+        addresses = addresses,
+        addressesLoaded = addressesLoaded,
+        addressForm = addressForm,
+        onPhoneChange = { phone = it },
+        onCodeChange = { code = it },
+        onAuthClick = {
+            scope.launch {
+                authLoading = true
+                if (!codeSent) {
+                    val sid = BitesAuth.verifyPhone(phone)
+                    if (sid != null) {
+                        stateId = sid
+                        codeSent = true
+                    }
+                } else {
+                    val sid = stateId ?: return@launch
+                    val token = BitesAuth.exchangeOtpCodeForToken(sid, code)
+                    if (token != null && token.accessToken.isNotEmpty()) {
+                        BitesAuth.setToken(token)
+                        loggedIn = true
+                    }
+                }
+                authLoading = false
+            }
+        },
+        onEditProfile = onEditProfile,
+        onDeleteAccountRequest = onDeleteAccountRequest,
+        onSendVerification = { c ->
+            scope.launch {
+                val ok = BitesCustomers.sendEmailVerification(c.email)
+                notice = if (ok) "Verification email sent to ${c.email}"
+                else "Couldn't send the verification email"
+            }
+        },
+        onSignOut = {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit { remove(KEY_TOKEN) }
+            BitesAuth.clearToken()
+            loggedIn = false
+            customer = null
+            savings = null
+        },
+        onAddressesChange = { addresses = it },
+        onAddressFormChange = { addressForm = it },
+        onResetAddressForm = { resetAddressForm() },
+    )
+}
+
+/** Stateless account layout for previews; [AccountScreen] owns state and effects. */
+@Composable
+internal fun AccountContent(
+    customer: Customer?,
+    savings: CustomerSavings?,
+    referrals: List<Referral>,
+    platformSavings: PlatformSavings?,
+    notice: String?,
+    loggedIn: Boolean,
+    authResolved: Boolean,
+    phone: String,
+    code: String,
+    codeSent: Boolean,
+    authLoading: Boolean,
+    addresses: List<SavedAddress>,
+    addressesLoaded: Boolean,
+    addressForm: AddressFormState,
+    onPhoneChange: (String) -> Unit = {},
+    onCodeChange: (String) -> Unit = {},
+    onAuthClick: () -> Unit = {},
+    onEditProfile: (Customer) -> Unit = {},
+    onDeleteAccountRequest: () -> Unit = {},
+    onSendVerification: (Customer) -> Unit = {},
+    onSignOut: () -> Unit = {},
+    onAddressesChange: (List<SavedAddress>) -> Unit = {},
+    onAddressFormChange: (AddressFormState) -> Unit = {},
+    onResetAddressForm: () -> Unit = {},
+) {
+AppScaffold(topBar = {}) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding)
                 .verticalScroll(rememberScrollState()).padding(16.dp),
@@ -117,55 +217,15 @@ fun AccountScreen() {
             if (!loggedIn && authResolved) {
                 AccountAuthCard(
                     phone = phone,
-                    onPhoneChange = { phone = it },
+                    onPhoneChange = onPhoneChange,
                     code = code,
-                    onCodeChange = { code = it },
+                    onCodeChange = onCodeChange,
                     codeSent = codeSent,
                     authLoading = authLoading,
-                    onAuthClick = {
-                        scope.launch {
-                            authLoading = true
-                            if (!codeSent) {
-                                val sid = BitesAuth.verifyPhone(phone)
-                                if (sid != null) {
-                                    stateId = sid
-                                    codeSent = true
-                                }
-                            } else {
-                                val sid = stateId ?: return@launch
-                                val token = BitesAuth.exchangeOtpCodeForToken(sid, code)
-                                if (token != null && token.accessToken.isNotEmpty()) {
-                                    BitesAuth.setToken(token)
-                                    loggedIn = true
-                                }
-                            }
-                            authLoading = false
-                        }
-                    },
+                    onAuthClick = onAuthClick,
                 )
             } else if (loggedIn) {
-                if (editingProfile) {
-                    customer?.let { c ->
-                        EditProfileDialog(
-                            customer = c,
-                            onDismiss = { editingProfile = false },
-                            onSave = { updated ->
-                                scope.launch {
-                                    editingProfile = false
-                                    val saved = BitesCustomers.createOrUpdateCustomer(updated)
-                                    if (saved != null) {
-                                        customer = saved
-                                        notice = "Profile updated"
-                                    } else {
-                                        notice = "Couldn't update your profile"
-                                    }
-                                }
-                            },
-                        )
-                    }
-                }
-
-                AccountProfileCard(customer = customer, onEdit = { editingProfile = true })
+                AccountProfileCard(customer = customer, onEdit = { customer?.let { c -> onEditProfile(c) } })
                 AccountSavingsCard(savings = savings)
 
                 // Email verification — the account's email is unverified until the emailed
@@ -181,13 +241,7 @@ fun AccountScreen() {
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 OutlinedButton(
-                                    onClick = {
-                                        scope.launch {
-                                            val ok = BitesCustomers.sendEmailVerification(c.email)
-                                            notice = if (ok) "Verification email sent to ${c.email}"
-                                            else "Couldn't send the verification email"
-                                        }
-                                    },
+                                    onClick = { onSendVerification(c) },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) { Text(stringResource(R.string.send_verification_email)) }
                             }
@@ -204,54 +258,17 @@ fun AccountScreen() {
                     )
                 }
 
-                if (confirmDelete) {
-                    AlertDialog(
-                        onDismissRequest = { confirmDelete = false },
-                        title = { Text(stringResource(R.string.delete_account)) },
-                        text = { Text(stringResource(R.string.delete_account_warning)) },
-                        confirmButton = {
-                            Button(onClick = {
-                                scope.launch {
-                                    confirmDelete = false
-                                    if (BitesCustomers.deleteCustomer()) {
-                                        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                                            .edit { remove(KEY_TOKEN) }
-                                        BitesAuth.clearToken()
-                                        loggedIn = false
-                                        customer = null
-                                        savings = null
-                                    } else {
-                                        notice = "Couldn't delete the account"
-                                    }
-                                }
-                            }) { Text(stringResource(R.string.delete_account)) }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { confirmDelete = false }) {
-                                Text(stringResource(UiR.string.cancel))
-                            }
-                        },
-                    )
-                }
-
                 HorizontalDivider()
 
                 OutlinedButton(
-                    onClick = {
-                        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                            .edit { remove(KEY_TOKEN) }
-                        BitesAuth.clearToken()
-                        loggedIn = false
-                        customer = null
-                        savings = null
-                    },
+                    onClick = onSignOut,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.sign_out))
                 }
 
                 TextButton(
-                    onClick = { confirmDelete = true },
+                    onClick = onDeleteAccountRequest,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -274,22 +291,22 @@ fun AccountScreen() {
                     fontWeight = FontWeight.Bold
                 )
                 IconButton(onClick = {
-                    resetAddressForm()
-                    addressForm = addressForm.copy(showing = true)
+                    onResetAddressForm()
+onAddressFormChange(addressForm.copy(showing = true))
                 }) {
                     IconAdd(tint = MaterialTheme.colorScheme.primary)
                 }
             }
 
             AccountAddressesSection(
-                scope = scope,
-                context = context,
+                scope = rememberCoroutineScope(),
+                context = LocalContext.current,
                 addressesLoaded = addressesLoaded,
                 addresses = addresses,
-                onAddressesChange = { addresses = it },
+                onAddressesChange = onAddressesChange,
                 form = addressForm,
-                onFormChange = { addressForm = it },
-                onResetForm = { resetAddressForm() },
+                onFormChange = onAddressFormChange,
+                onResetForm = onResetAddressForm,
             )
         }
     }

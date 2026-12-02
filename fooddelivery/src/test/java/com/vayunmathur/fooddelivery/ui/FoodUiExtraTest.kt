@@ -1,5 +1,6 @@
 package com.vayunmathur.fooddelivery.ui
 
+import com.vayunmathur.fooddelivery.ui.dialogs.EditProfileDialog
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.Column

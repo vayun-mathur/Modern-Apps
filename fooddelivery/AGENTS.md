@@ -5,7 +5,7 @@
 _Install: ./install fooddelivery (dev by default)._
 - Gradle: :fooddelivery / dir: fooddelivery/
 - Package roots present: ui, data, platform, intents, notifications
-- Entry files: MainActivity.kt + FoodDeliveryApplication.kt + platform/AppInit.kt (no Route.kt — home/restaurant/cart/checkout/orders flow)
+- Entry files: MainActivity.kt + FoodDeliveryApplication.kt + platform/AppInit.kt + Route.kt + Navigation.kt (tab routes + detail/dialog routes)
 - Deps: :library:image, :library:map, :library:network
 - Metadata: metadata_data/fooddelivery.md (present)
 - Rust: no / screenshotTest: yes
@@ -45,7 +45,7 @@ _Install: ./install fooddelivery (dev by default)._
 - com/vayunmathur/fooddelivery/ui/DealsScreen.kt
 - com/vayunmathur/fooddelivery/ui/RestaurantScreen.kt
 - com/vayunmathur/fooddelivery/ui/RestaurantSections.kt
-- com/vayunmathur/fooddelivery/ui/ModifierDialog.kt
+- com/vayunmathur/fooddelivery/ui/dialogs/ModifierDialog.kt
 - com/vayunmathur/fooddelivery/ui/CartScreen.kt
 - com/vayunmathur/fooddelivery/ui/CheckoutScreen.kt
 - com/vayunmathur/fooddelivery/ui/CheckoutSections.kt
@@ -59,6 +59,15 @@ _Install: ./install fooddelivery (dev by default)._
 - com/vayunmathur/fooddelivery/ui/AccountProfile.kt
 - com/vayunmathur/fooddelivery/ui/AccountAddresses.kt
 - com/vayunmathur/fooddelivery/ui/AddressFormCard.kt
+- com/vayunmathur/fooddelivery/ui/OrderTrackingContent.kt
+- com/vayunmathur/fooddelivery/ui/DialogEntries.kt
+- com/vayunmathur/fooddelivery/ui/dialogs/EditProfileDialog.kt
+- com/vayunmathur/fooddelivery/ui/dialogs/DeleteAccountDialog.kt
+- com/vayunmathur/fooddelivery/ui/dialogs/OrderFeedbackDialog.kt
+- com/vayunmathur.fooddelivery/ui/dialogs/PendingCartDialog.kt
+
+## Screenshot coverage + dialog routes
+Dialogs are `Route` destinations (`EditProfileDialog`, `DeleteAccountDialog`, `ModifierPickerDialog`, `PendingCartDialog`, `OrderFeedbackDialog` — `DialogPage()` entries in `ui/DialogEntries.kt`, identity in route args, results via `RESULT_*` keys), never `show…`/pending-target state in a screen. Each route has a capture in `src/screenshotTest` named `<n>-<route-key>`; the fatal `RouteScreenshotCoverage` lint enforces route→capture mapping. Menu search lives in the restaurant scaffold's `search` slot, not in the menu list.
 
 ## Verify (this module only)
 ```

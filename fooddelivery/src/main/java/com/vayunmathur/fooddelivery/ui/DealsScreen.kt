@@ -76,7 +76,23 @@ fun DealsScreen(onMerchantClick: (Int) -> Unit) {
         }
     }
 
-    AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
+    DealsContent(
+        deals = deals,
+        progress = progress,
+        loading = loading,
+        onMerchantClick = onMerchantClick,
+    )
+}
+
+/** Stateless deals list for previews; [DealsScreen] owns loading and state. */
+@Composable
+internal fun DealsContent(
+    deals: List<Deal>,
+    progress: Map<Int, DealProgress>,
+    loading: Boolean,
+    onMerchantClick: (Int) -> Unit = {},
+) {
+AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
         when {
             loading -> Box(Modifier.fillMaxSize().padding(padding))
             deals.isEmpty() -> EmptyState(

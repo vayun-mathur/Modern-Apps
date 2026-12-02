@@ -8,6 +8,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.fooddelivery.data.CartItem
+import com.vayunmathur.fooddelivery.data.Customer
+import com.vayunmathur.fooddelivery.data.CustomerSavings
+import com.vayunmathur.fooddelivery.data.Deal
+import com.vayunmathur.fooddelivery.data.Order
+import com.vayunmathur.fooddelivery.data.OrderMerchant
+import com.vayunmathur.fooddelivery.ui.dialogs.DeleteAccountDialog
+import com.vayunmathur.fooddelivery.ui.dialogs.EditProfileDialog
+import com.vayunmathur.fooddelivery.ui.dialogs.ModifierDialog
+import com.vayunmathur.fooddelivery.ui.dialogs.OrderFeedbackDialog
+import com.vayunmathur.fooddelivery.ui.dialogs.PendingCartDialog
 import com.vayunmathur.fooddelivery.data.MenuCategory
 import com.vayunmathur.fooddelivery.data.MenuItem
 import com.vayunmathur.fooddelivery.data.Merchant
@@ -268,6 +278,233 @@ class MetadataPreviews {
                     RestaurantContent(merchant = taqueria)
                 }
             }
+        }
+    }
+
+    private val deals = listOf(
+        Deal(
+            id = 201,
+            title = "20% off tacos",
+            description = "Save on every taco order this week",
+            merchantId = 101,
+            merchantName = "Taqueria del Sol",
+            discountPercent = 20.0,
+            minOrderCount = 3,
+        ),
+        Deal(
+            id = 202,
+            title = "$5 off your first poke bowl",
+            description = "New-customer offer at Marina Poke",
+            merchantId = 103,
+            merchantName = "Marina Poke",
+            discountAmount = 500,
+        ),
+    )
+
+    private val orders = listOf(
+        Order(
+            id = 9001,
+            uuid = "order-9001",
+            createdAt = "2026-11-30T18:24:00Z",
+            channel = "ORDER_CHANNEL_STOREFRONT_DELIVERY",
+            merchant = OrderMerchant(id = 101, name = "Taqueria del Sol"),
+            foodTotal = 1_415,
+            deliveryFee = 299,
+            taxes = 128,
+            orderTotal = 1_842,
+            deliveredAt = "2026-11-30T19:02:00Z",
+        ),
+        Order(
+            id = 9002,
+            uuid = "order-9002",
+            createdAt = "2026-11-28T12:10:00Z",
+            merchant = OrderMerchant(id = 102, name = "Golden Wok"),
+            foodTotal = 1_850,
+            orderTotal = 2_102,
+            deliveredAt = "2026-11-28T12:48:00Z",
+        ),
+    )
+
+    private val trackingOrder = Order(
+        id = 9003,
+        uuid = "order-9003",
+        createdAt = "2026-12-01T17:40:00Z",
+        channel = "ORDER_CHANNEL_STOREFRONT_DELIVERY",
+        merchant = OrderMerchant(id = 101, name = "Taqueria del Sol"),
+        foodTotal = 1_415,
+        orderTotal = 1_842,
+        courierName = "Alex",
+    )
+
+    private val customer = Customer(
+        id = 42,
+        email = "sam@example.com",
+        firstName = "Sam",
+        lastName = "Rivera",
+        rewardPoints = 320,
+    )
+
+    @PreviewTest
+    @Preview(name = "5-home", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Home() {
+        DynamicTheme(darkTheme = true) {
+            HomeContent(merchants = merchants)
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-deals", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Deals() {
+        DynamicTheme(darkTheme = true) {
+            DealsContent(deals = deals, progress = emptyMap(), loading = false)
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-orders", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Orders() {
+        DynamicTheme(darkTheme = true) {
+            OrdersContent(orders = orders, loading = false, isLoggedIn = true)
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-account", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Account() {
+        DynamicTheme(darkTheme = true) {
+            AccountContent(
+                customer = customer,
+                savings = CustomerSavings(customerSavings = 1_240, orderCount = 14),
+                referrals = emptyList(),
+                platformSavings = null,
+                notice = null,
+                loggedIn = true,
+                authResolved = true,
+                phone = "",
+                code = "",
+                codeSent = false,
+                authLoading = false,
+                addresses = emptyList(),
+                addressesLoaded = true,
+                addressForm = AddressFormState(),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-restaurant", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9Restaurant() {
+        DynamicTheme(darkTheme = true) {
+            RestaurantContent(merchant = taqueria)
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-checkout", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10Checkout() {
+        DynamicTheme(darkTheme = true) {
+            CheckoutOrderContent(
+                items = cart,
+                isPickup = false,
+                onPickupChange = {},
+                addresses = emptyList(),
+                addressesLoaded = true,
+                selectedAddress = null,
+                onAddressSelect = {},
+                deliveryInstructions = "",
+                onInstructionsChange = {},
+                tipCents = 300,
+                onTipChange = {},
+                deals = emptyList(),
+                selectedDealId = null,
+                onDealSelect = {},
+                promoCode = "",
+                onPromoChange = {},
+                subtotal = 26.35,
+                fetchingPrices = false,
+                taxesDollars = null,
+                deliveryFeeDollars = null,
+                feesDollars = null,
+                tipsDollars = null,
+                rewardsApplied = 0.0,
+                payTotal = null,
+                displayTotal = null,
+                error = null,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-order-tracking", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11OrderTracking() {
+        DynamicTheme(darkTheme = true) {
+            OrderTrackingContent(order = trackingOrder, loading = false, orderId = 9003)
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-email-verification", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12EmailVerification() {
+        DynamicTheme(darkTheme = true) {
+            EmailVerificationContent(state = VerifyState.SUCCESS, onRetry = {}, onDone = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-edit-profile-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview13EditProfileDialog() {
+        DynamicTheme(darkTheme = true) {
+            EditProfileDialog(customer = customer, onDismiss = {}, onSave = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-delete-account-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview14DeleteAccountDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteAccountDialog(onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-modifier-picker-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview15ModifierPickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            ModifierDialog(item = carnitasTaco, onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-pending-cart-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview16PendingCartDialog() {
+        DynamicTheme(darkTheme = true) {
+            PendingCartDialog(
+                currentName = "Taqueria del Sol",
+                newName = "Golden Wok",
+                onDismiss = {},
+                onConfirm = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-order-feedback-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview17OrderFeedbackDialog() {
+        DynamicTheme(darkTheme = true) {
+            OrderFeedbackDialog(onDismiss = {}, onSubmit = { _, _, _ -> })
         }
     }
 }

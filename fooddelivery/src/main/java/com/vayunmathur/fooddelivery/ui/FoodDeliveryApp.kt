@@ -60,22 +60,6 @@ internal fun FoodDeliveryApp(
     // thread rather than in the remember initialiser. Anything added while the read was in
     // flight stays in the cart, and is re-persisted alongside the restored lines.
     val cart = remember { mutableStateListOf<CartItem>() }
-    // An item from a second restaurant, held until the user decides whether it
-    // replaces the cart they already have (checkout can only order from one).
-    var pendingCartItem by remember { mutableStateOf<CartItem?>(null) }
-    pendingCartItem?.let { pending ->
-        PendingCartDialog(
-            cart = cart,
-            pending = pending,
-            onDismiss = { pendingCartItem = null },
-            onConfirm = {
-                cart.clear()
-                cart.add(pending)
-                CartStore.save(context, cart)
-                pendingCartItem = null
-            },
-        )
-    }
     LaunchedEffect(Unit) {
         val saved = CartStore.getAll(context)
         if (saved.isEmpty()) return@LaunchedEffect
@@ -84,39 +68,8 @@ internal fun FoodDeliveryApp(
         if (addedMeanwhile) CartStore.save(context, cart)
     }
 
-    Navigation(
-        backStack = backStack,
-        cart = cart,
-        onPendingCartItem = { pendingCartItem = it },
-    )
+    Navigation(backStack = backStack, cart = cart)
 
 }
 
 
-@Composable
-private fun PendingCartDialog(
-    cart: androidx.compose.runtime.snapshots.SnapshotStateList<CartItem>,
-    pending: CartItem,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    val currentName = cart.firstOrNull()?.merchantName?.ifBlank { "another restaurant" }
-        ?: "another restaurant"
-    val newName = pending.merchantName.ifBlank { "a different restaurant" }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Start a new cart?") },
-        text = {
-            Text(
-                "Your cart has items from $currentName. Ordering is from one " +
-                    "restaurant at a time, so adding from $newName will clear it."
-            )
-        },
-        confirmButton = {
-            Button(onClick = onConfirm) { Text("Start new cart") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Keep my cart") }
-        },
-    )
-}

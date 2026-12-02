@@ -75,11 +75,11 @@ class FoodFlow4Test {
     }
 
     @Test fun cartRemoveAndEditModifiers() {
-        var removed = -1; var edited: List<SelectedModifier>? = null
+        var removed = -1; var editedItem: CartItem? = null
         val items = listOf(
             CartItem(menuItem = groupedItem(), quantity = 1, selectedModifiers = listOf(SelectedModifier(modifierGroupId = 1, modifierId = 100, name = "Cheese", price = 100))),
         )
-        rule.setContent { CartScreen(items, { removed = it }, {}, { _, mods -> edited = mods }) }
+        rule.setContent { CartScreen(items, { removed = it }, {}, { _, item -> editedItem = item }) }
         rule.onNodeWithText("1x Burger").assertExists()
         // The edit (pencil) action opens the modifier dialog for the line.
         // Icon buttons carry no text; invoke the line's clickable actions until the dialog opens.
@@ -87,7 +87,7 @@ class FoodFlow4Test {
         assertTrue(clickables >= 1)
         rule.waitForIdle()
         assertEquals(-1, removed) // nothing removed yet; dialog flow is covered by ModifierDialog tests
-        assertEquals(null, edited)
+        assertEquals(null, editedItem)
     }
 
     @Test fun checkoutTotalsVariants() {

@@ -1,4 +1,5 @@
 package com.vayunmathur.fooddelivery.ui
+// FIXTURE RELATIVE-TIME EXCEPTION: stage derivation compares due/ready timestamps against the real clock, so fixtures must be seeded in its future and past
 
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 

@@ -1,0 +1,87 @@
+package com.vayunmathur.fooddelivery.ui.dialogs
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.fooddelivery.R
+import com.vayunmathur.library.ui.AlertDialog
+import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.FilterChip
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconStar
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
+
+/** Rate a completed order: 1-5 stars, an optional note, and an optional extra tip. */
+@Composable
+fun OrderFeedbackDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (rating: Int, note: String, extraTipCents: Int) -> Unit,
+) {
+    var rating by remember { mutableIntStateOf(5) }
+    var note by remember { mutableStateOf("") }
+    var extraTip by remember { mutableIntStateOf(0) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.rate_your_order)) },
+        text = {
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (star in 1..5) {
+                        IconButton(onClick = { rating = star }) {
+                            IconStar(
+                                modifier = Modifier.size(28.dp),
+                                tint = if (star <= rating) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(stringResource(R.string.feedback_optional)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.add_extra_tip), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0, 100, 200, 500).forEach { cents ->
+                        FilterChip(
+                            selected = extraTip == cents,
+                            onClick = { extraTip = cents },
+                            label = { Text(if (cents == 0) "None" else "$%.2f".format(cents / 100.0)) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSubmit(rating, note, extraTip) }) {
+                Text(stringResource(R.string.submit))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+        },
+    )
+}

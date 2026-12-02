@@ -1,5 +1,6 @@
 package com.vayunmathur.fooddelivery.ui
 
+import com.vayunmathur.fooddelivery.ui.dialogs.ModifierDialog
 import android.app.Application
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled

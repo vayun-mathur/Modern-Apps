@@ -1,5 +1,11 @@
 package com.vayunmathur.fooddelivery.ui
 
+import com.vayunmathur.library.util.NavResultRegistry
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.vayunmathur.fooddelivery.ui.dialogs.OrderFeedbackDialog
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
@@ -130,7 +136,7 @@ class BinderScreensTest {
     }
 
     @Test fun accountBinderSignInFlow() {
-        rule.setContent { AccountScreen() }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { AccountScreen() } }
         awaitText("Sign in to Food Delivery", substring = true)
         rule.onNodeWithText("Phone number").performTextInput("5551234567")
         rule.onNodeWithText("Send Code").performClick()
@@ -163,7 +169,17 @@ class BinderScreensTest {
 
     @Test fun ordersFeedbackDialogSubmits() {
         BitesAuth.setToken(AuthToken("acc", "ref", "Bearer", 3600))
-        rule.setContent { OrdersScreen {} }
+        var submitted = false
+        rule.setContent {
+            var rated by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<com.vayunmathur.fooddelivery.data.Order?>(null) }
+            OrdersScreen(onRateOrder = { rated = it })
+            rated?.let {
+                OrderFeedbackDialog(
+                    onDismiss = { rated = null },
+                    onSubmit = { _, _, _ -> submitted = true; rated = null },
+                )
+            }
+        }
         awaitText("Rate order")
         rule.onNodeWithText("Rate order").performClick()
         awaitText("Rate your order", substring = true)
@@ -171,10 +187,11 @@ class BinderScreensTest {
         rule.onNodeWithText("Submit", substring = true)
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.waitForIdle()
+        assertTrue(submitted, "feedback submit never fired")
     }
 
     @Test fun accountSignOutReturnsToAuthCard() {
-        rule.setContent { AccountScreen() }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { AccountScreen() } }
         awaitText("Sign in to Food Delivery", substring = true)
         rule.onNodeWithText("Phone number").performTextInput("5551234567")
         rule.onNodeWithText("Send Code").performClick()

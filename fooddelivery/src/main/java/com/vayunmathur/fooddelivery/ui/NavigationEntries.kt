@@ -23,7 +23,6 @@ internal fun EntryProviderScope<Route>.detailEntries(
     backStack: NavBackStack<Route>,
     cart: androidx.compose.runtime.snapshots.SnapshotStateList<CartItem>,
     context: android.content.Context,
-    onPendingCartItem: (CartItem) -> Unit,
 ) {
     entry<Route.Restaurant>(metadata = ListDetailPage() + MorphPage()) { route ->
         RestaurantScreen(
@@ -34,8 +33,13 @@ internal fun EntryProviderScope<Route>.detailEntries(
                     cart.add(item)
                     CartStore.save(context, cart)
                 } else {
-                    onPendingCartItem(item)
+                    backStack.add(Route.PendingCartDialog(item))
                 }
+            },
+            onCustomizeItem = { item, merchantName ->
+                backStack.add(
+                    Route.ModifierPickerDialog(item = item, merchantName = merchantName)
+                )
             },
         )
     }
@@ -65,4 +69,5 @@ internal fun EntryProviderScope<Route>.detailEntries(
             onDone = { backStack.pop() },
         )
     }
+    dialogEntries(backStack, cart, context)
 }

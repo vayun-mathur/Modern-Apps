@@ -1,5 +1,6 @@
 package com.vayunmathur.fooddelivery.ui
 
+import androidx.compose.ui.test.onNodeWithContentDescription
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.hasAnySibling
@@ -138,7 +139,7 @@ class FoodWave3MainComposeTest {
         rule.onNodeWithText("Burger Barn").performClick()
         awaitNode("Burger Barn")
         // Scroll the menu list so the Burger row composes.
-        rule.onNode(hasScrollAction()).performScrollToIndex(5)
+        rule.onNode(hasScrollAction()).performScrollToIndex(3)
         rule.waitForIdle()
         // The menu row's add button: the clickable node on the same row as,
         // and to the right of, the item name (it carries no text of its own).
@@ -156,7 +157,8 @@ class FoodWave3MainComposeTest {
         awaitNode("Start a new cart?")
         rule.onNodeWithText("Start new cart").performClick()
         // Back out to the tabs and open the cart: Burger is the cart now.
-        rule.activity.onBackPressedDispatcher.onBackPressed()
+        // (The restaurant's scaffold back button: the app's own pop path.)
+        rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Cart").performClick()
         // The cart now holds the Burger line, not the seeded Other Place line.

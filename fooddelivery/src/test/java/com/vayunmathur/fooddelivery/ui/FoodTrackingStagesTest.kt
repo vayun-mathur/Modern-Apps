@@ -118,11 +118,13 @@ class FoodTrackingStagesTest {
         rule.setContent {
             RestaurantScreen(1, {}, { added++ })
         }
-        awaitNode("Burger")
-        // Scroll the menu list so lower sections compose.
+        awaitNode("Burger Barn")
+        // Scroll the menu list so lower sections compose (the scaffold top
+        // bar leaves the first menu row below the test surface's fold).
         try {
             rule.onNode(hasScrollAction()).performScrollToIndex(3)
         } catch (_: AssertionError) { rule.waitForIdle() }
+        awaitNode("Burger")
         rule.waitForIdle()
         assertEquals(0, added)
     }

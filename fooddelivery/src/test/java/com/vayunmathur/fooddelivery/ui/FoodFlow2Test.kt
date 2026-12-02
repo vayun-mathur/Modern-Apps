@@ -1,5 +1,16 @@
 package com.vayunmathur.fooddelivery.ui
 
+import androidx.compose.ui.test.performScrollToIndex
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import com.vayunmathur.library.util.NavResultRegistry
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import androidx.compose.runtime.CompositionLocalProvider
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
@@ -81,7 +92,7 @@ class FoodFlow2Test {
     }
 
     private fun signInThroughAccount() {
-        rule.setContent { AccountScreen() }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { AccountScreen() } }
         awaitNode("Sign in to Food Delivery")
         rule.onNodeWithText("Phone number").performTextInput("5551234567")
         rule.onNodeWithText("Send Code").performClick()
@@ -95,7 +106,7 @@ class FoodFlow2Test {
         installFake("""{"data":[{"id":9,"uuid":"u9","foodTotal":1000,"orderTotal":1500,"channel":"ORDER_CHANNEL_STOREFRONT_DELIVERY","merchant":{"id":1,"name":"Burger Barn"}},{"id":10,"uuid":"u10","foodTotal":500,"orderTotal":700,"channel":"ORDER_CHANNEL_STOREFRONT_PICKUP","merchant":{"id":1,"name":"Burger Barn"}}]}""")
         BitesAuth.setToken(AuthToken("acc", "ref", "Bearer", 3600))
         var tracked = -1
-        rule.setContent { OrdersScreen { tracked = it } }
+        rule.setContent { OrdersScreen(onTrackOrder = { tracked = it }) }
         awaitNode("Track order")
         rule.onNodeWithText("Track order").performClick(); assertEquals(9, tracked)
         awaitNode("Mark picked up")
@@ -106,7 +117,35 @@ class FoodFlow2Test {
 
     @Test fun accountDeleteAccountFlow() {
         installFake("""{"data":[]}""")
-        signInThroughAccount()
+        val registry = NavResultRegistry()
+        rule.setContent {
+            CompositionLocalProvider(LocalNavResultRegistry provides registry) {
+                var showDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                AccountScreen(onDeleteAccountRequest = { showDelete = true })
+                if (showDelete) {
+                    com.vayunmathur.fooddelivery.ui.dialogs.DeleteAccountDialog(
+                        onDismiss = { showDelete = false },
+                        onConfirm = {
+                            scope.launch {
+                                if (com.vayunmathur.fooddelivery.network.BitesCustomers.deleteCustomer()) {
+                                    com.vayunmathur.fooddelivery.network.BitesAuth.clearToken()
+                                    registry.dispatchResult(RESULT_ACCOUNT_DELETED, true)
+                                    showDelete = false
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        awaitNode("Sign in to Food Delivery")
+        rule.onNodeWithText("Phone number").performTextInput("5551234567")
+        rule.onNodeWithText("Send Code").performClick()
+        awaitNode("Verify")
+        rule.onNodeWithText("Verification code").performTextInput("123456")
+        rule.onNodeWithText("Verify").performClick()
+        awaitNode("Ann Lee")
         awaitNode("Delete account")
         rule.onNodeWithText("Delete account")
             .performSemanticsAction(SemanticsActions.OnClick)
@@ -122,12 +161,23 @@ class FoodFlow2Test {
     @Test fun restaurantLoyaltyJoinAndSearch() {
         installFake("""{"data":[]}""")
         rule.setContent { RestaurantScreen(1, {}, {}) }
+        awaitNode("Burger Barn")
+        // The scaffold top bar leaves the first menu row below the test
+        // surface's fold; scroll it into composition before awaiting it.
+        try {
+            rule.onNode(hasScrollAction()).performScrollToIndex(3)
+        } catch (_: AssertionError) { rule.waitForIdle() }
         awaitNode("Burger")
         // Search filters the menu after the debounce (compose clock drives it).
-        rule.onNodeWithText("Search", substring = true).performTextInput("Fries")
+        // The first editable field is the scaffold search (the loyalty invite field is the other).
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("Fries")
         rule.mainClock.autoAdvance = false; rule.mainClock.advanceTimeBy(2_000L); rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        awaitNode("Fries")
+        // The filtered row and the search field's own text both read "Fries".
+        assertTrue(
+            rule.onAllNodesWithText("Fries", substring = false).fetchSemanticsNodes().size >= 2,
+            "filtered Fries row missing",
+        )
     }
 
     @Test fun checkoutPickupToggleReprices() { runBlocking {

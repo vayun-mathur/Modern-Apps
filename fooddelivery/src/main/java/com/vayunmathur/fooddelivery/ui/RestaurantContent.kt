@@ -42,16 +42,12 @@ import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconAdd
-import com.vayunmathur.library.ui.IconBack
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconClose
-import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.sharedContainer
@@ -84,8 +80,8 @@ fun RestaurantContent(
     onLeaveLoyalty: () -> Unit = {},
     onBack: () -> Unit = {},
     onAddItem: (MenuItem, List<SelectedModifier>) -> Unit = { _, _ -> },
+    onCustomizeItem: (MenuItem) -> Unit = {},
 ) {
-    var customizeItem by remember { mutableStateOf<MenuItem?>(null) }
     var query by remember { mutableStateOf("") }
     // The field itself stays instant; the menu is only re-filtered once typing settles, so a
     // keystroke no longer re-walks and re-sorts every category.
@@ -94,18 +90,16 @@ fun RestaurantContent(
         snapshotFlow { query }.debounce(FILTER_DEBOUNCE_MS).collect { appliedQuery = it }
     }
 
-    customizeItem?.let { item ->
-        ModifierDialog(
-            item = item,
-            onDismiss = { customizeItem = null },
-            onConfirm = { selectedModifiers ->
-                onAddItem(item, selectedModifiers)
-                customizeItem = null
-            }
-        )
-    }
-
-    AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
+    AppScaffold(
+        title = merchant?.name ?: "",
+        onNavigateBack = onBack,
+        isRefreshing = loading,
+        search = if (loading || merchant == null) null else ScaffoldSearch(
+            query = query,
+            onQueryChange = { query = it },
+            placeholder = stringResource(R.string.search_menu),
+        ),
+    ) { padding ->
         if (loading) {
             Box(Modifier.fillMaxSize().padding(padding))
         } else if (merchant == null) {
@@ -150,17 +144,6 @@ fun RestaurantContent(
                                     .aspectRatio(16f / 9f)
                                     .sharedContainer("food-merchant-${m.id}")
                             )
-                            IconButton(onClick = onBack,
-                                modifier = Modifier.padding(4.dp)) {
-                                IconBack()
-                            }
-                        }
-                    }
-                } else {
-                    item {
-                        IconButton(onClick = onBack,
-                            modifier = Modifier.padding(4.dp)) {
-                            IconBack()
                         }
                     }
                 }
@@ -208,22 +191,6 @@ fun RestaurantContent(
                     )
                 }
 
-                item {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        label = { Text(stringResource(R.string.search_menu)) },
-                        singleLine = true,
-                        leadingIcon = { IconSearch() },
-                        trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                IconButton(onClick = { query = "" }) { IconClose() }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                }
-
                 if (sections.isEmpty()) {
                     item {
                         Text(
@@ -250,7 +217,7 @@ fun RestaurantContent(
                     items(categoryItems, key = { "${category.id}-${it.id}" }) { menuItem ->
                         MenuItemRow(menuItem) {
                             if (menuItem.modifierGroups.isNotEmpty()) {
-                                customizeItem = menuItem
+                                onCustomizeItem(menuItem)
                             } else {
                                 onAddItem(menuItem, emptyList())
                             }

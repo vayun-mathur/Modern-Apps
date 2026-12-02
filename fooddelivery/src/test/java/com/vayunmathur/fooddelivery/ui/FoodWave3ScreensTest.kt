@@ -1,5 +1,6 @@
 package com.vayunmathur.fooddelivery.ui
 
+import androidx.compose.ui.test.hasSetTextAction
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.Column
@@ -103,13 +104,13 @@ class FoodWave3ScreensTest {
         rule.onNodeWithText("Ghost").assertDoesNotExist()
         rule.onNodeWithText("SoldOut").assertDoesNotExist()
         // Search settles through the debounce, then only the matching row remains.
-        rule.onNodeWithText("Search menu").performTextInput("shake")
+        rule.onNode(hasSetTextAction()).performTextInput("shake")
         // The menu re-filter is debounced on the compose clock, not the wall clock.
         rule.mainClock.autoAdvance = false
         rule.mainClock.advanceTimeBy(2_000L)
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        awaitNode("Shake")
+        rule.onNodeWithText("Shake", substring = false).assertExists()
         rule.onNodeWithText("Burger", substring = false).assertDoesNotExist()
     }
 

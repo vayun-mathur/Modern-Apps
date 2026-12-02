@@ -31,7 +31,7 @@ import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 
-private enum class VerifyState { LOADING, SUCCESS, ERROR }
+internal enum class VerifyState { LOADING, SUCCESS, ERROR }
 
 /** Opened from an email-verification link; posts the link's customer id + token. */
 @Composable
@@ -61,7 +61,7 @@ internal fun EmailVerificationScreen(
 }
 
 @Composable
-private fun EmailVerificationContent(
+internal fun EmailVerificationContent(
     state: VerifyState,
     onRetry: () -> Unit,
     onDone: () -> Unit,

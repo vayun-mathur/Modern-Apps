@@ -1,5 +1,9 @@
 package com.vayunmathur.fooddelivery
 
+import com.vayunmathur.fooddelivery.data.CartItem
+import com.vayunmathur.fooddelivery.data.Customer
+import com.vayunmathur.fooddelivery.data.MenuItem
+import com.vayunmathur.fooddelivery.data.SelectedModifier
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
@@ -23,4 +27,28 @@ sealed interface Route : NavKey {
     @Serializable data class OrderTracking(val orderId: Int) : Route
     /** Email-verification screen for [customerId] carrying its verification [token]. */
     @Serializable data class EmailVerification(val customerId: String, val token: String) : Route
+
+    /** Dialog destination editing the profile of [customer]; the host posts the save. */
+    @Serializable data class EditProfileDialog(val customer: Customer) : Route
+
+    /** Dialog destination confirming account deletion; the host performs the delete. */
+    @Serializable data object DeleteAccountDialog : Route
+
+    /**
+     * Dialog destination picking modifiers for [item]. [cartIndex] is the cart
+     * line being re-customised, or -1 when the pick adds a new line from the
+     * restaurant page; [initialSelection] reopens an existing pick.
+     */
+    @Serializable data class ModifierPickerDialog(
+        val item: MenuItem,
+        val merchantName: String = "",
+        val initialSelection: List<SelectedModifier> = emptyList(),
+        val cartIndex: Int = -1,
+    ) : Route
+
+    /** Dialog destination confirming that [item] replaces a cart from another restaurant. */
+    @Serializable data class PendingCartDialog(val item: CartItem) : Route
+
+    /** Dialog destination rating the finished order [orderId] (server key [orderUuid]). */
+    @Serializable data class OrderFeedbackDialog(val orderId: Int, val orderUuid: String?) : Route
 }

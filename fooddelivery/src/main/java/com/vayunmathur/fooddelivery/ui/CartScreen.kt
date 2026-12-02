@@ -43,25 +43,9 @@ fun CartScreen(
     items: List<CartItem>,
     onRemoveItem: (Int) -> Unit,
     onCheckout: () -> Unit,
-    onEditModifiers: (Int, List<SelectedModifier>) -> Unit = { _, _ -> },
+    // Asks the host to open the modifier picker route for a cart line.
+    onEditModifiers: (Int, CartItem) -> Unit = { _, _ -> },
 ) {
-    // Index of the line being re-customised, if any.
-    var editingIndex by remember { mutableStateOf<Int?>(null) }
-
-    editingIndex?.let { idx ->
-        items.getOrNull(idx)?.let { editing ->
-            ModifierDialog(
-                item = editing.menuItem,
-                initialSelection = editing.selectedModifiers,
-                confirmLabel = stringResource(R.string.save_changes),
-                onDismiss = { editingIndex = null },
-                onConfirm = { updated ->
-                    onEditModifiers(idx, updated)
-                    editingIndex = null
-                },
-            )
-        }
-    }
 
     AppScaffold(topBar = {}) { padding ->
         if (items.isEmpty()) {
@@ -90,7 +74,7 @@ fun CartScreen(
                             item = item,
                             onRemove = { onRemoveItem(index) },
                             onEdit = if (item.menuItem.modifierGroups.isNotEmpty()) {
-                                { editingIndex = index }
+                                { onEditModifiers(index, item) }
                             } else null,
                         )
                     }

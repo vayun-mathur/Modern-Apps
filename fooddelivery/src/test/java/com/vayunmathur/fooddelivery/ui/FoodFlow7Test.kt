@@ -65,7 +65,7 @@ class FoodFlow7Test {
         }
         AppInit.start(ctx)
         rule.setContent { RestaurantScreen(1, {}, {}) }
-        awaitNode("Burger")
+        awaitNode("Invite code", substring = true)
         rule.onNodeWithText("Invite code", substring = true).performTextInput("WELCOME")
         rule.onNodeWithText("Join", substring = true)
             .performSemanticsAction(SemanticsActions.OnClick)

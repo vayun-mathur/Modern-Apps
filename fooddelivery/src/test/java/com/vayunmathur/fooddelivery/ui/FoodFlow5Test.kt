@@ -1,5 +1,8 @@
 package com.vayunmathur.fooddelivery.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.vayunmathur.fooddelivery.ui.dialogs.ModifierDialog
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -116,7 +119,19 @@ class FoodFlow5Test {
                 modifiers = listOf(Modifier(id = 100, name = "Cheese", price = 100), Modifier(id = 101, name = "Bacon", price = 200))),
         ))
         val items = listOf(CartItem(menuItem = grouped, quantity = 1, selectedModifiers = listOf(SelectedModifier(1, 100, "Cheese", 100))))
-        rule.setContent { CartScreen(items, {}, {}, { _, mods -> edited = mods }) }
+        rule.setContent {
+            var request by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<CartItem?>(null) }
+            CartScreen(items, {}, {}, { _, item -> request = item })
+            request?.let { item ->
+                ModifierDialog(
+                    item = item.menuItem,
+                    initialSelection = item.selectedModifiers,
+                    confirmLabel = "Save changes",
+                    onDismiss = { request = null },
+                    onConfirm = { mods -> edited = mods; request = null },
+                )
+            }
+        }
         rule.onNodeWithText("1x Burger").assertExists()
         // Open the editor via the line's edit action, then save from the dialog.
         val clickables = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size

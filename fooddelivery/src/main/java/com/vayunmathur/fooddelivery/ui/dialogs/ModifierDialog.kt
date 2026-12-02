@@ -1,4 +1,4 @@
-package com.vayunmathur.fooddelivery.ui
+package com.vayunmathur.fooddelivery.ui.dialogs
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
