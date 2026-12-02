@@ -31,6 +31,12 @@ class Y3AutoServiceTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
     private val ctx: Context get() = app
 
+    // Fixed GPS fix instants: NavGuidanceMonitor forwards Location.time
+    // untouched and no assertion reads it, so fixed instants keep the
+    // fixture deterministic without seeding relative to the real clock.
+    private val fixedFixTimeMs = 1_786_500_000_000L
+    private val fixedLiveFixTimeMs = fixedFixTimeMs + 60_000L
+
     @Test fun projectionServiceStartDestroyLifecycle() {
         val controller = Robolectric.buildService(ProjectionService::class.java)
         val service = controller.create().get()
@@ -148,7 +154,7 @@ class Y3AutoServiceTest {
         val shadow = Shadows.shadowOf(manager)
         shadow.setProviderEnabled(android.location.LocationManager.GPS_PROVIDER, true)
         val fix = android.location.Location(android.location.LocationManager.GPS_PROVIDER).apply {
-            latitude = 37.7749; longitude = -122.4194; accuracy = 5f; speed = 12f; bearing = 90f; time = System.currentTimeMillis()
+            latitude = 37.7749; longitude = -122.4194; accuracy = 5f; speed = 12f; bearing = 90f; time = fixedFixTimeMs
         }
         shadow.setLastKnownLocation(android.location.LocationManager.GPS_PROVIDER, fix)
         val updates = mutableListOf<com.vayunmathur.auto.protocol.NavSnapshot>()
@@ -166,7 +172,7 @@ class Y3AutoServiceTest {
         val listeners = shadow.getRequestLocationUpdateListeners()
         assertTrue(listeners.isNotEmpty())
         val fix2 = android.location.Location(android.location.LocationManager.GPS_PROVIDER).apply {
-            latitude = 37.8; longitude = -122.5; speed = 0f; time = System.currentTimeMillis()
+            latitude = 37.8; longitude = -122.5; speed = 0f; time = fixedLiveFixTimeMs
         }
         listeners.forEach { it.onLocationChanged(fix2) }
         assertEquals(378_000_000L, monitor.snapshots.value?.latitudeE7)

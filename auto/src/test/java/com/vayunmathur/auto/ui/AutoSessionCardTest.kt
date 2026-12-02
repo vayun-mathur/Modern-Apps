@@ -32,6 +32,12 @@ class AutoSessionCardTest {
     private val appContext: android.content.Context
         get() = ApplicationProvider.getApplicationContext()
 
+    // Fixed fixture instants: SessionCard derives ack-age/elapsed from the
+    // wall clock, but no assertion reads those rows, so fixed instants keep
+    // the fixture deterministic without seeding relative to the real clock.
+    private val fixedLastAckAt = 1_786_500_000_000L
+    private val fixedSessionStartedAt = fixedLastAckAt - 65_000L
+
     private fun bareSnapshot() = SessionSnapshot(
         video = null,
         focusMode = null,
@@ -77,13 +83,13 @@ class AutoSessionCardTest {
         ackMismatches = 2L,
         encodedFps = 30.0,
         ackFps = 29.5,
-        lastAckAt = System.currentTimeMillis(),
+        lastAckAt = fixedLastAckAt,
         lastAckSeq = 77L,
         avgEncodeLatencyUs = 1500L,
         encoderDrains = 4L,
         surfaceValid = true,
         credentialDaysLeft = 5L,
-        sessionStartedAt = System.currentTimeMillis() - 65_000L,
+        sessionStartedAt = fixedSessionStartedAt,
         nowPlaying = NowPlayingInfo(
             title = "Test Song",
             artist = "Test Band",

@@ -18,10 +18,17 @@ import com.vayunmathur.auto.protocol.UsbSessionState
 import com.vayunmathur.auto.protocol.VideoFocus
 import com.vayunmathur.auto.protocol.WirelessSessionState
 import com.vayunmathur.auto.protocol.gal.AudioFocusState
+import com.vayunmathur.library.carhost.CarTemplateView
+import com.vayunmathur.library.carhost.HostTemplate
+import com.vayunmathur.library.carhost.HostUiRow
+import com.vayunmathur.library.carhost.HostUiSection
 import com.vayunmathur.library.ui.DynamicTheme
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
+
+/** Landscape head-unit display, ~Android Auto reference. */
+private const val CAR = "spec:width=1024dp,height=600dp,dpi=160"
 
 /**
  * Store-listing images for `:auto`, rendered from Compose previews instead of an
@@ -33,8 +40,12 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  *
  * Each preview must carry @PreviewTest as well as @Preview and be a member of a class
  * (not a top-level function) or the screenshot engine silently skips it. Everything is
- * a literal so the output is reproducible from a clean checkout. The car templates
- * (AppScreen/LauncherRoot) are out of scope: their geometry comes from the head unit.
+ * a literal so the output is reproducible from a clean checkout. Car-side routes
+ * use the head-unit geometry ([CAR]): the launcher grid renders directly, and a
+ * hosted app renders a representative [HostTemplate] through the same
+ * [CarTemplateView] renderer `AppScreen` uses (its live template and map
+ * surface come from the head unit, so the headless capture feeds the parsed
+ * shape with the flat map placeholder).
  */
 class MetadataPreviews {
 
@@ -131,7 +142,7 @@ class MetadataPreviews {
     )
 
     @PreviewTest
-    @Preview(name = "1-status", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-home-status", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Status() {
         DynamicTheme(darkTheme = true) {
@@ -177,6 +188,40 @@ class MetadataPreviews {
                 onToggle = {},
                 onMoveUp = {},
                 onMoveDown = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-launcher-home", device = CAR, group = "phone", showSystemUi = false)
+    @Composable
+    fun Preview4LauncherHome() {
+        DynamicTheme(darkTheme = true) {
+            LauncherHomeGrid(
+                apps = pinnedRows.map { it.app },
+                onOpen = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-app", device = CAR, group = "phone", showSystemUi = false)
+    @Composable
+    fun Preview5App() {
+        DynamicTheme(darkTheme = true) {
+            CarTemplateView(
+                HostTemplate.TemplateList(
+                    title = "Maps",
+                    sections = listOf(
+                        HostUiSection(
+                            rows = listOf(
+                                HostUiRow("Home", listOf("123 Demo Street")),
+                                HostUiRow("Work", listOf("456 Demo Avenue")),
+                                HostUiRow("Recent places", listOf("Ferry Building")),
+                            ),
+                        ),
+                    ),
+                ),
             )
         }
     }
