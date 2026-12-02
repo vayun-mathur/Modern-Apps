@@ -1,5 +1,7 @@
 package com.vayunmathur.cast.tv.ui
 
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
+
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.vayunmathur.cast.protocol.PlaybackState
 import com.vayunmathur.cast.tv.platform.PlaybackSnapshot
