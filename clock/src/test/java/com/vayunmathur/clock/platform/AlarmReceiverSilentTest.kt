@@ -5,7 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.clock.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.library.ui.RINGTONE_SILENT
 import org.junit.Before
 import org.junit.runner.RunWith

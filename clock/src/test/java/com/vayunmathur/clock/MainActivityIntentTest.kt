@@ -1,4 +1,5 @@
 package com.vayunmathur.clock
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 
 import android.content.Intent
 import android.provider.AlarmClock

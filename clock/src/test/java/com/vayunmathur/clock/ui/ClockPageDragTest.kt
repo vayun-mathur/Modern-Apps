@@ -12,7 +12,7 @@ import androidx.compose.ui.test.up
 import androidx.compose.ui.test.down
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.vayunmathur.clock.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.clock.Route
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.platform.ClockViewModel

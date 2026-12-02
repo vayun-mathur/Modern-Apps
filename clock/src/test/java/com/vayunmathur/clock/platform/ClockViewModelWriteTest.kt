@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.AlarmClock
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.clock.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.clock.Route
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.data.Timer

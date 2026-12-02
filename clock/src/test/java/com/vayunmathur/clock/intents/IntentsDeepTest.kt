@@ -1,6 +1,6 @@
 package com.vayunmathur.clock.intents
 
-import com.vayunmathur.clock.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.library.intents.clock.SetAlarmData
 import com.vayunmathur.library.intents.clock.SetTimerData
 import kotlinx.coroutines.runBlocking

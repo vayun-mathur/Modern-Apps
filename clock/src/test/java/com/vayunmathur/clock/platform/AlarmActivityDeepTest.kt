@@ -3,7 +3,7 @@ package com.vayunmathur.clock.platform
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
-import com.vayunmathur.clock.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.testsupport.awaitWithMainIdle
 import org.junit.Before
 import org.junit.runner.RunWith

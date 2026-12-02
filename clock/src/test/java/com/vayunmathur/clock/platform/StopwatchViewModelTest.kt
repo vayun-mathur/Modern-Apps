@@ -2,7 +2,7 @@ package com.vayunmathur.clock.platform
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.clock.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.clock.data.ClockRepository
 import org.junit.Before
 import org.junit.runner.RunWith
