@@ -123,6 +123,35 @@ fun WebViewModel.closeTab(tabId: String) {
 }
 
 /**
+ * Closes every tab and leaves exactly one fresh new tab in their place, so the browser
+ * never sits at zero tabs. The fresh tab keeps the privacy of the tab that was active
+ * (and of an incognito window), matching [newTab]. Per-tab state and thumbnails for the
+ * closed tabs are dropped, exactly as [closeTab] drops them one tab at a time.
+ */
+fun WebViewModel.clearAllTabs() {
+    val keepPrivate = incognito || activeTab?.isPrivate == true
+    tabs.map { it.id }.forEach { tabId ->
+        tabTitles.remove(tabId)
+        tabProgress.remove(tabId)
+        tabCanGoBack.remove(tabId)
+        tabCanGoForward.remove(tabId)
+        tabCurrentUrl.remove(tabId)
+        blockedCounts.remove(tabId)
+        blockedTotals.remove(tabId)
+        pwaInfos.remove(tabId)
+        TabThumbnailStore.remove(tabId)
+    }
+    tabs.clear()
+    val fresh = blankTab().copy(isPrivate = keepPrivate)
+    tabs.add(fresh)
+    activeTabId = fresh.id
+    omniboxText = ""
+    searchDraft = ""
+    omniboxFocused = false
+    persistTabs()
+}
+
+/**
  * Tab order is the persisted order — [persistTabsSync] writes the list as it stands — so a
  * reorder needs nothing beyond moving the entry and saving.
  */
@@ -149,8 +178,7 @@ fun WebViewModel.navigateActiveTab(input: String) {
     // loading engine HTML in a WebView. The query is stored as a search://
     // pseudo-URL in the tab so tab switching, persistence, and the omnibox keep
     // working unchanged; BrowserContent branches on the scheme. URLs and blank
-    // input still go through the normal path below. Dev-gated: release builds
-    // resolve SELF_HOSTED to the default engine via SearchEngine.effective.
+    // input still go through the normal path below.
     val engine = SearchEngine.effective(searchEngine)
     if (engine == SearchEngine.SELF_HOSTED) {
         val trimmed = input.trim()

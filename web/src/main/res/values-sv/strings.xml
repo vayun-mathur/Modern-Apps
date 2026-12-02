@@ -28,7 +28,6 @@
     <string name="privacy_data">Integritet och data</string>
     <string name="clear_browsing_data">Rensa webbinformation</string>
     <string name="cookies_cache_history_storage_permission">Cookies, cache, historik, lagring, behörigheter</string>
-    <string name="about">Om</string>
     <string name="clear_browsing_data_2">Rensa webbinformation?</string>
     <string name="clears_cookies_cache_storage_history_dow">Rensar cookies, cache, lagring, historik, hämtningar och behörigheter. Flikarna förblir öppna.</string>
     <string name="your_choice_is_saved_per_site_change_it">Ditt val sparas för varje webbplats. Ändra det i Inställningar → Webbplatsdata.</string>
@@ -72,7 +71,6 @@
         <item quantity="one">%1$s PWA</item>
         <item quantity="other">%1$s PWA:er</item>
     </plurals>
-    <string name="engine">Motor: %1$s</string>
     <string name="allow_to_access">Tillåt att %1$s får åtkomst?</string>
     <string name="wants_to_know_your_location">%1$s vill veta var du är.</string>
     <string name="accepted">Godkänd: %1$s</string>
@@ -81,6 +79,7 @@
     <string name="shortcuts_launch_pwaactivity_standalone">Genvägar startar PwaActivity som en fristående WebView med behörighetshantering, hämtningar och tredjepartscookies aktiverade. Om du tar bort den här raderas databasposten; en redan fäst startskärmsikon måste tas bort genom att hålla ned den.</string>
     <string name="bookmarks_inside_will_also_be_deleted">Bokmärken i \"%1$s\" tas också bort.</string>
     <string name="share_link">Dela länk</string>
+    <string name="clear_all_tabs">Stäng alla flikar</string>
     <string name="new_window">Nytt fönster</string>
     <string name="new_incognito_window">Nytt inkognitofönster</string>
     <string name="new_incognito_tab">Ny inkognitoflik</string>

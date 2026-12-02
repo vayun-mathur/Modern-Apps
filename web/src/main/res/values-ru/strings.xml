@@ -28,7 +28,6 @@
     <string name="privacy_data">Конфиденциальность и данные</string>
     <string name="clear_browsing_data">Очистить данные просмотра</string>
     <string name="cookies_cache_history_storage_permission">Cookies, кэш, история, хранилище, разрешения</string>
-    <string name="about">О приложении</string>
     <string name="clear_browsing_data_2">Очистить данные просмотра?</string>
     <string name="clears_cookies_cache_storage_history_dow">Очищает cookies, кэш, хранилище, историю, загрузки, разрешения. Вкладки остаются открытыми.</string>
     <string name="your_choice_is_saved_per_site_change_it">Ваш выбор сохраняется по сайтам. Изменить его в Настройках → Данных сайта.</string>
@@ -81,7 +80,6 @@
         <item quantity="many">%1$s PWA</item>
         <item quantity="other">%1$s PWA</item>
     </plurals>
-    <string name="engine">Движок: %1$s</string>
     <string name="allow_to_access">Предоставить %1$s доступ?</string>
     <string name="wants_to_know_your_location">%1$s хочет знать ваше местоположение.</string>
     <string name="accepted">Принято: %1$s</string>
@@ -89,6 +87,7 @@
     <string name="open_a_site_and_tap_menu_install_app_add">Откройте сайт и нажмите Меню → Установить приложение / Добавить на домашний экран. Создает встроенный ярлык запуска PwaActivity (без браузера chrome). По возможности использует лучшую икону 192x192.</string>
     <string name="shortcuts_launch_pwaactivity_standalone">Ярлыки запускают PwaActivity в автономном WebView (обработка разрешений, загрузки, сторонние файлы cookie включены). \"Удалить здесь\" удаляет записи DB; ярлык должен быть удален с помощью долгого нажатия.</string>
     <string name="bookmarks_inside_will_also_be_deleted">Закладки внутри «%1$s» также будут удалены.</string>
+    <string name="clear_all_tabs">Закрыть все вкладки</string>
     <string name="new_window">Новое окно</string>
     <string name="new_incognito_window">Новое окно Инкогнито</string>
     <string name="new_incognito_tab">Новая вкладка Incognito</string>

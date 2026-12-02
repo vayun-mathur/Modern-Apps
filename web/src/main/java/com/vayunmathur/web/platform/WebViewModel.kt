@@ -436,7 +436,6 @@ class WebViewModel(
         }
         searchEngineName?.let {
             runCatching { SearchEngine.valueOf(it) }.getOrNull()?.let { se ->
-                // Dev-gated engine never survives into a release build.
                 searchEngine = SearchEngine.effective(se)
             }
         }

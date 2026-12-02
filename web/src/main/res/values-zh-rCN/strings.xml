@@ -15,7 +15,6 @@
     <string name="your_choice_is_saved_per_site_change_it">您的选择按网站保存。可在设置 → 网站数据中进行更改。</string>
     <string name="javascript">JavaScript</string>
     <string name="installed_apps">已安装应用</string>
-    <string name="engine">引擎：%1$s</string>
     <string name="cookies_cache_history_storage_permission">Cookie、缓存、历史记录、存储、权限</string>
     <string name="permissions">权限</string>
     <string name="choose_files">选择文件</string>
@@ -42,7 +41,6 @@
     <plurals name="pwas">
         <item quantity="other">%1$s 个 PWA</item>
     </plurals>
-    <string name="about">关于</string>
     <string name="private_prefix">私密 •</string>
     <string name="site_data">网站数据</string>
     <string name="privacy_data">隐私和数据</string>
@@ -75,6 +73,7 @@
     <string name="search_engine">搜索引擎</string>
     <string name="bookmarks">书签</string>
     <string name="allow_to_access">允许 %1$s 访问吗？</string>
+    <string name="clear_all_tabs">关闭所有标签页</string>
     <string name="new_window">新窗口</string>
     <string name="new_incognito_window">新无痕窗口</string>
     <string name="new_incognito_tab">新无痕标签页</string>

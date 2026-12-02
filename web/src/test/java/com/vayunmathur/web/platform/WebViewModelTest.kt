@@ -98,6 +98,28 @@ class WebViewModelTest {
         assertTrue(v.activeTab!!.isNewTab)
     }
 
+    @Test fun closingLastTabReplacesItWithFreshNewTab() {
+        val v = vm()
+        v.newTab(url = "https://only.example")
+        val oldId = v.activeTabId
+        v.closeTab(oldId!!)
+        assertEquals(1, v.tabs.size)
+        assertTrue(v.activeTab!!.isNewTab)
+        assertTrue(v.activeTabId != oldId)
+    }
+
+    @Test fun clearAllTabsLeavesExactlyOneFreshTab() {
+        val v = vm()
+        v.newTab(url = "https://a.example"); v.newTab(url = "https://b.example"); v.newTab(url = "https://c.example")
+        val oldIds = v.tabs.map { it.id }.toSet()
+        v.clearAllTabs()
+        assertEquals(1, v.tabs.size)
+        assertTrue(v.activeTab!!.isNewTab)
+        assertEquals(v.tabs.single().id, v.activeTabId)
+        assertTrue(v.activeTabId !in oldIds)
+        assertEquals("", v.omniboxText)
+    }
+
     @Test fun closeUnknownAndMoveValidation() {
         val v = vm()
         v.newTab(url = "https://a.example"); v.newTab(url = "https://b.example"); v.newTab(url = "https://c.example")

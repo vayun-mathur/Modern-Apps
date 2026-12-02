@@ -51,6 +51,14 @@ import kotlin.math.abs
 /** Minimum tile width: keeps a tile big enough to recognise a page in while letting wider windows fit more columns. */
 private const val MIN_TILE_WIDTH_DP = 180
 
+/**
+ * Space left below the last grid row so it scrolls fully clear of the bottom
+ * navigation area (the browser toolbar when it sits at the bottom, plus the
+ * system navigation bar below it). The switcher is a full-screen overlay, so
+ * without this inset its last row would rest underneath that area.
+ */
+internal val TAB_SWITCHER_BOTTOM_INSET = 96.dp
+
 /** How far across itself a tile has to travel before letting go of it closes the tab. */
 private const val FLICK_FRACTION = 0.4f
 
@@ -76,9 +84,9 @@ private const val FLICK_OUT_MILLIS = 150
  * is normal when reordering, so a scheme that read the release would close tabs that were being
  * moved — and closing a tab cannot be undone.
  *
- * Flicking is suppressed when there is only one tab, because closing the last tab immediately
- * creates a blank one, which would appear under the finger and read as the flick having failed.
- * The close button stays on every tile regardless: it is the affordance that works with TalkBack.
+ * Closing the last tab is allowed: [onClose] replaces it with a fresh new tab, so the
+ * browser never sits at zero tabs. The close button stays on every tile regardless:
+ * it is the affordance that works with TalkBack.
  */
 @Composable
 fun TabSwitcher(
@@ -89,6 +97,7 @@ fun TabSwitcher(
     onNewTab: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onClearAll: () -> Unit = {},
     onReorder: (from: Int, to: Int) -> Unit = { _, _ -> },
     onNewIncognitoTab: () -> Unit = {},
     onNewWindow: () -> Unit = onNewTab,
@@ -113,7 +122,7 @@ fun TabSwitcher(
                 columns = adaptiveGridCells(MIN_TILE_WIDTH_DP.dp),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(8.dp),
+                contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = TAB_SWITCHER_BOTTOM_INSET),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -153,7 +162,6 @@ fun TabSwitcher(
                             onSwap = { haptics.tick() },
                             onDragStopped = { haptics.confirm() },
                             horizontalFlick = HorizontalFlick(
-                                enabled = { tabs.size > 1 },
                                 onDrag = { flickX = it },
                                 onRelease = { dx, velocity ->
                                     val thrown = abs(velocity) > FLICK_VELOCITY && velocity * dx > 0f
@@ -196,6 +204,12 @@ fun TabSwitcher(
                             OutlinedButton(onClick = onNewIncognitoWindow, modifier = Modifier.weight(1f)) {
                                 Text(stringResource(R.string.new_incognito_window))
                             }
+                        }
+                        OutlinedButton(
+                            onClick = onClearAll,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.clear_all_tabs))
                         }
                     }
                 }

@@ -61,11 +61,11 @@
         <item quantity="one">%1$s fail</item>
         <item quantity="other">%1$s faili</item>
     </plurals>
-    <string name="engine">Renderdusmootor: %1$s</string>
     <string name="wants_to_know_your_location">%1$s soovib teada sinu asukohta.</string>
     <string name="share_link">Jaga linki</string>
     <string name="clear_browsing_data_2">Kas kustutad veebisirvimise andmed?</string>
     <string name="clears_cookies_cache_storage_history_dow">Sellega eemaldad küpsised, puhverdatud andmed, brauseri andmeruumi sisu, ajaloo, allalaadimiste teave ja antud õigused. Vahekaardid jäävad avatuks.</string>
+    <string name="clear_all_tabs">Sulge kõik vahekaardid</string>
     <string name="new_window">Uus aken</string>
     <string name="new_incognito_window">Uus privaatne aken</string>
     <string name="new_incognito_tab">Uus privaatne vahekaart</string>
@@ -93,7 +93,6 @@
     <string name="shields_down">Kaitse pole selle saidi puhul töös</string>
     <string name="shields_for_host">Kaitse „%1$s“ saidi puhul</string>
     <string name="shields_no_site_exceptions">Veebisaidi-kohaseid muudatusi veel pole. Veebisaidi seadistuste kohendamiseks klõpsa tööriistaribal olevat kilpi.</string>
-    <string name="about">Saidi teave</string>
     <plurals name="pwas">
         <item quantity="one">%1$s PWA</item>
         <item quantity="other">%1$s PWA-d</item>

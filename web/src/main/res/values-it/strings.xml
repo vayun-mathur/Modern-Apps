@@ -61,7 +61,6 @@
         <item quantity="many">%1$s PWA</item>
         <item quantity="other">%1$s PWA</item>
     </plurals>
-    <string name="engine">Motore: %1$s</string>
     <string name="allow_to_access">Concedere a %1$s di accedere?</string>
     <string name="wants_to_know_your_location">%1$s desidera conoscere la tua posizione.</string>
     <string name="accepted">Accettato: %1$s</string>
@@ -76,7 +75,7 @@
     <string name="privacy_data">Privacy e dati</string>
     <string name="clear_browsing_data">Cancella dati di navigazione</string>
     <string name="cookies_cache_history_storage_permission">Cookie, cache, cronologia, archiviazione, autorizzazioni</string>
-    <string name="about">Informazioni</string>
     <string name="no_site_data_yet_cookies_localstorage_in">Nessun dato del sito ancora presente. Cookie, localStorage, IndexedDB e autorizzazioni persistono tra i caricamenti nella directory del profilo WebView. Le schede private sono escluse.</string>
     <string name="open_a_site_and_tap_menu_install_app_add">Apri un sito e tocca Menu → Installa app / Aggiungi a schermata home. Crea una scorciatoia bloccata che avvia PwaActivity in modo autonomo (senza l\'interfaccia del browser). L\'icona utilizza l\'icona migliore 192x192 o apple-touch-icon; in alternativa usa un riaquadro con lettera.</string>
+    <string name="clear_all_tabs">Chiudi tutte le schede</string>
 </resources>

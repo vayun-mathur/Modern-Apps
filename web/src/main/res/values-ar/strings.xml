@@ -25,7 +25,6 @@
     <string name="privacy_data">الخصوصية والبيانات</string>
     <string name="clear_browsing_data">مسح بيانات التصفح</string>
     <string name="cookies_cache_history_storage_permission">ملفات تعريف الارتباط، ذاكرة التخزين المؤقت، السجل، التخزين، الأذونات</string>
-    <string name="about">حول</string>
     <string name="clear_browsing_data_2">مسح بيانات التصفح؟</string>
     <string name="clears_cookies_cache_storage_history_dow">يمسح ملفات تعريف الارتباط، الذاكرة المؤقتة، التخزين، السجل، التنزيلات، الأذونات. علامات التبويب تظل مفتوحة.</string>
     <string name="your_choice_is_saved_per_site_change_it">يتم حفظ اختيارك لكل موقع. قم بتغييره في الإعدادات ← بيانات الموقع.</string>
@@ -69,13 +68,13 @@
         <item quantity="many">%1$s ملف</item>
         <item quantity="other">%1$s ملف</item>
     </plurals>
-    <string name="engine">المحرك: %1$s</string>
     <string name="allow_to_access">السماح لـ %1$s بالوصول؟</string>
     <string name="wants_to_know_your_location">%1$s يريد معرفة موقعك الجغرافي.</string>
     <string name="accepted">تم القبول: %1$s</string>
     <string name="open_a_site_and_tap_menu_install_app_add">افتح موقعًا واضغط على القائمة ← تثبيت التطبيق / إضافة إلى الشاشة الرئيسية. ينشئ اختصارًا مثبتًا يُشغّل PwaActivity بشكل مستقل (بدون متصفح chrome). يستخدم الرمز أفضل رمز 192x192 أو apple-touch-icon؛ ويعود إلى مربع الحرف.</string>
     <string name="bookmarks_inside_will_also_be_deleted">الإشارات المرجعية داخل \"%1$s\" سيتم أيضًا حذفها.</string>
     <string name="share_link">مشاركة الرابط</string>
+    <string name="clear_all_tabs">مسح كل علامات التبويب</string>
     <string name="new_window">نافذة جديدة</string>
     <string name="new_incognito_window">نافذة التصفح الخفي جديدة</string>
     <string name="new_incognito_tab">علامة تبويب التصفح الخفي جديدة</string>

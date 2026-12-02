@@ -1,10 +1,13 @@
 package com.vayunmathur.web.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.web.platform.BrowserTab
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,6 +68,39 @@ class TabSwitcherTest {
         rule.onNodeWithContentDescription("Add").performClick()
         rule.waitForIdle()
         assertTrue(opened)
+    }
+
+    @Test
+    fun `clear all tabs button closes every tab`() {
+        var cleared = false
+        rule.setContent {
+            TabSwitcher(
+                tabs = listOf(
+                    BrowserTab(id = "1", url = "https://example.com", title = "Example"),
+                    BrowserTab(id = "2", url = "https://other.org", title = "Other"),
+                ),
+                activeTabId = "1",
+                onSwitch = {},
+                onClose = {},
+                onNewTab = {},
+                onDismiss = {},
+                onClearAll = { cleared = true },
+            )
+        }
+        rule.waitForIdle()
+        // The actions live below the tiles; scroll the grid so the footer composes.
+        rule.onNode(hasScrollAction()).performScrollToIndex(2)
+        rule.waitForIdle()
+        rule.onNodeWithText("Clear all tabs").performClick()
+        rule.waitForIdle()
+        assertTrue(cleared)
+    }
+
+    @Test
+    fun `tab grid keeps a bottom inset clear of the navigation area`() {
+        // The switcher is a full-screen overlay: the inset below its last row
+        // must clear the bottom browser toolbar plus the system nav bar.
+        assertTrue(TAB_SWITCHER_BOTTOM_INSET >= 64.dp)
     }
 
     @Test

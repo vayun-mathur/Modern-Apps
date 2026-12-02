@@ -27,7 +27,6 @@
     <string name="privacy_data">Privacy &amp; data</string>
     <string name="clear_browsing_data">Clear browsing data</string>
     <string name="cookies_cache_history_storage_permission">Cookies, cache, history, storage, permissions</string>
-    <string name="about">About</string>
     <string name="clear_browsing_data_2">Clear browsing data?</string>
     <string name="clears_cookies_cache_storage_history_dow">Clears cookies, cache, storage, history, downloads, permissions. Tabs stay open.</string>
     <string name="your_choice_is_saved_per_site_change_it">Your choice is saved per site. Change it in Settings → Site data.</string>
@@ -72,7 +71,6 @@
         <item quantity="one">%1$s PWA</item>
         <item quantity="other">%1$s PWAs</item>
     </plurals>
-    <string name="engine">Engine: %1$s</string>
     <string name="allow_to_access">Allow %1$s to access?</string>
     <string name="wants_to_know_your_location">%1$s wants to know your location.</string>
     <string name="accepted">Accepted: %1$s</string>
@@ -81,6 +79,7 @@
     <string name="shortcuts_launch_pwaactivity_standalone">Shortcuts open sites on their own without browser controls. Removing one here deletes it; remove a pinned icon by long-pressing it.</string>
     <string name="bookmarks_inside_will_also_be_deleted">Bookmarks inside \"%1$s\" will also be deleted.</string>
     <string name="share_link">Share link</string>
+    <string name="clear_all_tabs">Clear all tabs</string>
     <string name="new_window">New Window</string>
     <string name="new_incognito_window">New Incognito Window</string>
     <string name="new_incognito_tab">New Incognito Tab</string>

@@ -53,10 +53,23 @@ class BrowserStateTest {
     }
 
     @Test
-    fun `self-hosted is only effective in dev builds`() {
-        val eff = SearchEngine.effective(SearchEngine.SELF_HOSTED)
-        assertTrue(eff == SearchEngine.SELF_HOSTED || eff == SearchEngine.DEFAULT)
+    fun `MA Search is pickable and effective in every build`() {
+        assertEquals("MA Search", SearchEngine.SELF_HOSTED.displayName)
+        assertTrue(SearchEngine.SELF_HOSTED in SearchEngine.PICKABLE)
+        assertEquals(SearchEngine.SELF_HOSTED, SearchEngine.effective(SearchEngine.SELF_HOSTED))
         assertEquals(SearchEngine.GOOGLE, SearchEngine.effective(SearchEngine.GOOGLE))
+    }
+
+    @Test
+    fun `MA Search builds query urls against the first-party search API`() {
+        assertEquals(
+            "https://api.maproj.org/api/search?q=hello%20world",
+            SearchEngine.SELF_HOSTED.buildQueryUrl("hello world"),
+        )
+        assertEquals(
+            "https://api.maproj.org/api/search",
+            SearchEngine.SELF_HOSTED.homepage,
+        )
     }
 
     // ---------------------------------------------------------- BrowserUtils

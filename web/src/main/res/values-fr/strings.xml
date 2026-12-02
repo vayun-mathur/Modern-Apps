@@ -15,7 +15,6 @@
     <string name="your_choice_is_saved_per_site_change_it">Votre choix est enregistré pour chaque site. Modifiez-le dans Paramètres → Données des sites.</string>
     <string name="javascript">JavaScript</string>
     <string name="installed_apps">Applications installées</string>
-    <string name="engine">Moteur : %1$s</string>
     <string name="cookies_cache_history_storage_permission">Cookies, cache, historique, stockage et autorisations</string>
     <string name="permissions">Autorisations</string>
     <string name="choose_files">Choisir des fichiers</string>
@@ -46,7 +45,6 @@
         <item quantity="many">%1$s PWA</item>
         <item quantity="other">%1$s PWA</item>
     </plurals>
-    <string name="about">À propos</string>
     <string name="private_prefix">Privé •</string>
     <string name="site_data">Données des sites</string>
     <string name="privacy_data">Confidentialité et données</string>
@@ -83,6 +81,7 @@
     <string name="search_engine">Moteur de recherche</string>
     <string name="bookmarks">Favoris</string>
     <string name="allow_to_access">Autoriser %1$s à y accéder ?</string>
+    <string name="clear_all_tabs">Fermer tous les onglets</string>
     <string name="new_window">Nouvelle fenêtre</string>
     <string name="new_incognito_window">Nouvelle fenêtre de navigation privée</string>
     <string name="new_incognito_tab">Nouvel onglet de navigation privée</string>

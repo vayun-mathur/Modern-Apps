@@ -23,6 +23,7 @@ import com.vayunmathur.web.platform.blockedCount
 import com.vayunmathur.web.platform.clearFileChooser
 import com.vayunmathur.web.platform.clearLocalNetworkPrompt
 import com.vayunmathur.web.platform.clearPermissionPrompt
+import com.vayunmathur.web.platform.clearAllTabs
 import com.vayunmathur.web.platform.closeTab
 import com.vayunmathur.web.platform.denyGeolocation
 import com.vayunmathur.web.platform.farblingConfig
@@ -70,6 +71,7 @@ internal fun BrowserOverlays(
             activeTabId = viewModel.activeTabId,
             onSwitch = { viewModel.switchToTab(it) },
             onClose = { viewModel.closeTab(it) },
+            onClearAll = { viewModel.clearAllTabs() },
             onReorder = { from, to -> viewModel.moveTab(from, to) },
             onNewTab = { viewModel.newTab(isPrivate = viewModel.incognito || viewModel.activeTab?.isPrivate == true) },
             onNewIncognitoTab = { viewModel.newTab(isPrivate = true) },
