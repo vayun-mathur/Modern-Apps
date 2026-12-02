@@ -12,8 +12,9 @@ import com.vayunmathur.library.wearlink.calendar.buildWearSnapshot
 import com.vayunmathur.library.wearlink.calendar.wearCompanionPresent
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,14 +44,18 @@ data class WearSyncState(
 )
 
 /**
- * Phone side of the wear sync over WearLink (RFCOMM, :library:wearlink):
- * presence is a completed handshake, the snapshot is a data item, and the
- * watch's request-sync is a message handled here while this process lives.
+ * Phone side of the wear sync over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns):
+ * presence is the peer-link Connected state the conduit reports, the
+ * snapshot is a data item, and the watch's request-sync is a message
+ * handled here while this process lives.
  *
- * "No Bluetooth permission / no watch / watch without the companion" is a
+ * "Watch app absent / no watch / watch without the companion" is a
  * normal state ([WearSyncState.companionPresent] = false), never a crash.
- * There is no Play-services listener service any more: a sync request
- * arriving while the phone app is dead waits until it next runs.
+ * There is no Play-services listener service: a sync request arriving
+ * while the phone app is dead waits until it next runs, and the snapshot
+ * republishes on conduit Connected and on calendar changes.
  */
 class WearCalendarSync private constructor(context: Context) {
 
@@ -92,7 +97,13 @@ class WearCalendarSync private constructor(context: Context) {
         }
     }
 
-    private val node = WearLinkNode(appContext, WearCalendarProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the calendar paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node = WearLinkClientNode(
+        appContext,
+        ConduitProtocol.routeKey(WearCalendarProtocol.SNAPSHOT_PATH),
+        listener,
+    )
 
     private var started = false
     private var pendingPublish: Job? = null
@@ -141,7 +152,7 @@ class WearCalendarSync private constructor(context: Context) {
                 )
             }
         } else {
-            Log.status(TAG, "publish snapshot not delivered (no live WearLink session)")
+            Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
     }
 

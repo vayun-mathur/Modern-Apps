@@ -42,7 +42,10 @@ class MainActivity : MaActivity() {
     private val pendingDate = mutableStateOf<LocalDate?>(null)
 
     override fun onCreateBeforeContent() {
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
+        // No Bluetooth prompt here: the Watch app owns the conduit link
+        // and its permission. Wear sync runs over WearLinkClientNode via
+        // CalendarViewModel; with the Watch app absent it reports
+        // NotInstalled/Unavailable and the calendar keeps working locally.
         updateWidgetPreviews(CalendarGlanceWidgetReceiver::class)
         handleIntent(intent)
     }
