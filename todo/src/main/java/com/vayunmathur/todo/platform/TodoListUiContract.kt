@@ -23,6 +23,8 @@ data class TodoListUiState(
     val showAddButton: Boolean = true,
     /** Epoch ms the relative due labels are computed against. */
     val now: Long = System.currentTimeMillis(),
+    /** Incremented by the binding page when a bulk dialog route applies, so the screen drops its selection. */
+    val bulkClearSignal: Int = 0,
     /** False until the todos DAO emits at least once, so an empty list can show a spinner. */
     val hasLoaded: Boolean = true,
 )
@@ -51,6 +53,12 @@ interface TodoListActions {
     fun move(todos: List<Todo>, listSyncId: String?) {}
     fun reschedule(todos: List<Todo>, dueAt: Long?) {}
     fun setPriority(todos: List<Todo>, priority: Int) {}
+
+    /** Pushes the bulk move-to-list dialog route for the selected task [ids]. */
+    fun openBulkMove(ids: List<Long>) {}
+
+    /** Pushes the bulk date-picker dialog route for the selected task [ids]. */
+    fun openBulkDate(ids: List<Long>) {}
 
     /** Shared no-op TodoListActions instance for previews. */
     companion object {

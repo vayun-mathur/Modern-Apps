@@ -15,6 +15,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.todo.ui.dialogs.ListEditDialog
+import com.vayunmathur.todo.ui.dialogs.ListPickerDialog
+import com.vayunmathur.todo.ui.dialogs.ListSectionPickerDialog
+import com.vayunmathur.todo.ui.dialogs.TodoDatePickerDialog
+import com.vayunmathur.todo.ui.dialogs.TodoTimePickerDialog
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.domain.DueBucket
@@ -71,26 +76,29 @@ class TodoComposeInteractionsTest {
         rule.onNodeWithContentDescription("Close").performClick(); assertTrue(cleared)
     }
     @Test fun bulkBarMoveToListPicker() {
-        var moved: String? = "unset"
+        var opened = false
         val actions = object : BulkActions {
             override fun clear() {}; override fun selectAll() {}; override fun complete() {}; override fun delete() {}
-            override fun move(listSyncId: String?) { moved = listSyncId }; override fun reschedule(dueAt: Long?) {}; override fun setPriority(priority: Int) {}
+            override fun move(listSyncId: String?) {}; override fun reschedule(dueAt: Long?) {}; override fun setPriority(priority: Int) {}
+            override fun openMovePicker() { opened = true }
         }
         rule.setContent { DynamicTheme { BulkActionBar(count = 1, lists = lists, actions = actions) } }
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Move to\u2026").performClick()
-        rule.onNodeWithText("Work").performClick()
-        assertEquals("work", moved)
+        // The dialog itself is a route; the bar only requests it.
+        assertTrue(opened)
     }
     @Test fun bulkBarPickDateOpensPicker() {
+        var opened = false
         val actions = object : BulkActions {
             override fun clear() {}; override fun selectAll() {}; override fun complete() {}; override fun delete() {}
             override fun move(listSyncId: String?) {}; override fun reschedule(dueAt: Long?) {}; override fun setPriority(priority: Int) {}
+            override fun openDatePicker() { opened = true }
         }
         rule.setContent { DynamicTheme { BulkActionBar(count = 1, lists = lists, actions = actions) } }
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Pick a date\u2026").performClick()
-        rule.onNodeWithText("OK").assertIsDisplayed()
+        assertTrue(opened)
     }
     @Test fun editorSheetHostRepeat() {
         var updated: Todo? = null
@@ -415,26 +423,22 @@ class TodoComposeDetail2Test {
     private val lists = listOf(work)
 
     @Test fun detailDeleteConfirmFlow() {
-        var deleted = false
-        val actions = object : TodoActions { override fun deleteTodo() { deleted = true } }
+        var opened = false
+        val actions = object : TodoActions { override fun openDeleteConfirm() { opened = true } }
         val state = TodoUiState(todo = Todo(id = 1, title = "To delete"), lists = lists, now = now)
         rule.setContent { DynamicTheme { TodoDetailScreen(state, actions) } }
         rule.onNodeWithContentDescription("Delete").performClick()
-        rule.onNodeWithText("Delete task?").assertIsDisplayed()
-        // confirm button is the second "Delete" text node
-        rule.onAllNodesWithText("Delete")[0].performClick()
-        assertTrue(deleted)
+        // The confirmation itself is a dialog route; the screen only requests it.
+        assertTrue(opened)
     }
     @Test fun detailMoveToListFlow() {
-        var updated: Todo? = null
-        val actions = object : TodoActions { override fun update(transform: (Todo) -> Todo) { updated = transform(Todo(id = 1, title = "t")) } }
+        var opened = false
+        val actions = object : TodoActions { override fun openMoveToList() { opened = true } }
         val state = TodoUiState(todo = Todo(id = 1, title = "Mover", listSyncId = null), lists = lists, now = now)
         rule.setContent { DynamicTheme { TodoDetailScreen(state, actions) } }
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Move to\u2026").performClick()
-        rule.onNodeWithText("Later").performClick()
-        assertEquals("work", updated?.listSyncId)
-        assertEquals("Later", updated?.section)
+        assertTrue(opened)
     }
     @Test fun detailCheckboxAndChipsSheets() {
         var done: Boolean? = null
@@ -555,19 +559,18 @@ class TodoComposeFinalTest {
         assertNotNull(updated)
     }
     @Test fun listScreenBulkMoveAndReschedule() {
-        var moved: String? = "unset"; var rescheduled: Long? = -5L
+        var movedIds: List<Long>? = null
         val todos = listOf(Todo(id = 1, syncId = "a", title = "Bulk move task", position = 1.0))
         val model = com.vayunmathur.todo.domain.TodoListModel(groups = listOf(TodoGroup(GroupKey.None, listOf(TodoRow(todos[0])))))
         val actions = object : TodoListActions {
-            override fun move(t: List<Todo>, listSyncId: String?) { moved = listSyncId }
-            override fun reschedule(t: List<Todo>, dueAt: Long?) { rescheduled = dueAt }
+            override fun openBulkMove(ids: List<Long>) { movedIds = ids }
         }
         rule.setContent { DynamicTheme { TodoListScreen(state = TodoListUiState(view = TodoView.All, model = model, lists = lists, now = now), actions = actions) } }
         rule.onNodeWithText("Bulk move task").performTouchInput { longClick() }
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Move to\u2026").performClick()
-        rule.onNodeWithText("Work").performClick()
-        assertEquals("work", moved)
+        // The dialog route carries the selected ids; its entry applies the move.
+        assertEquals(listOf(1L), movedIds)
     }
     @Test fun reminderRepeatingPickTime() {
         var result: Long? = null

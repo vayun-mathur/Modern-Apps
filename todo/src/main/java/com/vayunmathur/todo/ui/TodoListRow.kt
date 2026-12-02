@@ -1,10 +1,7 @@
 package com.vayunmathur.todo.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -107,16 +104,15 @@ data class TodoRowDisplay(
 
 @Composable
 private fun DragHandle(reorder: TodoReorderState, key: Long, haptics: Haptics) {
-    // Demoted from IconButton: not a button — reorderDragHandle owns the
-    // gesture (NoDeadClick lint).
-    Box(
-        modifier = Modifier.size(48.dp).reorderDragHandle(
+    // Not a button: the reorder modifier owns the drag gesture, so the grip
+    // is a plain container rather than a tappable IconButton with no click.
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier.reorderDragHandle(
             reorderState = reorder.drag,
             key = key,
             onDragStarted = { haptics.longPress() },
             onDragStopped = { haptics.confirm() },
         ),
-        contentAlignment = Alignment.Center,
     ) {
         IconDragHandle()
     }

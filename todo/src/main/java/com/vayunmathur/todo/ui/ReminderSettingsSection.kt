@@ -1,10 +1,6 @@
 package com.vayunmathur.todo.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.DateString
@@ -24,10 +20,10 @@ fun ReminderSettingsSection(
     digestMinutes: Long,
     onDigestEnabled: (Boolean) -> Unit,
     onDigestMinutes: (Long) -> Unit,
+    onOpenDigestTimePicker: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val requestPermission = rememberNotificationPermissionRequest()
-    var pickTime by remember { mutableStateOf(false) }
     val time = LocalTime((digestMinutes / MINUTES_PER_HOUR).toInt(), (digestMinutes % MINUTES_PER_HOUR).toInt())
     SettingsSection(title = stringResource(R.string.settings_reminders)) {
         SettingsSwitchRow(
@@ -43,7 +39,7 @@ fun ReminderSettingsSection(
             title = stringResource(R.string.settings_digest_time),
             supportingText = DateString.time(time, rememberIs24Hour()),
             enabled = digestEnabled,
-            onClick = { pickTime = true },
+            onClick = onOpenDigestTimePicker,
         )
         if (!SpecialAccess.hasExactAlarms(context)) {
             SettingsRow(
@@ -54,12 +50,6 @@ fun ReminderSettingsSection(
         }
     }
     SettingsDivider()
-    if (pickTime) {
-        TodoTimePickerDialog(initial = time, onConfirm = {
-            onDigestMinutes(it.hour.toLong() * MINUTES_PER_HOUR + it.minute)
-            pickTime = false
-        }, onDismiss = { pickTime = false })
-    }
 }
 
 private const val MINUTES_PER_HOUR = 60

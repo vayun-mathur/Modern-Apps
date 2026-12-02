@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.CheckboxDefaults
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
@@ -45,7 +44,6 @@ import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.platform.TodoActions
 import com.vayunmathur.todo.platform.TodoUiState
-import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The todo editor, with no dependency on the ViewModel or the back stack so it can be
@@ -56,9 +54,7 @@ import com.vayunmathur.library.ui.R as UiR
 @Composable
 fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
     val todo = state.todo
-    var showDeleteConfirm by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
-    var pickList by remember { mutableStateOf(false) }
     val titleFocus = remember { FocusRequester() }
     LaunchedEffect(state.isNew) { if (state.isNew) titleFocus.requestFocus() }
     val notes = key(todo.syncId) {
@@ -73,7 +69,7 @@ fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
             if (notes.focused) OdfMarkdownEditorToolbar(notes)
         },
         actions = {
-            IconButton(onClick = { showDeleteConfirm = true }) { IconDelete() }
+            IconButton(onClick = { actions.openDeleteConfirm() }) { IconDelete() }
             IconButton(onClick = { menu = true }) { IconMoreVert() }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
@@ -90,7 +86,7 @@ fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
                     leadingIcon = { IconMove() },
                     onClick = {
                         menu = false
-                        pickList = true
+                        actions.openMoveToList()
                     },
                 )
             }
@@ -146,21 +142,4 @@ fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
         if (!state.isNew) EditorMetaFooter(todo, Modifier.padding(vertical = 16.dp))
     }
 
-    if (pickList) {
-        ListSectionPickerDialog(state.lists, todo.listSyncId, todo.section, onPick = { list, section ->
-            actions.update { it.copy(listSyncId = list, section = section) }
-            pickList = false
-        }, onDismiss = { pickList = false })
-    }
-    if (showDeleteConfirm) {
-        ConfirmDialog(
-            title = stringResource(R.string.delete_todo),
-            message = stringResource(R.string.delete_todo_confirm),
-            confirmLabel = stringResource(R.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = { actions.deleteTodo() },
-            onDismiss = { showDeleteConfirm = false },
-        )
-    }
 }

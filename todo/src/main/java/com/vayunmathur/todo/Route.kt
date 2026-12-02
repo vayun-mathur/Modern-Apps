@@ -17,4 +17,36 @@ sealed interface Route : NavKey {
     /** The app settings screen. */
     @Serializable
     data object Settings : Route
+
+    /** Create ([listSyncId] null) or edit a list dialog. */
+    @Serializable
+    data class ListEditDialog(val listSyncId: String? = null) : Route
+
+    /** Delete confirmation dialog for the list with [listSyncId]. */
+    @Serializable
+    data class DeleteListDialog(val listSyncId: String) : Route
+
+    /** Delete confirmation dialog for the task with [todoId]. */
+    @Serializable
+    data class DeleteTodoDialog(val todoId: Long) : Route
+
+    /** Move dialog (list + section) for the task with [todoId]. */
+    @Serializable
+    data class MoveTodoDialog(val todoId: Long) : Route
+
+    /** Move dialog for the bulk-selected tasks with [todoIds]. */
+    @Serializable
+    data class BulkMoveDialog(val todoIds: List<Long>) : Route
+
+    /** Date picker dialog rescheduling the bulk-selected tasks with [todoIds]. */
+    @Serializable
+    data class BulkDateDialog(val todoIds: List<Long>) : Route
+
+    /** Import confirmation dialog; the parsed tasks are held by the ViewModel. */
+    @Serializable
+    data object ImportConfirmDialog : Route
+
+    /** Time picker dialog for the daily digest time, starting at [minutes] after midnight. */
+    @Serializable
+    data class DigestTimeDialog(val minutes: Long) : Route
 }

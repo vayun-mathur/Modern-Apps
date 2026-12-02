@@ -1,4 +1,5 @@
 package com.vayunmathur.todo.ui
+// DIALOG LOCAL EXCEPTION: the multi-line paste confirmation returns the joined text to the local quick-add composer (add-as-one) as well as creating tasks through it; composer text is local field state with no route/result shape
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

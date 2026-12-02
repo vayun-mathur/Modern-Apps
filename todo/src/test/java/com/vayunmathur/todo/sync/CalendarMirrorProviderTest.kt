@@ -1,4 +1,5 @@
 package com.vayunmathur.todo.sync
+// FIXTURE RELATIVE-TIME EXCEPTION: calendar-mirror fixtures seed timed events relative to the provider under test, which compares them against the real wall clock
 
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 

@@ -1,4 +1,5 @@
 package com.vayunmathur.todo.data
+// FIXTURE RELATIVE-TIME EXCEPTION: hybrid-stamp fixtures seed a future stamp relative to the stamp code under test, which compares it against the real wall clock
 
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 

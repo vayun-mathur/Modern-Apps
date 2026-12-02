@@ -6,6 +6,7 @@ _Install: ./install todo (dev by default)._
 - Gradle: :todo / dir: todo/
 - Package roots present: ui, data, domain, platform, sync, notifications, widget, service, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt, TodoApplication.kt
+- Dialog routes: `Route` dialog destinations (list edit/delete, todo delete/move, bulk move/date, import confirm, digest time) are `DialogPage()` entries in Navigation.kt rendering stateless content from `ui/dialogs/`; sheet-nested pickers and the quick-add paste confirm remain local (see DIALOG LOCAL EXCEPTION markers in those files)
 - Deps: :library:room, :library:widgets, :library:wearlink
 - Metadata: metadata_data/todo.md (present)
 - Rust: no / screenshotTest: yes
@@ -32,6 +33,8 @@ _Install: ./install todo (dev by default)._
 - TodoQuery.kt, TodoView.kt, QuickAddParser.kt + QuickAddWords.kt, Recurrence.kt, Completion.kt, DueDates.kt, DueBuckets.kt, Positions.kt, Reminders.kt, format/
 ### platform/
 - TodoViewModel.kt, TodoEditor.kt, TodoListUiContract.kt, TodoEditorUiContract.kt, TodoBackground.kt, IntentRouter.kt, TodoDataTransfer.kt, AppBackupAgent.kt
+### ui/dialogs/
+- ListPickerDialog.kt, ListSectionPickerDialog.kt, ListEditDialog.kt, TodoDatePickerDialog.kt, TodoTimePickerDialog.kt, DeleteTodoDialog.kt, DeleteListDialog.kt, ImportConfirmDialog.kt (stateless dialog content for the dialog routes)
 ### sync/
 - RelayTodoProvider.kt, RelayEnvelopes.kt, CalendarMirror.kt, WearTodoSync.kt (phone side of the wear companion; wire protocol `com.vayunmathur.library.wearlink.todo.WearTodoProtocol` in `:library:wearlink`, shared with `:todo-wear`)
 ### notifications/ widget/ service/ intents/

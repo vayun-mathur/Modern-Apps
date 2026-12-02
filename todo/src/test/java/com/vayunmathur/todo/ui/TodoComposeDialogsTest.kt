@@ -10,6 +10,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.todo.ui.dialogs.ListEditDialog
+import com.vayunmathur.todo.ui.dialogs.ListPickerDialog
+import com.vayunmathur.todo.ui.dialogs.ListSectionPickerDialog
+import com.vayunmathur.todo.ui.dialogs.TodoDatePickerDialog
+import com.vayunmathur.todo.ui.dialogs.TodoTimePickerDialog
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.domain.DueDates

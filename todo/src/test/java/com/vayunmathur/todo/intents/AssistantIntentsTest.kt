@@ -1,4 +1,5 @@
 package com.vayunmathur.todo.intents
+// FIXTURE RELATIVE-TIME EXCEPTION: assistant-intent fixtures seed due times relative to the intent handlers and repository under test, which read the real wall clock for today/future queries
 
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 

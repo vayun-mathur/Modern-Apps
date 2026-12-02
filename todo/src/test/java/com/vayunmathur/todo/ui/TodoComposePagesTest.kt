@@ -11,6 +11,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.NavBackStack
+import androidx.compose.runtime.CompositionLocalProvider
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.NavResultRegistry
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.todo.Route
 import com.vayunmathur.todo.data.TestTodoRepository
@@ -115,7 +118,7 @@ class TodoComposePagesTest {
         val vm = viewModel()
         val route = Route.TodoList(TodoView.All.key)
         val stack = NavBackStack<Route>(arrayOf(route))
-        rule.setContent { DynamicTheme { TodoListPage(stack, vm, route, onMenu = {}) } }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { DynamicTheme { TodoListPage(stack, vm, route, onMenu = {}) } } }
         rule.onNodeWithText("Page task alpha").assertIsDisplayed()
         rule.onNodeWithText("Page task beta").assertIsDisplayed()
     }
@@ -125,7 +128,7 @@ class TodoComposePagesTest {
         val vm = viewModel()
         val route = Route.TodoList(TodoView.Inbox.key)
         val stack = NavBackStack<Route>(arrayOf(route))
-        rule.setContent { DynamicTheme { TodoListPage(stack, vm, route, onMenu = null) } }
+        rule.setContent { CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) { DynamicTheme { TodoListPage(stack, vm, route, onMenu = null) } } }
         rule.runOnIdle { vm.requestQuickAdd("Sheet task") }
         rule.onNodeWithText("Sheet task").assertExists()
     }
@@ -182,10 +185,12 @@ class TodoComposePagesTest {
         val stack = NavBackStack<Route>(arrayOf(route))
         lateinit var shell: TodoShellState
         rule.setContent {
-            DynamicTheme {
-                shell = rememberTodoShellState()
-                TodoShell(shell, vm, stack) {
-                    TodoListPage(stack, vm, route, onMenu = {})
+            CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) {
+                DynamicTheme {
+                    shell = rememberTodoShellState()
+                    TodoShell(shell, vm, stack) {
+                        TodoListPage(stack, vm, route, onMenu = {})
+                    }
                 }
             }
         }

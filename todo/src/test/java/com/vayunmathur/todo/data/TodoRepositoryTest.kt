@@ -1,4 +1,5 @@
 package com.vayunmathur.todo.data
+// FIXTURE RELATIVE-TIME EXCEPTION: repository fixtures seed past/current timestamps relative to the repository under test, which queries and stamps against the real wall clock
 
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 

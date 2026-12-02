@@ -39,6 +39,7 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: TodoViewModel) {
                 digestMinutes = digestMinutes,
                 onDigestEnabled = { on -> viewModel.updateSettings { setDigestEnabled(on) } },
                 onDigestMinutes = { m -> viewModel.updateSettings { setDigestMinutes(m) } },
+                onOpenDigestTimePicker = { backStack.add(Route.DigestTimeDialog(digestMinutes)) },
             )
             SyncSettingsSection(
                 calendarMirror = calendarMirror,
@@ -47,6 +48,6 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: TodoViewModel) {
                 pendingChanges = pendingSync,
             )
         },
-        dataSection = { DataSettingsSection(viewModel) },
+        dataSection = { DataSettingsSection(viewModel, onOpenImportConfirm = { backStack.add(Route.ImportConfirmDialog) }) },
     )
 }

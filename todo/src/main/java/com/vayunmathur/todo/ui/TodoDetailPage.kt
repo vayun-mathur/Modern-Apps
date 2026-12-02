@@ -41,6 +41,12 @@ fun TodoDetailPage(backStack: NavBackStack<Route>, viewModel: TodoViewModel, rou
                 editor.delete()
                 backStack.pop()
             }
+            override fun openDeleteConfirm() {
+                backStack.add(Route.DeleteTodoDialog(route.id))
+            }
+            override fun openMoveToList() {
+                backStack.add(Route.MoveTodoDialog(route.id))
+            }
         }
     }
 

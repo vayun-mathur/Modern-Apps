@@ -1,4 +1,4 @@
-package com.vayunmathur.todo.ui
+package com.vayunmathur.todo.ui.dialogs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +34,8 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.TodoList
+import com.vayunmathur.todo.ui.LIST_ICON_KEYS
+import com.vayunmathur.todo.ui.ListIcon
 import com.vayunmathur.library.ui.R as UiR
 
 /** Create or edit a list: name, colour, icon and sections. Deleting moves its tasks to the Inbox. */

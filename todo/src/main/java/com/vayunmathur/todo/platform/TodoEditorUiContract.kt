@@ -32,6 +32,12 @@ interface TodoActions {
     fun duplicate() {}
     fun deleteTodo() {}
 
+    /** Pushes the delete-confirmation dialog route for this task. */
+    fun openDeleteConfirm() {}
+
+    /** Pushes the move-to-list dialog route for this task. */
+    fun openMoveToList() {}
+
     /** Shared no-op TodoActions instance for previews. */
     companion object {
         val Noop: TodoActions = object : TodoActions {}

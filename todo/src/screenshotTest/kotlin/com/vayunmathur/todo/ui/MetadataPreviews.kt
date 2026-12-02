@@ -20,6 +20,19 @@ import com.vayunmathur.todo.platform.TodoActions
 import com.vayunmathur.todo.platform.TodoListActions
 import com.vayunmathur.todo.platform.TodoListUiState
 import com.vayunmathur.todo.platform.TodoUiState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.NavResultRegistry
+import com.vayunmathur.todo.domain.format.ImportedTask
+import com.vayunmathur.todo.ui.dialogs.DeleteListDialog
+import com.vayunmathur.todo.ui.dialogs.DeleteTodoDialog
+import com.vayunmathur.todo.ui.dialogs.ImportConfirmDialog
+import com.vayunmathur.todo.ui.dialogs.ListEditDialog
+import com.vayunmathur.todo.ui.dialogs.ListPickerDialog
+import com.vayunmathur.todo.ui.dialogs.ListSectionPickerDialog
+import com.vayunmathur.todo.ui.dialogs.TodoDatePickerDialog
+import com.vayunmathur.todo.ui.dialogs.TodoTimePickerDialog
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -53,9 +66,15 @@ private fun at(offset: Int, h: Int, m: Int = 0) = DueDates.at(TODAY.plus(offset,
  * makes the images reproducible from a clean checkout.
  *
  * Coverage: every `Route` destination is shown — `TodoList` (Today/All/search),
- * `TodoDetail` (editor) and `Settings` on phone, plus the main list on large-tablet.
+ * `TodoDetail` (editor), `Settings` and the dialog routes on phone, plus the main list on large-tablet.
  */
 class MetadataPreviews {
+    /** TodoListScreen collects bulk-dialog results, so previews provide a registry. */
+    @Composable
+    private fun WithRegistry(content: @Composable () -> Unit) {
+        CompositionLocalProvider(LocalNavResultRegistry provides remember { NavResultRegistry() }) { content() }
+    }
+
     private val work = TodoList(id = 1, syncId = "work", name = "Work", color = 0xFF1E88E5.toInt(), icon = "work")
     private val home = TodoList(id = 2, syncId = "home", name = "Home", color = 0xFF43A047.toInt(), icon = "home")
     private val lists = listOf(work, home)
@@ -107,16 +126,16 @@ class MetadataPreviews {
     )
 
     @PreviewTest
-    @Preview(name = "1-today", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-todo-list", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Today() {
         DynamicTheme(darkTheme = true) {
-            TodoListScreen(state = listState(), actions = TodoListActions.Noop)
+            WithRegistry { TodoListScreen(state = listState(), actions = TodoListActions.Noop) }
         }
     }
 
     @PreviewTest
-    @Preview(name = "2-editor", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-todo-detail", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Editor() {
         DynamicTheme(darkTheme = true) {
@@ -134,20 +153,20 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "4-list", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "4-todo-list-all", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview4List() {
         DynamicTheme(darkTheme = true) {
-            TodoListScreen(state = listState(TodoView.All, query = ""), actions = TodoListActions.Noop)
+            WithRegistry { TodoListScreen(state = listState(TodoView.All, query = ""), actions = TodoListActions.Noop) }
         }
     }
 
     @PreviewTest
-    @Preview(name = "5-search", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "5-todo-list-search", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview5Search() {
         DynamicTheme(darkTheme = true) {
-            TodoListScreen(state = listState(query = "the"), actions = TodoListActions.Noop)
+            WithRegistry { TodoListScreen(state = listState(query = "the"), actions = TodoListActions.Noop) }
         }
     }
 
@@ -168,6 +187,7 @@ class MetadataPreviews {
     @Composable
     fun Preview6Tablet() {
         DynamicTheme(darkTheme = true) {
+          WithRegistry {
             Row {
                 Surface(Modifier.width(280.dp).fillMaxHeight()) { ViewDrawerContent(drawerState, object : DrawerActions {}) }
                 Surface(Modifier.width(500.dp).fillMaxHeight()) {
@@ -175,6 +195,7 @@ class MetadataPreviews {
                 }
                 Surface(Modifier.fillMaxHeight()) { TodoDetailScreen(state = editorState, actions = TodoActions.Noop) }
             }
+          }
         }
     }
 
@@ -183,7 +204,83 @@ class MetadataPreviews {
     @Composable
     fun Preview8LargeTablet() {
         DynamicTheme(darkTheme = true) {
-            TodoListScreen(state = listState(), actions = TodoListActions.Noop)
+            WithRegistry { TodoListScreen(state = listState(), actions = TodoListActions.Noop) }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-list-edit-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview9ListEditDialog() {
+        DynamicTheme(darkTheme = true) {
+            ListEditDialog(list = work, onSave = {}, onDelete = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-delete-list-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview10DeleteListDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteListDialog(listName = "Work", onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-delete-todo-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview11DeleteTodoDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteTodoDialog(onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-move-todo-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview12MoveTodoDialog() {
+        DynamicTheme(darkTheme = true) {
+            ListSectionPickerDialog(lists = lists, currentList = "work", currentSection = null, onPick = { _, _ -> }, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-bulk-move-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview13BulkMoveDialog() {
+        DynamicTheme(darkTheme = true) {
+            ListPickerDialog(lists = lists, current = "", onPick = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-bulk-date-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview14BulkDateDialog() {
+        DynamicTheme(darkTheme = true) {
+            TodoDatePickerDialog(initial = NOW, onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-import-confirm-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview15ImportConfirmDialog() {
+        DynamicTheme(darkTheme = true) {
+            ImportConfirmDialog(
+                tasks = listOf(ImportedTask(title = "Renew passport"), ImportedTask(title = "Book dentist")),
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-digest-time-dialog", device = PHONE, group = "phone")
+    @Composable
+    fun Preview16DigestTimeDialog() {
+        DynamicTheme(darkTheme = true) {
+            TodoTimePickerDialog(initial = LocalTime(8, 0), onConfirm = {}, onDismiss = {})
         }
     }
 }

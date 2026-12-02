@@ -132,6 +132,17 @@ fun TodoListScreen(
             actions.setPriority(selectedTodos, priority)
             selected = emptySet()
         }
+        override fun openMovePicker() {
+            actions.openBulkMove(selected.map { it })
+        }
+        override fun openDatePicker() {
+            actions.openBulkDate(selected.map { it })
+        }
+    }
+    // Bulk dialog routes act through the ViewModel and report back to the
+    // binding page, which bumps this signal; the selection is then spent.
+    androidx.compose.runtime.LaunchedEffect(state.bulkClearSignal) {
+        if (state.bulkClearSignal > 0) selected = emptySet()
     }
 
     LazyListScaffold(
@@ -241,3 +252,6 @@ private fun move(rows: List<TodoRow>, row: TodoRow, direction: Int): Todo? {
     val positions = rows.map { it.todo.position }
     return row.todo.withPosition(Positions.forMove(positions, i, target))
 }
+
+/** Result key bulk dialog routes dispatch after applying a move/reschedule. */
+const val BULK_RESULT_KEY = "todo-bulk-applied"

@@ -1,9 +1,10 @@
-package com.vayunmathur.todo.ui
+package com.vayunmathur.todo.ui.dialogs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -24,24 +25,26 @@ import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.library.ui.R as UiR
 
-/** Pick a list, or the Inbox (null). */
+/** Pick the Inbox, a list, or a section inside a list. */
 @Composable
-fun ListPickerDialog(
+fun ListSectionPickerDialog(
     lists: List<TodoList>,
-    current: String?,
-    onPick: (String?) -> Unit,
+    currentList: String?,
+    currentSection: String?,
+    onPick: (listSyncId: String?, section: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val check: @Composable (Boolean) -> (@Composable () -> Unit)? = { on -> if (on) ({ IconCheck() }) else null }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.move_to)) },
+        title = { Text(stringResource(R.string.list)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.view_inbox)) },
                     leadingContent = { IconInbox() },
-                    trailingContent = if (current == null) ({ IconCheck() }) else null,
-                    modifier = Modifier.clickable { onPick(null) },
+                    trailingContent = check(currentList == null),
+                    modifier = Modifier.clickable { onPick(null, null) },
                 )
                 lists.forEach { list ->
                     ListItem(
@@ -50,9 +53,16 @@ fun ListPickerDialog(
                             val color = list.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
                             Box(Modifier.size(16.dp).background(color, CircleShape))
                         },
-                        trailingContent = if (current == list.syncId) ({ IconCheck() }) else null,
-                        modifier = Modifier.clickable { onPick(list.syncId) },
+                        trailingContent = check(currentList == list.syncId && currentSection == null),
+                        modifier = Modifier.clickable { onPick(list.syncId, null) },
                     )
+                    list.sections.forEach { section ->
+                        ListItem(
+                            headlineContent = { Text(section) },
+                            trailingContent = check(currentList == list.syncId && currentSection == section),
+                            modifier = Modifier.clickable { onPick(list.syncId, section) }.padding(start = 32.dp),
+                        )
+                    }
                 }
             }
         },

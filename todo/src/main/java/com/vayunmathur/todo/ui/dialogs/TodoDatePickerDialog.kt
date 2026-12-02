@@ -1,4 +1,4 @@
-package com.vayunmathur.todo.ui
+package com.vayunmathur.todo.ui.dialogs
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource

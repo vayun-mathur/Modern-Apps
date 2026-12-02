@@ -5,6 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.ResultEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.vayunmathur.todo.Route
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.newSyncId
@@ -31,6 +34,8 @@ fun TodoListPage(
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val hasLoaded by viewModel.hasLoadedTodos.collectAsStateWithLifecycle()
     val quickAddRequest by viewModel.quickAddRequest.collectAsStateWithLifecycle()
+    var bulkClearSignal by remember { mutableIntStateOf(0) }
+    ResultEffect<Boolean>(com.vayunmathur.todo.ui.BULK_RESULT_KEY) { bulkClearSignal++ }
 
     val actions = remember(backStack, viewModel, onMenu, view) {
         object : TodoListActions {
@@ -48,6 +53,8 @@ fun TodoListPage(
             override fun move(todos: List<Todo>, listSyncId: String?) = viewModel.move(todos, listSyncId)
             override fun reschedule(todos: List<Todo>, dueAt: Long?) = viewModel.reschedule(todos, dueAt)
             override fun setPriority(todos: List<Todo>, priority: Int) = viewModel.setPriority(todos, priority)
+            override fun openBulkMove(ids: List<Long>) { backStack.add(Route.BulkMoveDialog(ids)) }
+            override fun openBulkDate(ids: List<Long>) { backStack.add(Route.BulkDateDialog(ids)) }
         }
     }
 
@@ -60,6 +67,7 @@ fun TodoListPage(
             sort = sort,
             showAddButton = backStack.last() !is Route.TodoDetail,
             now = model.second,
+            bulkClearSignal = bulkClearSignal,
             hasLoaded = hasLoaded,
         ),
         actions = actions,

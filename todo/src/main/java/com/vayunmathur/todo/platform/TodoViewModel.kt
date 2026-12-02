@@ -168,6 +168,18 @@ class TodoViewModel(
         }
     }
 
+    /** Tasks parsed from an import file, awaiting confirmation in the import dialog route. */
+    private val _importPreview = MutableStateFlow<List<ImportedTask>>(emptyList())
+    val importPreview: StateFlow<List<ImportedTask>> = _importPreview.asStateFlow()
+
+    fun setImportPreview(tasks: List<ImportedTask>) {
+        _importPreview.value = tasks
+    }
+
+    fun clearImportPreview() {
+        _importPreview.value = emptyList()
+    }
+
     fun updateSettings(block: suspend TodoSettings.() -> Unit) {
         viewModelScope.launch(io) { settings.block() }
     }

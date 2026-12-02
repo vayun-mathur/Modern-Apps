@@ -32,6 +32,12 @@ interface BulkActions {
     fun move(listSyncId: String?)
     fun reschedule(dueAt: Long?)
     fun setPriority(priority: Int)
+
+    /** Pushes the move-to-list dialog route; its entry applies the pick. */
+    fun openMovePicker() {}
+
+    /** Pushes the date-picker dialog route; its entry applies the pick. */
+    fun openDatePicker() {}
 }
 
 /** Top bar shown while tasks are selected. */
@@ -39,8 +45,6 @@ interface BulkActions {
 @Composable
 fun BulkActionBar(count: Int, lists: List<TodoList>, actions: BulkActions) {
     var menu by remember { mutableStateOf(false) }
-    var pickList by remember { mutableStateOf(false) }
-    var pickDate by remember { mutableStateOf(false) }
 
     TopAppBar(
         title = { Text(pluralStringResource(R.plurals.selected_count, count, count)) },
@@ -57,12 +61,12 @@ fun BulkActionBar(count: Int, lists: List<TodoList>, actions: BulkActions) {
                     })
                 }
                 item(R.string.select_all, actions::selectAll)
-                item(R.string.move_to) { pickList = true }
+                item(R.string.move_to) { actions.openMovePicker() }
                 HorizontalDivider()
                 DueShortcuts.entries.forEach { shortcut ->
                     item(shortcut.label) { actions.reschedule(shortcut.dueAt()) }
                 }
-                item(R.string.pick_date) { pickDate = true }
+                item(R.string.pick_date) { actions.openDatePicker() }
                 HorizontalDivider()
                 for (p in 1..Todo.PRIORITY_MAX) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.priority_n, p)) }, onClick = {
@@ -75,18 +79,6 @@ fun BulkActionBar(count: Int, lists: List<TodoList>, actions: BulkActions) {
         },
     )
 
-    if (pickList) {
-        ListPickerDialog(lists, current = "", onPick = {
-            actions.move(it)
-            pickList = false
-        }, onDismiss = { pickList = false })
-    }
-    if (pickDate) {
-        TodoDatePickerDialog(initial = null, onConfirm = {
-            actions.reschedule(it)
-            pickDate = false
-        }, onDismiss = { pickDate = false })
-    }
 }
 
 private val DueShortcuts.label: Int
