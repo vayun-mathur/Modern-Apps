@@ -323,7 +323,7 @@ fun WorldCreatorScreen(
             Text(stringResource(R.string.game_mode), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for ((m, label) in listOf(WorldMode.CREATIVE to R.string.mode_creative, WorldMode.SURVIVAL to R.string.mode_survival)) {
-                    if (mode == m) Button(onClick = {}, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
+                    if (mode == m) Button(onClick = { mode = m }, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
                     else OutlinedButton(onClick = { mode = m }, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
                 }
             }
