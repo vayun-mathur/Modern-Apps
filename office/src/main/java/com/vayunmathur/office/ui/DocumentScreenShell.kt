@@ -44,7 +44,9 @@ import com.vayunmathur.office.platform.save
 import kotlinx.coroutines.CoroutineScope
 
 import com.vayunmathur.office.MainActivity
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.office.Navigation
+import com.vayunmathur.office.Route
 import com.vayunmathur.office.R
 internal val DrawerWidth = 280.dp
 internal val SavingSpinnerSize = 20.dp
@@ -116,6 +118,7 @@ internal fun DocumentDrawerShell(
     onCellSelected: (Int, Int, Int) -> Unit,
     onSlideChange: (Int) -> Unit,
     onSlideElementSelected: (Int, Int) -> Unit,
+    backStack: NavBackStack<Route>? = null,
     focusedPara: Int,
     onBack: () -> Unit,
     onBecameOnline: (String) -> Unit,
@@ -148,6 +151,7 @@ internal fun DocumentDrawerShell(
             onCellSelected = onCellSelected,
             onSlideChange = onSlideChange,
             onSlideElementSelected = onSlideElementSelected,
+            backStack = backStack,
             onBack = onBack,
             bodyFocusRequester = bodyFocusRequester,
             onBodyFocusChanged = onBodyFocusChanged,

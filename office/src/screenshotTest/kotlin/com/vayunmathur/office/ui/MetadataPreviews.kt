@@ -36,6 +36,9 @@ import com.vayunmathur.office.ui.DocumentChrome
 import com.vayunmathur.office.ui.DrawerOutline
 import com.vayunmathur.office.ui.HomeScreen
 import com.vayunmathur.office.ui.OfficeLightTheme
+import com.vayunmathur.office.ui.dialogs.DeleteOnlineDocumentDialogContent
+import com.vayunmathur.office.ui.dialogs.GoToSlideDialogContent
+import com.vayunmathur.office.ui.dialogs.SlideshowDialogContent
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -200,13 +203,14 @@ private val SamplePresentation = OdfDocument.Presentation(
  * functions. Order comes from the function names (Preview1…, Preview2…).
  *
  * Coverage: `OfflineHome`, the three offline editor bodies (text/sheet/slides,
- * the renderable form of `OfflineEditor`), the outline drawer, and
- * `OnlineHome` in its disabled state on phone, plus the wide editor layout on
- * large-tablet (main/editor wide variant).
- * Exceptions: the enabled `OnlineHome` list and `OnlineEditor` need the E2EE
- * relay session + OfficeViewModel, and the full editor chrome needs the native
- * `office_engine` (above) — Layoutlib cannot load that native library, so only
- * the document bodies are shown, exactly as the header above describes.
+ * the renderable form of `OfflineEditor`), the outline drawer,
+ * `OnlineHome` in its disabled state, the `OnlineEditor` document body, and
+ * the three dialog routes (delete-online-document, go-to-slide, slideshow)
+ * on phone, plus the wide editor layout on large-tablet.
+ * The enabled `OnlineHome` list needs the E2EE relay session + OfficeViewModel,
+ * and the full editor chrome needs the native `office_engine` (above) —
+ * Layoutlib cannot load that native library, so only the document bodies are
+ * shown, exactly as the header above describes.
  */
 class MetadataPreviews {
 
@@ -223,14 +227,14 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "1-document", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-offline-editor", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Document() {
         Paper { TextDocumentView(doc = SampleTextDocument) }
     }
 
     @PreviewTest
-    @Preview(name = "2-spreadsheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-offline-editor-spreadsheet", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Spreadsheet() {
         Paper {
@@ -242,28 +246,28 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-presentation", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-offline-editor-presentation", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3Presentation() {
         Paper { PresentationView(doc = SamplePresentation) }
     }
 
     @PreviewTest
-    @Preview(name = "4-home", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "4-offline-home", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview4Home() {
         ChromePreview()
     }
 
     @PreviewTest
-    @Preview(name = "8-home-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "8-offline-home-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview8HomeExpanded() {
         ChromePreview()
     }
 
     @PreviewTest
-    @Preview(name = "7-online-disabled", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "7-online-home-disabled", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview7OnlineDisabled() {
         DynamicTheme(darkTheme = true) {
@@ -324,6 +328,38 @@ class MetadataPreviews {
             }
         }
     }
+    @PreviewTest
+    @Preview(name = "9-online-editor", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9OnlineEditor() {
+        Paper { TextDocumentView(doc = SampleTextDocument) }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-delete-online-document-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10DeleteOnlineDocumentDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteOnlineDocumentDialogContent(title = "Q3 Report", owner = true, onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-go-to-slide-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11GoToSlideDialog() {
+        DynamicTheme(darkTheme = true) {
+            GoToSlideDialogContent(total = 3, onGo = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-slideshow-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12SlideshowDialog() {
+        Paper { SlideshowDialogContent(slides = SamplePresentation.slides, startIndex = 0, onSlideChange = {}, onDismiss = {}) }
+    }
+
 }
 
 /**

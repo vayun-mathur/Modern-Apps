@@ -35,6 +35,7 @@ SCAFFOLD_SEARCH	launcher/src/main/java/com/vayunmathur/launcher/ui/WidgetPickerC
 SCAFFOLD_SEARCH	launcher/src/test/java/com/vayunmathur/launcher/ui/LauncherDrawerUiTest.kt	(malformed: no colon prefix)	1
 SCAFFOLD_SEARCH	library/ui/src/main/java/com/vayunmathur/library/ui/AppScaffold.kt	<reason>` marker.	1
 SCAFFOLD_SEARCH	library/ui/src/main/java/com/vayunmathur/library/ui/CommonSearchBar.kt	<reason>` marker (sheet/drawer-local pickers).	1
+SCAFFOLD_SEARCH	office/src/main/java/com/vayunmathur/office/ui/OfficeDocumentFindBars.kt	expandable find-in-document bar in the editor; its match/replace controls and document-list results surface have no scaffold search host	1
 SCAFFOLD_SEARCH	photos/src/main/java/com/vayunmathur/photos/ui/GalleryScreen.kt	expandable SearchBar supplied as the AppScaffold topBar; its expanded overlay is the search-results photo grid	1
 SCAFFOLD_SEARCH	taxi/src/main/java/com/vayunmathur/taxi/ui/RideInputs.kt	inline two-field origin/destination pair on the Ride booking screen (Route.Ride SiblingPage, not a DialogPage); ScaffoldSearch is a single top-bar field and cannot host both pickup and destination fields sharing one active-field suggestion list	1
 SCAFFOLD_SEARCH	weather/src/main/java/com/vayunmathur/weather/ui/SearchLocationPage.kt	dialog-local location search inside a DialogPage route's Surface; no scaffold host	1

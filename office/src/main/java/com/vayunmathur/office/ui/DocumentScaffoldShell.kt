@@ -46,7 +46,9 @@ import com.vayunmathur.office.platform.OfficeViewModel
 import com.vayunmathur.office.platform.needsSaveAs
 import com.vayunmathur.office.platform.save
 import kotlinx.coroutines.CoroutineScope
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.office.MainActivity
+import com.vayunmathur.office.Route
 import com.vayunmathur.office.Navigation
 import com.vayunmathur.office.R
 
@@ -70,6 +72,7 @@ internal fun DocumentScaffoldShell(
     onCellSelected: (Int, Int, Int) -> Unit,
     onSlideChange: (Int) -> Unit,
     onSlideElementSelected: (Int, Int) -> Unit,
+    backStack: NavBackStack<Route>? = null,
     onBack: () -> Unit,
     bodyFocusRequester: FocusRequester? = null,
     onBodyFocusChanged: (Boolean) -> Unit = {},
@@ -127,6 +130,7 @@ internal fun DocumentScaffoldShell(
             onCellSelected = onCellSelected,
             onSlideChange = onSlideChange,
             onSlideElementSelected = onSlideElementSelected,
+            backStack = backStack,
             bodyFocusRequester = bodyFocusRequester,
             onBodyFocusChanged = onBodyFocusChanged,
         )

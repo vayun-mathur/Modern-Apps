@@ -20,6 +20,8 @@ import com.vayunmathur.library.ui.EditorFormat
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.library.ui.rememberDrawerState
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.office.Route
 import com.vayunmathur.office.platform.OfficeViewModel
 import com.vayunmathur.office.platform.needsSaveAs
 import com.vayunmathur.office.platform.runParagraphIndexAt
@@ -35,6 +37,7 @@ fun DocumentScreen(
     viewModel: OfficeViewModel,
     activity: ComponentActivity,
     onBack: () -> Unit,
+    backStack: NavBackStack<Route>? = null,
     onBecameOnline: (String) -> Unit = {}) {
     val s = rememberDocumentScreenState()
     val sel = rememberScreenSelection(s)
@@ -135,6 +138,7 @@ fun DocumentScreen(
         onCellSelected = { si, r, c -> sel.activeCell = Triple(si, r, c) },
         onSlideChange = { sel.activeSlide = it },
         onSlideElementSelected = { si, e -> sel.activeSlide = si; sel.activeSlideEl = e },
+        backStack = backStack,
         focusedPara = focusedPara,
         onBack = onBack,
         onBecameOnline = onBecameOnline,

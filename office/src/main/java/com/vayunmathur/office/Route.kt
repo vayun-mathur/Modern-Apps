@@ -14,4 +14,27 @@ sealed interface Route : NavKey {
     @Serializable data class OfflineEditor(val uri: String? = null) : Route
     /** Editing a cloud-synced document, identified by its document id. */
     @Serializable data class OnlineEditor(val docId: String) : Route
+
+    /**
+     * Delete/remove confirmation for one online document. The document it
+     * acts on ([docId], its [title] and whether the user [owner]s it)
+     * travels in the route, never as pending state in the online list.
+     */
+    @Serializable data class DeleteOnlineDocumentDialog(
+        val docId: String,
+        val title: String,
+        val owner: Boolean,
+    ) : Route
+
+    /**
+     * Go-to-slide picker for the presentation editor. [total] is the slide
+     * count; the chosen index returns through the nav result registry.
+     */
+    @Serializable data class GoToSlideDialog(val total: Int) : Route
+
+    /**
+     * Full-screen slideshow for the presentation editor, starting at
+     * [startIndex]; the final index returns through the nav result registry.
+     */
+    @Serializable data class SlideshowDialog(val startIndex: Int) : Route
 }

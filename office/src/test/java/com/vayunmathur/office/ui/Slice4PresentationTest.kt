@@ -95,20 +95,27 @@ class Slice4PresentationTest {
     }
 
     @Test fun slideshowDialogShowsAndCloses() {
-        rule.setContent { PresentationView(doc = deck()) }
-        rule.onNodeWithText("Play", substring = true).performClick()
+        var dismissed = false
+        rule.setContent {
+            com.vayunmathur.office.ui.dialogs.SlideshowDialogContent(
+                slides = deck().slides, startIndex = 0,
+                onSlideChange = {}, onDismiss = { dismissed = true })
+        }
         // Slideshow renders the slide canvas plus a position counter.
         rule.onNodeWithText("1 / 2").assertIsDisplayed()
         rule.onNodeWithText("Close").performClick()
-        rule.onNodeWithText("1 / 2").assertDoesNotExist()
+        assertTrue(dismissed)
     }
 
     @Test fun goToSlideJumps() {
-        rule.setContent { PresentationView(doc = deck()) }
-        rule.onNodeWithText("Slide 1 of 2", substring = true).performClick()
+        var chosen = -1
+        rule.setContent {
+            com.vayunmathur.office.ui.dialogs.GoToSlideDialogContent(
+                total = 2, onGo = { chosen = it }, onDismiss = {})
+        }
         rule.onNode(hasSetTextAction()).performTextInput("2")
         rule.onNodeWithText("Go").performClick()
-        rule.onNodeWithText("Slide 2 of 2").assertIsDisplayed()
+        assertEquals(1, chosen)
     }
 
     @Test fun deleteSlideInEditMode() {

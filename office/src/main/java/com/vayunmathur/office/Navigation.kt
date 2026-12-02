@@ -65,6 +65,7 @@ fun Navigation(viewModel: OfficeViewModel, activity: MainActivity, intentUri: Ur
             when (val s = state) {
                 is OfficeViewModel.ViewState.Loaded -> DocumentScreen(
                     document = s.document, viewModel = viewModel, activity = activity,
+                    backStack = backStack,
                     onBack = { leaveEditor() },
                     // When an offline doc is shared it becomes a cloud doc — switch its route.
                     onBecameOnline = { id -> backStack.setLast(Route.OnlineEditor(id)) }

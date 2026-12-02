@@ -42,7 +42,9 @@ import com.vayunmathur.office.platform.OfficeViewModel
 import com.vayunmathur.office.platform.needsSaveAs
 import com.vayunmathur.office.platform.save
 import kotlinx.coroutines.CoroutineScope
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.office.MainActivity
+import com.vayunmathur.office.Route
 import com.vayunmathur.office.Navigation
 import com.vayunmathur.office.R
 
@@ -64,6 +66,7 @@ internal fun DocumentScaffoldBody(
     onCellSelected: (Int, Int, Int) -> Unit,
     onSlideChange: (Int) -> Unit,
     onSlideElementSelected: (Int, Int) -> Unit,
+    backStack: NavBackStack<Route>? = null,
     modifier: Modifier = Modifier,
     bodyFocusRequester: FocusRequester? = null,
     onBodyFocusChanged: (Boolean) -> Unit = {},
@@ -87,6 +90,7 @@ internal fun DocumentScaffoldBody(
             onCellSelected = onCellSelected,
             onSlideChange = onSlideChange,
             onSlideElementSelected = onSlideElementSelected,
+            backStack = backStack,
             modifier = modifier,
             bodyFocusRequester = bodyFocusRequester,
             onBodyFocusChanged = onBodyFocusChanged,
@@ -157,6 +161,7 @@ internal fun DocumentEditorPane(
     onCellSelected: (Int, Int, Int) -> Unit,
     onSlideChange: (Int) -> Unit,
     onSlideElementSelected: (Int, Int) -> Unit,
+    backStack: NavBackStack<Route>? = null,
     modifier: Modifier = Modifier,
     bodyFocusRequester: FocusRequester? = null,
     onBodyFocusChanged: (Boolean) -> Unit = {},
@@ -179,6 +184,7 @@ internal fun DocumentEditorPane(
                         listState = listState, onRunSelectionChange = onRunSelectionChange,
                         onCellFocus = onCellFocus, onCellSelected = onCellSelected,
                         onSlideChange = onSlideChange, onSlideElementSelected = onSlideElementSelected,
+                        backStack = backStack,
                         modifier = Modifier.fillMaxSize(),
                         bodyFocusRequester = bodyFocusRequester,
                         onBodyFocusChanged = onBodyFocusChanged)
@@ -190,6 +196,7 @@ internal fun DocumentEditorPane(
                 listState = listState, onRunSelectionChange = onRunSelectionChange,
                 onCellFocus = onCellFocus, onCellSelected = onCellSelected,
                 onSlideChange = onSlideChange, onSlideElementSelected = onSlideElementSelected,
+                backStack = backStack,
                 modifier = Modifier.fillMaxSize(),
                 bodyFocusRequester = bodyFocusRequester,
                 onBodyFocusChanged = onBodyFocusChanged)
@@ -210,6 +217,7 @@ internal fun EditorDocumentPane(
     onCellSelected: (Int, Int, Int) -> Unit,
     onSlideChange: (Int) -> Unit,
     onSlideElementSelected: (Int, Int) -> Unit,
+    backStack: NavBackStack<Route>? = null,
     modifier: Modifier = Modifier,
     bodyFocusRequester: FocusRequester? = null,
     onBodyFocusChanged: (Boolean) -> Unit = {},
@@ -234,6 +242,7 @@ internal fun EditorDocumentPane(
         onCropImage = { bi -> s.cropImageBlock = bi },
         onCropSlide = { si, e -> s.cropSlideTarget = si to e },
         onCropSheet = { si, e -> s.cropSheetTarget = si to e },
+        backStack = backStack,
         modifier = modifier,
         bodyFocusRequester = bodyFocusRequester,
         onBodyFocusChanged = onBodyFocusChanged,

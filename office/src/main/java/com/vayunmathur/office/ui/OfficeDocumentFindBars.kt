@@ -1,5 +1,6 @@
 package com.vayunmathur.office.ui
 
+// SCAFFOLD SEARCH EXCEPTION: expandable find-in-document bar in the editor; its match/replace controls and document-list results surface have no scaffold search host
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer

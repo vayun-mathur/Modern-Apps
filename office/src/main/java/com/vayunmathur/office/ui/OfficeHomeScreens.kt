@@ -66,10 +66,11 @@ internal fun OfficeTabs(
                 )
             }
             entry<Route.OnlineHome>(metadata = SiblingPage()) {
-                OnlineTab(viewModel = viewModel, onOpenDoc = onOpenOnlineDoc)
+                OnlineTab(viewModel = viewModel, onOpenDoc = onOpenOnlineDoc, backStack = backStack)
             }
             entry<Route.OfflineEditor> { editorContent() }
             entry<Route.OnlineEditor> { editorContent() }
+            officeDialogEntries(backStack, viewModel)
         }
     }
 }

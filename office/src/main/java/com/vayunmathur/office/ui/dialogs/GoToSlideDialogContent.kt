@@ -1,20 +1,21 @@
-package com.vayunmathur.office.ui
+package com.vayunmathur.office.ui.dialogs
 
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.ui.AlertDialog
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.office.R
 
+/** Stateless go-to-slide picker; [onGo] receives the zero-based slide index. */
 @Composable
-fun GoToSlideDialog(total: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
+fun GoToSlideDialogContent(total: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
     var input by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,

@@ -54,6 +54,8 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.OfflineBanner
 import com.vayunmathur.library.util.rememberIsOnline
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.office.Route
 import com.vayunmathur.office.platform.OfficeDocMeta
 import com.vayunmathur.office.platform.OfficeMember
 import com.vayunmathur.office.platform.OfficeRoles
@@ -71,7 +73,7 @@ import com.vayunmathur.office.platform.refreshOnline
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OnlineTab(viewModel: OfficeViewModel, onOpenDoc: (OfficeDocMeta) -> Unit) {
+fun OnlineTab(viewModel: OfficeViewModel, onOpenDoc: (OfficeDocMeta) -> Unit, backStack: NavBackStack<Route>? = null) {
     val onlineEnabled by viewModel.onlineEnabled.collectAsState()
     if (!onlineEnabled) {
         OnlineDisabledScreen(onEnable = { viewModel.enableOnlineSharing() })
@@ -98,7 +100,7 @@ fun OnlineTab(viewModel: OfficeViewModel, onOpenDoc: (OfficeDocMeta) -> Unit) {
             Column(Modifier.fillMaxSize().padding(horizontal = SpacingContent)) {
                 OnlineDeviceHeader(deviceId, scope, clipboard)
                 Spacer(Modifier.height(SpacingSm))
-                OnlineDocLists(viewModel, docs, requests, context, onOpenDoc)
+                OnlineDocLists(viewModel, docs, requests, context, onOpenDoc, backStack)
             }
         }
     }

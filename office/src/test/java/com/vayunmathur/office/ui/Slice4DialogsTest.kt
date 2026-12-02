@@ -160,13 +160,13 @@ class Slice4DialogsTest {
         assertTrue(dismissed)
     }
 
-    // ---- GoToSlideDialog ----
+    // ---- GoToSlideDialogContent ----
 
     @Test fun goToSlideOutOfRangeIgnored() {
         var went: Int? = null
         var dismissed = false
         rule.setContent {
-            GoToSlideDialog(total = 10, onGo = { went = it }, onDismiss = { dismissed = true })
+            com.vayunmathur.office.ui.dialogs.GoToSlideDialogContent(total = 10, onGo = { went = it }, onDismiss = { dismissed = true })
         }
         rule.onNodeWithText("Go to Slide").assertIsDisplayed()
         rule.onNode(hasSetTextAction()).performTextInput("99")
@@ -179,7 +179,7 @@ class Slice4DialogsTest {
         var went: Int? = null
         var dismissed = false
         rule.setContent {
-            GoToSlideDialog(total = 10, onGo = { went = it }, onDismiss = { dismissed = true })
+            com.vayunmathur.office.ui.dialogs.GoToSlideDialogContent(total = 10, onGo = { went = it }, onDismiss = { dismissed = true })
         }
         rule.onNode(hasSetTextAction()).performTextInput("3")
         rule.onNodeWithText("Go").performClick()
@@ -190,7 +190,7 @@ class Slice4DialogsTest {
     @Test fun goToSlideNonNumericIgnored() {
         var went: Int? = null
         rule.setContent {
-            GoToSlideDialog(total = 10, onGo = { went = it }, onDismiss = {})
+            com.vayunmathur.office.ui.dialogs.GoToSlideDialogContent(total = 10, onGo = { went = it }, onDismiss = {})
         }
         rule.onNode(hasSetTextAction()).performTextInput("abc")
         rule.onNodeWithText("Go").performClick()

@@ -34,7 +34,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
@@ -54,6 +53,8 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.OfflineBanner
 import com.vayunmathur.library.util.rememberIsOnline
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.office.Route
 import com.vayunmathur.office.platform.OfficeDocMeta
 import com.vayunmathur.office.platform.OfficeMember
 import com.vayunmathur.office.platform.OfficeRoles
@@ -181,6 +182,7 @@ internal fun OnlineDocLists(
     requests: List<com.vayunmathur.office.sync.OfficeSync.JoinRequest>,
     context: android.content.Context,
     onOpenDoc: (OfficeDocMeta) -> Unit,
+    backStack: NavBackStack<Route>? = null,
 ) {
     if (docs.isEmpty() && requests.isEmpty()) {
         Text(stringResource(R.string.no_online_documents_yet_open_a_document),
@@ -200,7 +202,7 @@ internal fun OnlineDocLists(
             }
         }
         items(docs, key = { it.docId }) { meta ->
-            OnlineDocCard(viewModel, meta, context, onOpenDoc)
+            OnlineDocCard(viewModel, meta, context, onOpenDoc, backStack)
         }
     }
 }
@@ -242,8 +244,8 @@ private fun OnlineDocCard(
     meta: OfficeDocMeta,
     context: android.content.Context,
     onOpenDoc: (OfficeDocMeta) -> Unit,
+    backStack: NavBackStack<Route>? = null,
 ) {
-    var confirmDelete by remember { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth().clickable { onOpenDoc(meta) }) {
         ListItem(
             content = { Text(meta.title) },
@@ -265,35 +267,9 @@ private fun OnlineDocCard(
                             viewModel.shareLinkFor(meta.docId),
                             context.getString(R.string.share_link_chooser))
                     }) { IconShare() }
-                    IconButton(onClick = { confirmDelete = true }) { IconDelete() }
+                    IconButton(onClick = { backStack?.add(Route.DeleteOnlineDocumentDialog(meta.docId, meta.title, meta.owner)) }) { IconDelete() }
                 }
             }
-        )
-    }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.delete_document)) },
-            text = {
-                Text(
-                    stringResource(
-                        if (meta.owner) R.string.delete_document_message
-                        else R.string.remove_document_message,
-                        meta.title,
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    viewModel.deleteOnlineDocument(meta.docId)
-                }) { Text(stringResource(R.string.delete_document)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            },
         )
     }
 }

@@ -39,8 +39,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -56,7 +54,9 @@ import com.vayunmathur.library.ui.odf.OdfSlide
 import com.vayunmathur.library.ui.odf.OdfSlideElement
 import com.vayunmathur.office.R
 
-import com.vayunmathur.office.Navigation
+import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.ResultEffect
+import com.vayunmathur.office.Route
 @Composable
 fun PresentationView(
     doc: OdfDocument.Presentation,
@@ -71,6 +71,7 @@ fun PresentationView(
     onElementBoundsChange: (Int, Int, Float, Float, Float, Float) -> Unit = { _, _, _, _, _, _ -> },
     onDeleteElement: (Int, Int) -> Unit = { _, _ -> },
     selectedElement: Int = -1,
+    backStack: NavBackStack<Route>? = null,
     onSlideChange: (Int) -> Unit = {},
     onElementSelected: (Int, Int) -> Unit = { _, _ -> },
     onCropImage: (Int, Int) -> Unit = { _, _ -> }
@@ -80,8 +81,11 @@ fun PresentationView(
         modifier = Modifier.padding(16.dp)); return }
 
     var currentSlide by remember { mutableIntStateOf(0) }
-    var showGoToSlide by remember { mutableStateOf(false) }
-    var showSlideshow by remember { mutableStateOf(false) }
+    // Dialog results arrive through the nav result registry when hosted.
+    if (backStack != null) {
+        ResultEffect<Int>(RESULT_GO_TO_SLIDE) { currentSlide = it }
+        ResultEffect<Int>(RESULT_SLIDESHOW_SLIDE) { currentSlide = it }
+    }
     var dragAccumulator by remember { mutableFloatStateOf(0f) }
     currentSlide = currentSlide.coerceIn(0, doc.slides.size - 1)
     LaunchedEffect(currentSlide) { onSlideChange(currentSlide); onElementSelected(currentSlide, -1) }
@@ -154,8 +158,8 @@ fun PresentationView(
                 TextButton(
                     onClick = { if (currentSlide > 0) currentSlide-- },
                     enabled = currentSlide > 0) { Text(stringResource(R.string.prev)) }
-                TextButton(onClick = { showSlideshow = true }) { Text(stringResource(UiR.string.play)) }
-                TextButton(onClick = { showGoToSlide = true }) {
+                TextButton(onClick = { backStack?.add(Route.SlideshowDialog(currentSlide)) }) { Text(stringResource(UiR.string.play)) }
+                TextButton(onClick = { backStack?.add(Route.GoToSlideDialog(doc.slides.size)) }) {
                     Text(
                         stringResource(R.string.slide_of, currentSlide + 1, doc.slides.size),
                         style = MaterialTheme.typography.titleSmall)
@@ -164,54 +168,6 @@ fun PresentationView(
                     onClick = { if (currentSlide < doc.slides.size - 1) currentSlide++ },
                     enabled = currentSlide < doc.slides.size - 1) { Text(stringResource(UiR.string.next)) }
             }
-        }
-    }
-
-    if (showGoToSlide) GoToSlideDialog(
-        doc.slides.size,
-        onGo = { currentSlide = it },
-        onDismiss = { showGoToSlide = false })
-    if (showSlideshow) SlideshowDialog(
-        doc.slides,
-        currentSlide,
-        onSlideChange = { currentSlide = it },
-        onDismiss = { showSlideshow = false })
-}
-
-@Composable
-private fun SlideshowDialog(
-    slides: List<OdfSlide>,
-    startIndex: Int,
-    onSlideChange: (Int) -> Unit,
-    onDismiss: () -> Unit) {
-    var index by remember { mutableIntStateOf(startIndex.coerceIn(0, slides.size - 1)) }
-    // Slides may shrink via a live merge while the slideshow is open.
-    if (slides.isNotEmpty()) index = index.coerceIn(0, slides.size - 1)
-    Dialog(
-        onDismissRequest = { onSlideChange(index); onDismiss() },
-        properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            val slide = slides[index]
-            val (refW, refH) = slideBounds(slide)
-            Box(Modifier.fillMaxWidth().aspectRatio((refW / refH).coerceIn(
-                0.5f,
-                3f)).align(Alignment.Center).background(Color.White)) {
-                SlideCanvas(slide, refW, refH)
-            }
-            // Tap zones
-            Row(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { if (index > 0) { index--; onSlideChange(index) } })
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { if (index < slides.size - 1) { index++; onSlideChange(index) } else { onSlideChange(index); onDismiss() } })
-            }
-            Text(
-                "${index + 1} / ${slides.size}",
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp))
-            TextButton(
-                onClick = { onSlideChange(index); onDismiss() },
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp))
-            { Text(stringResource(R.string.close_search), color = Color.White) }
         }
     }
 }
@@ -309,7 +265,7 @@ internal fun SlideCard(
     }
 }
 
-private fun slideBounds(slide: OdfSlide): Pair<Float, Float> {
+internal fun slideBounds(slide: OdfSlide): Pair<Float, Float> {
     var maxR = 0f; var maxB = 0f
     for (el in slide.elements) {
         val (x, y, w, h) = when (el) {
@@ -324,7 +280,7 @@ private fun slideBounds(slide: OdfSlide): Pair<Float, Float> {
 }
 
 @Composable
-private fun SlideCanvas(
+internal fun SlideCanvas(
     slide: OdfSlide,
     refW: Float,
     refH: Float,

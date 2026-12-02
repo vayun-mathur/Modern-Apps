@@ -5,7 +5,7 @@
 _Install: ./install office (dev by default)._
 - Gradle: :office / dir: office/
 - Package roots present: ui
-- Entry files: MainActivity.kt (no Route.kt — `OfficeRoute` is inline)
+- Entry files: MainActivity.kt, Route.kt (`Route` sealed interface), Navigation.kt
 - Deps: :library:network, :library:e2ee-p2p
 - Metadata: metadata_data/office.md (present)
 - Rust: yes / screenshotTest: yes
@@ -21,7 +21,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - Native Rust formula engine + document CRDT (`OfficeNative`); online collaboration is E2EE with no accounts — the relay only forwards ciphertext
 - Opens files shared from other apps or `office://join` collaboration links
 **Architecture / data-flow:** Root-level document chrome + `ui/` type-specific views over the `util/OfficeViewModel*` family (split per surface: documents, text, sheet, slides, tables, sync A/B/C, export) backed by `:library:ui`'s `OdfDocument` model; sync goes through `util/OfficeSync` + `util/DocumentTreeCrdt` to the E2EE relay. `onCreateBeforeContent`: `NetworkClient.init(FIRST_PARTY)` → load settings → split join-links from document URIs; `Content()` roots the `OfficeRoute` (`OfflineHome` / `OnlineHome` / `OfflineEditor` / `OnlineEditor`) graph and fires `initSync`.
-**Entry points + reading order:** `OfficeRoute` (`OfflineHome` / `OnlineHome` / `OfflineEditor(uri)` / `OnlineEditor(docId)`, inline) → `MainActivity.kt` (`OfficeRoot`, `OfficeNavGraph`) → `OfficeDocumentPane.kt` → `util/OfficeViewModel.kt` → `odf/DocumentImporter.kt`.
+**Entry points + reading order:** `Route` in Route.kt (`OfflineHome` / `OnlineHome` / `OfflineEditor(uri)` / `OnlineEditor(docId)` plus the `DeleteOnlineDocumentDialog`, `GoToSlideDialog` and `SlideshowDialog` dialog routes) → `MainActivity.kt` → `Navigation.kt` (`OfficeTabs` + `officeDialogEntries`) → `OfficeDocumentPane.kt`.
 **Gotchas:**
 - Display names must come from `OpenableColumns.DISPLAY_NAME`, not the URI path — `DocumentImporter` routes by extension and content URIs often have extensionless ids
 - The document "paper" stays light in dark mode by design (`OfficeLightTheme`); dark mode inverts luminance via a color matrix, never the model colors
@@ -43,6 +43,8 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - com/vayunmathur/office/OfficeDocumentFindBars.kt
 - com/vayunmathur/office/OfficeHomeScreens.kt
 - com/vayunmathur/office/OfficeOnlineScreens.kt
+- com/vayunmathur/office/Route.kt — `Route` destinations incl. dialog routes
+- com/vayunmathur/office/ui/OfficeDialogEntries.kt — DialogPage entries for the dialog routes (delete-online-document, go-to-slide, slideshow; slide results via the nav result registry)
 - com/vayunmathur/office/OfficeEnableOnlineDialog.kt
 - com/vayunmathur/office/OfficeOutlinePane.kt
 - com/vayunmathur/office/OfficeExportMenu.kt
@@ -102,13 +104,15 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - com/vayunmathur/office/ui/ColorPickerDialog.kt
 - com/vayunmathur/office/ui/FontSizePickerDialog.kt
 - com/vayunmathur/office/ui/FootnoteDialog.kt
-- com/vayunmathur/office/ui/GoToSlideDialog.kt
 - com/vayunmathur/office/ui/HeaderFooterDialog.kt
 - com/vayunmathur/office/ui/InsertHyperlinkDialog.kt
 - com/vayunmathur/office/ui/InsertTableDialog.kt
 - com/vayunmathur/office/ui/SortDialog.kt
 - com/vayunmathur/office/ui/SpecialCharsDialog.kt
 - com/vayunmathur/office/ui/SettingsDialog.kt
+- com/vayunmathur/office/ui/dialogs/DeleteOnlineDocumentDialogContent.kt — stateless delete/remove confirmation hosted by the `DeleteOnlineDocumentDialog` route
+- com/vayunmathur/office/ui/dialogs/GoToSlideDialogContent.kt — stateless go-to-slide picker hosted by the `GoToSlideDialog` route
+- com/vayunmathur/office/ui/dialogs/SlideshowDialogContent.kt — stateless slideshow hosted by the `SlideshowDialog` route
 ### util/ — ViewModels, sync, CRDT, native bridge
 - com/vayunmathur/office/util/OfficeViewModel.kt
 - com/vayunmathur/office/util/OfficeViewModelDocuments.kt

@@ -62,6 +62,8 @@ import com.vayunmathur.office.platform.updateSheetElementText
 import com.vayunmathur.office.platform.updateSlideElementText
 import com.vayunmathur.office.platform.updateTextTableCell
 
+import com.vayunmathur.office.Route
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.office.platform.OfficePresence
 import com.vayunmathur.office.platform.save
 import com.vayunmathur.office.R
@@ -94,6 +96,7 @@ fun OfficeDocumentPane(
     onCropImage: (Int) -> Unit,
     onCropSlide: (Int, Int) -> Unit,
     onCropSheet: (Int, Int) -> Unit,
+    backStack: NavBackStack<Route>? = null,
     modifier: Modifier = Modifier,
     bodyFocusRequester: FocusRequester? = null,
     onBodyFocusChanged: (Boolean) -> Unit = {},
@@ -118,7 +121,7 @@ fun OfficeDocumentPane(
                 onCellSelected, onCropSheet)
             is OdfDocument.Presentation -> SlidePane(
                 document, viewModel, isEditMode, activeSlideEl,
-                onSlideChange, onSlideElementSelected, onCropSlide)
+                onSlideChange, onSlideElementSelected, onCropSlide, backStack)
             is OdfDocument.Drawing -> DrawingView(document)
         }
           }
@@ -241,6 +244,7 @@ private fun SlidePane(
     onSlideChange: (Int) -> Unit,
     onSlideElementSelected: (Int, Int) -> Unit,
     onCropSlide: (Int, Int) -> Unit,
+    backStack: NavBackStack<Route>? = null,
 ) {
     PresentationView(
         doc = document, isEditMode = isEditMode,
@@ -254,6 +258,7 @@ private fun SlidePane(
         onElementBoundsChange = { s, e, x, y, w, h -> viewModel.setSlideElementBounds(s, e, x, y, w, h) },
         onDeleteElement = { s, e -> viewModel.deleteSlideElement(s, e) },
         selectedElement = activeSlideEl,
+        backStack = backStack,
         onSlideChange = { onSlideChange(it); viewModel.setLocalLocation("Slide ${it + 1}") },
         onElementSelected = { s, e -> onSlideElementSelected(s, e) },
         onCropImage = { s, e -> onCropSlide(s, e) })
