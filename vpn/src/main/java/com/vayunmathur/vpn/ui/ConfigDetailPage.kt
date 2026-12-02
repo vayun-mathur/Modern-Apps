@@ -32,11 +32,23 @@ import com.vayunmathur.library.util.sharedText
 @Composable
 fun ConfigDetailPage(backStack: NavBackStack<Route>, vm: VpnViewModel, id: Long) {
     val cfg = vm.configState(id)
+    ConfigDetailContent(cfg = cfg, onNavigateBack = { backStack.pop() })
+}
+
+/**
+ * The tunnel detail itself, stateless apart from the exported-text reveal
+ * (in-screen sub-state): the config is passed in, so the detail renders
+ * identically from the ViewModel (in [ConfigDetailPage]) or from literal
+ * fixtures (the `src/screenshotTest` capture for `Route.Detail`).
+ */
+@Composable
+internal fun ConfigDetailContent(cfg: com.vayunmathur.vpn.data.VpnConfig, onNavigateBack: () -> Unit) {
     var exportText by remember { mutableStateOf<String?>(null) }
+    val id = cfg.id
 
     DetailScaffold(
         title = stringResource(R.string.tunnel, cfg.name),
-        backStack = backStack,
+        onNavigateBack = onNavigateBack,
     ) {
         Text(
             stringResource(R.string.imported_from_wireguard_conf_using_gotat),

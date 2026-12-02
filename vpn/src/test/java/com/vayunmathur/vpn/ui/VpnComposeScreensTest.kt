@@ -94,7 +94,7 @@ class VpnComposeScreensTest {
                     topApps = listOf(AppUsageSummary("com.a", "App A", 2048, 3), AppUsageSummary(null, "", 1024, 1)),
                     domainsByCount = listOf(DomainCountSummary("a.com", 7)),
                     domainsByBytes = listOf(DomainBytesSummary("b.com", 1048576)),
-                    onDeleteAllLogs = { deleteAll++ },
+                    onDeleteAllLogsRequest = { deleteAll++ },
                 )
             }
         }

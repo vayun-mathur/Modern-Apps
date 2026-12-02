@@ -20,6 +20,11 @@ import com.vayunmathur.vpn.data.AppUsageSummary
 import com.vayunmathur.vpn.data.DomainBytesSummary
 import com.vayunmathur.vpn.data.DomainCountSummary
 import com.vayunmathur.vpn.data.VpnConfig
+import com.vayunmathur.vpn.domain.GeoCity
+import com.vayunmathur.vpn.domain.GeoCountry
+import com.vayunmathur.vpn.domain.GeoServer
+import com.vayunmathur.vpn.ui.components.BypassApp
+import com.vayunmathur.vpn.ui.dialogs.DeleteAllLogsDialog
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -146,6 +151,132 @@ class MetadataPreviews {
                     )
                 }
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-logging", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Logging() {
+        ChromePreview(selectedTab = 1)
+    }
+
+    @PreviewTest
+    @Preview(name = "6-settings", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Settings() {
+        ChromePreview(selectedTab = 2)
+    }
+
+    @PreviewTest
+    @Preview(name = "7-detail", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Detail() {
+        DynamicTheme(darkTheme = true) {
+            ConfigDetailContent(cfg = tunnels[0], onNavigateBack = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-bypass-list", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8BypassList() {
+        DynamicTheme(darkTheme = true) {
+            BypassListContent(
+                apps = listOf(
+                    BypassApp("com.vayunmathur.web", "Web", null),
+                    BypassApp("com.vayunmathur.maps", "Maps", null),
+                    BypassApp("com.vayunmathur.youpipe", "YouPipe", null),
+                ),
+                bypassed = setOf("com.vayunmathur.maps"),
+                onToggle = { _, _ -> },
+                onNavigateBack = {},
+            )
+        }
+    }
+
+    private val geoCountries = listOf(
+        GeoCountry(
+            countryCode = "DE",
+            countryName = "Germany",
+            flag = "🇩🇪",
+            cities = listOf(
+                GeoCity(
+                    city = "Frankfurt",
+                    servers = listOf(
+                        GeoServer(2L, "ExampleVPN", "DE", "Frankfurt", "Frankfurt 1", "185.220.101.47:51820"),
+                    ),
+                ),
+                GeoCity(
+                    city = "Berlin",
+                    servers = listOf(
+                        GeoServer(3L, "ExampleVPN", "DE", "Berlin", "Berlin 1", "berlin.example.net:51820"),
+                    ),
+                ),
+            ),
+        ),
+        GeoCountry(
+            countryCode = "US",
+            countryName = "United States",
+            flag = "🇺🇸",
+            cities = listOf(
+                GeoCity(
+                    city = "New York",
+                    servers = listOf(
+                        GeoServer(1L, "ExampleVPN", "US", "New York", "New York 1", "vpn.example.net:51820"),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    @PreviewTest
+    @Preview(name = "9-geo-picker", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9GeoPicker() {
+        DynamicTheme(darkTheme = true) {
+            GeoPickerContent(
+                countries = geoCountries,
+                onCountryClick = {},
+                onServerConnect = {},
+                onServerOpen = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-geo-country", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10GeoCountry() {
+        DynamicTheme(darkTheme = true) {
+            GeoCountryContent(
+                country = geoCountries[0],
+                countryCode = "DE",
+                onCityClick = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-geo-city", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11GeoCity() {
+        DynamicTheme(darkTheme = true) {
+            GeoCityContent(
+                city = "Frankfurt",
+                servers = geoCountries[0].cities[0].servers,
+                onServerConnect = {},
+                onServerOpen = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-delete-all-logs-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12DeleteAllLogsDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteAllLogsDialog(onDismiss = {}, onConfirm = {})
         }
     }
 

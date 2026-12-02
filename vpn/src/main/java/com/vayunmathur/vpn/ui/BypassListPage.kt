@@ -52,9 +52,30 @@ fun BypassListPage(backStack: NavBackStack<Route>) {
         value = withContext(Dispatchers.IO) { loadApps(context.packageManager, context.packageName) }
     }
 
+    BypassListContent(
+        apps = apps,
+        bypassed = bypassed,
+        onToggle = { packageName, bypassed -> BypassList.setBypassed(context, packageName, bypassed) },
+        onNavigateBack = { backStack.pop() },
+    )
+}
+
+/**
+ * The bypass list itself, stateless: the installed apps and the bypassed set
+ * are passed in and toggles are reported out, so the list renders identically
+ * from PackageManager (in [BypassListPage]) or from literal fixtures (the
+ * `src/screenshotTest` capture for `Route.BypassList`, with no app icons).
+ */
+@Composable
+internal fun BypassListContent(
+    apps: List<BypassApp>?,
+    bypassed: Set<String>,
+    onToggle: (String, Boolean) -> Unit,
+    onNavigateBack: () -> Unit,
+) {
     AppScaffold(
         title = stringResource(R.string.bypass_list_title),
-        backStack = backStack,
+        onNavigateBack = onNavigateBack,
         isRefreshing = apps == null,
     ) { pad ->
         val list = apps
@@ -91,7 +112,7 @@ fun BypassListPage(backStack: NavBackStack<Route>) {
                     trailingContent = {
                         Switch(
                             checked = isBypassed,
-                            onCheckedChange = { BypassList.setBypassed(context, app.packageName, it) },
+                            onCheckedChange = { onToggle(app.packageName, it) },
                         )
                     },
                     supportingContent = { Text(app.packageName) },

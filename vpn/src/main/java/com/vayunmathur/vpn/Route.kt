@@ -47,4 +47,8 @@ sealed interface Route : NavKey {
     /** One city in the geo picker; carries its [countryCode] and [city]. */
     @Serializable
     data class GeoCity(val countryCode: String, val city: String) : Route
+
+    /** Confirmation for deleting all connection logs, pushed from the Logging tab. */
+    @Serializable
+    data object DeleteAllLogsDialog : Route
 }

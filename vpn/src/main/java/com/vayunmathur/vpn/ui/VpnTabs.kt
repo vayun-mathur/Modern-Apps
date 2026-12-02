@@ -11,6 +11,7 @@ import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.MainNavigation
@@ -19,6 +20,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.platform.VpnViewModel
+import com.vayunmathur.vpn.ui.dialogs.DeleteAllLogsDialog
 
 /**
  * The three top-level tabs as sibling routes. The route-backed
@@ -62,6 +64,7 @@ fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
                             backStack.setLast(Route.Logging(tab))
                         }
                     },
+                    onDeleteAllLogsRequest = { backStack.add(Route.DeleteAllLogsDialog) },
                 )
             }
             entry<Route.Settings>(metadata = SiblingPage()) { SettingsPage(backStack) }
@@ -73,6 +76,15 @@ fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
             entry<Route.GeoCountry>(metadata = ListDetailPage()) { GeoCountryPage(backStack, vm, it.countryCode) }
             entry<Route.GeoCity>(metadata = ListDetailPage()) {
                 GeoCityPage(backStack, vm, it.countryCode, it.city)
+            }
+            entry<Route.DeleteAllLogsDialog>(metadata = DialogPage()) {
+                DeleteAllLogsDialog(
+                    onDismiss = { backStack.pop() },
+                    onConfirm = {
+                        vm.deleteAllLogs()
+                        backStack.pop()
+                    },
+                )
             }
         }
     }

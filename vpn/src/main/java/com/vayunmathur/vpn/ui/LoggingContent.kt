@@ -16,33 +16,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.PrimaryScrollableTabRow
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Tab
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.vpn.R
 import com.vayunmathur.vpn.data.AppUsageSummary
 import com.vayunmathur.vpn.data.DomainBytesSummary
 import com.vayunmathur.vpn.data.DomainCountSummary
@@ -58,7 +50,7 @@ fun LoggingContent(
     topApps: List<AppUsageSummary>,
     domainsByCount: List<DomainCountSummary>,
     domainsByBytes: List<DomainBytesSummary>,
-    onDeleteAllLogs: () -> Unit = {},
+    onDeleteAllLogsRequest: () -> Unit = {},
     /**
      * Which leaderboard to open on. The app always starts on the first; previews set it so a
      * given tab can be captured without driving the UI to get there.
@@ -67,7 +59,6 @@ fun LoggingContent(
     /** Notified when the in-screen leaderboard tab changes, so the host can mirror it. */
     onTabChange: (Int) -> Unit = {},
 ) {
-    var showDeleteDialog by remember { mutableStateOf(false) }
     // In-screen sub-tabs of the Logging destination: saveable so the chosen
     // leaderboard survives rotation/process recreation, not routed destinations.
     var tabIndex by rememberSaveable { mutableIntStateOf(initialTab) }
@@ -75,7 +66,7 @@ fun LoggingContent(
     AppScaffold(
         title = "",
         actions = {
-            IconButton(onClick = { showDeleteDialog = true }) {
+            IconButton(onClick = onDeleteAllLogsRequest) {
                 IconDelete()
             }
         },
@@ -134,19 +125,6 @@ fun LoggingContent(
         }
     }
 
-    if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text(stringResource(R.string.delete_all_logs)) },
-            text = { Text(stringResource(R.string.this_will_permanently_remove_all_connect)) },
-            confirmButton = {
-                Button(onClick = { onDeleteAllLogs(); showDeleteDialog = false }) { Text(stringResource(UiR.string.delete)) }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { showDeleteDialog = false }) { Text(stringResource(UiR.string.cancel)) }
-            }
-        )
-    }
 }
 
 private data class LeaderboardEntry(

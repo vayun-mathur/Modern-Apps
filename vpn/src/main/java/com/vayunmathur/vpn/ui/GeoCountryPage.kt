@@ -25,6 +25,24 @@ import com.vayunmathur.vpn.platform.VpnViewModel
 fun GeoCountryPage(backStack: NavBackStack<Route>, vm: VpnViewModel, countryCode: String) {
     val countries by vm.geoCountries.collectAsState()
     val country = countries.firstOrNull { it.countryCode == countryCode }
+    GeoCountryContent(
+        country = country,
+        countryCode = countryCode,
+        onCityClick = { backStack.add(Route.GeoCity(countryCode, it)) },
+    )
+}
+
+/**
+ * The country page itself, stateless: the country is passed in, so it renders
+ * identically from the ViewModel (in [GeoCountryPage]) or from literal
+ * fixtures (the `src/screenshotTest` capture for `Route.GeoCountry`).
+ */
+@Composable
+internal fun GeoCountryContent(
+    country: com.vayunmathur.vpn.domain.GeoCountry?,
+    countryCode: String,
+    onCityClick: (String) -> Unit,
+) {
     LazyListScaffold(
         title = if (country != null) "${country.flag} ${country.countryName}" else countryCode,
         horizontalPadding = 16.dp,
@@ -36,7 +54,7 @@ fun GeoCountryPage(backStack: NavBackStack<Route>, vm: VpnViewModel, countryCode
             items(country.cities, key = { it.city }) { city ->
                 Card(
                     Modifier.fillMaxWidth()
-                        .clickable { backStack.add(Route.GeoCity(countryCode, city.city)) },
+                        .clickable { onCityClick(city.city) },
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     Text(

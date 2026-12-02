@@ -40,9 +40,32 @@ import com.vayunmathur.vpn.ui.components.rememberServerActivation
 fun GeoPickerPage(backStack: NavBackStack<Route>, vm: VpnViewModel) {
     val countries by vm.geoCountries.collectAsState()
     val configs by vm.configs.collectAsState()
+    val activate = rememberServerActivation(vm)
+    GeoPickerContent(
+        countries = countries,
+        onCountryClick = { backStack.add(Route.GeoCountry(it)) },
+        onServerConnect = { server ->
+            configs.firstOrNull { it.id == server.configId }?.let { activate(it) }
+        },
+        onServerOpen = { backStack.add(Route.Detail(it.configId)) },
+    )
+}
+
+/**
+ * The geo picker itself, stateless apart from the search query (in-screen
+ * filter state): countries and configs are passed in, so the picker renders
+ * identically from the ViewModel (in [GeoPickerPage]) or from literal
+ * fixtures (the `src/screenshotTest` capture for `Route.GeoPicker`).
+ */
+@Composable
+internal fun GeoPickerContent(
+    countries: List<com.vayunmathur.vpn.domain.GeoCountry>,
+    onCountryClick: (String) -> Unit,
+    onServerConnect: (com.vayunmathur.vpn.domain.GeoServer) -> Unit,
+    onServerOpen: (com.vayunmathur.vpn.domain.GeoServer) -> Unit,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     val filtered = filterGeoCountries(countries, query)
-    val activate = rememberServerActivation(vm)
 
     LazyListScaffold(
         title = stringResource(R.string.geo_picker_title),
@@ -58,16 +81,15 @@ fun GeoPickerPage(backStack: NavBackStack<Route>, vm: VpnViewModel) {
             countries.isEmpty() -> item { Text(stringResource(R.string.geo_no_bundles)) }
             filtered.isEmpty() -> item { Text(stringResource(R.string.geo_no_matches)) }
             query.isNotBlank() -> items(filtered.flattenServers(), key = { it.configId }) { server ->
-                val config = configs.firstOrNull { it.id == server.configId }
                 GeoServerRow(
                     server = server,
-                    onConnect = { if (config != null) activate(config) },
-                    onOpen = { backStack.add(Route.Detail(server.configId)) },
+                    onConnect = { onServerConnect(server) },
+                    onOpen = { onServerOpen(server) },
                 )
             }
             else -> items(filtered, key = { it.countryCode }) { country ->
                 Card(
-                    Modifier.fillMaxWidth().clickable { backStack.add(Route.GeoCountry(country.countryCode)) },
+                    Modifier.fillMaxWidth().clickable { onCountryClick(country.countryCode) },
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     Text(

@@ -6,6 +6,7 @@ import android.content.pm.PackageInfo
 import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -56,31 +57,31 @@ class FinalVpnBatchTest {
     }
 
     @Test fun loggingDeleteDialogFlow() {
-        var deleted = 0
+        var requested = 0
         rule.setContent {
             DynamicTheme {
                 LoggingContent(
                     topApps = listOf(AppUsageSummary("com.a", "A", 10, 1)),
                     domainsByCount = emptyList(), domainsByBytes = emptyList(),
-                    onDeleteAllLogs = { deleted++ },
+                    onDeleteAllLogsRequest = { requested++ },
                 )
             }
         }
         // Trash icon in the scaffold actions (only click-action in the top bar besides tabs)
         rule.onNodeWithText("A").assertIsDisplayed()
-        // Open dialog via the delete IconButton: it is the first click node in the top bar area
+        // Request the dialog route via the delete IconButton: it is the first click node in the top bar area
         val nodes = rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()
         val topBar = nodes.withIndex().filter { it.value.boundsInRoot.top < 80f }
-        // Click each top-bar node until the dialog title shows (tabs are lower, actions are here)
+        // Click each top-bar node until the route request fires (tabs are lower, actions are here)
         for ((i, _) in topBar) {
             runCatching { rule.onAllNodes(androidx.compose.ui.test.hasClickAction())[i].performClick() }
             rule.waitForIdle()
-            if (rule.onAllNodes(androidx.compose.ui.test.hasText("Delete all logs?")).fetchSemanticsNodes().isNotEmpty()) break
+            if (requested > 0) break
         }
-        rule.onNodeWithText("Delete all logs?").assertIsDisplayed()
-        // Cancel first
-        rule.onNodeWithText("Cancel").performClick()
-        assertEquals(0, deleted)
+        // The confirmation itself is the DeleteAllLogsDialog route entry, not
+        // content rendered by LoggingContent.
+        assertEquals(1, requested)
+        rule.onAllNodes(androidx.compose.ui.test.hasText("Delete all logs?")).assertCountEquals(0)
     }
 
     @Test fun appIconAndLockdownWarningDraw() {

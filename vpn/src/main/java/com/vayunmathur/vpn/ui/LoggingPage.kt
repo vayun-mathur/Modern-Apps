@@ -10,6 +10,7 @@ fun LoggingPage(
     vm: VpnViewModel,
     initialTab: Int = 0,
     onTabChange: (Int) -> Unit = {},
+    onDeleteAllLogsRequest: () -> Unit = {},
 ) {
     val topApps by vm.topAppsFlow.collectAsState()
     val domainsByCount by vm.domainsByCountFlow.collectAsState()
@@ -19,7 +20,7 @@ fun LoggingPage(
         topApps = topApps,
         domainsByCount = domainsByCount,
         domainsByBytes = domainsByBytes,
-        onDeleteAllLogs = { vm.deleteAllLogs() },
+        onDeleteAllLogsRequest = onDeleteAllLogsRequest,
         initialTab = initialTab,
         onTabChange = onTabChange,
     )

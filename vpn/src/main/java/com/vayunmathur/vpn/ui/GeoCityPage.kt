@@ -26,6 +26,29 @@ fun GeoCityPage(backStack: NavBackStack<Route>, vm: VpnViewModel, countryCode: S
     val activate = rememberServerActivation(vm)
     val geoCity = countries.firstOrNull { it.countryCode == countryCode }
         ?.cities?.firstOrNull { it.city == city }
+    GeoCityContent(
+        city = city,
+        servers = geoCity?.servers,
+        onServerConnect = { server ->
+            configs.firstOrNull { it.id == server.configId }?.let { activate(it) }
+        },
+        onServerOpen = { backStack.add(Route.Detail(it.configId)) },
+    )
+}
+
+/**
+ * The city page itself, stateless: the servers are passed in, so it renders
+ * identically from the ViewModel (in [GeoCityPage]) or from literal fixtures
+ * (the `src/screenshotTest` capture for `Route.GeoCity`).
+ */
+@Composable
+internal fun GeoCityContent(
+    city: String,
+    servers: List<com.vayunmathur.vpn.domain.GeoServer>?,
+    onServerConnect: (com.vayunmathur.vpn.domain.GeoServer) -> Unit,
+    onServerOpen: (com.vayunmathur.vpn.domain.GeoServer) -> Unit,
+) {
+    val geoCity = servers?.let { com.vayunmathur.vpn.domain.GeoCity(city, it) }
     LazyListScaffold(
         title = city,
         horizontalPadding = 16.dp,
@@ -35,11 +58,10 @@ fun GeoCityPage(backStack: NavBackStack<Route>, vm: VpnViewModel, countryCode: S
             item { Text(city) }
         } else {
             items(geoCity.servers, key = { it.configId }) { server ->
-                val config = configs.firstOrNull { it.id == server.configId }
                 GeoServerRow(
                     server = server,
-                    onConnect = { if (config != null) activate(config) },
-                    onOpen = { backStack.add(Route.Detail(server.configId)) },
+                    onConnect = { onServerConnect(server) },
+                    onOpen = { onServerOpen(server) },
                 )
             }
         }

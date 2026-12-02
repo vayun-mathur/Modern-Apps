@@ -57,6 +57,10 @@ _Install: ./install vpn (dev by default)._
 - com/vayunmathur/vpn/ui/LoggingPage.kt
 - com/vayunmathur/vpn/ui/LoggingContent.kt
 - com/vayunmathur/vpn/ui/SettingsPage.kt
+- com/vayunmathur/vpn/ui/GeoPickerPage.kt
+- com/vayunmathur/vpn/ui/GeoCountryPage.kt
+- com/vayunmathur/vpn/ui/GeoCityPage.kt
+- com/vayunmathur/vpn/ui/dialogs/DeleteAllLogsDialog.kt
 - com/vayunmathur/vpn/ui/components/BypassHelpers.kt
 
 ## Verify (this module only)
