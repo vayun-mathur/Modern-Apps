@@ -71,7 +71,13 @@ class Simulator(
             val src = index[w.from.node] ?: continue
             val dst = index[w.to.node] ?: continue
             if (w.from.index !in outPins[src].indices || w.to.index !in inPins[dst].indices) continue
-            inSrc[dst][w.to.index] = outBase[src] + w.from.index
+            // First wire into an input wins, matching Circuit.sanitized and
+            // connect (which replaces any wire already on the input): a
+            // stale board carrying a second wire into one input must not
+            // simulate differently in a level than it does in its editor.
+            if (inSrc[dst][w.to.index] == -1) {
+                inSrc[dst][w.to.index] = outBase[src] + w.from.index
+            }
         }
         scratch = Array(nodes.size) { IntArray(inPins[it].size) }
         nodes.forEachIndexed { i, n ->

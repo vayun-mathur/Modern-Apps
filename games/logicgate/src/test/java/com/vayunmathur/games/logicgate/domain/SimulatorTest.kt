@@ -3,11 +3,14 @@ package com.vayunmathur.games.logicgate.domain
 import com.vayunmathur.games.logicgate.domain.levels.LevelRegistry
 import com.vayunmathur.games.logicgate.domain.model.Chips
 import com.vayunmathur.games.logicgate.domain.model.Circuit
+import com.vayunmathur.games.logicgate.domain.model.LevelInput
 import com.vayunmathur.games.logicgate.domain.model.LevelIo
+import com.vayunmathur.games.logicgate.domain.model.LevelOutput
 import com.vayunmathur.games.logicgate.domain.model.Pin
 import com.vayunmathur.games.logicgate.domain.model.PinRef
 import com.vayunmathur.games.logicgate.domain.model.PinSide
 import com.vayunmathur.games.logicgate.domain.model.Point
+import com.vayunmathur.games.logicgate.domain.model.Wire
 import com.vayunmathur.games.logicgate.domain.sim.Simulator
 import com.vayunmathur.games.logicgate.domain.sim.Verifier
 import kotlin.test.Test
@@ -73,6 +76,34 @@ class SimulatorTest {
         val sim = Simulator(c, io)
         sim.settle()
         assertContentEquals(intArrayOf(1), sim.outputs())
+    }
+
+    @Test
+    fun aSecondWireIntoOneInputDoesNotOverrideTheFirst() {
+        // A circuit built by the editor can never hold two wires into one
+        // input (connect replaces, and sanitized keeps the first), but a
+        // stale or restored component board is loaded into the catalog
+        // unsanitized. The simulator must agree with the editor about
+        // such a board: first wire wins, so NOT sees the level input
+        // (1 -> 0), not the LOW wire listed second (0 -> 1).
+        val io = LevelIo(listOf(Pin("a")), listOf(Pin("o")))
+        var c = Circuit.forLevel(io)
+        val notId: com.vayunmathur.games.logicgate.domain.model.NodeId
+        val lowId: com.vayunmathur.games.logicgate.domain.model.NodeId
+        c.addGate(Chips.NOT, Point(0f, 0f)).let { c = it.first; notId = it.second }
+        c.addGate(Chips.LOW, Point(0f, 0f)).let { c = it.first; lowId = it.second }
+        val inputId = c.nodes.filterIsInstance<LevelInput>().first().id
+        val outputId = c.nodes.filterIsInstance<LevelOutput>().first().id
+        fun outPin(id: com.vayunmathur.games.logicgate.domain.model.NodeId) = PinRef(id, PinSide.OUT, 0)
+        fun inPin(id: com.vayunmathur.games.logicgate.domain.model.NodeId) = PinRef(id, PinSide.IN, 0)
+        c = c.copy(
+            wires = listOf(
+                Wire(outPin(inputId), inPin(notId)),
+                Wire(outPin(lowId), inPin(notId)),
+                Wire(outPin(notId), inPin(outputId)),
+            ),
+        )
+        assertContentEquals(intArrayOf(0), Simulator(c, io).step(intArrayOf(1)).outputs)
     }
 
     @Test
