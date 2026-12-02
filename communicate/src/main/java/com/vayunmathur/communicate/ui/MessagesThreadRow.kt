@@ -1,36 +1,28 @@
 package com.vayunmathur.communicate.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.SmsThread
 import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconGroup
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.sharedText
 import kotlinx.coroutines.withContext
@@ -118,41 +110,4 @@ internal fun groupTitleFromParticipants(participants: List<String>): String? {
     val shown = participants.take(2)
     val extra = participants.size - shown.size
     return if (extra > 0) shown.joinToString(", ") + " +$extra" else shown.joinToString(", ")
-}
-
-@Composable
-internal fun ThreadAvatar(title: String, isGroup: Boolean = false) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (isGroup) {
-            IconGroup(tint = MaterialTheme.colorScheme.onPrimaryContainer)
-        } else {
-            Text(
-                initialsFor(title),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun UnreadBadge(count: Int) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-    ) {
-        Text(
-            count.toString(),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-        )
-    }
 }

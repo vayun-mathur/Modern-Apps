@@ -1,7 +1,6 @@
 package com.vayunmathur.communicate.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.vayunmathur.communicate.data.CommunicateLine
 import kotlinx.coroutines.CoroutineScope
 
@@ -10,7 +9,6 @@ import kotlinx.coroutines.CoroutineScope
  * in release, so typing reads as inactive, typing reports are dropped, and
  * the encryption banner never renders.
  */
-
 /** No RCS peer typing in release. */
 @Composable
 internal fun rememberRcsPeerTyping(
@@ -27,14 +25,4 @@ internal fun CoroutineScope.sendRcsTyping(
     remoteId: String?,
     address: String,
     draft: String,
-) = Unit
-
-/** No RCS encryption banner in release. */
-@Composable
-internal fun RcsEncryptionBanner(
-    line: CommunicateLine,
-    remoteId: String?,
-    address: String,
-    refresh: Int,
-    modifier: Modifier = Modifier,
 ) = Unit

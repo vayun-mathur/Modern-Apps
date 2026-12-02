@@ -3,7 +3,6 @@ package com.vayunmathur.communicate.ui
 import android.Manifest
 import android.content.Context
 import android.telephony.TelephonyManager
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,22 +25,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import com.vayunmathur.communicate.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.communicate.data.CommunicateContact
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.CommunicateRepository
 import com.vayunmathur.communicate.data.LineChoice
 import com.vayunmathur.communicate.data.loadContacts
 import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import kotlinx.coroutines.Dispatchers
@@ -250,32 +247,6 @@ internal fun NewMessagePicker(
             null
         },
     )
-}
-
-@Composable
-internal fun ContactPickRow(title: String, subtitle: String?, selected: Boolean? = null, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (selected != null) {
-            Checkbox(checked = selected, onCheckedChange = { onClick() })
-            Spacer(Modifier.size(8.dp))
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Medium)
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
 }
 
 /** Device region (SIM > network > locale) for phone-number formatting/parsing. */

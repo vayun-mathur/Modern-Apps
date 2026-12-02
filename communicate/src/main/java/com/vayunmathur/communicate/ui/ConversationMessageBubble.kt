@@ -13,15 +13,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.CommunicateRepository
-import com.vayunmathur.communicate.data.MessageStatus
 import com.vayunmathur.communicate.data.SmsMessage
 import com.vayunmathur.communicate.data.findContactName
 import com.vayunmathur.library.ui.MaterialTheme
@@ -175,38 +172,6 @@ internal fun MessageBubble(message: SmsMessage) {
                 Spacer(Modifier.size(4.dp))
                 MessageStatusTicks(message.status)
             }
-        }
-    }
-}
-
-/**
- * Renders WhatsApp-style delivery ticks for an outgoing message:
- * grey ✓ (Sent), grey ✓✓ (Delivered), blue ✓✓ (Read). [MessageStatus.Failed] shows a red "!".
- * [MessageStatus.None] renders nothing (lines without receipts).
- */
-@Composable
-internal fun MessageStatusTicks(status: MessageStatus) {
-    when (status) {
-        MessageStatus.None -> Unit
-        MessageStatus.Failed -> Text(
-            "!",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.Bold,
-        )
-        else -> {
-            val glyph = if (status == MessageStatus.Sent) "✓" else "✓✓"
-            val color = if (status == MessageStatus.Read) {
-                // WhatsApp's read-receipt blue (not theme-tinted).
-                Color(0xFF34B7F1)
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            }
-            Text(
-                glyph,
-                style = MaterialTheme.typography.labelSmall,
-                color = color,
-            )
         }
     }
 }
