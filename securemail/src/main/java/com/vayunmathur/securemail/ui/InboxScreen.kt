@@ -14,13 +14,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
@@ -57,6 +59,13 @@ class FolderActions(
     val onEmptyTrash: () -> Unit,
     val onConsumeMessage: () -> Unit,
     val onRetry: () -> Unit = {},
+    /**
+     * Pushes the permanent-delete confirmation route for [ids];
+     * [emptyTrash] is true when the request came from Empty trash (the whole
+     * folder) rather than a swipe or selection. Defaults to no-op so previews
+     * and tests that never leave the folder keep working.
+     */
+    val onRequestDeleteForever: (ids: List<String>, emptyTrash: Boolean) -> Unit = { _, _ -> },
 )
 
 /**
@@ -78,16 +87,26 @@ fun InboxScreen(
     val undoLabel = stringResource(UiR.string.undo)
     ConsumeMessage(state.message, messenger, actions.onConsumeMessage)
     var selected by remember(folder) { mutableStateOf(emptySet<String>()) }
-    var confirmDelete by remember { mutableStateOf<List<String>?>(null) }
     // Bumped when a delete is cancelled so the swiped-away row snaps back.
+    // Cancelling now happens in the DeleteForeverDialog route, so the reset
+    // runs when this destination resumes (the dialog pops back to it); a
+    // resume with no swipe in flight just recreates the rows in place.
     var swipeGeneration by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) swipeGeneration++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val inTrash = folder == MailFolder.TRASH
 
     BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
     fun trashOrDelete(ids: List<String>) {
         if (inTrash) {
-            confirmDelete = ids
+            actions.onRequestDeleteForever(ids, ids.size == messages.size)
         } else {
             actions.onTrash(ids)
             messenger.show(
@@ -131,7 +150,7 @@ fun InboxScreen(
             }
             if (inTrash && messages.isNotEmpty() && selected.isEmpty()) {
                 TextButton(
-                    onClick = { confirmDelete = messages.map { it.id } },
+                    onClick = { actions.onRequestDeleteForever(messages.map { it.id }, true) },
                     modifier = Modifier.padding(horizontal = 8.dp),
                 ) { Text(stringResource(R.string.inbox_empty_trash)) }
             }
@@ -167,25 +186,6 @@ fun InboxScreen(
         }
     }
 
-    confirmDelete?.let { ids ->
-        val everything = ids.size == messages.size
-        AlertDialog(
-            onDismissRequest = { confirmDelete = null; swipeGeneration++ },
-            title = { Text(if (everything) stringResource(R.string.inbox_empty_trash_title) else stringResource(R.string.inbox_delete_forever_title)) },
-            text = {
-                Text(pluralStringResource(R.plurals.inbox_permanent_delete_message, ids.size, ids.size))
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (everything) actions.onEmptyTrash() else actions.onDeleteForever(ids)
-                    confirmDelete = null
-                }) { Text(stringResource(UiR.string.delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = null; swipeGeneration++ }) { Text(stringResource(UiR.string.cancel)) }
-            },
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

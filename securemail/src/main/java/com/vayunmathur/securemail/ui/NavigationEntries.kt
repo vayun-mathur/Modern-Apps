@@ -11,6 +11,7 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.SiblingPage
@@ -28,6 +29,8 @@ import com.vayunmathur.securemail.platform.restoreFromTrash
 import com.vayunmathur.securemail.platform.setRead
 import com.vayunmathur.securemail.R
 import com.vayunmathur.securemail.Route
+import com.vayunmathur.securemail.ui.dialogs.DeleteForeverDialog
+import com.vayunmathur.securemail.ui.dialogs.MessageDetailsDialog
 
 /** Onboarding, lock, inbox, reader and settings destinations. */
 internal fun EntryProviderScope<Route>.mainEntries(
@@ -70,6 +73,28 @@ internal fun EntryProviderScope<Route>.mainEntries(
         )
     }
     readerEntry(viewModel, backStack, state)
+    entry<Route.DeleteForeverDialog>(metadata = DialogPage()) { route ->
+        DeleteForeverDialog(
+            messageCount = route.messageIds.size,
+            emptyTrash = route.emptyTrash,
+            onDismiss = { backStack.pop() },
+            onConfirm = {
+                if (route.emptyTrash) viewModel.emptyTrash() else viewModel.deleteForever(route.messageIds)
+                backStack.pop()
+            },
+        )
+    }
+    entry<Route.MessageDetailsDialog>(metadata = DialogPage()) { route ->
+        val msgFlow = remember(route.messageId) { viewModel.messageFlow(route.messageId) }
+        val msg by msgFlow.collectAsState(null)
+        msg?.let { message ->
+            MessageDetailsDialog(
+                message = message,
+                ownAddress = state.address,
+                onDismiss = { backStack.pop() },
+            )
+        }
+    }
     entry<Route.Settings>(metadata = SiblingPage()) {
         val identities by viewModel.identities.collectAsState(emptyList())
         SettingsScreen(
@@ -113,6 +138,7 @@ entry<Route.Reader>(metadata = ListDetailPage()) { route ->
         },
         onBack = { backStack.pop() },
         message = msg,
+        onShowDetails = { backStack.add(Route.MessageDetailsDialog(it.id)) },
     )
 }
 }

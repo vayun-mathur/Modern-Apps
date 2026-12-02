@@ -14,10 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,11 +31,9 @@ import com.vayunmathur.library.ui.IconShield
 import com.vayunmathur.library.ui.IconUndo
 import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.ModalBottomSheet
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.rememberModalBottomSheetState
 import com.vayunmathur.securemail.R
 import com.vayunmathur.securemail.data.MailFolder
 import com.vayunmathur.securemail.data.StoredMessage
@@ -58,6 +53,7 @@ fun ReaderScreen(
     onReply: (StoredMessage) -> Unit,
     onBack: () -> Unit,
     message: StoredMessage? = null,
+    onShowDetails: (StoredMessage) -> Unit = {},
 ) {
     val msg = message
     AppScaffold(
@@ -78,7 +74,7 @@ fun ReaderScreen(
                         modifier = Modifier.padding(16.dp),
                     )
                 } else {
-                    MessageBody(msg, ownAddress = state.address, onReply = { onReply(msg) })
+                    MessageBody(msg, onReply = { onReply(msg) }, onShowDetails = { onShowDetails(msg) })
                 }
             }
         }
@@ -87,8 +83,11 @@ fun ReaderScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MessageBody(msg: StoredMessage, ownAddress: String, onReply: () -> Unit) {
-    var showDetails by remember { mutableStateOf(false) }
+private fun MessageBody(
+    msg: StoredMessage,
+    onReply: () -> Unit,
+    onShowDetails: () -> Unit = {},
+) {
     val sent = msg.folder == MailFolder.SENT
     val counterpart = if (sent) msg.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) } else msg.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }
     val date = remember(msg.dateMillis) {
@@ -97,7 +96,7 @@ private fun MessageBody(msg: StoredMessage, ownAddress: String, onReply: () -> U
     val avatarColor = MaterialTheme.colorScheme.primaryContainer
 
     Row(
-        modifier = Modifier.fillMaxWidth().clickable { showDetails = true }.padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clickable { onShowDetails() }.padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(counterpart, avatarColor, MaterialTheme.colorScheme.onPrimaryContainer, 40)
@@ -138,28 +137,6 @@ private fun MessageBody(msg: StoredMessage, ownAddress: String, onReply: () -> U
     }
     HorizontalDivider()
 
-    if (showDetails) {
-        ModalBottomSheet(
-            onDismissRequest = { showDetails = false },
-            sheetState = rememberModalBottomSheetState(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-                Text(date, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
-                DetailRow(stringResource(R.string.from_label), if (sent) ownAddress else msg.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }, avatarColor)
-                DetailRow(stringResource(R.string.to_label), if (sent) msg.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) } else ownAddress, MaterialTheme.colorScheme.surfaceVariant)
-                if (msg.verifiedSigner != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.reader_signer_fingerprint), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    Text(
-                        msg.verifiedSigner.chunked(4).joinToString(" "),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                }
-                Spacer(Modifier.height(24.dp))
-            }
-        }
-    }
 }
 
 @Composable
@@ -183,17 +160,6 @@ private fun TrustLine(msg: StoredMessage) {
         }
         Spacer(Modifier.width(4.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = color)
-    }
-}
-
-@Composable
-private fun DetailRow(label: String, address: String, avatarColor: Color) {
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Row(modifier = Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(address, avatarColor, MaterialTheme.colorScheme.onSurface, 32)
-            Text(address, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
-        }
     }
 }
 

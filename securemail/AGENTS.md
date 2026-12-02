@@ -17,7 +17,7 @@ _Install: ./install securemail (dev by default)._
 - Biometric-gated unlock: the Keystore-wrapped private key is unwrapped before any mail composes
 - Aliases, drafts, outbox retry, and WKD/VKS key lookup for external recipients
 **Architecture / data-flow:** `ui/` Compose screens → `platform/MailViewModel` (+ `AliasController`, `DraftsController`) → `data/` Room stores (`MailRepository`, `MailStore`, `InboundStore`) fed by `service/MailSocketService` over `network/MailSocket` (REST + WebSocket) and `platform/MailSyncWorker`; crypto in `domain/pgp/PgpCrypto` + `platform/crypto/KeyManager`. Unlike `email/`, there is no raw IMAP/SMTP and no `network.Networking` object — `network/MailSocket` is the sole network entry point.
-**Entry points + reading order:** `Route` (`Onboarding` / `Lock` / `Inbox(folder)` / `Composer` / `Reader(messageId)` / `Out` / `Settings`) → `MainActivity.kt` → `Navigation.kt` → `platform/MailViewModel.kt` → `data/MailRepository.kt` → `network/MailSocket.kt`.
+**Entry points + reading order:** `Route` (`Onboarding` / `Lock` / `Inbox(folder)` / `Composer` / `Reader(messageId)` / `Out` / `Settings` / `DeleteForeverDialog(messageIds, emptyTrash)` / `MessageDetailsDialog(messageId)`) → `MainActivity.kt` → `Navigation.kt` → `platform/MailViewModel.kt` → `data/MailRepository.kt` → `network/MailSocket.kt`.
 **Gotchas:**
 - `NetworkClient.init(this, TrustBundle.FIRST_PARTY)` must stay first in `onCreateBeforeContent` — `mail.maemail.org` is a pinned first-party host; WKD/VKS lookups for arbitrary external domains ride the platform trust store instead.
 - `MainActivity` is a `MaFragmentActivity` with `autoSetContent = false`: composition is deferred until `unlockIfReady` succeeds — don't set content before the key gate.
@@ -66,6 +66,8 @@ _Install: ./install securemail (dev by default)._
 - com/vayunmathur/securemail/ui/OutScreen.kt
 - com/vayunmathur/securemail/ui/SettingsScreen.kt
 - com/vayunmathur/securemail/ui/NavigationEntries.kt
+- com/vayunmathur/securemail/ui/dialogs/DeleteForeverDialog.kt
+- com/vayunmathur/securemail/ui/dialogs/MessageDetailsDialog.kt
 
 ## Verify (this module only)
 ```

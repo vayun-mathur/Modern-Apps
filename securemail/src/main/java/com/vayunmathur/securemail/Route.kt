@@ -45,4 +45,16 @@ sealed interface Route : NavKey {
     /** Singleton holding settings state and operations. */
     @Serializable
     data object Settings : Route
+
+    /**
+     * Permanent-delete confirmation pushed from the Trash folder; carries the
+     * affected message ids, and whether the request was Empty trash (delete
+     * everything) rather than a subset.
+     */
+    @Serializable
+    data class DeleteForeverDialog(val messageIds: List<String>, val emptyTrash: Boolean) : Route
+
+    /** Message-details sheet pushed from the reader; carries the message id. */
+    @Serializable
+    data class MessageDetailsDialog(val messageId: String) : Route
 }

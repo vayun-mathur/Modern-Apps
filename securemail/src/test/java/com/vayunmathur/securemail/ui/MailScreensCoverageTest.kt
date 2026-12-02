@@ -324,28 +324,23 @@ class MailScreensCoverageTest {
         rule.onNodeWithText("Relay: offline", substring = true).assertExists()
     }
 
-    @Test fun `inbox trash empty dialog deletes everything or cancels`() {
-        var emptied = 0
-        val deleted = mutableListOf<List<String>>()
+    @Test fun `inbox trash empty requests delete route`() {
+        val requests = mutableListOf<Pair<List<String>, Boolean>>()
         val actions = FolderActions(
             onOpen = {}, onCompose = {}, onSetRead = { _, _ -> }, onTrash = {},
-            onMoveTo = { _, _ -> }, onRestore = {}, onDeleteForever = { deleted += it },
-            onEmptyTrash = { emptied++ }, onConsumeMessage = {},
+            onMoveTo = { _, _ -> }, onRestore = {}, onDeleteForever = {},
+            onEmptyTrash = {}, onConsumeMessage = {},
+            onRequestDeleteForever = { ids, emptyTrash -> requests += ids to emptyTrash },
         )
         rule.setContent {
             InboxScreen(state = MailUiState(), folder = MailFolder.TRASH, actions = actions,
                 messages = listOf(msg("t1", "Trash one").toPreview(), msg("t2", "Trash two").toPreview()))
         }
         rule.onNodeWithText("Empty trash").performClick()
-        rule.onNodeWithText("Empty trash?").assertExists()
-        rule.onNodeWithText("2 messages will be permanently deleted", substring = true).assertExists()
-        rule.onNodeWithText("Cancel").performClick()
+        // The confirmation itself is the DeleteForeverDialog route entry, not
+        // content rendered by InboxScreen.
+        assertEquals(listOf(listOf("t1", "t2") to true), requests)
         rule.onAllNodes(hasText("Empty trash?")).assertCountEquals(0)
-        assertEquals(0, emptied)
-        rule.onNodeWithText("Empty trash").performClick()
-        rule.onNodeWithText("Delete").performClick()
-        assertEquals(1, emptied)
-        assertTrue(deleted.isEmpty())
     }
 
     @Test fun `inbox long press opens selection bar`() {

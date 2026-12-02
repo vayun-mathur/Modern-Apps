@@ -54,13 +54,28 @@ class MailScreensExtraTest {
         MailIdentity(address, label, "pub", fp, "sec", isPrimary = primary, disabled = disabled, createdMillis = 1)
 
     @Test fun `reader details sheet shows from to and chunked signer fingerprint`() {
+        val shown = mutableListOf<String>()
+        val message = msg(verified = "AABBCCDD11223344")
         rule.setContent {
             ReaderScreen(
                 state = MailUiState(address = "me@maemail.org"), onReply = {}, onBack = {},
-                message = msg(verified = "AABBCCDD11223344"),
+                message = message,
+                onShowDetails = { shown += it.id },
             )
         }
         rule.onNodeWithText("ada@example.org", substring = true).performClick()
+        // The details themselves are the MessageDetailsDialog route entry.
+        assertEquals(listOf(message.id), shown)
+    }
+
+    @Test fun `message details dialog shows from to and chunked signer fingerprint`() {
+        rule.setContent {
+            com.vayunmathur.securemail.ui.dialogs.MessageDetailsDialog(
+                message = msg(verified = "AABBCCDD11223344"),
+                ownAddress = "me@maemail.org",
+                onDismiss = {},
+            )
+        }
         rule.onNodeWithText("Signer fingerprint").assertExists()
         rule.onNodeWithText("AABB CCDD 1122 3344").assertExists()
         rule.onNodeWithText("From").assertExists()

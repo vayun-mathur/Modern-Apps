@@ -71,6 +71,9 @@ fun Navigation(viewModel: MailViewModel, initialRoute: Route? = null) {
             onEmptyTrash = viewModel::emptyTrash,
             onConsumeMessage = viewModel::dismissMessages,
             onRetry = viewModel::refresh,
+            onRequestDeleteForever = { ids, emptyTrash ->
+                backStack.add(Route.DeleteForeverDialog(ids, emptyTrash))
+            },
         )
     }
 

@@ -1,0 +1,98 @@
+package com.vayunmathur.securemail.ui.dialogs
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.ModalBottomSheet
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberModalBottomSheetState
+import com.vayunmathur.securemail.R
+import com.vayunmathur.securemail.data.MailFolder
+import com.vayunmathur.securemail.data.StoredMessage
+import java.text.DateFormat
+import java.util.Date
+
+/**
+ * The message-details sheet for `Route.MessageDetailsDialog`, stateless: the
+ * message and the own address are passed in and the route entry owns popping
+ * the sheet. The sheet body is the reader's From/To/date/fingerprint detail.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MessageDetailsDialog(
+    message: StoredMessage,
+    ownAddress: String,
+    onDismiss: () -> Unit,
+) {
+    val sent = message.folder == MailFolder.SENT
+    val date = remember(message.dateMillis) {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(message.dateMillis))
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
+            Text(date, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
+            MessageDetailRow(
+                stringResource(R.string.from_label),
+                if (sent) ownAddress else message.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) },
+                MaterialTheme.colorScheme.primaryContainer,
+            )
+            MessageDetailRow(
+                stringResource(R.string.to_label),
+                if (sent) message.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) } else ownAddress,
+                MaterialTheme.colorScheme.surfaceVariant,
+            )
+            if (message.verifiedSigner != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.reader_signer_fingerprint),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    message.verifiedSigner.chunked(4).joinToString(" "),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun MessageDetailRow(label: String, address: String, avatarColor: Color) {
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Row(modifier = Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = avatarColor, modifier = Modifier.size(32.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        address.take(1).uppercase(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+            }
+            Text(address, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+        }
+    }
+}

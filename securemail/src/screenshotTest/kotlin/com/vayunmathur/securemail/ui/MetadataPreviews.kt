@@ -12,6 +12,8 @@ import com.vayunmathur.securemail.data.MailFolder
 import com.vayunmathur.securemail.data.StoredMessage
 import com.vayunmathur.securemail.data.StoredMessagePreview
 import com.vayunmathur.securemail.platform.MailUiState
+import com.vayunmathur.securemail.ui.dialogs.DeleteForeverDialog
+import com.vayunmathur.securemail.ui.dialogs.MessageDetailsDialog
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -172,6 +174,119 @@ class MetadataPreviews {
                     ),
                 )
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-lock", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Lock() {
+        DynamicTheme(darkTheme = true) {
+            LockScreen(
+                state = MailUiState(address = "alice@maemail.org"),
+                onUnlock = {},
+                onDismissMessages = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-composer", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Composer() {
+        DynamicTheme(darkTheme = true) {
+            ComposeScreen(
+                state = MailUiState(address = "alice@maemail.org"),
+                identities = emptyList(),
+                draftFrom = null,
+                onSelectFrom = {},
+                draftTo = listOf("bob@proton.me"),
+                draftCc = emptyList(),
+                draftBcc = emptyList(),
+                initialSubject = "Hello from SecureMail",
+                initialBody = "This message is end-to-end encrypted with PGP.",
+                onAddRecipient = { _, _ -> true },
+                onRemoveRecipient = { _, _ -> },
+                onSend = { _, _, _, _, _, _ -> },
+                onLeave = { _, _ -> },
+                onDiscard = {},
+            )
+        }
+    }
+
+    private val readerMessage = StoredMessage(
+        id = "m_1",
+        from = "bob@proton.me",
+        toJson = "alice@maemail.org",
+        dateMillis = 1_792_772_800_000L,
+        messageId = "m_1",
+        blobBase64 = "",
+        decryptedSubject = "Hello from Proton",
+        decryptedBody = "Lunch tomorrow?",
+        verifiedSigner = "A1B2C3D4E5F60718",
+        folder = MailFolder.INBOX,
+    )
+
+    @PreviewTest
+    @Preview(name = "7-reader", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Reader() {
+        DynamicTheme(darkTheme = true) {
+            ReaderScreen(
+                state = MailUiState(address = "alice@maemail.org"),
+                onReply = {},
+                onBack = {},
+                message = readerMessage,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-settings", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Settings() {
+        DynamicTheme(darkTheme = true) {
+            WithBottomBar(MailTab.SETTINGS) {
+                SettingsScreen(
+                    state = MailUiState(
+                        address = "alice@maemail.org",
+                        socketConnected = true,
+                    ),
+                    identities = emptyList(),
+                    onCreateAlias = {},
+                    onSetAliasDisabled = { _, _ -> },
+                    onExportPublicKey = {},
+                    onForget = {},
+                    onDismissMessages = {},
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-delete-forever-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9DeleteForeverDialog() {
+        DynamicTheme(darkTheme = true) {
+            DeleteForeverDialog(
+                messageCount = 2,
+                emptyTrash = true,
+                onDismiss = {},
+                onConfirm = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-message-details-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10MessageDetailsDialog() {
+        DynamicTheme(darkTheme = true) {
+            MessageDetailsDialog(
+                message = readerMessage,
+                ownAddress = "alice@maemail.org",
+                onDismiss = {},
+            )
         }
     }
 }
