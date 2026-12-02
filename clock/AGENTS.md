@@ -4,9 +4,9 @@
 
 _Install: ./install clock (dev by default)._
 - Gradle: :clock / dir: clock/
-- Package roots present: ui, data, platform, intents, service, widget, sync
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:widgets, :library:room, :library:wearlink
+- Package roots present: ui, data, domain, platform, intents, service, widget, sync
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
+- Deps: :library:widgets, :library:room, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/clock.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -19,11 +19,32 @@ _Install: ./install clock (dev by default)._
 **Architecture / data-flow:** `ui/` tab pages → `platform/ClockViewModel` (+ `ClockUiContract`) → `data/ClockRepository` over Room; scheduling via `platform/AlarmScheduler` → `AlarmReceiver` → `AlarmActivity` + `service/AlarmSoundService`, re-armed by `BootReceiver`. Timer/stopwatch actions arrive from notifications via `*ActionReceiver`s.
 **Entry points + reading order:** `Route` (alarm/timer/stopwatch/world-clock tabs) → `MainActivity.kt` → `Navigation.kt` → `ui/ClockTabs.kt` → `platform/ClockViewModel.kt` → `platform/AlarmScheduler.kt`.
 
+## One APK, two form factors (phone + watch)
+This module is the single Clock APK for phones and watches: same
+`applicationId = "com.vayunmathur.clock"` and signing on both, as the
+WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), plus
+touchscreen not-required and
+`com.google.android.wearable.standalone=false`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones and watches alike. `platform/FormFactor.kt`
+reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
+sole launcher entry) forwards watches to `ui/WearMainActivity` before
+any phone state loads; phones get the tab UI. Boot restore is split the
+same way — `platform/BootReceiver` (phone) and
+`platform/WearBootReceiver` (watch) each gate on `FormFactor`.
+
 ## Wear sync (Watch conduit client)
-**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.clock.WearClockProtocol` (also consumed by `:clock:wear`); the golden-JSON tests pin the shared code's wire format.
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.clock.WearClockProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
 - Snapshot + watch-state sync: conduit data items (`/clock/snapshot` phone -> watch, `/clock/watch-state` watch -> phone)
 - Sync request: conduit message (`/clock/request-sync`), watch -> phone only
-- **Transport: Watch conduit client** — `sync/WearClockSync.kt` uses `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so `MainActivity` never prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected` and on alarm/world-clock changes.
+- **Transport: Watch conduit client** — phone side `sync/WearClockSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `clock`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected` and on alarm/world-clock changes.
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over home / world clocks (synced, display-only) / alarms (synced; armed on the watch by `platform/WatchAlarmScheduler`, with armed proof in `domain/WearAlarmState.kt`) / timers + stopwatch (watch-native: `platform/WatchTimerScheduler`, `domain/WatchTimerState.kt`).
+- Watch state persists in `data/WearClockStore` (`wear-clock.json`); `ui/WearRingActivity` + `platform/WatchRingNotifier` are the ringing surface.
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:clock:metadata` into `metadata_data/photos/clock/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
 - Alarm scheduling must work before first unlock — test the boot path, not just in-app
 - Notification action receivers and the sound service are the timer/stopwatch control plane; UI pages are views onto the same state
@@ -43,7 +64,7 @@ _Install: ./install clock (dev by default)._
 - com/vayunmathur/clock/platform/AlarmScheduler.kt
 - com/vayunmathur/clock/platform/AlarmReceiver.kt
 - com/vayunmathur/clock/platform/AlarmActivity.kt
-- com/vayunmathur/clock/platform/BootReceiver.kt — re-arm alarms on boot
+- com/vayunmathur/clock/platform/BootReceiver.kt — re-arm alarms on boot (gated to phones)
 - com/vayunmathur/clock/platform/NotificationUtils.kt
 - com/vayunmathur/clock/platform/StopwatchActionReceiver.kt
 - com/vayunmathur/clock/platform/StopwatchNotificationHelper.kt
@@ -78,7 +99,16 @@ _Install: ./install clock (dev by default)._
 - com/vayunmathur/clock/ui/dialogs/NewTimerDialog.kt
 - com/vayunmathur/clock/ui/dialogs/SelectTimeZonesDialog.kt
 ### sync/ — wear companion sync
-- com/vayunmathur/clock/sync/WearClockSync.kt — conduit client node; snapshot publish, watch-state receive, request-sync handling
+- com/vayunmathur/clock/sync/WearClockSync.kt — phone conduit client node; snapshot publish, watch-state receive, request-sync handling
+- com/vayunmathur/clock/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive + watch arming reconcile, watch-state publish
+### Watch experience (ui/ + platform/ + data/ + domain/)
+- com/vayunmathur/clock/ui/WearMainActivity.kt — watch entry (WearShellActivity)
+- com/vayunmathur/clock/ui/WearRoute.kt, WearHomeScreen.kt, WearWorldClockScreen.kt, WearAlarmsScreen.kt, WearAlarmDetailScreen.kt, WearTimersScreen.kt, WearStopwatchScreen.kt, WearRingActivity.kt
+- com/vayunmathur/clock/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
+- com/vayunmathur/clock/platform/WearBootReceiver.kt — watch boot/timezone restore (gated to watches)
+- com/vayunmathur/clock/platform/WatchAlarmScheduler.kt, WatchAlarmReceiver.kt, WatchTimerScheduler.kt, WatchTimerReceiver.kt, WatchRingNotifier.kt
+- com/vayunmathur/clock/data/WearClockStore.kt
+- com/vayunmathur/clock/domain/WearAlarmState.kt, WatchTimerState.kt
 ### intents/ + widget/ — assistant hooks and widgets
 - com/vayunmathur/clock/intents/SetAlarmIntent.kt
 - com/vayunmathur/clock/intents/SetTimerIntent.kt

@@ -20,8 +20,15 @@ dependencies {
     implementation(project(":library:widgets"))
     implementRoom(libs)
     implementation(project(":library:room"))
-    // Phone side of the Wear OS sync (sync/WearClockSync): snapshot publish to
-    // :clock:wear, which shares this app's applicationId and signing.
+    // Both sides of the Wear OS sync live in this one APK (same
+    // applicationId and signing, as the WearLink handshake requires):
+    // sync/WearClockSync publishes the phone snapshot, sync/WearLinkBridge
+    // receives it on a watch. FormFactor picks the side at runtime.
     implementation(project(":library:wearlink"))
+    // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
+    // watch platform/sync code writes through.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(project(":library:log"))
     implementation(libs.kotlinx.coroutines.android)
 }

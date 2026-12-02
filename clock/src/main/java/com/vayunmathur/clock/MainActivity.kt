@@ -1,5 +1,7 @@
 package com.vayunmathur.clock
 
+import android.content.Intent
+import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,8 +11,10 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.platform.ClockViewModel
 import com.vayunmathur.clock.platform.ClockViewModelFactory
+import com.vayunmathur.clock.platform.FormFactor
 import com.vayunmathur.clock.platform.createNotificationChannels
 import com.vayunmathur.clock.ui.FullscreenRevokedBanner
+import com.vayunmathur.clock.ui.WearMainActivity
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
@@ -18,10 +22,27 @@ import com.vayunmathur.library.ui.PermissionRequirement
 import com.vayunmathur.library.util.DataStoreUtils
 
 /**
- * Entry activity that owns the [ClockViewModel], creates notification channels, and gates
- * the UI on notification and alarm permissions.
+ * Sole launcher entry of the single merged Clock APK. On a watch (the
+ * `android.hardware.type.watch` system feature, see [FormFactor]) it hands
+ * off to [WearMainActivity] and finishes before any phone state (Room,
+ * phone sync, permission gate) is touched; on a phone it owns the
+ * [ClockViewModel], creates notification channels, and gates the UI on
+ * notification and alarm permissions.
  */
 class MainActivity : MaActivity() {
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
+
     private val clockViewModel: ClockViewModel by viewModels {
         ClockViewModelFactory(application, ClockRepository.get(application))
     }
@@ -29,6 +50,7 @@ class MainActivity : MaActivity() {
     private var initialRoute: Route? = null
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         createNotificationChannels(this)
         ds = DataStoreUtils.getInstance(this)
         initialRoute = clockViewModel.handleIncomingIntent(intent)
@@ -42,6 +64,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         AppPermissionsGate(
             spec = AppPermissionsSpec(
                 title = stringResource(R.string.grant_notifications_permission),

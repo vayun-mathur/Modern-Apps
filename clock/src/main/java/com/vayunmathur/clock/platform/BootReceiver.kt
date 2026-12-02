@@ -28,6 +28,8 @@ class BootReceiver : BroadcastReceiver() {
     // undocumented RuntimeExceptions (not just SQLiteException).
     @Suppress("TooGenericExceptionCaught")
     override fun onReceive(context: Context, intent: Intent) {
+        // Phone experience only: on a watch WearBootReceiver owns boot restore.
+        if (FormFactor.isWatch(context)) return
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_LOCKED_BOOT_COMPLETED,

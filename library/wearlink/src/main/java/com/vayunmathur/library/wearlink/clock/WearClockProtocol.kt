@@ -15,9 +15,9 @@ import kotlin.time.Instant
 /**
  * Phone <-> watch sync protocol for the Wear OS Clock companion.
  *
- * Shared by the phone (`:clock`) and the watch (`:clock:wear`) through
- * `:library:wearlink`; neither app module depends on the other. Each
- * side's unit tests pin the same golden JSON against this code.
+ * Shared by the phone and watch experiences of the single `:clock` APK
+ * through `:library:wearlink`. The golden-JSON unit tests in `:clock`
+ * pin this code's wire format.
  *
  * Transport (WearLink, :library:wearlink — RFCOMM, no Play services):
  * - Presence is a completed handshake for [CAPABILITY] (the appId).
