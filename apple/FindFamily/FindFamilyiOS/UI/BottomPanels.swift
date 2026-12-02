@@ -196,7 +196,7 @@ struct WaypointEditorPanel: View {
 // MARK: - Add menu (FAB)
 
 struct AddMenu: View {
-    let onAddPerson: () -> Void
+    let onShareInvite: () -> Void
     let onAddWaypoint: () -> Void
     let onAddLink: () -> Void
 
@@ -205,9 +205,9 @@ struct AddMenu: View {
     var body: some View {
         VStack(spacing: 12) {
             if expanded {
-                MenuButton(icon: "person.fill", text: Strings.fabPerson) {
+                MenuButton(icon: "person.fill", text: Strings.fabShareInvite) {
                     expanded = false
-                    onAddPerson()
+                    onShareInvite()
                 }
                 MenuButton(icon: "mappin.and.ellipse", text: Strings.fabLocation) {
                     expanded = false

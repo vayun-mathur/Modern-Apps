@@ -26,5 +26,10 @@ let package = Package(
                 .swiftLanguageMode(.v5),
             ]
         ),
+        .testTarget(
+            name: "FindFamilyTests",
+            dependencies: ["FindFamily"],
+            path: "Tests/FindFamilyTests"
+        ),
     ]
 )

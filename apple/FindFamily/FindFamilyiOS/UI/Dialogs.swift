@@ -1,85 +1,32 @@
 import SwiftUI
 
-// MARK: - AddPersonDialog
+// MARK: - ShareInviteDialog
 
-struct AddPersonDialog: View {
-    let presetID: Int64?
-    /// The `k=` fingerprint from the invite link that prefilled `presetID`, if any.
-    let fingerprint: String?
+/// Sharing dialog. Location is shared only by sending an invite link, so
+/// this shows only the owner's own FindFamily ID and the share-invite-link
+/// button. No contact info, no copyable ID code, and no ID entry field.
+struct ShareInviteDialog: View {
     @Binding var isPresented: Bool
 
-    @State private var theirIDStr: String = ""
-    @State private var contactName: String?
-    @State private var contactPhoto: String?
-    @State private var justCopied = false
-    @State private var showNeedsUpdate = false
-    @State private var showKeyMismatch = false
-
-    private var myIDStr: String { Base26.encode(Networking.shared.userid) }
-
-    private var theirID: Int64? {
-        if let preset = presetID { return preset }
-        return Base26.decode(theirIDStr)
-    }
-
-    private var existingUser: User? {
-        guard let id = theirID else { return nil }
-        return Database.shared.user(id: id)
-    }
-
-    private var status: RequestStatus? { existingUser?.requestStatus }
-
-    private var statusMessage: (String, Bool)? {
-        guard let id = theirID else { return nil }
-        if id == Networking.shared.userid { return (Strings.addPersonSelf, true) }
-        guard let status = status else { return nil }
-        switch status {
-        case .awaitingRequest: return (Strings.addPersonAwaitingRequest, false)
-        case .mutualConnection: return (Strings.addPersonAlreadyMutual, true)
-        case .awaitingResponse: return (Strings.addPersonAlreadyRequested, true)
-        }
-    }
-
-    private var submitEnabled: Bool {
-        guard let id = theirID, id != Networking.shared.userid,
-              let name = contactName, !name.isEmpty else { return false }
-        if let s = status, s == .mutualConnection || s == .awaitingResponse { return false }
-        return true
-    }
-
-    private var submitLabel: String {
-        status == .awaitingRequest ? Strings.addPersonAccept : Strings.addPersonSubmit
+    private var model: ShareInviteDialogModel {
+        ShareInviteDialogModel(
+            myIDString: Base26.encode(Networking.shared.userid),
+            inviteLink: Networking.shared.inviteLink()
+        )
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section(Strings.addPersonYourID) {
+                    Text(model.myIDString).font(.body.monospaced())
+                }
+                Section {
+                    // Sends an https link that bounces to
+                    // findfamily://add/<myId>?k=<fingerprint>, which prefills the
+                    // recipient's accept dialog. See Networking.inviteLink().
                     Button {
-                        copyMyID()
-                    } label: {
-                        HStack {
-                            Text(myIDStr).font(.body.monospaced()).foregroundStyle(.primary)
-                            Spacer()
-                            Image(systemName: justCopied ? "checkmark" : "doc.on.doc")
-                                .foregroundStyle(justCopied ? .green : .accentColor)
-                                .contentTransition(.symbolEffect(.replace))
-                            if justCopied {
-                                Text("Copied")
-                                    .font(.caption)
-                                    .foregroundStyle(.green)
-                                    .transition(.opacity)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    // Share sheet instead of copy/paste: sends an https link that bounces
-                    // to findfamily://add/<myId>?k=<fingerprint>, which prefills the
-                    // recipient's Add Person dialog. See Networking.inviteLink() for why
-                    // the web hop exists and what `k` is.
-                    Button {
-                        Platform.share(Networking.shared.inviteLink())
+                        Platform.share(model.inviteLink)
                     } label: {
                         HStack {
                             Image(systemName: "square.and.arrow.up")
@@ -89,36 +36,55 @@ struct AddPersonDialog: View {
                         .contentShape(Rectangle())
                     }
                 }
+            }
+            .navigationTitle(Strings.shareInviteTitle)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(Strings.cancelButton) { isPresented = false }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - AcceptPersonDialog
+
+/// Accept dialog for an invite link or inbound location-sharing request.
+/// Shows only the contact's hardcoded (non-editable, pre-filled) ID, the
+/// contact's name, and the request-location button.
+struct AcceptPersonDialog: View {
+    /// Hardcoded ID pre-filled from the invite link or inbound request.
+    let presetID: Int64
+    /// The `k=` fingerprint from the invite link that prefilled `presetID`, if any.
+    let fingerprint: String?
+    @Binding var isPresented: Bool
+
+    @State private var showNeedsUpdate = false
+    @State private var showKeyMismatch = false
+
+    private var model: AcceptPersonDialogModel {
+        let existing = Database.shared.user(id: presetID)
+        return AcceptPersonDialogModel(
+            contactID: presetID,
+            existingName: existing?.name,
+            existingPhoto: existing?.photo,
+            existingStatus: existing?.requestStatus,
+            myID: Networking.shared.userid
+        )
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
                 Section(Strings.addPersonTheirID) {
-                    if presetID != nil {
-                        Text(Base26.encode(presetID!)).font(.body.monospaced())
-                    } else {
-                        TextField("ABCDE", text: $theirIDStr)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                            .font(.body.monospaced())
-                    }
-                    if let (msg, isError) = statusMessage {
-                        Text(msg).font(.caption).foregroundStyle(isError ? .red : .secondary)
-                    }
+                    Text(model.contactIDString).font(.body.monospaced())
                 }
                 Section(Strings.addPersonName) {
-                    Button {
-                        Platform.presentContactPicker { name, photo in
-                            contactName = name
-                            contactPhoto = photo
-                        }
-                    } label: {
-                        HStack {
-                            Text(contactName ?? "Pick a contact").foregroundStyle(contactName == nil ? .secondary : .primary)
-                            Spacer()
-                            Image(systemName: "person.crop.circle")
-                        }
-                    }
+                    Text(model.contactName)
                 }
                 Section {
-                    Button(submitLabel) { submit() }
-                        .disabled(!submitEnabled)
+                    Button(Strings.addPersonSubmit) { submit() }
+                        .disabled(!model.requestEnabled)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -142,19 +108,11 @@ struct AddPersonDialog: View {
     }
 
     private func submit() {
-        guard let id = theirID, let name = contactName else { return }
-        // Check the peer's post-quantum capability "when connecting". FindFamily is PQC-only, so a
-        // peer who registered only a classic key is on an outdated app: prompt them to update
-        // instead of adding them. Unknown (not-yet-registered) peers are allowed through — they may
-        // register with PQC once they install the app.
-        //
-        // The fingerprint only vouches for the id that arrived in the link, and the field is
-        // read-only whenever there is a preset, so it applies exactly when one is present.
-        let inviteFingerprint = presetID != nil ? fingerprint : nil
+        let current = model
         Task { @MainActor in
             let check = await Networking.shared.peerCryptoStatus(
-                forUserid: id,
-                expectedFingerprint: inviteFingerprint
+                forUserid: current.contactID,
+                expectedFingerprint: fingerprint
             )
             if check.status == .needsUpdate {
                 showNeedsUpdate = true
@@ -164,33 +122,8 @@ struct AddPersonDialog: View {
                 showKeyMismatch = true
                 return
             }
-            let isAccepting = (status == .awaitingRequest)
-            let newStatus: RequestStatus = isAccepting ? .mutualConnection : .awaitingResponse
-            let user = User(
-                id: id,
-                name: name,
-                photo: contactPhoto,
-                locationName: "Unknown Location",
-                sendingEnabled: true,
-                requestStatus: newStatus,
-                lastLocationChangeTime: Date(),
-                encryptionKey: nil,
-                // Store the fingerprint-checked key with the row itself, so the key that
-                // was verified is the one used from here on rather than a fresh lookup.
-                pqcEncryptionKey: check.verifiedBundleB64
-            )
-            Database.shared.upsertUser(user)
+            Database.shared.upsertUser(current.makeUser(verifiedBundleB64: check.verifiedBundleB64, now: Date()))
             isPresented = false
-        }
-    }
-
-    private func copyMyID() {
-        Platform.copy(myIDStr)
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        withAnimation(.easeInOut(duration: 0.2)) { justCopied = true }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            withAnimation(.easeInOut(duration: 0.2)) { justCopied = false }
         }
     }
 }

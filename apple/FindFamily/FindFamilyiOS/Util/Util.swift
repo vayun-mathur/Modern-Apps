@@ -18,7 +18,7 @@ enum Strings {
     static let sectionLocationSharingRequests = "Location Sharing Requests"
     static let sectionTemporaryLinks = "Temporary Links"
     static let sectionSavedPlaces = "Saved Places"
-    static let fabPerson = "Add Person"
+    static let fabShareInvite = "Share Invite"
     static let fabLocation = "Add Place"
     static let fabLink = "Add Link"
 
@@ -77,12 +77,8 @@ enum Strings {
     static let addPersonTheirID = "Contact's FindFamily ID"
     static let addPersonName = "Contact's Name"
     static let addPersonSubmit = "Request Location"
-    static let addPersonAccept = "Accept Location Request"
     static let shareInviteLink = "Share invite link"
-    static let addPersonAwaitingRequest = "This person has requested your location"
-    static let addPersonSelf = "Cannot share your location with yourself"
-    static let addPersonAlreadyMutual = "Already sharing location with this person"
-    static let addPersonAlreadyRequested = "Already requested to share with this person"
+    static let shareInviteTitle = "Share Invite"
 
     static let backupExport = "Export Backup"
     static let backupImport = "Import Backup"

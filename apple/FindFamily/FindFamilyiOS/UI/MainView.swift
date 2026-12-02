@@ -49,7 +49,8 @@ struct MainView: View {
     @State private var waypointCoord = Coord.zero
 
     // Dialogs
-    @State private var showAddPersonDialog = false
+    @State private var showShareInviteDialog = false
+    @State private var showAcceptPersonDialog = false
     @State private var addPersonId: Int64?
     /// Fingerprint from the invite link that set `addPersonId`, when it came from one.
     @State private var addPersonFingerprint: String?
@@ -113,15 +114,20 @@ struct MainView: View {
             .navigationTitle(Text(headerTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { topBarToolbar }
-            .sheet(isPresented: $showAddPersonDialog, onDismiss: {
+            .sheet(isPresented: $showShareInviteDialog) {
+                ShareInviteDialog(isPresented: $showShareInviteDialog)
+            }
+            .sheet(isPresented: $showAcceptPersonDialog, onDismiss: {
                 addPersonId = nil
                 addPersonFingerprint = nil
             }) {
-                AddPersonDialog(
-                    presetID: addPersonId,
-                    fingerprint: addPersonFingerprint,
-                    isPresented: $showAddPersonDialog
-                )
+                if let presetID = addPersonId {
+                    AcceptPersonDialog(
+                        presetID: presetID,
+                        fingerprint: addPersonFingerprint,
+                        isPresented: $showAcceptPersonDialog
+                    )
+                }
             }
             .sheet(isPresented: $showAddLinkDialog) {
                 AddLinkDialog(isPresented: $showAddLinkDialog)
@@ -152,12 +158,12 @@ struct MainView: View {
                 animateToCoord = wp.coord
             }
         }
-        // A tapped findfamily://add/<id> invite prefills the Add Person dialog. @Published
+        // A tapped findfamily://add/<id> invite prefills the accept dialog. @Published
         // replays its current value on subscribe, so this catches cold-start links too.
         .onReceive(deepLink.$pendingAddInvite.compactMap { $0 }) { invite in
             addPersonId = invite.id
             addPersonFingerprint = invite.fingerprint
-            showAddPersonDialog = true
+            showAcceptPersonDialog = true
             deepLink.pendingAddInvite = nil
         }
     }
@@ -207,10 +213,8 @@ struct MainView: View {
     private var addFAB: some View {
         if selectedUserId == nil && selectedWaypointId == nil {
             AddMenu(
-                onAddPerson: {
-                    addPersonId = nil
-                    addPersonFingerprint = nil
-                    showAddPersonDialog = true
+                onShareInvite: {
+                    showShareInviteDialog = true
                 },
                 onAddWaypoint: {
                     selectedWaypointId = 0
@@ -302,7 +306,7 @@ struct MainView: View {
                             // no fingerprint to check against.
                             addPersonId = id
                             addPersonFingerprint = nil
-                            showAddPersonDialog = true
+                            showAcceptPersonDialog = true
                         }
                     )
                 }
