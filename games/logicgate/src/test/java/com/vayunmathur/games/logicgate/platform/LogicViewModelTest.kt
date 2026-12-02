@@ -154,4 +154,16 @@ class LogicViewModelTest {
                 .cost,
         )
     }
+
+    @Test fun `sandbox groups differing only by case keep every component`() {
+        val first = ComponentCard("a", "alpha", "Adders", 1, 1, 1)
+        val second = ComponentCard("b", "beta", "adders", 1, 1, 1)
+        val groups = SandboxUiState(listOf(first, second)).groups
+        assertEquals(
+            listOf(first, second),
+            groups.single().second,
+            "two groups that differ only by case must merge, not let one " +
+                "silently replace the other in the sandbox list",
+        )
+    }
 }
