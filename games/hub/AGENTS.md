@@ -4,7 +4,7 @@
 
 _Install: ./install games/hub (dev by default)._
 - Gradle: :games:hub / dir: games/hub/
-- Package roots present: ui, data, provider
+- Package roots present: ui, data, provider, intents
 - Entry files: MainActivity.kt (no Route.kt — dashboard/list/detail/profile flow)
 - Deps: :library, :library:ui, :library:room, :sdk:games, :sdk:controller, :library:e2ee-p2p
 - Play on TV: the `:sdk:controller` pad screen lives here (`ui/screens/ControllerPad.kt`), not in the SDK
@@ -13,7 +13,7 @@ _Install: ./install games/hub (dev by default)._
 
 ## Overview
 **Purpose:** Achievements sink for all MA games — profile, XP levels, daily streaks, activity feed, per-game detail. Games report in over local `:sdk:games` IPC; nothing leaves the device.
-**Key features:** Dashboard + games list/detail, achievements + XP/level progression, streaks (`StreakCalculator`), local-IPC ingestion via `provider/GamesHubProvider`.
+**Key features:** Dashboard + games list/detail, achievements + XP/level progression, streaks (`StreakCalculator`), local-IPC ingestion via `provider/GamesHubProvider`, OpenAssistant aggregates-only summary intent (`games_get_achievements_summary`: level/XP/streak/counts + ≤5 recent unlocks, no per-game dumps).
 **Architecture:** `ui/screens/` + `ui/components/` (shared `library/ui/game/` chrome) → `viewmodel/GameHubViewModel` → `data/GamesHubRepository` over Room (achievements, activity, sessions, streaks, profiles); `util/` holds pure calculators + icon resolution.
 **Entry points:** `MainActivity.kt` → `ui/screens/DashboardScreen.kt` → `viewmodel/GameHubViewModel.kt` → `data/GamesHubRepository.kt`.
 **Gotchas:**
@@ -40,6 +40,8 @@ _Install: ./install games/hub (dev by default)._
 - com/vayunmathur/games/hub/data/entities/PlayerProfileEntity.kt
 - com/vayunmathur/games/hub/data/entities/PlaySessionEntity.kt
 - com/vayunmathur/games/hub/provider/GamesHubProvider.kt — `:sdk:games` sink
+### intents/ — assistant summary IPC
+- com/vayunmathur/games/hub/intents/AchievementsSummaryIntent.kt — `games_get_achievements_summary` (`library.intents.games.AchievementSummaryData`)
 ### viewmodel/ + util/ — state + pure calculators
 - com/vayunmathur/games/hub/viewmodel/GameHubViewModel.kt
 - com/vayunmathur/games/hub/util/HubUiContract.kt

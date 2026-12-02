@@ -16,6 +16,7 @@ import com.vayunmathur.library.intents.contacts.ContactData
 import com.vayunmathur.library.intents.email.EmailData
 import com.vayunmathur.library.intents.email.EmailSearchQuery
 import com.vayunmathur.library.intents.findfamily.FamilyMemberData
+import com.vayunmathur.library.intents.games.AchievementSummaryData
 import com.vayunmathur.library.intents.music.MusicPlaylistsQuery
 import com.vayunmathur.library.intents.music.MusicSearchResult
 import com.vayunmathur.library.intents.music.NowPlayingData
@@ -252,6 +253,13 @@ internal abstract class AssistantCoreToolIntents(
         "com.vayunmathur.music",
         "com.vayunmathur.music.intents.PlayIntent",
         data,
+    )
+
+    suspend fun getGamesAchievementsSummary(): AchievementSummaryData = launchIntent(
+        context,
+        "com.vayunmathur.games.hub",
+        "com.vayunmathur.games.hub.intents.AchievementsSummaryIntent",
+        Unit,
     )
 
     suspend fun searchEmails(query: String): String = summarizeEmails(

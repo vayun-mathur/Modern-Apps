@@ -24,6 +24,7 @@ import com.vayunmathur.library.intents.files.FileHitData
 import com.vayunmathur.library.intents.music.NowPlayingData
 import com.vayunmathur.library.intents.music.PlaylistSummaryData
 import com.vayunmathur.library.intents.music.PlaylistTracksData
+import com.vayunmathur.library.intents.games.AchievementSummaryData
 
 private const val HEALTH_SUMMARY_CHARS = 300
 
@@ -285,4 +286,13 @@ fun summarizeNowPlaying(data: NowPlayingData): String {
     val dur = data.durationSec
     val progress = if (pos != null && dur != null && dur > 0) " ${pos}s/${dur}s" else ""
     return "Now $state: $title${if (who.isBlank()) "" else " — $who"}$progress"
+}
+
+fun summarizeAchievementSummary(data: AchievementSummaryData): String {
+    val head = "Level ${data.level} (${data.title}) · ${data.xp} XP " +
+        "(${data.xpToNextLevel} to next) · streak ${data.streakDays}d " +
+        "(best ${data.longestStreakDays}d) · achievements ${data.unlockedCount}/${data.totalCount}"
+    if (data.recent.isEmpty()) return head
+    val recent = data.recent.joinToString("\n") { "- ${it.game}: ${it.achievement}" }
+    return "$head\nRecent:\n$recent"
 }

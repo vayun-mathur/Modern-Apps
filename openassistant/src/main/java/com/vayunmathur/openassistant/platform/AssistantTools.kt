@@ -285,6 +285,13 @@ class AssistantTools(
                 )
             }
         },
+        "games_get_achievements_summary" to { _ ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeAchievementSummary(
+                    intents.getGamesAchievementsSummary(),
+                )
+            }
+        },
         "get_directions" to { a ->
             intents.runTool {
                 intents.getDirections(

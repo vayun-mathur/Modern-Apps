@@ -66,6 +66,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".intents.AchievementsSummaryIntent"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="com.vayunmathur.games.hub.permission.READ_GAME_DATA">
+        </activity>
+
         <provider
             android:name=".provider.GamesHubProvider"
             android:authorities="com.vayunmathur.games.hub.provider"

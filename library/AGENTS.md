@@ -29,6 +29,7 @@
 - com/vayunmathur/library/intents/maps/DirectionsData.kt
 - com/vayunmathur/library/intents/maps/PlaceData.kt — capped place DTOs (`MapsPlaceSearchQuery`, `SavedPlacesQuery`, `PlaceData`; shared caps `MAX_PLACE_RESULTS=10`, `MAX_PLACE_TEXT_CHARS=120`)
 - com/vayunmathur/library/intents/music/MusicData.kt
+- com/vayunmathur/library/intents/games/GamesData.kt
 - com/vayunmathur/library/intents/taxi/RideEstimateData.kt
 - com/vayunmathur/library/intents/weather/WeatherData.kt
 - com/vayunmathur/library/intents/health/HealthMetricData.kt — aggregate-only health summary query/result (no record-level fields)

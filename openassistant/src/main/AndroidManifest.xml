@@ -43,6 +43,7 @@
     <uses-permission android:name="com.vayunmathur.translate.permissions.ACCESS_TRANSLATE" />
     <uses-permission android:name="com.vayunmathur.photos.permissions.ACCESS_PHOTOS" />
     <uses-permission android:name="com.vayunmathur.youpipe.permissions.ACCESS_YOUPIPE" />
+    <uses-permission android:name="com.vayunmathur.games.hub.permission.READ_GAME_DATA" />
 
     <permission
         android:name="com.vayunmathur.openassistant.permission.ACCESS_INFERENCE"

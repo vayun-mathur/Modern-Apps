@@ -98,6 +98,7 @@ import com.vayunmathur.library.intents.files.FileSearchQuery
 import com.vayunmathur.library.intents.music.NowPlayingData
 import com.vayunmathur.library.intents.music.PlaylistSummaryData
 import com.vayunmathur.library.intents.music.PlaylistTracksData
+import com.vayunmathur.library.intents.games.AchievementSummaryData
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
