@@ -98,12 +98,14 @@ internal abstract class AssistantCoreToolIntents(
         }
     }
 
-    suspend fun getNotes(): String = launchIntent<Unit, List<NoteData>>(
-        context,
-        "com.vayunmathur.notes",
-        "com.vayunmathur.notes.intents.GetIntent",
-        Unit,
-    ).toString()
+    suspend fun getNotes(): String = summarizeNotes(
+        launchIntent<Unit, List<NoteData>>(
+            context,
+            "com.vayunmathur.notes",
+            "com.vayunmathur.notes.intents.GetIntent",
+            Unit,
+        ),
+    )
 
     suspend fun insertNote(data: NoteData) = launchIntentU(
         context,
@@ -112,12 +114,14 @@ internal abstract class AssistantCoreToolIntents(
         data,
     )
 
-    suspend fun getTodos(query: GetTodosQuery): String = launchIntent<GetTodosQuery, List<TodoData>>(
-        context,
-        "com.vayunmathur.todo",
-        "com.vayunmathur.todo.intents.GetTodosIntent",
-        query,
-    ).toString()
+    suspend fun getTodos(query: GetTodosQuery): String = summarizeTodos(
+        launchIntent<GetTodosQuery, List<TodoData>>(
+            context,
+            "com.vayunmathur.todo",
+            "com.vayunmathur.todo.intents.GetTodosIntent",
+            query,
+        ),
+    )
 
     suspend fun insertTodo(data: InsertTodoData): String = launchIntent<InsertTodoData, String>(
         context,
@@ -133,12 +137,14 @@ internal abstract class AssistantCoreToolIntents(
         data,
     )
 
-    suspend fun getContacts(): String = launchIntent<Unit, List<ContactData>>(
-        context,
-        "com.vayunmathur.contacts",
-        "com.vayunmathur.contacts.intents.GetIntent",
-        Unit,
-    ).toString()
+    suspend fun getContacts(): String = summarizeContacts(
+        launchIntent<Unit, List<ContactData>>(
+            context,
+            "com.vayunmathur.contacts",
+            "com.vayunmathur.contacts.intents.GetIntent",
+            Unit,
+        ),
+    )
 
     suspend fun insertContact(data: ContactData) = launchIntentU(
         context,
@@ -147,12 +153,14 @@ internal abstract class AssistantCoreToolIntents(
         data,
     )
 
-    suspend fun getCalendarEvents(): String = launchIntent<Unit, List<EventData>>(
-        context,
-        "com.vayunmathur.calendar",
-        "com.vayunmathur.calendar.intents.GetIntent",
-        Unit,
-    ).toString()
+    suspend fun getCalendarEvents(): String = summarizeCalendarEvents(
+        launchIntent<Unit, List<EventData>>(
+            context,
+            "com.vayunmathur.calendar",
+            "com.vayunmathur.calendar.intents.GetIntent",
+            Unit,
+        ),
+    )
 
     suspend fun insertCalendarEvent(data: EventData) = launchIntentU(
         context,
@@ -161,12 +169,14 @@ internal abstract class AssistantCoreToolIntents(
         data,
     )
 
-    suspend fun getFamilyLocations(): String = launchIntent<Unit, List<FamilyMemberData>>(
-        context,
-        "com.vayunmathur.findfamily",
-        "com.vayunmathur.findfamily.intents.GetIntent",
-        Unit,
-    ).toString()
+    suspend fun getFamilyLocations(): String = summarizeFamilyLocations(
+        launchIntent<Unit, List<FamilyMemberData>>(
+            context,
+            "com.vayunmathur.findfamily",
+            "com.vayunmathur.findfamily.intents.GetIntent",
+            Unit,
+        ),
+    )
 
     suspend fun createLocationShareLink(name: String, durationMillis: Double): String =
         launchIntent<CreateLinkRequest, String>(
@@ -176,13 +186,14 @@ internal abstract class AssistantCoreToolIntents(
             CreateLinkRequest(name, durationMillis.toLong()),
         )
 
-    suspend fun searchMusic(query: String): String =
+    suspend fun searchMusic(query: String): String = summarizeMusicResults(
         launchIntent<String, List<MusicSearchResult>>(
             context,
             "com.vayunmathur.music",
             "com.vayunmathur.music.intents.SearchIntent",
             query,
-        ).toString()
+        ),
+    )
 
     suspend fun playMusic(data: PlayMusicData) = launchIntentU(
         context,
@@ -191,20 +202,23 @@ internal abstract class AssistantCoreToolIntents(
         data,
     )
 
-    suspend fun searchEmails(query: String): String =
+    suspend fun searchEmails(query: String): String = summarizeEmails(
         launchIntent<EmailSearchQuery, List<EmailData>>(
             context,
             "com.vayunmathur.email",
             "com.vayunmathur.email.intents.SearchIntent",
             EmailSearchQuery(query),
-        ).toString()
+        ),
+    )
 
-    suspend fun getRecentEmails(): String = launchIntent<Unit, List<EmailData>>(
-        context,
-        "com.vayunmathur.email",
-        "com.vayunmathur.email.intents.GetRecentIntent",
-        Unit,
-    ).toString()
+    suspend fun getRecentEmails(): String = summarizeEmails(
+        launchIntent<Unit, List<EmailData>>(
+            context,
+            "com.vayunmathur.email",
+            "com.vayunmathur.email.intents.GetRecentIntent",
+            Unit,
+        ),
+    )
 
     suspend fun setAlarm(data: SetAlarmData) = launchIntentU(
         context,

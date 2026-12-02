@@ -25,11 +25,11 @@ internal class AssistantDeviceTools(private val context: Context) {
         // MAIN/LAUNCHER declaration already makes every launchable app visible. A package
         // with no launcher entry is not an app the model can open anyway.
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return pm.queryIntentActivities(launcher, PackageManager.MATCH_ALL)
+        val labels = pm.queryIntentActivities(launcher, PackageManager.MATCH_ALL)
             .mapNotNull { it.activityInfo?.applicationInfo }
             .distinctBy { it.packageName }
             .map { it.loadLabel(pm).toString() }
-            .toString()
+        return summarizeAppList(labels)
     }
 
     fun openApp(packageId: String, onMissing: (String) -> String): String {
@@ -79,7 +79,7 @@ internal class AssistantDeviceTools(private val context: Context) {
     }
 
     suspend fun getMemories(memoryDao: MemoryDao?): String =
-        memoryDao?.getAll()?.joinToString("\n") { "[${it.id}] ${it.content}" }
+        memoryDao?.getAll()?.let { summarizeMemories(it) }
             ?: "Error: MemoryDao is null"
 
     suspend fun removeMemory(memoryDao: MemoryDao?, id: Double): String {

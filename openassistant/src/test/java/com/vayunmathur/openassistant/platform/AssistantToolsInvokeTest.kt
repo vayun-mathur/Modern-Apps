@@ -94,7 +94,8 @@ class AssistantToolsInvokeTest {
         val dateTime = call("get_local_current_date_time")
         assertTrue(dateTime.contains("epochMillis="), dateTime)
         // App list renders whatever Robolectric reports installed (possibly none).
-        assertTrue(call("get_app_list").startsWith("["))
+        val appList = call("get_app_list")
+        assertTrue(appList == "No apps found" || appList.startsWith("- "), appList)
         // Unknown package has no launch intent: missing-app handler answers.
         assertTrue(
             call("open_app", "package_id" to "com.example.absent")

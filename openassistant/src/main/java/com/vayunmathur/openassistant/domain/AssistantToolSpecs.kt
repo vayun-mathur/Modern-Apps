@@ -53,23 +53,23 @@ private fun parseToolRisk(field: String): ToolRisk =
     }
 
 private const val TOOL_DATA = """
-get_notes|-|Get a list of all notes|
+get_notes|-|Get notes (max 20, excerpts)|
 create_note|C|Create a new note in the notes app (requires confirmation). Should only be used with EXPLICIT request by user|title^S^1^~content^S^1^
-get_todos|-|Get the user's open tasks from the todo app. Due times are epoch milliseconds; each task has an id usable with complete_todo.|scope^S^0^today (default), upcoming, or all
+get_todos|-|Get open tasks (max 50). Due times are epoch ms; id usable with complete_todo.|scope^S^0^today (default), upcoming, or all
 create_todo|C|Create a task in Todo (requires confirmation, EXPLICIT request only). The title may include 'tomorrow 6pm' or '#tag', understood when no due time is given.|title^S^1^~due^N^0^optional due time as epoch milliseconds~notes^S^0^~priority^N^0^optional priority, 1 (highest) to 4
 complete_todo|C|Mark a task done (requires confirmation). Should only be used with EXPLICIT request by user.|id^S^0^task id from get_todos~title^S^0^exact task title, used when no id is given
-get_contacts|-|Get a list of all contacts|
+get_contacts|-|Get contacts (max 50; prefer search_contacts)|
 create_contact|C|Create a new contact (requires confirmation)|name^S^1^~phone_number^S^1^
-get_calendar_events|-|Get a list of calendar events. Each event's start and end times are epoch milliseconds.|
+get_calendar_events|-|Get calendar events (max 50; times are epoch ms)|
 create_calendar_event|C|Create a new calendar event (requires confirmation). Start and end times must be epoch milliseconds.|title^S^1^~start^N^1^start time as epoch milliseconds~end^N^1^end time as epoch milliseconds~location^S^0^
-get_family_locations|-|Get a list of family members and their current locations|
+get_family_locations|-|Get family locations (max 50)|
 create_location_share_link|C|Create a temporary FindFamily link that shares the user's live location (requires confirmation).|name^S^1^name or label for who the link is for~duration_millis^N^1^how long the link stays active, in milliseconds
-search_music|-|Search for music (songs, albums, artists, or playlists)|query^S^1^
+search_music|-|Search music (max 20)|query^S^1^
 play_music|C|Play music given its id and type (song, album, artist, or playlist) (requires confirmation)|id^N^1^~type^S^1^
-search_emails|-|Search emails by keyword|query^S^1^
-get_recent_emails|-|Get recent emails from the inbox|
+search_emails|-|Search emails (max 10, excerpts)|query^S^1^
+get_recent_emails|-|Get recent emails (max 10, excerpts)|
 get_local_current_date_time|-|Get the current date and time in the local timezone.|
-get_app_list|-|Get a list of installed apps on the device|
+get_app_list|-|Get installed apps (max 100)|
 open_app|-|Open an app given its package id|package_id^S^1^package id
 send_message|-|Send a message|recipient^S^1^~message^S^1^
 make_phone_call|-|Make a phone call|recipient^S^1^
@@ -89,7 +89,7 @@ web_search|-|Search the web for current/external facts. Returns numbered results
 web_read|-|Read a web page by URL and return its extracted text.|url^S^1^page URL to read
 web_read_result|-|Read a result from the last web_search by its 1-based index.|index^N^1^1-based index into the last web_search results~offset^N^0^optional character offset for long pages
 find_conversations|-|Find Communicate conversations by name, number or snippet. Returns thread_key values for get_conversation_messages.|query^S^0^name, number or text to search (blank lists recent)~limit^N^0^optional max conversations 1-50 (default 5)
-get_conversation_messages|-|Get recent messages from a messaging conversation by its thread_key from find_conversations.|thread_key^S^1^thread key like Sim:42 or WhatsApp:123@s.whatsapp.net~limit^N^0^optional max messages 1-100 (default 10)
+get_conversation_messages|-|Get recent messages from a messaging conversation by its thread_key from find_conversations.|thread_key^S^1^thread key like Sim:42 or WhatsApp:123@s.whatsapp.net~limit^N^0^optional max messages 1-50 (default 10)
 draft_message|-|Show a message composer card (recipient, line, draft body). Sends nothing; the user edits and taps Send, which asks for confirmation first.|recipient_name^S^0^recipient display name~address^S^1^recipient phone number or address~line^S^1^Sim, Rcs, WhatsApp, Signal, or GoogleVoice~body^S^1^draft message text~thread_remote_id^S^0^optional existing thread id to reply into
 send_message_v2|C|Send via Communicate (requires confirmation, EXPLICIT request only). GoogleVoice cannot send here; use draft_message instead.|address^S^1^recipient phone number or address~line^S^1^Sim, Rcs, WhatsApp, Signal, or GoogleVoice~body^S^1^message text~thread_remote_id^S^0^optional existing thread id to reply into
 find_restaurants|-|Find restaurants near a location via the FoodDelivery app, optionally filtered by name or tag.|query^S^0^optional name or tag filter~lat^N^1^latitude~lng^N^1^longitude~limit^N^0^optional max results (default 5)
@@ -106,7 +106,7 @@ shop_add_to_cart|L|Add an exact variant to the Shop cart (re-verified first, sho
 shop_remove_from_cart|L|Remove a variant from the Shop cart; the cart is shown back to the user.|variant_id^S^1^variant id to remove
 start_shop_checkout|H|Show the per-store cart summary for one store. The user checks out in the Shop app itself; this never creates a checkout or charges anything, and opening the cart is not a paid order.|shop_domain^S^1^store domain to check out
 get_shop_orders|-|Get the user's Shop order summaries|
-get_memories|-|Get a list of all memories|
+get_memories|-|Get memories (last 100)|
 remove_memory|C|Remove a memory by its id (requires confirmation)|id^N^1^
 add_to_memory|-|Add a new memory to the list of memories|content^S^1^
 """

@@ -29,6 +29,6 @@ class GetIntent: AssistantIntent<Unit, List<EventData>>(serializer<Unit>(), seri
     }
 
     private companion object {
-        const val MAX_RESULTS = 500
+        const val MAX_RESULTS = 50
     }
 }

@@ -73,6 +73,36 @@ private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
 private const val RESTAURANT_ADDRESS_CHARS = 60
 
+// Context-flood caps for existing read tools (docs/openassistant-intents-audit.md §3.1).
+// Every summarizer below states its max output size; dropped items are announced
+// with a "…and N more" line, never silently dropped.
+const val MAX_NOTES_SHOWN = 20 // 20 × (120 title + 300 excerpt) ≈ 8.6k chars max
+const val NOTE_TITLE_CHARS = 120
+const val NOTE_CONTENT_CHARS = 300
+const val MAX_CONTACTS_SHOWN = 50 // 50 × ~130 chars ≈ 6.5k chars max
+const val CONTACT_NAME_CHARS = 80
+const val CONTACT_PHONE_CHARS = 40
+const val MAX_EVENTS_SHOWN = 50 // 50 × ~230 chars ≈ 11.5k chars max
+const val EVENT_TITLE_CHARS = 120
+const val EVENT_LOCATION_CHARS = 80
+const val MAX_TODOS_SHOWN = 50 // 50 × ~340 chars ≈ 17k chars worst, typical ≪
+const val TODO_TITLE_CHARS = 120
+const val TODO_NOTES_CHARS = 200
+const val MAX_FAMILY_SHOWN = 50 // 50 × ~230 chars ≈ 11.5k chars max
+const val FAMILY_NAME_CHARS = 80
+const val FAMILY_LOCATION_CHARS = 120
+const val MAX_MUSIC_SHOWN = 20 // 20 × ~140 chars ≈ 2.8k chars max
+const val MUSIC_NAME_CHARS = 120
+const val MAX_EMAILS_SHOWN = 10 // 10 × ~530 chars ≈ 5.3k chars max (was 30 × 2000 ≈ 66k)
+const val EMAIL_SUBJECT_CHARS = 120
+const val EMAIL_FROM_CHARS = 80
+const val EMAIL_BODY_CHARS = 300
+const val MAX_APPS_SHOWN = 100 // 100 × ~85 chars ≈ 8.5k chars max
+const val APP_LABEL_CHARS = 80
+const val MAX_MEMORIES_SHOWN = 100 // 100 × ~210 chars ≈ 21k chars worst, typical ≪
+const val MEMORY_CONTENT_CHARS = 200
+const val MAX_CONVERSATION_MESSAGES = 50
+
 /**
  * Intent-launching back end for the assistant tool registry
  * ([com.vayunmathur.openassistant.platform.AssistantTools]); every tool
@@ -237,10 +267,10 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
     )
 
     suspend fun searchContacts(query: String): String =
-        filterContacts(query, getContactsList()).toString()
+        summarizeContacts(filterContacts(query, getContactsList()))
 
     suspend fun getMemories(memoryDao: MemoryDao?): String =
-        memoryDao?.getAll()?.joinToString("\n") { "[${it.id}] ${it.content}" }
+        memoryDao?.getAll()?.let { summarizeMemories(it) }
             ?: "Error: MemoryDao is null"
 
     suspend fun removeMemory(memoryDao: MemoryDao?, id: Double): String {
@@ -287,6 +317,106 @@ suspend inline fun <reified Input : Any, reified Output : Any> launchIntent(
     )
     if (stringOutput == "package $packageName doesn't exist") throw MissingAppException(packageName)
     return Json.decodeFromString(serializer<Output>(), stringOutput)
+}
+
+/** Host-capped notes for the model: at most [MAX_NOTES_SHOWN], each field truncated. */
+fun summarizeNotes(list: List<NoteData>): String {
+    if (list.isEmpty()) return "No notes found"
+    val shown = list.take(MAX_NOTES_SHOWN)
+    val lines = shown.joinToString("\n") { n ->
+        "- " + n.title.take(NOTE_TITLE_CHARS) + ": " + n.content.take(NOTE_CONTENT_CHARS)
+    }
+    val more = if (list.size > MAX_NOTES_SHOWN) "\n…and ${list.size - MAX_NOTES_SHOWN} more" else ""
+    return lines + more
+}
+
+/** Host-capped contacts for the model: at most [MAX_CONTACTS_SHOWN]. */
+fun summarizeContacts(list: List<ContactData>): String {
+    if (list.isEmpty()) return "No contacts found"
+    val shown = list.take(MAX_CONTACTS_SHOWN)
+    val lines = shown.joinToString("\n") { c ->
+        "- " + c.name.take(CONTACT_NAME_CHARS) + " " + c.phoneNumber.take(CONTACT_PHONE_CHARS)
+    }
+    val more = if (list.size > MAX_CONTACTS_SHOWN) "\n…and ${list.size - MAX_CONTACTS_SHOWN} more" else ""
+    return lines + more
+}
+
+/** Host-capped calendar events for the model: at most [MAX_EVENTS_SHOWN]. */
+fun summarizeCalendarEvents(list: List<EventData>): String {
+    if (list.isEmpty()) return "No calendar events found"
+    val shown = list.take(MAX_EVENTS_SHOWN)
+    val lines = shown.joinToString("\n") { e ->
+        "- " + e.title.take(EVENT_TITLE_CHARS) + " [" + e.start + ".." + e.end + "] " +
+            e.location.take(EVENT_LOCATION_CHARS)
+    }
+    val more = if (list.size > MAX_EVENTS_SHOWN) "\n…and ${list.size - MAX_EVENTS_SHOWN} more" else ""
+    return lines + more
+}
+
+/** Host-capped todos for the model: at most [MAX_TODOS_SHOWN] (provider binder cap stays 200). */
+fun summarizeTodos(list: List<TodoData>): String {
+    if (list.isEmpty()) return "No tasks found"
+    val shown = list.take(MAX_TODOS_SHOWN)
+    val lines = shown.joinToString("\n") { t ->
+        "- [" + t.id + "] " + t.title.take(TODO_TITLE_CHARS) +
+            (t.dueAt?.let { " due=$it" } ?: "") +
+            (if (t.notes.isNotBlank()) " " + t.notes.take(TODO_NOTES_CHARS) else "")
+    }
+    val more = if (list.size > MAX_TODOS_SHOWN) "\n…and ${list.size - MAX_TODOS_SHOWN} more" else ""
+    return lines + more
+}
+
+/** Host-capped family locations for the model: at most [MAX_FAMILY_SHOWN]. */
+fun summarizeFamilyLocations(list: List<FamilyMemberData>): String {
+    if (list.isEmpty()) return "No family members found"
+    val shown = list.take(MAX_FAMILY_SHOWN)
+    val lines = shown.joinToString("\n") { m ->
+        "- " + m.name.take(FAMILY_NAME_CHARS) + " @ " +
+            m.locationName.take(FAMILY_LOCATION_CHARS) + " (" + m.lat + "," + m.lon + ")"
+    }
+    val more = if (list.size > MAX_FAMILY_SHOWN) "\n…and ${list.size - MAX_FAMILY_SHOWN} more" else ""
+    return lines + more
+}
+
+/** Host-capped music hits for the model: at most [MAX_MUSIC_SHOWN]. */
+fun summarizeMusicResults(list: List<MusicSearchResult>): String {
+    if (list.isEmpty()) return "No music found"
+    val shown = list.take(MAX_MUSIC_SHOWN)
+    val lines = shown.joinToString("\n") { r -> "- [" + r.type + " id=" + r.id + "] " + r.name.take(MUSIC_NAME_CHARS) }
+    val more = if (list.size > MAX_MUSIC_SHOWN) "\n…and ${list.size - MAX_MUSIC_SHOWN} more" else ""
+    return lines + more
+}
+
+/** Host-capped emails for the model: at most [MAX_EMAILS_SHOWN], body excerpt only. */
+fun summarizeEmails(list: List<EmailData>): String {
+    if (list.isEmpty()) return "No emails found"
+    val shown = list.take(MAX_EMAILS_SHOWN)
+    val lines = shown.joinToString("\n") { e ->
+        "- " + (if (e.isRead) "" else "[unread] ") + e.subject.take(EMAIL_SUBJECT_CHARS) +
+            " from " + e.from.take(EMAIL_FROM_CHARS) + " (" + e.date + ")" +
+            (e.body?.takeIf { it.isNotBlank() }?.let { ": " + it.take(EMAIL_BODY_CHARS) } ?: "")
+    }
+    val more = if (list.size > MAX_EMAILS_SHOWN) "\n…and ${list.size - MAX_EMAILS_SHOWN} more" else ""
+    return lines + more
+}
+
+/** Host-capped app list for the model: sorted, at most [MAX_APPS_SHOWN] labels. */
+fun summarizeAppList(labels: List<String>): String {
+    if (labels.isEmpty()) return "No apps found"
+    val sorted = labels.sorted()
+    val shown = sorted.take(MAX_APPS_SHOWN)
+    val lines = shown.joinToString("\n") { "- " + it.take(APP_LABEL_CHARS) }
+    val more = if (sorted.size > MAX_APPS_SHOWN) "\n…and ${sorted.size - MAX_APPS_SHOWN} more" else ""
+    return lines + more
+}
+
+/** Host-capped memories for the model: last [MAX_MEMORIES_SHOWN] (ids ascending in, newest last). */
+fun summarizeMemories(list: List<Memory>): String {
+    if (list.isEmpty()) return "No memories"
+    val shown = list.takeLast(MAX_MEMORIES_SHOWN)
+    val lines = shown.joinToString("\n") { m -> "[" + m.id + "] " + m.content.take(MEMORY_CONTENT_CHARS) }
+    val more = if (list.size > MAX_MEMORIES_SHOWN) "\n…and ${list.size - MAX_MEMORIES_SHOWN} more" else ""
+    return lines + more
 }
 
 /** Pure contact filter for `search_contacts`: case-insensitive substring on name/phone, capped. */

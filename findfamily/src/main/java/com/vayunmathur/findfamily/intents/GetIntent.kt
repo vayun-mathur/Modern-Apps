@@ -10,11 +10,12 @@ import kotlinx.serialization.serializer
 /** Assistant intent returning family members' names and latest locations. */
 class GetIntent :
     AssistantIntent<Unit, List<FamilyMemberData>>(serializer<Unit>(), serializer<List<FamilyMemberData>>()) {
+    private companion object { const val MAX_RESULTS = 50 }
 
     override suspend fun performCalculation(input: Unit): List<FamilyMemberData> {
         val repository = FindFamilyRepository.get(this)
         val latestLocations = repository.latestLocationsOnce().associateBy { it.userid }
-        return repository.getAllUsers().map { user ->
+        return repository.getAllUsers().take(MAX_RESULTS).map { user ->
             val location = latestLocations[user.id]
             FamilyMemberData(
                 user.name,

@@ -11,9 +11,10 @@ class SearchIntent : AssistantIntent<EmailSearchQuery, List<EmailData>>(
     serializer<EmailSearchQuery>(),
     serializer<List<EmailData>>(),
 ) {
+    private companion object { const val MAX_RESULTS = 10 }
 
     override suspend fun performCalculation(input: EmailSearchQuery): List<EmailData> {
         val dao = EmailRepository.get(this).getDatabase().queryDao()
-        return dao.searchMessages(input.query).map { it.toEmailData() }
+        return dao.searchMessages(input.query).take(MAX_RESULTS).map { it.toEmailData() }
     }
 }

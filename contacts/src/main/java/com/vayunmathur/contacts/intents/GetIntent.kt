@@ -10,6 +10,11 @@ import kotlinx.serialization.serializer
 /** Assistant intent returning every contact's name and phone number from the provider. */
 class GetIntent: AssistantIntent<Unit, List<ContactData>>(serializer<Unit>(), serializer<List<ContactData>>()) {
 
+    private companion object {
+        /** Binder guard: sorted provider query, hard cap (host steers to search_contacts). */
+        const val MAX_RESULTS = 200
+    }
+
     override suspend fun performCalculation(input: Unit): List<ContactData> {
         val contacts = mutableListOf<ContactData>()
         contentResolver.query(
@@ -30,6 +35,6 @@ class GetIntent: AssistantIntent<Unit, List<ContactData>>(serializer<Unit>(), se
                 ))
             }
         }
-        return contacts
+        return contacts.take(MAX_RESULTS)
     }
 }

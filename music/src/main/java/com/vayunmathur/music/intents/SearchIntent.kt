@@ -12,7 +12,8 @@ class SearchIntent :
     AssistantIntent<String, List<MusicSearchResult>>(
         serializer<String>(),
         serializer<List<MusicSearchResult>>(),
-    ) {
+) {
+    private companion object { const val MAX_RESULTS = 20 }
 
     override suspend fun performCalculation(input: String): List<MusicSearchResult> {
         val repo = MusicRepository.get(this)
@@ -28,6 +29,6 @@ class SearchIntent :
         val playlists = repo.getAllPlaylists()
             .filter { it.name.contains(input, ignoreCase = true) }
             .map { MusicSearchResult(it.id, it.name, "playlist") }
-        return songs + albums + artists + playlists
+        return (songs + albums + artists + playlists).take(MAX_RESULTS)
     }
 }

@@ -237,7 +237,8 @@ class AssistantTools(
         },
         "get_conversation_messages" to { a ->
             intents.runTool {
-                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 10
+                val limit = (a.number("limit").toInt().takeIf { it > 0 } ?: 10)
+                    .coerceAtMost(MAX_CONVERSATION_MESSAGES)
                 com.vayunmathur.openassistant.platform.summarizeConversationMessages(
                     intents.getConversationMessages(a.string("thread_key"), limit),
                 )

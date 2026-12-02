@@ -90,7 +90,7 @@ class EmailIntentsTest {
     @Test
     fun `toEmailData caps long bodies at the snippet length`() {
         val data = message(9L, body = "x".repeat(2500)).toEmailData()
-        assertEquals(2000, data.body!!.length)
+        assertEquals(300, data.body!!.length)
     }
 
     @Test
