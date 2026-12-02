@@ -80,6 +80,8 @@ import com.vayunmathur.library.intents.astronomy.AstronomyTonightData
 import com.vayunmathur.library.intents.astronomy.TonightQuery
 import com.vayunmathur.library.intents.weather.WeatherForecastData
 import com.vayunmathur.library.intents.weather.WeatherForecastQuery
+import com.vayunmathur.library.intents.translate.TranslateQuery
+import com.vayunmathur.library.intents.translate.TranslateResultData
 
 
 /**
@@ -384,6 +386,16 @@ internal abstract class AssistantCoreToolIntents(
             WeatherForecastQuery(location = location, days = days),
         )
         return summarizeWeatherForecast(result)
+    }
+
+    suspend fun translateText(text: String, targetLang: String, sourceLang: String): String {
+        val result: TranslateResultData = launchIntent(
+            context,
+            "com.vayunmathur.translate",
+            "com.vayunmathur.translate.intents.TranslateIntent",
+            TranslateQuery(text, targetLang, sourceLang.takeIf { it.isNotBlank() }),
+        )
+        return summarizeTranslateResult(result)
     }
 
 }

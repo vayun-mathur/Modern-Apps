@@ -86,6 +86,9 @@ import com.vayunmathur.library.intents.appstore.AppStoreSearchQuery
 import com.vayunmathur.library.intents.appstore.AppUpdatesData
 import com.vayunmathur.library.intents.travel.TripSummaryData
 import com.vayunmathur.library.intents.travel.TripsQuery
+import com.vayunmathur.library.intents.translate.TRANSLATE_ERROR_MODEL_NOT_DOWNLOADED
+import com.vayunmathur.library.intents.translate.TRANSLATE_MAX_OUTPUT_CHARS
+import com.vayunmathur.library.intents.translate.TranslateResultData
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
@@ -152,6 +155,7 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.news" to "News",
             "com.vayunmathur.screentime" to "Screentime",
             "com.vayunmathur.travel" to "Travel",
+            "com.vayunmathur.translate" to "Translate",
         )
 
         fun getMissingAppMessage(packageName: String): String {

@@ -14,6 +14,9 @@ import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
 import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
 import com.vayunmathur.library.intents.weather.WeatherForecastData
 import com.vayunmathur.library.intents.travel.TripSummaryData
+import com.vayunmathur.library.intents.translate.TRANSLATE_ERROR_MODEL_NOT_DOWNLOADED
+import com.vayunmathur.library.intents.translate.TRANSLATE_MAX_OUTPUT_CHARS
+import com.vayunmathur.library.intents.translate.TranslateResultData
 
 private const val HEALTH_SUMMARY_CHARS = 300
 
@@ -192,5 +195,24 @@ fun summarizeTripSummaries(list: List<TripSummaryData>, cap: Int = 10): String =
         list.take(cap).joinToString("\n") { t ->
             "trip_id=${t.id} ${t.name} type=${t.type} status=${t.status} " +
                 "startMillis=${t.startMillis} destinations=${t.destinationCount}"
+        }
+    }
+
+fun summarizeTranslateResult(result: TranslateResultData): String =
+    when {
+        result.error == TRANSLATE_ERROR_MODEL_NOT_DOWNLOADED ->
+            "Error: translation model not downloaded; open the Translate app to download it first"
+        result.error != null -> "Error: translation failed (${result.error})"
+        else -> buildString {
+            append(result.translatedText.take(TRANSLATE_MAX_OUTPUT_CHARS))
+            if (result.inputTruncated) {
+                append(" (note: input was truncated to 1,000 chars; only the first part was translated)")
+            }
+            if (result.outputTruncated ||
+                result.translatedText.length > TRANSLATE_MAX_OUTPUT_CHARS
+            ) {
+                append(" (note: output was truncated to 2,000 chars)")
+            }
+            result.detectedLang?.takeIf { it.isNotBlank() }?.let { append(" (detected source: $it)") }
         }
     }

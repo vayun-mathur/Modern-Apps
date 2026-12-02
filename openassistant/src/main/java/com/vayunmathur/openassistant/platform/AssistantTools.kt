@@ -570,6 +570,11 @@ class AssistantTools(
             runBlocking { webTools.webReadResult(a.number("index").toInt(), a.number("offset").toInt()) }
         },
         "render_ui" to { a -> renderUi(a.string("components_json"), a.string("data_json")) },
+        "translate_text" to { a ->
+            intents.runTool {
+                intents.translateText(a.string("text"), a.string("target_lang"), a.string("source_lang"))
+            }
+        },
         "get_memories" to { _ -> intents.runTool { device.getMemories(memoryDao) } },
         "remove_memory" to { a -> intents.runTool { device.removeMemory(memoryDao, a.number("id")) } },
         "add_to_memory" to { a -> intents.runTool { device.addToMemory(memoryDao, a.string("content")) } },

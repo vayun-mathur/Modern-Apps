@@ -4,7 +4,7 @@
 
 _Install: ./install translate (dev by default)._
 - Gradle: :translate / dir: translate/
-- Package roots present: ui, data, domain, platform
+- Package roots present: ui, data, domain, platform, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:ml, :library:downloadservice, :library:ocr, :library:network
 - Metadata: metadata_data/translate.md (present)
@@ -16,6 +16,7 @@ _Install: ./install translate (dev by default)._
 - Text translation over the on-device NLLB engine (`NllbTranslator` + `NllbModel`); language catalog, recents, and Auto source-language detection (`detectLanguageCode`, English fallback when it finds no trusted evidence) in `domain/`
 - Camera mode: `CameraPreviewLayer` + `CameraOverlay` over `:library:ocr`; speech in via `SpeechRecognizerEngine`, spoken output via `TtsSpeaker`
 - History + persistent settings (`data/TranslateSettings`); translation available from the system selection menu
+- OpenAssistant `translate_text` via `intents/TranslateIntent`: input truncated at 1,000 chars with a flag, output capped at 2,000 chars, source/target codes validated against `domain/Languages` (target never `auto`); a missing model returns the typed `MODEL_NOT_DOWNLOADED` error in `library.intents.translate.TranslateResultData`
 **Architecture / data-flow:** `ui/` text/camera/language pages → `platform/TranslateViewModel` (+ `TranslateUiContract`) → `domain/TranslationEngine` → `platform/NllbTranslator` on the `:library:ml` runtime; models fetched once via `:library:downloadservice` and hash-verified before first use. Translator loading is a terminal state machine (`platform/TranslatorLoader` + `TranslatorLoadState`): the ViewModel is created before the download gate passes, so the text/camera/image pages re-attempt the load on entry, and every attempt ends in Ready or a Failed error with retry (Retry action / scaffold pull-to-refresh) — never an endless loading state.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/TextTranslateScreen.kt` → `platform/TranslateViewModel.kt` → `domain/TranslationEngine.kt` → `platform/NllbTranslator.kt`.
 **Gotchas:**
@@ -43,6 +44,9 @@ _Install: ./install translate (dev by default)._
 - com/vayunmathur/translate/platform/NllbModel.kt
 - com/vayunmathur/translate/platform/SpeechRecognizerEngine.kt
 - com/vayunmathur/translate/platform/TtsSpeaker.kt
+### intents/ — assistant IPC
+- com/vayunmathur/translate/intents/TranslateIntent.kt — headless `translate_text` provider (per-call `NllbTranslator`, closed after use)
+- com/vayunmathur/translate/intents/TranslateContract.kt — validated contract (`validateTranslateQuery`, `capTranslateOutput`, `translateForAssistant` over `TranslationEngine`)
 ### ui/ — text, camera, image, picker
 - com/vayunmathur/translate/ui/TextTranslateScreen.kt
 - com/vayunmathur/translate/ui/TextTranslatePage.kt

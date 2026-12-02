@@ -17,6 +17,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <permission
+        android:name="com.vayunmathur.translate.permissions.ACCESS_TRANSLATE"
+        android:protectionLevel="signature" />
+
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <queries>
@@ -59,6 +63,12 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".intents.TranslateIntent"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="com.vayunmathur.translate.permissions.ACCESS_TRANSLATE" />
     </application>
 
 </manifest>
