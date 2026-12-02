@@ -40,6 +40,9 @@ import com.vayunmathur.library.intents.fooddelivery.RestaurantData
 import com.vayunmathur.library.intents.fooddelivery.SetCart
 import com.vayunmathur.library.intents.fooddelivery.SetCartItem
 import com.vayunmathur.library.intents.maps.DirectionsRequest
+import com.vayunmathur.library.intents.maps.MAX_PLACE_RESULTS
+import com.vayunmathur.library.intents.maps.MAX_PLACE_TEXT_CHARS
+import com.vayunmathur.library.intents.maps.PlaceData
 import com.vayunmathur.library.intents.shop.AddToCartRequest
 import com.vayunmathur.library.intents.shop.CartData as ShopCartData
 import com.vayunmathur.library.intents.shop.GetProductQuery
@@ -51,8 +54,8 @@ import com.vayunmathur.library.intents.shop.SearchProductsQuery
 import com.vayunmathur.library.intents.maps.DirectionsResult
 import com.vayunmathur.library.intents.taxi.RideEstimateRequest
 import com.vayunmathur.library.intents.taxi.RideEstimateResult
-import com.vayunmathur.library.intents.weather.WeatherData
 import com.vayunmathur.library.intents.health.HealthMetricSummaryData
+import com.vayunmathur.library.intents.weather.WeatherData
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.MemoryDao
 import kotlinx.datetime.TimeZone
@@ -86,7 +89,6 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.music" to "Music",
             "com.vayunmathur.email" to "Email",
             "com.vayunmathur.weather" to "Weather",
-            "com.vayunmathur.health" to "Health",
             "com.vayunmathur.clock" to "Clock",
             "com.vayunmathur.todo" to "Todo",
             "com.vayunmathur.maps" to "Maps",
@@ -313,45 +315,22 @@ fun summarizeDirections(result: DirectionsResult): String {
     return "Route: $dist, $dur, ${result.segments.size} segment(s), ${result.polyline.size} point(s)"
 }
 
-private const val HEALTH_SUMMARY_CHARS = 300
-
-/** Formats an aggregate health value without trailing zeros (8000, 7.5, 72.25). */
-fun formatHealthValue(value: Double): String =
-    if (value == value.toLong().toDouble()) {
-        value.toLong().toString()
-    } else {
-        "%.2f".format(value).trimEnd('0').trimEnd('.')
-    }
-
 /**
- * One-line aggregate health summary for the model. The DTO already carries
- * aggregates only; this renders them (latest, average, min/max, total,
- * counts) in a few hundred characters and never any record-level data.
+ * Host-truncated place list for the model: one line per place with the coordinates a
+ * follow-up `get_directions`/`get_ride_estimate` call needs. Re-caps count and text on the
+ * host even though the provider already clamps — the wire is not trusted to stay capped.
  */
-fun summarizeHealthMetric(summary: HealthMetricSummaryData): String {
-    if (summary.error != null) return "Error: health summary unavailable (${summary.error})".take(HEALTH_SUMMARY_CHARS)
-    val rangeLabel = when (summary.range) {
-        "today" -> "today"
-        "7d" -> "last 7 days"
-        "30d" -> "last 30 days"
-        else -> summary.range
+fun summarizePlaces(list: List<PlaceData>, emptyMessage: String = "No places found"): String =
+    if (list.isEmpty()) {
+        emptyMessage
+    } else {
+        list.take(MAX_PLACE_RESULTS).joinToString("\n") { p ->
+            val address = p.address?.take(MAX_PLACE_TEXT_CHARS)?.takeIf { it.isNotBlank() }
+                ?.let { " — $it" } ?: ""
+            val category = p.category?.takeIf { it.isNotBlank() }?.let { " [$it]" } ?: ""
+            "id=${p.id} ${p.name.take(MAX_PLACE_TEXT_CHARS)}$address$category lat=${p.lat} lng=${p.lng}"
+        }
     }
-    if (summary.recordCount == 0) return "No ${summary.metric} data in the $rangeLabel."
-    val parts = mutableListOf<String>()
-    summary.latestValue?.let { parts += "latest ${formatHealthValue(it)} ${summary.unit}".trim() }
-    summary.average?.let {
-        val label = if (summary.cumulative) "avg/day" else "avg"
-        parts += "$label ${formatHealthValue(it)} ${summary.unit}".trim()
-    }
-    val min = summary.min
-    val max = summary.max
-    if (min != null && max != null) {
-        parts += "range ${formatHealthValue(min)}-${formatHealthValue(max)} ${summary.unit}".trim()
-    }
-    summary.total?.let { parts += "total ${formatHealthValue(it)} ${summary.unit}".trim() }
-    parts += "${summary.recordCount} records over ${summary.daysWithData} day(s)"
-    return "${summary.metric} ($rangeLabel): ${parts.joinToString("; ")}".take(HEALTH_SUMMARY_CHARS)
-}
 
 /** Short ride-estimate summary for the model. */
 fun summarizeRideEstimate(result: RideEstimateResult): String =
@@ -547,3 +526,45 @@ suspend inline fun <reified Input : Any> launchIntentU(
     )
     if (stringOutput == "package $packageName doesn't exist") throw MissingAppException(packageName)
 }
+
+private const val HEALTH_SUMMARY_CHARS = 300
+
+fun formatHealthValue(value: Double): String =
+    if (value == value.toLong().toDouble()) {
+        value.toLong().toString()
+    } else {
+        "%.2f".format(value).trimEnd('0').trimEnd('.')
+    }
+
+/**
+ * One-line aggregate health summary for the model. The DTO already carries
+ * aggregates only; this renders them (latest, average, min/max, total,
+ * counts) in a few hundred characters and never any record-level data.
+ */
+
+fun summarizeHealthMetric(summary: HealthMetricSummaryData): String {
+    if (summary.error != null) return "Error: health summary unavailable (${summary.error})".take(HEALTH_SUMMARY_CHARS)
+    val rangeLabel = when (summary.range) {
+        "today" -> "today"
+        "7d" -> "last 7 days"
+        "30d" -> "last 30 days"
+        else -> summary.range
+    }
+    if (summary.recordCount == 0) return "No ${summary.metric} data in the $rangeLabel."
+    val parts = mutableListOf<String>()
+    summary.latestValue?.let { parts += "latest ${formatHealthValue(it)} ${summary.unit}".trim() }
+    summary.average?.let {
+        val label = if (summary.cumulative) "avg/day" else "avg"
+        parts += "$label ${formatHealthValue(it)} ${summary.unit}".trim()
+    }
+    val min = summary.min
+    val max = summary.max
+    if (min != null && max != null) {
+        parts += "range ${formatHealthValue(min)}-${formatHealthValue(max)} ${summary.unit}".trim()
+    }
+    summary.total?.let { parts += "total ${formatHealthValue(it)} ${summary.unit}".trim() }
+    parts += "${summary.recordCount} records over ${summary.daysWithData} day(s)"
+    return "${summary.metric} ($rangeLabel): ${parts.joinToString("; ")}".take(HEALTH_SUMMARY_CHARS)
+}
+
+/** Short ride-estimate summary for the model. */

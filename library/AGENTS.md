@@ -26,6 +26,7 @@
 - com/vayunmathur/library/intents/findfamily/FamilyMemberData.kt
 - com/vayunmathur/library/intents/fooddelivery/OrderLookupData.kt
 - com/vayunmathur/library/intents/maps/DirectionsData.kt
+- com/vayunmathur/library/intents/maps/PlaceData.kt — capped place DTOs (`MapsPlaceSearchQuery`, `SavedPlacesQuery`, `PlaceData`; shared caps `MAX_PLACE_RESULTS=10`, `MAX_PLACE_TEXT_CHARS=120`)
 - com/vayunmathur/library/intents/music/MusicData.kt
 - com/vayunmathur/library/intents/taxi/RideEstimateData.kt
 - com/vayunmathur/library/intents/weather/WeatherData.kt

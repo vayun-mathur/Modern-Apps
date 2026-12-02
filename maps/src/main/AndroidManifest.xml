@@ -102,6 +102,18 @@
             android:theme="@android:style/Theme.NoDisplay"
             android:permission="com.vayunmathur.maps.permissions.ACCESS_MAPS" />
 
+        <activity
+            android:name=".intents.SearchPlacesIntent"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="com.vayunmathur.maps.permissions.ACCESS_MAPS" />
+
+        <activity
+            android:name=".intents.SavedPlacesIntent"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="com.vayunmathur.maps.permissions.ACCESS_MAPS" />
+
         <service
             android:name=".service.NavigationService"
             android:foregroundServiceType="location"

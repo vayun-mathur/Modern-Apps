@@ -14,7 +14,7 @@ class AssistantToolsTest {
     @Test
     fun namesAreUniqueSnakeCase() {
         val names = ASSISTANT_TOOL_SPECS.map { it.name }
-        assertEquals(55, names.size)
+        assertEquals(56, names.size)
         assertEquals(names.size, names.toSet().size)
         for (spec in ASSISTANT_TOOL_SPECS) {
             assertTrue(snake.matches(spec.name), spec.name)
@@ -58,6 +58,8 @@ class AssistantToolsTest {
                 "create_todo.due", "create_todo.priority",
                 "get_directions.from_lat", "get_directions.from_lng",
                 "get_directions.to_lat", "get_directions.to_lng",
+                "maps_search_places.near_lat", "maps_search_places.near_lng",
+                "maps_search_places.limit", "maps_get_saved_places.limit",
                 "get_ride_estimate.pickup_lat", "get_ride_estimate.pickup_lng",
                 "get_ride_estimate.dest_lat", "get_ride_estimate.dest_lng",
                 "food_order_lookup.lat", "food_order_lookup.lng",

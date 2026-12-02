@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.runTest
 import org.robolectric.Robolectric
 import com.vayunmathur.openassistant.platform.AssistantToolIntents
 import com.vayunmathur.openassistant.platform.MissingAppException
+import com.vayunmathur.openassistant.platform.summarizePlaces
 import com.vayunmathur.openassistant.platform.summarizeConversations
 import com.vayunmathur.openassistant.platform.summarizeConversationMessages
 import com.vayunmathur.openassistant.platform.summarizeSendResult
@@ -172,6 +173,23 @@ class AssistantToolIntentsTest {
                 com.vayunmathur.library.intents.communicate.SendMessageResult(
                     false, "GOOGLE_VOICE_REQUIRES_ACTIVITY"))
                 .contains("Google Voice"))
+    }
+
+    @Test fun mapsPlaceSummariesCapCountAndText() {
+        val long = "x".repeat(300)
+        val places = (1..15).map {
+            com.vayunmathur.library.intents.maps.PlaceData(
+                id = "poi:$it", name = long, address = long, lat = 1.0, lng = 2.0, category = "Cafe")
+        }
+        val out = summarizePlaces(places)
+        val lines = out.lines()
+        assertEquals(10, lines.size)
+        assertTrue(lines.all { it.length <= 10 + 120 + 3 + 120 + 8 + 40 }, out)
+        assertTrue(out.contains("lat=1.0 lng=2.0"), out)
+        assertEquals("No places found", summarizePlaces(emptyList()))
+        assertEquals(
+            "No saved places found",
+            summarizePlaces(emptyList(), emptyMessage = "No saved places found"))
     }
 
     @Test fun foodToolsThrowMissingAppAndSummariesParse() = runTest {

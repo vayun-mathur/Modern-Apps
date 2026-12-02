@@ -9,7 +9,6 @@ import com.vayunmathur.library.intents.calendar.EventData
 import com.vayunmathur.library.intents.clock.SetAlarmData
 import com.vayunmathur.library.intents.clock.SetTimerData
 import com.vayunmathur.library.intents.contacts.ContactData
-import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.intents.email.EmailData
 import com.vayunmathur.library.intents.email.EmailSearchQuery
 import com.vayunmathur.library.intents.findfamily.FamilyMemberData
@@ -41,8 +40,9 @@ import com.vayunmathur.library.intents.fooddelivery.RestaurantData
 import com.vayunmathur.library.intents.fooddelivery.SetCart
 import com.vayunmathur.library.intents.fooddelivery.SetCartItem
 import com.vayunmathur.library.intents.maps.DirectionsRequest
-import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
-import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
+import com.vayunmathur.library.intents.maps.MapsPlaceSearchQuery
+import com.vayunmathur.library.intents.maps.PlaceData
+import com.vayunmathur.library.intents.maps.SavedPlacesQuery
 import com.vayunmathur.library.intents.shop.AddToCartRequest
 import com.vayunmathur.library.intents.shop.CartData as ShopCartData
 import com.vayunmathur.library.intents.shop.GetProductQuery
@@ -55,8 +55,8 @@ import com.vayunmathur.library.intents.maps.DirectionsResult
 import com.vayunmathur.library.intents.taxi.RideEstimateRequest
 import com.vayunmathur.library.intents.taxi.RideEstimateResult
 import com.vayunmathur.library.intents.weather.WeatherData
-import com.vayunmathur.library.intents.health.HealthMetricQuery
 import com.vayunmathur.library.intents.health.HealthMetricSummaryData
+import com.vayunmathur.library.intents.health.HealthMetricQuery
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.MemoryDao
 import kotlinx.datetime.TimeZone
@@ -73,7 +73,7 @@ import kotlinx.serialization.serializer
 
 /**
  * Core cross-app intents (notes, todos, contacts, calendar, family, music,
- * email, clock, weather, health, maps, taxi) backing [AssistantToolIntents]; the
+ * email, clock, weather, maps, taxi) backing [AssistantToolIntents]; the
  * commerce/communicate intents live in the subclass so neither class
  * exceeds the TooManyFunctions limit.
  */
@@ -146,14 +146,6 @@ internal abstract class AssistantCoreToolIntents(
         "com.vayunmathur.contacts.intents.InsertIntent",
         data,
     )
-
-    suspend fun getEducationProgress(): EducationProgressData =
-        launchIntent<Unit, EducationProgressData>(
-            context,
-            "com.vayunmathur.education",
-            "com.vayunmathur.education.intents.GetProgressIntent",
-            Unit,
-        )
 
     suspend fun getCalendarEvents(): String = launchIntent<Unit, List<EventData>>(
         context,
@@ -248,16 +240,6 @@ internal abstract class AssistantCoreToolIntents(
         return result.error ?: result.toString()
     }
 
-    suspend fun getHealthMetricSummary(metric: String, range: String): String {
-        val result: HealthMetricSummaryData = launchIntent(
-            context,
-            "com.vayunmathur.health",
-            "com.vayunmathur.health.intents.GetMetricSummaryIntent",
-            HealthMetricQuery(metric, range.ifBlank { "7d" }),
-        )
-        return summarizeHealthMetric(result)
-    }
-
     suspend fun getDirections(
         fromLat: Double,
         fromLng: Double,
@@ -274,12 +256,25 @@ internal abstract class AssistantCoreToolIntents(
         return summarizeDirections(result)
     }
 
-    suspend fun getScreentimeUsage(limit: Int): ScreentimeUsageData = launchIntent(
-        context,
-        "com.vayunmathur.screentime",
-        "com.vayunmathur.screentime.intents.GetUsageIntent",
-        ScreentimeUsageQuery(limit),
-    )
+    suspend fun searchPlaces(query: MapsPlaceSearchQuery): String {
+        val result: List<PlaceData> = launchIntent(
+            context,
+            "com.vayunmathur.maps",
+            "com.vayunmathur.maps.intents.SearchPlacesIntent",
+            query,
+        )
+        return summarizePlaces(result, emptyMessage = "No places found")
+    }
+
+    suspend fun getSavedPlaces(query: SavedPlacesQuery): String {
+        val result: List<PlaceData> = launchIntent(
+            context,
+            "com.vayunmathur.maps",
+            "com.vayunmathur.maps.intents.SavedPlacesIntent",
+            query,
+        )
+        return summarizePlaces(result, emptyMessage = "No saved places found")
+    }
 
     suspend fun getRideEstimate(
         pickupLat: Double,
@@ -302,4 +297,14 @@ internal abstract class AssistantCoreToolIntents(
         return summarizeRideEstimate(result)
     }
 
+
+    suspend fun getHealthMetricSummary(metric: String, range: String): String {
+        val result: HealthMetricSummaryData = launchIntent(
+            context,
+            "com.vayunmathur.health",
+            "com.vayunmathur.health.intents.GetMetricSummaryIntent",
+            HealthMetricQuery(metric, range.ifBlank { "7d" }),
+        )
+        return summarizeHealthMetric(result)
+    }
 }

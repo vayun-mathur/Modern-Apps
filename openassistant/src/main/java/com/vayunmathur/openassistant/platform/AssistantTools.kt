@@ -169,6 +169,35 @@ class AssistantTools(
                 )
             }
         },
+        "maps_search_places" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
+                val nearLat = a.number("near_lat")
+                val nearLng = a.number("near_lng")
+                // Optional numbers coerce to 0 when absent; 0,0 is not a bias the user
+                // asked for, so only forward a pair the model actually supplied non-zero.
+                intents.searchPlaces(
+                    com.vayunmathur.library.intents.maps.MapsPlaceSearchQuery(
+                        query = a.string("query"),
+                        nearLat = nearLat.takeIf { it != 0.0 },
+                        nearLng = nearLng.takeIf { it != 0.0 },
+                        category = a.string("category").takeIf { it.isNotBlank() },
+                        limit = limit,
+                    ),
+                )
+            }
+        },
+        "maps_get_saved_places" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 10
+                intents.getSavedPlaces(
+                    com.vayunmathur.library.intents.maps.SavedPlacesQuery(
+                        query = a.string("query").takeIf { it.isNotBlank() },
+                        limit = limit,
+                    ),
+                )
+            }
+        },
         "get_ride_estimate" to { a ->
             intents.runTool {
                 intents.getRideEstimate(

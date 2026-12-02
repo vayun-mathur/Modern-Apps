@@ -57,6 +57,8 @@ _Install: ./install maps (dev by default)._
 - com/vayunmathur/maps/data/transit/TransitousModels.kt
 ### intents/ — assistant IPC
 - com/vayunmathur/maps/intents/DirectionsIntent.kt
+- com/vayunmathur/maps/intents/SearchPlacesIntent.kt — OpenAssistant `maps_search_places`: offline POI text search (optional near/category), provider-clamped to ≤10 rows, name/address ≤120 chars; coordinates chain into directions/taxi tools
+- com/vayunmathur/maps/intents/SavedPlacesIntent.kt — OpenAssistant `maps_get_saved_places`: saved (starred + listed) places, summaries only (name + coordinates), ≤10 rows
 ### intents/ — cross-app estimate/lookup clients
 - com/vayunmathur/maps/intents/RideEstimateClient.kt — launches taxi intents
 - com/vayunmathur/maps/intents/OrderLookupClient.kt — launches fooddelivery intents

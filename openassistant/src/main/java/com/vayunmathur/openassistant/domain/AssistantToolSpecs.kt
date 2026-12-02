@@ -56,7 +56,7 @@ private const val TOOL_DATA = """
 get_notes|-|Get a list of all notes|
 create_note|C|Create a new note in the notes app (requires confirmation). Should only be used with EXPLICIT request by user|title^S^1^~content^S^1^
 get_todos|-|Get the user's open tasks from the todo app. Due times are epoch milliseconds; each task has an id usable with complete_todo.|scope^S^0^today (default), upcoming, or all
-create_todo|C|Create a task in Todo (requires confirmation, EXPLICIT request only). Title may include 'tomorrow 6pm' or '#tag' when no due time is given.|title^S^1^~due^N^0^due time, epoch milliseconds~notes^S^0^~priority^N^0^priority, 1 (highest) to 4
+create_todo|C|Create a task in Todo (requires confirmation, EXPLICIT request only). The title may include 'tomorrow 6pm' or '#tag', understood when no due time is given.|title^S^1^~due^N^0^optional due time as epoch milliseconds~notes^S^0^~priority^N^0^optional priority, 1 (highest) to 4
 complete_todo|C|Mark a task done (requires confirmation). Should only be used with EXPLICIT request by user.|id^S^0^task id from get_todos~title^S^0^exact task title, used when no id is given
 get_contacts|-|Get a list of all contacts|
 create_contact|C|Create a new contact (requires confirmation)|name^S^1^~phone_number^S^1^
@@ -76,34 +76,35 @@ make_phone_call|-|Make a phone call|recipient^S^1^
 set_alarm|C|Set an alarm in the Clock app at a specific hour and minute (24-hour time) (requires confirmation).|hour^N^1^hour in 24-hour format, 0-23~minute^N^1^minute, 0-59~label^S^0^optional label for the alarm
 set_timer|C|Start a countdown timer in the Clock app for a number of seconds (requires confirmation).|seconds^N^1^timer length in seconds~label^S^0^optional label for the timer
 set_conversation_title|-|Set title of current conversation. Mandatory for first response|new_title^S^1^
-get_weather|-|Get current weather at a latitude/longitude.|latitude^N^1^~longitude^N^1^
-get_weather_by_name|-|Get current weather for a named place.|location^S^1^city or place name
-health_get_metric_summary|-|Aggregate Health summary: latest, average, min/max, totals and counts only.|metric^S^1^steps, sleep, weight, heart_rate, hydration~range^S^0^today, 7d (default), 30d
-render_ui|-|Render a rich UI card (A2UI) attached to your reply; prefer this over a ```a2ui fence, using the RICH UI types.|components_json^S^1^A2UI components as a JSON string~data_json^S^0^optional data JSON object
-get_directions|-|Get Maps directions between two coordinates.|from_lat^N^1^origin latitude~from_lng^N^1^origin longitude~to_lat^N^1^destination latitude~to_lng^N^1^destination longitude~mode^S^0^drive (default), transit, walk, or bicycle
-get_ride_estimate|-|Get a Taxi ride fare and pickup ETA estimate.|pickup_lat^N^1^pickup latitude~pickup_lng^N^1^pickup longitude~dest_lat^N^1^destination latitude~dest_lng^N^1^destination longitude~pickup_label^S^0^optional pickup label~dest_label^S^0^optional destination label
+get_weather|-|Get the current weather conditions at a specific latitude/longitude.|latitude^N^1^~longitude^N^1^
+get_weather_by_name|-|Get the current weather conditions for a named place (city, address, landmark).|location^S^1^city or place name
+render_ui|-|Render a rich UI card (A2UI) attached to your reply; prefer this over a ```a2ui fence. components_json: {"components":[...]} (or a bare array) using the RICH UI types; data_json: optional initial data object.|components_json^S^1^A2UI components as a JSON string~data_json^S^0^optional initial data model as a JSON object string
+get_directions|-|Get Maps directions between two coordinates: distance, duration, segment count.|from_lat^N^1^origin latitude~from_lng^N^1^origin longitude~to_lat^N^1^destination latitude~to_lng^N^1^destination longitude~mode^S^0^drive (default), transit, walk, or bicycle
+maps_search_places|-|Search Maps places by name/category; returns lat/lng for get_directions/get_ride_estimate.|query^S^1^name or category~near_lat^N^0^latitude to search near~near_lng^N^0^longitude to search near~category^S^0^category e.g. Cafe~limit^N^0^max 1-10 (default 5)
+maps_get_saved_places|-|Get user's saved Maps places (name and coordinates only).|query^S^0^name filter~limit^N^0^max 1-10 (default 10)
+get_ride_estimate|-|Get a ride fare and pickup ETA estimate from the Taxi app.|pickup_lat^N^1^pickup latitude~pickup_lng^N^1^pickup longitude~dest_lat^N^1^destination latitude~dest_lng^N^1^destination longitude~pickup_label^S^0^optional pickup label~dest_label^S^0^optional destination label
 food_order_lookup|-|Check whether a named restaurant is orderable near a location via the FoodDelivery app.|name^S^1^restaurant name~lat^N^1^latitude~lng^N^1^longitude~address^S^0^optional address
 search_contacts|-|Search contacts by name or phone number substring (case-insensitive, max 10 results).|query^S^1^name or phone substring to search for
-web_search|-|Search the web for current/external facts. Returns numbered results.|query^S^1^search query~count^N^0^optional result count, 1-10 (default 5)~kind^S^0^optional: text (default) or news
+web_search|-|Search the web for current/external facts. Returns numbered results; web_read_result reads the best ones.|query^S^1^search query~count^N^0^optional result count, 1-10 (default 5)~kind^S^0^optional: text (default) or news
 web_read|-|Read a web page by URL and return its extracted text.|url^S^1^page URL to read
 web_read_result|-|Read a result from the last web_search by its 1-based index.|index^N^1^1-based index into the last web_search results~offset^N^0^optional character offset for long pages
-find_conversations|-|Find Communicate conversations by name, number or snippet. Returns thread_key values.|query^S^0^name, number or text to search (blank lists recent)~limit^N^0^max conversations 1-50 (default 5)
-get_conversation_messages|-|Get recent messages from a conversation by its thread_key.|thread_key^S^1^thread key like Sim:42 or WhatsApp:123@s.whatsapp.net~limit^N^0^max messages 1-100 (default 10)
-draft_message|-|Show a message composer card. Sends nothing; the user edits and taps Send (confirmation first).|recipient_name^S^0^recipient display name~address^S^1^phone number or address~line^S^1^Sim, Rcs, WhatsApp, Signal, or GoogleVoice~body^S^1^draft message text~thread_remote_id^S^0^optional existing thread id to reply into
-send_message_v2|C|Send via Communicate (requires confirmation, EXPLICIT request only). GoogleVoice cannot send here; use draft_message instead.|address^S^1^phone number or address~line^S^1^Sim, Rcs, WhatsApp, Signal, or GoogleVoice~body^S^1^message text~thread_remote_id^S^0^optional existing thread id to reply into
+find_conversations|-|Find Communicate conversations by name, number or snippet. Returns thread_key values for get_conversation_messages.|query^S^0^name, number or text to search (blank lists recent)~limit^N^0^optional max conversations 1-50 (default 5)
+get_conversation_messages|-|Get recent messages from a messaging conversation by its thread_key from find_conversations.|thread_key^S^1^thread key like Sim:42 or WhatsApp:123@s.whatsapp.net~limit^N^0^optional max messages 1-100 (default 10)
+draft_message|-|Show a message composer card (recipient, line, draft body). Sends nothing; the user edits and taps Send, which asks for confirmation first.|recipient_name^S^0^recipient display name~address^S^1^recipient phone number or address~line^S^1^Sim, Rcs, WhatsApp, Signal, or GoogleVoice~body^S^1^draft message text~thread_remote_id^S^0^optional existing thread id to reply into
+send_message_v2|C|Send via Communicate (requires confirmation, EXPLICIT request only). GoogleVoice cannot send here; use draft_message instead.|address^S^1^recipient phone number or address~line^S^1^Sim, Rcs, WhatsApp, Signal, or GoogleVoice~body^S^1^message text~thread_remote_id^S^0^optional existing thread id to reply into
 find_restaurants|-|Find restaurants near a location via the FoodDelivery app, optionally filtered by name or tag.|query^S^0^optional name or tag filter~lat^N^1^latitude~lng^N^1^longitude~limit^N^0^optional max results (default 5)
 get_restaurant_menu|-|Get the menu of a restaurant (merchant_id from find_restaurants). Items carry ids, prices in cents, availability and modifier groups.|merchant_id^N^1^merchant id from find_restaurants
 food_get_cart|-|Get the current FoodDelivery cart (items and total)|
-food_set_cart|L|Replace the FoodDelivery cart with items_json: a JSON array like [{"itemId":1,"qty":2,"modifierIds":[]}]. Cart is re-validated and shown back; no order placed, no money moves.|merchant_id^N^1^merchant id the items belong to~items_json^S^1^JSON array of {itemId, qty, modifierIds}
-food_prepare_order|-|Price the current cart (pickup or delivery) without creating an order; returns a summary for in-app confirmation.|merchant_id^N^1^merchant id of the cart~is_pickup^N^0^1 for pickup, 0 (default) for delivery~address_id^S^0^optional saved address id~tip_cents^N^0^optional tip in cents~promo^S^0^optional promo code
-place_food_order|H|Show the order summary for the current cart. The user places and pays in FoodDelivery; this never creates an order or charges a card.|merchant_id^N^1^merchant id of the cart
+food_set_cart|L|Replace the FoodDelivery cart with items_json: a JSON array like [{"itemId":1,"qty":2,"modifierIds":[]}]. The cart is re-validated and shown back to the user right away; no order is placed and no money moves.|merchant_id^N^1^merchant id the items belong to~items_json^S^1^JSON array of {itemId, qty, modifierIds}
+food_prepare_order|-|Price the current cart (pickup or delivery) without creating an order; returns the summary the user confirms in FoodDelivery.|merchant_id^N^1^merchant id of the cart~is_pickup^N^0^1 for pickup, 0 (default) for delivery~address_id^S^0^optional saved address id~tip_cents^N^0^optional tip in cents~promo^S^0^optional promo code
+place_food_order|H|Show the order summary for the current cart. The user places and pays for the order in the FoodDelivery app itself; this never creates an order or charges a card.|merchant_id^N^1^merchant id of the cart
 get_food_orders|-|Get the user's past FoodDelivery orders|
 search_products|-|Search the Shop catalog. Each result is one purchasable variant with its variant_id, store and exact price.|query^S^1^search text~limit^N^0^optional max results (default 5)
-get_product_detail|-|Get one product's variants with exact prices and availability. Confirm the exact variant before adding to cart.|shop_domain^S^1^store domain from search_products~product_id^S^1^product id from search_products~variant_id^S^0^optional variant to price
+get_product_detail|-|Get one product's variants with exact prices and availability. Confirm the exact variant with the user before adding it to the cart.|shop_domain^S^1^store domain from search_products~product_id^S^1^product id from search_products~variant_id^S^0^optional variant to price
 shop_get_cart|-|Get the current Shop cart, grouped by store|
 shop_add_to_cart|L|Add an exact variant to the Shop cart (re-verified first, shown back; no checkout).|shop_domain^S^1^store domain from search_products~variant_id^S^1^exact variant id from get_product_detail~quantity^N^0^quantity 1-99 (default 1)
 shop_remove_from_cart|L|Remove a variant from the Shop cart; the cart is shown back to the user.|variant_id^S^1^variant id to remove
-start_shop_checkout|H|Show the per-store cart summary for one store. The user checks out in the Shop app itself; this never creates a checkout or charges anything.|shop_domain^S^1^store domain to check out
+start_shop_checkout|H|Show the per-store cart summary for one store. The user checks out in the Shop app itself; this never creates a checkout or charges anything, and opening the cart is not a paid order.|shop_domain^S^1^store domain to check out
 get_shop_orders|-|Get the user's Shop order summaries|
 get_memories|-|Get a list of all memories|
 remove_memory|C|Remove a memory by its id (requires confirmation)|id^N^1^
