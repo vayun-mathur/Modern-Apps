@@ -44,6 +44,7 @@ import kotlinx.coroutines.delay
 
 private const val OVERLAY_AUTO_HIDE_MS = 3000L
 
+// DIALOG LOCAL EXCEPTION: the server/subtitle/quality pickers act on the live ExoPlayer in this screen (rendition heights from the current player, the position carried across a server switch, the subtitle track applied to the live player state); those live values cannot be serialised into TvRoute arguments, so the pickers cannot be route destinations yet.
 /** Which picker dialog sits over the player, if any. */
 private enum class WatchPicker { Server, Subtitles, Quality }
 

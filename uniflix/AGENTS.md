@@ -8,7 +8,7 @@ _Install: ./install uniflix (dev by default)._
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:network, :library:image, :library:room, media3 exoplayer/hls, datastore-preferences, quickjs-kt, chicory-runtime
 - Metadata: metadata_data/uniflix.md (present)
-- Rust: no / screenshotTest: no (previews pending)
+- Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** TMDB catalog browser (trending/top-rated/search, watchlist, lists,
@@ -20,8 +20,8 @@ Watch/Detail link to the addon manager.
 - `StreamProvider` is the single player-facing contract; `PluginRegistry` resolves default-first then priority fallbacks
 - Pure-HTTP addon protocol subset: `manifest.json` + `GET {base}/stream/{type}/{id}.json` with `tmdb:` ids
 - Installable JS plugins (`.js` import): QuickJS runtime + generic host (`__ufetch` via NetworkClient, `__uwasm_*` via Chicory, `__uaesgcm_open`, `__urand`); sync-only contract, WASM travels inside the plugin file
-**Architecture / data-flow:** `ui/` (Home→Detail→Watch, AddonsScreen/AddonDetailScreen) → `platform/` (`DetailViewModel` resolves via `RegistryFactory.AllInstalled`, `AddonsViewModel` owns install/order toggles + `addJsPlugin`) -> (`data/` (`AddonStreamProvider` HTTP impl, `JsStreamProvider`/`JsPluginEngine` JS impl, `UniflixRepository` over Room v3 `AddonEntity` with `kind`/`jsSource`) with pure `domain/` (`AddonManifest` validation, `JsPluginManifest` parsing, `PluginRegistry` ordering). `Navigation`: TMDB-key onboarding gate (`reset()` not `add()`); `Addons` + `AddonDetail(dbId)` routes.
-**Entry points + reading order:** `Route` (`Onboarding` / `Home` / `Addons` / `Detail` / `Watch`) → `MainActivity.kt` → `Navigation.kt` → `platform/AddonsViewModel.kt` + `platform/DetailViewModel.kt` → `domain/PluginRegistry.kt` + `data/AddonStreamProvider.kt`.
+**Architecture / data-flow:** `ui/` (Home→Detail→Watch, AddonsScreen/AddonDetailScreen) → `platform/` (`DetailViewModel` resolves via `RegistryFactory.AllInstalled`, `AddonsViewModel` owns install/order toggles + `addJsPlugin`) -> (`data/` (`AddonStreamProvider` HTTP impl, `JsStreamProvider`/`JsPluginEngine` JS impl, `UniflixRepository` over Room v3 `AddonEntity` with `kind`/`jsSource`) with pure `domain/` (`AddonManifest` validation, `JsPluginManifest` parsing, `PluginRegistry` ordering). `Navigation`: `Home`/`Movies`/`Series`/`Search`/`Detail`/`Watch`/`Lists`/`ContinueWatching`/`Addons`/`AddonDetail(dbId)`/`AddAddonDialog` routes; the TV graph (`ui/tv/TvRoute`) mirrors this with its own `AddAddonDialog`. Stateless bodies (`DetailContent`, `ListsContent`, `ContinueWatchingContent`, `AddonDetailContent`, `AddonsContent`) back the route screenshot captures in `src/screenshotTest`. The TV watch server/subtitle/quality pickers stay local to the live player (see the `DIALOG LOCAL EXCEPTION` in `ui/tv/TvWatch.kt`).
+**Entry points + reading order:** `Route` (`Home` / `Movies` / `Series` / `Search` / `Detail` / `Watch` / `Lists` / `ContinueWatching` / `Addons` / `AddonDetail` / `AddAddonDialog`) → `MainActivity.kt` → `Navigation.kt` → `platform/AddonsViewModel.kt` + `platform/DetailViewModel.kt` → `domain/PluginRegistry.kt` + `data/AddonStreamProvider.kt`.
 **Gotchas:**
 - Manifest `resources` accepts Stremio string-or-object forms; only `stream` for movie/series validates
 - URL addons enforce HTTPS except loopback/private (dev); remote `http://` is rejected as `InsecureUrl`
@@ -52,8 +52,11 @@ Watch/Detail link to the addon manager.
 - com/vayunmathur/uniflix/platform/DetailViewModel.kt — registry injection + RegistryFactory
 - com/vayunmathur/uniflix/platform/AddonsViewModel.kt — manager state
 ### ui/ — catalog + manager
-- com/vayunmathur/uniflix/ui/AddonsScreen.kt — manager list
-- com/vayunmathur/uniflix/ui/AddonDetailScreen.kt — per-addon settings
+- com/vayunmathur/uniflix/ui/AddonsScreen.kt — manager list host (pushes `Route.AddAddonDialog`)
+- com/vayunmathur/uniflix/ui/AddonDetailScreen.kt — per-addon settings host
+- com/vayunmathur/uniflix/ui/AddonDetailContent.kt, ListsContent.kt, ContinueWatchingContent.kt, DetailContent.kt — stateless screenshot slices (Detail notes are a host-supplied slot)
+- com/vayunmathur/uniflix/ui/AddonDialogEntries.kt — `DialogPage()` entry for `Route.AddAddonDialog`
+- com/vayunmathur/uniflix/ui/tv/TvAddonDialogEntries.kt — `DialogPage()` entry for `TvRoute.AddAddonDialog`
 - com/vayunmathur/uniflix/ui/dialogs/AddAddonDialog.kt — add-by-URL
 
 ## Verify (this module only)

@@ -1,11 +1,26 @@
 package com.vayunmathur.uniflix.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.uniflix.data.AddonEntity
+import com.vayunmathur.uniflix.data.ContinueWatchingEntry
+import com.vayunmathur.uniflix.data.UserList
+import com.vayunmathur.uniflix.data.UserListItem
+import com.vayunmathur.uniflix.domain.MediaDetail
+import com.vayunmathur.uniflix.domain.MediaItem
+import com.vayunmathur.uniflix.domain.MediaType
 import com.vayunmathur.uniflix.platform.AddonRow
+import com.vayunmathur.uniflix.platform.DetailUiState
+import com.vayunmathur.uniflix.platform.HomeUiState
+import com.vayunmathur.uniflix.platform.SearchUiState
+import com.vayunmathur.uniflix.ui.dialogs.AddAddonDialog
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -24,7 +39,7 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 class MetadataPreviews {
 
     @PreviewTest
-    @Preview(name = "1-addons-empty", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-addons", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1AddonsEmpty() {
         DynamicTheme(darkTheme = true) {
@@ -100,6 +115,191 @@ class MetadataPreviews {
                 onRefreshAll = {},
                 onOpenDetail = {},
             )
+        }
+    }
+
+    private val movies = listOf(
+        MediaItem(tmdbId = 101, mediaType = MediaType.MOVIE, title = "The Example Film", year = 2024, voteAverage = 8.1),
+        MediaItem(tmdbId = 102, mediaType = MediaType.MOVIE, title = "A Second Feature", year = 2023, voteAverage = 7.4),
+        MediaItem(tmdbId = 103, mediaType = MediaType.MOVIE, title = "The Third Picture", year = 2022, voteAverage = 7.9),
+    )
+
+    private val series = listOf(
+        MediaItem(tmdbId = 201, mediaType = MediaType.TV, title = "Example Series", year = 2024, voteAverage = 8.6),
+        MediaItem(tmdbId = 202, mediaType = MediaType.TV, title = "Another Series", year = 2021, voteAverage = 7.8),
+    )
+
+    private val addonRow = AddonRow(
+        entity = AddonEntity(
+            dbId = 1,
+            manifestUrl = "https://example.com/manifest.json",
+            baseUrl = "https://example.com",
+            addonId = "example.streams",
+            name = "Example Streams",
+            version = "1.2.0",
+            enabled = true,
+            priority = 0,
+            updatedAt = 0L,
+        ),
+        isDefault = true,
+    )
+
+    @PreviewTest
+    @Preview(name = "3-home", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview3Home() {
+        DynamicTheme(darkTheme = true) {
+            HomeScreen(
+                state = HomeUiState(
+                    trendingMovies = movies,
+                    trendingTv = series,
+                    topMovies = movies,
+                    topTv = series,
+                ),
+                onOpenDetail = {},
+                onOpenSearch = {},
+                onOpenMovies = {},
+                onOpenSeries = {},
+                onOpenLists = {},
+                onOpenContinue = {},
+                onOpenAddons = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-movies", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview4Movies() {
+        DynamicTheme(darkTheme = true) {
+            MediaGridScreen(title = "Movies", loading = false, items = movies, onBack = {}, onOpenDetail = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-series", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Series() {
+        DynamicTheme(darkTheme = true) {
+            MediaGridScreen(title = "Series", loading = false, items = series, onBack = {}, onOpenDetail = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-search", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Search() {
+        DynamicTheme(darkTheme = true) {
+            SearchScreen(
+                state = SearchUiState(query = "example", results = movies + series),
+                onQueryChange = {},
+                onBack = {},
+                onOpenDetail = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-detail", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Detail() {
+        DynamicTheme(darkTheme = true) {
+            DetailContent(
+                state = DetailUiState(
+                    detail = MediaDetail(
+                        tmdbId = 101,
+                        mediaType = MediaType.MOVIE,
+                        title = "The Example Film",
+                        year = 2024,
+                        overview = "An example film used for the detail capture.",
+                        voteAverage = 8.1,
+                        runtimeMinutes = 112,
+                        recommendations = movies,
+                    ),
+                ),
+                onBack = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-watch", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Watch() {
+        DynamicTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                WatchTopBar(
+                    title = "The Example Film",
+                    serverLabel = "Example Streams",
+                    servers = listOf("Example Streams"),
+                    onSelectServer = {},
+                    videoHeights = listOf(1080, 720),
+                    selectedHeight = null,
+                    onSelectHeight = {},
+                    subtitles = emptyList(),
+                    selectedSubtitle = null,
+                    onSelectSubtitle = {},
+                    onBack = {},
+                    onAnyMenuOpen = {},
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-lists", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9Lists() {
+        DynamicTheme(darkTheme = true) {
+            ListsContent(
+                lists = listOf(
+                    UserList(id = 1, name = "Weekend picks", createdAt = 0L) to listOf(
+                        UserListItem(id = 1, listId = 1, tmdbId = 101, mediaType = "movie", title = "The Example Film", posterPath = null),
+                    ),
+                ),
+                onBack = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-continue-watching", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10ContinueWatching() {
+        DynamicTheme(darkTheme = true) {
+            ContinueWatchingContent(
+                entries = listOf(
+                    ContinueWatchingEntry(
+                        key = "movie:101",
+                        tmdbId = 101,
+                        mediaType = "movie",
+                        title = "The Example Film",
+                        posterPath = null,
+                        positionMs = 1_800_000L,
+                        durationMs = 6_720_000L,
+                        updatedAt = 0L,
+                    ),
+                ),
+                onBack = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-addon-detail", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11AddonDetail() {
+        DynamicTheme(darkTheme = true) {
+            AddonDetailContent(row = addonRow, onBack = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-add-addon-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12AddAddonDialog() {
+        DynamicTheme(darkTheme = true) {
+            AddAddonDialog(adding = false, onDismiss = {}, onConfirm = {}, onImportJs = {})
         }
     }
 }

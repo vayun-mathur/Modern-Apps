@@ -45,4 +45,8 @@ sealed interface Route : NavKey {
     /** Immutable value describing addon detail; carries addonDbId. */
     @Serializable
     data class AddonDetail(val addonDbId: Long) : Route
+
+    /** Add-by-URL / import-JS dialog over the addon manager. */
+    @Serializable
+    data object AddAddonDialog : Route
 }

@@ -52,10 +52,12 @@ private val JS_MIME_TYPES = arrayOf("text/javascript", "application/javascript",
  * import a .js plugin, mirroring the phone manager.
  */
 @Composable
-fun TvAddonsTab(onOpenDetail: (addonDbId: Long) -> Unit) {
+fun TvAddonsTab(
+    onOpenDetail: (addonDbId: Long) -> Unit,
+    onAddAddon: () -> Unit = {},
+) {
     val vm: AddonsViewModel = viewModel()
     val rows by vm.addons.collectAsState()
-    var showAddDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -86,7 +88,7 @@ fun TvAddonsTab(onOpenDetail: (addonDbId: Long) -> Unit) {
         actions = {
             TvIconButton(onClick = { vm.refreshAll() }, icon = { IconRefresh() })
             TvIconButton(onClick = importJs, icon = { IconUpload() })
-            TvIconButton(onClick = { showAddDialog = true }, icon = { IconAdd() })
+            TvIconButton(onClick = onAddAddon, icon = { IconAdd() })
         },
     )
     if (rows.isEmpty()) {
@@ -95,7 +97,7 @@ fun TvAddonsTab(onOpenDetail: (addonDbId: Long) -> Unit) {
             action = {
                 TvButton(
                     text = stringResource(R.string.add_addon),
-                    onClick = { showAddDialog = true },
+                    onClick = onAddAddon,
                     modifier = Modifier.focusRequester(firstFocus),
                     icon = { IconAdd() },
                     primary = true,
@@ -117,20 +119,6 @@ fun TvAddonsTab(onOpenDetail: (addonDbId: Long) -> Unit) {
             }
             tvFullWidth(key = "end-anchor") {}
         }
-    }
-    if (showAddDialog) {
-        TvAddAddonDialog(
-            adding = vm.adding,
-            onDismiss = { showAddDialog = false },
-            onConfirm = { url ->
-                vm.addByUrl(url)
-                showAddDialog = false
-            },
-            onImportJs = {
-                showAddDialog = false
-                importJs()
-            },
-        )
     }
 }
 

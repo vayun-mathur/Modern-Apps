@@ -86,9 +86,11 @@ fun TvNavigation(initialTab: Int = TV_TAB_HOME) {
             TvTabFrame(backStack) {
                 TvAddonsTab(
                     onOpenDetail = { dbId -> backStack.add(TvRoute.AddonDetail(dbId)) },
+                    onAddAddon = { backStack.add(TvRoute.AddAddonDialog) },
                 )
             }
         }
+        tvAddonDialogEntries(backStack)
         entry<TvRoute.Detail> { route ->
             TvDetailPage(backStack, route.mediaType, route.tmdbId)
         }

@@ -1,5 +1,9 @@
 package com.vayunmathur.uniflix.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +19,7 @@ import com.vayunmathur.uniflix.data.UserList
 import com.vayunmathur.uniflix.data.UserListItem
 import com.vayunmathur.uniflix.data.fakeHttpResponse
 import com.vayunmathur.uniflix.data.uniflixTransport
+import com.vayunmathur.uniflix.ui.dialogs.AddAddonDialog
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -108,7 +113,18 @@ class UniflixAddonsW6Test {
 
     @Test
     fun addons_addByUrlDialog_installs() {
-        rule.setContent { AddonsScreen(onBack = {}, onOpenDetail = {}) }
+        rule.setContent {
+            var showAdd by remember { mutableStateOf(false) }
+            AddonsScreen(onBack = {}, onOpenDetail = {}, onAddAddon = { showAdd = true })
+            if (showAdd) {
+                AddAddonDialog(
+                    adding = false,
+                    onDismiss = { showAdd = false },
+                    onConfirm = { showAdd = false },
+                    onImportJs = { showAdd = false },
+                )
+            }
+        }
         rule.waitForIdle()
         // The add affordance (button/FAB labelled Add) opens the URL dialog.
         for (label in listOf("Add addon", "Add", "Install")) {

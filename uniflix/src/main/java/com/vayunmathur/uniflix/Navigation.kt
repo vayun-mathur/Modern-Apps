@@ -16,6 +16,7 @@ import com.vayunmathur.uniflix.ui.SearchRoute
 import com.vayunmathur.uniflix.ui.WatchRoute
 import com.vayunmathur.uniflix.ui.ContinueWatchingScreen
 import com.vayunmathur.uniflix.ui.ListsScreen
+import com.vayunmathur.uniflix.ui.addonDialogEntries
 
 @Composable
 fun Navigation() {
@@ -50,8 +51,10 @@ fun Navigation() {
             AddonsScreen(
                 onBack = { backStack.pop() },
                 onOpenDetail = { dbId -> backStack.add(Route.AddonDetail(dbId)) },
+                onAddAddon = { backStack.add(Route.AddAddonDialog) },
             )
         }
+        addonDialogEntries(backStack)
         entry<Route.AddonDetail> { route ->
             AddonDetailScreen(
                 addonDbId = route.addonDbId,

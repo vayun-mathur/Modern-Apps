@@ -6,16 +6,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.uniflix.platform.AddonsViewModel
-import com.vayunmathur.uniflix.ui.dialogs.AddAddonDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,10 +24,13 @@ private val JS_MIME_TYPES = arrayOf("text/javascript", "application/javascript",
  * stateless [AddonsContent] body renders previews without a ViewModel.
  */
 @Composable
-fun AddonsScreen(onBack: () -> Unit, onOpenDetail: (addonDbId: Long) -> Unit) {
+fun AddonsScreen(
+    onBack: () -> Unit,
+    onOpenDetail: (addonDbId: Long) -> Unit,
+    onAddAddon: () -> Unit = {},
+) {
     val vm: AddonsViewModel = viewModel()
     val rows by vm.addons.collectAsState()
-    var showAddDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -58,7 +57,7 @@ fun AddonsScreen(onBack: () -> Unit, onOpenDetail: (addonDbId: Long) -> Unit) {
         adding = vm.adding,
         refreshing = vm.refreshing,
         onBack = onBack,
-        onAddClick = { showAddDialog = true },
+        onAddClick = onAddAddon,
         onImportJsClick = importJs,
         onToggle = { row -> vm.setEnabled(row, !row.entity.enabled) },
         onSetDefault = { row -> vm.setDefault(row) },
@@ -70,19 +69,4 @@ fun AddonsScreen(onBack: () -> Unit, onOpenDetail: (addonDbId: Long) -> Unit) {
         onRefreshAll = { vm.refreshAll() },
         onOpenDetail = onOpenDetail,
     )
-
-    if (showAddDialog) {
-        AddAddonDialog(
-            adding = vm.adding,
-            onDismiss = { showAddDialog = false },
-            onConfirm = { url ->
-                vm.addByUrl(url)
-                showAddDialog = false
-            },
-            onImportJs = {
-                showAddDialog = false
-                importJs()
-            },
-        )
-    }
 }

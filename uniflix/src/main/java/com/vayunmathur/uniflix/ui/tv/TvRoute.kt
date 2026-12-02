@@ -64,6 +64,10 @@ sealed interface TvRoute : NavKey {
     /** A full grid page reached from a home "See all" action. */
     @Serializable
     data class Grid(val kind: String) : TvRoute
+
+    /** Add-by-URL / import-JS dialog over the TV addon manager. */
+    @Serializable
+    data object AddAddonDialog : TvRoute
 }
 
 /** Grid page kinds reachable from home "See all" actions. */
