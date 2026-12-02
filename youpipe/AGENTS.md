@@ -4,7 +4,7 @@
 
 _Install: ./install youpipe (dev by default)._
 - Gradle: :youpipe / dir: youpipe/
-- Package roots present: ui, data, domain, platform, network, nativeext
+- Package roots present: ui, data, domain, platform, network, nativeext, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt, YouPipeApplication.kt
 - Deps: :library:image, :youpipe:extractor, :sdk:cast, :library:room, :library:work, :library:network
 - Metadata: metadata_data/youpipe.md (present)
@@ -47,6 +47,9 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/data/RecommendationPreferences.kt
 - com/vayunmathur/youpipe/data/RecommendationImpression.kt
 - com/vayunmathur/youpipe/data/RecommendationStore.kt
+### intents/ — assistant IPC (read-only, local cache)
+- com/vayunmathur/youpipe/intents/GetSubscriptionsLatestIntent.kt — `youpipe_get_subscriptions_latest`: newest cached subscription videos (query/category filter, limit ≤10, titles ≤120 ch, metadata only — no transcripts/descriptions/playback); Room reads only, never triggers a refresh
+- com/vayunmathur/youpipe/intents/YouPipeAssistantShaping.kt — pure provider-side caps/clamps for both intents (DTOs in `library/intents/youpipe/`); guarded by the signature `ACCESS_YOUPIPE` permission
 ### nativeext/ — Rust extractor bridge
 - com/vayunmathur/youpipe/nativeext/YouPipeNative.kt
 ### network/ — extraction + SABR

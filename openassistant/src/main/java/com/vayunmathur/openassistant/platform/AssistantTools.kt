@@ -244,6 +244,16 @@ class AssistantTools(
                 )
             }
         },
+        "youpipe_get_subscriptions_latest" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
+                com.vayunmathur.openassistant.platform.summarizeYouPipeLatest(
+                    intents.getYouPipeSubscriptionsLatest(
+                        a.string("query"), a.string("category"), limit,
+                    ),
+                )
+            }
+        },
         "get_directions" to { a ->
             intents.runTool {
                 intents.getDirections(

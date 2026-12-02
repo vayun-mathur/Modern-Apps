@@ -19,6 +19,7 @@ import com.vayunmathur.library.intents.translate.TRANSLATE_MAX_OUTPUT_CHARS
 import com.vayunmathur.library.intents.translate.TranslateResultData
 import com.vayunmathur.library.intents.photos.PHOTOS_MAX_LIMIT
 import com.vayunmathur.library.intents.photos.PhotoSearchResult
+import com.vayunmathur.library.intents.youpipe.VideoHitData
 
 private const val HEALTH_SUMMARY_CHARS = 300
 
@@ -229,3 +230,14 @@ fun summarizePhotoSearch(result: PhotoSearchResult): String {
     }
     return "Found ${result.totalCount} photo(s), showing ${shown.size}:\n$lines"
 }
+
+fun summarizeYouPipeLatest(list: List<VideoHitData>, cap: Int = 10): String =
+    if (list.isEmpty()) {
+        "No recent subscription videos"
+    } else {
+        list.take(cap).joinToString("\n") { v ->
+            val duration = v.durationSec?.let { " ${it}s" } ?: ""
+            "video_id=${v.videoId} ${v.title.take(120)} — ${v.channelName.take(80)}" +
+                " (published ${v.publishedAtMillis})$duration"
+        }
+    }

@@ -41,6 +41,8 @@ import com.vayunmathur.openassistant.platform.summarizeRideEstimate
 import com.vayunmathur.openassistant.platform.summarizeOrderLookup
 import com.vayunmathur.openassistant.platform.summarizeAstronomyTonight
 import com.vayunmathur.openassistant.platform.parseSetCartItems
+import com.vayunmathur.openassistant.platform.summarizeYouPipeLatest
+import com.vayunmathur.library.intents.youpipe.VideoHitData
 
 /**
  * Model-facing summaries for the food/shop tools: the exact strings the
@@ -222,5 +224,15 @@ class SummarizeNewToolsTest {
         assertTrue(text.contains("trip_id=t1 LHR to JFK 1"), text)
         assertTrue(text.contains("destinations=1"), text)
         assertEquals("No trips found", com.vayunmathur.openassistant.platform.summarizeTripSummaries(emptyList()))
+    }
+    @Test fun youPipeSummariesCapCountsAndFieldLengths() {
+        val videos = (1..15).map {
+            VideoHitData(it.toLong(), "T".repeat(200), "A".repeat(200), 1_700_000_000_000L, 42)
+        }
+        val videoText = summarizeYouPipeLatest(videos)
+        assertEquals(10, videoText.lines().size)
+        assertTrue(videoText.lines().all { line -> line.length <= 260 }, videoText)
+        assertTrue(videoText.contains("video_id=1 "), videoText)
+        assertEquals("No recent subscription videos", summarizeYouPipeLatest(emptyList()))
     }
 }

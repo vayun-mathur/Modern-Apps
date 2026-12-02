@@ -91,6 +91,8 @@ import com.vayunmathur.library.intents.translate.TRANSLATE_MAX_OUTPUT_CHARS
 import com.vayunmathur.library.intents.translate.TranslateResultData
 import com.vayunmathur.library.intents.photos.PHOTOS_MAX_LIMIT
 import com.vayunmathur.library.intents.photos.PhotoSearchResult
+import com.vayunmathur.library.intents.youpipe.SubsLatestQuery
+import com.vayunmathur.library.intents.youpipe.VideoHitData
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
@@ -364,6 +366,20 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
         "com.vayunmathur.travel",
         "com.vayunmathur.travel.intents.GetTripsIntent",
         TripsQuery(whenArg.ifBlank { "upcoming" }, limit),
+    )
+    suspend fun getYouPipeSubscriptionsLatest(
+        query: String,
+        category: String,
+        limit: Int,
+    ): List<VideoHitData> = launchIntent(
+        context,
+        "com.vayunmathur.youpipe",
+        "com.vayunmathur.youpipe.intents.GetSubscriptionsLatestIntent",
+        SubsLatestQuery(
+            query.takeIf { it.isNotBlank() },
+            category.takeIf { it.isNotBlank() },
+            limit,
+        ),
     )
 }
 

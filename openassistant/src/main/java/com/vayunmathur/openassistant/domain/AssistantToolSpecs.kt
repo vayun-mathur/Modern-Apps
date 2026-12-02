@@ -76,18 +76,19 @@ open_app|-|Open an app given its package id|package_id^S^1^package id
 
 
 
+
 send_message|-|Send a message|recipient^S^1^~message^S^1^
 make_phone_call|-|Call a phone number|recipient^S^1^
-set_alarm|C|Set Clock alarm at hour/minute 24h.|hour^N^1^hour 0-23 (24h)~minute^N^1^minute 0-59~label^S^0^label
-set_timer|C|Start Clock countdown timer in seconds.|seconds^N^1^timer length in~label^S^0^label for the
-set_conversation_title|-|Set conversation title (first response).|new_title^S^1^
+set_alarm|C|Set Clock alarm at hour/minute 24h.|hour^N^1^hour 0-23~minute^N^1^minute 0-59~label^S^0^label
+set_timer|C|Start Clock countdown timer in.|seconds^N^1^timer~label^S^0^label for
+set_conversation_title|-|Set conversation title (first.|new_title^S^1^
 get_weather|-|Current weather at lat/lng.|latitude^N^1^~longitude^N^1^
 get_weather_by_name|-|Current weather for a named place.|location^S^1^place
 screentime_get_usage|-|Screen time: total + top 5.|
-render_ui|-|Render UI card (A2UI).|components_json^S^1^components JSON~data_json^S^0^data JSON
-get_directions|-|Directions.|from_lat^N^1^origin lat~from_lng^N^1^origin lng~to_lat^N^1^dest lat~to_lng^N^1^dest lng~mode^S^0^drive/transit/wa
-maps_search_places|-|Maps places; returns lat/lng.|query^S^1^name/category~near_lat^N^0^near lat~near_lng^N^0^near lng~category^S^0^e.g. Cafe~limit^N^0^1-10 (def 5)
-maps_get_saved_places|-|Saved Maps places (name + coordinates).|query^S^0^filter~limit^N^0^max 1-10 (def
+render_ui|-|Render UI card (A2UI).|components_json^S^1^components~data_json^S^0^data JSON
+get_directions|-|Directions.|from_lat^N^1^origin lat~from_lng^N^1^origin lng~to_lat^N^1^dest lat~to_lng^N^1^dest lng~mode^S^0^drive/transi
+maps_search_places|-|Maps places; returns lat/lng.|query^S^1^name/categor~near_lat^N^0^near lat~near_lng^N^0^near lng~category^S^0^e.g. Cafe~limit^N^0^1-10 (def 5)
+maps_get_saved_places|-|Saved Maps places (name +.|query^S^0^filter~limit^N^0^max 1-10
 get_ride_estimate|-|Taxi fare/ETA.|pickup_lat^N^1^pickup lat~pickup_lng^N^1^pickup lng~dest_lat^N^1^dest lat~dest_lng^N^1^dest lng~pickup_label^S^0^pickup lbl~dest_label^S^0^dest lbl
 food_order_lookup|-|Restaurant orderable nearby? (FoodDelivery).|name^S^1^name~lat^N^1^lat~lng^N^1^lng~address^S^0^address
 calculator_evaluate|-|Evaluate math via Calculator.|expression^S^1^expression (200
@@ -109,14 +110,15 @@ food_set_cart|L|Replace cart.|merchant_id^N^1^merchant~items_json^S^1^[{itemId,q
 
 food_prepare_order|-|Price cart.|merchant_id^N^1^merchant~is_pickup^N^0^1=pickup 0=delivery~address_id^S^0^addr id~tip_cents^N^0^tip cents~promo^S^0^promo
 
+
 place_food_order|H|Order summary; user pays in app.|merchant_id^N^1^merchant
-get_food_orders|-|Get the user's past FoodDelivery orders|
-search_products|-|Search the Shop catalog. Each result is one.|query^S^1^search text~limit^N^0^max (def 5)
+get_food_orders|-|Get the user's past FoodDelivery.|
+search_products|-|Search the Shop catalog. Each.|query^S^1^search text~limit^N^0^max (def 5)
 get_product_detail|-|Product variants.|shop_domain^S^1^domain~product_id^S^1^product~variant_id^S^0^variant
-shop_get_cart|-|Get the current Shop cart, grouped by store|
-shop_add_to_cart|L|Add exact variant to Shop cart.|shop_domain^S^1^domain~variant_id^S^1^exact variant id~quantity^N^0^qty 1-99 (def 1)
-shop_remove_from_cart|L|Remove a variant from the Shop cart; the.|variant_id^S^1^variant id to
-start_shop_checkout|H|Cart summary; user checks out in Shop.|shop_domain^S^1^domain to check
+shop_get_cart|-|Get the current Shop cart, grouped.|
+shop_add_to_cart|L|Add exact variant to Shop cart.|shop_domain^S^1^domain~variant_id^S^1^exact~quantity^N^0^qty 1-99
+shop_remove_from_cart|L|Remove a variant from the Shop.|variant_id^S^1^variant id
+start_shop_checkout|H|Cart summary; user checks out in.|shop_domain^S^1^domain to
 get_shop_orders|-|Get the user's Shop order summaries|
 get_memories|-|Get memories (last 100)|
 education_get_progress|-|Education progress by course/subject, streak, deadlines (aggregates).|
@@ -131,11 +133,13 @@ remove_memory|C|Remove a memory by its id (requires confirmation)|id^N^1^
 
 
 add_to_memory|-|Add a new memory to the list of memories|content^S^1^
+
 astronomy_get_tonight|-|Tonight: sunset/Moon/planets.|latitude^N^0^~longitude^N^0^
 get_weather_forecast|-|Forecast (5d+hours).|location^S^1^place~days^N^0^1-5 (def 3)
 appstore_search_apps|-|AppStore app search.|query^S^1^search text~limit^N^0^max 1-10
 appstore_get_updates|-|AppStore update count/names.|
-travel_get_trips|-|Trip summaries (name, dates, destinations).|when^S^0^upcoming/past/al~limit^N^0^1-10 (def 5)
+travel_get_trips|-|Trip summaries (name, dates,.|when^S^0^upcoming/pas~limit^N^0^1-10 (def 5)
 translate_text|-|Translate.|text^S^1^~target_lang^S^1^es~source_lang^S^0^auto
-photos_search_photos|-|Search photo metadata (name, date, size,.|query^S^0^~album^S^0^~from_millis^N^0^~to_millis^N^0^~limit^N^0^1-10
+photos_search_photos|-|Search photo metadata (name, date, size, folder); count + up to 10 hits; never image data.|query^S^0^~album^S^0^~from_millis^N^0^~to_millis^N^0^~limit^N^0^1-10
+youpipe_get_subscriptions_latest|-|Latest YouPipe subscription videos|query^S^0^filter~category^S^0^category~limit^N^0^max 10
 """

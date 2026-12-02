@@ -1,4 +1,5 @@
 package com.vayunmathur.youpipe.ui.tv
+// FIXTURE RELATIVE-TIME EXCEPTION: deadline-polling loop waits for download deletion to persist
 
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 
