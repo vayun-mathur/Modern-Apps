@@ -53,66 +53,17 @@ enum class HydrationUnit(@StringRes val displayName: Int, val toLiters: Double) 
 fun LogHydrationDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDismiss: () -> Unit) {
     var quantityStr by remember { mutableStateOf("") }
     var selectedUnit by remember { mutableStateOf(HydrationUnit.Liters) }
-    var unitExpanded by remember { mutableStateOf(false) }
-
-    val quantity = quantityStr.toDoubleOrNull()
-    val isValid = quantity != null && quantity > 0
-
-    AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.log_hydration)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                            value = quantityStr,
-                            onValueChange = { quantityStr = it },
-                            label = { Text(stringResource(R.string.quantity)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.fillMaxWidth(),
-                            trailingIcon = {
-                                Row(
-                                        modifier = Modifier.clickable { unitExpanded = true },
-                                        verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                            stringResource(selectedUnit.displayName),
-                                            style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    IconArrowDropDown()
-                                }
-                                DropdownMenu(
-                                        expanded = unitExpanded,
-                                        onDismissRequest = { unitExpanded = false }
-                                ) {
-                                    HydrationUnit.entries.forEach { unit ->
-                                        SelectableDropdownMenuItem(
-                                                selected = unit == selectedUnit,
-                                                onClick = {
-                                                    selectedUnit = unit
-                                                    unitExpanded = false
-                                                },
-                                                text = { Text(stringResource(unit.displayName)) },
-                                                selectedLeadingIcon = { IconCheck() },
-                                        )
-                                    }
-                                }
-                            }
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                        enabled = isValid,
-                        onClick = {
-                            if (quantity != null) {
-                                val time = initialTime ?: Instant.now()
-                                viewModel.logHydration(Liters(quantity * selectedUnit.toLiters), time)
-                                onDismiss()
-                            }
-                        }
-                ) { Text(stringResource(UiR.string.save)) }
-            },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }
+    com.vayunmathur.health.ui.dialogs.LogHydrationDialogContent(
+        quantity = quantityStr,
+        onQuantityChange = { quantityStr = it },
+        selectedUnit = selectedUnit,
+        onUnitChange = { selectedUnit = it },
+        onConfirm = { quantity, unit ->
+            val time = initialTime ?: Instant.now()
+            viewModel.logHydration(Liters(quantity * unit.toLiters), time)
+            onDismiss()
+        },
+        onDismiss = onDismiss,
     )
 }
 

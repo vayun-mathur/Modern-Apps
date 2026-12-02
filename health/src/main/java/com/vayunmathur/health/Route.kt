@@ -6,6 +6,15 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 
+// SCREENSHOT COVERAGE EXCEPTION: Medical: medical page reads MedicalViewModel record flows and Health Connect/PHR state; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: EditVaccination: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: EditMedication: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: EditAllergy: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: EditCondition: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: EditLabResult: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: CatalogPicker: picker searches MedicalViewModel catalog flows (CVX/RxNorm/LOINC) and writes the draft; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: LogMealDialog: dialog lists ViewModel recipe/ingredient flows and logs through the ViewModel; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: AddIngredientDialog: dialog searches the bundled food database and remote API through the ViewModel; no stateless slice for Layoutlib
 /** Contract for route. */
 @Serializable
 sealed interface Route: NavKey {
@@ -98,4 +107,36 @@ sealed interface Route: NavKey {
     /** The shared time picker, for dose reminder times. */
     @Serializable
     data class MedicalTimePicker(val key: String, val initialTime: LocalTime): Route
+
+    /** Dialog destination for logging one body-composition metric. */
+    @Serializable
+    data class LogBodyMetricDialog(val config: HealthMetricConfig): Route
+
+    /** Dialog destination for logging hydration. */
+    @Serializable
+    data object LogHydrationDialog: Route
+
+    /** Dialog destination for logging a meal. */
+    @Serializable
+    data object LogMealDialog: Route
+
+    /** Dialog destination for answering the social-history question with this LOINC code. */
+    @Serializable
+    data class SocialHistoryAnswerDialog(val loinc: String): Route
+
+    /** Dialog destination for picking the pregnancy status. */
+    @Serializable
+    data object PregnancyStatusDialog: Route
+
+    /** Dialog destination for picking the smoking status. */
+    @Serializable
+    data object SmokingStatusDialog: Route
+
+    /** Dialog destination for searching an ingredient to add to the managed ingredients list. */
+    @Serializable
+    data object AddIngredientDialog: Route
+
+    /** Dialog destination for renaming the managed ingredient with this id. */
+    @Serializable
+    data class RenameIngredientDialog(val ingredientId: String): Route
 }

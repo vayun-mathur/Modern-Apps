@@ -70,15 +70,17 @@ private val TODAY = LocalDate(2026, 1, 17)
  * from the device wallpaper, which does not exist here, so these render with the fallback
  * scheme rather than a user's actual accent colour.
  *
- * Coverage: `Today` and `NutritionDetails` tabs, `BarChartDetails` (steps + heart
- * rate), the dose-reminder full screen and the Health-Connect-required gate on
- * phone, plus the metric detail on large-tablet (the main tab's detail pane).
- * Exceptions (no stateless slice; HealthViewModel/MedicalViewModel over Health
- * Connect + Room + the bundled food database): `Body`, `Medical`,
- * `NutritionFullBreakdown`, `RecipeManagement`/`RecipeEditor`, `SleepDetails`,
- * `ExerciseDetails` and the medical editors (`EditVaccination`/`EditMedication`/
- * `EditAllergy`/`EditCondition`/`EditLabResult`/`CatalogPicker`) are not
- * preview-rendered. Date/time-picker dialog routes are dialogs, not full screens.
+ * Coverage: `Today`, `Body` and `NutritionDetails` tabs, `BarChartDetails`
+ * (steps + heart rate), `NutritionFullBreakdown`, `RecipeManagement`,
+ * `RecipeEditor`, `SleepDetails`, `ExerciseDetails`, the medical date/time
+ * picker dialog routes and the log-body-metric, log-hydration, social-history,
+ * pregnancy, smoking and rename-ingredient dialog routes, the dose-reminder
+ * full screen and the Health-Connect-required gate on phone, plus the metric
+ * detail on large-tablet (the main tab's detail pane). The remaining routes
+ * are exempted in Route.kt: `Medical` and the medical editors
+ * (`EditVaccination`/`EditMedication`/`EditAllergy`/`EditCondition`/
+ * `EditLabResult`/`CatalogPicker`) plus the log-meal and add-ingredient
+ * dialogs read ViewModel drafts/flows with no stateless slice.
  */
 class MetadataPreviews {
 
@@ -110,7 +112,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-nutrition", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-nutrition-details", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Nutrition() {
         ChromePreview(Route.NutritionDetails) {
@@ -131,7 +133,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-steps", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-bar-chart-details", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3Steps() {
         // A week of steps: seven daily sums, newest first in the history list, which is the
@@ -175,7 +177,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "4-heart-rate", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "4-bar-chart-details-heart-rate", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview4HeartRate() {
         // Heart rate is the one metric with no period tabs: it is always the hourly line for
@@ -206,7 +208,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "5-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
+    @Preview(name = "5-bar-chart-details-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview5Expanded() {
         // The detail screen at desktop width: the week-of-steps chart a metric row opens.
@@ -303,6 +305,278 @@ class MetadataPreviews {
         }
     }
 
+
+    @PreviewTest
+    @Preview(name = "10-body", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10Body() {
+        ChromePreview(Route.Body) {
+            BodyScreen(
+                metrics = com.vayunmathur.health.platform.MainPageMetrics(
+                    weight = 72.5,
+                    height = 1.75,
+                    bodyFat = 18.2,
+                    leanBodyMass = 55.1,
+                    boneMass = 3.0,
+                    bodyWaterMass = 38.4,
+                ),
+                onMetricClick = {},
+                onLogClick = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-nutrition-full-breakdown", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11NutritionFullBreakdown() {
+        DynamicTheme(darkTheme = true) {
+            NutritionBreakdownContent(
+                dayLabel = "Saturday, January 17",
+                breakdownRows = listOf(
+                    nutrientCatalog[3] to 18.0,
+                    nutrientCatalog[4] to 12.5,
+                    nutrientCatalog[5] to 1240.0,
+                    nutrientCatalog[11] to 64.0,
+                    hydrationNutrient to 1.85,
+                ),
+                allLogs = listOf(
+                    com.vayunmathur.health.data.Record(
+                        id = "meal-1",
+                        index = 0,
+                        type = com.vayunmathur.health.data.RecordType.Nutrition,
+                        startTime = java.time.Instant.parse("2026-01-17T12:00:00Z"),
+                        endTime = java.time.Instant.parse("2026-01-17T12:30:00Z"),
+                        value = 1.0,
+                        nutritionData = NutritionData(protein = 30.0, carbohydrates = 45.0, fat = 14.0, calories = 520.0),
+                        metadata = "Oat bowl",
+                    ),
+                ),
+                onDeleteLog = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-recipe-management", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12RecipeManagement() {
+        DynamicTheme(darkTheme = true) {
+            RecipesList(
+                recipes = listOf(
+                    com.vayunmathur.health.data.Recipe(id = "recipe-1", name = "Oat bowl"),
+                    com.vayunmathur.health.data.Recipe(id = "recipe-2", name = "Green smoothie"),
+                ),
+                onDeleteRecipe = {},
+                onRecipeClick = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-recipe-editor", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13RecipeEditor() {
+        DynamicTheme(darkTheme = true) {
+            RecipeEditorContent(
+                recipeName = "Oat bowl",
+                onRecipeNameChange = {},
+                recipeIngredients = listOf(
+                    RecipeIngredientData(
+                        ingredient = com.vayunmathur.health.data.Ingredient(
+                            id = "oats",
+                            originalName = "Rolled oats",
+                            nutritionData = NutritionData(protein = 13.0, carbohydrates = 60.0, fat = 7.0, calories = 379.0),
+                        ),
+                        unit = com.vayunmathur.health.data.ServingUnit(id = "unit-g", ingredientId = "oats", name = "g", grams = 1.0),
+                        quantity = 80.0,
+                    ),
+                ),
+                saveEnabled = true,
+                onAddIngredient = {},
+                onEditIngredient = {},
+                onDeleteIngredient = {},
+                onSave = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-sleep-details", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14SleepDetails() {
+        DynamicTheme(darkTheme = true) {
+            SleepDayContent(
+                record = com.vayunmathur.health.data.Record(
+                    id = "sleep-1",
+                    index = 0,
+                    type = com.vayunmathur.health.data.RecordType.Sleep,
+                    startTime = java.time.Instant.parse("2026-01-16T23:10:00Z"),
+                    endTime = java.time.Instant.parse("2026-01-17T06:37:00Z"),
+                    value = 7.45,
+                    sleepData = com.vayunmathur.health.data.SleepData(
+                        awakeDurationMillis = 900_000L,
+                        remDurationMillis = 5_400_000L,
+                        lightDurationMillis = 12_600_000L,
+                        deepDurationMillis = 6_300_000L,
+                    ),
+                ),
+                hasLoaded = true,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-exercise-details", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview15ExerciseDetails() {
+        DynamicTheme(darkTheme = true) {
+            ExerciseDetailsContent(
+                records = listOf(
+                    com.vayunmathur.health.data.Record(
+                        id = "exercise-1",
+                        index = 0,
+                        type = com.vayunmathur.health.data.RecordType.Exercise,
+                        startTime = java.time.Instant.parse("2026-01-17T07:00:00Z"),
+                        endTime = java.time.Instant.parse("2026-01-17T07:42:00Z"),
+                        value = 42.0,
+                        exerciseData = com.vayunmathur.health.data.ExerciseData(title = "Morning run"),
+                    ),
+                ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-medical-date-picker", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview16MedicalDatePicker() {
+        DynamicTheme(darkTheme = true) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.vayunmathur.library.util.LocalNavResultRegistry provides androidx.compose.runtime.remember {
+                    com.vayunmathur.library.util.NavResultRegistry()
+                },
+            ) {
+                com.vayunmathur.library.ui.dialog.DatePickerDialog(
+                    backStack = rememberNavBackStack(Route.MedicalDatePicker("preview", TODAY)),
+                    resultKey = "preview",
+                    initialDate = TODAY,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-medical-time-picker", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview17MedicalTimePicker() {
+        DynamicTheme(darkTheme = true) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.vayunmathur.library.util.LocalNavResultRegistry provides androidx.compose.runtime.remember {
+                    com.vayunmathur.library.util.NavResultRegistry()
+                },
+            ) {
+                com.vayunmathur.library.ui.dialog.TimePickerDialogContent(
+                    backStack = rememberNavBackStack(
+                        Route.MedicalTimePicker("preview", kotlinx.datetime.LocalTime(7, 30)),
+                    ),
+                    resultKey = "preview",
+                    initialTime = kotlinx.datetime.LocalTime(7, 30),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "18-log-body-metric-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview18LogBodyMetricDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.health.ui.dialogs.LogBodyMetricDialogContent(
+                config = HealthMetricConfig.WEIGHT,
+                value = "72.5",
+                onValueChange = {},
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "19-log-hydration-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview19LogHydrationDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.health.ui.dialogs.LogHydrationDialogContent(
+                quantity = "500",
+                onQuantityChange = {},
+                selectedUnit = HydrationUnit.Milliliters,
+                onUnitChange = {},
+                onConfirm = { _, _ -> },
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "20-social-history-answer-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview20SocialHistoryAnswerDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.health.ui.components.AnswerPickerDialog(
+                question = com.vayunmathur.health.domain.SocialHistoryQuestions.ALCOHOL,
+                selected = null,
+                onPick = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "21-pregnancy-status-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview21PregnancyStatusDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.health.ui.dialogs.AboutYouOptionDialog(
+                title = "Are you currently pregnant?",
+                options = listOf("Unknown", "Pregnant", "Not pregnant"),
+                selectedIndex = 2,
+                onPick = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "22-smoking-status-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview22SmokingStatusDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.health.ui.dialogs.AboutYouOptionDialog(
+                title = "Do you smoke?",
+                options = listOf("Unknown", "Never", "Former", "Current"),
+                selectedIndex = 1,
+                onPick = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "23-rename-ingredient-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview23RenameIngredientDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.health.ui.dialogs.RenameIngredientDialogContent(
+                originalName = "Rolled oats",
+                customName = "Oats",
+                onCustomNameChange = {},
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
     /**
      * The app's real tab chrome around preview screen content: the same four
      * [BottomBarItem]s and unconditional [MainNavigation] host the activity
@@ -337,7 +611,7 @@ class MetadataPreviews {
                     entry<Route.Today>(metadata = SiblingPage()) { content() }
                     entry<Route.NutritionDetails>(metadata = SiblingPage()) { content() }
                     entry<Route.BarChartDetails>(metadata = SiblingPage()) { content() }
-                    entry<Route.Body>(metadata = SiblingPage()) { Box(Modifier.fillMaxSize()) }
+                    entry<Route.Body>(metadata = SiblingPage()) { content() }
                     entry<Route.Medical>(metadata = SiblingPage()) { Box(Modifier.fillMaxSize()) }
                 }
             }

@@ -81,61 +81,74 @@ fun NutritionDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewMo
                 otherNutrients.map { it to it.accessor(nutritionTotals) } +
                     (hydrationNutrient to hydrationTotal)
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(
-                    top = 8.dp + padding.calculateTopPadding(),
-                    bottom = 24.dp + padding.calculateBottomPadding()
-                )
-            ) {
-                item {
-                    Text(
-                        text = if (day == today) stringResource(R.string.nav_today) else day.displayString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    )
-                }
+            NutritionBreakdownContent(
+                dayLabel = if (day == today) stringResource(R.string.nav_today) else day.displayString(),
+                breakdownRows = breakdownRows,
+                allLogs = allLogs,
+                onDeleteLog = { viewModel.deleteRecord(it) },
+                topPadding = 8.dp + padding.calculateTopPadding(),
+                bottomPadding = 24.dp + padding.calculateBottomPadding(),
+            )
+        }
+    }
+}
 
-                if (allLogs.isNotEmpty()) {
-                    item {
-                        DashboardSection(title = "Logged today", accentColor = HealthColors.Nutrition) {
-                            allLogs.forEachIndexed { idx, log ->
-                                if (idx > 0) DashboardSectionDivider(insetStart = 16.dp)
-                                val headline = log.metadata
-                                    ?: if (log.type == RecordType.Hydration) "Hydration" else "Meal"
-                                val supporting = if (log.type == RecordType.Nutrition) {
-                                    "${log.nutritionData?.calories?.round(0)?.toInt() ?: 0} kcal • " +
-                                        "${log.nutritionData?.protein?.round(1) ?: 0}g P • " +
-                                        "${log.nutritionData?.carbohydrates?.round(1) ?: 0}g C • " +
-                                        "${log.nutritionData?.fat?.round(1) ?: 0}g F"
-                                } else {
-                                    "${log.value.round(2)} L"
+/** Stateless per-day nutrition breakdown: logged meals/hydration plus nutrient progress rows. */
+@Composable
+internal fun NutritionBreakdownContent(
+    dayLabel: String,
+    breakdownRows: List<Pair<NutrientDV, Double>>,
+    allLogs: List<com.vayunmathur.health.data.Record>,
+    onDeleteLog: (com.vayunmathur.health.data.Record) -> Unit,
+    topPadding: androidx.compose.ui.unit.Dp = 8.dp,
+    bottomPadding: androidx.compose.ui.unit.Dp = 24.dp,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(top = topPadding, bottom = bottomPadding),
+    ) {
+        item {
+            Text(
+                text = dayLabel,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            )
+        }
+        if (allLogs.isNotEmpty()) {
+            item {
+                DashboardSection(title = "Logged today", accentColor = HealthColors.Nutrition) {
+                    allLogs.forEachIndexed { idx, log ->
+                        if (idx > 0) DashboardSectionDivider(insetStart = 16.dp)
+                        val headline = log.metadata
+                            ?: if (log.type == RecordType.Hydration) "Hydration" else "Meal"
+                        val supporting = if (log.type == RecordType.Nutrition) {
+                            "${log.nutritionData?.calories?.round(0)?.toInt() ?: 0} kcal • " +
+                                "${log.nutritionData?.protein?.round(1) ?: 0}g P • " +
+                                "${log.nutritionData?.carbohydrates?.round(1) ?: 0}g C • " +
+                                "${log.nutritionData?.fat?.round(1) ?: 0}g F"
+                        } else {
+                            "${log.value.round(2)} L"
+                        }
+                        HealthRow(
+                            headline = headline,
+                            supporting = supporting,
+                            trailing = {
+                                IconButton(onClick = { onDeleteLog(log) }) {
+                                    IconDelete(tint = MaterialTheme.colorScheme.error)
                                 }
-                                HealthRow(
-                                    headline = headline,
-                                    supporting = supporting,
-                                    trailing = {
-                                        IconButton(onClick = { viewModel.deleteRecord(log) }) {
-                                            IconDelete(
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                    }
-                                )
-                            }
-                        }
+                            },
+                        )
                     }
                 }
-
-                item {
-                    DashboardSection(title = "Nutrient breakdown", accentColor = HealthColors.Nutrition) {
-                        breakdownRows.forEachIndexed { idx, (nutrient, value) ->
-                            if (idx > 0) DashboardSectionDivider(insetStart = 16.dp)
-                            NutrientProgressRow(nutrient, value)
-                        }
-                    }
+            }
+        }
+        item {
+            DashboardSection(title = "Nutrient breakdown", accentColor = HealthColors.Nutrition) {
+                breakdownRows.forEachIndexed { idx, (nutrient, value) ->
+                    if (idx > 0) DashboardSectionDivider(insetStart = 16.dp)
+                    NutrientProgressRow(nutrient, value)
                 }
             }
         }

@@ -60,65 +60,10 @@ fun MedicalAboutYouSection(
     val profile by viewModel.profile.collectAsState()
     val answers by viewModel.profileAnswers.collectAsState()
 
-    var askingQuestion by remember { mutableStateOf<SocialHistoryQuestions.Question?>(null) }
-    var askingPregnancy by remember { mutableStateOf(false) }
-    var askingSmoking by remember { mutableStateOf(false) }
-
     // The due-date picker posts back through the nav result registry; applying it here keeps the
     // result next to the row that asked for it.
     ResultEffect<DateSelection>(ABOUT_YOU_DUE_DATE_KEY) { picked ->
         viewModel.setPregnancyStatus(profile.pregnancyStatus, picked.date)
-    }
-
-    askingQuestion?.let { question ->
-        AnswerPickerDialog(
-            question = question,
-            selected = question.answers
-                .firstOrNull { it.code == answers[question.loinc]?.answerCode },
-            onPick = { picked ->
-                if (picked == null) {
-                    viewModel.clearSocialHistoryAnswer(question)
-                } else {
-                    viewModel.setSocialHistoryAnswer(question, picked)
-                }
-                askingQuestion = null
-            },
-            onDismiss = { askingQuestion = null },
-        )
-    }
-    if (askingPregnancy) {
-        AboutYouOptionDialog(
-            title = stringResource(R.string.about_you_pregnancy_question),
-            options = PregnancyStatus.entries.map { stringResource(it.labelRes()) },
-            selectedIndex = PregnancyStatus.entries.indexOf(profile.pregnancyStatus),
-            onPick = { index ->
-                val picked = PregnancyStatus.entries[index]
-                // Clearing the status clears the date with it: an expected delivery date on a
-                // "not pregnant" record is contradictory.
-                viewModel.setPregnancyStatus(
-                    picked,
-                    if (picked == PregnancyStatus.Pregnant) {
-                        profile.dueDate?.toLocalDate()
-                    } else {
-                        null
-                    },
-                )
-                askingPregnancy = false
-            },
-            onDismiss = { askingPregnancy = false },
-        )
-    }
-    if (askingSmoking) {
-        AboutYouOptionDialog(
-            title = stringResource(R.string.about_you_smoking_question),
-            options = SmokingStatus.entries.map { stringResource(it.labelRes()) },
-            selectedIndex = SmokingStatus.entries.indexOf(profile.smokingStatus),
-            onPick = { index ->
-                viewModel.setSmokingStatus(SmokingStatus.entries[index])
-                askingSmoking = false
-            },
-            onDismiss = { askingSmoking = false },
-        )
     }
 
     val rows = buildList {
@@ -126,7 +71,7 @@ fun MedicalAboutYouSection(
             AboutYouRow(
                 headline = stringResource(R.string.about_you_pregnancy_question),
                 supporting = stringResource(profile.pregnancyStatus.labelRes()),
-                onClick = { askingPregnancy = true },
+                onClick = { backStack.add(Route.PregnancyStatusDialog) },
             ),
         )
         if (profile.pregnancyStatus == PregnancyStatus.Pregnant) {
@@ -151,7 +96,7 @@ fun MedicalAboutYouSection(
             AboutYouRow(
                 headline = stringResource(R.string.about_you_smoking_question),
                 supporting = stringResource(profile.smokingStatus.labelRes()),
-                onClick = { askingSmoking = true },
+                onClick = { backStack.add(Route.SmokingStatusDialog) },
             ),
         )
         SocialHistoryQuestions.ALL.forEach { question ->
@@ -162,7 +107,7 @@ fun MedicalAboutYouSection(
                     headline = stringResource(question.titleRes),
                     supporting = selected?.let { stringResource(it.labelRes) }
                         ?: stringResource(R.string.not_answered),
-                    onClick = { askingQuestion = question },
+                    onClick = { backStack.add(Route.SocialHistoryAnswerDialog(question.loinc)) },
                 ),
             )
         }
@@ -192,50 +137,6 @@ private data class AboutYouRow(
     val supporting: String,
     val onClick: () -> Unit,
 )
-
-/** Picks one option from a short list, dismissing on choice like [AnswerPickerDialog] does. */
-@Composable
-private fun AboutYouOptionDialog(
-    title: String,
-    options: List<String>,
-    selectedIndex: Int,
-    onPick: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                options.forEachIndexed { index, label ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = index == selectedIndex,
-                                onClick = { onPick(index) },
-                                role = Role.RadioButton,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        RadioButton(
-                            selected = index == selectedIndex,
-                            onClick = null,
-                        )
-                        Text(label, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
-    )
-}
 
 internal fun PregnancyStatus.labelRes() = when (this) {
     PregnancyStatus.Unknown -> R.string.answer_unknown

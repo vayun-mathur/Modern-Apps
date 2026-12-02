@@ -102,26 +102,17 @@ fun ExerciseDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewMod
                     .padding(padding),
             )
         } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(
-                    start = 16.dp, end = 16.dp,
-                    bottom = padding.calculateBottomPadding() + 24.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                items(records, key = { it.primaryKey }) { record ->
-                    ExerciseSessionCard(record)
-                }
-            }
+            ExerciseDetailsContent(
+                records = records,
+                topPadding = padding.calculateTopPadding(),
+                bottomPadding = padding.calculateBottomPadding() + 24.dp,
+            )
         }
     }
 }
 
 @Composable
-private fun ExerciseSessionCard(record: Record) {
+internal fun ExerciseSessionCard(record: Record) {
     val exercise = record.exerciseData
     val exerciseName = exercise?.title
         ?: exercise?.let { exerciseTypeName(it.exerciseType) }
@@ -332,3 +323,21 @@ private fun ExerciseSessionCard(record: Record) {
 }
 
 private fun formatDuration(minutes: Long): String = com.vayunmathur.health.platform.formatDuration(minutes)
+
+/** Stateless exercise history: one session card per record. */
+@Composable
+internal fun ExerciseDetailsContent(
+    records: List<Record>,
+    topPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    bottomPadding: androidx.compose.ui.unit.Dp = 24.dp,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(top = topPadding),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        items(records, key = { it.primaryKey }) { record ->
+            ExerciseSessionCard(record)
+        }
+    }
+}

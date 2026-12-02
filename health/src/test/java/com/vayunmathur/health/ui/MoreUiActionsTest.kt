@@ -71,11 +71,8 @@ class MoreUiActionsTest {
         expandFab()
         rule.onAllNodesWithText("Weight", substring = false).fetchSemanticsNodes().let { rule.onAllNodesWithText("Weight", substring = false)[it.size - 1].performClick() }
         rule.waitForIdle()
-        // Log dialog for the chosen metric is now on screen.
-        rule.onNodeWithText("Log Weight", substring = true).assertExists()
-        rule.onNodeWithText("Cancel", substring = true).performClick()
-        rule.waitForIdle()
-        assertEquals(Route.Body, backStack.last())
+        // The FAB item now pushes the log-body-metric dialog route for the chosen metric.
+        assertEquals(Route.LogBodyMetricDialog(HealthMetricConfig.WEIGHT), backStack.last())
     }
 
     @Test

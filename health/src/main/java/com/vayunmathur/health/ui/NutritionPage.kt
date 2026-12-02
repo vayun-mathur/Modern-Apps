@@ -127,16 +127,6 @@ fun NutritionPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
         viewModel.getAllRecordsInRange(RecordType.Nutrition, dayStart, dayEnd)
     }.collectAsState(emptyList())
 
-    var showHydrationDialog by remember { mutableStateOf(false) }
-    var showMealDialog by remember { mutableStateOf(false) }
-
-    if (showHydrationDialog) {
-        LogHydrationDialog(viewModel = viewModel, initialTime = null, onDismiss = { showHydrationDialog = false })
-    }
-    if (showMealDialog) {
-        LogMealDialog(viewModel = viewModel, initialTime = null, onDismiss = { showMealDialog = false })
-    }
-
     NutritionScreen(
         state = NutritionUiState(
             totals = totals,
@@ -145,11 +135,11 @@ fun NutritionPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
         ),
         actions = object : NutritionActions {
             override fun logHydration() {
-                showHydrationDialog = true
+                backStack.add(Route.LogHydrationDialog)
             }
 
             override fun logMeal() {
-                showMealDialog = true
+                backStack.add(Route.LogMealDialog)
             }
 
             override fun openRecipes() {

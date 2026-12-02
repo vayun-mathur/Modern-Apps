@@ -80,6 +80,15 @@ SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	Imp
 SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	InsertOrEditContact: editor reads ViewModel + contacts-provider state; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	RenameAccountDialog: dialog renames through the ViewModel account framework; no stateless slice	1
 SCREENSHOT_COVERAGE	contacts/src/main/java/com/vayunmathur/contacts/Route.kt	Settings: settings page reads ViewModel account/provider flows; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	AddIngredientDialog: dialog searches the bundled food database and remote API through the ViewModel; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	CatalogPicker: picker searches MedicalViewModel catalog flows (CVX/RxNorm/LOINC) and writes the draft; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	EditAllergy: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	EditCondition: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	EditLabResult: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	EditMedication: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	EditVaccination: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	LogMealDialog: dialog lists ViewModel recipe/ingredient flows and logs through the ViewModel; no stateless slice for Layoutlib	1
+SCREENSHOT_COVERAGE	health/src/main/java/com/vayunmathur/health/Route.kt	Medical: medical page reads MedicalViewModel record flows and Health Connect/PHR state; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	notes/src/main/java/com/vayunmathur/notes/Route.kt	ExternalNote: external note opens a shared/dropped file URI through the ViewModel; no stateless slice for Layoutlib	1
 SCREENSHOT_COVERAGE	notes/src/main/java/com/vayunmathur/notes/Route.kt	InkEditor: ink editor draws on Room-backed block state with a stylus canvas; no stateless slice for Layoutlib	1
 TOAST	share/src/main/java/com/vayunmathur/share/platform/receive/ShareSaveActivity.kt	no UI to host a snackbar.	1

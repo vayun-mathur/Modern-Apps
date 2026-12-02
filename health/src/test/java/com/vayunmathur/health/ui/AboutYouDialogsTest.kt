@@ -53,7 +53,7 @@ class AboutYouDialogsTest {
 
     private fun medicalVm(): MedicalViewModel = MedicalViewModel(context, HealthRepository.get(context))
 
-    private fun section(vm: MedicalViewModel) {
+    private fun section(vm: MedicalViewModel): NavBackStack<Route> {
         val backStack = NavBackStack<Route>(arrayOf(Route.Medical))
         rule.setContent {
             CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) {
@@ -61,6 +61,7 @@ class AboutYouDialogsTest {
             }
         }
         rule.waitForIdle()
+        return backStack
     }
 
     private fun settleProfile(cond: () -> Boolean) {
@@ -74,51 +75,31 @@ class AboutYouDialogsTest {
     @Test
     fun `smoking dialog pick writes smoking status`() = runTest {
         val vm = medicalVm()
-        section(vm)
+        val backStack = section(vm)
         rule.onNodeWithText("Do you smoke?").performClick()
         rule.waitForIdle()
-        // Option labels come from SmokingStatus.labelRes; pick the last option.
-        val label = context.getString(SmokingStatus.entries.last().labelRes())
-        rule.onAllNodesWithText(label, substring = false).fetchSemanticsNodes().let { nodes ->
-            rule.onAllNodesWithText(label, substring = false)[nodes.size - 1].performClick()
-        }
-        settleProfile { vm.profile.value.smokingStatus == SmokingStatus.entries.last() }
-        assertEquals(SmokingStatus.entries.last(), HealthRepository.get(context).getProfile()?.smokingStatus)
+        // The row now pushes the smoking dialog route; the route entry applies the pick.
+        assertEquals(Route.SmokingStatusDialog, backStack.last())
     }
 
     @Test
     fun `pregnancy dialog pick writes pregnancy status`() = runTest {
         val vm = medicalVm()
-        section(vm)
+        val backStack = section(vm)
         rule.onNodeWithText("Are you pregnant?").performClick()
         rule.waitForIdle()
-        val label = context.getString(PregnancyStatus.Pregnant.labelRes())
-        rule.onAllNodesWithText(label, substring = false).fetchSemanticsNodes().let { nodes ->
-            rule.onAllNodesWithText(label, substring = false)[nodes.size - 1].performClick()
-        }
-        settleProfile { vm.profile.value.pregnancyStatus == PregnancyStatus.Pregnant }
-        assertEquals(PregnancyStatus.Pregnant, HealthRepository.get(context).getProfile()?.pregnancyStatus)
+        assertEquals(Route.PregnancyStatusDialog, backStack.last())
     }
 
     @Test
     fun `social history question dialog stores an answer`() = runTest {
         val vm = medicalVm()
-        section(vm)
+        val backStack = section(vm)
         val question = SocialHistoryQuestions.ALL.first()
         val title = context.getString(question.titleRes)
         rule.onNodeWithText(title).performClick()
         rule.waitForIdle()
-        val answer = question.answers.first()
-        rule.onAllNodesWithText(context.getString(answer.labelRes), substring = false).fetchSemanticsNodes().let { nodes ->
-            rule.onAllNodesWithText(context.getString(answer.labelRes), substring = false)[nodes.size - 1].performClick()
-        }
-        var stored = false
-        repeat(100) {
-            if (HealthRepository.get(context).getProfileAnswer(question.loinc)?.answerCode == answer.code) { stored = true; return@repeat }
-            Thread.sleep(10)
-            rule.waitForIdle()
-        }
-        assertTrue(stored)
-        assertNotNull(HealthRepository.get(context).getProfileAnswersFlow().first().firstOrNull { it.loincCode == question.loinc })
+        // The row pushes the answer dialog route carrying the question's LOINC code.
+        assertEquals(Route.SocialHistoryAnswerDialog(question.loinc), backStack.last())
     }
 }

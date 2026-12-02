@@ -141,37 +141,39 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
                     .collectAsState(null)
                 val hasLoaded by viewModel.hasLoadedRecords.collectAsState()
 
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    record?.let { r ->
-                        val sleepData = r.sleepData
-                        if (sleepData != null) {
-                            item { SleepSummaryHeader(r) }
-                            item { SleepStageGraph(r) }
-                            item { SleepStageBreakdown(sleepData) }
-                        }
-                    } ?: item {
-                        Box(
-                            Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center
-                        ) {
-                            if (!hasLoaded) {
-                                Text("Loading…")
-                            } else {
-                                Text(
-                                    stringResource(R.string.no_data_available),
-                                    color = MaterialTheme.colorScheme.outline
-                                )
-                            }
-                        }
-                    }
-                }
+                SleepDayContent(record = record, hasLoaded = hasLoaded)
             }
         }
     }
 }
 
+
+/** Stateless one-day sleep content: summary, hypnogram graph and stage breakdown, or the empty state. */
+@Composable
+internal fun SleepDayContent(record: Record?, hasLoaded: Boolean) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
+    ) {
+        record?.let { r ->
+            val sleepData = r.sleepData
+            if (sleepData != null) {
+                item { SleepSummaryHeader(r) }
+                item { SleepStageGraph(r) }
+                item { SleepStageBreakdown(sleepData) }
+            }
+        } ?: item {
+            Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                if (!hasLoaded) {
+                    Text("Loading…")
+                } else {
+                    Text(
+                        stringResource(R.string.no_data_available),
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+            }
+        }
+    }
+}

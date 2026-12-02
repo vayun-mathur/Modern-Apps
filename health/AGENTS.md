@@ -5,7 +5,7 @@
 _Install: ./install health (dev by default)._
 - Gradle: :health / dir: health/
 - Package roots present: ui, data, domain, platform, service, notifications
-- Entry files: MainActivity.kt (no Route.kt — Today-dashboard + record pages flow)
+- Entry files: MainActivity.kt, Route.kt (sealed nav destinations incl. DialogPage dialog routes), Navigation.kt + ui/NavigationEntries.kt
 - Deps: :library:room
 - Metadata: metadata_data/health.md (present)
 - Rust: no / screenshotTest: yes
@@ -16,7 +16,7 @@ _Install: ./install health (dev by default)._
 - Per-metric dashboards with charts/history (`GenericLineChart`/`GenericBarChart`, hypnogram for sleep)
 - Medications with dose schedules + exact reminders (`DoseScheduler`, `DoseSoundService`, boot-rescheduled); vaccinations from bundled CVX, drugs from RxNorm; card attachments (PDF/photo)
 - Food logging against a bundled database + search API; AI insights via the on-device OpenAssistant model; file export
-**Architecture / data-flow:** `ui/` Today + record pages → `platform/MedicalViewModel` (+ per-area `Medical*Ops`) → `data/HealthRepository` over Room (`Record`, `MedicationSchedule`, `MedicalRecords`) synced with Health Connect; `domain/` holds pure FHIR (Observations, Medication, Immunization, Allergy/Condition) + `DoseSchedule`; reminders flow `DoseScheduler` → receivers → `DoseReminderActivity` + `service/DoseSoundService`.
+**Architecture / data-flow:** Dialogs that act on a record/metric are `Route.…Dialog` destinations (`DialogPage()` entries in `ui/NavigationEntries.kt`) pushed from clicks, with stateless content under `ui/dialogs/`; the ingredient search→quantity chain in `RecipeEditorPage` is the one local exception (see its `DIALOG LOCAL EXCEPTION` marker). Screenshot coverage lives in `src/screenshotTest` `MetadataPreviews` (stateless screens: Today/Nutrition/Body/metric detail/nutrition breakdown/recipe list+editor/sleep/exercise + date-time and simple dialog routes); VM-draft routes are exempted per-route in `Route.kt`. `ui/` Today + record pages → `platform/MedicalViewModel` (+ per-area `Medical*Ops`) → `data/HealthRepository` over Room (`Record`, `MedicationSchedule`, `MedicalRecords`) synced with Health Connect; `domain/` holds pure FHIR (Observations, Medication, Immunization, Allergy/Condition) + `DoseSchedule`; reminders flow `DoseScheduler` → receivers → `DoseReminderActivity` + `service/DoseSoundService`.
 **Entry points + reading order:** `MainActivity.kt` → `ui/TodayPage.kt` → `platform/MedicalViewModel.kt` → `data/HealthRepository.kt` → `domain/FhirRecords.kt` → `platform/DoseScheduler.kt`.
 **Gotchas:**
 - Day views use half-open local-calendar ranges (`HealthChartData.dayRange`, DAO `startTime in [start, end)`, bucketed by start): DST days are 23/25h, midnight point records belong to the new day, and intervals crossing midnight count on their start day. Day-tab line metrics average their hourly averages; bar metrics sum their hourly sums; basal metabolic rate (stored kcal/day) is an averaged line metric, while Today hydration converts stored litres to ml. Month/year tabs bucket bar metrics into weekly/monthly sums: their per-day average divides the period total by the calendar days in the month/year, and a history row's goal is the daily goal scaled by the days its bucket covers (line metrics keep averaging and comparing bucket averages directly).
@@ -25,8 +25,10 @@ _Install: ./install health (dev by default)._
 - Dose reminders need the boot path re-armed like clock alarms; sound runs through a foreground service
 
 ## Key files
-### Root — entry (no Route.kt)
+### Root — entry
 - com/vayunmathur/health/MainActivity.kt
+- com/vayunmathur/health/Route.kt
+- com/vayunmathur/health/Navigation.kt
 ### data/ — Room entities + repository
 - com/vayunmathur/health/data/HealthRepository.kt
 - com/vayunmathur/health/data/Record.kt
@@ -72,6 +74,12 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/util/FoodSearchAPI.kt
 - com/vayunmathur/health/util/Utils.kt
 ### ui/ + ui/components/ — Today, records, charts, logging
+- com/vayunmathur/health/ui/NavigationEntries.kt
+- com/vayunmathur/health/ui/BodyScreen.kt
+- com/vayunmathur/health/ui/dialogs/LogBodyMetricDialogContent.kt
+- com/vayunmathur/health/ui/dialogs/LogHydrationDialogContent.kt
+- com/vayunmathur/health/ui/dialogs/AboutYouOptionDialog.kt
+- com/vayunmathur/health/ui/dialogs/RenameIngredientDialogContent.kt
 - com/vayunmathur/health/ui/TodayPage.kt
 - com/vayunmathur/health/ui/TodayHero.kt
 - com/vayunmathur/health/ui/RecordsPage.kt

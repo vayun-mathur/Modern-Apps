@@ -94,9 +94,8 @@ class ChartDrawAndRecipeEditTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Rename Oats"))
         rule.onNodeWithText("Rename Oats").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Save").performClick()
-        rule.waitForIdle()
-        assertEquals("Rename Oats", repo.getIngredient("rename-ing-1")?.displayName)
+        // The ingredient card now pushes the rename dialog route carrying the ingredient id.
+        assertEquals(Route.RenameIngredientDialog("rename-ing-1"), backStack.last())
         assertTrue(repo.getAllIngredientsFlow().first().any { it.id == "rename-ing-1" })
     }
 }

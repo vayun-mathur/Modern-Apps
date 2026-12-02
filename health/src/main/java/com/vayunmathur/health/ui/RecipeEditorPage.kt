@@ -2,6 +2,8 @@
 
 package com.vayunmathur.health.ui
 
+// DIALOG LOCAL EXCEPTION: ingredient search -> quantity is a chained two-step flow that passes a non-serializable Ingredient and ServingUnit between steps and mutates the editor-local draft list (identity-matched on confirm); there is no route/result shape for Ingredient yet, so the quantity step cannot be a route without a ViewModel draft stash
+
 import kotlin.uuid.Uuid
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,49 +120,19 @@ fun RecipeEditorPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel,
         title = if (recipeId == null) stringResource(R.string.create_recipe) else stringResource(R.string.edit_recipe),
         backStack = backStack,
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).padding(16.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            OutlinedTextField(
-                value = recipeName,
-                onValueChange = { recipeName = it },
-                label = { Text(stringResource(R.string.recipe_name)) },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.ingredients), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { showSearch = true }) {
-                    IconAdd()
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(UiR.string.add))
-                }
-            }
-
-            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(recipeIngredients, key = { it.ingredient.id }) { riData ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            editingIngredientData = riData
-                            isAddingNewIngredient = false
-                        }
-                    ) {
-                        Row(modifier = Modifier.padding(8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(riData.ingredient.displayName, style = MaterialTheme.typography.bodyLarge)
-                                Text("${riData.quantity} ${riData.unit.name}", style = MaterialTheme.typography.bodySmall)
-                            }
-                            IconButton(onClick = {
-                                recipeIngredients = recipeIngredients - riData
-                            }) {
-                                IconDelete()
-                            }
-                        }
-                    }
-                }
-            }
-
-            Button(
-                onClick = {
-                    if (saving) return@Button
+        RecipeEditorContent(
+            recipeName = recipeName,
+            onRecipeNameChange = { recipeName = it },
+            recipeIngredients = recipeIngredients,
+            saveEnabled = recipeName.isNotBlank() && recipeIngredients.isNotEmpty() && !saving,
+            onAddIngredient = { showSearch = true },
+            onEditIngredient = { riData ->
+                editingIngredientData = riData
+                isAddingNewIngredient = false
+            },
+            onDeleteIngredient = { riData -> recipeIngredients = recipeIngredients - riData },
+            onSave = {
+                if (!saving) {
                     saving = true
                     val items = recipeIngredients.map {
                         HealthViewModel.RecipeIngredientLoad(it.ingredient, it.unit, it.quantity)
@@ -168,12 +140,58 @@ fun RecipeEditorPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel,
                     viewModel.saveRecipe(recipeId, recipeName, items) {
                         backStack.pop()
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = recipeName.isNotBlank() && recipeIngredients.isNotEmpty() && !saving
-            ) {
-                Text(stringResource(R.string.save_recipe))
+                }
+            },
+            modifier = Modifier.padding(padding),
+        )
+    }
+}
+
+/** Stateless recipe editor: name field, ingredient list and save action. */
+@Composable
+internal fun RecipeEditorContent(
+    recipeName: String,
+    onRecipeNameChange: (String) -> Unit,
+    recipeIngredients: List<RecipeIngredientData>,
+    saveEnabled: Boolean,
+    onAddIngredient: () -> Unit,
+    onEditIngredient: (RecipeIngredientData) -> Unit,
+    onDeleteIngredient: (RecipeIngredientData) -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.padding(16.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        OutlinedTextField(
+            value = recipeName,
+            onValueChange = onRecipeNameChange,
+            label = { Text(stringResource(R.string.recipe_name)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.ingredients), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = onAddIngredient) {
+                IconAdd()
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(UiR.string.add))
             }
+        }
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(recipeIngredients, key = { it.ingredient.id }) { riData ->
+                Card(modifier = Modifier.fillMaxWidth().clickable { onEditIngredient(riData) }) {
+                    Row(modifier = Modifier.padding(8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(riData.ingredient.displayName, style = MaterialTheme.typography.bodyLarge)
+                            Text("${riData.quantity} ${riData.unit.name}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        IconButton(onClick = { onDeleteIngredient(riData) }) {
+                            IconDelete()
+                        }
+                    }
+                }
+            }
+        }
+        Button(onClick = onSave, modifier = Modifier.fillMaxWidth(), enabled = saveEnabled) {
+            Text(stringResource(R.string.save_recipe))
         }
     }
 }

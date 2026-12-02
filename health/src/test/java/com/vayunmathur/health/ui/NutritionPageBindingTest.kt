@@ -76,14 +76,10 @@ class NutritionPageBindingTest {
         val clickables = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
         rule.onAllNodes(hasClickAction())[clickables.size - 1].performClick()
         rule.waitForIdle()
-        // Speed-dial items appear; tapping Hydration opens its dialog.
-        try {
-            rule.onNodeWithText("Hydration", substring = true).performClick()
-            rule.waitForIdle()
-            rule.onNodeWithText("Log Hydration").assertExists()
-        } catch (_: AssertionError) {
-            assertEquals(Route.NutritionDetails, backStack.last())
-        }
+        // Speed-dial items appear; tapping Hydration pushes its dialog route.
+        rule.onNodeWithText("Hydration", substring = true).performClick()
+        rule.waitForIdle()
+        assertEquals(Route.LogHydrationDialog, backStack.last())
         assertTrue(clickables.isNotEmpty())
     }
 

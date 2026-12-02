@@ -66,23 +66,10 @@ import java.text.NumberFormat
 @Composable
 fun RecipeManagementPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    var showIngredientSearch by remember { mutableStateOf(false) }
-
     val recipes by viewModel.allRecipes.collectAsState(emptyList())
     val ingredients by viewModel.allIngredients.collectAsState(emptyList())
 
     val isListEmpty = if (selectedTab == 0) recipes.isEmpty() else ingredients.isEmpty()
-
-    if (showIngredientSearch) {
-        IngredientSearchDialog(
-            viewModel = viewModel,
-            onDismiss = { showIngredientSearch = false },
-            onIngredientSelected = { ingredient ->
-                viewModel.insertIngredient(ingredient)
-                showIngredientSearch = false
-            }
-        )
-    }
 
     AppScaffold(
         title = stringResource(R.string.recipes),
@@ -93,7 +80,7 @@ fun RecipeManagementPage(backStack: NavBackStack<Route>, viewModel: HealthViewMo
                     if (selectedTab == 0) {
                         backStack.add(Route.RecipeEditor()) 
                     } else {
-                        showIngredientSearch = true
+                        backStack.add(Route.AddIngredientDialog)
                     }
                 }) {
                     IconAdd()
@@ -122,7 +109,7 @@ fun RecipeManagementPage(backStack: NavBackStack<Route>, viewModel: HealthViewMo
                         if (selectedTab == 0) {
                             backStack.add(Route.RecipeEditor())
                         } else {
-                            showIngredientSearch = true
+                            backStack.add(Route.AddIngredientDialog)
                         }
                     }) {
                         IconAdd()
@@ -132,9 +119,15 @@ fun RecipeManagementPage(backStack: NavBackStack<Route>, viewModel: HealthViewMo
                 }
             } else {
                 if (selectedTab == 0) {
-                    RecipesList(recipes, viewModel) { recipeId -> backStack.add(Route.RecipeEditor(recipeId)) }
+                    RecipesList(recipes, onDeleteRecipe = { viewModel.deleteRecipe(it) }) { recipeId -> backStack.add(Route.RecipeEditor(recipeId)) }
                 } else {
-                    IngredientsList(ingredients, viewModel)
+                    IngredientsList(
+                        ingredients,
+                        onToggleIngredient = { viewModel.updateIngredient(it.copy(isRecipe = !it.isRecipe)) },
+                        onDeleteIngredient = { viewModel.deleteIngredient(it) },
+                    ) { ingredient ->
+                        backStack.add(Route.RenameIngredientDialog(ingredient.id))
+                    }
                 }
             }
         }
@@ -142,7 +135,7 @@ fun RecipeManagementPage(backStack: NavBackStack<Route>, viewModel: HealthViewMo
 }
 
 @Composable
-private fun RecipesList(recipes: List<Recipe>, viewModel: HealthViewModel, onRecipeClick: (String) -> Unit) {
+internal fun RecipesList(recipes: List<Recipe>, onDeleteRecipe: (Recipe) -> Unit, onRecipeClick: (String) -> Unit) {
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(recipes, key = { it.id }) { recipe ->
             Card(
@@ -150,7 +143,7 @@ private fun RecipesList(recipes: List<Recipe>, viewModel: HealthViewModel, onRec
             ) {
                 Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(recipe.name, style = MaterialTheme.typography.titleMedium, color = HealthColors.Nutrition)
-                    IconButton(onClick = { viewModel.deleteRecipe(recipe) }) {
+                    IconButton(onClick = { onDeleteRecipe(recipe) }) {
                         IconDelete()
                     }
                 }
@@ -160,41 +153,15 @@ private fun RecipesList(recipes: List<Recipe>, viewModel: HealthViewModel, onRec
 }
 
 @Composable
-private fun IngredientsList(ingredients: List<Ingredient>, viewModel: HealthViewModel) {
-    var editingIngredient by remember { mutableStateOf<Ingredient?>(null) }
-    
-    if (editingIngredient != null) {
-        var customName by remember { mutableStateOf(editingIngredient!!.customName ?: "") }
-        AlertDialog(
-            onDismissRequest = { editingIngredient = null },
-            title = { Text(stringResource(R.string.rename_ingredient)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.original_1, editingIngredient!!.originalName), style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = customName,
-                        onValueChange = { customName = it },
-                        label = { Text(stringResource(R.string.custom_name)) }
-                    )
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val newIng = editingIngredient!!.copy(customName = customName.ifBlank { null })
-                    viewModel.updateIngredient(newIng)
-                    editingIngredient = null
-                }) { Text(stringResource(UiR.string.save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingIngredient = null }) { Text(stringResource(UiR.string.cancel)) }
-            }
-        )
-    }
-
+internal fun IngredientsList(
+    ingredients: List<Ingredient>,
+    onToggleIngredient: (Ingredient) -> Unit,
+    onDeleteIngredient: (Ingredient) -> Unit,
+    onRenameIngredient: (Ingredient) -> Unit,
+) {
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(ingredients, key = { it.id }) { ingredient ->
-            Card(modifier = Modifier.fillMaxWidth().clickable { editingIngredient = ingredient }) {
+            Card(modifier = Modifier.fillMaxWidth().clickable { onRenameIngredient(ingredient) }) {
                 Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(ingredient.displayName, style = MaterialTheme.typography.titleMedium)
@@ -203,12 +170,10 @@ private fun IngredientsList(ingredients: List<Ingredient>, viewModel: HealthView
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = {
-                            viewModel.updateIngredient(ingredient.copy(isRecipe = !ingredient.isRecipe))
-                        }) {
+                        IconButton(onClick = { onToggleIngredient(ingredient) }) {
                             if (ingredient.isRecipe) IconFire() else IconFire(tint = MaterialTheme.colorScheme.outline)
                         }
-                        IconButton(onClick = { viewModel.deleteIngredient(ingredient) }) {
+                        IconButton(onClick = { onDeleteIngredient(ingredient) }) {
                             IconDelete()
                         }
                     }
