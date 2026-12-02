@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isMediumWidth
@@ -108,7 +109,7 @@ internal fun FeedContent(
         search = ScaffoldSearch(
             query = searchQuery,
             onQueryChange = onSearchQueryChange,
-            placeholder = stringResource(R.string.feed_search_placeholder),
+            placeholder = stringResource(UiR.string.search),
         ),
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,

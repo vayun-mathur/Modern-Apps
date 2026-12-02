@@ -61,7 +61,7 @@ class FeedScreenTest {
     @Test fun searchBarIsTheTopAppBar_noNewsTitle() {
         setFeed()
         // The search field occupies the top bar; the "News" title is gone.
-        rule.onNodeWithText("Search downloaded news").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
         assertEquals(0, rule.onAllNodesWithText("News").fetchSemanticsNodes().size)
         // Saved/Settings navigation remains reachable; no Sources
         // entry point remains anywhere on the feed.
@@ -78,7 +78,7 @@ class FeedScreenTest {
 
     @Test fun typingShowsClear_clearRestoresFeed() {
         setFeed()
-        rule.onNodeWithText("Search downloaded news").performTextInput("gamma")
+        rule.onNodeWithText("Search").performTextInput("gamma")
         rule.waitForIdle()
         // Clear affordance appears once the query is non-empty.
         rule.onNodeWithContentDescription("Close").assertIsDisplayed()
@@ -97,7 +97,7 @@ class FeedScreenTest {
         rule.waitUntil(timeoutMillis = 5_000) {
             rule.onAllNodesWithText("All").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("Search downloaded news").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
         rule.onNodeWithText("All").assertIsDisplayed()
     }
 
