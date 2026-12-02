@@ -5,7 +5,7 @@
 _Install: ./install flashcards (dev by default)._
 - Gradle: :flashcards / dir: flashcards/
 - Package roots present: ui, data
-- Entry files: MainActivity.kt (no Route.kt — decks/notes/review/stats flow)
+- Entry files: MainActivity.kt, Route.kt
 - Deps: :library:room, :library:image
 - Metadata: metadata_data/flashcards.md (present)
 - Rust: no / screenshotTest: yes
@@ -20,8 +20,9 @@ _Install: ./install flashcards (dev by default)._
 - APKG import/export must stay compatible with Anki's format — test round-trips, not just one direction
 
 ## Key files
-### Root — entry (no Route.kt)
+### Root — entry
 - com/vayunmathur/flashcards/MainActivity.kt
+- com/vayunmathur/flashcards/Route.kt — decks/notes/review/stats destinations plus the dialog destinations (add/delete deck, custom study, move/tag/reset notes, delete note type, preset name, reminder time)
 ### data/ — notes, decks, review log (Room)
 - com/vayunmathur/flashcards/data/FlashcardsDatabase.kt
 - com/vayunmathur/flashcards/data/FlashcardsRepository.kt
@@ -51,10 +52,11 @@ _Install: ./install flashcards (dev by default)._
 - com/vayunmathur/flashcards/util/AppBackupAgent.kt
 ### ui/ — decks, notes, review, stats
 - com/vayunmathur/flashcards/ui/DeckListPage.kt
+- com/vayunmathur/flashcards/ui/Navigation.kt — tab stack plus `DialogPage()` entries
+- com/vayunmathur/flashcards/ui/FlashcardsDialogEntries.kt — dialog route entries (perform the action, pop)
 - com/vayunmathur/flashcards/ui/ReviewPage.kt
 - com/vayunmathur/flashcards/ui/ReviewGradeButtons.kt
 - com/vayunmathur/flashcards/ui/StudyModeRow.kt
-- com/vayunmathur/flashcards/ui/CustomStudyDialog.kt
 - com/vayunmathur/flashcards/ui/NoteListPage.kt
 - com/vayunmathur/flashcards/ui/NoteListScreen.kt
 - com/vayunmathur/flashcards/ui/NoteRowItem.kt
@@ -63,13 +65,21 @@ _Install: ./install flashcards (dev by default)._
 - com/vayunmathur/flashcards/ui/ReorderableNoteList.kt
 - com/vayunmathur/flashcards/ui/NoteTypeEditorPage.kt
 - com/vayunmathur/flashcards/ui/NoteTypeEditorSection.kt
-- com/vayunmathur/flashcards/ui/TagDialog.kt
 - com/vayunmathur/flashcards/ui/TagFilterRow.kt
 - com/vayunmathur/flashcards/ui/StatsPage.kt
 - com/vayunmathur/flashcards/ui/FlashcardsCharts.kt
 - com/vayunmathur/flashcards/ui/MarkdownContent.kt
-- com/vayunmathur/flashcards/ui/MoveDeckDialog.kt
 - com/vayunmathur/flashcards/ui/SettingsPage.kt
+### ui/dialogs/ — stateless dialog contents for the dialog routes
+- com/vayunmathur/flashcards/ui/dialogs/AddDeckDialog.kt
+- com/vayunmathur/flashcards/ui/dialogs/DeleteDeckDialog.kt
+- com/vayunmathur/flashcards/ui/dialogs/CustomStudyDialog.kt
+- com/vayunmathur/flashcards/ui/dialogs/MoveDeckDialog.kt
+- com/vayunmathur/flashcards/ui/dialogs/TagDialog.kt
+- com/vayunmathur/flashcards/ui/dialogs/ResetSchedulingDialog.kt
+- com/vayunmathur/flashcards/ui/dialogs/DeleteNoteTypeDialog.kt
+- com/vayunmathur/flashcards/ui/dialogs/PresetNameDialog.kt
+- com/vayunmathur/flashcards/ui/dialogs/ReminderTimeDialog.kt
 
 ## Verify (this module only)
 ```

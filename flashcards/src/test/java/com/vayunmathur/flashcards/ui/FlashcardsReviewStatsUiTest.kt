@@ -134,7 +134,7 @@ class FlashcardsReviewStatsUiTest {
         val actions = object : StatsActions {
             override fun selectDeck(id: Long?) { selected = id; selectedCalled = true }
         }
-        val today = LocalDate.now().toEpochDay()
+        val today = LocalDate.of(2025, 6, 15).toEpochDay()
         val daily = (0..6).map { DailyStat(today - it, it + 1) }
         val state = StatsUiState(
             deckOptions = listOf(DeckOption(null, "All decks"), DeckOption(7, "Spanish")),
@@ -179,7 +179,7 @@ class FlashcardsReviewStatsUiTest {
 
     @Test
     fun metricRingAndChartsRender() {
-        val today = LocalDate.now().toEpochDay()
+        val today = LocalDate.of(2025, 6, 15).toEpochDay()
         rule.setContent {
             DynamicTheme {
                 androidx.compose.foundation.layout.Column {

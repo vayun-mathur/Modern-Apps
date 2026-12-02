@@ -143,16 +143,31 @@ class FlashcardsExtraUiTest {
     }
 
     @Test
-    fun settingsTimePickerDialogConfirms() {
-        var time: Pair<Int, Int>? = null
+    fun settingsTimePickerRequestsRoute() {
+        var requested = false
         val actions = object : SettingsActions {
-            override fun setReminderTime(hour: Int, minute: Int) { time = hour to minute }
+            override fun openReminderTimeDialog() { requested = true }
         }
         val state = SettingsUiState(reminderEnabled = true, reminderHour = 9, reminderMinute = 45)
         rule.setContent { DynamicTheme { SettingsScreen(state, actions) } }
         rule.onNodeWithText("09:45").performScrollTo().performClick()
+        assertTrue(requested)
+    }
+
+    @Test
+    fun reminderTimeDialogConfirms() {
+        var time: Pair<Int, Int>? = null
+        rule.setContent {
+            DynamicTheme {
+                com.vayunmathur.flashcards.ui.dialogs.ReminderTimeDialog(
+                    initialHour = 9,
+                    initialMinute = 45,
+                    onConfirm = { h, m -> time = h to m },
+                    onDismiss = {},
+                )
+            }
+        }
         rule.waitForIdle()
-        // Material time picker is shown with a Save affordance.
         val saves = rule.onAllNodesWithText("Save").fetchSemanticsNodes()
         assertTrue(saves.isNotEmpty())
         rule.onAllNodesWithText("Save")[saves.size - 1].performClick()

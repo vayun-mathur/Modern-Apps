@@ -25,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.flashcards.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.flashcards.Route
 import com.vayunmathur.flashcards.data.NoteTypeKind
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel
@@ -40,7 +39,6 @@ import com.vayunmathur.flashcards.ui.TemplateDraft
 import com.vayunmathur.flashcards.domain.TemplateEngine
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -56,7 +54,6 @@ import com.vayunmathur.library.util.NavBackStack
 
 @Composable
 fun NoteTypeListScreen(state: NoteTypeListUiState, actions: NoteTypeListActions) {
-    var pendingDelete by remember { mutableStateOf<NoteTypeSummary?>(null) }
     AppScaffold(
         title = stringResource(R.string.manage_note_types),
         onNavigateBack = { actions.back() },
@@ -82,7 +79,9 @@ fun NoteTypeListScreen(state: NoteTypeListUiState, actions: NoteTypeListActions)
                     },
                     trailingContent = {
                         if (!builtIn) {
-                            IconButton(onClick = { pendingDelete = summary }) { IconDelete() }
+                            IconButton(onClick = {
+                                actions.openDeleteNoteTypeDialog(summary.id, summary.name, summary.noteCount)
+                            }) { IconDelete() }
                         }
                     },
                     modifier = Modifier.clickable { actions.openNoteType(summary.id) },
@@ -91,18 +90,4 @@ fun NoteTypeListScreen(state: NoteTypeListUiState, actions: NoteTypeListActions)
         }
     }
 
-    pendingDelete?.let { summary ->
-        ConfirmDialog(
-            title = stringResource(UiR.string.delete),
-            message = pluralStringResource(R.plurals.delete_note_type_message, summary.noteCount, summary.name, summary.noteCount),
-            confirmLabel = stringResource(UiR.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = {
-                actions.deleteNoteType(summary.id)
-                pendingDelete = null
-            },
-            onDismiss = { pendingDelete = null },
-        )
-    }
 }

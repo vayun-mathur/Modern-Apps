@@ -70,45 +70,38 @@ class FlashcardsSelectionUiTest {
     }
 
     @Test
-    fun selectionOverflowMoveTagAndResetDialogs() {
-        var moved: Pair<List<Long>, Long>? = null
-        var tagged: Pair<List<Long>, String>? = null
-        var reset: List<Long>? = null
+    fun selectionOverflowMoveTagAndResetRequestRoutes() {
+        var moveIds: List<Long>? = null
+        var tagRequest: Pair<List<Long>, Boolean>? = null
+        var resetIds: List<Long>? = null
         val actions = object : NoteListActions {
-            override fun moveNotes(ids: List<Long>, deckId: Long) { moved = ids to deckId }
-            override fun addTag(ids: List<Long>, tag: String) { tagged = ids to tag }
-            override fun resetScheduling(ids: List<Long>) { reset = ids }
+            override fun openMoveNotesDialog(ids: List<Long>) { moveIds = ids }
+            override fun openTagDialog(ids: List<Long>, addTag: Boolean) { tagRequest = ids to addTag }
+            override fun openResetSchedulingDialog(ids: List<Long>) { resetIds = ids }
         }
         rule.setContent { DynamicTheme { NoteListScreen(state(), actions) } }
         rule.onNodeWithText("AlphaNote").performTouchInput { longClick() }
-        // Move dialog via folder icon.
+        // Move dialog via folder icon: the route carries the selected ids.
         rule.onAllNodesWithContentDescription("Open folder")[0].performClick()
-        rule.onNodeWithText("TargetDeck").performClick()
-        assertEquals(listOf(1L) to 9L, moved)
+        assertEquals(listOf(1L), moveIds)
 
         rule.onNodeWithText("AlphaNote").performTouchInput { longClick() }
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Add tag").performClick()
-        rule.onNodeWithText("Tag").performTextInput("newtag")
-        rule.onNodeWithText("Save").performClick()
-        assertEquals(listOf(1L) to "newtag", tagged)
+        assertEquals(listOf(1L) to true, tagRequest)
 
         rule.onNodeWithText("AlphaNote").performTouchInput { longClick() }
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Reset scheduling").performClick()
-        rule.onNodeWithText("Reset these cards back to new? Their review history will be cleared.").assertIsDisplayed()
-        val nodes = rule.onAllNodesWithText("Reset scheduling").fetchSemanticsNodes()
-        assertTrue(nodes.isNotEmpty())
-        rule.onAllNodesWithText("Reset scheduling")[nodes.size - 1].performClick()
-        assertEquals(listOf(1L), reset)
+        assertEquals(listOf(1L), resetIds)
     }
 
     @Test
     fun overflowCustomStudyAndExportCsv() {
-        var exported = false; var custom: StudyParams? = null; var shared = false
+        var exported = false; var customRequested = false; var shared = false
         val actions = object : NoteListActions {
             override fun exportCsv() { exported = true }
-            override fun customStudy(params: StudyParams, tags: Set<String>) { custom = params }
+            override fun openCustomStudyDialog(tags: Set<String>) { customRequested = true }
             override fun share() { shared = true }
         }
         rule.setContent { DynamicTheme { NoteListScreen(state(), actions) } }
@@ -119,8 +112,7 @@ class FlashcardsSelectionUiTest {
         assertTrue(exported)
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Custom study").performClick()
-        rule.onNodeWithText("Start").performClick()
-        assertEquals(com.vayunmathur.flashcards.ui.StudyMode.AHEAD, custom?.mode)
+        assertTrue(customRequested)
     }
 
     @Test

@@ -32,8 +32,6 @@ import com.vayunmathur.flashcards.ui.DeckListActions
 import com.vayunmathur.flashcards.ui.DeckListUiState
 import com.vayunmathur.flashcards.ui.DeckSummary
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel
-import com.vayunmathur.flashcards.platform.addDeckImpl
-import com.vayunmathur.flashcards.platform.deleteDeckImpl
 import com.vayunmathur.flashcards.platform.reorderDecksImpl
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
@@ -85,8 +83,10 @@ fun DeckListPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewModel)
                 // CardList on CardList.
                 if (backStack.last() is Route.CardList) backStack.setLast(route) else backStack.add(route)
             }
-            override fun addDeck(name: String) { viewModel.addDeckImpl(name) }
-            override fun deleteDeck(deck: Deck) { viewModel.deleteDeckImpl(deck) }
+            override fun openAddDeckDialog() { backStack.add(Route.AddDeckDialog) }
+            override fun openDeleteDeckDialog(deckId: Long, deckName: String) {
+                backStack.add(Route.DeleteDeckDialog(deckId, deckName))
+            }
             override fun startReview(deckId: Long) { backStack.add(Route.Review(deckId)) }
             override fun reorder(decks: List<Deck>) { viewModel.reorderDecksImpl(decks) }
         }
@@ -98,30 +98,3 @@ fun DeckListPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewModel)
     )
 }
 
-@Composable
-internal fun AddDeckDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    BackHandler { onDismiss() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.new_deck)) },
-        text = {
-            TextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.deck_name)) },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                if (name.isNotBlank()) onAdd(name.trim())
-                onDismiss()
-            }) { Text(stringResource(UiR.string.add)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
-    )
-}

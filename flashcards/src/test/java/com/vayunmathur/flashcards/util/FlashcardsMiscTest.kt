@@ -126,7 +126,7 @@ class FlashcardsMiscTest {
         }
         com.vayunmathur.flashcards.data.FlashcardsRepository.get(ctx)
         val params = androidx.work.WorkerParameters(
-            java.util.UUID.randomUUID(),
+            java.util.UUID.fromString("123e4567-e89b-12d3-a456-426614174000"),
             androidx.work.Data.EMPTY,
             emptyList(),
             androidx.work.WorkerParameters.RuntimeExtras(),

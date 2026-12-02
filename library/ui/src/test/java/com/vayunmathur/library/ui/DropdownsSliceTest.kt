@@ -163,14 +163,14 @@ class HistoryScrubberStateTest {
         val s = stateAt(disallowFuture = true)
         s.nudge(365L * 24 * 3600)
         // Instant must not be in the future (allow 60s slack for test execution).
-        assertTrue(s.instant <= nowPlus(60))
+        assertTrue(s.instant <= Clock.System.now().plus(60.seconds))
     }
 
     @Test fun goNowResumesNowMode() {
         val s = stateAt(nowMode = false)
         s.goNow()
         assertTrue(s.nowMode)
-        assertTrue(s.instant <= nowPlus(60))
+        assertTrue(s.instant <= Clock.System.now().plus(60.seconds))
     }
 
     @Test fun tickNowAdvancesOnlyInNowMode() {
@@ -184,7 +184,4 @@ class HistoryScrubberStateTest {
 
     private fun lazyDate(y: Int, m: Int, d: Int) =
         kotlinx.datetime.LocalDate(y, m, d)
-
-    private fun nowPlus(slackSeconds: Long) =
-        Clock.System.now().plus(slackSeconds.seconds)
 }

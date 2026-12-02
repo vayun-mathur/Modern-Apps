@@ -107,6 +107,9 @@ class FlashcardsViewModelTest {
 
     companion object {
         private var sharedDb: FlashcardsDatabase? = null
+
+        /** Fixed fixture instant (2025-01-01T00:00:00Z): seeded cards are always already due. */
+        private const val FIXED_TEST_NOW_MILLIS = 1_735_689_600_000L
     }
 
     @BeforeTest
@@ -653,8 +656,8 @@ class FlashcardsViewModelTest {
                 listOf(
                     card.copy(
                         state = CardState.REVIEW, stability = 10.0, difficulty = 5.0,
-                        reps = 3, lapses = 0, lastReview = System.currentTimeMillis() - 86_400_000L,
-                        dueDate = System.currentTimeMillis() - 1000,
+                        reps = 3, lapses = 0, lastReview = FIXED_TEST_NOW_MILLIS - 86_400_000L,
+                        dueDate = FIXED_TEST_NOW_MILLIS - 1000,
                     ),
                 ),
             )

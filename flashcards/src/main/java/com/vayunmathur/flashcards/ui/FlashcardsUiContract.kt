@@ -41,8 +41,10 @@ data class DeckListUiState(
 /** Callbacks for the deck list: opening, adding, deleting, reviewing, and reordering decks. */
 interface DeckListActions {
     fun openDeck(id: Long) {}
-    fun addDeck(name: String) {}
-    fun deleteDeck(deck: Deck) {}
+    /** Pushes `Route.AddDeckDialog`; the entry creates the deck. */
+    fun openAddDeckDialog() {}
+    /** Pushes `Route.DeleteDeckDialog` for the deck; the entry deletes it. */
+    fun openDeleteDeckDialog(deckId: Long, deckName: String) {}
     fun startReview(deckId: Long) {}
     fun reorder(decks: List<Deck>) {}
 
@@ -84,18 +86,21 @@ interface NoteListActions {
     fun addNote() {}
     fun deleteNote(note: Note) {}
     fun study(tags: Set<String>) {}
-    fun customStudy(params: StudyParams, tags: Set<String>) {}
+    /** Pushes `Route.CustomStudyDialog` for this deck; the entry starts the session. */
+    fun openCustomStudyDialog(tags: Set<String>) {}
     fun reorder(notes: List<Note>) {}
     fun openStats() {}
     fun share() {}
     fun exportCsv() {}
     // Bulk (selection-mode) actions, operating on a set of note ids.
     fun deleteNotes(ids: List<Long>) {}
-    fun moveNotes(ids: List<Long>, deckId: Long) {}
-    fun addTag(ids: List<Long>, tag: String) {}
-    fun removeTag(ids: List<Long>, tag: String) {}
+    /** Pushes `Route.MoveNotesDialog` carrying [ids]; the entry moves the notes. */
+    fun openMoveNotesDialog(ids: List<Long>) {}
+    /** Pushes `Route.TagDialog` carrying [ids]; the entry adds/removes the tag. */
+    fun openTagDialog(ids: List<Long>, addTag: Boolean) {}
     fun setSuspended(ids: List<Long>, suspended: Boolean) {}
-    fun resetScheduling(ids: List<Long>) {}
+    /** Pushes `Route.ResetSchedulingDialog` carrying [ids]; the entry resets them. */
+    fun openResetSchedulingDialog(ids: List<Long>) {}
 
     /** Provides the no-op implementation used by previews. */
     companion object {

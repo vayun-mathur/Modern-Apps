@@ -24,14 +24,9 @@ import com.vayunmathur.flashcards.platform.deleteNotesImpl
 import com.vayunmathur.flashcards.ui.NoteListActions
 import com.vayunmathur.flashcards.platform.cardsForImpl
 import com.vayunmathur.flashcards.platform.notesForImpl
-import com.vayunmathur.flashcards.platform.moveNotesImpl
-import com.vayunmathur.flashcards.platform.addTagImpl
-import com.vayunmathur.flashcards.platform.removeTagImpl
 import com.vayunmathur.flashcards.platform.setNotesSuspendedImpl
-import com.vayunmathur.flashcards.platform.resetSchedulingForNotesImpl
 import com.vayunmathur.flashcards.ui.NoteListUiState
 import com.vayunmathur.flashcards.ui.NoteRow
-import com.vayunmathur.flashcards.ui.StudyParams
 import com.vayunmathur.library.util.NavBackStack
 
 /** Binds the deck with [deckId] to the stateless [NoteListScreen]. */
@@ -99,29 +94,26 @@ fun NoteListPage(
             override fun study(tags: Set<String>) {
                 backStack.add(Route.Review(deckId, tags = tags.toList()))
             }
-            override fun customStudy(params: StudyParams, tags: Set<String>) {
-                backStack.add(
-                    Route.Review(
-                        deckId = deckId,
-                        mode = params.mode.ordinal,
-                        count = params.count,
-                        daysAhead = params.daysAhead,
-                        tags = tags.toList(),
-                    ),
-                )
+            override fun openCustomStudyDialog(tags: Set<String>) {
+                backStack.add(Route.CustomStudyDialog(deckId, tags.toList()))
             }
             override fun reorder(notes: List<Note>) { viewModel.reorderNotesImpl(notes) }
             override fun openStats() { backStack.add(Route.Stats) }
             override fun share() { viewModel.exportApkgImpl(deckId) }
             override fun exportCsv() { viewModel.exportCsvImpl(deckId) }
             override fun deleteNotes(ids: List<Long>) { viewModel.deleteNotesImpl(ids) }
-            override fun moveNotes(ids: List<Long>, deckId: Long) { viewModel.moveNotesImpl(ids, deckId) }
-            override fun addTag(ids: List<Long>, tag: String) { viewModel.addTagImpl(ids, tag) }
-            override fun removeTag(ids: List<Long>, tag: String) { viewModel.removeTagImpl(ids, tag) }
+            override fun openMoveNotesDialog(ids: List<Long>) {
+                backStack.add(Route.MoveNotesDialog(deckId, ids))
+            }
+            override fun openTagDialog(ids: List<Long>, addTag: Boolean) {
+                backStack.add(Route.TagDialog(ids, addTag))
+            }
             override fun setSuspended(ids: List<Long>, suspended: Boolean) {
                 viewModel.setNotesSuspendedImpl(ids, suspended)
             }
-            override fun resetScheduling(ids: List<Long>) { viewModel.resetSchedulingForNotesImpl(ids) }
+            override fun openResetSchedulingDialog(ids: List<Long>) {
+                backStack.add(Route.ResetSchedulingDialog(ids))
+            }
         }
     }
 

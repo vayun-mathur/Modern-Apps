@@ -3,7 +3,6 @@ package com.vayunmathur.flashcards.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
@@ -27,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.flashcards.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.flashcards.Route
 import com.vayunmathur.flashcards.data.Deck
 import com.vayunmathur.flashcards.ui.DeckListActions
@@ -39,7 +36,6 @@ import com.vayunmathur.flashcards.platform.deleteDeckImpl
 import com.vayunmathur.flashcards.platform.reorderDecksImpl
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
@@ -71,9 +67,6 @@ fun DeckListScreen(
     state: DeckListUiState,
     actions: DeckListActions,
 ) {
-    var showAddDialog by remember { mutableStateOf(false) }
-    var pendingDelete by remember { mutableStateOf<Deck?>(null) }
-
     val listState = rememberLazyListState()
     var localDecks by remember { mutableStateOf(state.decks) }
     var hasDragged by remember { mutableStateOf(false) }
@@ -97,7 +90,7 @@ fun DeckListScreen(
         isRefreshing = !state.hasLoaded,
         title = stringResource(R.string.app_name),
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) { IconAdd() }
+            FloatingActionButton(onClick = { actions.openAddDeckDialog() }) { IconAdd() }
         },
     ) { paddingValues ->
         if (!state.hasLoaded && localDecks.isEmpty()) {
@@ -131,7 +124,9 @@ fun DeckListScreen(
                         DeckRow(
                             summary = summary,
                             onOpen = { actions.openDeck(summary.deck.id) },
-                            onLongPress = { pendingDelete = summary.deck },
+                            onLongPress = {
+                                actions.openDeleteDeckDialog(summary.deck.id, summary.deck.name)
+                            },
                             onReview = { actions.startReview(summary.deck.id) },
                             modifier = Modifier.reorderDragHandle(reorderState, key = summary.deck.id),
                         )
@@ -141,27 +136,6 @@ fun DeckListScreen(
         }
     }
 
-    if (showAddDialog) {
-        AddDeckDialog(
-            onAdd = { actions.addDeck(it) },
-            onDismiss = { showAddDialog = false },
-        )
-    }
-
-    pendingDelete?.let { deck ->
-        ConfirmDialog(
-            title = stringResource(UiR.string.delete),
-            message = stringResource(R.string.delete_deck_message, deck.name),
-            confirmLabel = stringResource(UiR.string.delete),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = {
-                actions.deleteDeck(deck)
-                pendingDelete = null
-            },
-            onDismiss = { pendingDelete = null },
-        )
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -204,9 +178,8 @@ private fun DeckRow(
                 if (summary.dueCount > 0 || summary.newCount > 0) {
                     IconButton(onClick = onReview) { IconPlay() }
                 }
-                // Drag handle demoted from IconButton: not a button — the
-                // caller's reorder modifier owns the gesture (NoDeadClick).
-                Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) { IconDragHandle() }
+                // Drag grip: not a button — the reorder modifier owns the gesture.
+                androidx.compose.foundation.layout.Box(modifier = modifier) { IconDragHandle() }
             }
         },
         modifier = Modifier.combinedClickable(onClick = onOpen, onLongClick = onLongPress),

@@ -75,9 +75,9 @@ class FlashcardsEditSettingsUiTest {
 
     @Test
     fun settingsPresetDialogSaves() {
-        var saved: String? = null; var applied: String? = null; var deleted: String? = null
+        var requested = false; var applied: String? = null; var deleted: String? = null
         val actions = object : SettingsActions {
-            override fun saveDeckPreset(name: String) { saved = name }
+            override fun openPresetNameDialog() { requested = true }
             override fun applyDeckPreset(name: String) { applied = name }
             override fun deleteDeckPreset(name: String) { deleted = name }
         }
@@ -87,6 +87,17 @@ class FlashcardsEditSettingsUiTest {
         rule.onNodeWithText("Apply preset").performScrollTo().performClick()
         assertEquals("Focus", applied)
         rule.onNodeWithText("Save preset").performScrollTo().performClick()
+        assertTrue(requested)
+    }
+
+    @Test
+    fun presetNameDialogSavesTrimmedName() {
+        var saved: String? = null
+        rule.setContent {
+            DynamicTheme {
+                com.vayunmathur.flashcards.ui.dialogs.PresetNameDialog(onConfirm = { saved = it }, onDismiss = {})
+            }
+        }
         rule.onNodeWithText("Preset name").performTextInput("  Morning ")
         rule.onNodeWithText("Save").performClick()
         assertEquals("Morning", saved)

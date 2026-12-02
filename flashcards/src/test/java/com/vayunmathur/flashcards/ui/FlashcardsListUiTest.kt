@@ -19,6 +19,11 @@ import com.vayunmathur.flashcards.ui.NoteListActions
 import com.vayunmathur.flashcards.ui.NoteListUiState
 import com.vayunmathur.flashcards.ui.NoteRow
 import com.vayunmathur.flashcards.ui.StudyParams
+import com.vayunmathur.flashcards.ui.dialogs.AddDeckDialog
+import com.vayunmathur.flashcards.ui.dialogs.CustomStudyDialog
+import com.vayunmathur.flashcards.ui.dialogs.DeleteDeckDialog
+import com.vayunmathur.flashcards.ui.dialogs.MoveDeckDialog
+import com.vayunmathur.flashcards.ui.dialogs.TagDialog
 import com.vayunmathur.library.ui.DynamicTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,13 +72,20 @@ class FlashcardsListUiTest {
     }
 
     @Test
-    fun deckListAddDeckDialog() {
-        var added: String? = null
+    fun deckListAddDeckRequestsRoute() {
+        var requested = false
         val actions = object : DeckListActions {
-            override fun addDeck(name: String) { added = name }
+            override fun openAddDeckDialog() { requested = true }
         }
         rule.setContent { DynamicTheme { DeckListScreen(DeckListUiState(), actions) } }
         rule.onNodeWithContentDescription("Add").performClick()
+        assertTrue(requested)
+    }
+
+    @Test
+    fun addDeckDialogAddsTrimmedName() {
+        var added: String? = null
+        rule.setContent { DynamicTheme { AddDeckDialog(onAdd = { added = it }, onDismiss = {}) } }
         rule.onNodeWithText("New deck").assertIsDisplayed()
         rule.onNodeWithText("Deck name").performTextInput("  Geography ")
         rule.onNodeWithText("Add").performClick()
@@ -81,25 +93,35 @@ class FlashcardsListUiTest {
     }
 
     @Test
-    fun deckListLongPressDeleteDialogConfirmsAndCancels() {
-        var deleted: String? = null
+    fun deckListLongPressDeleteRequestsRoute() {
+        var requested: Pair<Long, String>? = null
         val actions = object : DeckListActions {
-            override fun deleteDeck(deck: Deck) { deleted = deck.name }
+            override fun openDeleteDeckDialog(deckId: Long, deckName: String) { requested = deckId to deckName }
         }
         val state = DeckListUiState(
             listOf(DeckSummary(Deck(id = 3, name = "Spanish"), dueCount = 0, newCount = 0, totalCount = 9, mastery = 0.5f)),
         )
         rule.setContent { DynamicTheme { DeckListScreen(state, actions) } }
         rule.onNodeWithText("Spanish").performTouchInput { longClick() }
+        assertEquals(3L to "Spanish", requested)
+    }
+
+    @Test
+    fun deleteDeckDialogConfirmsAndCancels() {
+        var confirmed = false; var dismissed = false
+        rule.setContent {
+            DynamicTheme {
+                DeleteDeckDialog(deckName = "Spanish", onConfirm = { confirmed = true }, onDismiss = { dismissed = true })
+            }
+        }
         rule.onNodeWithText("Delete \"Spanish\" and all its cards?").assertIsDisplayed()
         rule.onNodeWithText("Cancel").performClick()
-        assertEquals(null, deleted)
-        rule.onNodeWithText("Spanish").performTouchInput { longClick() }
-        // Confirm is the destructive Delete button in the dialog (last Delete text node).
+        assertTrue(dismissed)
+        assertEquals(false, confirmed)
         val deleteNodes = rule.onAllNodesWithText("Delete").fetchSemanticsNodes()
         assertTrue(deleteNodes.isNotEmpty())
         rule.onAllNodesWithText("Delete")[deleteNodes.size - 1].performClick()
-        assertEquals("Spanish", deleted)
+        assertTrue(confirmed)
     }
 
     // ---- Note list ----
@@ -150,16 +172,12 @@ class FlashcardsListUiTest {
 
     @Test
     fun noteListSearchFiltersNotes() {
-        var custom: StudyParams? = null
-        val actions = object : NoteListActions {
-            override fun customStudy(params: StudyParams, tags: Set<String>) { custom = params }
-        }
         val state = NoteListUiState(
             deckName = "Spanish",
             notes = listOf(noteRow(1, "hola", "hello"), noteRow(2, "gato", "cat")),
             dueCount = 0,
         )
-        rule.setContent { DynamicTheme { NoteListScreen(state, actions) } }
+        rule.setContent { DynamicTheme { NoteListScreen(state, NoteListActions.Noop) } }
         rule.onNodeWithText("Search cards").performTextInput("gat")
         rule.onNodeWithText("gato").assertIsDisplayed()
         rule.onNodeWithText("hola").assertDoesNotExist()

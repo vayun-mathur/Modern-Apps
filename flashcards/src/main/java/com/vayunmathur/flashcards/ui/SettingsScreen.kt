@@ -42,13 +42,11 @@ import com.vayunmathur.flashcards.platform.optimizeAllDecksImpl
 import com.vayunmathur.flashcards.platform.exportApkgImpl
 import com.vayunmathur.flashcards.ui.SettingsUiState
 import com.vayunmathur.flashcards.ui.ThemeMode
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
@@ -56,16 +54,12 @@ import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberPermissionRequest
-import com.vayunmathur.library.ui.rememberTimePickerState
 import com.vayunmathur.library.util.NavBackStack
 import kotlin.math.roundToInt
 
 /** The settings screen. ViewModel-free so previews can render it. */
 @Composable
 fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
-    var showTimePicker by remember { mutableStateOf(false) }
-    var showPresetDialog by remember { mutableStateOf(false) }
-
     AppScaffold(
         title = stringResource(R.string.nav_settings),
         onNavigateBack = { actions.back() },
@@ -119,7 +113,7 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                     title = stringResource(R.string.setting_reminder_time),
                     supportingText = "%02d:%02d".format(state.reminderHour, state.reminderMinute),
                     enabled = state.reminderEnabled,
-                    onClick = { showTimePicker = true },
+                    onClick = { actions.openReminderTimeDialog() },
                 )
             }
 
@@ -154,7 +148,7 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
             SettingsSection(title = stringResource(R.string.settings_presets)) {
                 SettingsRow(
                     title = stringResource(R.string.save_preset),
-                    onClick = { showPresetDialog = true },
+                    onClick = { actions.openPresetNameDialog() },
                 )
                 state.presets.forEach { preset ->
                     Row(
@@ -179,27 +173,6 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
         }
     }
 
-    if (showPresetDialog) {
-        PresetNameDialog(
-            onConfirm = { name ->
-                actions.saveDeckPreset(name)
-                showPresetDialog = false
-            },
-            onDismiss = { showPresetDialog = false },
-        )
-    }
-
-    if (showTimePicker) {
-        TimePickerDialog(
-            initialHour = state.reminderHour,
-            initialMinute = state.reminderMinute,
-            onConfirm = { hour, minute ->
-                actions.setReminderTime(hour, minute)
-                showTimePicker = false
-            },
-            onDismiss = { showTimePicker = false },
-        )
-    }
 }
 
 /** Minimum review count before FSRS optimization is meaningful. Mirrors the VM guard. */
@@ -234,54 +207,5 @@ private fun ThemeChip(labelRes: Int, mode: Int, selected: Int, actions: Settings
         selected = selected == mode,
         onClick = { actions.setThemeMode(mode) },
         label = { Text(stringResource(labelRes)) },
-    )
-}
-
-@Composable
-private fun PresetNameDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.save_preset)) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.preset_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { if (name.isNotBlank()) onConfirm(name.trim()) }) {
-                Text(stringResource(UiR.string.save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun TimePickerDialog(
-    initialHour: Int,
-    initialMinute: Int,
-    onConfirm: (Int, Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val timeState = rememberTimePickerState(initialHour = initialHour, initialMinute = initialMinute)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.setting_reminder_time)) },
-        text = { androidx.compose.material3.TimePicker(state = timeState) },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(timeState.hour, timeState.minute) }) {
-                Text(stringResource(UiR.string.save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-        },
     )
 }

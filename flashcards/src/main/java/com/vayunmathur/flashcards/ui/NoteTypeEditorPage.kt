@@ -28,7 +28,6 @@ import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.flashcards.Route
 import com.vayunmathur.flashcards.data.NoteTypeKind
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel
-import com.vayunmathur.flashcards.platform.deleteNoteTypeImpl
 import com.vayunmathur.flashcards.platform.saveNoteTypeImpl
 import com.vayunmathur.flashcards.ui.NoteTypeEditActions
 import com.vayunmathur.flashcards.ui.NoteTypeEditUiState
@@ -71,7 +70,9 @@ fun NoteTypeListPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewMo
             override fun back() { backStack.pop() }
             override fun openNoteType(id: Long) { backStack.add(Route.NoteTypeEdit(id)) }
             override fun addNoteType() { backStack.add(Route.NoteTypeEdit(0)) }
-            override fun deleteNoteType(id: Long) { viewModel.deleteNoteTypeImpl(id) }
+            override fun openDeleteNoteTypeDialog(id: Long, name: String, noteCount: Int) {
+                backStack.add(Route.DeleteNoteTypeDialog(id, name, noteCount))
+            }
         }
     }
 

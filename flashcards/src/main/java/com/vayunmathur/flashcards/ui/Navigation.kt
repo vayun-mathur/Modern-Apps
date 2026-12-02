@@ -43,6 +43,7 @@ fun Navigation(viewModel: FlashcardsViewModel) {
         entry<Route.Review>(metadata = FullscreenPage()) {
             ReviewPage(backStack, viewModel, it.deckId, it.mode, it.count, it.daysAhead, it.tags)
         }
+        dialogEntries(backStack, viewModel)
     }
     }
 }

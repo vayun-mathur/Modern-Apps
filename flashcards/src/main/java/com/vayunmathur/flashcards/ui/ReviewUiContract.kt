@@ -168,10 +168,12 @@ interface SettingsActions {
     fun setNewPerDay(value: Int) {}
     fun setMaxReviews(value: Int) {}
     fun setReminderEnabled(enabled: Boolean) {}
-    fun setReminderTime(hour: Int, minute: Int) {}
+    /** Pushes `Route.ReminderTimeDialog`; the entry persists the picked time. */
+    fun openReminderTimeDialog() {}
     fun setThemeMode(mode: Int) {}
     fun setAutoPlay(enabled: Boolean) {}
-    fun saveDeckPreset(name: String) {}
+    /** Pushes `Route.PresetNameDialog`; the entry saves the named preset. */
+    fun openPresetNameDialog() {}
     fun applyDeckPreset(name: String) {}
     fun deleteDeckPreset(name: String) {}
     fun optimizeFsrs() {}

@@ -42,7 +42,8 @@ interface NoteTypeListActions {
     fun back() {}
     fun openNoteType(id: Long) {}
     fun addNoteType() {}
-    fun deleteNoteType(id: Long) {}
+    /** Pushes `Route.DeleteNoteTypeDialog`; the entry deletes the note type. */
+    fun openDeleteNoteTypeDialog(id: Long, name: String, noteCount: Int) {}
 
     /** Provides the no-op implementation used by previews. */
     companion object {

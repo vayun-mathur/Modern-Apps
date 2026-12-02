@@ -47,4 +47,40 @@ sealed interface Route : NavKey {
         val daysAhead: Int = 3,
         val tags: List<String> = emptyList(),
     ) : Route
+
+    /** Add-deck dialog (FAB on [Decks]); creating the deck happens in the entry. */
+    @Serializable
+    data object AddDeckDialog : Route
+
+    /** Delete-deck confirmation for deck [deckId] named [deckName]. */
+    @Serializable
+    data class DeleteDeckDialog(val deckId: Long, val deckName: String) : Route
+
+    /** Custom-study dialog for deck [deckId], filtered to [tags] when non-empty. */
+    @Serializable
+    data class CustomStudyDialog(val deckId: Long, val tags: List<String> = emptyList()) : Route
+
+    /** Move-to-deck picker for notes [noteIds] of deck [deckId]. */
+    @Serializable
+    data class MoveNotesDialog(val deckId: Long, val noteIds: List<Long>) : Route
+
+    /** Add/remove-tag dialog for notes [noteIds]; [addTag] picks add vs remove. */
+    @Serializable
+    data class TagDialog(val noteIds: List<Long>, val addTag: Boolean) : Route
+
+    /** Reset-scheduling confirmation for notes [noteIds]. */
+    @Serializable
+    data class ResetSchedulingDialog(val noteIds: List<Long>) : Route
+
+    /** Delete-note-type confirmation for note type [noteTypeId] named [name] with [noteCount] notes. */
+    @Serializable
+    data class DeleteNoteTypeDialog(val noteTypeId: Long, val name: String, val noteCount: Int) : Route
+
+    /** Save-preset name dialog (from [Settings]). */
+    @Serializable
+    data object PresetNameDialog : Route
+
+    /** Reminder-time picker dialog, seeded with [initialHour]:[initialMinute]. */
+    @Serializable
+    data class ReminderTimeDialog(val initialHour: Int, val initialMinute: Int) : Route
 }

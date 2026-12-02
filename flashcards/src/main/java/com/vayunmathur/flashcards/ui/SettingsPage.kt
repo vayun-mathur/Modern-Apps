@@ -33,8 +33,6 @@ import com.vayunmathur.flashcards.platform.setMaxReviewsImpl
 import com.vayunmathur.flashcards.platform.setThemeModeImpl
 import com.vayunmathur.flashcards.platform.setAutoPlayImpl
 import com.vayunmathur.flashcards.platform.setReminderEnabledImpl
-import com.vayunmathur.flashcards.platform.setReminderTimeImpl
-import com.vayunmathur.flashcards.platform.saveDeckPresetImpl
 import com.vayunmathur.flashcards.platform.applyDeckPresetImpl
 import com.vayunmathur.flashcards.platform.deleteDeckPresetImpl
 import com.vayunmathur.flashcards.platform.optimizeAllDecksImpl
@@ -104,10 +102,12 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewModel)
             }
             viewModel.setReminderEnabledImpl(enabled)
         }
-        override fun setReminderTime(hour: Int, minute: Int) {
-            viewModel.setReminderTimeImpl(hour, minute)
+        override fun openReminderTimeDialog() {
+            // Seed the picker with the value the settings state currently holds.
+            val current = viewModel.settings.value
+            backStack.add(Route.ReminderTimeDialog(current.reminderHour, current.reminderMinute))
         }
-        override fun saveDeckPreset(name: String) { viewModel.saveDeckPresetImpl(name) }
+        override fun openPresetNameDialog() { backStack.add(Route.PresetNameDialog) }
         override fun applyDeckPreset(name: String) { viewModel.applyDeckPresetImpl(name) }
         override fun deleteDeckPreset(name: String) { viewModel.deleteDeckPresetImpl(name) }
         override fun optimizeFsrs() { viewModel.optimizeAllDecksImpl() }

@@ -1,4 +1,4 @@
-package com.vayunmathur.flashcards.ui
+package com.vayunmathur.flashcards.ui.dialogs
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -44,5 +44,3 @@ fun TagDialog(
         },
     )
 }
-
-internal enum class TagDialogKind { ADD, REMOVE }

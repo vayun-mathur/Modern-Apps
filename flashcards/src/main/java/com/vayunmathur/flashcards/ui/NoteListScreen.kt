@@ -18,13 +18,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.flashcards.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.flashcards.ui.NoteListActions
 import com.vayunmathur.flashcards.ui.NoteListUiState
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ScaffoldSearch
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.EmptyState
@@ -57,10 +55,6 @@ fun NoteListScreen(
     var query by remember { mutableStateOf("") }
     var selectedTags by remember { mutableStateOf(emptySet<String>()) }
     val selection = rememberSelectionState<Long>()
-    var showCustomStudy by remember { mutableStateOf(false) }
-    var showMove by remember { mutableStateOf(false) }
-    var tagDialog by remember { mutableStateOf<TagDialogKind?>(null) }
-    var showReset by remember { mutableStateOf(false) }
     var overflow by remember { mutableStateOf(false) }
 
     val byQuery = if (query.isBlank()) {
@@ -101,7 +95,11 @@ fun NoteListScreen(
         actions = {
             if (selection.isActive) {
                 val ids = { selection.selected.toList() }
-                IconButton(onClick = { showMove = true }) { IconFolderOpen() }
+                IconButton(onClick = {
+                    val ids = selection.selected.toList()
+                    selection.clear()
+                    actions.openMoveNotesDialog(ids)
+                }) { IconFolderOpen() }
                 IconButton(onClick = { actions.setSuspended(ids(), true); selection.clear() }) {
                     IconVisibilityOff()
                 }
@@ -110,11 +108,21 @@ fun NoteListScreen(
                 DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.add_tag)) },
-                        onClick = { overflow = false; tagDialog = TagDialogKind.ADD },
+                        onClick = {
+                            overflow = false
+                            val ids = selection.selected.toList()
+                            selection.clear()
+                            actions.openTagDialog(ids, addTag = true)
+                        },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.remove_tag)) },
-                        onClick = { overflow = false; tagDialog = TagDialogKind.REMOVE },
+                        onClick = {
+                            overflow = false
+                            val ids = selection.selected.toList()
+                            selection.clear()
+                            actions.openTagDialog(ids, addTag = false)
+                        },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.unsuspend)) },
@@ -126,7 +134,12 @@ fun NoteListScreen(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.reset_scheduling)) },
-                        onClick = { overflow = false; showReset = true },
+                        onClick = {
+                            overflow = false
+                            val ids = selection.selected.toList()
+                            selection.clear()
+                            actions.openResetSchedulingDialog(ids)
+                        },
                     )
                 }
             } else {
@@ -136,7 +149,7 @@ fun NoteListScreen(
                 DropdownMenu(expanded = overflow, onDismissRequest = { overflow = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.custom_study)) },
-                        onClick = { overflow = false; showCustomStudy = true },
+                        onClick = { overflow = false; actions.openCustomStudyDialog(selectedTags) },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.export_csv)) },
@@ -197,54 +210,4 @@ fun NoteListScreen(
         }
     }
 
-    if (showCustomStudy) {
-        CustomStudyDialog(
-            onStart = { params ->
-                showCustomStudy = false
-                actions.customStudy(params, selectedTags)
-            },
-            onDismiss = { showCustomStudy = false },
-        )
-    }
-
-    if (showMove) {
-        MoveDeckDialog(
-            decks = state.decks,
-            onPick = { deckId ->
-                showMove = false
-                actions.moveNotes(selection.selected.toList(), deckId)
-                selection.clear()
-            },
-            onDismiss = { showMove = false },
-        )
-    }
-
-    tagDialog?.let { kind ->
-        TagDialog(
-            title = stringResource(if (kind == TagDialogKind.ADD) R.string.add_tag else R.string.remove_tag),
-            onConfirm = { tag ->
-                val ids = selection.selected.toList()
-                if (kind == TagDialogKind.ADD) actions.addTag(ids, tag) else actions.removeTag(ids, tag)
-                tagDialog = null
-                selection.clear()
-            },
-            onDismiss = { tagDialog = null },
-        )
-    }
-
-    if (showReset) {
-        ConfirmDialog(
-            title = stringResource(R.string.reset_scheduling),
-            message = stringResource(R.string.reset_scheduling_message),
-            confirmLabel = stringResource(R.string.reset_scheduling),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = {
-                actions.resetScheduling(selection.selected.toList())
-                showReset = false
-                selection.clear()
-            },
-            onDismiss = { showReset = false },
-        )
-    }
 }

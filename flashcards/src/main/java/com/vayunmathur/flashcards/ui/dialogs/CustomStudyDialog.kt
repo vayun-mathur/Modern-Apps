@@ -1,4 +1,4 @@
-package com.vayunmathur.flashcards.ui
+package com.vayunmathur.flashcards.ui.dialogs
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.flashcards.ui.ModeRow
 import com.vayunmathur.flashcards.ui.StudyMode
 import com.vayunmathur.flashcards.ui.StudyParams
 import com.vayunmathur.library.ui.AlertDialog
