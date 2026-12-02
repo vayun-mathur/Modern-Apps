@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.launcher.platform.DrawerActions
 import com.vayunmathur.launcher.platform.DrawerUiState
@@ -39,6 +40,7 @@ import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Tab
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.launch
 
 /**
@@ -111,9 +113,7 @@ fun DrawerContent(
             CommonSearchBar(
                 value = state.query,
                 onValueChange = actions::setQuery,
-                // The shared default placeholder is a hardcoded "Search", which says nothing on a
-                // screen that is only ever a list of apps.
-                placeholder = "Search apps",
+                placeholder = stringResource(UiR.string.search),
                 padding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
             )
 

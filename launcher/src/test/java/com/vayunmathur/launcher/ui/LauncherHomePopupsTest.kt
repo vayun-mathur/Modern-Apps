@@ -90,7 +90,7 @@ class LauncherHomePopupsTest {
 
     @Test fun widgetPickerSheetOpens() {
         show(menuItemId = null, widgetPickerOpen = true)
-        rule.onNodeWithText("Search widgets").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
     }
 
 

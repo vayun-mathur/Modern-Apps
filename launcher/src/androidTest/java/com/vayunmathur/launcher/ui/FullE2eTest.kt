@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
  *
  * Launcher's home screen paints wallpaper plus icons whose labels come from the
  * installed apps, so no literal text there is stable enough to assert on. The
- * drawer is an overlay on that same screen with a hardcoded "Search apps" field,
+ * drawer is an overlay on that same screen with a hardcoded "Search" field,
  * so the test swipes it open and keys on that instead.
  *
  * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
@@ -100,7 +100,7 @@ class FullE2eTest {
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SEARCH_PLACEHOLDER = "Search apps"
+        private const val SEARCH_PLACEHOLDER = "Search"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
         /**

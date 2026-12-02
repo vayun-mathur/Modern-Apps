@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.launcher.platform.LocalIconLoader
 import com.vayunmathur.launcher.platform.WidgetEntry
@@ -31,6 +32,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -56,7 +58,7 @@ fun WidgetPickerContent(
         CommonSearchBar(
             value = state.query,
             onValueChange = actions::setWidgetQuery,
-            placeholder = "Search widgets",
+            placeholder = stringResource(UiR.string.search),
             padding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
 
