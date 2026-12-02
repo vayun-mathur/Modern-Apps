@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Scaffold
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.TopAppBarDefaults
@@ -69,8 +69,7 @@ fun NowPlayingScreen(
         (lyrics as? Lyrics.Timed)?.let { currentLyricIndex(it.lines, state.positionMs) } ?: -1
     }
 
-    // RAW SCAFFOLD EXCEPTION: nested now-playing scaffold
-    Scaffold(
+    AppScaffold(
         topBar = {
             TopAppBar(
                 title = { },

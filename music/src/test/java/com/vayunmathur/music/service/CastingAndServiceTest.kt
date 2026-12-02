@@ -1,5 +1,8 @@
 package com.vayunmathur.music.service
 
+// FIXTURE RELATIVE-TIME EXCEPTION: CastingPlayer extrapolates TV playback position
+// from the real wall clock (now - receivedAtMs), so snapshots must be stamped
+// relative to that clock or every position clamps to the track end.
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters

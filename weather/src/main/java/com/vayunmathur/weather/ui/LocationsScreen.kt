@@ -1,12 +1,15 @@
 package com.vayunmathur.weather.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -181,9 +184,10 @@ fun LocationsScreen(
                     modifier = Modifier.shadow(elevation, MaterialTheme.shapes.extraLarge),
                     dragHandle = if (localData.size > 1) {
                         {
-                            IconButton(
-                                onClick = {},
-                                modifier = Modifier.draggableHandle(
+                            // Drag handle demoted from IconButton: not a
+                            // button — draggableHandle owns the gesture.
+                            Box(
+                                modifier = Modifier.size(48.dp).draggableHandle(
                                     reorderState,
                                     key = loc.id,
                                     index = idx,
@@ -194,6 +198,7 @@ fun LocationsScreen(
                                         haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                     },
                                 ),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 IconDragHandle(tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }

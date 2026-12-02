@@ -168,7 +168,9 @@ internal fun PlayerColumn(
                         )
                     }
                 }
-                IconButton(onClick = {}) {
+                // No overflow actions exist for the player yet: a display-only
+                // glyph, not a button (NoDeadClick lint).
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                     IconMoreVert(tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
