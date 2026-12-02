@@ -21,7 +21,7 @@ import com.vayunmathur.findfamily.data.RequestStatus
 import com.vayunmathur.findfamily.data.TestFindFamilyRepository
 import com.vayunmathur.findfamily.data.User
 import com.vayunmathur.findfamily.data.Waypoint
-import com.vayunmathur.findfamily.platform.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.LocationServiceController
 import com.vayunmathur.findfamily.platform.LocationTrackingService

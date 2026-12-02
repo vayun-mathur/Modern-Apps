@@ -19,7 +19,7 @@ import com.vayunmathur.findfamily.data.TestFindFamilyRepository
 import com.vayunmathur.findfamily.data.User
 import com.vayunmathur.findfamily.data.Waypoint
 import com.vayunmathur.findfamily.data.awaitFamilyCondition
-import com.vayunmathur.findfamily.platform.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.library.util.DatabaseHelper
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch

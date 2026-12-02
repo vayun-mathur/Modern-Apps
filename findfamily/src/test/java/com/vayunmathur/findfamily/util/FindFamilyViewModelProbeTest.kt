@@ -8,7 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.findfamily.data.FindFamilyRepository
 import com.vayunmathur.findfamily.data.User
 import com.vayunmathur.findfamily.data.RequestStatus
-import com.vayunmathur.findfamily.platform.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.BeforeTest

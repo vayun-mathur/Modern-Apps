@@ -7,7 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.findfamily.data.Coord
 import com.vayunmathur.findfamily.data.FindFamilyRepository
 import com.vayunmathur.findfamily.data.Waypoint
-import com.vayunmathur.findfamily.platform.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.library.map.GeoPoint
 import kotlin.test.BeforeTest
 import kotlin.test.Test
