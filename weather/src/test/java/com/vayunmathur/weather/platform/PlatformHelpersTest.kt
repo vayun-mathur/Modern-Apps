@@ -1,7 +1,6 @@
 package com.vayunmathur.weather.platform
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
-
+// FIXTURE RELATIVE-TIME EXCEPTION: precipitationNowcast reads the real clock internally, so its test series must be seeded relative to now or every slot falls outside its 2h horizon
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4

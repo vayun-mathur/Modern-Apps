@@ -1,29 +1,11 @@
 package com.vayunmathur.weather.ui
 
-// SCAFFOLD SEARCH EXCEPTION: dialog-local location search inside a DialogPage route's Surface; no scaffold host
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.provider.Settings
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.ListItemDefaults
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,14 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.Route
-import com.vayunmathur.weather.domain.formatTemperatureCompact
 import com.vayunmathur.weather.network.GeocodingResult
 import com.vayunmathur.weather.network.WeatherApi
 import com.vayunmathur.weather.platform.WeatherViewModel
@@ -108,94 +85,26 @@ fun SearchLocationPage(backStack: NavBackStack<Route>, viewModel: WeatherViewMod
         }
     }
 
-    com.vayunmathur.library.ui.Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 0.dp,
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
-                .heightIn(min = 220.dp, max = 480.dp),
-        ) {
-            Text(
-                stringResource(R.string.search_location),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(12.dp))
-            com.vayunmathur.library.ui.OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.city_name_hint)) },
-                leadingIcon = {
-                    com.vayunmathur.library.ui.IconSearch()
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(8.dp))
-            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 320.dp)) {
-                when {
-                    searching && results.isEmpty() -> {
-                        Text("Loading\u2026", modifier = Modifier.align(Alignment.Center))
-                    }
-                    query.isNotBlank() && results.isEmpty() && !searching -> {
-                        Text(
-                            stringResource(R.string.no_matches),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.align(Alignment.Center),
-                        )
-                    }
-                    else -> {
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(results, key = { it.id }) { r ->
-                                ListItem(
-                                    colors = ListItemDefaults.colors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                    ),
-                                    content = { Text(r.name) },
-                                    supportingContent = {
-                                        val parts = listOfNotNull(r.admin1, r.country).filter { it.isNotBlank() }
-                                        if (parts.isNotEmpty()) Text(parts.joinToString(", "))
-                                    },
-                                    trailingContent = {
-                                        if (temps.containsKey(r.id)) {
-                                            temps[r.id]?.let { temp ->
-                                                Text(
-                                                    formatTemperatureCompact(temp, tempUnit),
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                )
-                                            }
-                                        } else {
-                                            Text("Loading\u2026")
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 2.dp)
-                                        .clickable {
-                                            viewModel.addLocation(
-                                                name = r.name,
-                                                country = r.country.orEmpty(),
-                                                latitude = r.latitude,
-                                                longitude = r.longitude,
-                                            ) { newId ->
-                                                // Select the added location in the
-                                                // stack itself (replaces this dialog
-                                                // entry and any default Home beneath).
-                                                backStack.reset(Route.Home(newId))
-                                            }
-                                        },
-                                )
-                            }
-                        }
-                    }
-                }
+    SearchLocationContent(
+        query = query,
+        onQueryChange = { query = it },
+        results = results,
+        searching = searching,
+        temps = temps,
+        tempUnit = tempUnit,
+        onPick = { r ->
+            viewModel.addLocation(
+                name = r.name,
+                country = r.country.orEmpty(),
+                latitude = r.latitude,
+                longitude = r.longitude,
+            ) { newId ->
+                // Select the added location in the stack itself (replaces this dialog
+                // entry and any default Home beneath).
+                backStack.reset(Route.Home(newId))
             }
-        }
-    }
+        },
+    )
 }
 
 /**

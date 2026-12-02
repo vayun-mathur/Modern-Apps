@@ -422,6 +422,51 @@ class MetadataPreviews {
     }
 
     @PreviewTest
+    @Preview(name = "5-home", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Home() {
+        DynamicTheme(darkTheme = true) {
+            HomeScreen(
+                state = LocationUiState(
+                    location = LONDON,
+                    forecast = SAMPLE_FORECAST,
+                    airQuality = SAMPLE_AIR_QUALITY,
+                ),
+                units = DisplayUnits(),
+                actions = WeatherActions.Noop,
+                precipitationNowcast = stringResource(R.string.precip_no_rain_next_2h),
+                nowEpochSec = NOW_EPOCH_SEC,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-search-location", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6SearchLocation() {
+        DynamicTheme(darkTheme = true) {
+            SearchLocationContent(
+                query = "Lon",
+                onQueryChange = {},
+                results = listOf(
+                    com.vayunmathur.weather.network.GeocodingResult(
+                        id = 1, name = "London", latitude = 51.5072, longitude = -0.1276,
+                        country = "United Kingdom", admin1 = "England",
+                    ),
+                    com.vayunmathur.weather.network.GeocodingResult(
+                        id = 2, name = "Long Beach", latitude = 33.7701, longitude = -118.1937,
+                        country = "United States", admin1 = "California",
+                    ),
+                ),
+                searching = false,
+                temps = mapOf(1L to 21.9, 2L to 24.4),
+                tempUnit = com.vayunmathur.weather.domain.TemperatureUnit.Celsius,
+                onPick = {},
+            )
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "4-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview4Expanded() {

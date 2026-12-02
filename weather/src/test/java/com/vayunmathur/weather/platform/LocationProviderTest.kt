@@ -20,6 +20,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+/** Fixed location-fix stamp (2026-07-15T13:00Z) for deterministic fixtures. */
+private const val FIXED_FIX_TIME_MS = 1_784_118_000_000L
+
 @RunWith(AndroidJUnit4::class)
 class LocationProviderTest {
 
@@ -38,7 +41,9 @@ class LocationProviderTest {
     }
 
     private fun fix(lat: Double, provider: String = LocationManager.GPS_PROVIDER) = Location(provider).apply {
-        latitude = lat; longitude = 13.0; time = System.currentTimeMillis()
+        // Fixed stamp: LocationProvider only orders fixes by time (maxBy), it never
+        // compares against the wall clock, so a named constant is deterministic.
+        latitude = lat; longitude = 13.0; time = FIXED_FIX_TIME_MS
     }
 
     @Test fun permissionGranted() {

@@ -1,7 +1,6 @@
 package com.vayunmathur.weather.platform
 
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
-
+// FIXTURE RELATIVE-TIME EXCEPTION: the ViewModel judges cache freshness and device fixes against the real clock, so fetchedAt and fix stamps must be seeded relative to now or fresh data reads as stale
 import android.app.Application
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider

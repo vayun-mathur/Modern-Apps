@@ -74,6 +74,7 @@ _Install: ./install weather (dev by default)._
 - com/vayunmathur/weather/ui/DeviceLocation.kt
 - com/vayunmathur/weather/ui/LocationsScreen.kt
 - com/vayunmathur/weather/ui/SearchLocationPage.kt
+- com/vayunmathur/weather/ui/SearchLocationContent.kt — stateless search-dialog body rendered by SearchLocationPage and screenshot captures
 - com/vayunmathur/weather/ui/WeatherMapPage.kt
 - com/vayunmathur/weather/ui/WeatherMapState.kt
 - com/vayunmathur/weather/ui/WeatherMapComponents.kt
