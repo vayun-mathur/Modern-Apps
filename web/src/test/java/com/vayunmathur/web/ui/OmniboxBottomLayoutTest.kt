@@ -17,6 +17,7 @@ import com.vayunmathur.web.platform.TestStores
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.newTab
 import com.vayunmathur.web.platform.updateSearchBarAtBottom
+import com.vayunmathur.web.platform.updateSearchEngine
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,6 +78,28 @@ class OmniboxBottomLayoutTest {
         assertEquals(null, navigated)
     }
 
+    @Test fun omniboxHintNamesSelectedEngineAndUpdatesOnChange() {
+        val v = WebViewModel(stores, context, windowId = "hint-${System.nanoTime()}", incognito = false)
+        createdVms += v
+        shadowOf(Looper.getMainLooper()).idle()
+        v.newTab()
+        rule.setContent {
+            OmniboxEditor(
+                viewModel = v,
+                bookmarks = emptyList(),
+                history = emptyList(),
+                searchFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() },
+                onNavigate = {},
+                onDismiss = {},
+            )
+        }
+        rule.waitForIdle()
+        assertTrue(rule.onAllNodes(hasText("Search with DuckDuckGo or enter address", substring = true)).fetchSemanticsNodes().isNotEmpty())
+        v.updateSearchEngine(com.vayunmathur.web.platform.SearchEngine.BING)
+        rule.waitForIdle()
+        assertTrue(rule.onAllNodes(hasText("Search with Bing or enter address", substring = true)).fetchSemanticsNodes().isNotEmpty())
+    }
+
     @Test fun topOmniboxEditorInTallWindowWhenBarAtTop() {
         val v = WebViewModel(stores, context, windowId = "top-${System.nanoTime()}", incognito = false)
         createdVms += v
@@ -95,6 +118,6 @@ class OmniboxBottomLayoutTest {
         }
         rule.waitForIdle()
         rule.onNodeWithText("TopHist").assertIsDisplayed()
-        assertTrue(rule.onAllNodes(hasText("Search or enter address", substring = true)).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasText("Search with DuckDuckGo or enter address", substring = true)).fetchSemanticsNodes().isNotEmpty())
     }
 }

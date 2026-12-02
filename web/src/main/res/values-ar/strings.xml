@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">الويب</string>
     <string name="search_or_enter_address">ابحث أو أدخل عنوانًا</string>
+    <string name="search_with_engine_or_enter_address">ابحث باستخدام %1$s أو أدخل عنوانًا</string>
     <string name="bookmarks">الإشارات المرجعية</string>
     <string name="history">السجل</string>
     <string name="new_tab">علامة تبويب جديدة</string>

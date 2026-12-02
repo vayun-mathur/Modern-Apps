@@ -50,6 +50,7 @@
     <string name="delete_bookmark">删除书签？</string>
     <string name="bookmarks_inside_will_also_be_deleted">“%1$s”中的书签也将被删除。</string>
     <string name="search_or_enter_address">搜索或输入地址</string>
+    <string name="search_with_engine_or_enter_address">使用%1$s搜索或输入地址</string>
     <string name="general">常规</string>
     <string name="recent">最近</string>
     <string name="pick_files">选择文件</string>

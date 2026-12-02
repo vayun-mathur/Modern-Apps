@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Web</string>
     <string name="search_or_enter_address">Search or enter address</string>
+    <string name="search_with_engine_or_enter_address">Search with %1$s or enter address</string>
     <string name="bookmarks">Bookmarks</string>
     <string name="history">History</string>
     <string name="new_tab">New tab</string>

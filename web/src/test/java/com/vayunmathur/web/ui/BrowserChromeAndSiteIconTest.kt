@@ -52,7 +52,20 @@ class BrowserChromeAndSiteIconTest {
         }
         rule.waitForIdle()
         rule.onNodeWithText("1").assertIsDisplayed()
-        rule.onNodeWithText("Search or enter address").assertIsDisplayed()
+        rule.onNodeWithText("Search with DuckDuckGo or enter address").assertIsDisplayed()
+    }
+
+    @Test fun chromePlaceholderNamesSelectedSearchEngine() {
+        rule.setContent {
+            BrowserChrome(
+                omniboxText = "",
+                tabCount = 1,
+                progress = 0f,
+                searchEngine = com.vayunmathur.web.platform.SearchEngine.GOOGLE,
+            ) { padding -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(padding)) {} }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Search with Google or enter address").assertIsDisplayed()
     }
 
     @Test fun omniboxHeightMatchesTabCountDiameter() {

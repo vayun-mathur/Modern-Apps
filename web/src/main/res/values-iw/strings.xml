@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bookmarks">סימניות</string>
+    <string name="search_with_engine_or_enter_address">חיפוש באמצעות %1$s או הזנת כתובת</string>
     <string name="new_folder">תיקייה חדשה</string>
     <string name="recent">אחרונים</string>
     <string name="history">היסטוריה</string>

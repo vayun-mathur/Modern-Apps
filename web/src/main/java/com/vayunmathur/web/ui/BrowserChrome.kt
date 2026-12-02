@@ -39,6 +39,7 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.TopAppBarDefaults
 import com.vayunmathur.web.R
+import com.vayunmathur.web.platform.SearchEngine
 
 /**
  * Diameter of the circular tab-count indicator, and therefore the
@@ -66,6 +67,7 @@ internal val ChromeControlHeight = 48.dp
 internal fun BrowserChrome(
     omniboxText: String,
     tabCount: Int,
+    searchEngine: SearchEngine = SearchEngine.DEFAULT,
     progress: Float = 0f,
     atBottom: Boolean = false,
     onOmniboxClick: () -> Unit = {},
@@ -106,6 +108,7 @@ internal fun BrowserChrome(
                 title = {
                     DisplayOnlyAddressPill(
                         fullUrl = omniboxText,
+                        searchEngine = searchEngine,
                         onClick = onOmniboxClick,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -159,6 +162,7 @@ private fun PageProgress(progress: Float) {
 @Composable
 private fun DisplayOnlyAddressPill(
     fullUrl: String,
+    searchEngine: SearchEngine = SearchEngine.DEFAULT,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -173,7 +177,7 @@ private fun DisplayOnlyAddressPill(
             onValueChange = {},
             readOnly = true,
             textStyle = MaterialTheme.typography.bodyMedium,
-            placeholder = { Text(stringResource(R.string.search_or_enter_address), style = MaterialTheme.typography.bodyMedium) },
+            placeholder = { Text(stringResource(R.string.search_with_engine_or_enter_address, SearchEngine.effective(searchEngine).displayName), style = MaterialTheme.typography.bodyMedium) },
             singleLine = true,
             shape = RoundedCornerShape(28.dp),
             modifier = Modifier.fillMaxWidth().height(ChromeControlHeight)

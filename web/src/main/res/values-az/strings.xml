@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="history">Tarix</string>
+    <string name="search_with_engine_or_enter_address">%1$s ilə axtarın və ya ünvan daxil edin</string>
     <string name="new_folder">Yeni qovluq</string>
 </resources>

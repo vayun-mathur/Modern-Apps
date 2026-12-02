@@ -43,6 +43,7 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.web.R
+import com.vayunmathur.web.platform.SearchEngine
 import com.vayunmathur.web.platform.WebViewModel
 
 /**
@@ -106,7 +107,7 @@ internal fun OmniboxEditor(
                 // field keeps the Material field's natural height,
                 // which holds bodyMedium comfortably.
                 textStyle = MaterialTheme.typography.bodyMedium,
-                placeholder = { Text(stringResource(R.string.search_or_enter_address), style = MaterialTheme.typography.bodyMedium) },
+                placeholder = { Text(stringResource(R.string.search_with_engine_or_enter_address, SearchEngine.effective(viewModel.searchEngine).displayName), style = MaterialTheme.typography.bodyMedium) },
                 leadingIcon = { IconSearch() },
                 trailingIcon = if (fieldValue.text.isNotEmpty()) {
                     {

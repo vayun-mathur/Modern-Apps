@@ -54,6 +54,7 @@
     <string name="delete_bookmark">Supprimer le favori ?</string>
     <string name="bookmarks_inside_will_also_be_deleted">Les favoris contenus dans « %1$s » seront également supprimés.</string>
     <string name="search_or_enter_address">Rechercher ou saisir une adresse</string>
+    <string name="search_with_engine_or_enter_address">Rechercher avec %1$s ou saisir une adresse</string>
     <string name="general">Général</string>
     <string name="recent">Récents</string>
     <string name="pick_files">Sélectionner des fichiers</string>

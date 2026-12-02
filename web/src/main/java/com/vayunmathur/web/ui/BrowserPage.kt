@@ -141,6 +141,7 @@ fun BrowserPage(
             BrowserChrome(
                 omniboxText = viewModel.omniboxText,
                 tabCount = viewModel.tabs.size,
+                searchEngine = viewModel.searchEngine,
                 progress = if (activeTab != null && !isNewTabActive) progress else 0f,
                 atBottom = viewModel.searchBarAtBottom,
                 onOmniboxClick = {
