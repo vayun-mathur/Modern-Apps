@@ -287,8 +287,9 @@ class UnblockJamViewModel(
     /**
      * [reported] as a move on [current]: only the block it says moved changes, taken from
      * [reported]'s position for it, so a move committed in the meantime (its block sits wherever
-     * that move left it) survives the report. Null when that block's reported cell has been
-     * taken by a block moved in the meantime — the dragged block stays where it is. A report
+     * that move left it) survives the report. Null when that block's reported cell — or any
+     * cell its slide sweeps through — has been taken by a block moved in the meantime: the
+     * dragged block stays where it is. A report
      * that does not name a moved block of this board is installed as reported.
      */
     private fun reconcile(
@@ -304,8 +305,25 @@ class UnblockJamViewModel(
         }
         val merged = current.blocks.toMutableList()
         merged[index] = currentBlock.copy(position = reportedBlock.position)
-        val legal = isMoveValid(merged[index], merged - merged[index], current.dimension)
-        return if (legal) current.copy(blocks = merged, lastMovedBlockIndex = index) else null
+        val others = current.blocks.filterIndexed { i, _ -> i != index }
+        if (!isMoveValid(merged[index], others, current.dimension)) return null
+        // The destination being free is not enough for a multi-cell slide:
+        // every cell swept on the way there must be free on the board as it
+        // stands, or the block teleports through whatever a move committed
+        // in the meantime placed in its path.
+        val stepX = (reportedBlock.position.x - currentBlock.position.x).coerceIn(-1, 1)
+        val stepY = (reportedBlock.position.y - currentBlock.position.y).coerceIn(-1, 1)
+        var swept = currentBlock
+        while (swept.position != reportedBlock.position) {
+            swept = swept.copy(
+                position = swept.position.copy(
+                    x = swept.position.x + stepX,
+                    y = swept.position.y + stepY,
+                ),
+            )
+            if (!isMoveValid(swept, others, current.dimension)) return null
+        }
+        return current.copy(blocks = merged, lastMovedBlockIndex = index)
     }
 
     override fun onLevelWon() {

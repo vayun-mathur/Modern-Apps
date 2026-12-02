@@ -3,6 +3,7 @@ package com.vayunmathur.games.unblockjam.platform
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.games.unblockjam.data.Block
+import com.vayunmathur.games.unblockjam.data.Coord
 import com.vayunmathur.games.unblockjam.data.LevelData
 import com.vayunmathur.games.unblockjam.data.LevelPack
 import kotlinx.coroutines.Dispatchers
@@ -150,6 +151,84 @@ class UnblockJamViewModelOverlapTest {
                     k != j && overlaps(reported, firstStep.level.blocks[k])
                 }
         return if (taken) Triple(levelIndex, firstStep, secondStep) else null
+    }
+
+    /** A staged swept-path clash: the intervening step, and the stale multi-cell report. */
+    private data class SweptClash(
+        val levelIndex: Int,
+        val first: StepResult.Moved,
+        val reported: LevelData,
+    )
+
+    /**
+     * A shipped level where one block can slide at least two cells from the start, and
+     * another block can step into a cell that slide sweeps through (but not into its
+     * destination); null when no level stages it.
+     */
+    private fun findSweptClash(): SweptClash? {
+        for ((levelIndex, level) in LevelPack.packs[0].levels.withIndex()) {
+            for (a in level.blocks.indices) {
+                val block = level.blocks[a]
+                if (block.fixed) continue
+                val horizontal = block.dimension.width > block.dimension.height
+                if (!horizontal && block.dimension.height <= block.dimension.width) continue
+                for (dist in listOf(-3, -2, 2, 3)) {
+                    val destination = block.copy(
+                        position = Coord(
+                            block.position.x + if (horizontal) dist else 0,
+                            block.position.y + if (horizontal) 0 else dist,
+                        ),
+                    )
+                    if (!isMoveValid(destination, level.blocks - block, level.dimension)) continue
+                    val swept = (1 until kotlin.math.abs(dist)).map { s ->
+                        val offset = if (dist > 0) s else -s
+                        block.copy(
+                            position = Coord(
+                                block.position.x + if (horizontal) offset else 0,
+                                block.position.y + if (horizontal) 0 else offset,
+                            ),
+                        )
+                    }
+                    for (b in level.blocks.indices) {
+                        if (b == a) continue
+                        for ((dx, dy) in directions) {
+                            val stepped = step(level, b, dx, dy) ?: continue
+                            val movedBlock = stepped.level.blocks[b]
+                            if (swept.any { overlaps(movedBlock, it) } && !overlaps(movedBlock, destination)) {
+                                val reportedBlocks = level.blocks.toMutableList()
+                                reportedBlocks[a] = destination
+                                return SweptClash(
+                                    levelIndex,
+                                    stepped,
+                                    level.copy(blocks = reportedBlocks, lastMovedBlockIndex = a),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    @Test
+    fun staleReportThroughACellTakenInTheMeantimeIsRefused() {
+        val clash = assertNotNull(findSweptClash(), "no shipped level stages the swept clash")
+
+        val vm = UnblockJamViewModel(app)
+        vm.loadLevel(0, clash.levelIndex)
+        vm.onBlockMoved(clash.first.level)
+        val before = vm.uiState.value
+        assertEquals(1, vm.getCurrentMoves())
+
+        vm.onBlockMoved(clash.reported)
+        assertEquals(
+            before,
+            vm.uiState.value,
+            "a stale slide whose path a committed move has since blocked must be " +
+                "refused, not teleported through the intervening block",
+        )
+        assertEquals(1, vm.getCurrentMoves())
     }
 
     @Test
