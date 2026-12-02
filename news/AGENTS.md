@@ -50,6 +50,19 @@ source names, sitemap keywords, downloaded bodies (`domain/NewsSearch`).
   is the whole scale-up procedure. A missing or corrupt asset loads
   as an empty catalog (server feed and cached articles keep working; a
   malformed row drops only that source).
+- Local category (`domain/LocalNews`, `SourceCatalog.matchesFeedFilter`):
+  the Local chip is a filter to the user's manually set location
+  (Settings → `Route.LocalLocation`, persisted by `NewsPrefs`; never
+  device location), not the catalog's whole Local bucket. A source
+  passes only when its catalog `region` matches the set location
+  component-wise with the trailing country in agreement (a city pick
+  also passes statewide outlets of its state, and vice versa). With no
+  location set, or no matching downloaded source, Local is empty with
+  an honest feed message — national/world/other-local news is never
+  substituted. Search within Local applies the same filter. Catalog
+  `region` is present on every Local-tagged source and on no other
+  source; non-US outlets harvested under a same-named US state (e.g.
+  `.ge` Georgia-country feeds) are World, not Local.
 - Room-cached feed + extracted article bodies (offline reading), bookmarks
 - Readability-style extraction in `domain/ArticleExtractor` over a small
   tolerant HTML DOM (`domain/HtmlDom`); reader with text size, serif/sans

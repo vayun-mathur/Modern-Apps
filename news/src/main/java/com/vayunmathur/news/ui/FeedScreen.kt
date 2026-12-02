@@ -158,10 +158,18 @@ internal fun FeedContent(
                 )
             }
             if (shownStories.isEmpty() && !isRefreshing) {
-                Text(
-                    stringResource(if (searching) R.string.feed_search_empty else R.string.feed_empty),
-                    modifier = Modifier.padding(16.dp),
-                )
+                // Local is honest when empty: no location set, or a set
+                // location with no matching downloaded sources — never a
+                // silent fall-back to national/world/other-local news.
+                val emptyText = when {
+                    searching -> stringResource(R.string.feed_search_empty)
+                    categoryFilter == NewsCategory.LOCAL && localLocation.isNullOrBlank() ->
+                        stringResource(R.string.feed_local_no_location)
+                    categoryFilter == NewsCategory.LOCAL ->
+                        stringResource(R.string.feed_local_empty, localLocation!!)
+                    else -> stringResource(R.string.feed_empty)
+                }
+                Text(emptyText, modifier = Modifier.padding(16.dp))
             }
             // Wide windows get story cards in as many ~280dp columns as fit
             // (in the two-pane list pane that collapses back to one column);

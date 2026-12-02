@@ -68,6 +68,16 @@ data class Story(
     /** Whether any member's source matches [category] (null = All). */
     fun matchesCategory(category: NewsCategory?): Boolean =
         category == null || articles.any { SourceCatalog.matchesCategory(it.sourceId, category) }
+
+    /**
+     * Whether this story belongs in the feed for [category] as the user
+     * sees it ([SourceCatalog.matchesFeedFilter]): for Local, any member
+     * whose source region matches the user's [location]; with no
+     * location set, no story is Local.
+     */
+    fun matchesFeedFilter(category: NewsCategory?, location: String?): Boolean =
+        category == null ||
+            articles.any { SourceCatalog.matchesFeedFilter(it.sourceId, category, location) }
 }
 
 /**

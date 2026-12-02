@@ -14,14 +14,16 @@
     <string name="reader_sans">Sans</string>
     <string name="reader_loading_failed">Could not load this article.</string>
     <string name="feed_local_with_location">Local · %1$s</string>
+    <string name="feed_local_no_location">No local location is set, so Local is empty. Set your place in Settings to see news from your area — Local never substitutes national or world news.</string>
+    <string name="feed_local_empty">No downloaded news from %1$s yet. Pull to refresh, or pick a wider place (for example your state or region) in Settings.</string>
     <!-- SettingsScreen -->
     <string name="settings_title">Settings</string>
     <string name="settings_note">Reader text options are in the reader.</string>
     <!-- LocalLocationScreen / SettingsScreen setting -->
     <string name="local_location_title">Local news location</string>
-    <string name="local_location_note">Choose where Local news should come from first. Sources from your location appear first in Local; other local sources still follow. This is only a preference — the app never uses your device location.</string>
+    <string name="local_location_note">Choose where Local news comes from. Local shows only sources from that place; other places are not mixed in. This is only a preference — the app never uses your device location.</string>
     <string name="local_location_search_placeholder">Search or type a place</string>
-    <string name="local_location_unset">Not set — all local sources are equal</string>
+    <string name="local_location_unset">Not set — Local is empty until you choose a place</string>
     <string name="local_location_current">Current: %1$s</string>
     <string name="local_location_clear">Tap to clear</string>
     <string name="local_location_use_typed">Use “%1$s”</string>

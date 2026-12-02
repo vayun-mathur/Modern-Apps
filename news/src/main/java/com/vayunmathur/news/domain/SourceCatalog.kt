@@ -100,6 +100,22 @@ object SourceCatalog {
     fun matchesLocalLocation(sourceId: String, location: String?): Boolean =
         LocalNews.matches(regionOf(sourceId), location)
 
+    /**
+     * The feed/search filter actually shown to the user. "All" (null)
+     * passes everything; a non-Local category is the plain catalog-tag
+     * match; [NewsCategory.LOCAL] is *not* the catalog's Local bucket —
+     * it passes only when the source's region matches the user's set
+     * [location] (and therefore also nothing at all when no location is
+     * set). A Local-tagged source from a different city/state/country
+     * never passes, and neither does a national/world source.
+     */
+    fun matchesFeedFilter(sourceId: String, category: NewsCategory?, location: String?): Boolean =
+        when (category) {
+            null -> true
+            NewsCategory.LOCAL -> matchesLocalLocation(sourceId, location)
+            else -> category in categoriesOf(sourceId)
+        }
+
     /** Categories present among [sources], in taxonomy order. */
     fun categoriesAmong(sources: List<NewsSource>): List<NewsCategory> =
         NewsCategory.entries.filter { category -> sources.any { category in it.categories } }
@@ -149,3 +165,11 @@ object SourceCatalog {
 /** [articles] kept to [category] via their sources' catalog tags; null keeps all. */
 fun List<FeedArticle>.inCategory(category: NewsCategory?): List<FeedArticle> =
     filter { SourceCatalog.matchesCategory(it.sourceId, category) }
+
+/**
+ * [articles] kept to the user-facing feed filter ([SourceCatalog.matchesFeedFilter]):
+ * like [inCategory], except Local means "from the user's [location]" and
+ * keeps nothing when no location is set.
+ */
+fun List<FeedArticle>.inFeedFilter(category: NewsCategory?, location: String?): List<FeedArticle> =
+    filter { SourceCatalog.matchesFeedFilter(it.sourceId, category, location) }

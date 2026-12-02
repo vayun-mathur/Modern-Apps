@@ -37,23 +37,23 @@ class SourceCatalogAssetTest {
                     "verification; some articles may still truncate."
             },
         )
-        assertEquals(364, sources.count { it.region != null })
+        assertEquals(355, sources.count { it.region != null })
         assertEquals(66, SourceCatalog.localRegions.size)
     }
 
     @Test fun frozenCountsPerCategoryAndLanguage() {
         val primary = sources.groupingBy { it.primaryCategory }.eachCount()
-        assertEquals(9544, primary[NewsCategory.WORLD])
+        assertEquals(9553, primary[NewsCategory.WORLD])
         assertEquals(1329, primary[NewsCategory.US])
-        assertEquals(364, primary[NewsCategory.LOCAL])
+        assertEquals(355, primary[NewsCategory.LOCAL])
         assertEquals(123, primary[NewsCategory.TECHNOLOGY])
         assertEquals(18, primary[NewsCategory.SCIENCE])
         val tags = NewsCategory.entries.associateWith { category ->
             sources.count { category in it.categories }
         }
-        assertEquals(9544, tags[NewsCategory.WORLD])
+        assertEquals(9553, tags[NewsCategory.WORLD])
         assertEquals(1330, tags[NewsCategory.US])
-        assertEquals(364, tags[NewsCategory.LOCAL])
+        assertEquals(355, tags[NewsCategory.LOCAL])
         assertEquals(124, tags[NewsCategory.TECHNOLOGY])
         assertEquals(21, tags[NewsCategory.SCIENCE])
         assertEquals(85, sources.map { it.language }.distinct().size)
@@ -145,7 +145,7 @@ class SourceCatalogAssetTest {
             NewsSource(
                 "resonancedaily", "გაზეთ რეზონანსის ინტერნეტ-პორტალი",
                 "http://www.resonancedaily.com/sitemap.xml", FeedKind.SITEMAP,
-                categories = listOf(NewsCategory.LOCAL), region = "Georgia, United States",
+                categories = listOf(NewsCategory.WORLD),
             ),
             SourceCatalog.byId("resonancedaily"),
         )

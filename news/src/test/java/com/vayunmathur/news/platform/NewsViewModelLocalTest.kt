@@ -22,9 +22,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Local ordering at the ViewModel seam: with a location set, the Local
- * feed puts that location's sources first (non-matching locals follow);
- * unset, the Local order is the plain ranked order.
+ * Local accuracy at the ViewModel seam: with a location set, the Local
+ * feed contains only that location's sources (distant local sources and
+ * everything else are excluded, in feed and in search); with no
+ * location set, Local is empty rather than the whole Local bucket.
  */
 @RunWith(RobolectricTestRunner::class)
 class NewsViewModelLocalTest {
@@ -60,7 +61,7 @@ class NewsViewModelLocalTest {
         assertTrue(predicate(), description)
     }
 
-    @Test fun localLocationBoostsMatchingSourcesFirstAndUnsetRestores() {
+    @Test fun localFeedShowsOnlyTheSetLocationAndUnsetIsEmpty() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         seedNewsDb(context)
         val repository = NewsRepository(
@@ -74,6 +75,7 @@ class NewsViewModelLocalTest {
         val collectors = CoroutineScope(Dispatchers.Default)
         collectors.launch { viewModel.articles.collect {} }
         collectors.launch { viewModel.localLocation.collect {} }
+        collectors.launch { viewModel.searchResults.collect {} }
         try {
             // Clear via the ViewModel (its scope is pumped by await's looper
             // idling; a runBlocking DataStore edit on the Robolectric main
@@ -81,24 +83,32 @@ class NewsViewModelLocalTest {
             viewModel.setLocalLocation(null)
             await("local location did not clear") { viewModel.localLocation.value == null }
             viewModel.setCategoryFilter(NewsCategory.LOCAL)
-            await("local feed did not land") {
-                viewModel.articles.value.map { it.url }.containsAll(ours)
+            // Unset: Local is empty — none of our three local sources
+            // (NY/Chicago/LA) is shown, and nothing else substitutes.
+            await("unset local feed was not empty") {
+                viewModel.articles.value.none { it.url in ours }
             }
-            // Unset: plain ranked (newest-first) order among our articles.
-            await("unset order was not ranked order") {
-                viewModel.articles.value.map { it.url }.filter { it in ours } == ours
-            }
-            // Set Chicago: its source jumps first, others keep ranked order.
+            // Set Chicago: only its source remains; NY and LA (distant
+            // local sources) are excluded, not merely demoted.
             viewModel.setLocalLocation("Chicago, Illinois, United States")
-            await("chicago boost did not apply") {
+            await("chicago-only filter did not apply") {
                 viewModel.articles.value.map { it.url }.filter { it in ours } ==
-                    listOf(ours[1], ours[0], ours[2])
+                    listOf(ours[1])
             }
             assertEquals("Chicago, Illinois, United States", viewModel.localLocation.value)
-            // Clearing restores the unset order.
+            // Search within Local obeys the same filter.
+            viewModel.setSearchQuery("Local")
+            org.robolectric.shadows.ShadowSystemClock
+                .advanceBy(java.time.Duration.ofMillis(300)); idle()
+            await("search within local did not filter to chicago") {
+                viewModel.searchResults.value.map { it.url }.filter { it in ours } ==
+                    listOf(ours[1])
+            }
+            viewModel.setSearchQuery("")
+            // Clearing the location empties Local again.
             viewModel.setLocalLocation(null)
-            await("clearing did not restore ranked order") {
-                viewModel.articles.value.map { it.url }.filter { it in ours } == ours
+            await("clearing did not empty the local feed") {
+                viewModel.articles.value.none { it.url in ours }
             }
         } finally {
             collectors.cancel()

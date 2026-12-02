@@ -39,8 +39,8 @@ class NewsPrefs(context: Context) {
 
     /**
      * Manually picked Local news location (a catalog region string or a
-     * free place name the user typed); null when unset, in which case all
-     * local sources are equal. This is a preference only — never device
+     * free place name the user typed); null when unset, in which case
+     * Local shows nothing. This is a preference only — never device
      * location. Blank stored values read as unset.
      */
     val localLocation: Flow<String?> = safeData.map { it[LOCAL_LOCATION]?.takeIf { v -> v.isNotBlank() } }

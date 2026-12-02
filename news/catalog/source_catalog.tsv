@@ -191,7 +191,7 @@ anyksta	Anyksta	https://www.anyksta.lt/sitemap.xml	S		W ;; apanews	APA News: Com
 apa	APA.AZ- Azərbaycan və dünyadan ən son xəbərlər	https://apa.az/rss	R	az	W ;; en-apa	APA.AZ- Latest news from Azerbaijan and the world	https://en.apa.az/rss	R		W
 apfdigital	Apfdigital	http://www.apfdigital.com.ar/sitemap-news.xml	S	es	W ;; apgazeta	Apgazeta	https://apgazeta.kz/news-sitemap.xml	S		W
 apk-inform	Apk Inform	https://www.apk-inform.com/sitemap.xml	S		W ;; appnoticias	APP – Agencia de noticias Patagónica	https://appnoticias.com.ar/app/feed/	R	es	W
-appleinsider	AppleInsider News	https://appleinsider.com/rss/news/	R		T ;; aps	APS	https://www.aps.dz/sitemap.xml	S		W ;; apsny	Apsny	https://apsny.ge/sitemap.xml	S		L		Georgia, United States
+appleinsider	AppleInsider News	https://appleinsider.com/rss/news/	R		T ;; aps	APS	https://www.aps.dz/sitemap.xml	S		W ;; apsny	Apsny	https://apsny.ge/sitemap.xml	S		W	
 aqparat	Aqparat	https://aqparat.info/sitemap.xml	S		W ;; arabalears	Ara Balears	https://www.arabalears.cat/rss/	R	es	W ;; en-ara	Ara in English	https://en.ara.cat/rss/	R	es	W	M
 ara	Ara.cat - Portada	https://www.ara.cat/rss/	R	es	W ;; aradon	Aradon	https://www.aradon.ro/feed/	R		W ;; aragondigital	Aragón Digital :: Últimas noticias	https://www.aragondigital.es/rss/	R	es	T
 araratadvertiser	Araratadvertiser	https://www.araratadvertiser.com.au/sitemap.xml	S		W ;; arbejderen	Arbejderen	http://www.arbejderen.dk/sitemap_index.xml	S	da	W
@@ -893,7 +893,7 @@ freepresskashmir	Freepresskashmir	https://freepresskashmir.news/sitemap.xml	S		W
 fri-kopenskap	Fri Kopenskap	https://www.fri-kopenskap.se/sitemap.xml	S	sv	W ;; friatider	Fria Tider	https://www.friatider.se/rss.xml	R	sv	W
 thefridaytimes	Friday Times	http://www.thefridaytimes.com/sitemap.xml	S		W ;; frifagbevegelse	Frifagbevegelse	https://www.frifagbevegelse.no/sitemap.xml	S	nb	W
 frognews	Frognews	https://frognews.bg/sitemap.xml	S	bg	W ;; frolendingen	Frolendingen	http://www.frolendingen.no/sitemap.xml	S	nb	W ;; from-ua	From UA	https://from-ua.org/sitemap.xml	S		W
-frontnews	Front News Georgia	https://frontnews.ge/news-sitemap.xml	S		L		Georgia, United States ;; frontenet	Frontenet	https://www.frontenet.com/rss/feed.xml	R	es	W
+frontnews	Front News Georgia	https://frontnews.ge/news-sitemap.xml	S		W	 ;; frontenet	Frontenet	https://www.frontenet.com/rss/feed.xml	R	es	W
 frontpageafricaonline	FrontPage Africa	https://www.frontpageafricaonline.com/news-sitemap.xml	S		W ;; frettatiminn	Fréttatíminn	http://www.frettatiminn.is/news-sitemap.xml	S		W
 fsuthevoice	Fsuthevoice	http://www.fsuthevoice.com/sitemap.xml	S		L		North Carolina, United States
 fuenlabradanoticias	Fuenlabrada Noticias - Última hora :: Últimas noticias	https://www.fuenlabradanoticias.com/rss/	R		W
@@ -919,16 +919,16 @@ gazetatema	Gazetatema	https://www.gazetatema.net/sitemap.xml	S		W ;; gazetavv	Ga
 gazeteoku	Gazeteoku	https://www.gazeteoku.com/rss	R	tr	W ;; ilkleygazette	Gazette & Observer	https://www.ilkleygazette.co.uk/news-sitemap.xml/	S		W
 gazetteandherald	Gazetteandherald	https://www.gazetteandherald.co.uk/news-sitemap.xml/	S		W ;; gazzetta	Gazzetta	https://www.gazzetta.gr/sitemap.xml	S	el	W
 gbnews	Gbnews	https://www.gbnews.com/sitemap.xml	S		W ;; gbtimes	Gbtimes	https://gbtimes.com/sitemap.xml	S		W ;; gds	GDS	https://gds.it/sitemap-news.xml	S	it	W
-gds-2	GDS (ro)	https://gds.ro/sitemap-news.xml	S	ro	W ;; news-3	GE	https://news.ge/sitemap.xml	S		L		Georgia, United States
+gds-2	GDS (ro)	https://gds.ro/sitemap-news.xml	S	ro	W ;; news-3	GE	https://news.ge/sitemap.xml	S		W	
 gebzegazetesi	Gebzegazetesi	https://www.gebzegazetesi.com/sitemap.xml	S		W ;; geeky-com	Geeky Nigeria	https://geeky.com.ng/news-sitemap.xml	S		W
 geelongadvertiser	Geelongadvertiser	https://www.geelongadvertiser.com.au/news-sitemap.xml	S		W ;; generaccion	Generaccion	http://www.generaccion.com/sitemap.xml	S		W
 giz	General-Anzeiger	https://www.giz.de/de/sitemap.xml	S	de	W ;; geopolitika	Geopolitika News	https://www.geopolitika.news/feed/	R	hr	W
 georgeherald	George Herald	https://www.georgeherald.com/feed	R		W ;; gulawweekly	Georgetown Law Weekly	https://www.gulawweekly.org/sitemap.xml	S		U
 foursquare	Georgia Today	https://foursquare.com/sitemap.xml	S		L		Georgia, United States ;; georgiaencyclopedia	Georgiaencyclopedia	http://www.georgiaencyclopedia.org/sitemap.xml	S		W
-georgiatoday	Georgiatoday	https://georgiatoday.ge/sitemap.xml	S		L		Georgia, United States ;; germistoncitynews	Germistoncitynews	https://germistoncitynews.co.za/sitemap_index.xml	S		W
+georgiatoday	Georgiatoday	https://georgiatoday.ge/sitemap.xml	S		W	 ;; germistoncitynews	Germistoncitynews	https://germistoncitynews.co.za/sitemap_index.xml	S		W
 gfcnieuws	Gfcnieuws	https://www.gfcnieuws.com/sitemap-news.xml	S		W ;; ghanaguardian	Ghanaguardian.com – Ghana News	https://ghanaguardian.com/feed/	R		W
 ghananewspage	Ghananewspage	https://ghananewspage.com/sitemap.xml	S		W ;; ghanastar	Ghanastar	https://www.ghanastar.com/sitemap.xml	S		W
-ghettopost	Ghettopost	https://ghettopost.com/sitemap.xml	S		W ;; eng-ghn	GHN	https://eng.ghn.ge/rss	R		L		Georgia, United States
+ghettopost	Ghettopost	https://ghettopost.com/sitemap.xml	S		W ;; eng-ghn	GHN	https://eng.ghn.ge/rss	R		W	
 giadinh-suckhoedoisong	Giadinh Suckhoedoisong	https://giadinh.suckhoedoisong.vn/sitemap.xml	S	vi	W ;; chronicle	Gibraltar Chronicle	http://www.chronicle.gi/sitemap.xml	S		W
 gistlover	Gistlover	https://www.gistlover.com/sitemap.xml	S		W ;; glasistre	Glas Istre	https://www.glasistre.hr/rss.xml	R		W ;; glas-slavonije	Glas Slavonije	https://www.glas-slavonije.hr/rss.xml	R		W
 glavnoe	Glavnoe	http://www.glavnoe.ua/sitemap_index.xml	S	uk	W ;; gleninnesexaminer	Glen Innes Examiner - Local News	https://www.gleninnesexaminer.com.au/rss.xml	R		W
@@ -1232,7 +1232,7 @@ ksml	Ksml	https://www.ksml.fi/sitemap.xml	S	fi	W ;; ksnmedia	Ksnmedia	https://ks
 ktpress	Ktpress	https://ktpress.rw/sitemap_index.xml	S		W ;; kul-alarab	Kul Alarab	https://www.kul-alarab.com/sitemap-news.xml	S		U
 kultura-portal	Kultura	https://kultura-portal.ru/sitemap.xml	S	ru	W ;; kun	KUN	https://kun.uz/news-sitemap.xml	S		W ;; kurier	Kurier	https://kurier.at/xml/rss	R	de	W
 kurierlubelski	Kurier Lubelski	https://kurierlubelski.pl/rss	R	pl	W ;; poranny	Kurier Poranny	https://poranny.pl/rss	R	pl	W
-kurierwilenski	Kurier Wileński	https://www.kurierwilenski.lt/news-sitemap.xml	S		W ;; kvirispalitra	Kvirispalitra	https://kvirispalitra.ge/sitemap.xml	S		L		Georgia, United States
+kurierwilenski	Kurier Wileński	https://www.kurierwilenski.lt/news-sitemap.xml	S		W ;; kvirispalitra	Kvirispalitra	https://kvirispalitra.ge/sitemap.xml	S		W	
 kwnews-co	Kwnews	https://www.kwnews.co.kr/sitemap.xml	S	ko	W ;; kyeonggi	Kyeonggi	http://kyeonggi.com/sitemap.xml	S		W ;; kyeongin	Kyeongin	https://www.kyeongin.com/sitemap.xml	S		W
 kyivindependent	Kyivindependent	https://kyivindependent.com/news-sitemap.xml	S		W ;; kyivpost	Kyivpost	https://www.kyivpost.com/news-sitemap.xml	S		W
 kymensanomat	Kymensanomat	https://www.kymensanomat.fi/sitemap.xml	S	fi	W ;; ksilbo-co	Kyungsang Ilbo	http://www.ksilbo.co.kr/sitemap.xml	S	ko	W
@@ -1584,7 +1584,7 @@ necocheanews	Necocheanews	http://necocheanews.com.ar/sitemap.xml	S	es	W ;; negos
 ndb-online	Negros Daily Bulletin	https://www.ndb-online.com/sitemap.xml	S		W ;; nehandaradio	Nehandaradio	https://nehandaradio.com/sitemap-news.xml	S		W
 nelspruitpost	Nelspruitpost	https://nelspruitpost.co.za/sitemap_index.xml	S		W ;; nemzetisport	Nemzetisport	https://www.nemzetisport.hu/news_sitemap.xml	S	hu	W
 ratopati	Nepal's first 24-hour updated news portal - Ratopati	https://www.ratopati.com/feed	R		W ;; nepalitimes	Nepali Times	https://nepalitimes.com/feed	R		W
-nepszava	Nepszava	https://nepszava.hu/sitemap.xml	S	hu	W ;; net	NET	https://net.hr/news-sitemap.xml	S		W ;; netgazeti	Netgazeti	https://netgazeti.ge/news-sitemap.xml	S		L		Georgia, United States
+nepszava	Nepszava	https://nepszava.hu/sitemap.xml	S	hu	W ;; net	NET	https://net.hr/news-sitemap.xml	S		W ;; netgazeti	Netgazeti	https://netgazeti.ge/news-sitemap.xml	S		W	
 netnews-com	Netnews	https://netnews.com.mt/sitemap.xml	S		W ;; netnoticias	Netnoticias	https://netnoticias.mx/sitemap-news.xml	S	es	W
 neue-zeitung	Neue Zeitung	https://neue-zeitung.hu/sitemap.xml	S	hu	W ;; nzz	Neue Zürcher Zeitung	https://www.nzz.ch/sitemap/news0.xml	S	de	W
 neuquen24horas	Neuquen24horas	https://neuquen24horas.com/sitemap.xml	S		W ;; neuquenalinstante	Neuquenalinstante	http://www.neuquenalinstante.com.ar/sitemap-news.xml	S	es	W
@@ -1920,7 +1920,7 @@ bnrnews	Radio Bulgaria – BNR	https://bnrnews.bg/sitemap.xml	S	bg	W ;; cadenagr
 radiocafayate	Radio Cafayate	http://www.radiocafayate.com/?feed=rss2	R	es	W ;; rcm	Radio Ciudad del Mar, desde Cienfuegos, Cuba	https://www.rcm.cu/feed/	R	es	W
 continental	Radio Continental	http://www.continental.com.ar/sitemap.xml	S	es	W ;; radiocoral-icrt	Radio Coral	https://www.radiocoral.icrt.cu/sitemap.xml	S		W
 radio-corporacion	Radio Corporacion	https://radio-corporacion.com/sitemap.xml	S		W ;; radiocumanayagua-icrt	Radio Cumanayagua	https://www.radiocumanayagua.icrt.cu/sitemap.xml	S		W
-evropaelire	Radio Evropa e Lirë	https://www.evropaelire.org/api/	R	sq	W ;; radioflorida-icrt	Radio Florida	https://www.radioflorida.icrt.cu/sitemap.xml	S		L		Florida, United States
+evropaelire	Radio Evropa e Lirë	https://www.evropaelire.org/api/	R	sq	W ;; radioflorida-icrt	Radio Florida	https://www.radioflorida.icrt.cu/sitemap.xml	S		W	
 radiofarda	Radio Free Europe / Radio Liberty	https://www.radiofarda.com/api/	R	fa	W ;; rferl	Radio Free Europe / Radio Liberty (EN)	https://www.rferl.org/api/	R		W
 radioformula	Radio Fórmula	https://www.radioformula.com.mx/rss/feed.xml	R	es	W ;; radiojuvenil-icrt	Radio Juvenil	https://www.radiojuvenil.icrt.cu/?format=feed&type=rss	R	es	W
 radiomhumahuaca	Radio M	http://www.radiomhumahuaca.com.ar/sitemap.xml	S	es	W ;; radiomayabeque-icrt	Radio Mayabeque	https://www.radiomayabeque.icrt.cu/sitemap.xml	S		W
@@ -2726,7 +2726,7 @@ anbaatlas	وكالة أنباء أطلس	https://anbaatlas.com/rss.xml	R	ar	W ;;
 kabulpress	کابل پرس: خبری، تحليلی و انتقادی	https://kabulpress.org/sitemap.xml	S		W ;; nepalipost	नेपालीपोष्ट	http://nepalipost.com/beta/feed	R		W
 crimebarta	ক্রাইম বার্তা	https://crimebarta.com/feed/	R		W ;; purbanchal	দৈনিক পূর্বাঞ্চল	https://purbanchal.com/feed/	R		W
 naewna	สำนักข่าวแนวหน้า มั่นคง ตรงไป ตรงมา	https://www.naewna.com/n/feed/	R	th	W
-resonancedaily	გაზეთ რეზონანსის ინტერნეტ-პორტალი	http://www.resonancedaily.com/sitemap.xml	S		L		Georgia, United States
+resonancedaily	გაზეთ რეზონანსის ინტერნეტ-პორტალი	http://www.resonancedaily.com/sitemap.xml	S		W	
 thetidenewsonline	…The Tide News Online:::…	https://www.thetidenewsonline.com/feed/	R		W ;; saipantribune	❯	https://www.saipantribune.com/index.php/feed/	R		W
 81	中国军网/中国军网	http://www.81.cn/rss.xml	R	zh	W ;; leovan	中文博客 on 范叶亮	https://leovan.me/cn/index.xml	R	zh-HANS	W ;; tcnn-org	台灣教會公報新聞網	https://tcnn.org.tw/en/feed	R		W
 visiontimesjp	看中国 / VisionTimesJP	https://www.visiontimesjp.com/?feed=rss2	R	ja	W ;; secretchina	看中國 http://www.secretchina.com	https://www.secretchina.com/news/gb/news.xml	R		W

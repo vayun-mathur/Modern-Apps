@@ -13,7 +13,6 @@ import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.domain.FeedRanking
 import com.vayunmathur.news.domain.NewsCategory
 import com.vayunmathur.news.domain.SourceCatalog
-import com.vayunmathur.news.domain.LocalNews
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.domain.StoryGrouping
 import com.vayunmathur.news.domain.orderedBySearchHits
@@ -76,9 +75,9 @@ class NewsViewModel(
      * results without a new search.
      */
     val searchResults: StateFlow<List<CachedArticle>> = combine(
-        _searchResults, _categoryFilter,
-    ) { results, category ->
-        results.filter { SourceCatalog.matchesCategory(it.sourceId, category) }
+        _searchResults, _categoryFilter, localLocation,
+    ) { results, category, location ->
+        results.filter { SourceCatalog.matchesFeedFilter(it.sourceId, category, location) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Search hits expanded to their whole stories, relevance order kept. */
@@ -106,20 +105,15 @@ class NewsViewModel(
         }
     }
 
-    /** Feed stories: mechanical grouping, category = any-member, ordered (order only). */
+    /**
+     * Feed stories: mechanical grouping, filter = any-member via
+     * [Story.matchesFeedFilter] (Local = any member from the user's set
+     * location only; unset location makes Local empty), then ranked.
+     */
     val stories: StateFlow<List<Story>> = combine(
         allStories, _categoryFilter, localLocation,
     ) { grouped, category, location ->
-        val filtered = grouped.filter { it.matchesCategory(category) }
-        val ranked = FeedRanking.rankGroupedStories(filtered)
-        if (category == NewsCategory.LOCAL && !location.isNullOrBlank()) {
-            val (matching, rest) = ranked.partition { story ->
-                story.articles.any { LocalNews.matches(SourceCatalog.regionOf(it.sourceId), location) }
-            }
-            matching + rest
-        } else {
-            ranked
-        }
+        FeedRanking.rankGroupedStories(grouped.filter { it.matchesFeedFilter(category, location) })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Cached lookup by article URL, for story cards/pages. */

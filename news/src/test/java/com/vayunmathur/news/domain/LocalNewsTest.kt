@@ -10,8 +10,9 @@ class LocalNewsTest {
 
     @Test fun everyLocalSourceCarriesARegionAndNonLocalCarryNone() {
         val locals = SourceCatalog.sources.filter { NewsCategory.LOCAL in it.categories }
-        // 36 curated + 328 generated (curate.py + curate_r2.py provenance).
-        assertEquals(364, locals.size)
+        // 36 curated + 319 generated (curate.py + curate_r2.py provenance;
+        // 9 Georgian-country / Cuban rows reclassified to World, below).
+        assertEquals(355, locals.size)
         for (source in locals) {
             assertTrue(!source.region.isNullOrBlank(), "${source.id} has no region")
         }
@@ -87,25 +88,66 @@ class LocalNewsTest {
     private fun article(sourceId: String) =
         FeedArticle(url = "https://e/$sourceId", sourceId = sourceId, title = "Story $sourceId", publishedAtMillis = 1L)
 
-    @Test fun localOrderingPutsChosenLocationFirstStablyThenOthers() {
-        val input = listOf(
-            article("gothamist"), article("latimes"), article("block-club"), article("laist"),
-        )
-        // California first, preserving input order within each group.
-        assertEquals(
-            listOf("latimes", "laist", "gothamist", "block-club"),
-            input.orderedForLocal("California, United States").map { it.sourceId },
-        )
-        assertEquals(
-            listOf("block-club", "gothamist", "latimes", "laist"),
-            input.orderedForLocal("Chicago, Illinois, United States").map { it.sourceId },
-        )
+    @Test fun samePlaceNameInDifferentCountriesNeverMatches() {
+        // Georgia the country vs Georgia the US state, Florida in Cuba vs
+        // Florida the US state: the trailing country must agree.
+        assertFalse(LocalNews.matches("Tbilisi, Georgia", "Georgia, United States"))
+        assertFalse(LocalNews.matches("Georgia, United States", "Tbilisi, Georgia"))
+        assertFalse(LocalNews.matches("Florida, Camagüey, Cuba", "Florida, United States"))
+        assertFalse(LocalNews.matches("Florida, United States", "Florida, Camagüey, Cuba"))
+        // Same country still matches as before.
+        assertTrue(LocalNews.matches("Florida, United States", "Miami, Florida, United States"))
     }
 
-    @Test fun unsetLocationLeavesOrderUnchanged() {
-        val input = listOf(article("gothamist"), article("latimes"), article("block-club"))
-        assertEquals(input, input.orderedForLocal(null))
-        assertEquals(input, input.orderedForLocal(""))
-        assertEquals(input, input.orderedForLocal("   "))
+    @Test fun georgianAndCubanRowsAreNotUsLocalSources() {
+        // These feeds are from Georgia (country, .ge) and Cuba (.icrt.cu);
+        // the harvest had tagged them as the US states Georgia/Florida.
+        for (id in listOf(
+            "apsny", "frontnews", "news-3", "georgiatoday", "eng-ghn",
+            "kvirispalitra", "netgazeti", "resonancedaily", "radioflorida-icrt",
+        )) {
+            val source = SourceCatalog.byId(id)!!
+            assertEquals(NewsCategory.WORLD, source.primaryCategory, id)
+            assertEquals(null, source.region, id)
+            assertFalse(SourceCatalog.matchesFeedFilter(id, NewsCategory.LOCAL, "Georgia, United States"), id)
+            assertFalse(SourceCatalog.matchesFeedFilter(id, NewsCategory.LOCAL, "Florida, United States"), id)
+        }
+    }
+
+    @Test fun localFilterKeepsOnlyTheUsersPlace() {
+        val input = listOf(
+            article("gothamist"), article("latimes"), article("block-club"),
+            article("laist"), article("calmatters"), article("bbc"),
+        )
+        // Metro pick: the city's outlets plus the statewide outlet for
+        // its state; a distant city and a world source are excluded.
+        assertEquals(
+            listOf("latimes", "laist", "calmatters"),
+            input.inFeedFilter(NewsCategory.LOCAL, "Los Angeles, California, United States")
+                .map { it.sourceId },
+        )
+        // State pick: every outlet in that state, nothing from other states.
+        assertEquals(
+            listOf("latimes", "laist", "calmatters"),
+            input.inFeedFilter(NewsCategory.LOCAL, "California, United States").map { it.sourceId },
+        )
+        assertEquals(
+            listOf("block-club"),
+            input.inFeedFilter(NewsCategory.LOCAL, "Chicago, Illinois, United States")
+                .map { it.sourceId },
+        )
+        // No location (or a place with no catalog sources): Local is
+        // empty — never the whole Local bucket, never national/world.
+        assertEquals(emptyList(), input.inFeedFilter(NewsCategory.LOCAL, null))
+        assertEquals(emptyList(), input.inFeedFilter(NewsCategory.LOCAL, ""))
+        assertEquals(emptyList(), input.inFeedFilter(NewsCategory.LOCAL, "   "))
+        assertEquals(emptyList(), input.inFeedFilter(NewsCategory.LOCAL, "Leeds, England, United Kingdom"))
+        // Other categories and "All" are untouched by the location.
+        assertEquals(input, input.inFeedFilter(null, null))
+        assertEquals(
+            listOf("bbc"),
+            input.inFeedFilter(NewsCategory.WORLD, "Los Angeles, California, United States")
+                .map { it.sourceId },
+        )
     }
 }

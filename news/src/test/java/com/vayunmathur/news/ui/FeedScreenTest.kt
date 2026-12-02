@@ -101,6 +101,35 @@ class FeedScreenTest {
         rule.onNodeWithText("All").assertIsDisplayed()
     }
 
+    private fun setLocalEmpty(location: String?) {
+        rule.setContent {
+            FeedContent(
+                stories = emptyList(), searchStories = emptyList(), cachedByUrl = emptyMap(),
+                isRefreshing = false, refreshFailed = false,
+                categoryFilter = com.vayunmathur.news.domain.NewsCategory.LOCAL,
+                localLocation = location, searchQuery = "",
+                onSearchQueryChange = {}, onRefresh = {}, onCategoryFilterChange = {},
+                onToggleBookmark = {}, onOpenSaved = {}, onOpenStory = {}, onOpenSettings = {},
+            )
+        }
+    }
+
+    @Test fun localWithoutLocationSaysItIsEmptyUntilSet() {
+        setLocalEmpty(null)
+        rule.onNodeWithText(
+            "No local location is set, so Local is empty. Set your place in Settings to see " +
+                "news from your area — Local never substitutes national or world news."
+        ).assertIsDisplayed()
+    }
+
+    @Test fun localWithLocationButNoNewsNamesThePlace() {
+        setLocalEmpty("Chicago, Illinois, United States")
+        rule.onNodeWithText(
+            "No downloaded news from Chicago, Illinois, United States yet. Pull to refresh, " +
+                "or pick a wider place (for example your state or region) in Settings."
+        ).assertIsDisplayed()
+    }
+
     @Test fun topBarActionsNavigate() {
         var saved = 0
         var settings = 0

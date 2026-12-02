@@ -27,6 +27,13 @@ package com.vayunmathur.news.domain
  * matches a selected category when the category is among its source's
  * tags.
  *
+ * One exception at *filter* time (not assignment time): [LOCAL] is a
+ * tag on city/metro/state/regional outlets worldwide, but selecting
+ * Local in the feed does not show that whole bucket. It shows only
+ * outlets whose [NewsSource.region] matches the user's manually set
+ * Local location (see [SourceCatalog.matchesFeedFilter] and
+ * [LocalNews]); with no location set, Local shows nothing.
+ *
  * Server `news.json` carries no category field. Articles inherit their
  * category client-side: the server's `source` value is resolved to a
  * catalog id by [ServerFeedParser] (id or exact display name), and the
