@@ -3,11 +3,15 @@ package com.vayunmathur.contacts.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -24,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconStar
@@ -51,6 +56,13 @@ import kotlin.math.roundToInt
  * This must be hosted in [com.vayunmathur.library.ui.LazyListScaffold]'s `overlay` slot (a box
  * exactly the list's size), so the pill travels only along the actual list - hosted full-screen
  * it would run up behind the app bar and down behind the navigation bar.
+ *
+ * The bottom of the pill's travel excludes the FAB zone: the scaffold floats the FAB above
+ * the navigation-bar/IME inset, so the zone's height is that inset plus the FAB's height,
+ * its margin, and a gap. One FAB-zone height drives both the grab strip's bottom padding
+ * (where a drag can start) and the thumb-offset scale (where the pill can sit), so the end
+ * of the scale is always grabbable and the pill never slides behind the FAB; dragging the
+ * pill through its full travel reaches the true end of the list.
  */
 @Composable
 internal fun ContactSectionScroller(
@@ -71,39 +83,48 @@ internal fun ContactSectionScroller(
     var scrollJob by remember { mutableStateOf<Job?>(null) }
 
     val keys = sectionIndex.keys.toList()
+    // Short (landscape) tracks shrink the pill and clear less space above the FAB,
+    // so the pill's travel stays usable when the viewport is only ~300dp tall.
+    val shortTrack = isCompactHeight()
+    val density = LocalDensity.current
+    // The FAB floats above the navigation-bar/IME inset (the same insets the scaffold
+    // unions for its slots), so the FAB zone is measured from that inset, not from the
+    // raw track bottom: FAB height + its bottom margin + a gap above the inset.
+    val bottomWindowInsetPx = WindowInsets.navigationBars.union(WindowInsets.ime).getBottom(density)
+    val fabClearancePx = with(density) { (if (shortTrack) 72.dp else 88.dp).roundToPx() }
+    val fabZoneHeightPx = fabZoneHeightPx(bottomWindowInsetPx, fabClearancePx)
     // The overlay box is the full scaffold content size, including the area behind the app bar and
     // the navigation bar (the list draws under both and insets its *content* instead). Bound the
-    // pill's travel to the list's actual viewport - between the top/bottom content padding - so it
-    // runs only along the side of the visible list.
+    // pill's travel to the list's actual viewport - between the top/bottom content padding - and
+    // to the FAB zone, whichever ends higher, so it runs only along the visible list and never
+    // behind the FAB.
     val topInsetPx by remember { derivedStateOf { state.layoutInfo.beforeContentPadding } }
     val bottomInsetPx by remember { derivedStateOf { state.layoutInfo.afterContentPadding } }
-    val listViewportPx = (trackHeightPx - topInsetPx - bottomInsetPx).coerceAtLeast(1)
-    val travelPx = (listViewportPx - thumbHeightPx).coerceAtLeast(1).toFloat()
-    val latestTravelPx = rememberUpdatedState(travelPx)
+    val bottomLimitPx = scrollerBottomLimitPx(trackHeightPx, bottomInsetPx, fabZoneHeightPx)
+    val travelPx = scrollerTravelPx(bottomLimitPx, topInsetPx, thumbHeightPx).toFloat()
+    val latestTravelPx = rememberUpdatedState(travelPx.coerceAtLeast(1f))
     val progress = if (dragging) dragProgress else progressOf(state, itemCount)
-    val thumbOffsetPx = topInsetPx + progress * travelPx
+    val thumbOffsetPx = scrollerThumbOffsetPx(progress, topInsetPx, travelPx.roundToInt())
     val currentKey = keys.lastOrNull { sectionIndex[it]!! <= state.firstVisibleItemIndex } ?: keys.first()
 
     Box(
-        modifier.fillMaxSize(),
+        modifier
+            .fillMaxSize()
+            .onSizeChanged { trackHeightPx = it.height },
     ) {
         // Full-height grab strip on the right edge: starting a vertical drag anywhere in it
         // scrubs the list, so a finger that drifts off the small pill mid-drag no longer falls
         // through to the list itself and stalls the scrub. Horizontal gestures pass through to
         // the list untouched - only vertical drags are claimed.
         //
-        // Short (landscape) tracks shrink the pill and clear less space above the FAB,
-        // so the pill's travel stays usable when the viewport is only ~300dp tall.
-        val shortTrack = isCompactHeight()
+        // The strip ends at the same FAB-zone limit the thumb scale uses (its bottom padding
+        // is the FAB-zone height), so the grabbable area and the pill's travel always agree.
         Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .fillMaxHeight()
                 .width(if (shortTrack) 48.dp else 64.dp)
-                // End the grab strip above the FAB (56dp button + 16dp margin + room), and
-                // measure the track here so the pill's travel ends there too.
-                .padding(bottom = if (shortTrack) 72.dp else 88.dp)
-                .onSizeChanged { trackHeightPx = it.height }
+                .padding(bottom = with(density) { fabZoneHeightPx.toDp() })
                 // Stable keys: the travel distance is read through updated state, so a
                 // recomposition mid-drag never restarts the detector and drops the gesture.
                 .pointerInput(itemCount) {
@@ -131,7 +152,7 @@ internal fun ContactSectionScroller(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset { IntOffset(0, thumbOffsetPx.roundToInt()) }
+                    .offset { IntOffset(0, thumbOffsetPx) }
                     .padding(end = 8.dp)
                     .onSizeChanged { thumbHeightPx = it.height },
             ) {
@@ -157,6 +178,46 @@ internal fun ContactSectionScroller(
 
 /** Favorites section key for the [ContactSectionScroller]. */
 internal const val FAVORITES_KEY = "favorites"
+
+/**
+ * Height of the FAB zone at the bottom of the track: the bottom window inset the FAB
+ * floats above ([bottomWindowInsetPx], navigation bars union IME) plus the clearance
+ * above that inset ([clearanceAboveInsetPx]: FAB height + bottom margin + gap). The
+ * pill and any drag starting on it must stay above this zone.
+ */
+internal fun fabZoneHeightPx(
+    bottomWindowInsetPx: Int,
+    clearanceAboveInsetPx: Int,
+): Int = (bottomWindowInsetPx + clearanceAboveInsetPx).coerceAtLeast(0)
+
+/**
+ * Lowest y (in track coordinates) the pill's bottom edge may reach: the higher of the
+ * list's bottom content inset and the FAB zone, measured up from the track bottom.
+ */
+internal fun scrollerBottomLimitPx(
+    trackHeightPx: Int,
+    afterContentPaddingPx: Int,
+    fabZoneHeightPx: Int,
+): Int = (trackHeightPx - maxOf(afterContentPaddingPx, fabZoneHeightPx)).coerceAtLeast(0)
+
+/**
+ * Distance the pill's top edge travels between scroll progress 0 and 1: from the top
+ * content inset to [scrollerBottomLimitPx] minus the pill's own height, so at progress
+ * 1 the pill's bottom sits exactly on the FAB-excluded limit and the list is at its
+ * true end.
+ */
+internal fun scrollerTravelPx(
+    bottomLimitPx: Int,
+    topInsetPx: Int,
+    thumbHeightPx: Int,
+): Int = (bottomLimitPx - topInsetPx - thumbHeightPx).coerceAtLeast(0)
+
+/** Pill top-edge offset for a scroll [progress] within its FAB-excluded travel. */
+internal fun scrollerThumbOffsetPx(
+    progress: Float,
+    topInsetPx: Int,
+    travelPx: Int,
+): Int = topInsetPx + (progress.coerceIn(0f, 1f) * travelPx).roundToInt()
 
 /**
  * Scroll fraction 0 (top) to 1 (last item bottom at the viewport bottom):
