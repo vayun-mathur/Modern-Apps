@@ -136,8 +136,8 @@ class NotesComposeTest {
         val actions = RecordingListActions()
         rule.setContent { FilteredList(notes(), actions) }
         rule.onNodeWithText("Alpha Title").assertIsDisplayed()
-        // CommonSearchBar is a text field with placeholder = app name "Notes"
-        rule.onNodeWithText("Notes").performTextInput("gamma")
+        // CommonSearchBar is a text field with placeholder "Search"
+        rule.onNodeWithText("Search").performTextInput("gamma")
         rule.waitForIdle()
         rule.onNodeWithText("Gamma").assertIsDisplayed()
         assertEquals(0, rule.onAllNodesWithText("Alpha Title").fetchSemanticsNodes().size)

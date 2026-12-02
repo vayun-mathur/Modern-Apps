@@ -51,6 +51,7 @@ import com.vayunmathur.library.ui.ReorderableItem
 import com.vayunmathur.library.ui.rememberReorderableLazyListState
 import com.vayunmathur.library.ui.reorderDragHandle
 import com.vayunmathur.library.ui.animatedDp
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.domain.tagCounts
@@ -180,7 +181,7 @@ fun NotesListScreen(
         search = if (isSelectionMode) null else ScaffoldSearch(
             query = searchQuery,
             onQueryChange = { actions.setSearchQuery(it) },
-            placeholder = stringResource(R.string.app_name),
+            placeholder = stringResource(UiR.string.search),
         ),
         actions = backupButtons,
         topBar = if (!isSelectionMode) null else {
