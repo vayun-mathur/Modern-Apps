@@ -25,10 +25,10 @@ class SourceCatalogAssetTest {
     private val sources: List<NewsSource> get() = SourceCatalog.sources
 
     @Test fun catalogLoadsFromBundledAssetWithFrozenTotals() {
-        assertEquals(5767, sources.size)
-        assertEquals(5767, sources.map { it.id }.distinct().size)
-        assertEquals(4472, sources.count { it.kind == FeedKind.SITEMAP })
-        assertEquals(1295, sources.count { it.kind == FeedKind.RSS })
+        assertEquals(11378, sources.size)
+        assertEquals(11378, sources.map { it.id }.distinct().size)
+        assertEquals(4777, sources.count { it.kind == FeedKind.SITEMAP })
+        assertEquals(6601, sources.count { it.kind == FeedKind.RSS })
         assertEquals(118, sources.count { it.badge != null })
         assertEquals(
             116,
@@ -43,31 +43,31 @@ class SourceCatalogAssetTest {
 
     @Test fun frozenCountsPerCategoryAndLanguage() {
         val primary = sources.groupingBy { it.primaryCategory }.eachCount()
-        assertEquals(4825, primary[NewsCategory.WORLD])
-        assertEquals(461, primary[NewsCategory.US])
+        assertEquals(9544, primary[NewsCategory.WORLD])
+        assertEquals(1329, primary[NewsCategory.US])
         assertEquals(364, primary[NewsCategory.LOCAL])
-        assertEquals(108, primary[NewsCategory.TECHNOLOGY])
-        assertEquals(9, primary[NewsCategory.SCIENCE])
+        assertEquals(123, primary[NewsCategory.TECHNOLOGY])
+        assertEquals(18, primary[NewsCategory.SCIENCE])
         val tags = NewsCategory.entries.associateWith { category ->
             sources.count { category in it.categories }
         }
-        assertEquals(4825, tags[NewsCategory.WORLD])
-        assertEquals(462, tags[NewsCategory.US])
+        assertEquals(9544, tags[NewsCategory.WORLD])
+        assertEquals(1330, tags[NewsCategory.US])
         assertEquals(364, tags[NewsCategory.LOCAL])
-        assertEquals(109, tags[NewsCategory.TECHNOLOGY])
-        assertEquals(12, tags[NewsCategory.SCIENCE])
-        assertEquals(67, sources.map { it.language }.distinct().size)
-        assertEquals(3798, sources.count { it.language == "en" })
-        assertEquals(688, sources.count { it.language == "es" })
-        assertEquals(76, sources.count { it.language == "de" })
-        assertEquals(9, sources.count { it.language == "ja" })
+        assertEquals(124, tags[NewsCategory.TECHNOLOGY])
+        assertEquals(21, tags[NewsCategory.SCIENCE])
+        assertEquals(85, sources.map { it.language }.distinct().size)
+        assertEquals(6757, sources.count { it.language == "en" })
+        assertEquals(992, sources.count { it.language == "es" })
+        assertEquals(401, sources.count { it.language == "de" })
+        assertEquals(109, sources.count { it.language == "ja" })
     }
 
     @Test fun catalogOrderAnchorsArePreserved() {
         assertEquals("bbc", sources.first().id)
         // Curated entries come first; the first bulk entry follows them.
         assertEquals("dgabc", sources[88].id)
-        assertEquals("journalist-or", sources.last().id)
+        assertEquals("nasa-gov", sources.last().id)
     }
 
     @Test fun spotEntriesMatchTheFrozenCatalogExactly() {
@@ -158,6 +158,49 @@ class SourceCatalogAssetTest {
             ),
             SourceCatalog.byId("journalist-or"),
         )
+        // Harvested entries (news/scripts/harvest_sources.py): feed-stated
+        // name + language, category from pool metadata.
+        assertEquals(
+            NewsSource(
+                "prothomalo-co", "প্রথম আলো", "https://www.prothomalo.com/feed/", FeedKind.RSS,
+                language = "bn",
+                categories = listOf(NewsCategory.WORLD),
+            ),
+            SourceCatalog.byId("prothomalo-co"),
+        )
+        assertEquals(
+            NewsSource(
+                "nasa-gov", "NASA", "https://www.nasa.gov/rss/dyn/breaking_news.rss",
+                FeedKind.RSS,
+                categories = listOf(NewsCategory.SCIENCE),
+            ),
+            SourceCatalog.byId("nasa-gov"),
+        )
         assertNull(SourceCatalog.byId("not-a-source"))
     }
+
+    // The harvested segment (everything after the 5,767 pre-harvest rows)
+    // is held to the harvester's invariants; older rows predate them
+    // (a few share a host across distinct feed paths and carry full
+    // BCP-47 tags such as pt-BR).
+    @Test fun harvestedRowsAreDedupedByDomainAndFeedUrl() {
+        val harvested = sources.drop(5767)
+        val domains = harvested.map { source ->
+            java.net.URI(source.feedUrl).host.lowercase().removePrefix("www.")
+        }
+        assertEquals(harvested.size, domains.distinct().size)
+        assertEquals(harvested.size, harvested.map { it.feedUrl.lowercase() }.distinct().size)
+    }
+
+    @Test fun harvestedRowsCarryCategoryAndLanguage() {
+        for (source in sources.drop(5767)) {
+            assertEquals(true, source.categories.isNotEmpty(), source.id)
+            assertEquals(true, source.language.matches(Regex("[a-z]{2,3}")), source.id)
+        }
+        for (source in sources) {
+            assertEquals(true, source.categories.isNotEmpty(), source.id)
+            assertEquals(true, source.language.isNotEmpty(), source.id)
+        }
+    }
+
 }
