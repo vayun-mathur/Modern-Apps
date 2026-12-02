@@ -9,7 +9,6 @@ import com.vayunmathur.library.intents.calendar.EventData
 import com.vayunmathur.library.intents.clock.SetAlarmData
 import com.vayunmathur.library.intents.clock.SetTimerData
 import com.vayunmathur.library.intents.contacts.ContactData
-import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.intents.email.EmailData
 import com.vayunmathur.library.intents.email.EmailSearchQuery
 import com.vayunmathur.library.intents.findfamily.FamilyMemberData
@@ -52,9 +51,17 @@ import com.vayunmathur.library.intents.shop.SearchProductsQuery
 import com.vayunmathur.library.intents.maps.DirectionsResult
 import com.vayunmathur.library.intents.taxi.RideEstimateRequest
 import com.vayunmathur.library.intents.taxi.RideEstimateResult
+import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.intents.weather.WeatherData
-import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
 import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
+import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
+import com.vayunmathur.library.intents.news.NewsArticleExcerptData
+import com.vayunmathur.library.intents.news.NewsArticleQuery
+import com.vayunmathur.library.intents.news.NewsHeadlineData
+import com.vayunmathur.library.intents.news.NewsSearchQuery
+import com.vayunmathur.library.intents.news.NewsStoryData
+import com.vayunmathur.library.intents.news.NewsStoryQuery
+import com.vayunmathur.library.intents.news.NewsTopQuery
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.MemoryDao
 import kotlinx.datetime.TimeZone
@@ -95,7 +102,7 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.fooddelivery" to "FoodDelivery",
             "com.vayunmathur.communicate" to "Communicate",
             "com.vayunmathur.shop" to "Shop",
-            "com.vayunmathur.education" to "Education",
+            "com.vayunmathur.news" to "News",
         )
 
         fun getMissingAppMessage(packageName: String): String {
@@ -229,6 +236,34 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
         Unit,
     )
 
+    suspend fun searchNewsHeadlines(query: String, category: String?, limit: Int): List<NewsHeadlineData> = launchIntent(
+        context,
+        "com.vayunmathur.news",
+        "com.vayunmathur.news.intents.SearchHeadlinesIntent",
+        NewsSearchQuery(query, category, limit),
+    )
+
+    suspend fun topNewsStories(category: String?, limit: Int): List<NewsHeadlineData> = launchIntent(
+        context,
+        "com.vayunmathur.news",
+        "com.vayunmathur.news.intents.TopStoriesIntent",
+        NewsTopQuery(category, limit),
+    )
+
+    suspend fun getNewsStory(storyId: String): NewsStoryData = launchIntent(
+        context,
+        "com.vayunmathur.news",
+        "com.vayunmathur.news.intents.GetStoryIntent",
+        NewsStoryQuery(storyId),
+    )
+
+    suspend fun readNewsArticle(url: String, offset: Int): NewsArticleExcerptData = launchIntent(
+        context,
+        "com.vayunmathur.news",
+        "com.vayunmathur.news.intents.ReadArticleIntent",
+        NewsArticleQuery(url, offset),
+    )
+
     suspend fun getContactsList(): List<ContactData> = launchIntent<Unit, List<ContactData>>(
         context,
         "com.vayunmathur.contacts",
@@ -313,32 +348,6 @@ fun summarizeDirections(result: DirectionsResult): String {
         else -> "${result.durationSeconds.toInt()}s"
     }
     return "Route: $dist, $dur, ${result.segments.size} segment(s), ${result.polyline.size} point(s)"
-}
-
-/**
- * Aggregates-only education summary for the model: per-course/per-subject
- * counts, streak/stars, and upcoming deadlines (host re-caps the list and
- * re-truncates titles, so no content beyond the provider DTO can appear).
- */
-fun summarizeEducationProgress(data: EducationProgressData): String {
-    val header = buildString {
-        data.learnerFirstName?.let { append("$it: ") }
-        append("streak ${data.streakDays}d, ${data.totalStars} stars, ")
-        append("${data.skillsMastered}/${data.totalSkills} skills mastered, ")
-        append("${data.skillsStarted} started")
-        data.band?.let { append(" (band $it)") }
-    }
-    val courses = data.courses.joinToString("\n") { c ->
-        "course ${c.title.take(120)} [${c.subject}]: " +
-            "${c.masteredSkills}/${c.totalSkills} mastered (${c.completionPercent}%), ${c.startedSkills} started"
-    }
-    val subjects = data.subjects.joinToString("\n") { s ->
-        "subject ${s.subject}: ${s.masteredSkills}/${s.totalSkills} mastered (${s.completionPercent}%), ${s.startedSkills} started"
-    }
-    val deadlines = data.upcomingDeadlines.take(5).joinToString("\n") { d ->
-        "deadline ${d.title.take(120)} [${d.moduleType}] dueEpochDay=${d.dueEpochDay}"
-    }
-    return listOf(header, courses, subjects, deadlines).filter { it.isNotBlank() }.joinToString("\n")
 }
 
 /** Short ride-estimate summary for the model. */
@@ -510,6 +519,36 @@ fun summarizeShopOrders(list: List<ShopOrderData>, cap: Int = 10): String =
         }
     }
 
+/** Host-truncated headline list for the model (provider caps already applied; re-clamped here). */
+fun summarizeNewsHeadlines(list: List<NewsHeadlineData>): String =
+    if (list.isEmpty()) {
+        "No headlines found"
+    } else {
+        list.take(10).joinToString("\n") { h ->
+            "story_id=${h.storyId} url=${h.url} [${h.sourceCount} source(s)] " +
+                h.title.take(160) + (h.oneLiner?.take(200)?.let { " — $it" } ?: "")
+        }
+    }
+
+/** Host-truncated story coverage for the model. */
+fun summarizeNewsStory(data: NewsStoryData): String {
+    if (data.members.isEmpty()) return "No story found for story_id=${data.storyId}"
+    val header = "Story ${data.title.take(160)}" +
+        (data.oneLiner?.take(300)?.let { "\n$it" } ?: "")
+    val lines = data.members.take(8).joinToString("\n") { m ->
+        "url=${m.url} [${m.sourceName}] ${m.title.take(160)}"
+    }
+    return "$header\n$lines"
+}
+
+/** Host-truncated article page for the model; never the whole body in one result. */
+fun summarizeNewsArticle(data: NewsArticleExcerptData): String {
+    if (data.excerpt.isEmpty() && data.title.isEmpty()) return "Article unavailable"
+    val byline = data.byline?.takeIf { it.isNotBlank() }?.let { "\n$it" } ?: ""
+    val more = data.nextOffset?.let { "\n(next page: news_read_article offset=$it)" } ?: ""
+    return "${data.title.take(160)}$byline\n${data.excerpt.take(3_000)}$more"
+}
+
 /** Maps a provider send outcome to the model-facing string; GV is typed. */
 fun summarizeSendResult(result: SendMessageResult): String = when {
     result.success -> "Success: Message sent"
@@ -564,3 +603,26 @@ fun formatUsageDuration(millis: Long): String {
 }
 
 /** Maps a provider send outcome to the model-facing string; GV is typed. */
+
+fun summarizeEducationProgress(data: EducationProgressData): String {
+    val header = buildString {
+        data.learnerFirstName?.let { append("$it: ") }
+        append("streak ${data.streakDays}d, ${data.totalStars} stars, ")
+        append("${data.skillsMastered}/${data.totalSkills} skills mastered, ")
+        append("${data.skillsStarted} started")
+        data.band?.let { append(" (band $it)") }
+    }
+    val courses = data.courses.joinToString("\n") { c ->
+        "course ${c.title.take(120)} [${c.subject}]: " +
+            "${c.masteredSkills}/${c.totalSkills} mastered (${c.completionPercent}%), ${c.startedSkills} started"
+    }
+    val subjects = data.subjects.joinToString("\n") { s ->
+        "subject ${s.subject}: ${s.masteredSkills}/${s.totalSkills} mastered (${s.completionPercent}%), ${s.startedSkills} started"
+    }
+    val deadlines = data.upcomingDeadlines.take(5).joinToString("\n") { d ->
+        "deadline ${d.title.take(120)} [${d.moduleType}] dueEpochDay=${d.dueEpochDay}"
+    }
+    return listOf(header, courses, subjects, deadlines).filter { it.isNotBlank() }.joinToString("\n")
+}
+
+/** Short ride-estimate summary for the model. */

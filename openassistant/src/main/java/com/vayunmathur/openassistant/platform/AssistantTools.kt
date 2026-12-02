@@ -449,6 +449,40 @@ class AssistantTools(
                 com.vayunmathur.openassistant.platform.summarizeShopOrders(intents.getShopOrders())
             }
         },
+        "news_search_headlines" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
+                com.vayunmathur.openassistant.platform.summarizeNewsHeadlines(
+                    intents.searchNewsHeadlines(
+                        a.string("query"),
+                        a.string("category").takeIf { it.isNotBlank() },
+                        limit,
+                    ),
+                )
+            }
+        },
+        "news_top_stories" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
+                com.vayunmathur.openassistant.platform.summarizeNewsHeadlines(
+                    intents.topNewsStories(a.string("category").takeIf { it.isNotBlank() }, limit),
+                )
+            }
+        },
+        "news_get_story" to { a ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeNewsStory(
+                    intents.getNewsStory(a.string("story_id")),
+                )
+            }
+        },
+        "news_read_article" to { a ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeNewsArticle(
+                    intents.readNewsArticle(a.string("url"), a.number("offset").toInt()),
+                )
+            }
+        },
         "web_search" to { a ->
             val count = a.number("count").toInt().takeIf { it > 0 } ?: 5
             val result = runBlocking { webTools.webSearch(a.string("query"), count, a.string("kind", "text")) }

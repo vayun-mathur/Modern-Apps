@@ -4,7 +4,7 @@
 
 _Install: ./install news_
 - Gradle: :news / dir: news/
-- Package roots present: ui, data, domain, platform, network
+- Package roots present: ui, data, domain, platform, network, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:network, :library:room, :library:image
 - Metadata: metadata_data/news.md (present)
