@@ -44,7 +44,7 @@ class AssistantToolsInvokeTest {
         assertEquals("Error: create_note needs title", call("create_note", "content" to "x"))
         assertTrue(
             call("set_timer", "seconds" to "abc").contains("must be a number"))
-        assertEquals(67, tools.declarations.size)
+        assertEquals(69, tools.declarations.size)
     }
 
     @Test fun crossAppToolsReportMissingApps() {
@@ -270,6 +270,16 @@ class AssistantToolsInvokeTest {
         assertTrue(call("start_shop_checkout", "shop_domain" to "s.example").startsWith("The Shop app is required"))
         assertEquals(null, tools.specFor("shop_checkout"))
         assertEquals(null, tools.specFor("create_checkout"))
+    }
+
+    @Test fun appStoreToolsMissingAppAndReadOnly() {
+        assertTrue(call("appstore_search_apps", "query" to "maps").startsWith("The App Store app is required"))
+        assertTrue(call("appstore_get_updates").startsWith("The App Store app is required"))
+        // Read-only: the tools execute without a confirmation gate, and no
+        // install/uninstall/update-applying tool exists for the appstore.
+        assertEquals(null, tools.specFor("appstore_install_app"))
+        assertEquals(null, tools.specFor("appstore_uninstall_app"))
+        assertEquals(null, tools.specFor("appstore_apply_updates"))
     }
 
     @Test fun riskClassificationMatchesDesign() {

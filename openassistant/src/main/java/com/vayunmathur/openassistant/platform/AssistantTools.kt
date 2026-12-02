@@ -544,6 +544,21 @@ class AssistantTools(
                 com.vayunmathur.openassistant.platform.summarizeShopOrders(intents.getShopOrders())
             }
         },
+        "appstore_search_apps" to { a ->
+            intents.runTool {
+                val limit = a.number("limit").toInt().takeIf { it > 0 } ?: 5
+                com.vayunmathur.openassistant.platform.summarizeAppStoreApps(
+                    intents.searchAppStoreApps(a.string("query"), limit),
+                )
+            }
+        },
+        "appstore_get_updates" to { _ ->
+            intents.runTool {
+                com.vayunmathur.openassistant.platform.summarizeAppStoreUpdates(
+                    intents.getAppStoreUpdates(),
+                )
+            }
+        },
         "web_search" to { a ->
             val count = a.number("count").toInt().takeIf { it > 0 } ?: 5
             val result = runBlocking { webTools.webSearch(a.string("query"), count, a.string("kind", "text")) }

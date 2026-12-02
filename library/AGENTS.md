@@ -17,6 +17,7 @@
 
 ## Key files
 ### intents/ — shared IPC DTOs (one package per app)
+- com/vayunmathur/library/intents/appstore/AppStoreData.kt
 - com/vayunmathur/library/intents/notes/NoteData.kt
 - com/vayunmathur/library/intents/notes/InsertNoteData.kt
 - com/vayunmathur/library/intents/calendar/EventData.kt

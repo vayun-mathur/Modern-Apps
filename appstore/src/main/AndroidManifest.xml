@@ -7,6 +7,12 @@
     <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
+    <!-- Assistant tools (catalogue search / available updates) for openassistant.
+         Signature-level: only apps signed with the Modern Apps key can call. -->
+    <permission
+        android:name="com.vayunmathur.appstore.permissions.ACCESS_APPSTORE"
+        android:protectionLevel="signature" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -120,6 +126,19 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <!-- Read-only assistant intents: catalogue search + available-updates
+             summary. No install/update/uninstall activity is exported here. -->
+        <activity
+            android:name=".intents.SearchAppsIntent"
+            android:exported="true"
+            android:permission="com.vayunmathur.appstore.permissions.ACCESS_APPSTORE"
+            android:theme="@android:style/Theme.NoDisplay" />
+        <activity
+            android:name=".intents.GetUpdatesIntent"
+            android:exported="true"
+            android:permission="com.vayunmathur.appstore.permissions.ACCESS_APPSTORE"
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <receiver
             android:name=".data.installer.InstallStatusReceiver"

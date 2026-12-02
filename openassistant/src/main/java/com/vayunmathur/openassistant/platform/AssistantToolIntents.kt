@@ -81,6 +81,9 @@ import com.vayunmathur.library.intents.news.NewsTopQuery
 import com.vayunmathur.library.intents.astronomy.AstronomyTonightData
 import com.vayunmathur.library.intents.astronomy.MAX_TONIGHT_SUMMARY_CHARS
 import com.vayunmathur.library.intents.weather.WeatherForecastData
+import com.vayunmathur.library.intents.appstore.AppHitData
+import com.vayunmathur.library.intents.appstore.AppStoreSearchQuery
+import com.vayunmathur.library.intents.appstore.AppUpdatesData
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
@@ -140,6 +143,7 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.fooddelivery" to "FoodDelivery",
             "com.vayunmathur.communicate" to "Communicate",
             "com.vayunmathur.shop" to "Shop",
+            "com.vayunmathur.appstore" to "App Store",
             "com.vayunmathur.astronomy" to "Astronomy",
             "com.vayunmathur.education" to "Education",
             "com.vayunmathur.health" to "Health",
@@ -330,6 +334,21 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
         "com.vayunmathur.news.intents.GetStoryIntent",
         NewsStoryQuery(storyId),
     )
+
+    suspend fun searchAppStoreApps(query: String, limit: Int): List<AppHitData> = launchIntent(
+        context,
+        "com.vayunmathur.appstore",
+        "com.vayunmathur.appstore.intents.SearchAppsIntent",
+        AppStoreSearchQuery(query, limit),
+    )
+
+    suspend fun getAppStoreUpdates(): AppUpdatesData = launchIntent(
+        context,
+        "com.vayunmathur.appstore",
+        "com.vayunmathur.appstore.intents.GetUpdatesIntent",
+        Unit,
+    )
+
 
 }
 

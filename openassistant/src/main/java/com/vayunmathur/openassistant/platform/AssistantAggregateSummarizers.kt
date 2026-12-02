@@ -1,5 +1,8 @@
 package com.vayunmathur.openassistant.platform
 
+import com.vayunmathur.library.intents.appstore.AppHitData
+import com.vayunmathur.library.intents.appstore.AppStoreSearchQuery
+import com.vayunmathur.library.intents.appstore.AppUpdatesData
 import com.vayunmathur.library.intents.astronomy.AstronomyTonightData
 import com.vayunmathur.library.intents.astronomy.MAX_TONIGHT_SUMMARY_CHARS
 import com.vayunmathur.library.intents.education.EducationProgressData
@@ -133,6 +136,7 @@ fun summarizeAstronomyTonight(result: AstronomyTonightData): String =
         else -> result.summary.take(MAX_TONIGHT_SUMMARY_CHARS)
     }
 
+private const val FORECAST_ERROR_CHARS = 200
 private const val FORECAST_LOCATION_CHARS = 80
 private const val FORECAST_CONDITION_CHARS = 60
 private const val FORECAST_DAYS_SHOWN = 5
@@ -158,3 +162,24 @@ fun summarizeWeatherForecast(result: WeatherForecastData): String {
     }
     return lines.joinToString("\n")
 }
+
+private const val APPSTORE_SUMMARY_CHARS = 120
+private const val APPSTORE_MAX_HITS = 10
+private const val APPSTORE_MAX_UPDATE_NAMES = 10
+
+fun summarizeAppStoreApps(list: List<AppHitData>): String =
+    if (list.isEmpty()) {
+        "No apps found"
+    } else {
+        list.take(APPSTORE_MAX_HITS).joinToString("\n") { hit ->
+            "${hit.name}: ${hit.summary.take(APPSTORE_SUMMARY_CHARS)}"
+        }
+    }
+
+fun summarizeAppStoreUpdates(updates: AppUpdatesData): String =
+    if (updates.count <= 0 || updates.names.isEmpty()) {
+        "No app updates available"
+    } else {
+        val names = updates.names.take(APPSTORE_MAX_UPDATE_NAMES).joinToString(", ")
+        "${updates.count} app update(s) available: $names"
+    }

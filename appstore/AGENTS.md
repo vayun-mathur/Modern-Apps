@@ -4,7 +4,7 @@
 
 _Install: ./install appstore (dev by default)._
 - Gradle: :appstore / dir: appstore/
-- Package roots present: ui, data, domain, platform
+- Package roots present: ui, data, domain, platform, intents
 - Entry files: MainActivity.kt, Route.kt (home/library/search/sources/trust/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes)
 - Deps: :library:room, :library:network, :library:work, :library:image
 - Metadata: metadata_data/appstore.md (present)
@@ -17,6 +17,7 @@ _Install: ./install appstore (dev by default)._
 - Top filters filter by source (search/library) or category (home); there is no TV filter chip — catalogue results are limited to TV-compatible apps only when the device itself is a TV (`DeviceAttributesProvider.isTv`, applied by `CatalogRepository` on every read)
 - Install pipeline: `InstallCoordinator` → `SessionInstaller` → `InstallStatusReceiver`, verified by `InstallVerifier` (APK certs, signed-jar index, source stamps) before the system installer sees anything
 - `UpdateCheckWorker` background checks; outdated-target-API apps refused, not hidden
+- OpenAssistant tools (read-only, in `intents/` behind the signature `ACCESS_APPSTORE` permission): `appstore_search_apps` searches the local catalogue (query, limit clamped to 10, summary capped at 120 chars) and `appstore_get_updates` returns an update count plus at most 10 app names; no install/update/uninstall action is exposed
 **Architecture / data-flow:** `ui/` home/search/detail/library/updates/sources/trust (+ `ui/dialogs/` stateless dialog contents for the `Route.UninstallDialog` / TV `UninstallDialog` routes) → `platform/AppStoreViewModel` (+ per-area `*Ops`, `AppStoreUiContract`) → `data/` providers per source (`*Repository`, Play/F-Droid/Accrescent clients) + `data/installer/` + `data/security/`; `domain/SearchRanking` is pure ranking.
 **Repo addresses:** our own F-Droid-format repos are consumed from the static R2 bucket — `DefaultRepos.MODERN_APPS` = `https://static.maproj.org/fdroid/repo`, `DefaultRepos.PROPRIETARY` = `https://static.maproj.org/proprietary/repo` (same signed indexes/APKs the server publishes on every build; signing fingerprint pinned as before). The legacy origin addresses (`maproj.org/fdroid/repo`, `maproj.org/proprietary/repo`) keep serving external F-Droid clients and are named only as `LEGACY_*_ORIGIN_URL` constants: stored repo records and cached rows are keyed by URL, so `CatalogRepository.ensureDefaultRepos` prunes rows written under the old addresses and the next sync re-imports under the static ones (no double-added repos).
 **Entry points + reading order:** `MainActivity.kt` → `Route.kt` → `ui/AppRoot.kt` → `ui/HomePage.kt` → `platform/AppStoreViewModel.kt` → `data/CatalogRepository.kt` → `data/installer/InstallCoordinator.kt` → `data/security/InstallVerifier.kt`.
@@ -68,6 +69,10 @@ _Install: ./install appstore (dev by default)._
 - com/vayunmathur/appstore/data/security/Signify.kt
 - com/vayunmathur/appstore/data/PlayStoreLinks.kt
 - com/vayunmathur/appstore/data/RestrictedPackages.kt
+### intents/ — validated OpenAssistant contracts (read-only)
+- com/vayunmathur/appstore/intents/SearchAppsIntent.kt
+- com/vayunmathur/appstore/intents/GetUpdatesIntent.kt
+- com/vayunmathur/appstore/intents/AppStoreAssistantBackend.kt — backend seam over `CatalogRepository.searchLocal`/`updatesFor` + the provider-side caps
 ### domain/ — pure ranking (no Android)
 - com/vayunmathur/appstore/domain/SearchRanking.kt
 ### platform/ — ViewModel + per-area ops
