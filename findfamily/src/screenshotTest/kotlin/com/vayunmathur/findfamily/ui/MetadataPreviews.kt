@@ -33,17 +33,28 @@ import com.vayunmathur.findfamily.platform.PersonUiState
 import com.vayunmathur.findfamily.platform.UwbSessionManager
 import com.vayunmathur.findfamily.platform.RangingSample
 import com.vayunmathur.library.ui.DynamicTheme
-import kotlin.time.Duration.Companion.minutes
+import androidx.compose.runtime.CompositionLocalProvider
+import com.vayunmathur.findfamily.Route
+import com.vayunmathur.findfamily.domain.FirstRunStage
+import com.vayunmathur.findfamily.ui.dialogs.AddLinkContent
+import com.vayunmathur.findfamily.ui.dialogs.AddPersonContent
+import com.vayunmathur.findfamily.ui.dialogs.AddTrackerContent
+import com.vayunmathur.findfamily.ui.dialogs.NoShowAlertContent
+import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeContent
+import com.vayunmathur.library.ui.ConfirmDialog
+import com.vayunmathur.library.ui.dialog.DatePickerDialog
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.NavResultRegistry
+import com.vayunmathur.library.util.rememberNavBackStack
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlin.time.Duration.Companion.minutes
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 
 /** Expanded desktop window for the wide side-panel layout. */
 private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=420"
-
-/** Fixed fixture instant: 2026-01-17T12:00:00Z. */
-private const val FIXED_NOW_EPOCH_MS = 1_768_651_200_000L
 
 /**
  * Store listing images for `:findfamily`. See `common-conventions-preview-metadata`.
@@ -62,10 +73,9 @@ private const val FIXED_NOW_EPOCH_MS = 1_768_651_200_000L
  */
 class MetadataPreviews {
 
-    // Sample timestamps are relative to a fixed instant so the fixture is
-    // deterministic (FixtureDeterminism lint): "5 minutes ago" / "in 45
-    // minutes" are offsets from FIXED_NOW, never from the wall clock.
-    private val now = Instant.fromEpochMilliseconds(FIXED_NOW_EPOCH_MS)
+    // Fixed render instant so every fixture is deterministic; UserCard formats
+    // relative ages against its own clock, so ages read as fixed offsets from this.
+    private val now = Instant.parse("2026-02-13T17:41:09Z")
 
     private fun person(
         id: Long,
@@ -189,7 +199,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "1-family", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-main-page", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Family() {
         DynamicTheme(darkTheme = true) {
@@ -203,7 +213,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-person", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "2-person-sheet", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview2Person() {
         DynamicTheme(darkTheme = true) {
@@ -220,7 +230,7 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-find-nearby", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-uwb-ranging-page", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview3FindNearby() {
         DynamicTheme(darkTheme = true) {
@@ -249,6 +259,162 @@ class MetadataPreviews {
                 panel = {
                     FamilyListSheet(sampleFamilyList(), FamilyListActions.Noop)
                 },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-first-run-sheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5FirstRunSheet() {
+        DynamicTheme(darkTheme = true) {
+            FirstRunSheetContent(
+                stage = FirstRunStage.PairFamily,
+                onLater = {},
+                onAddPerson = {},
+                onEnableLocation = {},
+                onDone = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-waypoint-sheet", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6WaypointSheet() {
+        DynamicTheme(darkTheme = true) {
+            WaypointSheetContent(
+                name = "Home",
+                range = "150",
+                showDelete = true,
+                onNameChange = {},
+                onRangeChange = {},
+                onCancel = {},
+                onSave = {},
+                onDelete = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-user-page-history-date-picker", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7HistoryDatePicker() {
+        DynamicTheme(darkTheme = true) {
+            CompositionLocalProvider(LocalNavResultRegistry provides remember { NavResultRegistry() }) {
+                DatePickerDialog(
+                    backStack = rememberNavBackStack<Route>(
+                        Route.MainPage,
+                        Route.UserPageHistoryDatePicker(LocalDate(2026, 2, 13)),
+                    ),
+                    resultKey = "HistoryDatePicker",
+                    initialDate = LocalDate(2026, 2, 13),
+                    maxDate = LocalDate(2026, 2, 13),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-add-person-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8AddPersonDialog() {
+        DynamicTheme(darkTheme = true) {
+            AddPersonContent(
+                myId = "ABCXYZ",
+                userid = "DEFGHI",
+                contactName = "Maya Chen",
+                userStatus = null,
+                inviteReadOnly = false,
+                onUseridChange = {},
+                onCopyMyId = {},
+                onShareInvite = {},
+                onPickContact = {},
+                onConnect = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-add-link-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9AddLinkDialog() {
+        DynamicTheme(darkTheme = true) {
+            AddLinkContent(
+                name = "Dog walker",
+                expiryTime = "15 minutes",
+                expiryOptions = listOf("15 minutes", "1 hour", "1 day"),
+                failed = false,
+                onNameChange = {},
+                onExpiryChange = {},
+                onCreate = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-add-tracker-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10AddTrackerDialog() {
+        DynamicTheme(darkTheme = true) {
+            AddTrackerContent(
+                name = "Bike tracker",
+                deviceLabels = emptyList(),
+                binding = false,
+                failed = false,
+                onNameChange = {},
+                onDeviceClick = {},
+                onCancel = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-missing-features-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11MissingFeaturesDialog() {
+        DynamicTheme(darkTheme = true) {
+            MissingFeaturesDialog(
+                rememberNavBackStack<Route>(Route.MainPage, Route.MissingFeaturesDialog),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-security-code-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12SecurityCodeDialog() {
+        DynamicTheme(darkTheme = true) {
+            SecurityCodeContent(userName = "Maya Chen", code = "123 456 789", loading = false, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-no-show-alert-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13NoShowAlertDialog() {
+        DynamicTheme(darkTheme = true) {
+            NoShowAlertContent(
+                user = maya,
+                waypoints = sampleWaypoints,
+                actions = PersonActions.Noop,
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-permission-upgrade-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14PermissionUpgradeDialog() {
+        DynamicTheme(darkTheme = true) {
+            ConfirmDialog(
+                title = "Precise location needed",
+                message = "Approximate location is on. Upgrade to precise so family can find you accurately.",
+                confirmLabel = "Upgrade",
+                dismissLabel = "Not now",
+                onConfirm = {},
+                onDismiss = {},
             )
         }
     }

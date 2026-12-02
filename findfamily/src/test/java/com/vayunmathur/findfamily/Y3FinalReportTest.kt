@@ -32,6 +32,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** Fixed fixture instant (2026-02-13) so fixtures never read the wall clock. */
+private val FIXED_NOW = kotlin.time.Instant.parse("2026-02-13T17:41:09Z")
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -47,7 +50,7 @@ class Y3FinalReportTest {
 
     private fun fix(): Location = Location("gps").apply {
         latitude = 37.7749; longitude = -122.4194; accuracy = 5f; speed = 3f
-        time = System.currentTimeMillis(); elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
+        time = FIXED_NOW.toEpochMilliseconds(); elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
     }
 
     private fun broadcast(action: String) {
@@ -108,7 +111,7 @@ class Y3FinalReportTest {
         if (Networking.userid == 0L) Networking.init(repo, DataStoreUtils.getInstance(ctx), "Me")
         assertTrue(Networking.userid != 0L)
         val code = Networking.securityCodePqc(
-            com.vayunmathur.findfamily.data.User("Peer", null, "Place", false, com.vayunmathur.findfamily.data.RequestStatus.MUTUAL_CONNECTION, kotlin.time.Clock.System.now(), null, 4242L),
+            com.vayunmathur.findfamily.data.User("Peer", null, "Place", false, com.vayunmathur.findfamily.data.RequestStatus.MUTUAL_CONNECTION, FIXED_NOW, null, 4242L),
         )
         // No cached PQC bundle for this peer: no code, no crash.
         assertTrue(code == null || code.isNotBlank())

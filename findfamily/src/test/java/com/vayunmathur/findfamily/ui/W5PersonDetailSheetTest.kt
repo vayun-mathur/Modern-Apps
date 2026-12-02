@@ -82,15 +82,17 @@ class W5PersonDetailSheetTest {
     }
 
     @Test
-    fun noShowButtonOpensDialog() {
+    fun noShowButtonRequestsDialogRoute() {
+        var requested = false
                 rule.setContent {
             PersonDetailSheet(
                 state = PersonUiState(user = user(1L)),
                 actions = PersonActions.Noop,
+                onShowNoShowAlert = { requested = true },
             )
         }
         rule.onNodeWithText("Watch for no-show", substring = true).performClick()
-        // The dialog opens with its date/time pickers unset.
-        rule.onNodeWithText("Pick date", substring = true).assertIsDisplayed()
+        // The dialog is a route: the sheet only requests it, the host pushes it.
+        assertTrue(requested)
     }
 }

@@ -5,7 +5,7 @@
 _Install: ./install findfamily (dev by default)._
 - Gradle: :findfamily / dir: findfamily/
 - Package roots present: ui, data, domain, platform, intents, service
-- Entry files: MainActivity.kt (no Route.kt — `Route` + `Navigation` are inline)
+- Entry files: MainActivity.kt + Route.kt + Navigation.kt
 - Deps: :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs, :library:wearlink
 - Metadata: metadata_data/findfamily.md (present)
 - Rust: no / screenshotTest: yes
@@ -20,8 +20,8 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - Saved places (waypoints) with enter/leave notifications plus no-show alerts driven by `domain/NoShowPolicy`
 - Live battery, speed, and dwell-time per person; UWB precision ranging where hardware supports it
 - Powered-off finding (BLE beacons) and a Quick Settings tile to stop sharing instantly
-**Architecture / data-flow:** Single `MainPage` UI + `util/FindFamilyViewModel` over `data/FindFamilyRepository` (Room: users, waypoints, links, no-show alerts); live location flows through `util/LocationTracking*` foreground service + `tracker/` BLE protocol and `uwb/` ranging, relayed E2EE via `:library:e2ee-p2p` (`util/Networking*`). `onCreateBeforeContent`: parse the add-invite deep link, then `NetworkClient.init(FIRST_PARTY)`.
-**Entry points + reading order:** `Route` (`MainPage` / `AddPersonDialog` / `AddLinkDialog` / `UwbRangingPage` + dialogs, all inline in `MainActivity.kt`) → `Navigation()` → `ui/MainPage.kt` → `util/FindFamilyViewModel.kt` → `data/FindFamilyRepository.kt`.
+**Architecture / data-flow:** Single `MainPage` UI + `platform/FindFamilyViewModel` over `data/FindFamilyRepository` (Room: users, waypoints, links, no-show alerts); live location flows through `util/LocationTracking*` foreground service + `tracker/` BLE protocol and `uwb/` ranging, relayed E2EE via `:library:e2ee-p2p` (`util/Networking*`). `onCreateBeforeContent`: parse the add-invite deep link, then `NetworkClient.init(FIRST_PARTY)`.
+**Entry points + reading order:** `Route` (`MainPage` / sheets / `AddPersonDialog` / `AddLinkDialog` / `AddTrackerDialog` / `MissingFeaturesDialog` / `SecurityCodeDialog` / `NoShowAlertDialog` / `PermissionUpgradeDialog` / `UwbRangingPage`, all `DialogPage()` except the two full screens) → `Navigation.kt` → `ui/MainPage.kt` → `platform/FindFamilyViewModel.kt` → `data/FindFamilyRepository.kt`. Dialogs are routes: screens push `Route.…Dialog` and the entry renders the stateless `…Content` under `ui/dialogs/` (or the sheet content) unconditionally; `PersonDetailSheet` only requests the no-show dialog via its `onShowNoShowAlert` callback. Every route has a deterministic capture in `src/screenshotTest` (`MetadataPreviews`, `<n>-<route-kebab>`).
 **Gotchas:**
 - Location permission spec must request fine AND coarse together (Android 12+ Precise/Approximate choice; fine alone is ignored), plus background location and `BLUETOOTH_SCAN` — the powered-off-finder scanner starts then dies without it
 - `singleTop` warm-start invites/UWB taps arrive via `onNewIntent`, not a fresh `onCreate`
@@ -30,8 +30,10 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - Upgrades from app versions before v2.6.0 start fresh: the `FFDatabase` floor is DB v5, pre-floor DB v1–v4 opens destructively (no data carried over), and DB v5 onward migrates normally
 
 ## Key files
-### Root — entry + inline navigation
-- com/vayunmathur/findfamily/MainActivity.kt — Route, Navigation, deep-link parsing, permission spec
+### Root — entry + navigation
+- com/vayunmathur/findfamily/MainActivity.kt — deep-link parsing, permission spec, permission-upgrade trigger
+- com/vayunmathur/findfamily/Route.kt — sealed `Route` destinations (sheets + dialog routes + UWB screen)
+- com/vayunmathur/findfamily/Navigation.kt — `MainNavigation` entries for every route
 ### data/ — Room entities + repository
 - com/vayunmathur/findfamily/data/FindFamilyRepository.kt
 - com/vayunmathur/findfamily/data/FFDatabase.kt
@@ -102,14 +104,14 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - com/vayunmathur/findfamily/ui/AutoToggleRow.kt
 - com/vayunmathur/findfamily/ui/FindFamilyWideLayout.kt
 - com/vayunmathur/findfamily/ui/UwbRangingScreen.kt
-- com/vayunmathur/findfamily/ui/dialogs/AddPersonDialog.kt — also hosts `decodeBase26`
-- com/vayunmathur/findfamily/ui/dialogs/AddLinkDialog.kt
-- com/vayunmathur/findfamily/ui/dialogs/AddTrackerDialog.kt — dev-only
-- com/vayunmathur/findfamily/ui/dialogs/NoShowAlertDialog.kt
+- com/vayunmathur/findfamily/ui/dialogs/AddPersonDialog.kt — also hosts `decodeBase26`; stateless `AddPersonContent` for previews
+- com/vayunmathur/findfamily/ui/dialogs/AddLinkDialog.kt — stateless `AddLinkContent` for previews
+- com/vayunmathur/findfamily/ui/dialogs/AddTrackerDialog.kt — dev-only; stateless `AddTrackerContent` for previews
+- com/vayunmathur/findfamily/ui/dialogs/NoShowAlertDialog.kt — stateless `NoShowAlertContent` for previews
 - com/vayunmathur/findfamily/ui/dialogs/GpsFallbackWarningDialog.kt
 - com/vayunmathur/findfamily/ui/dialogs/KeyMismatchDialog.kt
 - com/vayunmathur/findfamily/ui/dialogs/OutdatedPeerDialog.kt
-- com/vayunmathur/findfamily/ui/dialogs/SecurityCodeDialog.kt
+- com/vayunmathur/findfamily/ui/dialogs/SecurityCodeDialog.kt — stateless `SecurityCodeContent` for previews
 ### util/ — ViewModel, tracking service, networking
 - com/vayunmathur/findfamily/util/FindFamilyViewModel.kt
 - com/vayunmathur/findfamily/util/FindFamilyUiContract.kt

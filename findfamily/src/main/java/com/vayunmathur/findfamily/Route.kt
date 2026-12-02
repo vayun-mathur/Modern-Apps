@@ -46,4 +46,16 @@ sealed interface Route: NavKey {
     /** UWB Find Nearby (UWB) screen for the given peer. Full screen (no DialogPage metadata). */
     @Serializable
     data class UwbRangingPage(val userId: Long): Route
+
+    @Serializable
+    /** Dialog showing the verification security code for the given person. */
+    data class SecurityCodeDialog(val userId: Long): Route
+
+    @Serializable
+    /** Dialog for setting a no-show watch for the given person. */
+    data class NoShowAlertDialog(val userId: Long): Route
+
+    @Serializable
+    /** Dialog explaining the precise-location upgrade for approximate-only grants. */
+    data object PermissionUpgradeDialog: Route
 }

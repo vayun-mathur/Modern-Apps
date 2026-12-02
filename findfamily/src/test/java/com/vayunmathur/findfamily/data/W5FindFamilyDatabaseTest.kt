@@ -19,6 +19,9 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
+/** Fixed fixture instant (2026-02-13) so fixtures never read the wall clock. */
+private val FIXED_NOW = kotlin.time.Instant.parse("2026-02-13T17:41:09Z")
+
 /**
  * Robolectric in-memory tests for the findfamily Room DAOs: user auto-toggle
  * atomics, [LocationValueDao.getLatest] ranking on `reportedAt` (not
@@ -36,7 +39,7 @@ class W5FindFamilyDatabaseTest {
         locationName = "loc",
         sendingEnabled = true,
         requestStatus = RequestStatus.MUTUAL_CONNECTION,
-        lastLocationChangeTime = Clock.System.now(),
+        lastLocationChangeTime = FIXED_NOW,
         id = id,
     )
 
@@ -220,7 +223,7 @@ class W5FindFamilyDatabaseTest {
 
         val link = TemporaryLink(
             name = "party",
-            deleteAt = Clock.System.now(),
+            deleteAt = FIXED_NOW,
             pqcPublicKey = "pub",
             pqcSeed = "seed",
         )

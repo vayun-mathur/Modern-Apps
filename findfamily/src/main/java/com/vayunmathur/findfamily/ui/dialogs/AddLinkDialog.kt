@@ -53,33 +53,55 @@ fun AddLinkDialog(backStack: NavBackStack<Route>, ffViewModel: FindFamilyViewMod
     var failed by remember { mutableStateOf(false) }
 
     Dialog({backStack.pop()}) {
-        Card {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.add_link_title), style = MaterialTheme.typography.headlineMedium)
-
-                OutlinedTextField(name, {name = it}, label = {Text("Title")})
-
-                DropdownField(expiryTime, { expiryTime = it }, options.keys)
-
-                if (failed) {
-                    Text(
-                        stringResource(R.string.link_pqc_unavailable),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+        AddLinkContent(
+            name = name,
+            expiryTime = expiryTime,
+            expiryOptions = options.keys,
+            failed = failed,
+            onNameChange = { name = it },
+            onExpiryChange = { expiryTime = it },
+            onCreate = {
+                failed = false
+                ffViewModel.createTemporaryLink(name, options[expiryTime]!!) { success ->
+                    if (success) backStack.pop() else failed = true
                 }
+            },
+        )
+    }
+}
 
-                Button(
-                    {
-                        failed = false
-                        ffViewModel.createTemporaryLink(name, options[expiryTime]!!) { success ->
-                            if (success) backStack.pop() else failed = true
-                        }
-                    },
-                    enabled = name.isNotBlank()
-                ) {
-                    Text(stringResource(R.string.create_temporary_link))
-                }
+/** Stateless add-link content: the route entry supplies the form values and callbacks. */
+@Composable
+internal fun AddLinkContent(
+    name: String,
+    expiryTime: String,
+    expiryOptions: Collection<String>,
+    failed: Boolean,
+    onNameChange: (String) -> Unit,
+    onExpiryChange: (String) -> Unit,
+    onCreate: () -> Unit,
+) {
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(R.string.add_link_title), style = MaterialTheme.typography.headlineMedium)
+
+            OutlinedTextField(name, onNameChange, label = {Text("Title")})
+
+            DropdownField(expiryTime, onExpiryChange, expiryOptions)
+
+            if (failed) {
+                Text(
+                    stringResource(R.string.link_pqc_unavailable),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
+            Button(
+                onCreate,
+                enabled = name.isNotBlank()
+            ) {
+                Text(stringResource(R.string.create_temporary_link))
             }
         }
     }

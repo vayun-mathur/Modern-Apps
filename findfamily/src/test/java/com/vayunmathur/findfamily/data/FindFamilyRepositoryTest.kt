@@ -19,6 +19,9 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
+/** Fixed fixture instant (2026-02-13) so fixtures never read the wall clock. */
+private val FIXED_NOW = kotlin.time.Instant.parse("2026-02-13T17:41:09Z")
+
 @RunWith(AndroidJUnit4::class)
 class FindFamilyRepositoryTest {
 
@@ -36,7 +39,7 @@ class FindFamilyRepositoryTest {
 
     private fun user(name: String = "alice", status: RequestStatus = RequestStatus.MUTUAL_CONNECTION) = User(
         name = name, photo = null, locationName = "Home", sendingEnabled = true,
-        requestStatus = status, lastLocationChangeTime = Clock.System.now(),
+        requestStatus = status, lastLocationChangeTime = FIXED_NOW,
     )
 
     private fun fix(userid: Long, sentAt: Long) = LocationValue(
@@ -65,10 +68,10 @@ class FindFamilyRepositoryTest {
         val other = repo.upsertUser(user(name = "bob"))
         repo.upsertLocations(listOf(fix(uid, 1000), fix(uid, 2000), fix(other, 1500)))
         repo.noShowAlertStore.upsert(
-            NoShowAlert(watchedUserId = uid, waypointId = null, expectedAt = Clock.System.now(), grace = 5.minutes)
+            NoShowAlert(watchedUserId = uid, waypointId = null, expectedAt = FIXED_NOW, grace = 5.minutes)
         )
         repo.noShowAlertStore.upsert(
-            NoShowAlert(watchedUserId = other, waypointId = null, expectedAt = Clock.System.now(), grace = 5.minutes)
+            NoShowAlert(watchedUserId = other, waypointId = null, expectedAt = FIXED_NOW, grace = 5.minutes)
         )
         assertEquals(1, repo.deleteUser(repo.getUser(uid)!!))
         assertNull(repo.getUser(uid))
@@ -85,10 +88,10 @@ class FindFamilyRepositoryTest {
         repo.setSharingAutoToggleWaypointId(uid, wpId)
         repo.updateLocationMeta(uid, "Home", wpId, 1234L)
         repo.noShowAlertStore.upsert(
-            NoShowAlert(watchedUserId = uid, waypointId = wpId, expectedAt = Clock.System.now(), grace = 5.minutes)
+            NoShowAlert(watchedUserId = uid, waypointId = wpId, expectedAt = FIXED_NOW, grace = 5.minutes)
         )
         repo.noShowAlertStore.upsert(
-            NoShowAlert(watchedUserId = uid, waypointId = otherWp, expectedAt = Clock.System.now(), grace = 5.minutes)
+            NoShowAlert(watchedUserId = uid, waypointId = otherWp, expectedAt = FIXED_NOW, grace = 5.minutes)
         )
         assertEquals(1, repo.waypointStore.delete(repo.waypointStore.get(wpId)))
         val row = repo.getUser(uid)!!
@@ -164,7 +167,7 @@ class FindFamilyRepositoryTest {
 
     @Test
     fun temporaryLinkAndNoShowStores() = runTest {
-        val link = TemporaryLink(name = "Trip", deleteAt = Clock.System.now(), pqcPublicKey = "pub", pqcSeed = "seed")
+        val link = TemporaryLink(name = "Trip", deleteAt = FIXED_NOW, pqcPublicKey = "pub", pqcSeed = "seed")
         val linkId = repo.temporaryLinkStore.upsert(link)
         assertTrue(linkId != 0L)
         assertEquals(1, repo.temporaryLinkStore.getAll().size)

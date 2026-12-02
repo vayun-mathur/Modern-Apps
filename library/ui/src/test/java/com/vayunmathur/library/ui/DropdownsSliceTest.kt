@@ -1,4 +1,5 @@
 package com.vayunmathur.library.ui
+// FIXTURE RELATIVE-TIME EXCEPTION: date/time picker state is tested in now-mode against the real clock; nowPlus seeds relative to the SUT clock by design
 
 // FIXTURE RELATIVE-TIME EXCEPTION: the "must not be in the future" assertions compare the state under test, which reads the real wall clock in now-mode (HistoryScrubberState.goNow()/tickNow()), against now plus an execution-slack allowance; a fixed past instant would make the clamp assertions vacuous.
 import androidx.compose.ui.test.assertIsDisplayed

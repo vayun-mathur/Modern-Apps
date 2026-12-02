@@ -10,9 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -20,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.Route
-import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeDialog
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.platform.PersonActions
@@ -63,8 +60,6 @@ fun PersonSheet(
     val connectedUsers by ffViewModel.connectedUsers.collectAsState()
     val isShowingPresent by ffViewModel.isShowingPresent.collectAsState()
     val historyMode = !isShowingPresent
-
-    var showSecurityCode by remember { mutableStateOf(false) }
 
     val requestPickContact = platform.requestPickContact { name, photo ->
         ffViewModel.updateContactNamePhoto(userId, name, photo)
@@ -146,6 +141,7 @@ fun PersonSheet(
                             connectedUsers,
                         ),
                         personActions,
+                        onShowNoShowAlert = { backStack.add(Route.NoShowAlertDialog(userId)) },
                     )
                     val context = LocalContext.current
                     val isSelf = userId == Networking.userid
@@ -161,7 +157,7 @@ fun PersonSheet(
                                 ) { Text(stringResource(R.string.find_nearby_content_description)) }
                             }
                             OutlinedButton(
-                                { showSecurityCode = true },
+                                { backStack.add(Route.SecurityCodeDialog(userId)) },
                                 Modifier.weight(1f),
                             ) { Text(stringResource(R.string.verify_security_code_content_description)) }
                         }
@@ -190,7 +186,4 @@ fun PersonSheet(
         }
     }
 
-    if (showSecurityCode && user != null && userId != Networking.userid) {
-        SecurityCodeDialog(user, ffViewModel) { showSecurityCode = false }
-    }
 }

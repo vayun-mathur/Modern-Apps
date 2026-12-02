@@ -75,61 +75,87 @@ fun AddTrackerDialog(backStack: NavBackStack<Route>) {
     }
 
     Dialog({ cancelAndPop() }) {
-        Card {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.add_tracker_title), style = MaterialTheme.typography.headlineMedium)
+        AddTrackerContent(
+            name = name,
+            deviceLabels = devices.map { d -> (runCatching { d.name }.getOrNull() ?: d.address) to d.address },
+            binding = binding,
+            failed = failed,
+            onNameChange = { name = it },
+            onDeviceClick = { index ->
+                val device = devices.getOrNull(index) ?: return@AddTrackerContent
+                failed = false
+                binding = true
+                bindJob = scope.launch {
+                    val ok = TrackerBinder.bind(context, name, device)
+                    binding = false
+                    if (ok) backStack.pop() else failed = true
+                }
+            },
+            onCancel = { cancelAndPop() },
+        )
+    }
+}
 
-                OutlinedTextField(
-                    name, { name = it },
-                    label = { Text(stringResource(R.string.add_tracker_name_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+/** Stateless add-tracker content: the route entry supplies scanned device labels and callbacks. */
+@Composable
+internal fun AddTrackerContent(
+    name: String,
+    deviceLabels: List<Pair<String, String>>,
+    binding: Boolean,
+    failed: Boolean,
+    onNameChange: (String) -> Unit,
+    onDeviceClick: (Int) -> Unit,
+    onCancel: () -> Unit,
+) {
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.add_tracker_title), style = MaterialTheme.typography.headlineMedium)
 
-                Text(
-                    stringResource(R.string.add_tracker_scan_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+            OutlinedTextField(
+                name, onNameChange,
+                label = { Text(stringResource(R.string.add_tracker_name_label)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-                if (devices.isEmpty()) {
-                    Text(stringResource(R.string.add_tracker_scanning), style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(devices, key = { it.address }) { device ->
-                            val label = runCatching { device.name }.getOrNull() ?: device.address
-                            Card(Modifier.clickable(enabled = !binding && name.isNotBlank()) {
-                                failed = false
-                                binding = true
-                                bindJob = scope.launch {
-                                    val ok = TrackerBinder.bind(context, name, device)
-                                    binding = false
-                                    if (ok) backStack.pop() else failed = true
-                                }
-                            }) {
-                                ListItem(
-                                    { Text(label) },
-                                    colors = ListItemDefaults.colors(),
-                                    supportingContent = { Text(device.address) },
-                                )
-                            }
+            Text(
+                stringResource(R.string.add_tracker_scan_hint),
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            if (deviceLabels.isEmpty()) {
+                Text(stringResource(R.string.add_tracker_scanning), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(deviceLabels.indices.toList(), key = { deviceLabels[it].second }) { index ->
+                        val (label, address) = deviceLabels[index]
+                        Card(Modifier.clickable(enabled = !binding && name.isNotBlank()) {
+                            onDeviceClick(index)
+                        }) {
+                            ListItem(
+                                { Text(label) },
+                                colors = ListItemDefaults.colors(),
+                                supportingContent = { Text(address) },
+                            )
                         }
                     }
                 }
+            }
 
-                if (binding) {
-                    Text(stringResource(R.string.add_tracker_binding), style = MaterialTheme.typography.bodyMedium)
-                }
-                if (failed) {
-                    Text(
-                        stringResource(R.string.add_tracker_failed),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+            if (binding) {
+                Text(stringResource(R.string.add_tracker_binding), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (failed) {
+                Text(
+                    stringResource(R.string.add_tracker_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
 
-                Button({ cancelAndPop() }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
+            Button(onCancel) {
+                Text(stringResource(android.R.string.cancel))
             }
         }
     }
+
 }

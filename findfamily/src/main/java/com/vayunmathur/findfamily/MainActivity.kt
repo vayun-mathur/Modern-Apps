@@ -3,13 +3,10 @@ package com.vayunmathur.findfamily
 import android.content.Intent
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import com.vayunmathur.findfamily.data.FindFamilyRepository
 import com.vayunmathur.findfamily.domain.AddInvite
 import com.vayunmathur.findfamily.domain.FirstRun
@@ -23,7 +20,6 @@ import com.vayunmathur.findfamily.ui.findFamilyPermissionsSpec
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.AppPermissionsGate
-import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 
@@ -76,10 +72,6 @@ class MainActivity : MaActivity() {
         // Approximate-only needs the upgrade prompt even though the gate
         // itself only blocks on the missing set.
         val coarseOnly = hasCoarse && !hasForeground
-        var showUpgradeDialog by remember { mutableStateOf(false) }
-        LaunchedEffect(coarseOnly) {
-            if (coarseOnly) showUpgradeDialog = true
-        }
 
         // Staged first-run (census M): a brand-new user (no family, flow not
         // finished, not already granted) is NOT dropped into the all-at-once
@@ -109,20 +101,8 @@ class MainActivity : MaActivity() {
                 onNoShowTargetConsumed = { noShowTarget.value = null },
                 showFirstRun = showFirstRun,
                 onFirstRunFinished = { ffViewModel.completeFirstRun() },
+                showPermissionUpgrade = coarseOnly,
             )
-
-            // Approximate-only: explain and offer a reliable way to
-            // re-open the upgrade prompt after it has been dismissed.
-            if (coarseOnly && showUpgradeDialog) {
-                ConfirmDialog(
-                    title = stringResource(R.string.permission_upgrade_dialog_title),
-                    message = stringResource(R.string.permission_upgrade_dialog_message),
-                    confirmLabel = stringResource(R.string.permission_upgrade_dialog_confirm),
-                    dismissLabel = stringResource(R.string.permission_upgrade_dialog_dismiss),
-                    onConfirm = { showUpgradeDialog = false },
-                    onDismiss = { showUpgradeDialog = false },
-                )
-            }
         }
 
         OfflineAware {

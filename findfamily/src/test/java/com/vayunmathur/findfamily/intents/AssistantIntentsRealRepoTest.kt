@@ -29,6 +29,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 
+/** Fixed fixture instant (2026-02-13) so fixtures never read the wall clock. */
+private val FIXED_NOW = kotlin.time.Instant.parse("2026-02-13T17:41:09Z")
+
 /**
  * Assistant intents launched as activities with a ResultReceiver channel:
  * [GetIntent] answers from the installed in-memory repository and
@@ -78,15 +81,15 @@ class AssistantIntentsRealRepoTest {
         val repo = TestFindFamilyRepository.install(ctx)
         val alice = repo.upsertUser(User(
             name = "Alice", photo = null, locationName = "Home", sendingEnabled = true,
-            requestStatus = RequestStatus.MUTUAL_CONNECTION, lastLocationChangeTime = Clock.System.now(),
+            requestStatus = RequestStatus.MUTUAL_CONNECTION, lastLocationChangeTime = FIXED_NOW,
         ))
         repo.upsertUser(User(
             name = "Bob", photo = null, locationName = "Office", sendingEnabled = true,
-            requestStatus = RequestStatus.MUTUAL_CONNECTION, lastLocationChangeTime = Clock.System.now(),
+            requestStatus = RequestStatus.MUTUAL_CONNECTION, lastLocationChangeTime = FIXED_NOW,
         ))
         repo.upsertLocation(LocationValue(
             userid = alice, coord = Coord(37.5, -122.25), speed = 0f, acc = 5f,
-            timestamp = Clock.System.now(), battery = 50f, reportedAt = Clock.System.now(),
+            timestamp = FIXED_NOW, battery = 50f, reportedAt = FIXED_NOW,
             source = LocationSource.LIVE,
         ))
         val capture = launch(GetIntent::class.java, Json.encodeToString(kotlinx.serialization.serializer<Unit>(), Unit))

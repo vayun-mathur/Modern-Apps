@@ -64,6 +64,20 @@ fun NoShowAlertDialog(
     actions: PersonActions,
     onDismiss: () -> Unit,
 ) {
+    Dialog(onDismissRequest = onDismiss) {
+        NoShowAlertContent(user = user, waypoints = waypoints, actions = actions, onDismiss = onDismiss)
+    }
+}
+
+/** Stateless no-show dialog content: dialog-local picker state stays inside the content. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NoShowAlertContent(
+    user: User,
+    waypoints: List<Waypoint>,
+    actions: PersonActions,
+    onDismiss: () -> Unit,
+) {
     val namedWaypoints = remember(waypoints) { waypoints.filter { it.name.isNotBlank() } }
     var waypointId: Long? by remember { mutableStateOf(null) }
     var placeExpanded by remember { mutableStateOf(false) }
@@ -78,213 +92,211 @@ fun NoShowAlertDialog(
 
     val anyPlaceLabel = stringResource(R.string.noshow_place_any)
     val selectedPlaceLabel = waypointId
-        ?.let { id -> namedWaypoints.firstOrNull { it.id == id }?.name }
-        ?: anyPlaceLabel
+    ?.let { id -> namedWaypoints.firstOrNull { it.id == id }?.name }
+    ?: anyPlaceLabel
     // Date/time assembly below uses java.time with the device zone; the dialog
     // only stores raw millis/hour/minute until both halves are chosen.
     val dateLabel = dateMillis?.let { millis ->
-        JavaInstant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+    JavaInstant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
     } ?: stringResource(R.string.noshow_pick_date)
     val timeLabel = if (hour != null && minute != null) {
-        String.format(Locale.ROOT, "%02d:%02d", hour, minute)
+    String.format(Locale.ROOT, "%02d:%02d", hour, minute)
     } else {
-        stringResource(R.string.noshow_pick_time)
+    stringResource(R.string.noshow_pick_time)
     }
     val expectedAt: Instant? = remember(dateMillis, hour, minute) {
-        val millis = dateMillis
-        val h = hour
-        val m = minute
-        if (millis == null || h == null || m == null) {
-            null
-        } else {
-            val date = JavaInstant.ofEpochMilli(millis)
-                .atZone(ZoneId.systemDefault()).toLocalDate()
-            val zoned = LocalDate.of(date.year, date.month, date.dayOfMonth)
-                .atTime(LocalTime.of(h, m))
-                .atZone(ZoneId.systemDefault())
-            Instant.fromEpochMilliseconds(zoned.toInstant().toEpochMilli())
-        }
+    val millis = dateMillis
+    val h = hour
+    val m = minute
+    if (millis == null || h == null || m == null) {
+        null
+    } else {
+        val date = JavaInstant.ofEpochMilli(millis)
+            .atZone(ZoneId.systemDefault()).toLocalDate()
+        val zoned = LocalDate.of(date.year, date.month, date.dayOfMonth)
+            .atTime(LocalTime.of(h, m))
+            .atZone(ZoneId.systemDefault())
+        Instant.fromEpochMilliseconds(zoned.toInstant().toEpochMilli())
+    }
     }
     val graceOptions = remember { listOf(0, 15, 30, 60, 120) }
     val scheduledMessage = stringResource(R.string.noshow_scheduled)
     val resources = LocalResources.current
     fun graceLabel(minutesValue: Int): String =
-        resources.getQuantityString(R.plurals.noshow_grace_minutes, minutesValue, minutesValue)
+    resources.getQuantityString(R.plurals.noshow_grace_minutes, minutesValue, minutesValue)
 
-    Dialog(onDismissRequest = onDismiss) {
-        Card {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                stringResource(R.string.noshow_title, user.name),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+
+            // Expected place: "Anywhere" plus one entry per named saved place,
+            // mirroring the arrival-trigger dropdown in AutoToggleRow.
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    stringResource(R.string.noshow_title, user.name),
-                    style = MaterialTheme.typography.headlineMedium,
+                    stringResource(R.string.noshow_place_label),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-
-                // Expected place: "Anywhere" plus one entry per named saved place,
-                // mirroring the arrival-trigger dropdown in AutoToggleRow.
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.noshow_place_label),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
+                Box {
+                    OutlinedTextField(
+                        selectedPlaceLabel, {},
+                        interactionSource = interactionSourceClickable { placeExpanded = true },
+                        readOnly = true,
+                        modifier = Modifier.width(180.dp),
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = placeExpanded)
+                        },
                     )
-                    Box {
-                        OutlinedTextField(
-                            selectedPlaceLabel, {},
-                            interactionSource = interactionSourceClickable { placeExpanded = true },
-                            readOnly = true,
-                            modifier = Modifier.width(180.dp),
-                            trailingIcon = {
-                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = placeExpanded)
+                    DropdownMenu(placeExpanded, { placeExpanded = false }) {
+                        SelectableDropdownMenuItem(
+                            selected = waypointId == null,
+                            onClick = {
+                                placeExpanded = false
+                                waypointId = null
                             },
+                            text = { Text(anyPlaceLabel) },
+                            selectedLeadingIcon = { IconCheck() },
                         )
-                        DropdownMenu(placeExpanded, { placeExpanded = false }) {
+                        namedWaypoints.forEach { waypoint ->
                             SelectableDropdownMenuItem(
-                                selected = waypointId == null,
+                                selected = waypointId == waypoint.id,
                                 onClick = {
                                     placeExpanded = false
-                                    waypointId = null
+                                    waypointId = waypoint.id
                                 },
-                                text = { Text(anyPlaceLabel) },
+                                text = { Text(waypoint.name) },
                                 selectedLeadingIcon = { IconCheck() },
                             )
-                            namedWaypoints.forEach { waypoint ->
-                                SelectableDropdownMenuItem(
-                                    selected = waypointId == waypoint.id,
-                                    onClick = {
-                                        placeExpanded = false
-                                        waypointId = waypoint.id
-                                    },
-                                    text = { Text(waypoint.name) },
-                                    selectedLeadingIcon = { IconCheck() },
-                                )
-                            }
                         }
                     }
                 }
+            }
 
-                // Expected date + time rows, opening the shared pickers.
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            // Expected date + time rows, opening the shared pickers.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    { showDatePicker = true },
+                    Modifier.weight(1f),
                 ) {
-                    OutlinedButton(
-                        { showDatePicker = true },
-                        Modifier.weight(1f),
-                    ) {
-                        Text(dateLabel)
-                    }
-                    OutlinedButton(
-                        { showTimePicker = true },
-                        Modifier.weight(1f),
-                    ) {
-                        Text(timeLabel)
-                    }
+                    Text(dateLabel)
                 }
-
-                // Grace period dropdown.
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                OutlinedButton(
+                    { showTimePicker = true },
+                    Modifier.weight(1f),
                 ) {
-                    Text(
-                        stringResource(R.string.noshow_grace_label),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
+                    Text(timeLabel)
+                }
+            }
+
+            // Grace period dropdown.
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.noshow_grace_label),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Box {
+                    OutlinedTextField(
+                        graceLabel(graceMinutes), {},
+                        interactionSource = interactionSourceClickable { graceExpanded = true },
+                        readOnly = true,
+                        modifier = Modifier.width(180.dp),
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = graceExpanded)
+                        },
                     )
-                    Box {
-                        OutlinedTextField(
-                            graceLabel(graceMinutes), {},
-                            interactionSource = interactionSourceClickable { graceExpanded = true },
-                            readOnly = true,
-                            modifier = Modifier.width(180.dp),
-                            trailingIcon = {
-                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = graceExpanded)
-                            },
-                        )
-                        DropdownMenu(graceExpanded, { graceExpanded = false }) {
-                            graceOptions.forEach { option ->
-                                SelectableDropdownMenuItem(
-                                    selected = graceMinutes == option,
-                                    onClick = {
-                                        graceExpanded = false
-                                        graceMinutes = option
-                                    },
-                                    text = { Text(graceLabel(option)) },
-                                    selectedLeadingIcon = { IconCheck() },
-                                )
-                            }
+                    DropdownMenu(graceExpanded, { graceExpanded = false }) {
+                        graceOptions.forEach { option ->
+                            SelectableDropdownMenuItem(
+                                selected = graceMinutes == option,
+                                onClick = {
+                                    graceExpanded = false
+                                    graceMinutes = option
+                                },
+                                text = { Text(graceLabel(option)) },
+                                selectedLeadingIcon = { IconCheck() },
+                            )
                         }
                     }
                 }
+            }
 
-                Button(
-                    {
-                        val at = expectedAt ?: return@Button
-                        actions.setNoShowAlert(user, waypointId, at, graceMinutes)
-                        messenger.show(scheduledMessage)
-                        onDismiss()
-                    },
-                    enabled = expectedAt != null,
-                ) {
-                    Text(stringResource(R.string.noshow_save))
-                }
+            Button(
+                {
+                    val at = expectedAt ?: return@Button
+                    actions.setNoShowAlert(user, waypointId, at, graceMinutes)
+                    messenger.show(scheduledMessage)
+                    onDismiss()
+                },
+                enabled = expectedAt != null,
+            ) {
+                Text(stringResource(R.string.noshow_save))
             }
         }
     }
 
     if (showDatePicker) {
-        val pickerState = rememberDatePickerState(dateMillis)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        dateMillis = pickerState.selectedDateMillis
-                        showDatePicker = false
-                    },
-                    enabled = pickerState.selectedDateMillis != null,
-                ) {
-                    Text(stringResource(UiR.string.ok))
-                }
-            },
-            dismissButton = {
-                Button(onClick = { showDatePicker = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            },
-        ) {
-            DatePicker(pickerState)
-        }
+    val pickerState = rememberDatePickerState(dateMillis)
+    DatePickerDialog(
+        onDismissRequest = { showDatePicker = false },
+        confirmButton = {
+            Button(
+                onClick = {
+                    dateMillis = pickerState.selectedDateMillis
+                    showDatePicker = false
+                },
+                enabled = pickerState.selectedDateMillis != null,
+            ) {
+                Text(stringResource(UiR.string.ok))
+            }
+        },
+        dismissButton = {
+            Button(onClick = { showDatePicker = false }) {
+                Text(stringResource(UiR.string.cancel))
+            }
+        },
+    ) {
+        DatePicker(pickerState)
+    }
     }
 
     if (showTimePicker) {
-        val pickerState = rememberTimePickerState(
-            initialHour = hour ?: 12,
-            initialMinute = minute ?: 0,
-        )
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        hour = pickerState.hour
-                        minute = pickerState.minute
-                        showTimePicker = false
-                    },
-                ) {
-                    Text(stringResource(UiR.string.ok))
-                }
-            },
-            dismissButton = {
-                Button(onClick = { showTimePicker = false }) {
-                    Text(stringResource(UiR.string.cancel))
-                }
-            },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-            text = { TimePicker(pickerState) },
-        )
+    val pickerState = rememberTimePickerState(
+        initialHour = hour ?: 12,
+        initialMinute = minute ?: 0,
+    )
+    AlertDialog(
+        onDismissRequest = { showTimePicker = false },
+        confirmButton = {
+            Button(
+                onClick = {
+                    hour = pickerState.hour
+                    minute = pickerState.minute
+                    showTimePicker = false
+                },
+            ) {
+                Text(stringResource(UiR.string.ok))
+            }
+        },
+        dismissButton = {
+            Button(onClick = { showTimePicker = false }) {
+                Text(stringResource(UiR.string.cancel))
+            }
+        },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        text = { TimePicker(pickerState) },
+    )
     }
 }

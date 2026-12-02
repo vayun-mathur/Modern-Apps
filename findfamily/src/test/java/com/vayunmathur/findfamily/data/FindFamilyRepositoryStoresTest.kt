@@ -17,6 +17,9 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
+/** Fixed fixture instant (2026-02-13) so fixtures never read the wall clock. */
+private val FIXED_NOW = kotlin.time.Instant.parse("2026-02-13T17:41:09Z")
+
 /** Repository stores (links, no-show alerts, auto-toggles, history sweep) over real Room. */
 @RunWith(AndroidJUnit4::class)
 class FindFamilyRepositoryStoresTest {
@@ -28,7 +31,7 @@ class FindFamilyRepositoryStoresTest {
 
     private fun user(name: String, enabled: Boolean = true) = User(
         name = name, photo = null, locationName = "Home", sendingEnabled = enabled,
-        requestStatus = RequestStatus.MUTUAL_CONNECTION, lastLocationChangeTime = Clock.System.now(),
+        requestStatus = RequestStatus.MUTUAL_CONNECTION, lastLocationChangeTime = FIXED_NOW,
     )
 
     private fun fix(userid: Long, at: Long, source: LocationSource = LocationSource.LIVE) = LocationValue(
@@ -42,7 +45,7 @@ class FindFamilyRepositoryStoresTest {
     }
 
     @Test fun temporaryLinkStoreCrudAndFlow() = runTest {
-        val link = TemporaryLink(name = "Trip", deleteAt = Clock.System.now(), pqcPublicKey = "bundle", id = 77L)
+        val link = TemporaryLink(name = "Trip", deleteAt = FIXED_NOW, pqcPublicKey = "bundle", id = 77L)
         assertEquals(77L, repo.temporaryLinkStore.upsert(link))
         assertEquals(listOf("Trip"), repo.temporaryLinkStore.getAll().map { it.name })
         assertEquals(listOf(77L), repo.temporaryLinks.first().map { it.id })
@@ -53,7 +56,7 @@ class FindFamilyRepositoryStoresTest {
 
     @Test fun noShowStoreDueMarkFiredAndRearm() = runTest {
         val uid = repo.upsertUser(user("Alice"))
-        val now = Clock.System.now()
+        val now = FIXED_NOW
         val dueId = repo.noShowAlertStore.upsert(
             NoShowAlert(watchedUserId = uid, waypointId = null, expectedAt = now, grace = 1.minutes, oneShot = false)
         )

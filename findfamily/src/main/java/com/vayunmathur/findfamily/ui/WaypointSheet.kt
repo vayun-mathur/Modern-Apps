@@ -58,60 +58,86 @@ fun WaypointSheet(
     }
 
     Dialog(onDismissRequest = { backStack.pop() }) {
-        Card {
-            Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+        WaypointSheetContent(
+            name = waypointName,
+            range = waypointRange,
+            showDelete = waypointId != 0L && existing != null,
+            onNameChange = { ffViewModel.mapState.setWaypointName(it) },
+            onRangeChange = { ffViewModel.mapState.setWaypointRange(it) },
+            onCancel = { backStack.pop() },
+            onSave = {
+                ensureNotifications {
+                    if (ffViewModel.mapState.saveCurrentWaypoint(waypointId)) {
+                        backStack.pop()
+                    }
+                }
+            },
+            onDelete = {
+                if (existing != null) {
+                    ffViewModel.deleteWaypoint(existing)
+                    backStack.pop()
+                }
+            },
+        )
+    }
+}
+
+/** Stateless waypoint form: the route entry supplies the form values and callbacks. */
+@Composable
+internal fun WaypointSheetContent(
+    name: String,
+    range: String,
+    showDelete: Boolean,
+    onNameChange: (String) -> Unit,
+    onRangeChange: (String) -> Unit,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Card {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                name,
+                onNameChange,
+                Modifier.fillMaxWidth(),
+                isError = name.isBlank(),
+                supportingText = if (name.isBlank()) {
+                    { Text(stringResource(R.string.waypoint_name_blank_error)) }
+                } else null,
+            )
+            OutlinedTextField(
+                range,
+                onRangeChange,
+                Modifier.fillMaxWidth(),
+                suffix = { Text(stringResource(R.string.waypoint_range_suffix)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                isError = range.toDoubleOrNull() == null,
+                supportingText = if (range.toDoubleOrNull() == null) {
+                    { Text(stringResource(R.string.waypoint_range_error)) }
+                } else null,
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(
-                    waypointName,
-                    { ffViewModel.mapState.setWaypointName(it) },
+                OutlinedButton(
+                    onCancel,
+                    Modifier.weight(1f),
+                ) { Text(stringResource(android.R.string.cancel)) }
+                Button(
+                    onSave,
+                    Modifier.weight(1f),
+                ) { Text(stringResource(android.R.string.ok)) }
+            }
+            if (showDelete) {
+                OutlinedButton(
+                    onDelete,
                     Modifier.fillMaxWidth(),
-                    isError = waypointName.isBlank(),
-                    supportingText = if (waypointName.isBlank()) {
-                        { Text(stringResource(R.string.waypoint_name_blank_error)) }
-                    } else null,
-                )
-                OutlinedTextField(
-                    waypointRange,
-                    { ffViewModel.mapState.setWaypointRange(it) },
-                    Modifier.fillMaxWidth(),
-                    suffix = { Text(stringResource(R.string.waypoint_range_suffix)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    isError = waypointRange.toDoubleOrNull() == null,
-                    supportingText = if (waypointRange.toDoubleOrNull() == null) {
-                        { Text(stringResource(R.string.waypoint_range_error)) }
-                    } else null,
-                )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedButton(
-                        { backStack.pop() },
-                        Modifier.weight(1f),
-                    ) { Text(stringResource(android.R.string.cancel)) }
-                    Button(
-                        {
-                            ensureNotifications {
-                                if (ffViewModel.mapState.saveCurrentWaypoint(waypointId)) {
-                                    backStack.pop()
-                                }
-                            }
-                        },
-                        Modifier.weight(1f),
-                    ) { Text(stringResource(android.R.string.ok)) }
-                }
-                if (waypointId != 0L && existing != null) {
-                    OutlinedButton(
-                        {
-                            ffViewModel.deleteWaypoint(existing)
-                            backStack.pop()
-                        },
-                        Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.delete_place_content_description)) }
-                }
+                ) { Text(stringResource(R.string.delete_place_content_description)) }
             }
         }
     }
-}
+    }

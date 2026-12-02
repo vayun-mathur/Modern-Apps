@@ -35,16 +35,22 @@ fun SecurityCodeDialog(user: User, ffViewModel: FindFamilyViewModel, onDismiss: 
         code = ffViewModel.securityCodeFor(user)
         loading = false
     }
+    SecurityCodeContent(userName = user.name, code = code, loading = loading, onDismiss = onDismiss)
+}
+
+/** Stateless security-code dialog content: the route entry supplies the computed code. */
+@Composable
+internal fun SecurityCodeContent(userName: String, code: String?, loading: Boolean, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.security_code)) },
         text = {
             Column {
-                Text(stringResource(R.string.compare_this_code_with_on_their_device_i, user.name))
+                Text(stringResource(R.string.compare_this_code_with_on_their_device_i, userName))
                 Spacer(Modifier.height(16.dp))
                 when {
                     loading -> Text(stringResource(R.string.computing))
-                    code == null -> Text(stringResource(R.string.couldn_t_compute_yet_s_key_isn_t_availab, user.name))
+                    code == null -> Text(stringResource(R.string.couldn_t_compute_yet_s_key_isn_t_availab, userName))
                     else -> Text(
                         code!!,
                         style = MaterialTheme.typography.titleLarge,

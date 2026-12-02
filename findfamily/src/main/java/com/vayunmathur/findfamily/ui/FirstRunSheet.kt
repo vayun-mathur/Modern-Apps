@@ -60,76 +60,97 @@ fun FirstRunSheet(
     }
 
     Dialog(onDismissRequest = { backStack.pop() }) {
-        Card {
-            Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                when (stage) {
-                    FirstRunStage.PairFamily -> {
-                        Text(
-                            stringResource(R.string.first_run_pair_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
-                        Text(stringResource(R.string.first_run_pair_body))
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            OutlinedButton(
-                                { backStack.pop() },
-                                Modifier.weight(1f),
-                            ) { Text(stringResource(R.string.first_run_later)) }
-                            Button(
-                                { backStack.add(Route.AddPersonDialog()) },
-                                Modifier.weight(1f),
-                            ) { Text(stringResource(R.string.first_run_add_family)) }
-                        }
-                    }
-                    FirstRunStage.EnableLocationSharing -> {
-                        Text(
-                            stringResource(R.string.first_run_location_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
-                        Text(stringResource(R.string.first_run_location_body))
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            OutlinedButton(
-                                { backStack.pop() },
-                                Modifier.weight(1f),
-                            ) { Text(stringResource(R.string.first_run_later)) }
-                            Button(
-                                {
-                                    ensureLocationSharing {
-                                        ffViewModel.refreshPermissions()
-                                        onFinished()
-                                        backStack.pop()
-                                    }
-                                },
-                                Modifier.weight(1f),
-                            ) { Text(stringResource(R.string.first_run_allow_location)) }
-                        }
-                    }
-                    FirstRunStage.Done -> {
-                        // Family + location are in place; the sheet has
-                        // nothing left to stage, so close it.
-                        Text(
-                            stringResource(R.string.first_run_done_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
-                        Text(stringResource(R.string.first_run_done_body))
+        FirstRunSheetContent(
+            stage = stage,
+            onLater = { backStack.pop() },
+            onAddPerson = { backStack.add(Route.AddPersonDialog()) },
+            onEnableLocation = {
+                ensureLocationSharing {
+                    ffViewModel.refreshPermissions()
+                    onFinished()
+                    backStack.pop()
+                }
+            },
+            onDone = {
+                onFinished()
+                backStack.pop()
+            },
+        )
+    }
+}
+
+/**
+ * Stateless first-run sheet content for [stage]: the route entry supplies the
+ * stage and callbacks, so previews render each stage with fixed literals.
+ */
+@Composable
+internal fun FirstRunSheetContent(
+    stage: FirstRunStage,
+    onLater: () -> Unit,
+    onAddPerson: () -> Unit,
+    onEnableLocation: () -> Unit,
+    onDone: () -> Unit,
+) {
+    Card {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when (stage) {
+                FirstRunStage.PairFamily -> {
+                    Text(
+                        stringResource(R.string.first_run_pair_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Text(stringResource(R.string.first_run_pair_body))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onLater,
+                            Modifier.weight(1f),
+                        ) { Text(stringResource(R.string.first_run_later)) }
                         Button(
-                            {
-                                onFinished()
-                                backStack.pop()
-                            },
-                            Modifier.fillMaxWidth(),
-                        ) { Text(stringResource(R.string.first_run_done_action)) }
+                            onAddPerson,
+                            Modifier.weight(1f),
+                        ) { Text(stringResource(R.string.first_run_add_family)) }
                     }
+                }
+                FirstRunStage.EnableLocationSharing -> {
+                    Text(
+                        stringResource(R.string.first_run_location_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Text(stringResource(R.string.first_run_location_body))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onLater,
+                            Modifier.weight(1f),
+                        ) { Text(stringResource(R.string.first_run_later)) }
+                        Button(
+                            onEnableLocation,
+                            Modifier.weight(1f),
+                        ) { Text(stringResource(R.string.first_run_allow_location)) }
+                    }
+                }
+                FirstRunStage.Done -> {
+                    // Family + location are in place; the sheet has
+                    // nothing left to stage, so close it.
+                    Text(
+                        stringResource(R.string.first_run_done_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    Text(stringResource(R.string.first_run_done_body))
+                    Button(
+                        onDone,
+                        Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.first_run_done_action)) }
                 }
             }
         }
     }
-}
+    }

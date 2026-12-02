@@ -25,6 +25,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+/** Fixed fixture instant (2026-02-13) so fixtures never read the wall clock. */
+private val FIXED_NOW = kotlin.time.Instant.parse("2026-02-13T17:41:09Z")
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -72,7 +75,7 @@ class Y3PlatformBitsTest {
     @Test fun noShowSchedulerEnqueuesAndCancels() {
         val alert = com.vayunmathur.findfamily.data.NoShowAlert(
             watchedUserId = 7L, waypointId = 3L,
-            expectedAt = kotlin.time.Clock.System.now() + kotlin.time.Duration.Companion.parse("24h"),
+            expectedAt = FIXED_NOW + kotlin.time.Duration.Companion.parse("24h"),
             grace = kotlin.time.Duration.Companion.parse("30m"),
         )
         NoShowCheckScheduler.schedule(ctx, alert)

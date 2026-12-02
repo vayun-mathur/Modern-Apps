@@ -14,6 +14,16 @@ import com.vayunmathur.findfamily.ui.WaypointSheet
 import com.vayunmathur.findfamily.ui.dialogs.AddLinkDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddPersonDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddTrackerDialog
+import com.vayunmathur.findfamily.ui.dialogs.NoShowAlertDialog
+import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeDialog
+import com.vayunmathur.findfamily.platform.PersonActions
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.findfamily.ui.rememberNotificationPermissionAction
+import com.vayunmathur.library.ui.ConfirmDialog
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.dialog.DatePickerDialog
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
@@ -34,6 +44,7 @@ fun Navigation(
     onNoShowTargetConsumed: () -> Unit = {},
     showFirstRun: Boolean = false,
     onFirstRunFinished: () -> Unit = {},
+    showPermissionUpgrade: Boolean = false,
 ) {
     val backStack = rememberNavBackStack<Route>(Route.MainPage)
 
@@ -43,6 +54,12 @@ fun Navigation(
     LaunchedEffect(showFirstRun) {
         if (showFirstRun && backStack.backStack.lastOrNull() !is Route.FirstRunSheet) {
             backStack.add(Route.FirstRunSheet)
+        }
+    }
+
+    LaunchedEffect(showPermissionUpgrade) {
+        if (showPermissionUpgrade && backStack.backStack.lastOrNull() !is Route.PermissionUpgradeDialog) {
+            backStack.add(Route.PermissionUpgradeDialog)
         }
     }
 
@@ -113,6 +130,55 @@ fun Navigation(
         }
         entry<Route.UwbRangingPage> {
             UwbRangingScreen(backStack, ffViewModel, it.userId)
+        }
+        entry<Route.SecurityCodeDialog>(metadata = DialogPage()) {
+            val users by ffViewModel.users.collectAsState()
+            val user = users.firstOrNull { u -> u.id == it.userId }
+            if (user != null) {
+                SecurityCodeDialog(user, ffViewModel) { backStack.pop() }
+            }
+        }
+        entry<Route.NoShowAlertDialog>(metadata = DialogPage()) {
+            val users by ffViewModel.users.collectAsState()
+            val waypoints by ffViewModel.waypoints.collectAsState()
+            val user = users.firstOrNull { u -> u.id == it.userId }
+            val messenger = rememberMessenger()
+            val notificationsDeniedMessage = stringResource(R.string.notifications_denied)
+            val ensureNotifications = rememberNotificationPermissionAction {
+                messenger.show(notificationsDeniedMessage)
+            }
+            val actions = remember(ffViewModel, ensureNotifications) {
+                object : PersonActions by ffViewModel {
+                    override fun setNoShowAlert(
+                        user: com.vayunmathur.findfamily.data.User,
+                        waypointId: Long?,
+                        expectedAt: kotlin.time.Instant,
+                        graceMinutes: Int,
+                    ) {
+                        ensureNotifications {
+                            ffViewModel.setNoShowAlert(user, waypointId, expectedAt, graceMinutes)
+                        }
+                    }
+                }
+            }
+            if (user != null) {
+                NoShowAlertDialog(
+                    user = user,
+                    waypoints = waypoints,
+                    actions = actions,
+                    onDismiss = { backStack.pop() },
+                )
+            }
+        }
+        entry<Route.PermissionUpgradeDialog>(metadata = DialogPage()) {
+            ConfirmDialog(
+                title = stringResource(R.string.permission_upgrade_dialog_title),
+                message = stringResource(R.string.permission_upgrade_dialog_message),
+                confirmLabel = stringResource(R.string.permission_upgrade_dialog_confirm),
+                dismissLabel = stringResource(R.string.permission_upgrade_dialog_dismiss),
+                onConfirm = { backStack.pop() },
+                onDismiss = { backStack.pop() },
+            )
         }
     }
 }
