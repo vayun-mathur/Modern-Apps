@@ -153,6 +153,23 @@ class MetadataPreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "6-share", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Share() {
+        Screen {
+            ShareSendContent(
+                uiState = SendUiState(
+                    discoveredDevices = Peers,
+                    isScanning = true,
+                    outgoingUris = PickedFiles,
+                    outgoingDisplayNames = PickedNames,
+                ),
+                actions = ShareActions.Noop,
+            )
+        }
+    }
+
     @Composable
     private fun Cards(content: @Composable () -> Unit) {
         Screen {
