@@ -73,7 +73,7 @@ get_app_list|-|Get installed apps (max 100)|
 open_app|-|Open an app given its package id|package_id^S^1^package id
 send_message|-|Send a message|recipient^S^1^~message^S^1^
 make_phone_call|-|Make a phone call|recipient^S^1^
-set_alarm|C|Set an alarm in the Clock app at a specific hour and minute (24-hour time) (requires confirmation).|hour^N^1^hour in 24-hour format, 0-23~minute^N^1^minute, 0-59~label^S^0^optional label for the alarm
+set_alarm|C|Set an alarm in the Clock app at a specific hour and minute (24-hour time) (requires confirmation).|hour^N^1^hour 0-23 (24h)~minute^N^1^minute 0-59~label^S^0^optional label
 set_timer|C|Start a countdown timer in the Clock app for a number of seconds (requires confirmation).|seconds^N^1^timer length in seconds~label^S^0^optional label for the timer
 set_conversation_title|-|Set title of current conversation. Mandatory for first response|new_title^S^1^
 get_weather|-|Get the current weather conditions at a specific latitude/longitude.|latitude^N^1^~longitude^N^1^
@@ -84,8 +84,10 @@ maps_search_places|-|Search Maps places by name/category; returns lat/lng for ge
 maps_get_saved_places|-|Get user's saved Maps places (name and coordinates only).|query^S^0^name filter~limit^N^0^max 1-10 (default 10)
 get_ride_estimate|-|Get a ride fare and pickup ETA estimate from the Taxi app.|pickup_lat^N^1^pickup latitude~pickup_lng^N^1^pickup longitude~dest_lat^N^1^destination latitude~dest_lng^N^1^destination longitude~pickup_label^S^0^optional pickup label~dest_label^S^0^optional destination label
 food_order_lookup|-|Check whether a named restaurant is orderable near a location via the FoodDelivery app.|name^S^1^restaurant name~lat^N^1^latitude~lng^N^1^longitude~address^S^0^optional address
+calculator_evaluate|-|Evaluate a math expression with the Calculator app (functions, pi/e, units like 5km+2mi). Returns one scalar result.|expression^S^1^math expression, up to 200 chars
+calculator_convert_unit|-|Convert a value between units with the Calculator app (incl. currency codes like USD).|value^N^1^value to convert~from_unit^S^1^source unit: km, ft, degC, USD~to_unit^S^1^target unit: mi, m, degF, EUR
 search_contacts|-|Search contacts by name or phone number substring (case-insensitive, max 10 results).|query^S^1^name or phone substring to search for
-web_search|-|Search the web for current/external facts. Returns numbered results; web_read_result reads the best ones.|query^S^1^search query~count^N^0^optional result count, 1-10 (default 5)~kind^S^0^optional: text (default) or news
+web_search|-|Search the web for current/external facts. Returns numbered results; web_read_result reads the best ones.|query^S^1^search query~count^N^0^result count 1-10 (default 5)~kind^S^0^text (default) or news
 web_read|-|Read a web page by URL and return its extracted text.|url^S^1^page URL to read
 web_read_result|-|Read a result from the last web_search by its 1-based index.|index^N^1^1-based index into the last web_search results~offset^N^0^optional character offset for long pages
 find_conversations|-|Find Communicate conversations by name, number or snippet. Returns thread_key values for get_conversation_messages.|query^S^0^name, number or text to search (blank lists recent)~limit^N^0^optional max conversations 1-50 (default 5)
@@ -95,16 +97,16 @@ send_message_v2|C|Send via Communicate (requires confirmation, EXPLICIT request 
 find_restaurants|-|Find restaurants near a location via the FoodDelivery app, optionally filtered by name or tag.|query^S^0^optional name or tag filter~lat^N^1^latitude~lng^N^1^longitude~limit^N^0^optional max results (default 5)
 get_restaurant_menu|-|Get the menu of a restaurant (merchant_id from find_restaurants). Items carry ids, prices in cents, availability and modifier groups.|merchant_id^N^1^merchant id from find_restaurants
 food_get_cart|-|Get the current FoodDelivery cart (items and total)|
-food_set_cart|L|Replace the FoodDelivery cart with items_json: a JSON array like [{"itemId":1,"qty":2,"modifierIds":[]}]. The cart is re-validated and shown back to the user right away; no order is placed and no money moves.|merchant_id^N^1^merchant id the items belong to~items_json^S^1^JSON array of {itemId, qty, modifierIds}
-food_prepare_order|-|Price the current cart (pickup or delivery) without creating an order; returns the summary the user confirms in FoodDelivery.|merchant_id^N^1^merchant id of the cart~is_pickup^N^0^1 for pickup, 0 (default) for delivery~address_id^S^0^optional saved address id~tip_cents^N^0^optional tip in cents~promo^S^0^optional promo code
-place_food_order|H|Show the order summary for the current cart. The user places and pays for the order in the FoodDelivery app itself; this never creates an order or charges a card.|merchant_id^N^1^merchant id of the cart
+food_set_cart|L|Replace the FoodDelivery cart with items_json: [{"itemId":1,"qty":2,"modifierIds":[]}]. Re-validated and shown back; no order is placed and no money moves.|merchant_id^N^1^merchant id the items belong to~items_json^S^1^JSON array of {itemId, qty, modifierIds}
+food_prepare_order|-|Price the current cart (pickup or delivery); creates no order.|merchant_id^N^1^merchant id~is_pickup^N^0^1 pickup, 0 delivery (default)~address_id^S^0^optional address id~tip_cents^N^0^optional tip (cents)~promo^S^0^optional promo
+place_food_order|H|Show the current cart's order summary. The user places and pays in FoodDelivery itself; this never creates an order or charges a card.|merchant_id^N^1^merchant id
 get_food_orders|-|Get the user's past FoodDelivery orders|
-search_products|-|Search the Shop catalog. Each result is one purchasable variant with its variant_id, store and exact price.|query^S^1^search text~limit^N^0^optional max results (default 5)
-get_product_detail|-|Get one product's variants with exact prices and availability. Confirm the exact variant with the user before adding it to the cart.|shop_domain^S^1^store domain from search_products~product_id^S^1^product id from search_products~variant_id^S^0^optional variant to price
+search_products|-|Search the Shop catalog. Each result is one purchasable variant with its variant_id, store and exact price.|query^S^1^search text~limit^N^0^max results (default 5)
+get_product_detail|-|Get one product's variants (exact prices, availability). Confirm the exact variant with the user before adding to cart.|shop_domain^S^1^store domain~product_id^S^1^product id~variant_id^S^0^optional variant to price
 shop_get_cart|-|Get the current Shop cart, grouped by store|
-shop_add_to_cart|L|Add an exact variant to the Shop cart (re-verified first, shown back; no checkout).|shop_domain^S^1^store domain from search_products~variant_id^S^1^exact variant id from get_product_detail~quantity^N^0^quantity 1-99 (default 1)
+shop_add_to_cart|L|Add an exact variant to the Shop cart (re-verified first, shown back; no checkout).|shop_domain^S^1^store domain~variant_id^S^1^exact variant id~quantity^N^0^quantity 1-99 (default 1)
 shop_remove_from_cart|L|Remove a variant from the Shop cart; the cart is shown back to the user.|variant_id^S^1^variant id to remove
-start_shop_checkout|H|Show the per-store cart summary for one store. The user checks out in the Shop app itself; this never creates a checkout or charges anything, and opening the cart is not a paid order.|shop_domain^S^1^store domain to check out
+start_shop_checkout|H|Show the per-store cart summary for one store. The user checks out in Shop itself; this never creates a checkout or charges anything.|shop_domain^S^1^store domain to check out
 get_shop_orders|-|Get the user's Shop order summaries|
 get_memories|-|Get memories (last 100)|
 remove_memory|C|Remove a memory by its id (requires confirmation)|id^N^1^

@@ -16,6 +16,7 @@
     <uses-permission android:name="com.vayunmathur.music.permissions.ACCESS_MUSIC" />
     <uses-permission android:name="com.vayunmathur.email.permissions.ACCESS_EMAIL" />
     <uses-permission android:name="com.vayunmathur.clock.permissions.ACCESS_CLOCK" />
+    <uses-permission android:name="com.vayunmathur.calculator.permissions.ACCESS_CALCULATOR" />
     <uses-permission android:name="com.vayunmathur.todo.permissions.ACCESS_TODO" />
     <uses-permission android:name="com.vayunmathur.maps.permissions.ACCESS_MAPS" />
     <uses-permission android:name="com.vayunmathur.taxi.permissions.ACCESS_RIDES" />

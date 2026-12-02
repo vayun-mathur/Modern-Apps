@@ -5,6 +5,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import com.vayunmathur.library.log.Log
 import androidx.core.net.toUri
+import com.vayunmathur.library.intents.calculator.ConvertUnitQuery
+import com.vayunmathur.library.intents.calculator.ConvertUnitResultData
+import com.vayunmathur.library.intents.calculator.EvaluateQuery
+import com.vayunmathur.library.intents.calculator.EvaluateResultData
 import com.vayunmathur.library.intents.calendar.EventData
 import com.vayunmathur.library.intents.clock.SetAlarmData
 import com.vayunmathur.library.intents.clock.SetTimerData
@@ -252,6 +256,26 @@ internal abstract class AssistantCoreToolIntents(
             WeatherNameRequest(location),
         )
         return result.error ?: result.toString()
+    }
+
+    suspend fun calculatorEvaluate(expression: String): String {
+        val result: EvaluateResultData = launchIntent(
+            context,
+            "com.vayunmathur.calculator",
+            "com.vayunmathur.calculator.intents.EvaluateIntent",
+            EvaluateQuery(expression),
+        )
+        return summarizeEvaluateResult(result)
+    }
+
+    suspend fun calculatorConvertUnit(value: Double, fromUnit: String, toUnit: String): String {
+        val result: ConvertUnitResultData = launchIntent(
+            context,
+            "com.vayunmathur.calculator",
+            "com.vayunmathur.calculator.intents.ConvertUnitIntent",
+            ConvertUnitQuery(value, fromUnit, toUnit),
+        )
+        return summarizeConvertUnitResult(value, fromUnit, result)
     }
 
     suspend fun getDirections(

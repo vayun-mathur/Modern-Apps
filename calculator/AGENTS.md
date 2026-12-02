@@ -4,7 +4,7 @@
 
 _Install: ./install calculator (dev by default)._
 - Gradle: :calculator / dir: calculator/
-- Package roots present: ui, widget
+- Package roots present: ui, widget, domain, platform, network, intents
 - Entry files: MainActivity.kt + Route.kt + Navigation.kt (tab destinations: Calculator, Graph, Units)
 - Deps: :library:network, :library:widgets
 - Metadata: metadata_data/calculator.md (present)
@@ -42,6 +42,10 @@ _Install: ./install calculator (dev by default)._
 - com/vayunmathur/calculator/domain/BasicUnitCategories.kt
 - com/vayunmathur/calculator/util/CurrencyApi.kt — only network call
 - com/vayunmathur/calculator/util/Formatting.kt
+### intents/ — assistant IPC (validated contracts over the engines above)
+- com/vayunmathur/calculator/intents/CalculatorContract.kt — caps + validation (expression ≤200 ch, result ≤100 ch); evaluation reuses `domain/Expression`, conversion reuses `domain/UnitRegistry` + live currency category
+- com/vayunmathur/calculator/intents/EvaluateIntent.kt — `calculator_evaluate` (scalar result)
+- com/vayunmathur/calculator/intents/ConvertUnitIntent.kt — `calculator_convert_unit` (the app's one network call, live rates, only for currency pairs)
 ### widget/ — Glance widgets sharing the same logic
 - com/vayunmathur/calculator/widget/CalculatorGlanceWidget.kt
 - com/vayunmathur/calculator/widget/CalculatorGlanceWidgetReceiver.kt

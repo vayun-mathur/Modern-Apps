@@ -120,6 +120,7 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.email" to "Email",
             "com.vayunmathur.weather" to "Weather",
             "com.vayunmathur.clock" to "Clock",
+            "com.vayunmathur.calculator" to "Calculator",
             "com.vayunmathur.todo" to "Todo",
             "com.vayunmathur.maps" to "Maps",
             "com.vayunmathur.taxi" to "Taxi",
@@ -469,6 +470,35 @@ fun summarizeRideEstimate(result: RideEstimateResult): String =
     } else {
         "Ride estimate: ${result.fareEstimate}, pickup ETA ${result.etaMinutes} min"
     }
+
+/** One-line calculator result for the model: the provider-formatted scalar, or its error. */
+fun summarizeEvaluateResult(result: com.vayunmathur.library.intents.calculator.EvaluateResultData): String =
+    result.error?.let { "Error: $it" } ?: result.result
+
+/** One-line unit conversion for the model: `5 km = 3.10686 mi`, or the provider's error. */
+fun summarizeConvertUnitResult(
+    value: Double,
+    fromUnit: String,
+    result: com.vayunmathur.library.intents.calculator.ConvertUnitResultData,
+): String {
+    result.error?.let { return "Error: $it" }
+    val converted = result.result ?: return "Error: no conversion result"
+    return "${formatScalar(value)} $fromUnit = ${formatScalar(converted)} ${result.unit}"
+}
+
+/** Display form for a scalar: 12 significant digits, plain notation for normal magnitudes. */
+private fun formatScalar(value: Double): String {
+    if (!value.isFinite()) return value.toString()
+    if (value == 0.0) return "0"
+    val rounded = java.math.BigDecimal(value)
+        .round(java.math.MathContext(12)).stripTrailingZeros()
+    val magnitude = kotlin.math.abs(value)
+    return if (magnitude >= 1e12 || magnitude < 1e-6) {
+        rounded.toString().replace("E", "e")
+    } else {
+        rounded.toPlainString()
+    }
+}
 
 /** Short order-lookup summary for the model. */
 fun summarizeOrderLookup(result: OrderLookupResult): String =

@@ -160,6 +160,16 @@ class AssistantTools(
                 intents.getHealthMetricSummary(a.string("metric"), a.string("range", "7d"))
             }
         },
+        "calculator_evaluate" to { a ->
+            intents.runTool { intents.calculatorEvaluate(a.string("expression")) }
+        },
+        "calculator_convert_unit" to { a ->
+            intents.runTool {
+                intents.calculatorConvertUnit(
+                    a.number("value"), a.string("from_unit"), a.string("to_unit"),
+                )
+            }
+        },
         "get_directions" to { a ->
             intents.runTool {
                 intents.getDirections(
