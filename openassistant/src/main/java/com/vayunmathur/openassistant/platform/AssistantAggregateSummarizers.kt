@@ -1,5 +1,7 @@
 package com.vayunmathur.openassistant.platform
 
+import com.vayunmathur.library.intents.astronomy.AstronomyTonightData
+import com.vayunmathur.library.intents.astronomy.MAX_TONIGHT_SUMMARY_CHARS
 import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.intents.health.HealthMetricSummaryData
 import com.vayunmathur.library.intents.news.NewsArticleExcerptData
@@ -122,3 +124,10 @@ fun summarizeNewsArticle(data: NewsArticleExcerptData): String {
     val more = data.nextOffset?.let { "\n(next page: news_read_article offset=$it)" } ?: ""
     return "${data.title.take(160)}$byline\n${data.excerpt.take(3_000)}$more"
 }
+
+fun summarizeAstronomyTonight(result: AstronomyTonightData): String =
+    when {
+        result.error != null -> "Error: ${result.error}"
+        result.summary.isBlank() -> "No astronomy summary available"
+        else -> result.summary.take(MAX_TONIGHT_SUMMARY_CHARS)
+    }

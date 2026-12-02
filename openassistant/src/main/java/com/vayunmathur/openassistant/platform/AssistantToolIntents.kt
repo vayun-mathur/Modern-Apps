@@ -78,6 +78,8 @@ import com.vayunmathur.library.intents.news.NewsSearchQuery
 import com.vayunmathur.library.intents.news.NewsStoryData
 import com.vayunmathur.library.intents.news.NewsStoryQuery
 import com.vayunmathur.library.intents.news.NewsTopQuery
+import com.vayunmathur.library.intents.astronomy.AstronomyTonightData
+import com.vayunmathur.library.intents.astronomy.MAX_TONIGHT_SUMMARY_CHARS
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
@@ -137,6 +139,11 @@ internal class AssistantToolIntents(context: Context) : AssistantCoreToolIntents
             "com.vayunmathur.fooddelivery" to "FoodDelivery",
             "com.vayunmathur.communicate" to "Communicate",
             "com.vayunmathur.shop" to "Shop",
+            "com.vayunmathur.astronomy" to "Astronomy",
+            "com.vayunmathur.education" to "Education",
+            "com.vayunmathur.health" to "Health",
+            "com.vayunmathur.news" to "News",
+            "com.vayunmathur.screentime" to "Screentime",
         )
 
         fun getMissingAppMessage(packageName: String): String {

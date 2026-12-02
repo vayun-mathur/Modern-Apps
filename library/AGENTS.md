@@ -32,6 +32,7 @@
 - com/vayunmathur/library/intents/weather/WeatherData.kt
 - com/vayunmathur/library/intents/health/HealthMetricData.kt — aggregate-only health summary query/result (no record-level fields)
 - com/vayunmathur/library/intents/calculator/CalculatorData.kt
+- com/vayunmathur/library/intents/astronomy/AstronomyData.kt — `TonightQuery`/`AstronomyTonightData` (capped summary, `MAX_TONIGHT_SUMMARY_CHARS`)
 ### util/ — navigation, intents, messenger, storage, games glue
 - com/vayunmathur/library/util/Navigation.kt — `NavKey` + `MainNavigation` + `rememberNavBackStack`
 - com/vayunmathur/library/util/NavigationBottomBar.kt

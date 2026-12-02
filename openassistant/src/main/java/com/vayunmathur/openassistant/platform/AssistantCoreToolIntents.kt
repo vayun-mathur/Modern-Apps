@@ -76,6 +76,8 @@ import kotlinx.serialization.serializer
 import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
 import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
 import com.vayunmathur.library.intents.education.EducationProgressData
+import com.vayunmathur.library.intents.astronomy.AstronomyTonightData
+import com.vayunmathur.library.intents.astronomy.TonightQuery
 
 
 /**
@@ -363,4 +365,13 @@ internal abstract class AssistantCoreToolIntents(
             Unit,
         )
 
+    suspend fun getAstronomyTonight(latitude: Double?, longitude: Double?): String {
+        val result: AstronomyTonightData = launchIntent(
+            context,
+            "com.vayunmathur.astronomy",
+            "com.vayunmathur.astronomy.intents.TonightIntent",
+            TonightQuery(latitude, longitude),
+        )
+        return summarizeAstronomyTonight(result)
+    }
 }

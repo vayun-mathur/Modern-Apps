@@ -35,6 +35,7 @@ import com.vayunmathur.openassistant.platform.summarizeSendResult
 import com.vayunmathur.openassistant.platform.summarizeDirections
 import com.vayunmathur.openassistant.platform.summarizeRideEstimate
 import com.vayunmathur.openassistant.platform.summarizeOrderLookup
+import com.vayunmathur.openassistant.platform.summarizeAstronomyTonight
 import com.vayunmathur.openassistant.platform.parseSetCartItems
 
 /**
@@ -106,6 +107,24 @@ class SummarizeNewToolsTest {
         // The cap drops later orders without a marker of its own.
         val many = (1..15).map { FoodOrderData(it, null, 7, "Joe's", "done", 1, 1) }
         assertEquals(10, summarizeFoodOrders(many).lines().size)
+    }
+
+    @Test fun astronomyTonightSummarizesCapsAndErrors() {
+        val data = com.vayunmathur.library.intents.astronomy.AstronomyTonightData(
+            summary = "Tonight: sunset 20:00. Moon: Full Moon, 100% lit.")
+        assertEquals(data.summary, summarizeAstronomyTonight(data))
+        assertEquals(
+            "Error: latitude out of range (-90 to 90)",
+            summarizeAstronomyTonight(
+                com.vayunmathur.library.intents.astronomy.AstronomyTonightData(
+                    error = "latitude out of range (-90 to 90)")),
+        )
+        assertEquals("No astronomy summary available", summarizeAstronomyTonight(
+            com.vayunmathur.library.intents.astronomy.AstronomyTonightData()))
+        val long = summarizeAstronomyTonight(
+            com.vayunmathur.library.intents.astronomy.AstronomyTonightData(
+                summary = "x".repeat(2_000)))
+        assertEquals(com.vayunmathur.library.intents.astronomy.MAX_TONIGHT_SUMMARY_CHARS, long.length)
     }
 
     @Test fun parseSetCartItemsAcceptsOnlyTheDocumentedShape() {

@@ -73,22 +73,22 @@ get_app_list|-|Get installed apps (max 100)|
 open_app|-|Open an app given its package id|package_id^S^1^package id
 send_message|-|Send a message|recipient^S^1^~message^S^1^
 make_phone_call|-|Call a phone number|recipient^S^1^
-set_alarm|C|Set Clock alarm at hour/minute 24h (confirmation).|hour^N^1^hour 0-23 (24h)~minute^N^1^minute 0-59~label^S^0^optional label
-set_timer|C|Start Clock countdown timer in seconds (confirmation).|seconds^N^1^timer length in seconds~label^S^0^optional label for the timer
+set_alarm|C|Set Clock alarm at hour/minute 24h (confirmation).|hour^N^1^hour 0-23 (24h)~minute^N^1^minute 0-59~label^S^0^label
+set_timer|C|Start Clock countdown timer in seconds (confirmation).|seconds^N^1^timer length in seconds~label^S^0^label for the timer
 set_conversation_title|-|Set current conversation title. Mandatory first response.|new_title^S^1^
 get_weather|-|Current weather at lat/lng.|latitude^N^1^~longitude^N^1^
 get_weather_by_name|-|Current weather for a named place.|location^S^1^place name
 screentime_get_usage|-|Today's screen time: total + top 5 apps.|
 render_ui|-|Render rich UI card (A2UI) with reply; prefer over ```a2ui fence. components_json {"components":[...]} or array; data_json optional.|components_json^S^1^A2UI components JSON~data_json^S^0^data JSON
 get_directions|-|Directions between coordinates: distance, duration.|from_lat^N^1^origin lat~from_lng^N^1^origin lng~to_lat^N^1^dest lat~to_lng^N^1^dest lng~mode^S^0^drive (default), transit, walk, or bicycle
-maps_search_places|-|Search Maps places; returns lat/lng.|query^S^1^name or category~near_lat^N^0^near latitude~near_lng^N^0^near longitude~category^S^0^e.g. Cafe~limit^N^0^1-10 (default 5)
-maps_get_saved_places|-|Saved Maps places (name + coordinates).|query^S^0^filter~limit^N^0^max 1-10 (default 10)
+maps_search_places|-|Search Maps places; returns lat/lng.|query^S^1^name or category~near_lat^N^0^near lat~near_lng^N^0^near lng~category^S^0^e.g. Cafe~limit^N^0^1-10 (def 5)
+maps_get_saved_places|-|Saved Maps places (name + coordinates).|query^S^0^filter~limit^N^0^max 1-10 (def 10)
 get_ride_estimate|-|Taxi fare + pickup ETA.|pickup_lat^N^1^pickup lat~pickup_lng^N^1^pickup lng~dest_lat^N^1^dest lat~dest_lng^N^1^dest lng~pickup_label^S^0^pickup label~dest_label^S^0^dest label
-food_order_lookup|-|Check if a named restaurant is orderable nearby (FoodDelivery).|name^S^1^name~lat^N^1^latitude~lng^N^1^longitude~address^S^0^optional address
+food_order_lookup|-|Restaurant orderable nearby? (FoodDelivery).|name^S^1^name~lat^N^1^lat~lng^N^1^lng~address^S^0^address
 calculator_evaluate|-|Evaluate math expression via Calculator (functions, pi/e, units 5km+2mi).|expression^S^1^expression (200 chars)
 calculator_convert_unit|-|Convert a value between units via Calculator (incl. currency like USD).|value^N^1^value~from_unit^S^1^from: km, ft, degC, USD~to_unit^S^1^to: mi, m, degF, EUR
 search_contacts|-|Search contacts by name/phone substring (max 10).|query^S^1^name/phone substring
-web_search|-|Web search for current facts. Numbered results; web_read_result reads them.|query^S^1^search query~count^N^0^count 1-10 (default 5)~kind^S^0^text (default) or news
+web_search|-|Web search for current facts. Numbered results; web_read_result reads them.|query^S^1^search query~count^N^0^count 1-10 (def 5)~kind^S^0^text (default) or news
 web_read|-|Read a web page by URL and return its extracted text.|url^S^1^page URL to read
 web_read_result|-|Read a result from the last web_search by its 1-based index.|index^N^1^1-based index into the last web_search results~offset^N^0^optional character offset for long pages
 find_conversations|-|Find Communicate conversations by name, number or snippet. Returns thread_key values for get_conversation_messages.|query^S^0^name, number or text to search (blank lists recent)~limit^N^0^optional max conversations 1-50 (default 5)
@@ -102,7 +102,7 @@ food_set_cart|L|Replace FoodDelivery cart with items_json [{itemId,qty,modifierI
 food_prepare_order|-|Price cart (pickup/delivery); no order created.|merchant_id^N^1^merchant id~is_pickup^N^0^1 pickup, 0 delivery (default)~address_id^S^0^address id~tip_cents^N^0^tip (cents)~promo^S^0^promo
 place_food_order|H|Show the current cart's order summary. The user places and pays in FoodDelivery itself; this never creates an order or charges a card.|merchant_id^N^1^merchant id
 get_food_orders|-|Get the user's past FoodDelivery orders|
-search_products|-|Search the Shop catalog. Each result is one purchasable variant with its variant_id, store and exact price.|query^S^1^search text~limit^N^0^max (default 5)
+search_products|-|Search the Shop catalog. Each result is one purchasable variant with its variant_id, store and exact price.|query^S^1^search text~limit^N^0^max (def 5)
 get_product_detail|-|One product's variants (prices, availability). Confirm variant before adding to cart.|shop_domain^S^1^domain~product_id^S^1^product id~variant_id^S^0^variant to price
 shop_get_cart|-|Get the current Shop cart, grouped by store|
 shop_add_to_cart|L|Add exact variant to Shop cart (re-verified; no checkout).|shop_domain^S^1^domain~variant_id^S^1^exact variant id~quantity^N^0^qty 1-99 (default 1)
@@ -118,4 +118,5 @@ news_read_article|-|Read a News article (3000 chars/page)|url^S^1^from a news re
 health_get_metric_summary|-|Health summary aggregates only: latest/avg/min/max/totals.|metric^S^1^steps/sleep/weight/heart_rate/hydration~range^S^0^today/7d (default)/30d
 remove_memory|C|Remove a memory by its id (requires confirmation)|id^N^1^
 add_to_memory|-|Add a new memory to the list of memories|content^S^1^
+astronomy_get_tonight|-|Tonight: sunset, Moon, planets.|latitude^N^0^~longitude^N^0^
 """

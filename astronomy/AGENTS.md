@@ -4,7 +4,7 @@
 
 _Install: ./install astronomy (dev by default)._
 - Gradle: :astronomy / dir: astronomy/
-- Package roots present: ui, data, domain, platform
+- Package roots present: ui, data, domain, platform, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: (none declared — bundled catalogs, Rust ephemeris)
 - Metadata: metadata_data/astronomy.md (present)
@@ -13,7 +13,7 @@ _Install: ./install astronomy (dev by default)._
 ## Overview
 **Purpose:** Offline AR night-sky viewer — sensor-tracked sky map, camera passthrough, time scrubber, bundled star/planet catalogs, rise/set search. 100% offline.
 **Key features:** `ui/SkyCanvas` + grid/art layers over `domain/projection/` (stereographic) fed by `domain/engine/` calculators (solar/lunar/planetary/rise-set/time) with a Rust core (`domain/AstronomyNative`); catalogs in `data/` validated at build time by `scripts/` generators.
-**Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/SkyMapPage.kt` → `platform/AstronomyViewModel.kt` → `domain/engine/TimeEngine.kt`.
+**Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/SkyMapPage.kt` → `platform/AstronomyViewModel.kt` → `domain/engine/TimeEngine.kt`. Assistant entry: `intents/TonightIntent` (OpenAssistant `astronomy_get_tonight`) returns one capped tonight summary (Sun/Moon times, Moon phase, brightest visible planets) computed by the domain calculators; DTOs in `library/intents/astronomy/`, signature-permission gated.
 **Gotchas:** Catalog data is generated (`scripts/` DB generators) — never hand-edit; sensor + location drive the sky, test with movement, not static.
 
 ## Key files
@@ -35,6 +35,9 @@ _Install: ./install astronomy (dev by default)._
 - com/vayunmathur/astronomy/domain/projection/SkyProjection.kt
 - com/vayunmathur/astronomy/domain/projection/StereographicProjection.kt
 - com/vayunmathur/astronomy/domain/projection/ViewState.kt
+### intents/ — assistant IPC
+- com/vayunmathur/astronomy/intents/TonightIntent.kt — validated `TonightQuery` → capped `AstronomyTonightData` summary; explicit location pair or saved observer fallback
+- com/vayunmathur/astronomy/intents/TonightSummary.kt — location validation + pure tonight-summary builder over the domain calculators
 ### platform/ — ViewModel + location
 - com/vayunmathur/astronomy/platform/AstronomyViewModel.kt
 - com/vayunmathur/astronomy/platform/AstronomyUiContract.kt

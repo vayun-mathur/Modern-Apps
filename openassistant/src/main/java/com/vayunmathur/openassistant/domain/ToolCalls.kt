@@ -43,6 +43,7 @@ data class ToolSpec(
 class ToolArgs(private val values: Map<String, Any>) {
     fun string(name: String, default: String = ""): String = values[name] as? String ?: default
     fun number(name: String): Double = values[name] as? Double ?: 0.0
+    fun numberOrNull(name: String): Double? = values[name] as? Double
 }
 
 /** Contract for tool args result. */

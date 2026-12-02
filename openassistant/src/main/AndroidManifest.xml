@@ -37,6 +37,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="com.vayunmathur.astronomy.permissions.ACCESS_ASTRONOMY" />
 
     <permission
         android:name="com.vayunmathur.openassistant.permission.ACCESS_INFERENCE"

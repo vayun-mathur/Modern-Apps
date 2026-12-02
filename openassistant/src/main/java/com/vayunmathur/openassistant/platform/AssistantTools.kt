@@ -218,6 +218,11 @@ class AssistantTools(
                 )
             }
         },
+        "astronomy_get_tonight" to { a ->
+            intents.runTool {
+                intents.getAstronomyTonight(a.numberOrNull("latitude"), a.numberOrNull("longitude"))
+            }
+        },
         "get_directions" to { a ->
             intents.runTool {
                 intents.getDirections(
