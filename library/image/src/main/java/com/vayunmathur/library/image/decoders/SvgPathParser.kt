@@ -29,7 +29,6 @@ internal const val CUBIC_POINTS = 6
 internal const val SMOOTH_CUBIC_POINTS = 4
 internal const val QUADRATIC_POINTS = 4
 internal const val SMOOTH_QUADRATIC_POINTS = 2
-internal const val ARC_POINTS = 7
 
 internal const val CUBIC_SMOOTH_PREVIOUS = 'C'
 internal const val CUBIC_SMOOTH_CONTINUATION = 'S'
@@ -436,10 +435,15 @@ internal fun PathDataParser.applyArc(relative: Boolean) {
 }
 
 internal fun PathDataParser.applySingleArc(relative: Boolean): Boolean {
-    val values = readNumbers(ARC_POINTS) ?: return false
-    val largeArc = readArcFlag(values[ARC_LARGE_ARC_INDEX]) ?: return false
-    val sweep = readArcFlag(values[ARC_SWEEP_INDEX]) ?: return false
-    val (x, y) = absolutePair(values[ARC_END_X_INDEX], values[ARC_END_Y_INDEX], relative)
+    // rx, ry and the x-axis rotation are numbers, but the two flags are
+    // single characters, not numbers: a generator may pack them against
+    // each other and the endpoint (`0 01100 0`), so each flag consumes
+    // exactly one character via parseFlag instead of a numeric token.
+    val values = readNumbers(ARC_HEADER_POINTS) ?: return false
+    val largeArc = parseFlag() ?: return false
+    val sweep = parseFlag() ?: return false
+    val endpoint = readPoint() ?: return false
+    val (x, y) = absolutePair(endpoint.first, endpoint.second, relative)
     val (cursorX, cursorY) = cursorPosition()
     arcTo(
         path,
@@ -460,24 +464,10 @@ internal fun PathDataParser.applySingleArc(relative: Boolean): Boolean {
 }
 
 internal const val ARC_COMMAND = 'A'
+internal const val ARC_HEADER_POINTS = 3
 internal const val ARC_RADIUS_X_INDEX = 0
 internal const val ARC_RADIUS_Y_INDEX = 1
 internal const val ARC_ANGLE_INDEX = 2
-internal const val ARC_LARGE_ARC_INDEX = 3
-internal const val ARC_SWEEP_INDEX = 4
-internal const val ARC_END_X_INDEX = 5
-internal const val ARC_END_Y_INDEX = 6
-
-internal fun readArcFlag(value: Float): Int? {
-    if (value == FLAG_ZERO_VALUE) return ARC_FLAG_ZERO
-    if (value == FLAG_ONE_VALUE) return ARC_FLAG_ONE
-    return null
-}
-
-internal const val FLAG_ZERO_VALUE = 0f
-internal const val FLAG_ONE_VALUE = 1f
-internal const val ARC_FLAG_ZERO = 0
-internal const val ARC_FLAG_ONE = 1
 
 internal fun PathDataParser.applyClose() {
     path.close()
