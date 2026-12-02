@@ -439,8 +439,54 @@ internal object OfflineRouterTransit {
         for (line in raw) {
             lineToRailLine(line)?.let { out.add(it) }
         }
-        return out
+        return dedupeRailLines(out)
     }
+
+    /**
+     * One rendered path per route and direction.
+     *
+     * The native side already collapses same-termini pattern variants, but
+     * lines arriving from several feeds (the legacy sidecar list) can repeat
+     * a route the world pack also carries. Two lines are the same
+     * route-direction when name, mode, colour and the ordered termini
+     * (first and last points) agree; only the longest geometry survives.
+     * Corridor spans of one route have distinct termini, so they are not
+     * merged away — only true re-draws of one run are.
+     */
+    internal fun dedupeRailLines(lines: List<RailLine>): List<RailLine> {
+        val best = LinkedHashMap<List<Any?>, RailLine>()
+        for (line in lines) {
+            val key = listOf<Any?>(
+                line.name, line.mode, line.color,
+                line.points.firstOrNull(), line.points.lastOrNull(),
+            )
+            val kept = best[key]
+            if (kept == null || line.points.size > kept.points.size) {
+                best[key] = line
+            }
+        }
+        return best.values.toList()
+    }
+
+    /**
+     * The hex colour a rail line draws in: the GTFS `route_color` when the
+     * pack carries one, else the per-mode fallback the native
+     * `fallback_color` uses, so a colourless route draws in its mode's
+     * colour here exactly as it does natively — never in one generic
+     * fallback colour for every mode.
+     */
+    internal fun railLineColorHex(color: Int, routeType: Int): String =
+        if (color != 0) {
+            String.format("%06X", color and RGB_MASK)
+        } else {
+            when {
+                routeType == 1 || routeType in 400..499 -> "E4002B"
+                routeType == 0 || routeType == 5 || routeType == 900 -> "FFD200"
+                routeType == 2 || routeType in 100..199 -> "0057A8"
+                routeType == 12 -> "9D9D9D"
+                else -> "666666"
+            }
+        }
 
     private fun lineToRailLine(line: OfflineRouter.RawRailLine): RailLine? {
         if (line.coords.size < MIN_RAIL_COORDS) return null
@@ -448,8 +494,7 @@ internal object OfflineRouterTransit {
         if (points.size < MIN_RAIL_POINTS) return null
         return RailLine(
             name = line.name,
-            color = if (line.color == 0) null
-                else String.format("%06X", line.color and RGB_MASK),
+            color = railLineColorHex(line.color, line.routeType),
             mode = gtfsRouteTypeToMode(line.routeType),
             points = points,
             ordinal = line.ordinal,

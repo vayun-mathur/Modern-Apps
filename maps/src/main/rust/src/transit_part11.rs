@@ -188,6 +188,7 @@ pub fn rail_lines(
         }
     }
     sort_serving(&mut serving);
+    let mut serving = dedupe_route_directions(serving);
 
     // Dedup: whole lines only. A line 95% drawn in its colour adds nothing;
     // past four services over one metre the track is fully said.
@@ -203,7 +204,9 @@ fn fan_corridors(serving: &mut [Serving]) -> Vec<RailLine> {
         std::collections::HashMap::new();
     let mut mode_cover: std::collections::HashMap<u32, crate::corridor_spans::Covered> =
         std::collections::HashMap::new();
-    for (at, s) in serving.iter().enumerate() {
+    let longest_first = longest_first_order(serving);
+    for at in longest_first {
+        let s = &serving[at];
         let color_cover = by_color.entry(s.color).or_default();
         if color_cover.covered_fraction(&s.points) >= MOSTLY_DRAWN {
             continue;
@@ -217,6 +220,7 @@ fn fan_corridors(serving: &mut [Serving]) -> Vec<RailLine> {
         color_cover.add_tagged(&s.points, 0);
         kept.push(at);
     }
+    kept.sort_unstable();
 
     // Corridor assignment over the survivors.
     let candidates: Vec<crate::corridor_group::Candidate> = kept
@@ -337,6 +341,7 @@ pub fn routes_for_stop(idx: &TransitIndex, lat: f64, lon: f64) -> Vec<RailLine> 
         }
     }
     sort_serving(&mut serving);
+    let mut serving = dedupe_route_directions(serving);
     fan_corridors(&mut serving)
 }
 

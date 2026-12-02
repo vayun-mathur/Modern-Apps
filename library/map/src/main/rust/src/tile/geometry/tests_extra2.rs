@@ -292,7 +292,8 @@ fn transit_lines_of_one_colour_split_again_on_their_corridor_ordinal() {
     let at = all.iter().position(|l| l.id == "transit-rail").expect("the transit layer");
     let Some(only) = all.get(at..=at) else { panic!("a one-layer slice") };
     let on = LayerToggles { poi: false, transit: true, traffic: false, safety: false };
-    let mesh = build_toggled(&body, only, 14, 0, 0, false, on, &KindFilter::all(), 0);
+    // Equatorial tile, as in `transit_lines_split_into_one_mesh_per_colour`.
+    let mesh = build_toggled(&body, only, 14, 0, 8192, false, on, &KindFilter::all(), 0);
     assert_eq!(
         mesh.meshes.iter().map(|m| m.lane).collect::<Vec<(u8, u8, u8)>>(),
         vec![(0, 2, 255), (1, 2, 255)],

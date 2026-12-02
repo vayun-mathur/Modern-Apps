@@ -159,6 +159,71 @@
     }
 
     #[test]
+    fn same_route_same_direction_patterns_draw_once() {
+        // A second pattern of the same route in the same direction, with a
+        // wider eastward detour (a per-pattern shape variant): the same
+        // route-direction, so only one geometry may draw.
+        let mut pack = shaped_route_pack();
+        pack.routes.push(Route {
+            name: "N",
+            color: 0x0000FF,
+            route_type: 0,
+            feed: 0,
+            pattern: vec![0, 1, 2],
+            trips: vec![Trip {
+                start: 36_000,
+                stoptimes: vec![(36_000, 36_000), (36_300, 36_360), (36_600, 36_600)],
+                service: 0,
+                headsign: "Downtown",
+            }],
+            shape: Some(Shape {
+                points: vec![
+                    (37.700, -122.400),
+                    (37.705, -122.380),
+                    (37.710, -122.400),
+                    (37.715, -122.380),
+                    (37.720, -122.400),
+                ],
+                stop_vertices: vec![0, 2, 4],
+            }),
+        });
+        // And the reverse direction on its own alignment 200 m north: a
+        // different direction, so it keeps its own path.
+        pack.routes.push(Route {
+            name: "N",
+            color: 0x0000FF,
+            route_type: 0,
+            feed: 0,
+            pattern: vec![2, 1, 0],
+            trips: vec![Trip {
+                start: 39_600,
+                stoptimes: vec![(39_600, 39_600), (39_900, 39_960), (40_200, 40_200)],
+                service: 0,
+                headsign: "Outbound",
+            }],
+            shape: Some(Shape {
+                points: vec![
+                    (37.722, -122.400),
+                    (37.717, -122.390),
+                    (37.712, -122.400),
+                    (37.707, -122.390),
+                    (37.702, -122.400),
+                ],
+                stop_vertices: vec![0, 2, 4],
+            }),
+        });
+        let idx = pack.index();
+        let lines = rail_lines(&idx, 37.69, -122.41, 37.73, -122.39);
+        let blue: Vec<_> = lines.iter().filter(|l| l.color == 0x0000FF).collect();
+        assert_eq!(
+            blue.len(),
+            2,
+            "one path per route+direction, not per pattern: {:?}",
+            lines.iter().map(|l| (l.name.as_str(), l.coords.len())).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
     fn stop_lines_name_only_serving_routes_and_keep_buses() {
         // The shaped tram plus a crosstown line through the same stops and a
         // bus serving the middle stop: tapping that stop draws all three

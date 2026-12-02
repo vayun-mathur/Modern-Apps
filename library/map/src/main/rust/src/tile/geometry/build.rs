@@ -13,7 +13,7 @@ use crate::tile::select::ANCESTOR_DEPTH;
 use crate::tile::symbol;
 use crate::tile::taper;
 use tilecodec::mamaps::body::{Body, GEOM_LINE, GEOM_POINT, GEOM_POLYGON};
-use tilecodec::mamaps::dict::{LAYER_BUILDINGS, LAYER_JUNCTION};
+use tilecodec::mamaps::dict::{LAYER_BUILDINGS, LAYER_JUNCTION, LAYER_TRANSIT};
 
 /// Tessellate every layer of `tile` that could be drawn while this tile is on screen.
 ///
@@ -166,6 +166,12 @@ pub fn build_toggled(
         // path below keeps it off the hot road path entirely.
         #[allow(clippy::type_complexity)]
         let mut coloured: Vec<((u32, u8, u8, u8), Vec<f32>, Vec<u32>)> = Vec::new();
+        // One geometry per (colour, alignment) on the transit layer: per-trip /
+        // per-pattern / republished copies of one line are dropped here, not
+        // stroked into a parallel bundle (see `transit.rs`).
+        let is_transit_layer = layer.source_layer_id == LAYER_TRANSIT;
+        let mut kept_transit = super::transit::KeptLines::default();
+        let (transit_tol, transit_step) = super::transit::tolerance_units(extent, ground_width_m);
 
         for (feature_index, feature) in source.features.iter().enumerate() {
             // Kind, then the road flag/detail filters: one call, so a surface layer never
@@ -292,13 +298,27 @@ pub fn build_toggled(
                                 &mut mesh.indices,
                             );
                         }
-                    } else if feature.transit_color != 0 {
-                        // A transit line carries its own colour: split into one sub-mesh per
+                    } else if is_transit_layer {
+                        // A transit line carries its own colour (the GTFS
+                        // `route_color`, or the per-mode fallback when the
+                        // feature carries none): split into one sub-mesh per
                         // distinct (colour, ordinal, lanes, taper), because two routes of one
                         // colour on different ordinals draw as two parallel lines and one mesh
-                        // can only take one lateral offset.
-                        let key = (
+                        // can only take one lateral offset. A line already
+                        // drawn in this colour is not stroked again.
+                        let polylines = super::transit::polylines_of(source, parts);
+                        let Some(color) = super::transit::accept(
+                            &mut kept_transit,
                             feature.transit_color,
+                            feature.kind_detail,
+                            polylines,
+                            transit_tol,
+                            transit_step,
+                        ) else {
+                            continue;
+                        };
+                        let key = (
+                            color,
                             feature.transit_ordinal,
                             feature.transit_lanes,
                             feature.transit_taper,

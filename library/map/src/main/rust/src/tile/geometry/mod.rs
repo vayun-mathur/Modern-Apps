@@ -19,6 +19,7 @@ mod regions;
 mod split;
 mod terrain;
 mod traffic;
+mod transit;
 mod wash_overzoom;
 
 #[cfg(test)]
@@ -41,6 +42,8 @@ mod tests_extra6;
 mod tests_extra7;
 #[cfg(test)]
 mod tests_extra8;
+#[cfg(test)]
+mod tests_transit;
 #[cfg(test)]
 mod tests_wash;
 

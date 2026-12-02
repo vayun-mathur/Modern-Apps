@@ -376,7 +376,9 @@ fn transit_lines_split_into_one_mesh_per_colour() {
     );
 
     let on = LayerToggles { poi: false, transit: true, traffic: false, safety: false };
-    let mesh = build_toggled(&body, only, 14, 0, 0, false, on, &KindFilter::all(), 7);
+    // An equatorial tile (y = 2^13), so the fixture's 100-unit spacing is
+    // ~60 m of ground: three distinct lines, not three copies of one.
+    let mesh = build_toggled(&body, only, 14, 0, 8192, false, on, &KindFilter::all(), 7);
     assert_eq!(mesh.generation, 7, "the mesh records the generation it was built at");
     let colours: Vec<Option<u32>> = mesh.meshes.iter().map(|m| m.color_override).collect();
     assert_eq!(

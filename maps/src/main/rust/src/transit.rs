@@ -335,6 +335,7 @@ include!("transit_part4.rs");
 include!("transit_part5.rs");
 include!("transit_part10.rs");
 include!("transit_part11.rs");
+include!("transit_dedupe.rs");
 include!("transit_part13.rs");
 #[cfg(test)]
 mod tests {

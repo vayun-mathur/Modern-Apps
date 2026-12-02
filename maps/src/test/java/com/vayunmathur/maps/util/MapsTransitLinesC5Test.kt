@@ -58,11 +58,12 @@ class MapsTransitLinesC5Test {
     }
 
     @Test
-    fun `zero colour becomes null and odd coords drop the tail`() {
+    fun `zero colour becomes the mode fallback and odd coords drop the tail`() {
         val line = invoke("lineToRailLine", rawLine(color = 0, coords = doubleArrayOf(-122.0, 37.0, -122.1, 37.1, 5.0)))
         assertTrue(line != null)
         line as com.vayunmathur.maps.data.transit.RailLine
-        assertNull(line.color)
+        // routeType 0 is a tram in the fixture: the per-mode fallback, not null.
+        assertEquals("FFD200", line.color)
         assertEquals(2, line.points.size)
     }
 
