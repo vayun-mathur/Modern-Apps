@@ -9,18 +9,29 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Prefs: Local location persistence and retired-state cleanup. */
 @RunWith(RobolectricTestRunner::class)
-class NewsPrefsSortTest {
+class NewsPrefsTest {
 
     @Test fun legacyCleanupDropsRetiredStateWithoutCrashing() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val prefs = NewsPrefs(context)
-        // Retired per-source / feed-sort state is dropped without crashing.
+        // Retired per-source state is dropped without crashing. There is
+        // no feed-order preference: NewsPrefs exposes no sort state.
         prefs.clearLegacySourcePrefs()
         prefs.setLocalLocation("Chicago, Illinois, United States")
         assertEquals("Chicago, Illinois, United States", prefs.localLocation.first())
+    }
+
+    @Test fun noFeedSortPreferenceExists() {
+        // The feed has one ordering only, so the prefs owner must not
+        // expose any sort state (member, accessor, or backing key).
+        val members = NewsPrefs::class.java.declaredMethods.map { it.name } +
+            NewsPrefs::class.java.declaredFields.map { it.name } +
+            NewsPrefs.Companion::class.java.declaredFields.map { it.name }
+        assertTrue(members.none { it.contains("sort", ignoreCase = true) }, members.toString())
     }
 
     @Test fun localLocationDefaultsUnsetAndPersistsAndClears() = runBlocking {

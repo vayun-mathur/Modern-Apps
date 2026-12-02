@@ -71,7 +71,7 @@ class FeedScreenTest {
             0,
             rule.onAllNodesWithText("Sources").fetchSemanticsNodes().size,
         )
-        // No Latest / Top-stories mode switch exists any more.
+        // No Latest / Top-stories mode switch exists: the feed has one ordering.
         assertEquals(0, rule.onAllNodesWithText("Top stories").fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodesWithText("Latest").fetchSemanticsNodes().size)
     }

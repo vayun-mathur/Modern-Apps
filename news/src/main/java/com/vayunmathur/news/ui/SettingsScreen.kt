@@ -18,12 +18,11 @@ import com.vayunmathur.news.R
 import com.vayunmathur.news.platform.NewsViewModel
 
 /**
- * News settings. The app had no settings screen before this (feed sort
- * lives on the feed, reader options in the reader); this is the natural
- * settings route following the app's Route/Navigation patterns, and it
- * currently holds the Local news location preference. Picking a location
- * is navigation ([com.vayunmathur.news.Route.LocalLocation]), not local
- * screen state.
+ * News settings: holds the Local news location preference (reader
+ * options are in the reader). Picking a location is navigation
+ * ([com.vayunmathur.news.Route.LocalLocation]), not local screen state.
+ * There is no feed-order setting: the feed has one ordering (see
+ * [com.vayunmathur.news.domain.FeedRanking]).
  */
 @Composable
 fun SettingsScreen(

@@ -45,11 +45,10 @@ class NewsPrefs(context: Context) {
      */
     val localLocation: Flow<String?> = safeData.map { it[LOCAL_LOCATION]?.takeIf { v -> v.isNotBlank() } }
 
-    /** Drops retired preference state, if an old install left any. */
+    /** Drops retired per-source preference state, if an old install left any. */
     suspend fun clearLegacySourcePrefs() {
         appContext.newsDataStore.edit { prefs ->
             if (prefs.contains(LEGACY_DISABLED_SOURCES)) prefs.remove(LEGACY_DISABLED_SOURCES)
-            if (prefs.contains(LEGACY_FEED_SORT)) prefs.remove(LEGACY_FEED_SORT)
         }
     }
 
@@ -74,7 +73,6 @@ class NewsPrefs(context: Context) {
         const val MIN_TEXT_SP = 13
         const val MAX_TEXT_SP = 24
         private val LEGACY_DISABLED_SOURCES = stringSetPreferencesKey("disabled_sources")
-        private val LEGACY_FEED_SORT = stringPreferencesKey("feed_sort")
         private val LOCAL_LOCATION = stringPreferencesKey("local_location")
         private val TEXT_SP = intPreferencesKey("reader_text_sp")
         private val SERIF = booleanPreferencesKey("reader_serif")
