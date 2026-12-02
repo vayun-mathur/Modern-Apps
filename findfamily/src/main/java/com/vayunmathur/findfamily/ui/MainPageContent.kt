@@ -93,11 +93,6 @@ fun MainPageContent(
             map = {
                 Box(Modifier.fillMaxSize()) {
                     map()
-                    RelayStatusChip(
-                        relayConnected = state.relayConnected,
-                        lastLocationMillis = state.lastLocationMillis,
-                        modifier = Modifier.align(Alignment.TopStart).padding(16.dp),
-                    )
                 }
             },
             panel = { modifier ->

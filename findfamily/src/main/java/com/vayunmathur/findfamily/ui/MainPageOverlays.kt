@@ -40,11 +40,5 @@ internal fun MapOverlayBar(
     TopAppBarOverlay(
         onNavigateBack = null,
         actions = overlayActions,
-        title = {
-            RelayStatusChip(
-                relayConnected = state.relayConnected,
-                lastLocationMillis = state.lastLocationMillis,
-            )
-        }
     )
 }
