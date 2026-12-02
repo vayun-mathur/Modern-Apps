@@ -19,12 +19,15 @@ import com.vayunmathur.measure.platform.SavedActions
 import com.vayunmathur.measure.platform.SavedUiState
 import com.vayunmathur.measure.platform.SettingsActions
 import com.vayunmathur.measure.platform.SettingsUiState
+import com.vayunmathur.measure.platform.DiagnosticsActions
+import com.vayunmathur.measure.platform.DiagnosticsUiState
 import com.vayunmathur.measure.ui.ArMeasureContent
 import com.vayunmathur.measure.ui.CompassContent
 import com.vayunmathur.measure.ui.LevelContent
 import com.vayunmathur.measure.ui.RulerContent
 import com.vayunmathur.measure.ui.SavedMeasurementsContent
 import com.vayunmathur.measure.ui.SettingsContent
+import com.vayunmathur.measure.ui.DiagnosticsContent
 
 /**
  * Store listing screenshots, rendered from Compose previews rather than an instrumented
@@ -36,7 +39,7 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
 
 class PhonePreviews {
     @PreviewTest
-    @Preview(showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
+    @Preview(name = "1-compass", showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
     @Composable
     fun Preview1Compass() {
         DynamicTheme {
@@ -53,7 +56,7 @@ class PhonePreviews {
     }
 
     @PreviewTest
-    @Preview(showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
+    @Preview(name = "2-level", showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
     @Composable
     fun Preview2Level() {
         DynamicTheme {
@@ -65,7 +68,7 @@ class PhonePreviews {
     }
 
     @PreviewTest
-    @Preview(showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
+    @Preview(name = "3-ruler", showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
     @Composable
     fun Preview3Ruler() {
         DynamicTheme {
@@ -74,7 +77,7 @@ class PhonePreviews {
     }
 
     @PreviewTest
-    @Preview(showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
+    @Preview(name = "4-ar-measure", showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
     @Composable
     fun Preview4ArMeasure() {
         DynamicTheme {
@@ -95,7 +98,7 @@ class PhonePreviews {
     }
 
     @PreviewTest
-    @Preview(showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
+    @Preview(name = "5-saved", showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
     @Composable
     fun Preview5Saved() {
         DynamicTheme {
@@ -113,13 +116,36 @@ class PhonePreviews {
     }
 
     @PreviewTest
-    @Preview(showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
+    @Preview(name = "6-settings", showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
     @Composable
     fun Preview6Settings() {
         DynamicTheme {
             SettingsContent(
                 state = SettingsUiState(levelCalibrated = true),
                 actions = SettingsActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-diagnostics", showBackground = true, widthDp = 412, heightDp = 915, group = "phone")
+    @Composable
+    fun Preview8Diagnostics() {
+        DynamicTheme {
+            DiagnosticsContent(
+                state = DiagnosticsUiState(
+                    featureCount = 184,
+                    trackedCount = 152,
+                    imuRateHz = 208.0,
+                    frameRateHz = 29.8,
+                    timestampSkewMs = 1.2,
+                    nativeEngineAvailable = true,
+                    focalPx = 1480.0,
+                    principalPointPx = 540.0 to 1170.0,
+                    landmarkCount = 12,
+                    scaleConfidence = 0.87,
+                ),
+                actions = DiagnosticsActions.Noop,
             )
         }
     }
