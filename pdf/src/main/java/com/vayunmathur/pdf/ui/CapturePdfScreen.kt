@@ -10,7 +10,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.BottomAppBar
-import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.Icon
 import com.vayunmathur.library.ui.IconButton
@@ -256,18 +254,10 @@ fun CapturePdfScreen(
                             }
                         )
                     } else {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Button(onClick = cameraPermissionRequest) {
-                                Text(stringResource(R.string.request_camera_permission))
-                            }
-                            Button(onClick = { galleryLauncher.launch("image/*") }, Modifier.padding(top = 8.dp)) {
-                                Text(stringResource(R.string.upload_image))
-                            }
-                        }
+                        CaptureContent(
+                            onRequestPermission = cameraPermissionRequest,
+                            onUploadImage = { galleryLauncher.launch("image/*") },
+                        )
                     }
                 }
             }

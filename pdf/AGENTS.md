@@ -27,6 +27,7 @@ _Install: ./install pdf (dev by default)._
 - Wire format 2 carries raw rasters as little-endian ARGB *words* (`0xAARRGGBB`); Kotlin must read them as words (int-based Bitmap APIs), never `Bitmap.copyPixelsFromBuffer` — on a real device that reads ARGB_8888 memory as R,G,B,A bytes and swaps R/B (captured scans are FlateDecode, so they all hit this arm; JPEG pages pass through untouched), while Robolectric reads the buffer the other way and cannot catch the swap. The device round-trip is pinned in `PdfExporterDeviceTest.capturedPdfReopensWithFaithfulColours`
 - Wire format is v11: the Image arm carries a per-image `/Interpolate` byte decided in Rust (`image_should_interpolate` — bilevel art is never smoothed, contone and explicit `/Interpolate true` are), and Kotlin applies it as `isFilterBitmap`; bumping the wire version without writing the byte desyncs every later primitive
 - Outline drawer intent is owned by `ui/PdfOutlineState` (saveable, explicit user action only) and drives the Material drawer state; width changes are layout only and never open or close it, and the wide layout's side pane is derived from the width class, not from drawer state
+- Viewer text search is declared through `SafePdfViewerChrome`'s `AppScaffold(search = ScaffoldSearch(...))` while `state.searching`; the case-sensitive (`Aa`) toggle and match navigation stay in the scaffold actions. Every `Route` leaf has a deterministic capture in `src/screenshotTest` (`<n>-<route-kebab>` in `MetadataPreviews`)
 - Opening hands native a file descriptor (`SafePdfDocument.acquireDocumentFd` -> `PdfNative.openDocumentFd`): Rust dups and mmaps it, so no whole-file copy exists in the Kotlin heap or across JNI and file size alone never refuses an open; that one attempt classifies Opened / NeedsPassword / Failed (incl. not-a-PDF). Providers without a descriptor fall back to spooling the stream to a cache file in chunks (O(chunk) memory) and opening its descriptor. Cut-and-glue appends take the same descriptor path (`appendPdfFd`). The byte[] native API remains for small in-memory documents and keeps its own native size guard. Redaction presence is probed lazily once editing starts, not at open
 
 ## Key files
@@ -71,6 +72,7 @@ _Install: ./install pdf (dev by default)._
 - com/vayunmathur/pdf/ui/SafePdfLaunchers.kt
 ### ui/ — capture + assembly screens
 - com/vayunmathur/pdf/ui/CapturePdfScreen.kt
+- com/vayunmathur/pdf/ui/CaptureContent.kt — stateless no-camera-permission capture landing (screenshot slice)
 - com/vayunmathur/pdf/ui/CropScreen.kt
 - com/vayunmathur/pdf/ui/CropScreenSection.kt
 - com/vayunmathur/pdf/ui/CutGlueScreen.kt

@@ -1,18 +1,24 @@
 package com.vayunmathur.pdf.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DrawerValue
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.rememberDrawerState
+import com.vayunmathur.pdf.data.Quadrilateral
 import com.vayunmathur.pdf.ui.InitialScreen
 import com.vayunmathur.pdf.platform.PdfPrimitive
 import com.vayunmathur.pdf.platform.SafeOutlineItem
@@ -189,8 +195,10 @@ private val SampleOutline = listOf(
  * through the native `pdf_render` library, which Layoutlib cannot load, and its ~40 pieces
  * of edit state are welded to that handle. What it is built from can be previewed, so these
  * images use the pieces that were split out of it — [PdfOutlineDrawer] and
- * [SafePdfPageCanvas] — over the literal document above, plus the two screens that were
- * already free of the native handle.
+ * [SafePdfPageCanvas] — over the literal document above, plus the screens and
+ * stateless slices that are free of the native handle ([InitialScreen],
+ * [CaptureContent], [CropOverlay], [CutGlueContent]). Every `Route` leaf has a
+ * capture named `<n>-<route-kebab>`; the wide viewer is a `viewer` variant.
  *
  * Each preview needs @PreviewTest as well as @Preview: @Preview alone renders in Studio but
  * is not collected as a screenshot test. Previews must also be class members, not top-level
@@ -199,9 +207,18 @@ private val SampleOutline = listOf(
 class MetadataPreviews {
 
     @PreviewTest
-    @Preview(name = "1-outline", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-home", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview1Outline() {
+    fun Preview1Home() {
+        DynamicTheme(darkTheme = true) {
+            InitialScreen(onOpenPdf = {}, onCapturePdf = {}, onCutGlue = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "2-viewer", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview2Viewer() {
         DynamicTheme(darkTheme = true) {
             PdfOutlineDrawer(
                 outline = SampleOutline,
@@ -218,9 +235,65 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "2-pages", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "3-capture", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
-    fun Preview2Pages() {
+    fun Preview3Capture() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = "Capture PDF", onNavigateBack = {}) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    CaptureContent(onRequestPermission = {}, onUploadImage = {})
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-capture-page", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview4CapturePage() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = "Capture PDF", onNavigateBack = {}) { padding ->
+                // A captured page is a photo; the literal decoded page stands
+                // in for it, as in the viewer capture above.
+                LazyColumn(
+                    Modifier.fillMaxSize().padding(padding)
+                        .background(MaterialTheme.colorScheme.surface),
+                ) {
+                    items(listOf(Page1)) { SafePdfPageCanvas(it) }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-crop", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Crop() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = "Crop image", onNavigateBack = {}) { padding ->
+                Box(
+                    Modifier.fillMaxSize().padding(padding).padding(24.dp)
+                        .background(Color.White),
+                ) {
+                    CropOverlay(
+                        quadrilateral = Quadrilateral(
+                            topLeft = Offset(0.08f, 0.08f),
+                            topRight = Offset(0.92f, 0.08f),
+                            bottomRight = Offset(0.92f, 0.92f),
+                            bottomLeft = Offset(0.08f, 0.92f),
+                        ),
+                        onQuadrilateralChange = {},
+                        bitmap = null,
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-cut-glue", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6CutGlue() {
         DynamicTheme(darkTheme = true) {
             val pages = listOf(Page1, Page2, Page3, Page4, Page5, Page6)
             CutGlueContent(
@@ -232,18 +305,9 @@ class MetadataPreviews {
     }
 
     @PreviewTest
-    @Preview(name = "3-home", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "7-viewer-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
-    fun Preview3Home() {
-        DynamicTheme(darkTheme = true) {
-            InitialScreen(onOpenPdf = {}, onCapturePdf = {}, onCutGlue = {})
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "4-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
-    @Composable
-    fun Preview4Expanded() {
+    fun Preview7ViewerExpanded() {
         DynamicTheme(darkTheme = true) {
             PdfViewerWideLayout(
                 viewer = {

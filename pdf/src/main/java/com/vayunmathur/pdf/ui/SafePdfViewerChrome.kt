@@ -2,10 +2,8 @@ package com.vayunmathur.pdf.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -21,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Checkbox
+import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.DrawerState
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
@@ -45,7 +43,6 @@ import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SmallFloatingActionButton
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.pdf.R
 import com.vayunmathur.pdf.platform.SafePdfDocument
@@ -117,20 +114,16 @@ internal fun SafePdfViewerChrome(
     ) {
         AppScaffold(
             modifier = Modifier.fillMaxSize(),
-            title = {
-                if (state.searching) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        TextField(
-                            value = state.query,
-                            onValueChange = { state.query = it },
-                            modifier = Modifier.weight(1f).focusRequester(searchFocus),
-                            placeholder = { Text(stringResource(R.string.search_label)) },
-                            singleLine = true,
-                        )
-                        Checkbox(checked = state.caseSensitive, onCheckedChange = { state.caseSensitive = it })
-                        Text(stringResource(R.string.aa), style = MaterialTheme.typography.labelSmall)
-                    }
-                }
+            title = {},
+            search = if (state.searching) {
+                ScaffoldSearch(
+                    query = state.query,
+                    onQueryChange = { state.query = it },
+                    placeholder = stringResource(R.string.search_label),
+                    modifier = Modifier.focusRequester(searchFocus),
+                )
+            } else {
+                null
             },
             navigationIcon = {
                 if (state.searching) {
@@ -144,6 +137,8 @@ internal fun SafePdfViewerChrome(
             },
             actions = {
                 if (state.searching) {
+                    Checkbox(checked = state.caseSensitive, onCheckedChange = { state.caseSensitive = it })
+                    Text(stringResource(R.string.aa), style = MaterialTheme.typography.labelSmall)
                     if (state.matches.isNotEmpty()) {
                         Text(
                             "${state.matchIndex + 1}/${state.matches.size}",
