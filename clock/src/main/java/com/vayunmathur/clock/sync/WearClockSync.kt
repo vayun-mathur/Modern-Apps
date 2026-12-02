@@ -13,8 +13,9 @@ import com.vayunmathur.clock.platform.WorldClockCities
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import java.io.DataInputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,12 +46,15 @@ data class WearClockSyncState(
 )
 
 /**
- * Phone side of the wear sync over WearLink (RFCOMM, :library:wearlink):
- * presence is a completed handshake, the alarm/world-clock snapshot is a
- * data item, and the watch's request-sync is a message handled here while
- * this process lives. There is no Play-services listener service: a request
- * arriving while the phone app is dead waits until it next runs, and the
- * snapshot republishes on reconnect and on every alarm/world-clock change.
+ * Phone side of the wear sync over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns):
+ * presence is the peer-link Connected state the conduit reports, the
+ * alarm/world-clock snapshot is a data item, and the watch's request-sync
+ * is a message handled here while this process lives. There is no
+ * Play-services listener service: a request arriving while the phone app
+ * is dead waits until it next runs, and the snapshot republishes on
+ * reconnect and on every alarm/world-clock change.
  */
 class WearClockSync private constructor(context: Context) {
 
@@ -94,7 +98,13 @@ class WearClockSync private constructor(context: Context) {
         }
     }
 
-    private val node = WearLinkNode(appContext, WearClockProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the clock paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node = WearLinkClientNode(
+        appContext,
+        ConduitProtocol.routeKey(WearClockProtocol.SNAPSHOT_PATH),
+        listener,
+    )
 
     private var started = false
     private var pendingPublish: Job? = null
@@ -151,7 +161,7 @@ class WearClockSync private constructor(context: Context) {
                 )
             }
         } else {
-            Log.status(TAG, "publish snapshot not delivered (no live WearLink session)")
+            Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
     }
 

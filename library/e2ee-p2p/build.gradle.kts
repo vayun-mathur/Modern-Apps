@@ -23,7 +23,17 @@ androidComponents {
 // `e2ee_pgp` crate so non-mail apps don't link the PGP cipher suite (#873).
 // armeabi-v7a as well as arm64: :cast:tv runs on 32-bit-userspace Google TV hardware
 // and links this .so. Phone apps filter it back out via their arm64-only abiFilters.
-rustNativeLib("e2ee_pqc", "e2ee-pqc", extraAbis = listOf(ABI_ARMV7))
+// `-PemulatorAbi=x86_64` additionally builds x86_64 so consumers (notably
+// :games:voxels' on-emulator screenshot capture) can run on an x86_64 emulator.
+rustNativeLib(
+    "e2ee_pqc",
+    "e2ee-pqc",
+    extraAbis = listOf(ABI_ARMV7) + if (providers.gradleProperty("emulatorAbi").orNull == ABI_X86_64) {
+        listOf(ABI_X86_64)
+    } else {
+        emptyList()
+    },
+)
 
 // Only the classes below actually load a native library: PqcTest drives
 // Pqc.generateKem/generateDsa/encryptTo/signWith directly (libe2ee_pqc via

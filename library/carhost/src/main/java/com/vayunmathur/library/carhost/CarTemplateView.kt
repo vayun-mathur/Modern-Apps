@@ -262,7 +262,7 @@ private fun TabBar(template: HostTemplate.Tabs) {
             val selected = tab.contentId == template.activeContentId
             val label = tab.title ?: tab.contentId
             if (selected) {
-                Button(onClick = {}) { Text(label) }
+                Button(onClick = { template.onTabSelected?.invoke(tab.contentId) }) { Text(label) }
             } else {
                 TextButton(onClick = { template.onTabSelected?.invoke(tab.contentId) }) { Text(label) }
             }
@@ -284,10 +284,12 @@ private fun MediaPlaybackRenderer(template: HostTemplate.MediaPlayback, modifier
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        // No transport callbacks exist on MediaPlayback (the host session
+        // owns playback): display-only glyphs, not buttons (NoDeadClick).
         Row(horizontalArrangement = Arrangement.spacedBy(CAR_GAP), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = {}) { Text("⏮") }
-            Button(onClick = {}) { Text("▶  Play") }
-            TextButton(onClick = {}) { Text("⏭") }
+            Text("⏮")
+            Text("▶  Play")
+            Text("⏭")
         }
         if (template.loading) LoadingRow()
     }

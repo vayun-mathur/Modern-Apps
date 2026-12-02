@@ -1,8 +1,10 @@
 package com.vayunmathur.clock.ui
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,7 +31,6 @@ import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDragHandle
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.ListItem
@@ -111,9 +112,10 @@ fun ClockScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(DateString.timeNumeric(timeHere.time, is24h) + amPm)
                             if (localClocks.size > 1) {
-                                IconButton(
-                                    onClick = {},
-                                    modifier = Modifier.draggableHandle(
+                                // Drag handle demoted from IconButton: not a
+                                // button — draggableHandle owns the gesture.
+                                Box(
+                                    modifier = Modifier.size(48.dp).draggableHandle(
                                         reorderState,
                                         key = worldClock.city,
                                         index = index,
@@ -124,6 +126,7 @@ fun ClockScreen(
                                             haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                         },
                                     ),
+                                    contentAlignment = Alignment.Center,
                                 ) { IconDragHandle(tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
                         }

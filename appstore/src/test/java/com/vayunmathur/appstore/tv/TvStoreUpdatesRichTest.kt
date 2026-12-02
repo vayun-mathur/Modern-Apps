@@ -1,4 +1,6 @@
 package com.vayunmathur.appstore.tv
+
+// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.appstore.platform.TvUpdatesUiState
 import com.vayunmathur.appstore.platform.reason
 import com.vayunmathur.appstore.ui.tv.TvStoreUpdatesScreen

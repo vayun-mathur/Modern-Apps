@@ -4,9 +4,9 @@
 
 _Install: ./install clock (dev by default)._
 - Gradle: :clock / dir: clock/
-- Package roots present: ui, data, platform, intents, service, widget
+- Package roots present: ui, data, platform, intents, service, widget, sync
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:widgets, :library:room
+- Deps: :library:widgets, :library:room, :library:wearlink
 - Metadata: metadata_data/clock.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -18,6 +18,12 @@ _Install: ./install clock (dev by default)._
 - Assistant `intents/` (`SetAlarm` / `SetTimer`) wired to the same schedulers as the UI
 **Architecture / data-flow:** `ui/` tab pages → `platform/ClockViewModel` (+ `ClockUiContract`) → `data/ClockRepository` over Room; scheduling via `platform/AlarmScheduler` → `AlarmReceiver` → `AlarmActivity` + `service/AlarmSoundService`, re-armed by `BootReceiver`. Timer/stopwatch actions arrive from notifications via `*ActionReceiver`s.
 **Entry points + reading order:** `Route` (alarm/timer/stopwatch/world-clock tabs) → `MainActivity.kt` → `Navigation.kt` → `ui/ClockTabs.kt` → `platform/ClockViewModel.kt` → `platform/AlarmScheduler.kt`.
+
+## Wear sync (Watch conduit client)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.clock.WearClockProtocol` (also consumed by `:clock:wear`); the golden-JSON tests pin the shared code's wire format.
+- Snapshot + watch-state sync: conduit data items (`/clock/snapshot` phone -> watch, `/clock/watch-state` watch -> phone)
+- Sync request: conduit message (`/clock/request-sync`), watch -> phone only
+- **Transport: Watch conduit client** — `sync/WearClockSync.kt` uses `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so `MainActivity` never prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected` and on alarm/world-clock changes.
 **Gotchas:**
 - Alarm scheduling must work before first unlock — test the boot path, not just in-app
 - Notification action receivers and the sound service are the timer/stopwatch control plane; UI pages are views onto the same state
@@ -71,6 +77,8 @@ _Install: ./install clock (dev by default)._
 - com/vayunmathur/clock/ui/dialogs/NewAlarmDialog.kt
 - com/vayunmathur/clock/ui/dialogs/NewTimerDialog.kt
 - com/vayunmathur/clock/ui/dialogs/SelectTimeZonesDialog.kt
+### sync/ — wear companion sync
+- com/vayunmathur/clock/sync/WearClockSync.kt — conduit client node; snapshot publish, watch-state receive, request-sync handling
 ### intents/ + widget/ — assistant hooks and widgets
 - com/vayunmathur/clock/intents/SetAlarmIntent.kt
 - com/vayunmathur/clock/intents/SetTimerIntent.kt

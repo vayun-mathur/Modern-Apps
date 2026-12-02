@@ -23,9 +23,9 @@ The wire protocol lives in `:library:wearlink` at
 Each side's `WearClockProtocolTest` pins the same golden JSON against
 that shared code.
 
-- Snapshot + watch-state sync: WearLink data items (`/clock/snapshot`, `/clock/watch-state`)
-- Sync request: WearLink message (`/clock/request-sync`), watch -> phone only
-- Transport: :library:wearlink (RFCOMM, no Play services); app-lifecycle-bound
+- Snapshot + watch-state sync: conduit data items (`/clock/snapshot`, `/clock/watch-state`)
+- Sync request: conduit message (`/clock/request-sync`), watch -> phone only
+- Transport: Watch conduit client — `sync/WearLinkBridge.kt` uses `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so `WearMainActivity` never prompts for Bluetooth. With the Watch app absent the bridge stays `NotInstalled`/`Unavailable` and everything renders from the persisted store. App-lifecycle-bound (no Play services, no listener service)
 
 ## Watch-native vs synced (do not blur this)
 - **Synced from the phone (snapshot):** world clocks (display only by

@@ -1,4 +1,3 @@
-// PACKAGE STRUCTURE EXCEPTION (JNI): FQN frozen for native RegisterNatives/symbol mangling
 package com.vayunmathur.appstore.data.accrescent
 
 import com.vayunmathur.library.log.NativeLoader

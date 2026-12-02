@@ -34,8 +34,10 @@ unregistered apps, status fan-out, counters), `WearLinkClientNode`
 (drop-in `WearLinkNode` replacement over the conduit binding; reports
 `NotInstalled`/`Unavailable` when the Watch app is absent), and
 `ConduitHost`/`ConduitRuntime` used by the two Watch apps'
-`ConduitService`s. No app pair has migrated to the client yet, and
-this module's manifest Bluetooth permissions stay until they do.
+`ConduitService`s. The clock pair (`:clock` / `:clock:wear`) has
+migrated to the client; the remaining app pairs still own their
+`WearLinkNode`s, and this module's manifest Bluetooth permissions stay
+until they migrate.
 
 ## Verify
 ```

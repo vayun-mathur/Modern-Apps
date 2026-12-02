@@ -13,6 +13,9 @@ import com.vayunmathur.library.wearlink.WearShellActivity
  */
 class WearMainActivity : WearShellActivity<WearRoute, WearClockStore>(WearRoute.Home) {
 
+    // No Bluetooth prompt here: the Watch app owns the conduit link
+    // and its permission. With the Watch app absent the bridge stays
+    // NotInstalled/Unavailable and the local store keeps working.
     override fun createStore() = WearClockStore.get(this).also {
         WatchRingNotifier.ensureChannel(this)
         WearLinkBridge.get(this)

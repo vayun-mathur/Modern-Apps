@@ -49,7 +49,7 @@ class ParentalActivitiesTest {
     fun dashboardShowsDashboardAndOpensEditorsThroughGate() {
         seedDatabase()
         com.vayunmathur.parentalcontrols.platform.FakeAndroidKeyStore.install()
-        com.vayunmathur.parentalcontrols.auth.ParentPin.get(
+        com.vayunmathur.parentalcontrols.data.ParentPin.get(
             ApplicationProvider.getApplicationContext(),
         ).set("1234")
         ActivityScenario.launch(com.vayunmathur.parentalcontrols.MainActivity::class.java).use { scenario ->
@@ -142,7 +142,7 @@ class ParentalActivitiesTest {
     fun gatedRoutesShowContentAfterVerification() {
         seedDatabase()
         com.vayunmathur.parentalcontrols.platform.FakeAndroidKeyStore.install()
-        com.vayunmathur.parentalcontrols.auth.ParentPin.get(
+        com.vayunmathur.parentalcontrols.data.ParentPin.get(
             ApplicationProvider.getApplicationContext(),
         ).set("1234")
         val cases = listOf(
@@ -172,7 +172,7 @@ class ParentalActivitiesTest {
     fun gatedHostFinishesWhenGateCancelled() {
         seedDatabase()
         com.vayunmathur.parentalcontrols.platform.FakeAndroidKeyStore.install()
-        com.vayunmathur.parentalcontrols.auth.ParentPin.get(
+        com.vayunmathur.parentalcontrols.data.ParentPin.get(
             ApplicationProvider.getApplicationContext(),
         ).set("1234")
         val intent = Intent(com.vayunmathur.parentalcontrols.MainActivity.ACTION_BEDTIME)
@@ -189,7 +189,7 @@ class ParentalActivitiesTest {
     @Test
     fun pinGateActivityVerifiesCorrectPinAndReturnsVerified() {
         com.vayunmathur.parentalcontrols.platform.FakeAndroidKeyStore.install()
-        com.vayunmathur.parentalcontrols.auth.ParentPin.get(
+        com.vayunmathur.parentalcontrols.data.ParentPin.get(
             ApplicationProvider.getApplicationContext(),
         ).set("1234")
         ActivityScenario.launch(PinGateActivity::class.java).use { scenario ->
@@ -210,7 +210,7 @@ class ParentalActivitiesTest {
     @Test
     fun pinGateActivityWrongPinShowsError() {
         com.vayunmathur.parentalcontrols.platform.FakeAndroidKeyStore.install()
-        com.vayunmathur.parentalcontrols.auth.ParentPin.get(
+        com.vayunmathur.parentalcontrols.data.ParentPin.get(
             ApplicationProvider.getApplicationContext(),
         ).set("1234")
         ActivityScenario.launch(PinGateActivity::class.java).use {

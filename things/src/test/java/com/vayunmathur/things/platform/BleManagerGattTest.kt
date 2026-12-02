@@ -1,5 +1,7 @@
 package com.vayunmathur.things.platform
 
+// FIXTURE RELATIVE-TIME EXCEPTION: generated ids/keys must be unique per call; their values are never asserted, only their distinctness is used.
+
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
