@@ -3,7 +3,6 @@ import com.vayunmathur.maps.data.string
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,11 +55,11 @@ internal fun PlaceActionRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Directions is the primary action: a filled pill, Google-Maps style,
-        // rather than one more circular icon button in the row.
+        // Directions is the primary action: a pill, Google-Maps style,
+        // rather than one more circular icon button in the row. No colour
+        // overrides: the whole row uses plain Material theme styling.
         Surface(
             shape = RoundedCornerShape(percent = 50),
-            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .weight(1.3f)
                 .clip(RoundedCornerShape(percent = 50))
@@ -71,11 +70,10 @@ internal fun PlaceActionRow(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconDirections(tint = MaterialTheme.colorScheme.onPrimary)
+                IconDirections()
                 Text(
                     stringResource(if (inactiveNavigation == null) R.string.directions else R.string.add_stop_to_route),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
@@ -101,7 +99,7 @@ internal fun PlaceActionRow(
         }
         PlaceAction(
             Modifier.weight(1f),
-            { IconSave(tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
+            { IconSave() },
             stringResource(if (isSaved) UiR.string.saved else UiR.string.save),
         ) {
             if (isSaved) {
@@ -130,17 +128,13 @@ private fun PlaceAction(
     ) {
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier
-                .size(44.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            modifier = Modifier.size(44.dp),
         ) {
             Box(contentAlignment = Alignment.Center) { icon() }
         }
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
