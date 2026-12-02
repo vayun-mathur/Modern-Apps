@@ -1,6 +1,6 @@
 package com.vayunmathur.email.data
 
-import com.vayunmathur.email.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import javax.crypto.AEADBadTagException
 import kotlin.test.BeforeTest
 import kotlin.test.Test

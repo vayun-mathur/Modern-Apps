@@ -9,7 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
-import com.vayunmathur.email.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.email.imap.FakeSmtpServer
 import com.vayunmathur.email.ui.composer.InlineAttachment
 import java.io.File

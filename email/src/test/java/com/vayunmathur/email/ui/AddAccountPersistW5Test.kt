@@ -3,7 +3,7 @@ package com.vayunmathur.email.ui
 import android.app.Application
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.email.FakeAndroidKeyStore
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.email.data.CredentialCrypto
 import com.vayunmathur.email.data.EmailDatabase
 import com.vayunmathur.email.data.EmailRepository
