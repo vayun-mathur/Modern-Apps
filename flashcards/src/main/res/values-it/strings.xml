@@ -17,7 +17,6 @@
     <string name="study">Studia</string>
     <string name="no_cards">Nessuna scheda</string>
     <string name="no_cards_hint">Tocca + per aggiungere una scheda, o importa un CSV</string>
-    <string name="search_cards">Cerca schede</string>
     <string name="share_deck">Condividi mazzo</string>
     <string name="new_card">Nuova scheda</string>
     <string name="edit_card">Modifica scheda</string>

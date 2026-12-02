@@ -178,7 +178,7 @@ class FlashcardsListUiTest {
             dueCount = 0,
         )
         rule.setContent { DynamicTheme { NoteListScreen(state, NoteListActions.Noop) } }
-        rule.onNodeWithText("Search cards").performTextInput("gat")
+        rule.onNodeWithText("Search").performTextInput("gat")
         rule.onNodeWithText("gato").assertIsDisplayed()
         rule.onNodeWithText("hola").assertDoesNotExist()
     }

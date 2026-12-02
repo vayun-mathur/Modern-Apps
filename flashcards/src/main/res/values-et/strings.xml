@@ -18,7 +18,6 @@
     <string name="study">Alusta õppimist</string>
     <string name="no_cards">Ühtegi sähvikut veel pole</string>
     <string name="no_cards_hint">Sähviku lisamiseks klõpsa + ikooni või impordi CSV-failist</string>
-    <string name="search_cards">Otsi sähvikuid</string>
     <string name="share_deck">Jaga sähvikupakki</string>
     <string name="new_card">Uus sähvik</string>
     <string name="edit_card">Muuda sähvikut</string>

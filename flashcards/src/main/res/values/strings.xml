@@ -29,8 +29,6 @@
     <!-- CardListPage: Empty state when a deck has no cards yet. -->
     <string name="no_cards">No cards yet</string>
     <string name="no_cards_hint">Tap + to add a card, or import a CSV</string>
-    <!-- CardListPage: Search field placeholder. -->
-    <string name="search_cards">Search cards</string>
     <!-- CardListPage: Share sheet title when exporting a deck. -->
     <string name="share_deck">Share deck</string>
 

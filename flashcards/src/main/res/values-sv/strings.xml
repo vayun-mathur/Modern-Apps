@@ -20,7 +20,6 @@
     <string name="study">Studera</string>
     <string name="no_cards">Inga kort ännu</string>
     <string name="no_cards_hint">Tryck på + för att lägga till ett kort eller importera en CSV-fil</string>
-    <string name="search_cards">Sök kort</string>
     <string name="share_deck">Dela kortlek</string>
     <string name="new_card">Nytt kort</string>
     <string name="edit_card">Redigera kort</string>

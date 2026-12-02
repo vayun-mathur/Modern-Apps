@@ -37,6 +37,7 @@ import com.vayunmathur.library.ui.IconUpload
 import com.vayunmathur.library.ui.IconVisibilityOff
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberSelectionState
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.sharedText
 
 /**
@@ -79,7 +80,7 @@ fun NoteListScreen(
         search = if (!selection.isActive && state.notes.isNotEmpty()) ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(R.string.search_cards),
+            placeholder = stringResource(UiR.string.search),
         ) else null,
         title = {
             if (selection.isActive) {
