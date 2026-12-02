@@ -16,6 +16,9 @@ import com.vayunmathur.library.intents.shop.OrderData as ShopOrderData
 import com.vayunmathur.library.intents.shop.ProductData
 import com.vayunmathur.library.intents.shop.ProductDetailData
 import com.vayunmathur.library.intents.shop.ProductVariantData
+import com.vayunmathur.library.intents.weather.ForecastDayData
+import com.vayunmathur.library.intents.weather.ForecastHourData
+import com.vayunmathur.library.intents.weather.WeatherForecastData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -33,6 +36,7 @@ import com.vayunmathur.openassistant.platform.summarizeConversations
 import com.vayunmathur.openassistant.platform.summarizeConversationMessages
 import com.vayunmathur.openassistant.platform.summarizeSendResult
 import com.vayunmathur.openassistant.platform.summarizeDirections
+import com.vayunmathur.openassistant.platform.summarizeWeatherForecast
 import com.vayunmathur.openassistant.platform.summarizeRideEstimate
 import com.vayunmathur.openassistant.platform.summarizeOrderLookup
 import com.vayunmathur.openassistant.platform.summarizeAstronomyTonight
@@ -178,5 +182,32 @@ class SummarizeNewToolsTest {
         )
         assertTrue(orders.contains("order_id=o1 Store pending 2400 USD items=2"), orders)
         assertEquals("No shop orders", summarizeShopOrders(emptyList()))
+    }
+
+    @Test fun weatherForecastSummarizesCappedLinesOnly() {
+        val longCondition = "Rain ".repeat(30).trim()
+        val days = (1..7).map {
+            ForecastDayData("2026-01-0$it", 10.0 + it, 1.0 + it, longCondition, 130)
+        }
+        val hours = (0 until 20).map {
+            ForecastHourData("2026-01-02T${it.toString().padStart(2, '0')}:00", 5.0 + it, longCondition, -3)
+        }
+        val text = summarizeWeatherForecast(
+            WeatherForecastData(locationName = "L".repeat(100), days = days, hours = hours),
+        )
+        val lines = text.lines()
+        // Header + at most 5 daily lines + at most 8 hourly lines, however
+        // many entries the payload carries.
+        assertEquals(14, lines.size)
+        assertTrue(lines[0].startsWith("Forecast for " + "L".repeat(80) + ":"), lines[0])
+        assertTrue(lines[1].startsWith("2026-01-01: "), lines[1])
+        assertTrue(lines[1].contains("2–11°C, precip 100%"), lines[1])
+        assertTrue(lines[6].startsWith("00:00: 5°C "), lines[6])
+        assertTrue(lines.all { !it.contains(longCondition) }, text)
+        assertEquals(
+            "No location matched 'Atlantis'",
+            summarizeWeatherForecast(WeatherForecastData(error = "No location matched 'Atlantis'")),
+        )
+        assertEquals("No forecast available", summarizeWeatherForecast(WeatherForecastData()))
     }
 }

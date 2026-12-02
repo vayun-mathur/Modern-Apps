@@ -64,6 +64,12 @@
             android:theme="@android:style/Theme.NoDisplay"
             android:permission="com.vayunmathur.weather.permissions.ACCESS_WEATHER" />
 
+        <activity
+            android:name=".intents.GetForecastIntent"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:permission="com.vayunmathur.weather.permissions.ACCESS_WEATHER" />
+
         <!-- Car hosts (Android Auto / MA Auto) bind to this service by its
              CarAppService intent-filter; the host is validated in code via
              createHostValidator(), so no manifest permission can be required. -->

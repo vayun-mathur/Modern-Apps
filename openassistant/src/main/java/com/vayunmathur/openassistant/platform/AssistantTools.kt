@@ -223,6 +223,12 @@ class AssistantTools(
                 intents.getAstronomyTonight(a.numberOrNull("latitude"), a.numberOrNull("longitude"))
             }
         },
+        "get_weather_forecast" to { a ->
+            intents.runTool {
+                val days = a.number("days").toInt().takeIf { it > 0 } ?: 3
+                intents.getWeatherForecast(a.string("location"), days)
+            }
+        },
         "get_directions" to { a ->
             intents.runTool {
                 intents.getDirections(

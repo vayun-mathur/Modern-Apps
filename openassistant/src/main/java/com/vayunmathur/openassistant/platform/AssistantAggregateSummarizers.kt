@@ -9,6 +9,7 @@ import com.vayunmathur.library.intents.news.NewsHeadlineData
 import com.vayunmathur.library.intents.news.NewsStoryData
 import com.vayunmathur.library.intents.screentime.ScreentimeUsageData
 import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
+import com.vayunmathur.library.intents.weather.WeatherForecastData
 
 private const val HEALTH_SUMMARY_CHARS = 300
 
@@ -131,3 +132,29 @@ fun summarizeAstronomyTonight(result: AstronomyTonightData): String =
         result.summary.isBlank() -> "No astronomy summary available"
         else -> result.summary.take(MAX_TONIGHT_SUMMARY_CHARS)
     }
+
+private const val FORECAST_LOCATION_CHARS = 80
+private const val FORECAST_CONDITION_CHARS = 60
+private const val FORECAST_DAYS_SHOWN = 5
+private const val FORECAST_HOURS_SHOWN = 8
+
+fun summarizeWeatherForecast(result: WeatherForecastData): String {
+    result.error?.let { return it.take(FORECAST_ERROR_CHARS) }
+    if (result.days.isEmpty() && result.hours.isEmpty()) return "No forecast available"
+    val lines = mutableListOf<String>()
+    result.locationName?.takeIf { it.isNotBlank() }?.let {
+        lines += "Forecast for ${it.take(FORECAST_LOCATION_CHARS)}:"
+    }
+    result.days.take(FORECAST_DAYS_SHOWN).forEach { day ->
+        lines += "${day.date}: ${day.condition.take(FORECAST_CONDITION_CHARS)} " +
+            "${kotlin.math.round(day.lowC).toInt()}–${kotlin.math.round(day.highC).toInt()}°C, " +
+            "precip ${day.precipChancePercent.coerceIn(0, 100)}%"
+    }
+    result.hours.take(FORECAST_HOURS_SHOWN).forEach { hour ->
+        val clock = hour.time.substringAfter('T', hour.time).take(5)
+        lines += "$clock: ${kotlin.math.round(hour.temperatureC).toInt()}°C " +
+            "${hour.condition.take(FORECAST_CONDITION_CHARS)}, " +
+            "precip ${hour.precipChancePercent.coerceIn(0, 100)}%"
+    }
+    return lines.joinToString("\n")
+}

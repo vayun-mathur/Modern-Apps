@@ -15,7 +15,7 @@ _Install: ./install weather (dev by default)._
 **Key features:**
 - Saved locations + device location (reverse-geocoded) with Room-cached forecasts refreshed by `WeatherRefreshWorker`
 - Metric blocks + graphs per location; Open-Meteo vector map tiles via the Rust core (`domain/map/OmTilesNative`)
-- Two Glance widgets (standard + blob); `GetWeather`/`GetWeatherByName` assistant intents
+- Two Glance widgets (standard + blob); `GetWeather`/`GetWeatherByName` current-conditions and `GetForecast` capped multi-day/hourly assistant intents
 **Architecture / data-flow:** `ui/` home/map/locations → `platform/WeatherViewModel` (+ `WeatherUiContract`) → `data/WeatherRepository` over Room + `network/WeatherApi`; all weather reads come from the static R2 packs (`network/WxStatic`: `run.wxp`/`hist/<day>.wxp`/`geo.wxp` + `latest.json` manifest on `static.maproj.org/wx/v1/`), computed on device by `domain/wx/`; the map samples the same run tiles (no `.om`/`data_spatial` read); place search is the on-device `places.db.br` catalogue; `domain/` holds pure unit/metric/WMO formatting + map metadata; widgets read the same repository snapshot.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/HomePage.kt` → `platform/WeatherViewModel.kt` → `data/WeatherRepository.kt` → `network/WeatherApi.kt`.
 **Gotchas:**
@@ -68,6 +68,7 @@ _Install: ./install weather (dev by default)._
 ### intents/ — assistant IPC
 - com/vayunmathur/weather/intents/GetWeatherIntent.kt
 - com/vayunmathur/weather/intents/GetWeatherByNameIntent.kt
+- com/vayunmathur/weather/intents/GetForecastIntent.kt — validated `WeatherForecastQuery` contract: named place resolves saved places first, then the catalogue (or an explicit coordinate pair); returns at most 5 days + 12 hourly summary entries, never raw series
 ### ui/ + ui/components/ + blocks/ — home, map, locations, metric blocks
 - com/vayunmathur/weather/ui/HomePage.kt
 - com/vayunmathur/weather/ui/ForecastColumn.kt

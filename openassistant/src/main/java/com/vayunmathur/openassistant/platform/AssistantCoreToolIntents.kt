@@ -78,6 +78,8 @@ import com.vayunmathur.library.intents.screentime.ScreentimeUsageQuery
 import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.intents.astronomy.AstronomyTonightData
 import com.vayunmathur.library.intents.astronomy.TonightQuery
+import com.vayunmathur.library.intents.weather.WeatherForecastData
+import com.vayunmathur.library.intents.weather.WeatherForecastQuery
 
 
 /**
@@ -374,4 +376,14 @@ internal abstract class AssistantCoreToolIntents(
         )
         return summarizeAstronomyTonight(result)
     }
+    suspend fun getWeatherForecast(location: String, days: Int): String {
+        val result: WeatherForecastData = launchIntent(
+            context,
+            "com.vayunmathur.weather",
+            "com.vayunmathur.weather.intents.GetForecastIntent",
+            WeatherForecastQuery(location = location, days = days),
+        )
+        return summarizeWeatherForecast(result)
+    }
+
 }

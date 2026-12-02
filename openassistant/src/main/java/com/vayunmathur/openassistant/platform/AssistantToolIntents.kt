@@ -80,6 +80,7 @@ import com.vayunmathur.library.intents.news.NewsStoryQuery
 import com.vayunmathur.library.intents.news.NewsTopQuery
 import com.vayunmathur.library.intents.astronomy.AstronomyTonightData
 import com.vayunmathur.library.intents.astronomy.MAX_TONIGHT_SUMMARY_CHARS
+import com.vayunmathur.library.intents.weather.WeatherForecastData
 
 private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
