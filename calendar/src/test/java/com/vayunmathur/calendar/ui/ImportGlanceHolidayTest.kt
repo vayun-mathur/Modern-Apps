@@ -7,6 +7,9 @@ import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -187,6 +190,73 @@ class ImportGlanceHolidayTest {
         assertTrue(langNodes.isNotEmpty())
         rule.onAllNodesWithText("English", substring = true)[0].performClick()
         rule.waitForIdle()
+    }
+
+    @Test
+    fun `holiday screen single language country is a plain toggle without picker`() {
+        val vm = loadedVm()
+        val stack = NavBackStack<Route>(arrayOf(Route.Calendar, Route.Settings.HolidayCalendars))
+        rule.setContent { HolidayCalendarsScreen(vm, stack) }
+        rule.waitUntil(8000) {
+            rule.onAllNodesWithText("Afghanistan").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Search countries", substring = true).performTextInput("Brunei")
+        rule.waitUntil(8000) {
+            rule.onAllNodesWithText("Brunei").fetchSemanticsNodes().isNotEmpty()
+        }
+        // No Add action: the only affordance is an off switch.
+        assertTrue(rule.onAllNodesWithText("Add").fetchSemanticsNodes().isEmpty())
+        rule.onAllNodes(isToggleable())[0].assertIsOff()
+        rule.onAllNodes(isToggleable())[0].performClick()
+        rule.waitUntil(8000) {
+            rule.onAllNodesWithText("English").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(rule.onAllNodesWithText("Choose language").fetchSemanticsNodes().isEmpty())
+        rule.onAllNodes(isToggleable())[0].assertIsOn()
+        // Toggling off removes it again, still without a picker.
+        rule.onAllNodes(isToggleable())[0].performClick()
+        rule.waitUntil(8000) {
+            rule.onAllNodesWithText("English").fetchSemanticsNodes().isEmpty()
+        }
+        rule.onAllNodes(isToggleable())[0].assertIsOff()
+    }
+
+    @Test
+    fun `holiday screen multi language toggle on reopens picker and remembers language`() {
+        val vm = loadedVm()
+        val stack = NavBackStack<Route>(arrayOf(Route.Calendar, Route.Settings.HolidayCalendars))
+        rule.setContent { HolidayCalendarsScreen(vm, stack) }
+        rule.waitUntil(8000) {
+            rule.onAllNodesWithText("Afghanistan").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Search countries", substring = true).performTextInput("Andorra")
+        rule.waitUntil(8000) {
+            rule.onAllNodesWithText("Andorra").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(rule.onAllNodesWithText("Add").fetchSemanticsNodes().isEmpty())
+        rule.onAllNodes(isToggleable())[0].assertIsOff()
+        // Toggling on opens the picker instead of adding directly.
+        rule.onAllNodes(isToggleable())[0].performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Choose language").assertIsDisplayed()
+        rule.onNodeWithText("Catalan").performClick()
+        rule.waitUntil(8000) {
+            rule.onAllNodesWithText("Choose language").fetchSemanticsNodes().isEmpty() &&
+                rule.onAllNodesWithText("Catalan").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodes(isToggleable())[0].assertIsOn()
+        // Toggling off just disables: no picker.
+        rule.onAllNodes(isToggleable())[0].performClick()
+        rule.waitUntil(8000) {
+            rule.onAllNodesWithText("Catalan").fetchSemanticsNodes().isEmpty()
+        }
+        assertTrue(rule.onAllNodesWithText("Choose language").fetchSemanticsNodes().isEmpty())
+        rule.onAllNodes(isToggleable())[0].assertIsOff()
+        // Toggling on again reopens the picker with the previous language marked.
+        rule.onAllNodes(isToggleable())[0].performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Choose language").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("✓").fetchSemanticsNodes().isNotEmpty())
     }
 
     // --- Glance pure helpers ------------------------------------------------------------------

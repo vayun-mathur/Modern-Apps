@@ -27,6 +27,7 @@ object HolidayData {
     @Volatile private var countriesCache: List<HolidayCountry>? = null
     @Volatile private var languagesCache: List<HolidayLanguage>? = null
     @Volatile private var countryLanguagesCache: Map<String, List<String>>? = null
+    @Volatile private var languagesByCountryCache: Map<String, List<HolidayLanguage>>? = null
     private val holidaysCache = mutableMapOf<String, List<HolidayEntry>>()
 
     fun countries(context: Context): List<HolidayCountry> {
@@ -48,6 +49,41 @@ object HolidayData {
         val loaded = loadCountryLanguages(context)
         countryLanguagesCache = loaded
         return loaded
+    }
+
+    /**
+     * Every country's available languages in one pass, so a list screen can
+     * tell single-language countries (direct toggle) from multi-language ones
+     * (toggle opens the picker) without scanning assets per row. Falls back to
+     * listing each language folder once when `country_languages.json` is absent,
+     * and to English for a country no folder claims.
+     */
+    fun languagesByCountry(context: Context): Map<String, List<HolidayLanguage>> {
+        languagesByCountryCache?.let { return it }
+        val all = languages(context).associateBy { it.code }
+        val english = all["en"] ?: HolidayLanguage("en", "English")
+        val fromMap = countryLanguages(context)
+        val resolved: Map<String, List<HolidayLanguage>> = if (fromMap.isNotEmpty()) {
+            fromMap.mapValues { (_, codes) ->
+                codes.map { all[it] ?: HolidayLanguage(it, it.uppercase()) }.ifEmpty { listOf(english) }
+            }
+        } else {
+            val known = countries(context).map { it.code }.toSet()
+            val byCountry = mutableMapOf<String, MutableList<HolidayLanguage>>()
+            for (language in languages(context)) {
+                val files = runCatching { context.assets.list("holidays/${language.code}") }
+                    .getOrNull() ?: continue
+                for (file in files) {
+                    if (!file.endsWith(".json")) continue
+                    val code = file.removeSuffix(".json")
+                    if (code == "index" || code !in known) continue
+                    byCountry.getOrPut(code) { mutableListOf() }.add(language)
+                }
+            }
+            known.associateWith { code -> byCountry[code]?.toList() ?: listOf(english) }
+        }
+        languagesByCountryCache = resolved
+        return resolved
     }
 
     fun languagesForCountry(context: Context, code: String): List<HolidayLanguage> {

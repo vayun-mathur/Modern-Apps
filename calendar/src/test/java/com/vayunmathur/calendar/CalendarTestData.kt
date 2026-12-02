@@ -68,12 +68,36 @@ class FakeCalendarProvider : android.content.ContentProvider() {
         }
     }
 
-    override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri =
-        android.content.ContentUris.withAppendedId(uri, FakeCalendarData.nextId++)
+    override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri {
+        val id = FakeCalendarData.nextId++
+        // Holiday calendars mutate the fake rows so toggle flows can be
+        // observed end to end; other inserts keep the historical no-op shape.
+        val name = values?.getAsString(android.provider.CalendarContract.Calendars.NAME)
+        if (uri.pathSegments.firstOrNull() == "calendars" && name?.startsWith("holiday::") == true) {
+            val row = mutableMapOf<String, Any?>(
+                android.provider.CalendarContract.Calendars._ID to id,
+            )
+            values.valueSet().forEach { row[it.key] = it.value }
+            FakeCalendarData.calendars = FakeCalendarData.calendars + row
+        }
+        return android.content.ContentUris.withAppendedId(uri, id)
+    }
 
     override fun bulkInsert(uri: android.net.Uri, values: Array<out android.content.ContentValues>): Int = values.size
     override fun update(uri: android.net.Uri, values: android.content.ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 1
-    override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?): Int = 1
+    override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+        val id = selectionArgs?.firstOrNull()?.toLongOrNull()
+        if (uri.pathSegments.firstOrNull() == "calendars" && id != null) {
+            val nameCol = android.provider.CalendarContract.Calendars.NAME
+            val target = FakeCalendarData.calendars.firstOrNull {
+                (it[android.provider.CalendarContract.Calendars._ID] as? Number)?.toLong() == id
+            }
+            if ((target?.get(nameCol) as? String)?.startsWith("holiday::") == true) {
+                FakeCalendarData.calendars = FakeCalendarData.calendars - target
+            }
+        }
+        return 1
+    }
 }
 
 /** Mutable rows served by [FakeCalendarProvider]; reset in each test's setup. */

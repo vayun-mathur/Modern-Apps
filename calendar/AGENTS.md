@@ -14,7 +14,7 @@ _Install: ./install calendar (dev by default)._
 **Purpose:** Fully offline Material You calendar — works with on-device calendars, no account; acts as the system calendar so dates/events from other apps open here.
 **Key features:**
 - Month/pager/agenda views, event CRUD with recurrence (`RRule`), timezones, per-calendar colors
-- `.ics` import (files shared from anywhere) + export; holiday calendars via generated data (`scripts/calendar`)
+- `.ics` import (files shared from anywhere) + export; holiday calendars via generated data (`scripts/calendar`) — the holiday screen toggles each country: single-language countries enable/disable directly, multi-language countries open the language picker when toggled on and simply disable when toggled off
 - Exact-alarm reminders rescheduled after reboot (`ReminderScheduler` + `BootReceiver`)
 - Self-refreshing Glance widgets (agenda + month); assistant read/add via `intents/`
 **Architecture / data-flow:** `ui/` screens + `ui/dialogs/` editors → `util/CalendarViewModel` (+ `CalendarUiContract`) → `data/` models (`Calendar`/`Event`/`Instance`/`ReminderMirror`); reminders flow ViewModel → `ReminderScheduler` → `ReminderReceiver` → notification, re-armed on boot.
@@ -46,8 +46,8 @@ _Install: ./install calendar (dev by default)._
 - com/vayunmathur/calendar/util/ReminderScheduler.kt
 - com/vayunmathur/calendar/util/ReminderReceiver.kt
 - com/vayunmathur/calendar/util/BootReceiver.kt
-- com/vayunmathur/calendar/util/HolidayCalendarManager.kt
-- com/vayunmathur/calendar/util/HolidayData.kt
+- com/vayunmathur/calendar/platform/HolidayCalendarManager.kt — holiday calendar add/remove in the system provider; `HolidayToggleAction` decision (on disables, single-language off enables directly, multi-language off opens the picker) and picker pre-selection (live calendar language, then session-remembered language)
+- com/vayunmathur/calendar/data/HolidayData.kt — bundled holiday assets; `languagesByCountry` resolves every country's languages in one pass
 - com/vayunmathur/calendar/util/IcsExport.kt
 - com/vayunmathur/calendar/util/DateFormats.kt
 ### ui/ + ui/dialogs/ — views and editors

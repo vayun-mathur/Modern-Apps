@@ -157,6 +157,15 @@ class ReminderHolidayIntentTest {
     }
 
     @Test
+    fun `holiday languages by country separates single and multi language countries`() {
+        val byCountry = HolidayData.languagesByCountry(context)
+        assertEquals(listOf("en"), byCountry["Brunei"]?.map { it.code })
+        val andorra = byCountry["Andorra"]?.map { it.code }.orEmpty()
+        assertTrue(andorra.size > 1 && "ca" in andorra && "en" in andorra, andorra.toString())
+        assertEquals(byCountry, HolidayData.languagesByCountry(context))
+    }
+
+    @Test
     fun `holiday manager with no provider reports none added and removals are no-ops`() {
         assertEquals(emptySet(), HolidayCalendarManager.addedCalendars(context))
         assertEquals(emptySet(), HolidayCalendarManager.addedCountryCodes(context))

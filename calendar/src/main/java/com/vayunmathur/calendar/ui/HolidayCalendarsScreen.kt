@@ -26,7 +26,6 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Scaffold
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.Route
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.calendar.platform.HolidayCalendarManager
+import com.vayunmathur.calendar.platform.HolidayToggleAction
+import com.vayunmathur.calendar.data.HolidayCountry
 import com.vayunmathur.calendar.data.HolidayData
 import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.util.NavBackStack
@@ -57,15 +58,22 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
 
     val countries = remember { HolidayData.countries(context) }
     val allLanguages = remember { HolidayData.languages(context) }
+    val languagesByCountry = remember { HolidayData.languagesByCountry(context) }
     var added by remember { mutableStateOf(emptyMap<String, String>()) } // code -> lang
+    // Language chosen before a calendar was toggled off, kept only for this
+    // screen session so reopening the picker can pre-select it; the calendar
+    // name remains the persisted source of truth (see HolidayCalendarManager).
+    var rememberedLanguages by remember { mutableStateOf(emptyMap<String, String>()) }
     var busy by remember { mutableStateOf(emptySet<String>()) }
     var query by remember { mutableStateOf("") }
     var showLangPickerFor by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        added = withContext(Dispatchers.IO) {
+        val loaded = withContext(Dispatchers.IO) {
             HolidayCalendarManager.addedCalendars(context).associate { it.first to it.second }
         }
+        added = loaded
+        rememberedLanguages = rememberedLanguages + loaded
     }
 
     val filtered = remember(countries, query) {
@@ -75,15 +83,19 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
 
     fun refreshAdded() {
         scope.launch {
-            added = withContext(Dispatchers.IO) {
+            val loaded = withContext(Dispatchers.IO) {
                 HolidayCalendarManager.addedCalendars(context).associate { it.first to it.second }
             }
+            added = loaded
+            rememberedLanguages = rememberedLanguages + loaded
         }
     }
 
     fun addWithLanguage(code: String, displayName: String, langCode: String, langName: String) {
+        if (code in busy) return
+        rememberedLanguages = rememberedLanguages + (code to langCode)
+        busy = busy + code
         scope.launch {
-            busy = busy + code
             withContext(Dispatchers.IO) {
                 // Remove existing if changing language
                 added[code]?.let { oldLang ->
@@ -98,14 +110,30 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
     }
 
     fun removeCountry(code: String) {
+        if (code in busy) return
+        // Keep the language for a later picker pre-selection in this session.
+        added[code]?.let { lang -> rememberedLanguages = rememberedLanguages + (code to lang) }
+        busy = busy + code
         scope.launch {
-            busy = busy + code
             withContext(Dispatchers.IO) {
                 added[code]?.let { lang -> HolidayCalendarManager.removeCountry(context, code, lang) }
             }
             refreshAdded()
             busy = busy - code
             viewModel.reloadAll()
+        }
+    }
+
+    fun toggleCountry(country: HolidayCountry) {
+        if (country.code in busy) return
+        val languages = languagesByCountry[country.code].orEmpty()
+        when (HolidayCalendarManager.toggleAction(country.code in added, languages)) {
+            HolidayToggleAction.Disable -> removeCountry(country.code)
+            HolidayToggleAction.EnableDirectly -> {
+                val language = HolidayCalendarManager.directLanguage(languages) ?: return
+                addWithLanguage(country.code, country.name, language.code, language.name)
+            }
+            HolidayToggleAction.ShowLanguagePicker -> showLangPickerFor = country.code
         }
     }
 
@@ -130,16 +158,16 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
                         content = { Text(country.name) },
                         supportingContent = if (isAdded) {{ Text(langName) }} else null,
                         modifier = Modifier.fillMaxWidth().clickable(enabled = !isBusy) {
-                            if (isAdded) removeCountry(country.code)
-                            else showLangPickerFor = country.code
+                            toggleCountry(country)
                         },
                         trailingContent = {
                             if (isBusy) {
                                 Text("Loading…")
-                            } else if (isAdded) {
-                                Switch(checked = true, onCheckedChange = { removeCountry(country.code) })
                             } else {
-                                TextButton(onClick = { showLangPickerFor = country.code }) { Text(stringResource(UiR.string.add)) }
+                                Switch(
+                                    checked = isAdded,
+                                    onCheckedChange = { toggleCountry(country) },
+                                )
                             }
                         },
                     )
@@ -152,7 +180,13 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
     // Language picker dialog
     showLangPickerFor?.let { countryCode ->
         val country = countries.find { it.code == countryCode } ?: return@let
-        val languages = remember(countryCode) { HolidayData.languagesForCountry(context, countryCode) }
+        val languages = remember(countryCode) {
+            languagesByCountry[countryCode] ?: HolidayData.languagesForCountry(context, countryCode)
+        }
+        val selectedLanguage = HolidayCalendarManager.pickerSelectedLanguage(
+            added[countryCode],
+            rememberedLanguages[countryCode],
+        )
         var langQuery by remember { mutableStateOf("") }
         val filteredLangs = remember(languages, langQuery) {
             if (langQuery.isBlank()) languages
@@ -173,7 +207,7 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
                     )
                     LazyColumn(modifier = Modifier.height(360.dp)) {
                         items(filteredLangs, key = { it.code }) { lang ->
-                            val isSelected = added[countryCode] == lang.code
+                            val isSelected = selectedLanguage == lang.code
                             Row(modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
