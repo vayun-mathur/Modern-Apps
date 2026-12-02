@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.games.nonogram.data.GameMode
 import com.vayunmathur.games.nonogram.data.MarkMode
+import com.vayunmathur.games.nonogram.data.StoredBoard
 import com.vayunmathur.games.nonogram.data.STARTING_HEARTS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -305,6 +306,37 @@ class NonogramViewModelTest {
         // Long-press in cross mode performs the fill action.
         vm.crossCell(noteCell)
         awaitState("long press fills", vm) { it.game?.filled?.contains(noteCell) == true }
+    }
+
+    @Test fun restoredImpossibleMarksAreDroppedInsteadOfSoftLockingTheBoard() {
+        val vm = loadedVm()
+        val g = vm.uiState.value.game!!
+        val answer = g.puzzle.solution.indices.filter { g.puzzle.solution[it] }.toSet()
+        val blank = g.puzzle.solution.indices.first { !g.puzzle.solution[it] }
+        // Marks no legitimate game can produce arrive via a corrupt or
+        // backup-restored store: a fill on a blank cell (real guesses only
+        // fill picture cells) sitting beside the complete picture, and a
+        // revealed blank on a picture cell (real mistakes only reveal
+        // blanks). Both are locked, so keeping either makes the board
+        // unwinnable with no in-game way to remove it.
+        val store = com.vayunmathur.games.nonogram.data.NonogramDataStore(app)
+        blocking {
+            store.saveBoard(
+                StoredBoard(
+                    filled = answer + blank,
+                    revealed = setOf(answer.first()),
+                    hearts = STARTING_HEARTS,
+                ),
+                daily = false,
+                level = 1,
+                day = 0L,
+            )
+        }
+        awaitState("restored board lands", vm) { it.game?.filled?.contains(answer.first()) == true }
+        val restored = vm.uiState.value.game!!
+        assertFalse(blank in restored.filled, "a fill outside the picture must be dropped on load")
+        assertFalse(answer.first() in restored.revealedBlanks, "a revealed blank on a picture cell must be dropped on load")
+        assertTrue(restored.isWon, "the five correct fills that remain must win the board")
     }
 
     @Test fun movesUpdateTheBoardBeforeAnyWriteLands() {

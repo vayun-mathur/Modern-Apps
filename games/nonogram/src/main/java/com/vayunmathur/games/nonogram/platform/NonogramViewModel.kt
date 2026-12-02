@@ -185,11 +185,18 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         }.collectLatest { (board, dailyDone) ->
             // Undo history belongs to one board; a different puzzle, level or mode starts afresh.
             if (_uiState.value.game?.isBoardFor(session, puzzle) != true) undoStack.clear()
+            // Stored marks are trusted only as far as the game could have
+            // produced them: a guess fills picture cells and reveals
+            // non-picture ones, and both are locked afterwards. A corrupt
+            // or backup-restored store holding the opposite (a fill on a
+            // blank, a reveal on a picture cell) would soft-lock the
+            // board — the win needs every picture cell filled, yet the
+            // bad mark can never be removed in game — so drop them here.
             val stored = NonogramGameState(
                 puzzle = puzzle,
-                filled = board.filled,
+                filled = board.filled.filterTo(mutableSetOf()) { puzzle.solution.getOrNull(it) == true },
                 crossed = board.crossed,
-                revealedBlanks = board.revealed,
+                revealedBlanks = board.revealed.filterTo(mutableSetOf()) { puzzle.solution.getOrNull(it) == false },
                 hearts = board.hearts,
                 mode = session.mode,
                 level = session.level,
