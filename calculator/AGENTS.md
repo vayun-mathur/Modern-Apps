@@ -5,7 +5,7 @@
 _Install: ./install calculator (dev by default)._
 - Gradle: :calculator / dir: calculator/
 - Package roots present: ui, widget
-- Entry files: MainActivity.kt (no Route.kt — single-screen app with pages, not nav destinations)
+- Entry files: MainActivity.kt + Route.kt + Navigation.kt (tab destinations: Calculator, Graph, Units)
 - Deps: :library:network, :library:widgets
 - Metadata: metadata_data/calculator.md (present)
 - Rust: no / screenshotTest: yes
@@ -24,12 +24,13 @@ _Install: ./install calculator (dev by default)._
 - Currency rates are the only network call — everything else must stay offline-safe
 
 ## Key files
-### Root — entry (no Route.kt)
+### Root — entry
 - com/vayunmathur/calculator/MainActivity.kt
+- com/vayunmathur/calculator/Route.kt + Navigation.kt
 ### ui/ — keypad, graph, converter pages
 - com/vayunmathur/calculator/ui/CalculatorPage.kt
 - com/vayunmathur/calculator/ui/CalculatorKeypad.kt
-- com/vayunmathur/calculator/ui/CalculatorDialogs.kt
+- com/vayunmathur/calculator/ui/CalculatorDialogs.kt (unit-picker sheet; its absolute-time date/time pickers stay local — see the DIALOG LOCAL EXCEPTION in the file)
 - com/vayunmathur/calculator/ui/GraphPage.kt
 - com/vayunmathur/calculator/ui/UnitConverterPage.kt
 ### util/ — ViewModel + pure engine

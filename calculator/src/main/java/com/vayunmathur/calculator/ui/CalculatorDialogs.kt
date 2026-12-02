@@ -1,4 +1,5 @@
 package com.vayunmathur.calculator.ui
+// DIALOG LOCAL EXCEPTION: the date/time pickers are the second step of the unit-picker bottom sheet, which is not a route; the combined date-and-time flow carries the picked date into the time step, so its intermediate state has no route/result shape yet
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi

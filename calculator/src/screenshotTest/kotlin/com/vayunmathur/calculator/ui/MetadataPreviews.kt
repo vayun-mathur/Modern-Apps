@@ -90,7 +90,7 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  */
 class MetadataPreviews {
     @PreviewTest
-    @Preview(name = "1-keypad", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-calculator", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Keypad() {
         ChromePreview(Route.Calculator)
