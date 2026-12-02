@@ -1,9 +1,6 @@
 package com.vayunmathur.education.ui
 
 import androidx.compose.ui.platform.LocalContext
-import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.DatePicker
-import com.vayunmathur.library.ui.DatePickerDialog
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconArrowDropDown
@@ -33,7 +28,6 @@ import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TopAppBar
-import com.vayunmathur.library.ui.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,9 +65,77 @@ fun ParentPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
     val content = viewModel.content
     val l = learner ?: return
 
-    // Which unit (if any) is currently having its deadline picked.
-    var pendingDeadlineUnitId by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    ParentContent(
+        backStack = backStack,
+        initialName = l.name,
+        gradeLevel = l.gradeLevel,
+        bandOverride = l.bandOverride,
+        activeBandLabel = bandLabel(viewModel.bandOf(l)),
+        dailyGoal = l.dailyGoal,
+        streak = viewModel.currentStreak(l),
+        totalStars = l.totalStars,
+        practiced = progress.values.count { it.stars > 0 },
+        courses = content.courses.map { course ->
+            ParentCourseUi(
+                title = course.title,
+                units = course.units.map { unit ->
+                    val deadline = deadlines.firstOrNull {
+                        it.moduleType == ModuleType.UNIT.name && it.moduleId == unit.id
+                    }
+                    ParentUnitUi(
+                        id = unit.id,
+                        title = unit.title,
+                        deadlineLabel = deadline?.let { formatEpochDay(context, it.dueEpochDay) },
+                    )
+                },
+            )
+        },
+        onNameChange = viewModel::setName,
+        onGradeChange = viewModel::setGrade,
+        onBandChange = viewModel::setBandOverride,
+        onDailyGoalChange = viewModel::setDailyGoal,
+        onRemoveDeadline = { unitId ->
+            deadlines.firstOrNull {
+                it.moduleType == ModuleType.UNIT.name && it.moduleId == unitId
+            }?.let { viewModel.removeDeadline(it) }
+        },
+        onPickDeadline = { unitId -> backStack.add(Route.DeadlineDatePickerDialog(unitId)) },
+        onSetPin = viewModel::setPin,
+    )
+}
 
+/** One course row-group on the parent screen: a title plus its unit rows. */
+internal data class ParentCourseUi(val title: String, val units: List<ParentUnitUi>)
+
+/** One unit row on the parent screen, with its formatted deadline label when set. */
+internal data class ParentUnitUi(val id: String, val title: String, val deadlineLabel: String?)
+
+/**
+ * Stateless parent-screen content: the route entry supplies the learner values,
+ * course/unit rows, and callbacks, so previews render it with fixed literals.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ParentContent(
+    backStack: NavBackStack<Route>,
+    initialName: String,
+    gradeLevel: Int,
+    bandOverride: String?,
+    activeBandLabel: String,
+    dailyGoal: Int,
+    streak: Int,
+    totalStars: Int,
+    practiced: Int,
+    courses: List<ParentCourseUi>,
+    onNameChange: (String) -> Unit,
+    onGradeChange: (Int) -> Unit,
+    onBandChange: (Band?) -> Unit,
+    onDailyGoalChange: (Int) -> Unit,
+    onRemoveDeadline: (String) -> Unit,
+    onPickDeadline: (String) -> Unit,
+    onSetPin: (String) -> Unit,
+) {
     AppScaffold(
         title = stringResource(R.string.parent_settings),
         backStack = backStack,
@@ -88,35 +150,34 @@ fun ParentPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
         ) {
             // --- Learner ---
             SectionHeader(stringResource(R.string.learner))
-            var name by remember { mutableStateOf(l.name) }
+            var name by remember { mutableStateOf(initialName) }
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it; viewModel.setName(it) },
+                onValueChange = { name = it; onNameChange(it) },
                 label = { Text(stringResource(R.string.name)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName),
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            GradeDropdown(current = l.gradeLevel, onSelect = viewModel::setGrade)
-            BandOverrideDropdown(current = l.bandOverride, onSelect = viewModel::setBandOverride)
+            GradeDropdown(current = gradeLevel, onSelect = onGradeChange)
+            BandOverrideDropdown(current = bandOverride, onSelect = onBandChange)
             Text(
-                stringResource(R.string.active_band, bandLabel(viewModel.bandOf(l))),
+                stringResource(R.string.active_band, activeBandLabel),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
 
-            DailyGoalRow(goal = l.dailyGoal, onChange = viewModel::setDailyGoal)
+            DailyGoalRow(goal = dailyGoal, onChange = onDailyGoalChange)
 
             HorizontalDivider()
 
             // --- Progress ---
             SectionHeader(stringResource(R.string.progress))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StreakChip(viewModel.currentStreak(l))
-                StarsChip(l.totalStars)
+                StreakChip(streak)
+                StarsChip(totalStars)
             }
-            val practiced = progress.values.count { it.stars > 0 }
             Text(
                 pluralStringResource(R.plurals.skill_stars_earned, practiced, practiced),
                 style = MaterialTheme.typography.bodyMedium,
@@ -131,35 +192,32 @@ fun ParentPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            content.courses.forEach { course ->
+            courses.forEach { course ->
                 Text(
                     course.title,
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 course.units.forEach { unit ->
-                    val deadline = deadlines.firstOrNull {
-                        it.moduleType == ModuleType.UNIT.name && it.moduleId == unit.id
-                    }
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(unit.title, style = MaterialTheme.typography.bodyLarge)
-                            deadline?.let {
+                            unit.deadlineLabel?.let {
                                 Text(
-                                    stringResource(R.string.due, formatEpochDay(LocalContext.current, it.dueEpochDay)),
+                                    stringResource(R.string.due, it),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
                         }
-                        if (deadline != null) {
-                            IconButton(onClick = { viewModel.removeDeadline(deadline) }) { IconDelete() }
+                        if (unit.deadlineLabel != null) {
+                            IconButton(onClick = { onRemoveDeadline(unit.id) }) { IconDelete() }
                         }
-                        OutlinedButton(onClick = { pendingDeadlineUnitId = unit.id }) {
-                            Text(if (deadline == null) stringResource(R.string.set_date) else stringResource(R.string.change))
+                        OutlinedButton(onClick = { onPickDeadline(unit.id) }) {
+                            Text(if (unit.deadlineLabel == null) stringResource(R.string.set_date) else stringResource(R.string.change))
                         }
                     }
                 }
@@ -169,31 +227,7 @@ fun ParentPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
 
             // --- Security ---
             SectionHeader(stringResource(R.string.security))
-            ChangePinRow(onSetPin = viewModel::setPin)
-        }
-    }
-
-    pendingDeadlineUnitId?.let { unitId ->
-        val state = rememberDatePickerState()
-        DatePickerDialog(
-            onDismissRequest = { pendingDeadlineUnitId = null },
-            confirmButton = {
-                TextButton(
-                    enabled = state.selectedDateMillis != null,
-                    onClick = {
-                        state.selectedDateMillis?.let { ms ->
-                            val day = Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date.toEpochDays()
-                            viewModel.setDeadline(ModuleType.UNIT, unitId, day)
-                        }
-                        pendingDeadlineUnitId = null
-                    },
-                ) { Text(stringResource(UiR.string.ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeadlineUnitId = null }) { Text(stringResource(UiR.string.cancel)) }
-            },
-        ) {
-            DatePicker(state)
+            ChangePinRow(onSetPin = onSetPin)
         }
     }
 }

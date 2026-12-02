@@ -20,6 +20,11 @@ import com.vayunmathur.education.ui.QuizPage
 import com.vayunmathur.education.ui.ResultsPage
 import com.vayunmathur.education.ui.UnitPage
 import com.vayunmathur.education.ui.VideoPlayerPage
+import com.vayunmathur.education.domain.ModuleType
+import com.vayunmathur.education.ui.dialogs.DeadlineDatePickerDialog
+import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import com.vayunmathur.library.ui.AchievementNotification
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.FullscreenPage
@@ -61,6 +66,16 @@ fun Navigation(viewModel: EducationViewModel) {
             entry<Route.ParentGate>(metadata = DialogPage()) { ParentGatePage(backStack, viewModel) }
             entry<Route.Parent>(metadata = ListDetailPage()) { ParentPage(backStack, viewModel) }
             entry<Route.Badges>(metadata = ListDetailPage()) { BadgesPage(backStack, viewModel) }
+            entry<Route.DeadlineDatePickerDialog>(metadata = DialogPage()) {
+                DeadlineDatePickerDialog(
+                    onConfirm = { ms ->
+                        val day = Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date.toEpochDays()
+                        viewModel.setDeadline(ModuleType.UNIT, it.unitId, day)
+                        backStack.pop()
+                    },
+                    onDismiss = { backStack.pop() },
+                )
+            }
         }
         badge?.let { AchievementNotification(it) { viewModel.dismissBadge() } }
     }

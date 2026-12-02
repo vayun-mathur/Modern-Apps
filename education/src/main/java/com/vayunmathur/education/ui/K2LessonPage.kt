@@ -40,14 +40,48 @@ fun K2LessonPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, 
 
     LaunchedEffect(lessonId) { narrator?.speak(lesson?.title.orEmpty()) }
 
+    if (lesson == null) {
+        AppScaffold(
+            title = stringResource(R.string.lesson),
+            backStack = backStack,
+        ) { padding -> MissingContent(padding, stringResource(R.string.let_s_go_back)) }
+        return
+    }
+    K2LessonContent(
+        backStack = backStack,
+        title = lesson.title,
+        hasVideo = lesson.videos.isNotEmpty(),
+        hasExercise = lesson.exercise != null,
+        onWatch = {
+            lesson.videos.firstOrNull()?.let { video ->
+                narrator?.stop()
+                backStack.add(Route.VideoPlayer(video.videoUrl, video.title))
+            }
+        },
+        onPlay = {
+            lesson.exercise?.let { exercise ->
+                narrator?.stop()
+                backStack.add(Route.K2Quiz(exercise.id))
+            }
+        },
+    )
+}
+
+/** Stateless K-2 lesson content: two big tiles for watch and play. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun K2LessonContent(
+    backStack: NavBackStack<Route>,
+    title: String,
+    hasVideo: Boolean,
+    hasExercise: Boolean,
+    onWatch: () -> Unit,
+    onPlay: () -> Unit,
+) {
     AppScaffold(
-        title = lesson?.title ?: stringResource(R.string.lesson),
+        title = title,
         backStack = backStack,
     ) { padding ->
-        if (lesson == null) {
-            MissingContent(padding, stringResource(R.string.let_s_go_back))
-            return@AppScaffold
-        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -55,31 +89,26 @@ fun K2LessonPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, 
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
         ) {
-            lesson.videos.firstOrNull()?.let { video ->
+            if (hasVideo) {
                 K2BigTile(
                     emoji = "📺",
-                    label = stringResource(com.vayunmathur.education.R.string.watch),
+                    label = stringResource(R.string.watch),
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    onClick = {
-                        narrator?.stop()
-                        backStack.add(Route.VideoPlayer(video.videoUrl, video.title))
-                    },
+                    onClick = onWatch,
                 )
             }
-            lesson.exercise?.let { exercise ->
+            if (hasExercise) {
                 K2BigTile(
                     emoji = "🎮",
-                    label = stringResource(com.vayunmathur.education.R.string.play),
+                    label = stringResource(R.string.play),
                     color = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    onClick = {
-                        narrator?.stop()
-                        backStack.add(Route.K2Quiz(exercise.id))
-                    },
+                    onClick = onPlay,
                 )
             }
         }
     }
+
 }
 

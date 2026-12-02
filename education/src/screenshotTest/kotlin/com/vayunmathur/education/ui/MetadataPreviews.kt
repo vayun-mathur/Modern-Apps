@@ -23,6 +23,12 @@ import com.vayunmathur.education.platform.HomeUiState
 import com.vayunmathur.education.platform.QuizActions
 import com.vayunmathur.education.platform.QuizUiState
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.education.Route
+import com.vayunmathur.education.domain.VideoRef
+import com.vayunmathur.education.ui.dialogs.DeadlineDatePickerContent
+import com.vayunmathur.library.util.Achievement
+import com.vayunmathur.library.util.AchievementStatus
+import com.vayunmathur.library.util.rememberNavBackStack
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -60,7 +66,7 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
 class MetadataPreviews {
 
     @PreviewTest
-    @Preview(name = "1-catalog", device = PHONE, group = "phone", showSystemUi = true)
+    @Preview(name = "1-home", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Catalog() {
         DynamicTheme(darkTheme = true) {
@@ -255,6 +261,166 @@ class MetadataPreviews {
                     )
                 }
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-unit-screen", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6UnitScreen() {
+        DynamicTheme(darkTheme = true) {
+            UnitScreenContent(
+                title = "Multiplication",
+                deadlineEpochDay = null,
+                lessons = listOf(
+                    UnitLessonUi("lesson.mult-intro", "Introduction to multiplication", videoCount = 2, hasExercise = true, stars = 3),
+                    UnitLessonUi("lesson.mult-facts", "Multiplication facts", videoCount = 1, hasExercise = true, stars = 2),
+                    UnitLessonUi("lesson.mult-word", "Word problems", videoCount = 1, hasExercise = false, stars = 0),
+                ),
+                quizTitle = "Unit quiz",
+                onNavigateBack = {},
+                onLessonClick = {},
+                onQuizClick = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-lesson-screen", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7LessonScreen() {
+        DynamicTheme(darkTheme = true) {
+            LessonScreenContent(
+                title = "Introduction to multiplication",
+                videos = listOf(
+                    VideoRef("https://example.com/mult-intro", "Multiplication as groups", 245),
+                    VideoRef("https://example.com/mult-array", "Arrays and rows", 187),
+                ),
+                exerciseTitle = "Practice multiplication",
+                onNavigateBack = {},
+                onVideoClick = {},
+                onExerciseClick = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-k2-lesson", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8K2Lesson() {
+        DynamicTheme(darkTheme = true) {
+            K2LessonContent(
+                backStack = rememberNavBackStack<Route>(Route.Home, Route.K2Lesson("lesson.k2-count")),
+                title = "Counting to 10",
+                hasVideo = true,
+                hasExercise = true,
+                onWatch = {},
+                onPlay = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-k2-reward", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9K2Reward() {
+        DynamicTheme(darkTheme = true) {
+            K2RewardPage(
+                backStack = rememberNavBackStack<Route>(Route.Home, Route.K2Reward(3)),
+                stars = 3,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-results", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10Results() {
+        DynamicTheme(darkTheme = true) {
+            ResultsContent(
+                backStack = rememberNavBackStack<Route>(Route.Home, Route.Results(4, 3, 2)),
+                correct = 3,
+                total = 4,
+                stars = 2,
+                streak = 12,
+                onKeepGoing = {},
+                onHome = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-parent-gate", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11ParentGate() {
+        DynamicTheme(darkTheme = true) {
+            ParentGateContent(onVerify = { it == "1234" }, onCancel = {}, onSuccess = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-parent", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12Parent() {
+        DynamicTheme(darkTheme = true) {
+            ParentContent(
+                backStack = rememberNavBackStack<Route>(Route.Home, Route.Parent),
+                initialName = "Ava",
+                gradeLevel = 3,
+                bandOverride = null,
+                activeBandLabel = "Explorer",
+                dailyGoal = 3,
+                streak = 12,
+                totalStars = 48,
+                practiced = 6,
+                courses = listOf(
+                    ParentCourseUi(
+                        title = "3rd grade math",
+                        units = listOf(
+                            ParentUnitUi("unit.multiplication", "Multiplication", deadlineLabel = "Feb 20, 2026"),
+                            ParentUnitUi("unit.division", "Division", deadlineLabel = null),
+                        ),
+                    ),
+                ),
+                onNameChange = {},
+                onGradeChange = {},
+                onBandChange = {},
+                onDailyGoalChange = {},
+                onRemoveDeadline = {},
+                onPickDeadline = {},
+                onSetPin = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-badges", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13Badges() {
+        DynamicTheme(darkTheme = true) {
+            BadgesContent(
+                backStack = rememberNavBackStack<Route>(Route.Home, Route.Badges),
+                isK2 = false,
+                statuses = listOf(
+                    AchievementStatus(Achievement("first-star", "First star", "Earn your first star"), progress = 1, isUnlocked = true),
+                    AchievementStatus(Achievement("stars-10", "Ten stars", "Earn 10 stars", targetProgress = 10), progress = 4, isUnlocked = false),
+                    AchievementStatus(Achievement("streak-3", "Three-day streak", "Practice 3 days in a row", targetProgress = 3), progress = 3, isUnlocked = true),
+                ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-deadline-date-picker-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14DeadlineDatePicker() {
+        DynamicTheme(darkTheme = true) {
+            // Fixed initial date (2026-02-20) so the calendar never reads the host clock.
+            DeadlineDatePickerContent(
+                initialDateMillis = 1_771_545_600_000L,
+                onConfirm = {},
+                onDismiss = {},
+            )
         }
     }
 }

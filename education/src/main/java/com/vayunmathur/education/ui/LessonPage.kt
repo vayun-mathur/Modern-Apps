@@ -37,21 +37,45 @@ fun LessonPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, le
     val content = viewModel.content
     val lesson = content.lesson(lessonId)
 
+    if (lesson == null) {
+        AppScaffold(
+            title = stringResource(R.string.lesson),
+            onNavigateBack = { backStack.pop() },
+        ) { padding -> MissingContent(padding, stringResource(R.string.this_lesson_is_unavailable)) }
+        return
+    }
+    LessonScreenContent(
+        title = lesson.title,
+        titleModifier = Modifier.sharedText("education-lesson-title-${lesson.id}"),
+        videos = lesson.videos,
+        exerciseTitle = lesson.exercise?.title,
+        onNavigateBack = { backStack.pop() },
+        onVideoClick = { video -> backStack.add(Route.VideoPlayer(video.videoUrl, video.title)) },
+        onExerciseClick = { lesson.exercise?.let { backStack.add(Route.Quiz(it.id)) } },
+    )
+}
+
+/** Stateless lesson-screen content: the route entry supplies videos and callbacks. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LessonScreenContent(
+    title: String,
+    titleModifier: Modifier = Modifier,
+    videos: List<VideoRef>,
+    exerciseTitle: String?,
+    onNavigateBack: () -> Unit,
+    onVideoClick: (VideoRef) -> Unit,
+    onExerciseClick: () -> Unit,
+) {
     AppScaffold(
         title = {
             Text(
-                lesson?.title ?: stringResource(R.string.lesson),
-                modifier = lesson
-                    ?.let { Modifier.sharedText("education-lesson-title-${it.id}") }
-                    ?: Modifier,
+                title,
+                modifier = titleModifier,
             )
         },
-        onNavigateBack = { backStack.pop() },
+        onNavigateBack = onNavigateBack,
     ) { padding ->
-        if (lesson == null) {
-            MissingContent(padding, stringResource(R.string.this_lesson_is_unavailable))
-            return@AppScaffold
-        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -60,24 +84,23 @@ fun LessonPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, le
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (lesson.videos.isNotEmpty()) {
+            if (videos.isNotEmpty()) {
                 Text(stringResource(R.string.watch), style = MaterialTheme.typography.titleMedium)
-                lesson.videos.forEach { video ->
-                    VideoRow(video) {
-                        backStack.add(Route.VideoPlayer(video.videoUrl, video.title))
-                    }
+                videos.forEach { video ->
+                    VideoRow(video) { onVideoClick(video) }
                 }
             }
-            lesson.exercise?.let { exercise ->
+            exerciseTitle?.let { title ->
                 Button(
-                    onClick = { backStack.add(Route.Quiz(exercise.id)) },
+                    onClick = onExerciseClick,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(exercise.title.ifBlank { stringResource(R.string.start_exercise) })
+                    Text(title.ifBlank { stringResource(R.string.start_exercise) })
                 }
             }
         }
     }
+
 }
 
 @Composable

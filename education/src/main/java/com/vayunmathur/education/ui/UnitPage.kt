@@ -42,42 +42,84 @@ fun UnitPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, unit
     val content = viewModel.content
     val unit = content.unit(unitId)
 
+    if (unit == null) {
+        AppScaffold(
+            title = stringResource(R.string.unit),
+            onNavigateBack = { backStack.pop() },
+        ) { padding -> MissingContent(padding, stringResource(R.string.this_unit_is_unavailable)) }
+        return
+    }
+    UnitScreenContent(
+        title = unit.title,
+        titleModifier = Modifier.sharedText("education-unit-title-${unit.id}"),
+        deadlineEpochDay = viewModel.deadlineFor(ModuleType.UNIT, unit.id)?.dueEpochDay,
+        lessons = unit.lessons.map { lesson ->
+            val skills = lesson.exercise?.let { content.skillIdsOf(it) } ?: emptyList()
+            UnitLessonUi(
+                id = lesson.id,
+                title = lesson.title,
+                videoCount = lesson.videos.size,
+                hasExercise = lesson.exercise != null,
+                stars = averageStars(skills, progress),
+            )
+        },
+        quizTitle = unit.quiz?.title,
+        onNavigateBack = { backStack.pop() },
+        onLessonClick = { lessonId -> backStack.pushChain(Route.LessonScreen(lessonId)) },
+        onQuizClick = { unit.quiz?.let { backStack.add(Route.Quiz(it.id)) } },
+    )
+}
+
+/** One lesson row on the unit screen. */
+internal data class UnitLessonUi(
+    val id: String,
+    val title: String,
+    val videoCount: Int,
+    val hasExercise: Boolean,
+    val stars: Int,
+)
+
+/** Stateless unit-screen content: the route entry supplies rows and callbacks. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun UnitScreenContent(
+    title: String,
+    titleModifier: Modifier = Modifier,
+    deadlineEpochDay: Long?,
+    lessons: List<UnitLessonUi>,
+    quizTitle: String?,
+    onNavigateBack: () -> Unit,
+    onLessonClick: (String) -> Unit,
+    onQuizClick: () -> Unit,
+) {
     AppScaffold(
         title = {
             Text(
-                unit?.title ?: stringResource(R.string.unit),
-                modifier = unit
-                    ?.let { Modifier.sharedText("education-unit-title-${it.id}") }
-                    ?: Modifier,
+                title,
+                modifier = titleModifier,
             )
         },
-        onNavigateBack = { backStack.pop() },
+        onNavigateBack = onNavigateBack,
     ) { padding ->
-        if (unit == null) {
-            MissingContent(padding, stringResource(R.string.this_unit_is_unavailable))
-            return@AppScaffold
-        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(vertical = 8.dp),
         ) {
-            val deadline = viewModel.deadlineFor(ModuleType.UNIT, unit.id)
-            deadline?.let {
+            deadlineEpochDay?.let { day ->
                 item {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        DeadlineChip(it.dueEpochDay)
+                        DeadlineChip(day)
                     }
                 }
             }
-            items(unit.lessons, key = { it.id }) { lesson ->
-                val skills = lesson.exercise?.let { content.skillIdsOf(it) } ?: emptyList()
+            items(lessons, key = { it.id }) { lesson ->
                 ElevatedCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .clickable { backStack.pushChain(Route.LessonScreen(lesson.id)) },
+                        .clickable { onLessonClick(lesson.id) },
                 ) {
                     Row(
                         Modifier
@@ -92,27 +134,27 @@ fun UnitPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel, unit
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.sharedText("education-lesson-title-${lesson.id}"),
                             )
-                            val videoText = pluralStringResource(R.plurals.video_count, lesson.videos.size, lesson.videos.size)
-                            val exerciseSuffix = if (lesson.exercise != null) stringResource(R.string.exercise) else ""
+                            val videoText = pluralStringResource(R.plurals.video_count, lesson.videoCount, lesson.videoCount)
+                            val exerciseSuffix = if (lesson.hasExercise) stringResource(R.string.exercise) else ""
                             Text(
                                 videoText + exerciseSuffix,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        StarRow(averageStars(skills, progress))
+                        StarRow(lesson.stars)
                     }
                 }
             }
-            unit.quiz?.let { quiz ->
+            quizTitle?.let { title ->
                 item {
                     FilledTonalButton(
-                        onClick = { backStack.add(Route.Quiz(quiz.id)) },
+                        onClick = onQuizClick,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
                     ) {
-                        Text(quiz.title.ifBlank { stringResource(R.string.unit_quiz) })
+                        Text(title.ifBlank { stringResource(R.string.unit_quiz) })
                     }
                 }
             }

@@ -38,6 +38,29 @@ fun ResultsPage(
 ) {
     val learner by viewModel.learner.collectAsStateWithLifecycle()
 
+    ResultsContent(
+        backStack = backStack,
+        correct = correct,
+        total = total,
+        stars = stars,
+        streak = learner?.let { viewModel.currentStreak(it) },
+        onKeepGoing = { backStack.pop() },
+        onHome = { backStack.reset(Route.Home) },
+    )
+}
+
+/** Stateless results content: the route entry supplies the score and callbacks. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ResultsContent(
+    backStack: NavBackStack<Route>,
+    correct: Int,
+    total: Int,
+    stars: Int,
+    streak: Int?,
+    onKeepGoing: () -> Unit,
+    onHome: () -> Unit,
+) {
     AppScaffold(
         title = stringResource(R.string.results),
         backStack = backStack,
@@ -61,18 +84,19 @@ fun ResultsPage(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.primary,
             )
-            learner?.let { StreakChip(viewModel.currentStreak(it)) }
+            streak?.let { StreakChip(it) }
 
             Button(
-                onClick = { backStack.pop() },
+                onClick = onKeepGoing,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.keep_going)) }
             OutlinedButton(
-                onClick = { backStack.reset(Route.Home) },
+                onClick = onHome,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.home)) }
         }
     }
+
 }
 
 private fun encouragement(stars: Int): String = when (stars) {

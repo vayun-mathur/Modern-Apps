@@ -34,6 +34,23 @@ import com.vayunmathur.education.R
  */
 @Composable
 fun ParentGatePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
+    ParentGateContent(
+        onVerify = { pin -> viewModel.verifyPin(pin) },
+        onCancel = { backStack.pop() },
+        onSuccess = {
+            backStack.pop()
+            backStack.add(Route.Parent)
+        },
+    )
+}
+
+/** Stateless parent-gate content: PIN entry state stays inside the content. */
+@Composable
+internal fun ParentGateContent(
+    onVerify: (String) -> Boolean,
+    onCancel: () -> Unit,
+    onSuccess: () -> Unit,
+) {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
 
@@ -65,12 +82,11 @@ fun ParentGatePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel
                 Text(stringResource(R.string.incorrect_pin), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { backStack.pop() }) { Text(stringResource(UiR.string.cancel)) }
+                TextButton(onClick = onCancel) { Text(stringResource(UiR.string.cancel)) }
                 Button(
                     onClick = {
-                        if (viewModel.verifyPin(pin)) {
-                            backStack.pop()
-                            backStack.add(Route.Parent)
+                        if (onVerify(pin)) {
+                            onSuccess()
                         } else {
                             error = true
                         }
@@ -80,4 +96,5 @@ fun ParentGatePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel
             }
         }
     }
+
 }

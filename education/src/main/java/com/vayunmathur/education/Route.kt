@@ -48,4 +48,10 @@ sealed interface Route : NavKey {
     /** Badge gallery destination showing earned and locked achievements. */
     @Serializable
     data object Badges : Route
+    /** Deadline date-picker dialog for the unit identified by [unitId]. */
+    @Serializable
+    data class DeadlineDatePickerDialog(val unitId: String) : Route
 }
+
+// SCREENSHOT COVERAGE EXCEPTION: VideoPlayer: streaming ExoPlayer surface needs a live network media session; Layoutlib cannot render playback
+

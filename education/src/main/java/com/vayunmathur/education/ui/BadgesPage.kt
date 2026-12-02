@@ -46,8 +46,23 @@ fun BadgesPage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
     val statuses by remember { viewModel.badgeStatuses() }
         .collectAsStateWithLifecycle(initialValue = emptyList())
 
+    BadgesContent(
+        backStack = backStack,
+        isK2 = band == Band.K2,
+        statuses = statuses,
+    )
+}
+
+/** Stateless badges content: the route entry supplies achievement statuses. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun BadgesContent(
+    backStack: NavBackStack<Route>,
+    isK2: Boolean,
+    statuses: List<AchievementStatus>,
+) {
     AppScaffold(
-        title = if (band == Band.K2) stringResource(R.string.my_stickers) else stringResource(R.string.badges),
+        title = if (isK2) stringResource(R.string.my_stickers) else stringResource(R.string.badges),
         backStack = backStack,
     ) { padding ->
         LazyColumn(

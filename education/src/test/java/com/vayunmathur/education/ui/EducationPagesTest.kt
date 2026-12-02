@@ -153,10 +153,11 @@ class EducationPagesTest {
             Thread.sleep(10)
         }
         assertTrue(pinSet)
-        // Set-date flow opens the date picker dialog; dismiss it.
+        // Set-date flow pushes the date picker dialog route; pop it.
         rule.onAllNodesWithText(str(R.string.set_date))[0].performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.cancel), useUnmergedTree = true).performClick()
+        assertTrue(bs.last() is Route.DeadlineDatePickerDialog)
+        bs.pop()
         rule.waitForIdle()
     }
 
@@ -334,10 +335,11 @@ class EducationPagesTest {
             Thread.sleep(10)
         }
         assertEquals("ELEMENTARY", band)
-        // Deadline dialog OK path: open, pick the dialog's OK (disabled until a date is chosen, so just dismiss via Cancel).
+        // Deadline dialog route: Set date pushes it; pop it (the dialog itself is rendered by the nav entry).
         rule.onAllNodesWithText(str(R.string.set_date))[0].performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.cancel), useUnmergedTree = true).performClick()
+        assertTrue(bs.last() is Route.DeadlineDatePickerDialog)
+        bs.pop()
         rule.waitForIdle()
     }
 

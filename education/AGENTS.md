@@ -5,7 +5,7 @@
 _Install: ./install education (dev by default)._
 - Gradle: :education / dir: education/
 - Package roots present: ui, data
-- Entry files: MainActivity.kt + EducationApplication.kt (no Route.kt — shell + course/unit/lesson/quiz flow)
+- Entry files: MainActivity.kt + Route.kt + Navigation.kt (catalog → course/unit/lesson/quiz flow; dialogs are routes)
 - Deps: :library:room, :youpipe:extractor, :library:network
 - Metadata: metadata_data/education.md (present)
 - Rust: no / screenshotTest: yes
@@ -13,16 +13,17 @@ _Install: ./install education (dev by default)._
 ## Overview
 **Purpose:** Kids' learning app — age-banded K2 + explorer curriculum (lessons, quizzes, tracing, drag-match) with badges/streaks, parent gate, offline progress; video lessons stream via `:youpipe:extractor`.
 **Key features:** Bundled curriculum (`content/` model + validator) → course/unit/lesson/quiz pages; learner progress + deadlines in Room; video player pages stream Khan/YouTube; narrator + downloader helpers.
-**Entry points:** `EducationApplication.kt` → `MainActivity.kt` → `ui/Shell.kt` → `ui/HomePage.kt` → `util/EducationViewModel.kt` → `data/EducationRepository.kt`.
+**Entry points:** `MainActivity.kt` → `Navigation.kt` (`Route` entries, incl. `DeadlineDatePickerDialog` as a `DialogPage()`) → `ui/HomePage.kt` → `platform/EducationViewModel.kt` → `data/EducationRepository.kt`. Screens push dialog routes instead of holding pending-target state (`ParentPage` pushes `Route.DeadlineDatePickerDialog(unitId)`); each page has a stateless `…Content`/`…ScreenContent` slice that `src/screenshotTest` `MetadataPreviews` captures per route (`<n>-<route-kebab>`), except `VideoPlayer` (streaming ExoPlayer surface, exempted in `Route.kt`).
 **Gotchas:**
 - `content/` and `util/` are NOT closed package roots — don't add more files there
 - Curriculum content is validated (`ContentValidator`) — content edits must pass validation, not just compile
 - Video is the only network use — everything else must work fully offline (classroom mode)
 
 ## Key files
-### Root — app init + entry (no Route.kt)
-- com/vayunmathur/education/EducationApplication.kt
+### Root — app init + entry
 - com/vayunmathur/education/MainActivity.kt
+- com/vayunmathur/education/Route.kt — sealed `Route` destinations + screenshot exemption for `VideoPlayer`
+- com/vayunmathur/education/Navigation.kt — `MainNavigation` entries for every route
 ### content/ — curriculum model
 - com/vayunmathur/education/content/ContentModel.kt
 - com/vayunmathur/education/content/ContentRepository.kt
@@ -63,6 +64,7 @@ _Install: ./install education (dev by default)._
 - com/vayunmathur/education/ui/ParentPage.kt
 - com/vayunmathur/education/ui/ParentGatePage.kt
 - com/vayunmathur/education/ui/Common.kt
+- com/vayunmathur/education/ui/dialogs/DeadlineDatePickerDialog.kt — deadline picker dialog route content
 
 ## Verify (this module only)
 ```
