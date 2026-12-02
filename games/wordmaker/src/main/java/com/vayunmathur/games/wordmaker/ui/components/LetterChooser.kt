@@ -235,72 +235,82 @@ fun LetterChooser(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Surface(
-                        Modifier.fillMaxSize(0.9f),
-                        CircleShape,
-                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                    ) {}
-
-                    letters.forEachIndexed { index, chooserLetter ->
-                        key(chooserLetter.id) {
-                            val angle = WheelGeometry.angleOf(index, letters.size)
-                            val x = animatedDp((cos(angle) * radiusDp.value).dp)
-                            val y = animatedDp((sin(angle) * radiusDp.value).dp)
-
-                            // absoluteOffset, not offset: offset {} mirrors x in RTL while the
-                            // trail and hit-testing work in unmirrored pointer coordinates, so an
-                            // RTL swipe selected the letter opposite the one under the finger.
-                            val letterDescription = stringResource(R.string.letter_tile, chooserLetter.char.toString())
-                            val letterSelected = stringResource(R.string.letter_selected)
-                            val isTileSelected = index in selectedLettersIndices
-                            SurfaceText(Modifier
-                                .align(Alignment.Center)
-                                .absoluteOffset { IntOffset(x.roundToPx(), y.roundToPx()) }
-                                .onGloballyPositioned { coordinates ->
-                                    onLetterPositioned(chooserLetter.id, coordinates.localToRoot(Offset.Zero))
-                                }
-                                .then(if (tapToSpell) Modifier.clickable {
-                                    if (selectedLettersIndices.lastOrNull() == index) {
-                                        selectedLettersIndices = selectedLettersIndices.dropLast(1)
-                                    } else if (index !in selectedLettersIndices) {
-                                        selectedLettersIndices = selectedLettersIndices + index
-                                    }
-                                } else Modifier)
-                                // Every tile names its letter for TalkBack. In
-                                // tap-to-spell (forced on under a screen reader) this
-                                // merges with the clickable, so double-tap spells the
-                                // letter; in swipe mode it is a read-only label.
-                                .semantics {
-                                    contentDescription = letterDescription
-                                    if (isTileSelected) {
-                                        selected = true
-                                        stateDescription = letterSelected
-                                    }
-                                },
+                    // Drawn back-to-front in WHEEL_LAYERS_IN_DRAW_ORDER: circle background,
+                    // then the connection lines, then the letter tiles (their background
+                    // chips and glyphs). Lines stay visible in the gaps between tiles and
+                    // on the circle background, but never cross over a letter.
+                    for (layer in WHEEL_LAYERS_IN_DRAW_ORDER) {
+                        when (layer) {
+                            WheelLayer.CIRCLE_BACKGROUND -> Surface(
+                                Modifier.fillMaxSize(0.9f),
                                 CircleShape,
-                                if (index in selectedLettersIndices) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
-                                chooserLetter.char.toString(),
-                                Modifier.padding(1.dp),
-                                FontWeight.Bold,
-                                glyphSize,
-                                tileSize,
-                                lineHeight = TILE_GLYPH_LINE_HEIGHT,
-                            )
-                        }
-                    }
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                            ) {}
 
-                    // The trail goes on top of the tiles: drawn first, it vanished under them and
-                    // under the wheel backdrop, so the live segment to the finger was hidden.
-                    val primaryColor = MaterialTheme.colorScheme.primary
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val centers = geometry.centers
-                        selectedLettersIndices.zipWithNext { a, b ->
-                            drawLine(primaryColor, centers[a], centers[b], 10f, cap = StrokeCap.Round)
-                        }
-                        val lastLetter = selectedLettersIndices.lastOrNull()
-                        val dragPosition = currentDragPosition
-                        if (lastLetter != null && dragPosition != null) {
-                            drawLine(primaryColor, centers[lastLetter], dragPosition, 10f, cap = StrokeCap.Round)
+                            WheelLayer.CONNECTION_LINES -> {
+                                val primaryColor = MaterialTheme.colorScheme.primary
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val centers = geometry.centers
+                                    selectedLettersIndices.zipWithNext { a, b ->
+                                        drawLine(primaryColor, centers[a], centers[b], 10f, cap = StrokeCap.Round)
+                                    }
+                                    val lastLetter = selectedLettersIndices.lastOrNull()
+                                    val dragPosition = currentDragPosition
+                                    if (lastLetter != null && dragPosition != null) {
+                                        drawLine(primaryColor, centers[lastLetter], dragPosition, 10f, cap = StrokeCap.Round)
+                                    }
+                                }
+                            }
+
+                            WheelLayer.LETTER_TILES -> {
+                                letters.forEachIndexed { index, chooserLetter ->
+                                    key(chooserLetter.id) {
+                                        val angle = WheelGeometry.angleOf(index, letters.size)
+                                        val x = animatedDp((cos(angle) * radiusDp.value).dp)
+                                        val y = animatedDp((sin(angle) * radiusDp.value).dp)
+
+                                        // absoluteOffset, not offset: offset {} mirrors x in RTL while the
+                                        // trail and hit-testing work in unmirrored pointer coordinates, so an
+                                        // RTL swipe selected the letter opposite the one under the finger.
+                                        val letterDescription = stringResource(R.string.letter_tile, chooserLetter.char.toString())
+                                        val letterSelected = stringResource(R.string.letter_selected)
+                                        val isTileSelected = index in selectedLettersIndices
+                                        SurfaceText(Modifier
+                                            .align(Alignment.Center)
+                                            .absoluteOffset { IntOffset(x.roundToPx(), y.roundToPx()) }
+                                            .onGloballyPositioned { coordinates ->
+                                                onLetterPositioned(chooserLetter.id, coordinates.localToRoot(Offset.Zero))
+                                            }
+                                            .then(if (tapToSpell) Modifier.clickable {
+                                                if (selectedLettersIndices.lastOrNull() == index) {
+                                                    selectedLettersIndices = selectedLettersIndices.dropLast(1)
+                                                } else if (index !in selectedLettersIndices) {
+                                                    selectedLettersIndices = selectedLettersIndices + index
+                                                }
+                                            } else Modifier)
+                                            // Every tile names its letter for TalkBack. In
+                                            // tap-to-spell (forced on under a screen reader) this
+                                            // merges with the clickable, so double-tap spells the
+                                            // letter; in swipe mode it is a read-only label.
+                                            .semantics {
+                                                contentDescription = letterDescription
+                                                if (isTileSelected) {
+                                                    selected = true
+                                                    stateDescription = letterSelected
+                                                }
+                                            },
+                                            CircleShape,
+                                            if (index in selectedLettersIndices) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                                            chooserLetter.char.toString(),
+                                            Modifier.padding(1.dp),
+                                            FontWeight.Bold,
+                                            glyphSize,
+                                            tileSize,
+                                            lineHeight = TILE_GLYPH_LINE_HEIGHT,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

@@ -6,6 +6,23 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
+/** Layers of the letter wheel, named for the back-to-front stack they form. */
+internal enum class WheelLayer {
+    CIRCLE_BACKGROUND,
+    CONNECTION_LINES,
+    LETTER_TILES,
+}
+
+/**
+ * The order [WheelLayer]s are drawn in: the word circle's own background first, then the
+ * connection lines traced while spelling, then the letter tiles. Lines are therefore in
+ * front of the circle background but behind each letter's background chip and glyph, so
+ * they never cross over a letter. [com.vayunmathur.games.wordmaker.ui.components.LetterChooser]
+ * draws its layers by iterating this list, so this order is the rendered order.
+ */
+internal val WHEEL_LAYERS_IN_DRAW_ORDER: List<WheelLayer> =
+    listOf(WheelLayer.CIRCLE_BACKGROUND, WheelLayer.CONNECTION_LINES, WheelLayer.LETTER_TILES)
+
 /**
  * Where the letters of the wheel sit, in the wheel box's own pixel space.
  *

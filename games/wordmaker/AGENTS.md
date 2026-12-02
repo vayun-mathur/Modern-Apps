@@ -14,7 +14,7 @@ _Install: ./install games/wordmaker (dev by default)._
 **Purpose:** Word puzzle — letter-wheel + crossword modes over a bundled dictionary with definitions; competitive lobby + level generation. 100% offline.
 **Game shape:** `ui/` wheel/crossword/lobby screens → `platform/WordMakerViewModel` → `domain/` dictionary + generators → `data/` level store + competitive mode; achievements → `:sdk:games` → hub.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/WordGameScreen.kt` → `platform/WordMakerViewModel.kt` → `domain/Dictionary.kt`.
-**Gotchas:** Dictionary is bundled and locale-sensitive — word-list changes need per-locale validation.
+**Gotchas:** Dictionary is bundled and locale-sensitive — word-list changes need per-locale validation. The letter wheel draws back-to-front in `WHEEL_LAYERS_IN_DRAW_ORDER` (`ui/components/WheelGeometry.kt`, iterated by `LetterChooser`): circle background → connection lines → letter tiles, so traced lines sit behind each letter's chip and glyph but in front of the circle background.
 
 ## Key files
 ### Root — entry + navigation
