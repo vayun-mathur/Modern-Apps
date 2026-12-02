@@ -225,7 +225,7 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
                 onUpdate = { viewModel.updateEditDraft { _ -> it } },
                 isSimAccount = isSimAccount,
             )
-            Spacer(Modifier.height(smallGap))
+            Spacer(Modifier.height(gap))
 
             // Preferred call/message method: SIM ADN rows have no Data rows to keep it.
             if (!isSimAccount) {
@@ -238,10 +238,12 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
             }
 
             if (!isSimAccount) {
-                Spacer(Modifier.height(gap))
+                // Single section gap (the CommPref block above already emitted
+                // one); a second here doubled birthday's top gap to 2x gap.
                 EditContactBirthday(backStack, currentDraft.birthday) { v ->
                     viewModel.updateEditDraft { it.copy(birthday = v) }
                 }
+                Spacer(Modifier.height(12.dp))
                 EditContactDateDetails(
                     backStack = backStack,
                     details = currentDraft.dates,
@@ -282,9 +284,9 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
                     contactId = editRoute.contactId,
                     onUpdate = { viewModel.updateEditDraft { _ -> it } },
                 )
-                Spacer(Modifier.height(gap))
             }
 
+            // Bottom padding only - one gap, not this plus another above it.
             Spacer(Modifier.height(gap))
         }
     }

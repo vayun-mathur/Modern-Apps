@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -68,6 +67,7 @@ fun EditContactBirthday(
             if (birthday != null) Spacer(Modifier.width(RemoveButtonWidth))
         }
     }
-
-    Spacer(Modifier.height(8.dp))
+    // No trailing Spacer here: gap to the next field is the caller's, in the
+    // page's single rhythm. Emitting one made birthday-to-dates 8dp while
+    // every other field gap on the page was 12-16dp.
 }

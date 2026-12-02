@@ -12,7 +12,6 @@ import com.vayunmathur.library.util.expandFromLine
 import com.vayunmathur.library.util.sharedContainer
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
@@ -261,7 +260,11 @@ fun <T> FormDetailGroup(
      */
     expandOnEnter: Boolean = false,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    // One gap for every child: rows, their custom-label fields and the add
+    // button all sit Spacing.md apart. Do not add Spacer children on top of
+    // spacedBy - each one also collects the arrangement gap on both sides,
+    // which inflated row gaps while leaving gaps between groups at zero.
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         // Hoisted out of the row loop so the add button below can unfurl the same way the rows do.
         val enterModifier = if (expandOnEnter) Modifier.expandFromLine() else Modifier
         items.forEachIndexed { index, item ->
@@ -338,7 +341,6 @@ fun <T> FormDetailGroup(
                 )
             }
             if (isCustom(item) && onLabelChange != null) {
-                Spacer(Modifier.height(Spacing.xs))
                 OutlinedTextField(
                     value = customLabel(item),
                     onValueChange = { v -> onLabelChange(index, v) },
@@ -348,7 +350,6 @@ fun <T> FormDetailGroup(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Spacer(Modifier.height(Spacing.xs))
         }
         FilledTonalButton(
             onClick = onAdd,

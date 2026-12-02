@@ -67,7 +67,7 @@ fun EditContactCommPrefSection(
             onUpdate(draft.copy(commPref = CommPref(0, number, platform)))
         }
         if (current != null) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             Row {
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { onUpdate(draft.copy(commPref = null)) }) {

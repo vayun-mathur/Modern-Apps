@@ -1,9 +1,8 @@
 package com.vayunmathur.contacts.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +73,14 @@ fun EditContactDetailGroups(
         SimContactFields(draft, onUpdate)
         return
     }
+    // The three groups are one stack: without a gap between them each group's
+    // full-width add button sat flush on the next group's outlined field, its
+    // bottom edge touching the field's floating label (add-phone over email).
+    // 12.dp matches the gap between fields inside each group.
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
     val phoneCtx = LocalContext.current
     FormDetailGroup(
         items = draft.phoneNumbers,
@@ -160,6 +167,7 @@ fun EditContactDetailGroups(
         addIcon = { IconLocationOn() },
         expandOnEnter = true,
     )
+    }
 }
 
 /**
@@ -173,7 +181,7 @@ internal fun SimContactFields(
 ) {
     val phone = draft.phoneNumbers.take(SIM_MAX_PHONE_NUMBERS).firstOrNull()
     val email = draft.emails.take(SIM_MAX_EMAILS).firstOrNull()
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
             value = phone?.value.orEmpty(),
             onValueChange = { v ->
@@ -189,7 +197,6 @@ internal fun SimContactFields(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(16.dp))
         OutlinedTextField(
             value = email?.value.orEmpty(),
             onValueChange = { v ->

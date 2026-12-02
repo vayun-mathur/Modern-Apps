@@ -110,7 +110,8 @@ fun ColumnScope.EditContactDateDetails(
             }
         }
         if (isCustom) {
-            Spacer(Modifier.height(4.dp))
+            // Tightly related sub-field: 8dp, vs 12dp between separate dates.
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = detail.label,
                 onValueChange = { newLabel ->
@@ -122,7 +123,8 @@ fun ColumnScope.EditContactDateDetails(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        Spacer(Modifier.height(8.dp))
+        // Also the gap above the add button when this is the last date.
+        Spacer(Modifier.height(12.dp))
     }
     FilledTonalButton(
         onClick = { onDetailsChange(details + ContactDetail.default<Event>()) },
