@@ -242,7 +242,7 @@ impl Race {
             .iter()
             .map(|s| {
                 let lap = s.kart.lap.min(RACE_LAPS);
-                let frac = (s.kart.track_s / track::TRACK_LENGTH).clamp(0.0, 1.0);
+                let frac = lap_fraction(&s.kart).clamp(0.0, 1.0);
                 (s.id.clone(), lap, frac, progress_key(&s.kart))
             })
             .collect();
@@ -295,9 +295,27 @@ impl Race {
     }
 }
 
+/// Where in its current lap a kart sits, as a fraction (may be negative).
+///
+/// `track_s` is cyclic: a kart that crossed the start line the wrong way
+/// wraps to the end of the lap with its lap count unchanged and the
+/// halfway credit cleared. Reading that raw position as ~97% of a lap
+/// promotes it ahead of karts legitimately halfway round. Until the
+/// halfway point is passed going forward, a position in the second
+/// half can only have been reached backwards over the line, so it
+/// counts as that far *behind* the start instead.
+fn lap_fraction(k: &KartBody) -> f32 {
+    let frac = k.track_s / track::TRACK_LENGTH;
+    if !k.passed_half && frac >= 0.5 {
+        frac - 1.0
+    } else {
+        frac
+    }
+}
+
 /// Total progress in laps (fractional) for ordering.
 fn progress_key(k: &KartBody) -> f32 {
-    k.lap as f32 + k.track_s / track::TRACK_LENGTH
+    k.lap as f32 + lap_fraction(k)
 }
 
 /// Grid lane stagger: alternate ±3 m so karts don't spawn stacked.
@@ -356,6 +374,32 @@ mod tests {
         race.seats[0].kart.lap = 2;
         let order = race.standings();
         assert_eq!(order[0].0, race.seats[0].id);
+    }
+
+    #[test]
+    fn standings_put_a_wrong_way_wrap_behind_the_start() {
+        // A kart that crossed the line the wrong way wraps to the end of
+        // the lap with no lap and no halfway credit: it is a few metres
+        // *behind* the start, not 97% through its first lap, so a rival
+        // legitimately halfway round must rank ahead of it.
+        let mut race = Race::new(&["p1".to_string()]);
+        assert!(race.seat_count() >= 2, "needs a rival to order");
+        race.seats[0].kart.lap = 0;
+        race.seats[0].kart.track_s = track::TRACK_LENGTH - 20.0;
+        race.seats[0].kart.passed_half = false;
+        race.seats[1].kart.lap = 0;
+        race.seats[1].kart.track_s = track::TRACK_LENGTH * 0.5;
+        race.seats[1].kart.passed_half = true;
+        let order = race.standings();
+        assert_eq!(
+            order[0].0, race.seats[1].id,
+            "wrong-way kart must rank behind the mid-lap rival: {order:?}"
+        );
+        assert!(
+            order[1].2 < 0.05,
+            "wrong-way kart should show ~no lap progress, got {}",
+            order[1].2
+        );
     }
 
     #[test]

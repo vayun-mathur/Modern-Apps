@@ -18,6 +18,9 @@ fn grid_lane_alternates_and_progress_key_orders() {
     let mut k = KartBody::spawn(0.0, 0.0);
     k.lap = 2;
     k.track_s = track::TRACK_LENGTH / 2.0;
+    // A kart sitting on the halfway point arrived there going forward:
+    // physics sets the credit as it crosses, so the fixture must too.
+    k.passed_half = true;
     assert!((progress_key(&k) - 2.5).abs() < 1e-5);
     k.lap = 0;
     k.track_s = 0.0;
@@ -126,6 +129,7 @@ fn standings_rank_by_total_progress_beyond_race_laps() {
     race.seats[0].kart.track_s = 10.0;
     race.seats[1].kart.lap = RACE_LAPS;
     race.seats[1].kart.track_s = track::TRACK_LENGTH * 0.5;
+    race.seats[1].kart.passed_half = true;
     let st = race.standings();
     assert_eq!(st[0].0, "a", "total progress must rank first: {st:?}");
     assert_eq!(st[1].0, "b");
