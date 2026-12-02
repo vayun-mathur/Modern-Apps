@@ -17,8 +17,6 @@
     <string name="select_source_language">Source language</string>
     <!-- Language picker screen title when choosing the target language. -->
     <string name="select_target_language">Target language</string>
-    <!-- Placeholder of the search field that filters the language list. -->
-    <string name="search_languages">Search languages</string>
     <!-- Section header above the most-recently-used languages. -->
     <string name="recent_languages">Recent languages</string>
     <!-- Section header above the full language list. -->

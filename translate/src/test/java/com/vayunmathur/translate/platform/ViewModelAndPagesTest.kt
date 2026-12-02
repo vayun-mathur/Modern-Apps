@@ -164,7 +164,7 @@ class ViewModelAndPagesTest {
         rule.setContent {
             LanguagePickerPage(viewModel = viewModel, forSource = true, onBack = {})
         }
-        rule.onNodeWithText("Search languages").performTextInput("German")
+        rule.onNodeWithText("Search").performTextInput("German")
         rule.waitForIdle()
         rule.onNodeWithText(Languages.byCode("de").nativeName).assertIsDisplayed()
         assertTrue(rule.onAllNodesWithText(Languages.byCode("fr").nativeName).fetchSemanticsNodes().isEmpty())

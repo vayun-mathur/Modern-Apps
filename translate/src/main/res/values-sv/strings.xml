@@ -12,7 +12,6 @@
     <string name="install_voice">Installera</string>
     <string name="select_source_language">Källspråk</string>
     <string name="select_target_language">Målspråk</string>
-    <string name="search_languages">Sök språk</string>
     <string name="recent_languages">Senast använda språk</string>
     <string name="all_languages">Alla språk</string>
     <string name="no_languages_match">Inga språk matchar ”%1$s”</string>

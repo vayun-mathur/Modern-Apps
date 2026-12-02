@@ -261,7 +261,7 @@ class TranslateScreensTest {
         rule.setContent {
             LanguagePickerScreen(LanguagePickerUiState(forSource = true), actions)
         }
-        rule.onNodeWithText("Search languages").performTextInput("ita")
+        rule.onNodeWithText("Search").performTextInput("ita")
         assertTrue(actions.typedQuery?.contains("ita") == true, actions.typedQuery)
     }
 
