@@ -44,8 +44,6 @@
     <!-- HomeScreen statusLabel: Display label while the unknown profile status is being checked. -->
     <string name="status_checking">Checking…</string>
 
-    <!-- PricingScreen: Placeholder of the country search field. Verb phrase. -->
-    <string name="search_countries">Search countries</string>
     <!-- PricingScreen: Empty-state title when no rates are loaded and no search is active. -->
     <string name="no_rates_yet">No rates yet</string>
     <!-- PricingScreen: Empty-state message when rates failed to load. -->

@@ -36,7 +36,7 @@ class CoreJourneyTest {
         launch(packageName, device, targetContext)
         waitText(device, "One global eSIM for 200+ countries")
         clickText(device, "Pricing")
-        waitAny(device, "Search countries", "No rates yet", "Pricing")
+        waitAny(device, "Search", "No rates yet", "Pricing")
         assertEquals(packageName, device.currentPackageName)
     }
 

@@ -64,7 +64,7 @@ fun PricingScreen(
         search = ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(R.string.search_countries),
+            placeholder = stringResource(UiR.string.search),
         ),
         horizontalPadding = 8.dp,
         verticalArrangement = Arrangement.spacedBy(4.dp),

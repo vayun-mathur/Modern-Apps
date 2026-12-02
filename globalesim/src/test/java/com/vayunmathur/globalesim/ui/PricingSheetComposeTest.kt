@@ -112,6 +112,6 @@ class PricingSheetComposeTest {
         composeRule.onAllNodesWithText("Purchase")[0].assertIsDisplayed()
         composeRule.onAllNodesWithText("Pricing")[0].performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Search countries", substring = true).assertExists()
+        composeRule.onNodeWithText("Search", substring = true).assertExists()
     }
 }
