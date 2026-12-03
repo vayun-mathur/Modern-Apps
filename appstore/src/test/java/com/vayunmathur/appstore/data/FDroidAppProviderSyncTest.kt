@@ -37,10 +37,15 @@ class FDroidAppProviderSyncTest {
     private lateinit var db: AppDatabase
     private lateinit var provider: FDroidAppProvider
     private val servedIndex = AtomicReference<ByteArray>()
+    private val servedV1Jar = AtomicReference<ByteArray>()
     private lateinit var repoUrl: String
 
     private fun indexWith(vararg packages: String): String =
         """{"packages": {${packages.joinToString(",")}}}"""
+
+    /** Deterministic per-package signer fingerprint for the fixture index. */
+    private fun signerFor(name: String): String =
+        name.hashCode().toUInt().toString(16).padStart(8, '0').repeat(8)
 
     private fun pkg(name: String, file: String): String = """
         "com.example.$name": {
@@ -49,10 +54,46 @@ class FDroidAppProviderSyncTest {
             "added": 1000,
             "file": {"name": "/$file", "sha256": "${"aa".repeat(32)}", "size": 10},
             "manifest": {"versionName": "1.0", "versionCode": 1,
-                         "usesSdk": {"targetSdkVersion": 35}}
+                         "usesSdk": {"targetSdkVersion": 35},
+                         "signer": {"sha256": ["${signerFor(name)}"]}}
           }}
         }
     """.trimIndent()
+
+    /** Serve a signed index-v1.jar allowing only [allowedNames]' fixture signers. */
+    private fun serveV1(allowedNames: Set<String>) {
+        val apps = allowedNames.joinToString(",") { name ->
+            """{"packageName": "com.example.$name", """ +
+                """"allowedAPKSigningKeys": ["${signerFor(name)}"]}"""
+        }
+        val v1 = """{"apps": [$apps], "packages": {}}"""
+        servedV1Jar.set(signJar("index-v1.json", v1.toByteArray(), "index-v1"))
+    }
+
+    /** Sign [content] as [entryName] with the test keystore; returns the jar bytes. */
+    private fun signJar(entryName: String, content: ByteArray, stem: String): ByteArray {
+        val unsigned = File(work, "$stem-unsigned.jar")
+        JarOutputStream(unsigned.outputStream()).use { out ->
+            out.putNextEntry(JarEntry(entryName))
+            out.write(content)
+            out.closeEntry()
+        }
+        val keystore = File(work, "ks.jks")
+        if (!keystore.exists()) {
+            runTool(
+                "keytool", "-genkeypair", "-alias", "test", "-keyalg", "RSA", "-keysize", "2048",
+                "-validity", "3650", "-keystore", keystore.absolutePath,
+                "-storepass", "changeit", "-keypass", "changeit", "-dname", "CN=FDroid Test",
+            )
+        }
+        val signed = File(work, "$stem.jar")
+        signed.delete()
+        runTool(
+            "jarsigner", "-keystore", keystore.absolutePath, "-storepass", "changeit",
+            "-signedjar", signed.absolutePath, unsigned.absolutePath, "test",
+        )
+        return signed.readBytes()
+    }
 
     private fun runTool(tool: String, vararg args: String) {
         val exe = File(System.getProperty("java.home"), "bin/$tool")
@@ -79,35 +120,22 @@ class FDroidAppProviderSyncTest {
     }
 
     private fun rebuildEntry(entryJson: String) {
-        val entryJar = File(work, "entry-unsigned.jar")
-        JarOutputStream(entryJar.outputStream()).use { out ->
-            out.putNextEntry(JarEntry("entry.json"))
-            out.write(entryJson.toByteArray())
-            out.closeEntry()
-        }
+        File(work, "entry.jar").writeBytes(signJar("entry.json", entryJson.toByteArray(), "entry"))
         val keystore = File(work, "ks.jks")
-        if (!keystore.exists()) {
-            runTool(
-                "keytool", "-genkeypair", "-alias", "test", "-keyalg", "RSA", "-keysize", "2048",
-                "-validity", "3650", "-keystore", keystore.absolutePath,
-                "-storepass", "changeit", "-keypass", "changeit", "-dname", "CN=FDroid Test",
-            )
-        }
-        val signedJar = File(work, "entry.jar")
-        signedJar.delete()
-        runTool(
-            "jarsigner", "-keystore", keystore.absolutePath, "-storepass", "changeit",
-            "-signedjar", signedJar.absolutePath, entryJar.absolutePath, "test",
-        )
         val ks = KeyStore.getInstance(KeyStore.getDefaultType())
         keystore.inputStream().use { ks.load(it, "changeit".toCharArray()) }
         val fingerprint = ApkCertificates.sha256(ks.getCertificate("test").encoded)
+        if (servedV1Jar.get() == null) serveV1(setOf("alpha"))
 
         if (!::server.isInitialized) {
-            val signedBytes = AtomicReference(signedJar.readBytes())
             server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
             server.createContext("/repo/entry.jar") { exchange ->
                 val bytes = File(work, "entry.jar").readBytes()
+                exchange.sendResponseHeaders(200, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
+            }
+            server.createContext("/repo/index-v1.jar") { exchange ->
+                val bytes = servedV1Jar.get()
                 exchange.sendResponseHeaders(200, bytes.size.toLong())
                 exchange.responseBody.use { it.write(bytes) }
             }
@@ -134,10 +162,11 @@ class FDroidAppProviderSyncTest {
     }
 
     /** Point the signed entry at a new index, as a repo publish would. */
-    private fun serveIndex(json: String) {
+    private fun serveIndex(json: String, allowedNames: Set<String> = setOf("alpha")) {
         servedIndex.set(json.toByteArray())
         val entryJson = """{"index": {"name": "index-v2.json", "sha256": "${ApkCertificates.sha256(servedIndex.get())}"}}"""
         rebuildEntry(entryJson)
+        serveV1(allowedNames)
     }
 
     @AfterTest
@@ -165,11 +194,46 @@ class FDroidAppProviderSyncTest {
         db.cachedAppDao().upsert(
             UnifiedApp("com.example.other", AppSource.MODERN_APPS, "Other").toEntity(),
         )
-        serveIndex(indexWith(pkg("beta", "beta_1.apk")))
+        serveIndex(indexWith(pkg("beta", "beta_1.apk")), allowedNames = setOf("beta"))
         assertEquals(1, provider.syncIntoDb())
         assertEquals(null, db.cachedAppDao().byPackage("com.example.alpha"))
         assertNotNull(db.cachedAppDao().byPackage("com.example.beta"))
         assertNotNull(db.cachedAppDao().byPackage("com.example.other"))
+    }
+
+    @Test
+    fun `only developer-signed apps are imported from fdroid`() = runTest {
+        // Index-fixture entries at import level: "devsigned" carries an
+        // allowed developer key matching its version signer in the signed
+        // index-v1; "fdroidsigned" has no allowed key, so f-droid.org signed
+        // it with its own per-app key and it must never reach the catalogue.
+        serveIndex(
+            indexWith(
+                pkg("devsigned", "devsigned_1.apk"),
+                pkg("fdroidsigned", "fdroidsigned_1.apk"),
+            ),
+            allowedNames = setOf("devsigned"),
+        )
+        assertEquals(1, provider.syncIntoDb())
+        assertNotNull(db.cachedAppDao().byPackage("com.example.devsigned"))
+        assertEquals(null, db.cachedAppDao().byPackage("com.example.fdroidsigned"))
+    }
+
+    @Test
+    fun `a later fdroid sync evicts rows the developer-signing gate now drops`() = runTest {
+        serveIndex(indexWith(pkg("alpha", "alpha_1.apk")), allowedNames = setOf("alpha"))
+        provider.syncIntoDb()
+        assertNotNull(db.cachedAppDao().byPackage("com.example.alpha"))
+        // Same package still in index-v2, but the signed index-v1 no longer
+        // allows its key; with another admitted app present, the row
+        // replacement evicts it.
+        serveIndex(
+            indexWith(pkg("alpha", "alpha_1.apk"), pkg("beta", "beta_1.apk")),
+            allowedNames = setOf("beta"),
+        )
+        assertEquals(1, provider.syncIntoDb())
+        assertEquals(null, db.cachedAppDao().byPackage("com.example.alpha"))
+        assertNotNull(db.cachedAppDao().byPackage("com.example.beta"))
     }
 
     @Test

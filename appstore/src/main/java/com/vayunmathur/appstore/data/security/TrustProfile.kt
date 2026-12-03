@@ -57,8 +57,8 @@ object StoreGuarantees {
  * developer identity, scans every upload and every device, and can pull a malicious app
  * from the whole fleet within hours — a set of practices no F-Droid build server comes
  * close to. F-Droid's reproducible builds prove a *different* thing (that the binary
- * matches published source), and prove it well, but F-Droid also holds the signing key
- * itself and can take weeks to publish a security fix.
+ * matches published source), and prove it well, but its rebuild-and-publish
+ * pipeline can take weeks to ship a security fix.
  *
  * Neither of those is strictly better than the other, so the store no longer pretends
  * one is. Each profile below states what its source actually does, what this app checks
@@ -74,9 +74,11 @@ enum class TrustProfile {
     MODERN_APPS,
 
     /**
-     * F-Droid, from the one hard-pinned repository. Versions independently reproduced
-     * bit-for-bit by F-Droid's verification server are badged; reproducibility is a badge,
-     * not an admission gate.
+     * F-Droid, from the one hard-pinned repository. Only apps whose advertised
+     * version is signed with a developer key f-droid.org allows for that
+     * package are listed at all — apps signed with an F-Droid-held per-app key
+     * are never imported. Versions independently reproduced bit-for-bit by
+     * F-Droid's verification server are additionally badged.
      */
     FDROID,
 
@@ -216,8 +218,9 @@ enum class TrustProfile {
     companion object {
         fun of(source: AppSource): TrustProfile = when (source) {
             AppSource.MODERN_APPS -> MODERN_APPS
-            // The whole F-Droid catalogue is listed; whether a given version was reproduced
-            // is shown per-app as a badge (see UnifiedApp.reproducible).
+            // Only developer-signed F-Droid versions are ever listed (see
+            // FDroidAllowedSigners); whether a given version was also reproduced
+            // by the verification server is shown per-app as a badge.
             AppSource.FDROID -> FDROID
             // Only reproduced Izzy versions are ever listed, so every Izzy row carries
             // the badge — the gate is the profile's distinctive fact, not the badge.

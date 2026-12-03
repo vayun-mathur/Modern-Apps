@@ -42,6 +42,29 @@ object SignedJarIndex {
         return Verified(content, fingerprint)
     }
 
+    /** Result of a streaming verified read: the parsed value plus the signer hash. */
+    data class Streamed<T>(val value: T, val signerSha256: String)
+
+    /**
+     * Streaming form of [readVerified] for entries too large to hold in memory
+     * (index-v1.json is ~79 MB uncompressed). [consume] must read the stream to
+     * the end: the certificate check afterwards is what makes the read verified,
+     * and it only attaches once the entry has been consumed to completion.
+     */
+    fun <T> readVerifiedStreaming(
+        jar: File,
+        entryName: String,
+        pinnedFingerprint: String,
+        consume: (java.io.InputStream) -> T,
+    ): Streamed<T> {
+        var value: T? = null
+        val fingerprint = consumeVerified(jar, entryName, pinnedFingerprint) { input ->
+            value = consume(input)
+        }
+        @Suppress("UNCHECKED_CAST")
+        return Streamed(value as T, fingerprint)
+    }
+
     private fun consumeVerified(
         jar: File,
         entryName: String,

@@ -8,14 +8,19 @@ import kotlinx.coroutines.withContext
 /**
  * Imports one hard-pinned F-Droid-format repository into the shared offline catalogue.
  *
- * The whole catalogue is imported (newest version of every app). For repositories that
- * support it, F-Droid's reproducibility feed ([ReproducibleBuilds]) is consulted only to
- * badge versions independently reproduced bit-for-bit. IzzyOnDroid is the exception:
- * it ships developers' own binaries, so its rbtlog feed ([IzzyReproducibleBuilds]) is
- * an admission gate — versions no independent builder reproduced are dropped, and a
- * failed feed fetch imports nothing. Either feed is best-effort; signed-index
- * verification always fails closed, so unauthenticated hashes and signer keys never replace
- * cached rows.
+ * The whole catalogue is imported (newest version of every app), with two
+ * admission gates. IzzyOnDroid ships developers' own binaries, so its rbtlog
+ * feed ([IzzyReproducibleBuilds]) is a gate — versions no independent builder
+ * reproduced are dropped, and a failed feed fetch imports nothing. The
+ * f-droid.org source is gated the same way on developer signing instead:
+ * only apps whose advertised version is signed with one of the developer
+ * keys f-droid.org allows for that package ([FDroidAllowedSigners], from the
+ * signed index-v1) are imported at all — apps f-droid.org signed with its
+ * own per-app key never reach the catalogue. That fetch fails closed too.
+ * For repositories that support it, F-Droid's reproducibility feed
+ * ([ReproducibleBuilds]) is consulted only to badge versions independently
+ * reproduced bit-for-bit. Signed-index verification always fails closed, so
+ * unauthenticated hashes and signer keys never replace cached rows.
  */
 class FDroidAppProvider(
     private val db: AppDatabase,
@@ -27,6 +32,10 @@ class FDroidAppProvider(
     @Volatile
     var lastReproducibleCount: Int = 0
         private set
+
+    /** Allowed developer keys fetched for the F-Droid gate on the last sync. */
+    @Volatile
+    private var fdroidAllowedSigners: FDroidAllowedSigners.Allowed? = null
 
     /** Refresh [descriptor] and replace only that repository's cached rows. */
     suspend fun syncIntoDb(): Int = withContext(Dispatchers.IO) {
@@ -46,6 +55,27 @@ class FDroidAppProvider(
                 TAG,
                 "sync of ${descriptor.displayName}: kept ${kept.size} of " +
                     "${result.apps.size} apps with reproduced builds"
+            )
+            result = result.copy(apps = kept)
+        }
+        // f-droid.org is listed on a developer-signed claim ("reproducible
+        // builds only"): an app it signed with its own per-app key must not
+        // appear in any listing, not merely fail later. The allowed-keys
+        // fetch inside fetchVerifiedIndex already failed closed, so here the
+        // gate is a pure filter over the verified index's own signer data.
+        // Replacing this repo's rows below then also evicts rows an earlier
+        // unfiltered sync cached for apps the gate now drops.
+        if (descriptor.source == AppSource.FDROID) {
+            val allowed = fdroidAllowedSigners
+            val kept = if (allowed == null) {
+                emptyList()
+            } else {
+                result.apps.filter { allowed.admits(it) }
+            }
+            Log.status(
+                TAG,
+                "sync of ${descriptor.displayName}: kept ${kept.size} of " +
+                    "${result.apps.size} apps signed by their developer"
             )
             result = result.copy(apps = kept)
         }
@@ -104,6 +134,15 @@ class FDroidAppProvider(
             }
         }
         lastReproducibleCount = reproduced
+        // The developer-signing gate's data comes from the same repo's signed
+        // index-v1. Fetching it here (not best-effort) means any failure throws
+        // out of the sync and the previous catalogue stays in place, rather
+        // than a fresh catalogue being imported with the gate silently off.
+        fdroidAllowedSigners = if (descriptor.source == AppSource.FDROID) {
+            FDroidAllowedSigners.fetch(appContext, descriptor.url, descriptor.pinnedFingerprint)
+        } else {
+            null
+        }
         return result
     }
 

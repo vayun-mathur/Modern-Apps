@@ -243,15 +243,15 @@
     <string name="trust_modern_apps_check_hash">The file matches the hash in the repository\'s signed index</string>
     <string name="trust_modern_apps_limits">One developer, one key, no independent review and nobody rebuilding the source to confirm the app matches it. There is no scanning.</string>
 
-    <string name="trust_fdroid_summary">Built from public source code. Versions a second machine independently rebuilt to an identical file are badged as reproducible.</string>
-    <string name="trust_fdroid_practice_source">Every app is built from source F-Droid publishes, not from a binary a developer sent in</string>
+    <string name="trust_fdroid_summary">Only apps signed by their own developer are listed: F-Droid rebuilt the app from public source to an identical file before publishing the developer\'s copy. Versions a second machine independently rebuilt are badged as reproducible.</string>
+    <string name="trust_fdroid_practice_source">Only developer-signed apps are listed — apps F-Droid signed itself are not offered here</string>
     <string name="trust_fdroid_practice_rebuild">A second build server rebuilds many apps and compares the result byte for byte</string>
     <string name="trust_fdroid_practice_antifeatures">Tracking, ads and non-free dependencies are labelled on the listing</string>
     <string name="trust_fdroid_check_index_signed">F-Droid\'s app list is signed, and checked against a key built into this store</string>
     <string name="trust_fdroid_check_chained">Every entry in that list is chained back to the signature</string>
-    <string name="trust_fdroid_check_rebuilt">Versions F-Droid\'s second build server reproduced bit-for-bit are badged as reproducible</string>
+    <string name="trust_fdroid_check_rebuilt">An app is listed only when its signing key is one of the developer keys in the signed list, and its file signer matches it</string>
     <string name="trust_fdroid_check_hash_and_key">The hash and the signing key both come from the signed list</string>
-    <string name="trust_fdroid_limits">F-Droid holds the signing key, not the developer, so its build servers can sign anything. Nobody checks what an app does, only that it matches its source. Updates wait to be rebuilt, which can take days or weeks, security fixes included.</string>
+    <string name="trust_fdroid_limits">Only developer-signed apps are listed, so many F-Droid apps are not offered here at all. Nobody checks what an app does, only that it matches its source. Updates wait to be rebuilt and reproduced, which can take days or weeks, security fixes included.</string>
     <string name="trust_izzy_summary">Developer-built apps, listed only when an independent builder reproduced the exact version bit-for-bit from published source.</string>
     <string name="trust_izzy_practice_binaries">Apps are the developers\' own signed builds, taken from their release pages</string>
     <string name="trust_izzy_practice_reproduced">Independent verification builders rebuild each covered version from its published source tag and compare the result byte for byte</string>
