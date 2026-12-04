@@ -35,4 +35,9 @@
     <string name="wheel_spacing_widest">最宽</string>
     <string name="no_definition_available">这个词没有定义。</string>
     <string name="app_name" translatable="false"></string>
+    <string name="letter_tile"></string>
+    <plurals name="bonus_words_title">
+        <item quantity="one">Bonus Word (<xliff:g id="count" example="1">%1$d</xliff:g>)</item>
+    </plurals>
+    <string name="letter_selected"></string>
 </resources>
