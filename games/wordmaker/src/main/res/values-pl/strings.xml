@@ -3,4 +3,39 @@
     <string name="error_parse_level">Nie udało się przetworzyć danych poziomu.</string>
     <string name="level_number">Poziom <xliff:g id="level" example="12">%1$d</xliff:g></string>
     <string name="bonus_words">Dodatkowe słowa</string>
+    <string name="wheel_spacing_wider"></string>
+    <string name="cd_hint"></string>
+    <string name="competitive_score"></string>
+    <string name="mode_casual"></string>
+    <string name="hint_confirmation"></string>
+    <string name="no"></string>
+    <plurals name="competitive_solved">
+        <item quantity="other">Solved! +<xliff:g id="points" example="50">%1$d</xliff:g> points</item>
+    </plurals>
+    <string name="letter_tile"></string>
+    <plurals name="bonus_words_title">
+        </plurals>
+    <string name="cd_shuffle"></string>
+    <string name="yes"></string>
+    <string name="competitive_start"></string>
+    <string name="tap_to_spell_description"></string>
+    <string name="cd_submit"></string>
+    <string name="cd_backspace"></string>
+    <string name="competitive_difficulty"></string>
+    <string name="wheel_spacing_widest"></string>
+    <plurals name="competitive_time_limit">
+        <item quantity="other"><xliff:g id="seconds" example="45">%1$d</xliff:g> seconds per level</item>
+    </plurals>
+    <string name="mode_daily"></string>
+    <string name="wheel_spacing_wide"></string>
+    <string name="mode_competitive"></string>
+    <plurals name="competitive_timed_out">
+        <item quantity="other">Time\'s up! <xliff:g id="points" example="-15">%1$d</xliff:g> points</item>
+    </plurals>
+    <string name="wheel_spacing"></string>
+    <string name="tap_to_spell"></string>
+    <string name="daily_come_back_tomorrow"></string>
+    <string name="no_definition_available"></string>
+    <string name="wheel_spacing_default"></string>
+    <string name="letter_selected"></string>
 </resources>
