@@ -101,4 +101,9 @@
     <string name="back">%1$s%% tagasi</string>
     <string name="saved_vs_delivery_apps">salvestatus versus kohaletoimetamisrakendused</string>
     <string name="platform_savings">Kliendid on teenusega seni säästnud %1$s</string>
+    <string name="verifying_your_email"></string>
+    <string name="email_verified"></string>
+    <string name="view_orders"></string>
+    <string name="email_verification_failed_detail"></string>
+    <string name="email_verification_failed"></string>
 </resources>
