@@ -4,7 +4,12 @@
     <string name="all_accounts">Wszystkie konta</string>
     <string name="add_account">Dodaj konto</string>
     <string name="logout_current_account">Wyloguj się z bieżącego konta</string>
-    <plurals name="selected_count"><item quantity="one">Zaznaczono: <xliff:g id="count" example="3">%1$d</xliff:g></item><item quantity="few">Zaznaczono: <xliff:g id="count" example="3">%1$d</xliff:g></item><item quantity="many">Zaznaczono: <xliff:g id="count" example="3">%1$d</xliff:g></item><item quantity="other">Zaznaczono: <xliff:g id="count" example="3">%1$d</xliff:g></item></plurals>
+    <plurals name="selected_count">
+        <item quantity="one">Zaznaczono: <xliff:g id="count" example="3">%1$d</xliff:g></item>
+        <item quantity="few">Zaznaczono: <xliff:g id="count" example="3">%1$d</xliff:g></item>
+        <item quantity="many">Zaznaczono: <xliff:g id="count" example="3">%1$d</xliff:g></item>
+        <item quantity="other">Zaznaczono: <xliff:g id="count" example="3">%1$d</xliff:g></item>
+    </plurals>
     <string name="reply">Odpowiedz</string>
     <string name="forward">Przekaż</string>
     <string name="from_label">Od</string>
@@ -153,4 +158,9 @@
     <string name="monospace">Monospace</string>
     <string name="blockquote">Blok cytatu</string>
     <string name="highlight">Wyróżnienie</string>
+    <string name="allow_insecure_certificates"></string>
+    <string name="allow_insecure_certificates_summary"></string>
+    <string name="action_mark_as_read"></string>
+    <string name="action_delete"></string>
+    <string name="action_mark_as_unread"></string>
 </resources>
