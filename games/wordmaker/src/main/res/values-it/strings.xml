@@ -28,21 +28,4 @@
         <item quantity="many">Tempo scaduto! %1$d punti</item>
         <item quantity="other">Tempo scaduto! %1$d punti</item>
     </plurals>
-    <string name="wheel_spacing_wider"></string>
-    <string name="cd_hint"></string>
-    <string name="letter_tile"></string>
-    <plurals name="bonus_words_title">
-        </plurals>
-    <string name="cd_shuffle"></string>
-    <string name="cd_submit"></string>
-    <string name="cd_backspace"></string>
-    <string name="wheel_spacing_widest"></string>
-    <string name="mode_daily"></string>
-    <string name="wheel_spacing_wide"></string>
-    <string name="wheel_spacing"></string>
-    <string name="daily_come_back_tomorrow"></string>
-    <string name="no_definition_available"></string>
-    <string name="wheel_spacing_default"></string>
-    <string name="letter_selected"></string>
-    <string name="app_name" translatable="false"></string>
 </resources>
