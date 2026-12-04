@@ -49,6 +49,16 @@ fun classifyModelLoadFailure(
     return ModelLoadFailure.FailedToLoad(engineError?.takeIf { it.isNotBlank() })
 }
 
+/** The classified load failure for [directory] as the exception the service throws. */
+fun modelLoadException(
+    sizes: Map<String, Long?>,
+    required: List<String>,
+    expectedBytes: Map<String, Long>,
+    engineError: String?,
+    directory: String,
+): IllegalStateException =
+    IllegalStateException(classifyModelLoadFailure(sizes, required, expectedBytes, engineError).describe(directory))
+
 /** The message for a failed load from [directory], naming the cause rather than guessing. */
 fun ModelLoadFailure.describe(directory: String): String = when (this) {
     is ModelLoadFailure.Missing ->

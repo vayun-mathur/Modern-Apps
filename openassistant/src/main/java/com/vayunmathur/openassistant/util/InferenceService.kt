@@ -66,9 +66,10 @@ import com.vayunmathur.openassistant.data.OpenAssistantRepository
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.library.ml.GEMMA4_EXPECTED_BYTES
 import com.vayunmathur.library.ml.Gemma4Handle
-import com.vayunmathur.openassistant.domain.ModelLoadFailure
-import com.vayunmathur.openassistant.domain.classifyModelLoadFailure
-import com.vayunmathur.openassistant.domain.describe
+import com.vayunmathur.openassistant.domain.modelLoadException
+import com.vayunmathur.openassistant.domain.hostCancelId
+import com.vayunmathur.openassistant.domain.hostConfirmId
+import com.vayunmathur.openassistant.domain.hostSendMsgJson
 import com.vayunmathur.openassistant.domain.splitA2ui
 import com.vayunmathur.openassistant.domain.withA2uiBlock
 import kotlinx.coroutines.channels.Channel
@@ -99,9 +100,6 @@ class InferenceService : Service() {
         private const val INTENT_QUEUE_TTL_MILLIS = 45000L
         private const val DB_WRITE_INTERVAL_MILLIS = 100L
         private const val AUDIT_OUTCOME_CHARS = 200
-        private val HOST_CONFIRM = Regex("""\[HostConfirm ([^\]]+)]""")
-        private val HOST_CANCEL = Regex("""\[HostCancel ([^\]]+)]""")
-        private val HOST_SEND_MSG = Regex("""\[HostSendMsg (\{.*\})]""")
         private const val INTENT_GATE_KEY = "intent"
 
         /** The system prompt used when the user has not set a custom one. */
@@ -453,25 +451,32 @@ class InferenceService : Service() {
     private suspend fun ensureEngineInitialized() = engineLock.withLock {
         if (engine != null) return@withLock
         val dir = ModelUrls.GemmaMaml.modelDir(applicationContext)
-        val created = engineFactory(dir)
-        if (!created.load()) {
-            val detail = created.loadError()
-            created.close()
-            // Say which it was (#917): "missing or failed to load" read as "missing" to a
-            // user whose verified files were all there and whose GPU had refused them.
-            val names = (Gemma4Handle.FILES + GEMMA4_EXPECTED_BYTES.keys).distinct()
-            val sizes = names.associateWith { name ->
-                File(dir, name).takeIf { it.isFile }?.length()
-            }
-            val failure = classifyModelLoadFailure(
-                sizes,
-                Gemma4Handle.FILES,
-                GEMMA4_EXPECTED_BYTES,
-                detail,
-            )
-            throw IllegalStateException(failure.describe(dir.absolutePath))
+        // A factory/load failure can surface as an Error (class initialisation
+        // or native linkage), not an Exception. Uncaught it kills the process
+        // on every launch after the download gate (#928); converted here it
+        // becomes the same typed load failure a refused load gets (#917).
+        val created = runCatching { engineFactory(dir) }.getOrElse {
+            if (it is CancellationException) throw it
+            throw modelLoadFailure(dir, it.message ?: it.toString())
+        }
+        val loaded = runCatching { created.load() }.getOrElse {
+            if (it is CancellationException) throw it
+            runCatching { created.close() }
+            throw modelLoadFailure(dir, it.message ?: it.toString())
+        }
+        if (!loaded) {
+            val detail = runCatching { created.loadError() }.getOrNull()
+            runCatching { created.close() }
+            throw modelLoadFailure(dir, detail)
         }
         engine = created
+    }
+
+    /** The typed load failure for [dir], classified from what is on disk (#917). */
+    private fun modelLoadFailure(dir: File, detail: String?): IllegalStateException {
+        val names = (Gemma4Handle.FILES + GEMMA4_EXPECTED_BYTES.keys).distinct()
+        val sizes = names.associateWith { name -> File(dir, name).takeIf { it.isFile }?.length() }
+        return modelLoadException(sizes, Gemma4Handle.FILES, GEMMA4_EXPECTED_BYTES, detail, dir.absolutePath)
     }
 
     /** The user's (or default) prompt plus the A2UI section, which custom prompts must not lose. */
@@ -500,7 +505,7 @@ class InferenceService : Service() {
      * and is never executed.
      */
     private suspend fun handleHostSendMarker(conversationId: Long, userText: String): Boolean {
-        val json = HOST_SEND_MSG.matchEntire(userText.trim())?.groupValues?.get(1) ?: return false
+        val json = hostSendMsgJson(userText) ?: return false
         val args = runCatching {
             Json.parseToJsonElement(json).jsonObject
                 .mapValues { it.value.jsonPrimitive.content }
@@ -532,9 +537,8 @@ class InferenceService : Service() {
 
     /** Returns the model-turn text for a host marker, or null when [userText] is not one. */
     private suspend fun handleHostMarker(conversationId: Long, userText: String): String? {
-        val trimmed = userText.trim()
-        val confirmId = HOST_CONFIRM.matchEntire(trimmed)?.groupValues?.get(1)
-        val cancelId = HOST_CANCEL.matchEntire(trimmed)?.groupValues?.get(1)
+        val confirmId = hostConfirmId(userText)
+        val cancelId = hostCancelId(userText)
         if (cancelId != null) {
             val pending = loadPendingDomain(cancelId)
             tools.removePending(cancelId)

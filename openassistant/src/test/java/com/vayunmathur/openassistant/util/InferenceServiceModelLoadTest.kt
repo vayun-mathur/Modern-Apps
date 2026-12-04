@@ -67,14 +67,17 @@ class InferenceServiceModelLoadTest {
     }
 
     /** Runs one chat turn against engines that refuse with [reason]; returns the stored error, path masked. */
-    private fun errorFor(reason: String?): String {
+    private fun errorFor(reason: String?): String = errorForFactory { RefusingEngine(reason) }
+
+    /** Runs one chat turn with [factory] as the engine source; returns the stored error, path masked. */
+    private fun errorForFactory(factory: (File) -> MamlChatEngine): String {
         val c = Robolectric.buildService(InferenceService::class.java)
         controller = c
         val service = c.get()
         service.messageDaoOverride = messageDao
         service.conversationDaoOverride = FakeConversationDao()
         service.memoryDaoOverride = FakeMemoryDao()
-        service.engineFactory = { RefusingEngine(reason) }
+        service.engineFactory = factory
         c.create()
         service.onStartCommand(
             Intent(ctx, InferenceService::class.java).apply {
@@ -115,6 +118,19 @@ class InferenceServiceModelLoadTest {
         val text = errorFor(null)
         assertTrue(text.contains("missing") && text.contains("gemma4_text.maml"), text)
         assertFalse(text.contains("gemma4_embed.maml"), text)
+    }
+
+    @Test fun anEngineFactoryErrorBecomesATypedLoadFailureNotACrash() {
+        // #928's shape: class initialisation of something the engine touches
+        // fails with an Error, which the old Exception-only catches let kill
+        // the process. With every file present it must read as a refused load.
+        writeModel()
+        val text = errorForFactory {
+            throw LinkageError("Syntax error in regexp pattern near index 20")
+        }
+        assertFalse(text.contains("missing", ignoreCase = true), text)
+        assertTrue(text.contains("present") && text.contains("failed to load"), text)
+        assertTrue(text.contains("Syntax error in regexp pattern"), text)
     }
 
     @Test fun aShortFileIsNamedWithItsSizes() {

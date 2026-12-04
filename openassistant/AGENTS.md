@@ -63,6 +63,7 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/domain/A2uiBlocks.kt — split/restore ```a2ui blocks, streaming-safe
 - com/vayunmathur/openassistant/domain/A2uiEnvelope.kt — block → A2UI protocol messages, action → user turn
 - com/vayunmathur/openassistant/domain/ModelLoadFailure.kt — missing vs incomplete vs refused model load, for the error text
+- com/vayunmathur/openassistant/domain/HostMarkers.kt — regex-free parsing of the `[HostSendMsg …]` / `[HostConfirm …]` / `[HostCancel …]` turns (a companion-object Regex in InferenceService crashed service initialisation on Android's ICU regex compiler, #928); engine factory/load Errors are likewise converted to a typed ModelLoadFailure in InferenceService rather than crashing
 - com/vayunmathur/openassistant/domain/WebPageExtractor.kt — on-device readable-text extraction (title + block text, chrome stripped) and the web_read URL policy; a small tolerant duplicate of the readability idea (news's richer extractor is module-private to news)
 - com/vayunmathur/openassistant/domain/ReplyStream.kt — bounded chunk buffer between cumulative model callbacks and the DB writer (<=64 pending chunks, 32k live snapshot cap)
 - com/vayunmathur/openassistant/domain/TurnGate.kt — bounded concurrent turns (max 3 active, per-conversation serialisation)
