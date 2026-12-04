@@ -36,9 +36,9 @@ receivers are a phone-only surface and early-return on a watch.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.weather.WearWeatherProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
-- Snapshot + watch-state sync: WearLink data items (`/weather/snapshot` phone -> watch, `/weather/watch-state` watch -> phone)
-- Sync request: WearLink message (`/weather/request-sync`), watch -> phone only
-- **Transport: WearLink RFCOMM nodes** — phone side `sync/WearWeatherSync.kt` publishes the snapshot from cached forecasts, watch side `sync/WearLinkBridge.kt` receives it into `data/WearWeatherStore`; the watch renders the locally stored snapshot offline and holds no network path of its own. Protocol values stay Celsius / km/h; rendering converts to the watch's system regional preferences (`platform/WearSystemUnits`, formatting in `domain/WearWeatherFormatting`).
+- Snapshot + watch-state sync: conduit data items (`/weather/snapshot` phone -> watch, `/weather/watch-state` watch -> phone)
+- Sync request: conduit message (`/weather/request-sync`), watch -> phone only
+- **Transport: Watch conduit client** — phone side `sync/WearWeatherSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `weather`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected` and on forecast refresh. The watch renders the locally stored snapshot offline and holds no network path of its own. Protocol values stay Celsius / km/h; rendering converts to the watch's system regional preferences (`platform/WearSystemUnits`, formatting in `domain/WearWeatherFormatting`).
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over locations (`ui/WearLocationsScreen`) and one location's current/hourly/daily detail (`ui/WearLocationScreen`), with a sync-now action that messages the phone side.
@@ -131,8 +131,8 @@ receivers are a phone-only surface and early-return on a watch.
 - com/vayunmathur/weather/ui/components/blocks/SunBlock.kt
 - com/vayunmathur/weather/ui/components/blocks/MoonBlock.kt
 ### sync/ — wear companion sync
-- com/vayunmathur/weather/sync/WearWeatherSync.kt — phone WearLink node; snapshot publish from cached forecasts, watch-state receive, request-sync handling
-- com/vayunmathur/weather/sync/WearLinkBridge.kt — watch WearLink node; snapshot receive into the watch store, watch-state publish, sync request
+- com/vayunmathur/weather/sync/WearWeatherSync.kt — phone conduit client node; snapshot publish from cached forecasts, watch-state receive, request-sync handling
+- com/vayunmathur/weather/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into the watch store, watch-state publish, sync request
 ### Watch experience (ui/ + platform/ + data/ + domain/)
 - com/vayunmathur/weather/ui/WearMainActivity.kt — watch entry (WearShellActivity)
 - com/vayunmathur/weather/ui/WearRoute.kt, WearLocationsScreen.kt, WearLocationScreen.kt

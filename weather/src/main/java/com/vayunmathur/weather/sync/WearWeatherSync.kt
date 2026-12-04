@@ -2,8 +2,9 @@ package com.vayunmathur.weather.sync
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.weather.data.WeatherRepository
 import com.vayunmathur.weather.data.weatherJson
 import com.vayunmathur.library.wearlink.weather.WearWeatherCurrent
@@ -16,7 +17,6 @@ import com.vayunmathur.library.wearlink.weather.WearWatchState
 import com.vayunmathur.library.wearlink.weather.buildWearWeatherSnapshot
 import com.vayunmathur.weather.domain.roundCoord
 import com.vayunmathur.weather.domain.todayIndex
-import com.vayunmathur.library.wearlink.weather.wearCompanionPresent
 import com.vayunmathur.weather.network.Daily
 import com.vayunmathur.weather.network.ForecastResponse
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +31,19 @@ import kotlinx.serialization.encodeToString
 
 data class WearSyncState(val companionPresent:Boolean=false, val lastPublishedAtMillis:Long?=null, val lastWatchAppliedAtMillis:Long?=null, val lastPublishedLocationCount:Int=0)
 
-/** Phone side over WearLink: publish on forecast refresh + on watch request; presence = handshake. Absence is normal. */
+/**
+ * Phone side of the wear sync over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns):
+ * presence is the peer-link Connected state the conduit reports, the
+ * weather snapshot is a data item, and the watch's request-sync is a
+ * message handled here while this process lives. There is no
+ * Play-services listener service: a request arriving while the phone app
+ * is dead waits until it next runs, and the snapshot republishes on
+ * reconnect and on every forecast refresh. Absence of a watch (or of
+ * the Watch app, reported as NotInstalled/Unavailable) is a normal
+ * state, never an error.
+ */
 class WearWeatherSync private constructor(context:Context){
  companion object{ private const val TAG="WearWeatherSync"; @Volatile private var i:WearWeatherSync?=null
   fun get(c:Context):WearWeatherSync=i?:synchronized(this){i?:WearWeatherSync(c.applicationContext).also{i=it}} }
@@ -43,12 +55,18 @@ class WearWeatherSync private constructor(context:Context){
    _state.update{it.copy(lastWatchAppliedAtMillis=ws.appliedGeneratedAtMillis.takeIf{a->a>0L})} }
   override fun onMessage(path:String,body:ByteArray){ if(path==WearWeatherProtocol.REQUEST_SYNC_PATH) scope.launch{publishSnapshot()} }
  }
- private val node=WearLinkNode(appContext,WearWeatherProtocol.CAPABILITY,listener); private var started=false
- fun start(){ if(started)return; started=true; scope.launch{ node.state.collect{ ls-> val p=ls is WearLinkState.Connected; val was=_state.value.companionPresent; _state.update{it.copy(companionPresent=wearCompanionPresent(if(p)listOf("peer")else emptyList()))}; if(p&&!was) publishSnapshot() } }; node.start() }
+ // Conduit appId = first path segment of the weather paths (the
+ // ConduitProtocol route key), not the RFCOMM handshake capability.
+ private val node=WearLinkClientNode(
+  appContext,
+  ConduitProtocol.routeKey(WearWeatherProtocol.SNAPSHOT_PATH),
+  listener,
+ ); private var started=false
+ fun start(){ if(started)return; started=true; scope.launch{ node.state.collect{ ls-> val p=ls is WearLinkState.Connected; val was=_state.value.companionPresent; _state.update{it.copy(companionPresent=p)}; if(p&&!was) publishSnapshot() } }; node.start() }
  fun onForecastRefreshed(){ scope.launch{publishSnapshot()} }
  fun syncNow(){ scope.launch{publishSnapshot()} }
  suspend fun publishSnapshot(){ val s=buildSnapshot()?:return; val sent=node.putData(WearWeatherProtocol.SNAPSHOT_PATH, WearWeatherProtocol.json.encodeToString(s).encodeToByteArray())
-  if(sent) _state.update{it.copy(lastPublishedAtMillis=s.generatedAtMillis,lastPublishedLocationCount=s.locations.size)} else Log.status(TAG,"publish not delivered (no live session)") }
+  if(sent) _state.update{it.copy(lastPublishedAtMillis=s.generatedAtMillis,lastPublishedLocationCount=s.locations.size)} else Log.status(TAG,"publish snapshot not delivered (conduit link not connected)") }
  private suspend fun buildSnapshot():WearWeatherSnapshot?=runCatching{
   val repo=WeatherRepository.get(appContext); val locs=repo.getLocations().sortedWith(compareByDescending<com.vayunmathur.weather.data.SavedLocation>{it.isCurrent}.thenBy{it.displayOrder})
   val candidates=locs.mapNotNull{ loc-> val cache=repo.getCache(roundCoord(loc.latitude),roundCoord(loc.longitude))?:return@mapNotNull null

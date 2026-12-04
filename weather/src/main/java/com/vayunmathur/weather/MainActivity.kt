@@ -46,7 +46,10 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
+        // No Bluetooth prompt here: the Watch app owns the conduit link
+        // and its permission. Wear sync runs over WearLinkClientNode via
+        // WeatherViewModel; with the Watch app absent it reports
+        // NotInstalled/Unavailable and the weather keeps working locally.
         // FIRST_PARTY covers static.maproj.org (static weather packs on
         // R2, the app's only weather origin) and, for the flagged
         // no-land-tile fallback only, api.maproj.org; place search is a
