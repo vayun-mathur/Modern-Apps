@@ -17,4 +17,5 @@
     <string name="memories">Mémoire</string>
     <string name="no_memories_yet">Aucune mémoire pour le moment.</string>
     <string name="inference_service_label">Service d’accès à l’inférence</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
