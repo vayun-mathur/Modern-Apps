@@ -38,4 +38,5 @@
     <string name="always_on_vpn"></string>
     <string name="geo_picker_title"></string>
     <string name="mtu_keepalive_s"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
