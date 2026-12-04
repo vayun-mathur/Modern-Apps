@@ -268,6 +268,7 @@ class WearLinkNode(
                     runCatching { server.close() }
                 }
             } catch (expected: Exception) {
+                Log.status(TAG, "listen/accept failed: ${expected::class.simpleName}: ${expected.message}")
                 if (running) delay(1_000)
             }
         }
@@ -371,6 +372,7 @@ class WearLinkNode(
         }
         activeSession = session
         _state.value = WearLinkState.Connected(peerLabel)
+        Log.status(TAG, "connected to $peerLabel")
         scope.launch { readLoop(session, peerLabel) }
         return true
     }
@@ -378,7 +380,11 @@ class WearLinkNode(
     private fun readLoop(session: Session, peerLabel: String) {
         try {
             while (running && session.open) {
-                val frame = FrameCodec.decode(session.socket.input) ?: break
+                val frame = FrameCodec.decode(session.socket.input)
+                if (frame == null) {
+                    Log.status(TAG, "session ended: peer closed")
+                    break
+                }
                 dispatch(session, frame)
             }
         } catch (expected: Exception) {

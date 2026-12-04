@@ -51,6 +51,19 @@ class WearContactsProtocolTest {
     }
 
     @Test
+    fun `same person from two sources collapses to one snapshot row`() {
+        // Device provider row and SIM row for one person: different ids,
+        // same name and number (one carries the +1 country prefix).
+        val device = WearContact(834L, "Ada Lovelace", listOf("4155550100"), listOf("ada@example.com"))
+        val sim = WearContact(1084L, "Ada Lovelace", listOf("+1 415 555 0100"))
+        val other = WearContact(9L, "Grace Hopper", listOf("2025550199"))
+        val selected = WearSnapshotBuilder.select(listOf(device, sim, other))
+        assertEquals(2, selected.size)
+        // The richer copy (with the email) survives the collapse.
+        assertEquals(listOf("ada@example.com"), selected.first { it.name == "Ada Lovelace" }.emails)
+    }
+
+    @Test
     fun `per-contact lists and fields are capped`() {
         val raw = WearContact(
             id = 1L,

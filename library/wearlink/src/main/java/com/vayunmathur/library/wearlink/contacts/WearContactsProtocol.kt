@@ -130,17 +130,45 @@ object WearSnapshotBuilder {
      * (case-insensitive), ties by id. Blank-valued phones/emails are dropped,
      * duplicates collapsed, every list and field capped per the protocol.
      */
-    fun select(contacts: List<WearContact>): List<WearContact> =
-        contacts
+    fun select(contacts: List<WearContact>): List<WearContact> {
+        val normalised = contacts
             .map { normalise(it) }
             .filter { it.name.isNotBlank() || it.phones.isNotEmpty() || it.emails.isNotEmpty() }
-            .distinctBy { it.id }
+        // The same person arrives once per source (device provider row and
+        // SIM row carry different ids), so id-only dedupe ships duplicates
+        // to the watch. Collapse by person identity (normalised name plus
+        // primary phone/email), keeping the favourite / richest copy.
+        val deduped = normalised
+            .sortedWith(
+                compareByDescending<WearContact> { it.isFavorite }
+                    .thenByDescending { it.phones.size + it.emails.size }
+                    .thenBy { it.id },
+            )
+            .distinctBy { personKey(it) }
+        return deduped
             .sortedWith(
                 compareByDescending<WearContact> { it.isFavorite }
                     .thenBy { it.name.lowercase() }
                     .thenBy { it.id },
             )
             .take(WearContactsProtocol.MAX_CONTACTS)
+    }
+
+    /** Identity of one person across contact sources: name + reachable handle. */
+    private fun personKey(contact: WearContact): String {
+        val phone = contact.phones.firstOrNull()
+            ?.filter { it.isDigit() }
+            ?.takeLast(10)
+            .orEmpty()
+        val handle = phone.ifEmpty {
+            contact.emails.firstOrNull()?.lowercase().orEmpty()
+        }
+        return if (handle.isEmpty()) {
+            "id:${contact.id}"
+        } else {
+            "${contact.name.lowercase()}|$handle"
+        }
+    }
 
     /** Manifest for [selected] out of [totalContacts] contacts, in [chunkCount] chunks. */
     fun manifest(
