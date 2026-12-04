@@ -1,4 +1,4 @@
-package com.vayunmathur.launcher.wear.ui
+package com.vayunmathur.launcher.ui
 
 /** Watch launcher destinations; screens are routes, never selection state. */
 sealed interface WearRoute {

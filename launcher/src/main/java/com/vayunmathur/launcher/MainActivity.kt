@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vayunmathur.launcher.platform.ActivityBridge
+import com.vayunmathur.launcher.platform.FormFactor
+import com.vayunmathur.launcher.ui.WearMainActivity
 import com.vayunmathur.launcher.platform.LauncherPrivilege
 import com.vayunmathur.launcher.platform.LauncherViewModel
 import com.vayunmathur.launcher.platform.onStartImpl
@@ -38,7 +40,12 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.rememberNavBackStack
 
 /**
- * The home screen activity, and the [ActivityBridge] the Compose tree talks to.
+ * Sole launcher entry of the single merged Launcher APK, and the
+ * [ActivityBridge] the Compose tree talks to. On a watch (the
+ * `android.hardware.type.watch` system feature, see [FormFactor]) it hands
+ * off to [WearMainActivity] and finishes before any phone/TV state (Room,
+ * phone sync, widget host) is touched; on a phone or TV it routes by UI
+ * mode as below.
  *
  * `singleTask` plus `stateNotNeeded` in the manifest are what make it behave like a home
  * app: HOME delivers a new intent to the existing instance rather than stacking another
@@ -46,6 +53,18 @@ import com.vayunmathur.library.util.rememberNavBackStack
  * database, not in a `Bundle`.
  */
 class MainActivity : MaActivity(), ActivityBridge {
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
 
     private val viewModel: LauncherViewModel by viewModels()
     private val tvViewModel: TvHomeViewModel by viewModels()
@@ -83,6 +102,7 @@ class MainActivity : MaActivity(), ActivityBridge {
         get() = !tvMode
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         tvMode = isTvMode()
         viewModel.bridge = this
         // Wear favorites sync (phone hotseat -> watch launcher). No-op state
@@ -92,6 +112,9 @@ class MainActivity : MaActivity(), ActivityBridge {
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone/TV state) in the meantime.
+        if (routedToWear) return
         if (tvMode) {
             val stack = rememberNavBackStack<TvRoute>(TvRoute.Home)
             SideEffect { tvBackStack = stack }
@@ -105,6 +128,7 @@ class MainActivity : MaActivity(), ActivityBridge {
 
     override fun onStart() {
         super.onStart()
+        if (routedToWear) return
         if (tvMode) return
         viewModel.onStartImpl()
         viewModel.refreshDefaultHomeImpl()
@@ -112,6 +136,7 @@ class MainActivity : MaActivity(), ActivityBridge {
 
     override fun onResume() {
         super.onResume()
+        if (routedToWear) return
         val nowTv = isTvMode()
         if (nowTv != tvMode) {
             // UI mode flipped underneath us (dock/HDMI-CEC): re-route on next composition.
@@ -131,7 +156,7 @@ class MainActivity : MaActivity(), ActivityBridge {
     }
 
     override fun onStop() {
-        if (!tvMode) viewModel.onStopImpl()
+        if (!routedToWear && !tvMode) viewModel.onStopImpl()
         super.onStop()
     }
 
@@ -157,7 +182,7 @@ class MainActivity : MaActivity(), ActivityBridge {
     }
 
     override fun onDestroy() {
-        viewModel.bridge = null
+        if (!routedToWear) viewModel.bridge = null
         super.onDestroy()
     }
 
@@ -167,6 +192,7 @@ class MainActivity : MaActivity(), ActivityBridge {
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (routedToWear) return
         setIntent(intent)
         if (tvMode) tvBackStack?.reset(TvRoute.Home) else backStack?.reset(Route.Home)
     }

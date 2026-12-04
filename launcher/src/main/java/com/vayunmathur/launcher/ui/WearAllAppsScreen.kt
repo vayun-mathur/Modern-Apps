@@ -1,4 +1,4 @@
-package com.vayunmathur.launcher.wear.ui
+package com.vayunmathur.launcher.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,12 +25,12 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.launcher.wear.R
-import com.vayunmathur.launcher.wear.data.WearLauncherStore
-import com.vayunmathur.launcher.wear.domain.WatchApp
-import com.vayunmathur.launcher.wear.domain.buildWearLauncherSections
-import com.vayunmathur.launcher.wear.domain.filterWatchApps
-import com.vayunmathur.launcher.wear.platform.InstalledApps
+import com.vayunmathur.launcher.R
+import com.vayunmathur.launcher.data.WearLauncherStore
+import com.vayunmathur.launcher.domain.WatchApp
+import com.vayunmathur.launcher.domain.buildWearLauncherSections
+import com.vayunmathur.launcher.domain.filterWatchApps
+import com.vayunmathur.launcher.platform.InstalledApps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

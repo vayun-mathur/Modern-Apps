@@ -1,4 +1,4 @@
-package com.vayunmathur.launcher.wear.ui
+package com.vayunmathur.launcher.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,8 +16,8 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.launcher.wear.R
-import com.vayunmathur.launcher.wear.platform.InstalledApps
+import com.vayunmathur.launcher.R
+import com.vayunmathur.launcher.platform.InstalledApps
 
 /**
  * Settings shortcuts: only system intents that resolve on this watch.
@@ -41,8 +41,8 @@ fun WearSettingsScreen(onBack: () -> Unit) {
  */
 @Composable
 internal fun WearSettingsContent(
-    targets: List<com.vayunmathur.launcher.wear.domain.WearSettingsTarget>,
-    onOpenTarget: (com.vayunmathur.launcher.wear.domain.WearSettingsTarget) -> Unit,
+    targets: List<com.vayunmathur.launcher.domain.WearSettingsTarget>,
+    onOpenTarget: (com.vayunmathur.launcher.domain.WearSettingsTarget) -> Unit,
     onBack: () -> Unit,
 ) {
     val listState = rememberScalingLazyListState()

@@ -1,4 +1,4 @@
-package com.vayunmathur.launcher.wear.ui
+package com.vayunmathur.launcher.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -10,9 +10,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.launcher.wear.domain.WatchApp
-import com.vayunmathur.launcher.wear.domain.WearLauncherSections
-import com.vayunmathur.launcher.wear.domain.WearSettingsTarget
+import com.vayunmathur.launcher.domain.WatchApp
+import com.vayunmathur.launcher.domain.WearLauncherSections
+import com.vayunmathur.launcher.domain.WearSettingsTarget
 
 /** Round watch, 454x454px class (227dp at 320dpi). */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"
@@ -24,10 +24,10 @@ private val fixtureApps = listOf(
 )
 
 /**
- * Store listing images for `:launcher:wear` — every top-level screen/route (home, all-apps, settings).
- * `./gradlew :launcher:wear:metadata` copies renders into `metadata_data/photos/launcher-wear/wear/`.
+ * Store listing images for the watch experience of `:launcher` — every top-level screen/route (home, all-apps, settings).
+ * `./gradlew :launcher:metadata` copies renders into `metadata_data/photos/launcher/wear/`.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-home-round", device = ROUND, group = "wear")

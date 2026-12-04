@@ -1,4 +1,4 @@
-package com.vayunmathur.launcher.wear.domain
+package com.vayunmathur.launcher.domain
 import com.vayunmathur.library.wearlink.launcher.WearFavorite
 import com.vayunmathur.library.wearlink.launcher.WearFavoritesSnapshot
 

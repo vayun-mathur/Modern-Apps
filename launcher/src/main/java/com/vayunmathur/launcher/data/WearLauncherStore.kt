@@ -1,12 +1,12 @@
-package com.vayunmathur.launcher.wear.data
+package com.vayunmathur.launcher.data
 
 import android.content.Context
-import com.vayunmathur.launcher.wear.domain.RecentLaunch
+import com.vayunmathur.launcher.domain.RecentLaunch
 import com.vayunmathur.library.wearlink.launcher.WearFavoritesSnapshot
 import com.vayunmathur.library.wearlink.launcher.WearLauncherWatchState
 import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
-import com.vayunmathur.launcher.wear.domain.recordRecentLaunch
-import com.vayunmathur.launcher.wear.sync.WearLinkBridge
+import com.vayunmathur.launcher.domain.recordRecentLaunch
+import com.vayunmathur.launcher.sync.WearLinkBridge
 import com.vayunmathur.library.log.Log
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow

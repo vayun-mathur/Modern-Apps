@@ -58,6 +58,19 @@
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
+    <!-- Single APK for phone, TV and watch. Deliberately NO
+         android.hardware.type.watch uses-feature here: required="true"
+         would block every phone/TV install, and required="false" is
+         disallowed for this feature (lint InvalidWearFeatureAttribute;
+         Google's packaging model does not support one APK for Wear and
+         non-Wear via Play). This app does not distribute through Play's
+         watch channel - it is sideloaded / F-Droid-installed, where no
+         feature declaration is needed to install on a watch - so the
+         APK carries no watch feature filter at all and
+         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
+         reported by watch hardware at runtime) routes the experience. -->
+    <!-- Watch sync / ringing paths wake the watch CPU when they fire. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Wi-Fi is only read for the TV network tile; Ethernet-only TVs must still install. -->
     <uses-feature
         android:name="android.hardware.wifi"
@@ -98,5 +111,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Watch experience is paired with the phone app, not standalone. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
+
+        <!-- Watch experience: entered only via MainActivity's watch routing
+             (no launcher filter of its own; exported=false). It is inert on
+             a phone/TV: MainActivity forwards only on FEATURE_WATCH, and
+             the watch sync bridge is started only from this activity. See
+             AGENTS.md for why it must never claim CATEGORY_HOME. -->
+        <activity
+            android:name=".ui.WearMainActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
     </application>
 </manifest>

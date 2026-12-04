@@ -1,4 +1,4 @@
-package com.vayunmathur.launcher.wear.sync
+package com.vayunmathur.launcher.sync
 
 import android.content.Context
 

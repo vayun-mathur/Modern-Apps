@@ -1,4 +1,4 @@
-package com.vayunmathur.launcher.wear.ui
+package com.vayunmathur.launcher.ui
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
@@ -27,12 +27,12 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.launcher.wear.R
-import com.vayunmathur.launcher.wear.data.WearLauncherStore
-import com.vayunmathur.launcher.wear.domain.WatchApp
-import com.vayunmathur.launcher.wear.domain.buildWearLauncherSections
-import com.vayunmathur.launcher.wear.platform.InstalledApps
-import com.vayunmathur.launcher.wear.sync.requestWearSync
+import com.vayunmathur.launcher.R
+import com.vayunmathur.launcher.data.WearLauncherStore
+import com.vayunmathur.launcher.domain.WatchApp
+import com.vayunmathur.launcher.domain.buildWearLauncherSections
+import com.vayunmathur.launcher.platform.InstalledApps
+import com.vayunmathur.launcher.sync.requestWearSync
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,7 +77,7 @@ fun WearLauncherScreen(
  */
 @Composable
 internal fun WearLauncherContent(
-    sections: com.vayunmathur.launcher.wear.domain.WearLauncherSections,
+    sections: com.vayunmathur.launcher.domain.WearLauncherSections,
     installedEmpty: Boolean,
     onLaunch: (WatchApp) -> Unit,
     onOpenAllApps: () -> Unit,

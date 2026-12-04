@@ -28,8 +28,16 @@ android {
 dependencies {
     implementRoom(libs)
     implementation(project(":library:room"))
-    // Phone side of the watch-launcher favorites sync (protocol in :library:wearlink).
+    // Both sides of the watch-launcher favorites sync live in this one APK
+    // (same applicationId and signing, as the WearLink handshake requires):
+    // sync/WearLauncherSync publishes the phone hotseat snapshot,
+    // sync/WearLinkBridge receives it on a watch. FormFactor picks the side.
     implementation(project(":library:wearlink"))
+    // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
+    // watch platform/sync code writes through.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(project(":library:log"))
     implementation(libs.androidx.datastore.preferences)
     // Declared rather than relied on transitively: a launcher is mostly motion, so `Animatable`,
     // `animateBounds` and the animation specs are load-bearing here rather than incidental.

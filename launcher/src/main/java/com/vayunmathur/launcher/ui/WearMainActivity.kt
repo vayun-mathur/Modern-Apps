@@ -1,7 +1,7 @@
-package com.vayunmathur.launcher.wear.ui
+package com.vayunmathur.launcher.ui
 
 import androidx.compose.runtime.Composable
-import com.vayunmathur.launcher.wear.data.WearLauncherStore
+import com.vayunmathur.launcher.data.WearLauncherStore
 import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**
@@ -12,7 +12,7 @@ import com.vayunmathur.library.wearlink.WearShellActivity
 class WearMainActivity : WearShellActivity<WearRoute, WearLauncherStore>(WearRoute.Home) {
 
     override fun createStore() = WearLauncherStore.get(this).also {
-        com.vayunmathur.launcher.wear.sync.WearLinkBridge.get(this)
+        com.vayunmathur.launcher.sync.WearLinkBridge.get(this)
         it.publishWatchState()
     }
 

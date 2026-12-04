@@ -1,13 +1,13 @@
-package com.vayunmathur.launcher.wear.platform
+package com.vayunmathur.launcher.platform
 
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
-import com.vayunmathur.launcher.wear.domain.WatchApp
-import com.vayunmathur.launcher.wear.domain.WearSettingsTarget
-import com.vayunmathur.launcher.wear.domain.availableWearSettingsTargets
+import com.vayunmathur.launcher.domain.WatchApp
+import com.vayunmathur.launcher.domain.WearSettingsTarget
+import com.vayunmathur.launcher.domain.availableWearSettingsTargets
 
 /**
  * Device enumeration for the watch drawer: MAIN+LAUNCHER activities via

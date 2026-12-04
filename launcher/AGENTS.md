@@ -4,14 +4,14 @@
 
 _Install: ./install launcher (dev by default). For a TV over Wi-Fi: `sh launcher/install-tv.sh <TV_IP>` builds, installs and offers to set it as the default home; `sh launcher/undo-tv.sh <TV_IP>` restores the stock home._
 - Gradle: :launcher / dir: launcher/
-- Package roots present: ui, data, domain, platform + tv/{ui,data,domain,platform}
-- Entry files: MainActivity.kt (UiMode-routed), Route.kt + Navigation.kt (phone), tv/TvRoute.kt + tv/TvNavigation.kt (TV)
-- Deps: :library:room + androidx.tv.material (via common-conventions-tv)
+- Package roots present: ui, data, domain, platform, sync + tv/{ui,data,domain,platform}
+- Entry files: MainActivity.kt (sole launcher entry; routes watches to WearMainActivity, then UiMode-routed), Route.kt + Navigation.kt (phone), tv/TvRoute.kt + tv/TvNavigation.kt (TV), ui/WearMainActivity.kt (watch)
+- Deps: :library:room + :library:wearlink + :library:log + Wear Compose (material + foundation) + androidx.tv.material (via common-conventions-tv)
 - Metadata: metadata_data/launcher.md (present, mentions TV mode)
 - Rust: no / screenshotTest: yes
 
 ## Overview
-**Purpose:** Offline home-screen replacement — paged grid, hotseat, folders, searchable drawer, real widget hosting on phones; calm banner home with HDMI inputs and D-pad reorder on TVs. One APK routes by UI mode. Layout in encrypted Room (phone) / DataStore order (TV); no account, nothing uploaded.
+**Purpose:** Offline home-screen replacement — paged grid, hotseat, folders, searchable drawer, real widget hosting on phones; calm banner home with HDMI inputs and D-pad reorder on TVs; launcher-style app drawer on watches. One APK routes by form factor and UI mode. Layout in encrypted Room (phone) / DataStore order (TV) / JSON store (watch); no account, nothing uploaded.
 **Key features:**
 - Workspace grid with drag/drop/reorder/folder-merge, drop-bar targets, page-edge dwell, widget resize frames (`ui/components/` drag system + `domain/` placement math)
 - App drawer with fast scroll + predictions; widget host incl. configurable providers (`platform/LauncherWidgetHost`)
@@ -19,6 +19,50 @@ _Install: ./install launcher (dev by default). For a TV over Wi-Fi: `sh launcher
 - TV mode (`tv/`): 6-per-row 16:9 banner grid, bottom glass row (App Store/HDMI/Settings/Reorder), clock + network header, single-OK pick-up/drop reorder with focus-chase and slot glide, edit/add menus, HOME role — DataStore order, no Room/widget init
 **Architecture / data-flow:** `ui/` home/drawer/folder/settings → `platform/LauncherViewModel` (+ `LauncherUiContract`) → `data/LauncherRepository` over Room; `domain/` is pure grid math (occupancy, placement, reorder, folders, hotseat, pagination) — the single biggest pure-logic area in any app, testable without Compose. `tv/ui/` → `tv/platform/TvHomeViewModel` (+ `TvUiContract`) → `tv/data/TvPrefs` (DataStore); `tv/domain/TvRowOrder` is pure row math. `MainActivity` routes by `UiModeManager`; neither mode initializes the other's stack.
 **Entry points + reading order:** `Route` → `MainActivity.kt` (UiMode branch) → phone `Navigation.kt` → `ui/HomeWorkspace.kt` → `platform/LauncherViewModel.kt` → `domain/GridPlacer.kt` + `domain/ReconcileUseCase.kt`; TV `TvRoute` → `tv/TvNavigation.kt` → `tv/ui/TvHomeScreen.kt` → `tv/platform/TvHomeViewModel.kt` → `tv/domain/TvRowOrder.kt`.
+## One APK, three form factors (phone + TV + watch)
+This module is the single Launcher APK for phones, TVs and watches: same
+`applicationId = "com.vayunmathur.launcher"` and signing on all, as the
+WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones/TVs; required=false is disallowed for this feature), plus
+touchscreen not-required and
+`com.google.android.wearable.standalone=false`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones, TVs and watches alike. `platform/FormFactor.kt`
+reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
+sole launcher entry) forwards watches to `ui/WearMainActivity` before
+any phone/TV state loads; phones/TVs get the UiMode-routed UI. There
+are no broadcast receivers in this module; the phone sync
+(`sync/WearLauncherSync`) starts only from the phone path and the watch
+bridge (`sync/WearLinkBridge`) only from `ui/WearMainActivity`, so
+neither runs on the wrong form factor.
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, no
+  launcher/HOME filter of its own) routes `ui/WearRoute` over home
+  (synced favorites, watch-local recents, companion shortcuts) /
+  all-apps drawer with local filter / settings rows that open only
+  system intents resolving on the watch.
+- On stock Wear OS this is not the system HOME: the watch home is a
+  privileged system component with no public `CATEGORY_HOME` election
+  or `ROLE_HOME` grant for third-party apps, so the watch experience
+  never claims HOME (phone/TV HOME in `MainActivity` is unchanged).
+- Watch state persists in `data/WearLauncherStore`
+  (`wear-launcher-favorites.json` / `wear-launcher-recents.json`);
+  installed apps are enumerated by `platform/InstalledApps`, sections
+  are pure in `domain/WearLauncherModel`.
+- Watch listing screenshots are the `group = "wear"` previews in
+  `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by
+  `:launcher:metadata` into `metadata_data/photos/launcher/wear/`;
+  phone shots use the `phone` bucket.
+
+## Wear sync (phone <-> watch, one APK)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
+- Favorites + watch-state sync: WearLink data items (`/launcher/favorites`, `/launcher/watch-state`)
+- Sync request: WearLink message (`/launcher/request-sync`), watch -> phone only
+- Only the phone hotseat (pinned row) syncs — not the workspace grid, folders or widgets. Recents are watch-local and never sync.
+- Transport: :library:wearlink (RFCOMM, no Play services); phone side `sync/WearLauncherSync`, watch side `sync/WearLinkBridge`
+
 **Gotchas:**
 - Exempt from the raw-animation rule: built on `animateBounds`/`Animatable` — do NOT "migrate" its motion to library helpers. TV code under `tv/` keeps using `library.ui` helpers anyway — no regression just because the package is exempt.
 - Reconcile (installed-apps vs stored layout) runs on package changes — launcher bugs after installs live in `ReconcileUseCase` + `LauncherAppsMonitor`
@@ -64,6 +108,15 @@ _Install: ./install launcher (dev by default). For a TV over Wi-Fi: `sh launcher
 - com/vayunmathur/launcher/platform/IconCache.kt
 - com/vayunmathur/launcher/platform/ActivityBridge.kt
 - com/vayunmathur/launcher/platform/LauncherPrivilege.kt
+- com/vayunmathur/launcher/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
+- com/vayunmathur/launcher/platform/InstalledApps.kt — watch installed-app enumeration + settings targets
+### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
+- com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false)
+- com/vayunmathur/launcher/ui/WearRoute.kt, WearLauncherScreen.kt, WearAllAppsScreen.kt, WearSettingsScreen.kt
+- com/vayunmathur/launcher/data/WearLauncherStore.kt
+- com/vayunmathur/launcher/domain/WearLauncherModel.kt
+- com/vayunmathur/launcher/sync/WearLinkBridge.kt, WearSyncRequest.kt — watch side; sync/WearLauncherSync.kt is the phone side
+
 ### tv/ — TV mode (UiMode-routed, DataStore order, no Room/widgets)
 - com/vayunmathur/launcher/tv/TvRoute.kt
 - com/vayunmathur/launcher/tv/TvNavigation.kt

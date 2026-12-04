@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Launcher</string>
     <string name="wear_favorites">Favorites</string>
     <string name="wear_recent">Recent</string>
     <string name="wear_our_apps">Our apps</string>
