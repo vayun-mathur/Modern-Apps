@@ -18,4 +18,5 @@
     <string name="conflict_remote">首选服务器</string>
     <string name="conflict_local">首选设备</string>
     <string name="need_permissions">EverySync 需要访问联系人和日历才能同步您的账号。</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
