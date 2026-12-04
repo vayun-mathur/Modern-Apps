@@ -119,10 +119,4 @@
         <item quantity="other">%1$d blockerade på den här sidan</item>
     </plurals>
     <string name="retry">Försök igen</string>
-    <string name="search_no_results"></string>
-    <string name="search_tab_images"></string>
-    <string name="search_more_results"></string>
-    <string name="search_tab_text"></string>
-    <string name="search_tab_news"></string>
-    <string name="search_failed"></string>
 </resources>
