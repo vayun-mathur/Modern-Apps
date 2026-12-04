@@ -2,4 +2,25 @@
 <resources>
     <string name="app_name">Notizen</string>
     <string name="title">Titel</string>
+    <string name="add_image"></string>
+    <string name="external_save_failed"></string>
+    <string name="drawing"></string>
+    <string name="tag_options"></string>
+    <string name="add_drawing"></string>
+    <string name="external_saved"></string>
+    <string name="rename_tag_merges"></string>
+    <string name="tag_name"></string>
+    <string name="external_read_failed"></string>
+    <string name="remove_tag"></string>
+    <string name="add_tag"></string>
+    <plurals name="delete_tag_message">
+        </plurals>
+    <string name="no_results_for"></string>
+    <string name="rename_tag_title"></string>
+    <plurals name="tag_limit_reached">
+        </plurals>
+    <string name="delete_tag_title"></string>
+    <string name="share_note"></string>
+    <string name="clear_search"></string>
+    <string name="note"></string>
 </resources>
