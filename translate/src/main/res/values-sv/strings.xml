@@ -21,4 +21,13 @@
     <string name="history_language_pair">%1$s → %2$s</string>
     <string name="save">Spara</string>
     <string name="saved">Sparad</string>
+    <string name="retry_translator_load"></string>
+    <string name="transcribing"></string>
+    <string name="translator_load_failed"></string>
+    <string name="translation_placeholder"></string>
+    <string name="mic_permission_required"></string>
+    <string name="could_not_read_image"></string>
+    <string name="listening"></string>
+    <string name="shared_image_too_large"></string>
+    <string name="pick_another_image"></string>
 </resources>
