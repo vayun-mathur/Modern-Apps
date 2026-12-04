@@ -81,4 +81,16 @@
     <string name="online_move_failed">Draget skickades inte. Försök igen.</string>
     <string name="online_sign_in_failed">Det gick inte att logga in. Försök igen.</string>
     <string name="online_opponent"><xliff:g id="username" example="alice">%1$s</xliff:g></string>
+    <string name="achievements"></string>
+    <string name="square_action_move_here"></string>
+    <string name="draw_fivefold_repetition"></string>
+    <string name="square_empty"></string>
+    <string name="square_state_capture"></string>
+    <string name="square_state_legal_move"></string>
+    <string name="ai_thinking"></string>
+    <string name="square_action_select"></string>
+    <string name="square_state_check"></string>
+    <string name="square_state_last_move"></string>
+    <string name="draw_seventy_five_move"></string>
+    <string name="square_with_piece"></string>
 </resources>
