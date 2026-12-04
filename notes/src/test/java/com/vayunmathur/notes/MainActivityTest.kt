@@ -39,11 +39,12 @@ class MainActivityTest {
         controller.pause().stop().destroy()
     }
 
-    @Test fun manifestHasNoBackupAgentAndExtractionRulesGovern() {
-        // The legacy backup agent was removed; data_extraction_rules.xml now
-        // governs both cloud backup and device transfer.
+    @Test fun manifestDeclaresBackupAgentAndExtractionRules() {
+        // Platform backup goes through the codec backup agent (key/value);
+        // data_extraction_rules.xml governs device transfer and excludes the
+        // raw encrypted databases from file copy.
         val info = app.packageManager.getApplicationInfo(app.packageName, 0)
-        assertEquals(null, info.backupAgentName)
+        assertEquals("com.vayunmathur.notes.platform.AppBackupAgent", info.backupAgentName)
         assertTrue(app.resources.getIdentifier("data_extraction_rules", "xml", app.packageName) != 0)
     }
 

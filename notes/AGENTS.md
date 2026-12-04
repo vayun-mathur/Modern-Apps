@@ -15,7 +15,7 @@ _Install: ./install notes (dev by default)._
 **Key features:**
 - Block-based editor (`Note`/`NoteBlock`) with stylus ink (`:library:ink`) and images (`:library:image`, content-addressed `sha256.jpg`)
 - `.md` import/export — opens files shared from other apps, desktop file-drop, shares notes back out
-- OpenAssistant read/add via `intents/`; local backup/restore via the in-app backup buttons (`BackupButtons`, no backup agent)
+- OpenAssistant read/add via `intents/`; local backup/restore via the in-app backup buttons (`BackupButtons`); platform backup via `platform/AppBackupAgent` (key/value `BaseBackupAgent` + `SqlCipherDbCodec`: the DB is exported to plaintext in the backup payload and re-encrypted under the new device's passphrase on restore; `data_extraction_rules.xml` excludes the raw `notes-db`/`passwords-db` files and `secure_prefs` from file copy on both channels, and carries `note_images`/settings/watch store by device transfer)
 **Architecture / data-flow:** `ui/` Compose list/detail → `platform/NotesViewModel` (+ `NotesUiContract`) → `data/NotesRepository` singleton over Room (`Note`/`NoteBlock`/`NoteDatabase`). `MainActivity.onCreateBeforeContent`: repo init → one-time legacy-notes clear + image `img_<uuid>.jpg → sha256.jpg` migration with block-reference rewrite → `ready` gate before `Navigation`.
 **Entry points + reading order:** `Route` (`NotesList` / `Note(id)` / `ExternalNote(uri)`) → `MainActivity.kt` → `Navigation.kt` → `platform/NotesViewModel.kt` → `data/NotesRepository.kt`.
 
@@ -67,6 +67,7 @@ routing, so every entry point is inert on the wrong form factor.
 - com/vayunmathur/notes/domain/NoteTags.kt — tag normalisation, rename/merge, counts, suggestions
 - com/vayunmathur/notes/domain/NoteOrder.kt — strict reorder positions (respaces tied positions so a drag persists)
 ### platform/ — ViewModel, contract, stores, export
+- com/vayunmathur/notes/platform/AppBackupAgent.kt — platform backup agent (DB via `SqlCipherDbCodec`, `datastore_default`, `note_images`)
 - com/vayunmathur/notes/platform/NotesViewModel.kt
 - com/vayunmathur/notes/platform/NotesUiContract.kt
 - com/vayunmathur/notes/platform/NoteImageStore.kt — content-addressed image copy + migration
