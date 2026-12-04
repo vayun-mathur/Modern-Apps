@@ -196,8 +196,4 @@
     <string name="reminder_unit_hours">Godziny</string>
     <string name="layout_month_agenda">Miesiąc + Harmonogram</string>
     <string name="layout_short_month_agenda">MH</string>
-    <string name="wear_watch_not_found"></string>
-    <string name="wear_watch"></string>
-    <string name="wear_watch_synced"></string>
-    <string name="wear_watch_connected"></string>
 </resources>
