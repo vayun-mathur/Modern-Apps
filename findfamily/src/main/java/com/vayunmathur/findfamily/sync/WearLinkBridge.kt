@@ -9,8 +9,9 @@ import com.vayunmathur.library.wearlink.findfamily.WearOpKind
 import com.vayunmathur.library.wearlink.findfamily.WearWatchState
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,27 +19,30 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 
 /**
- * Watch side of WearLink for FindFamily: snapshot data items land in
- * [WearFindFamilyStore], watch state goes back as a data item, and
- * stop-sharing / refresh / request-sync are messages to the phone (the
- * source of truth — the watch never claims a phone change locally).
- * Delivery is bound to this process being alive.
+ * Watch side of the Watch conduit client for FindFamily: snapshot data
+ * items land in [WearFindFamilyStore], watch state goes back as a data
+ * item, and stop-sharing / refresh / request-sync are messages to the
+ * phone (the source of truth — the watch never claims a phone change
+ * locally). Transport is `WearLinkClientNode` (Messenger to the Watch
+ * app's conduit service); this app owns no RFCOMM link. Delivery is
+ * bound to this process being alive; there is no Play-services listener
+ * service.
  */
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
-    private var node: WearLinkNode? = null
+    private var node: WearLinkClientNode? = null
 
-    fun get(context: Context): WearLinkNode {
+    fun get(context: Context): WearLinkClientNode {
         val appContext = context.applicationContext
         return node ?: synchronized(this) {
             node ?: create(appContext).also { node = it }
         }
     }
 
-    private fun create(context: Context): WearLinkNode {
+    private fun create(context: Context): WearLinkClientNode {
         val store = WearFindFamilyStore.get(context)
         val listener = object : WearLinkListener {
             override fun onData(path: String, body: ByteArray) {
@@ -53,7 +57,13 @@ object WearLinkBridge {
                 store.setSnapshot(snapshot)
             }
         }
-        val created = WearLinkNode(context, WearFindFamilyProtocol.CAPABILITY, listener)
+        // Conduit appId = first path segment of the findfamily paths (the
+        // ConduitProtocol route key), not the RFCOMM handshake capability.
+        val created = WearLinkClientNode(
+            context,
+            ConduitProtocol.routeKey(WearFindFamilyProtocol.SNAPSHOT_PATH),
+            listener,
+        )
         scope.launch {
             created.state.collect { linkState ->
                 store.setConnected(linkState is WearLinkState.Connected)

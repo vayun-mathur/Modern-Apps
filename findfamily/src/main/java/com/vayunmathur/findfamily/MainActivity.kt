@@ -71,9 +71,12 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
-        // Wear companion sync lives and dies with this process (WearLink has
-        // no system wakeup); it republishes on reconnect and on data changes.
+        // No Bluetooth prompt here: the Watch app owns the conduit link
+        // and its permission. Wear companion sync runs over
+        // WearLinkClientNode and lives and dies with this process (the
+        // conduit has no system wakeup); with the Watch app absent it
+        // reports NotInstalled/Unavailable, and the sync republishes on
+        // reconnect and on data changes.
         com.vayunmathur.findfamily.sync.WearFindFamilySync.get(this).start()
         deepLinkAddInvite.value = parseAddDeepLink(intent)
         noShowTarget.value = parseNoShowTarget(intent)

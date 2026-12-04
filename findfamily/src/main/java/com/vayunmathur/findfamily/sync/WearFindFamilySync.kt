@@ -17,8 +17,9 @@ import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.platform.LocationServiceController
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,7 +41,15 @@ data class WearFindFamilySyncState(
 )
 
 /**
- * Phone side of the FindFamily wear companion over WearLink.
+ * Phone side of the FindFamily wear companion over the Watch conduit
+ * client (:library:wearlink `WearLinkClientNode`: a Messenger binding
+ * to the Watch app's conduit service, not an RFCOMM link this app
+ * owns): presence is the peer-link Connected state the conduit
+ * reports, the all-people snapshot is a data item, and the watch's
+ * request-sync / ops are messages handled here while this process
+ * lives. There is no Play-services listener service: a request
+ * arriving while the phone app is dead waits until it next runs, and
+ * the snapshot republishes on reconnect.
  *
  * The phone is the source of truth and the only E2EE endpoint: peer
  * reports are decrypted into Room by the existing pipeline, and this
@@ -101,7 +110,13 @@ class WearFindFamilySync private constructor(context: Context) {
         }
     }
 
-    private val node = WearLinkNode(appContext, WearFindFamilyProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the findfamily paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node = WearLinkClientNode(
+        appContext,
+        ConduitProtocol.routeKey(WearFindFamilyProtocol.SNAPSHOT_PATH),
+        listener,
+    )
     private var started = false
     private var pendingPublish: Job? = null
 
@@ -169,7 +184,7 @@ class WearFindFamilySync private constructor(context: Context) {
                 )
             }
         } else {
-            Log.status(TAG, "publish snapshot not delivered (no live WearLink session)")
+            Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
     }
 

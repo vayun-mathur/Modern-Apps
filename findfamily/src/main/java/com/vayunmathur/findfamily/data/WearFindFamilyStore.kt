@@ -36,7 +36,7 @@ class WearFindFamilyStore private constructor(private val context: Context) {
     val snapshot: StateFlow<WearFindFamilySnapshot> = _snapshot.asStateFlow()
 
     private val _connected = MutableStateFlow(false)
-    /** Last known WearLink session state, for offline honesty in the UI. */
+    /** Last known conduit link state, for offline honesty in the UI. */
     val connected: StateFlow<Boolean> = _connected.asStateFlow()
 
     fun setConnected(connected: Boolean) {
