@@ -108,6 +108,7 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/platform/IconCache.kt
 - com/vayunmathur/launcher/platform/ActivityBridge.kt
 - com/vayunmathur/launcher/platform/LauncherPrivilege.kt
+- com/vayunmathur/launcher/platform/AppBackupAgent.kt — platform backup: SQLCipher DB via `SqlCipherDbCodec` plaintext round-trip (raw DB + `secure_prefs` excluded in `res/xml/data_extraction_rules.xml`); payload also carries `datastore_default`, `tvlauncher_config` and the watch JSON files
 - com/vayunmathur/launcher/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/launcher/platform/InstalledApps.kt — watch installed-app enumeration + settings targets
 ### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)

@@ -411,7 +411,7 @@ class LauncherRepository private constructor(context: Context) :
          * Explicit, because [RoomRepository]'s default is `"passwords-db"` — a default that
          * predates it being shared and that `clock` still inherits by accident.
          */
-        private const val DB_NAME = "launcher-db"
+        private const val DB_NAME = LAUNCHER_DB_NAME
 
         @Volatile
         private var instance: LauncherRepository? = null

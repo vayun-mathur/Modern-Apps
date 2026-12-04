@@ -2,31 +2,70 @@
 <!--
   Launcher. Audited state:
 
-   - launcher-db (SQLCipher, databases/) — the home screen layout: one row per icon,
-     folder, widget and pinned shortcut, holding the container/page/cell/span plus the
-     target package, class and user serial. No content from the apps themselves.
-   - preferences, via DataStoreUtils into filesDir/datastore_default.preferences_pb
-     (LauncherViewModel) — grid size, icon scale, whether labels are shown.
+   - launcher-db (SQLCipher, databases/) - the home screen layout: one row
+     per icon, folder, widget and pinned shortcut, holding the
+     container/page/cell/span plus the target package, class and user
+     serial. No content from the apps themselves. Real user data, worth
+     restoring onto a new device.
+   - datastore_default.preferences_pb (DataStoreUtils, filesDir root) -
+     grid size, icon scale, labels, drawer layout, launch counts, seeded
+     flag.
+   - tvlauncher_config (DataStore, files/datastore/) - TV row order.
+   - wear-launcher-favorites.json / wear-launcher-recents.json (filesDir)
+     - watch favorites snapshot and watch-local recents.
+   - secure_prefs.xml - the SQLCipher passphrase, wrapped by a
+     non-exportable AndroidKeyStore key.
 
-  No file I/O, nothing on external storage. The layout is worth restoring onto a new
-  device and reveals nothing beyond which apps are installed, which the package list
-  already says. Widget ids are the exception: they are allocated by the system
-  AppWidgetHost and are meaningless in another install, so a restored widget row is
-  dropped by reconciliation on first launch rather than rendered. Back everything up.
+  launcher-db is excluded from both sections: it is SQLCipher-encrypted
+  under a passphrase wrapped by the old device's non-exportable
+  AndroidKeyStore key. That key never leaves the device, so a restored
+  copy of this file cannot be opened - the Room builder mints a fresh key
+  and passphrase, skips the already-encrypted file, and Room throws. The
+  previous rules included the raw database (and secure_prefs) in both
+  cloud backup and device transfer, which traded a clean first launch
+  for a crash and lost the layout anyway.
+
+  The layout still migrates: launcher declares its own BackupAgent
+  (.platform.AppBackupAgent), which uses SqlCipherDbCodec to export the
+  DB to plaintext inside the backup payload and re-encrypt it under the
+  new device's passphrase on restore (minted there if none exists yet).
+  The same payload carries both DataStores and the watch JSON files.
+  Widget ids in restored rows are allocated by the system AppWidgetHost
+  and are meaningless in another install, so a restored widget row is
+  dropped by reconciliation on first launch rather than rendered.
+
+  SCOPE: launcher declares android:backupAgent=".platform.AppBackupAgent"
+  and does NOT set android:fullBackupOnly, so Android uses key/value
+  backup for cloud and the cloud-backup section below is NOT consulted.
+  Cloud content is exactly the agent's payload described above. The
+  rules below govern device-transfer, and are the correct control if
+  the backupAgent is ever removed: everything except the raw database,
+  its sidecars and the wrapped passphrase transfers as raw files.
 -->
 <data-extraction-rules>
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
     <cloud-backup>
         <include domain="root" path="." />
         <include domain="file" path="." />
         <include domain="database" path="." />
+        <exclude domain="database" path="launcher-db" />
+        <exclude domain="database" path="launcher-db-wal" />
+        <exclude domain="database" path="launcher-db-shm" />
+        <exclude domain="database" path="launcher-db-journal" />
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
         <include domain="external" path="." />
     </cloud-backup>
     <device-transfer>
         <include domain="root" path="." />
         <include domain="file" path="." />
         <include domain="database" path="." />
+        <exclude domain="database" path="launcher-db" />
+        <exclude domain="database" path="launcher-db-wal" />
+        <exclude domain="database" path="launcher-db-shm" />
+        <exclude domain="database" path="launcher-db-journal" />
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
         <include domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

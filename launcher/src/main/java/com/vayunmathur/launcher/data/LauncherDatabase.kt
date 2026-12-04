@@ -1,5 +1,6 @@
 package com.vayunmathur.launcher.data
 
+import android.content.Context
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -10,9 +11,37 @@ import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import com.vayunmathur.launcher.domain.CONTAINER_DESKTOP
 import com.vayunmathur.launcher.domain.CONTAINER_HOTSEAT
+import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.library.util.DatabaseMigrations
 import com.vayunmathur.library.util.DefaultConverters
 import kotlinx.coroutines.flow.Flow
+
+/** On-disk name of the SQLCipher workspace database (see [LauncherRepository]). */
+const val LAUNCHER_DB_NAME = "launcher-db"
+
+/**
+ * Backup config shared by [com.vayunmathur.launcher.platform.AppBackupAgent]:
+ * the database name plus the passphrase for *this* device.
+ *
+ * The passphrase is resolved exactly the way the Room builder resolves it:
+ * unwrapped with this device's AndroidKeyStore key when one exists, and
+ * minted (new key + new wrapped passphrase) when it does not. The minting
+ * branch is what makes restore work on a fresh device, where the backup
+ * agent runs before the app has ever opened the database: the codec
+ * re-encrypts the restored plaintext under the minted passphrase, and the
+ * first Room open afterwards unwraps that same passphrase. A bare unwrap
+ * would throw there and the layout would be lost.
+ */
+fun launcherDbConfigs(context: Context): List<Pair<String, String>> {
+    val helper = DatabaseHelper(context)
+    val passphrase = if (helper.isKeyGenerated()) {
+        helper.getPassphrase()
+    } else {
+        helper.generateKey()
+        helper.createAndStorePassphrase(helper.getCipherForEncryption())
+    }
+    return listOf(LAUNCHER_DB_NAME to passphrase)
+}
 
 /** Contract for launcher item dao. */
 @Dao
