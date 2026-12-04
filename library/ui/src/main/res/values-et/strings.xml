@@ -175,21 +175,4 @@
     <string name="share_vault_code_hint">Enne kutse saatmist kontrolli saaja õigsust välise suhtluskanali kaudu.</string>
     <string name="share_vault_your_device">Sinu seadme tunnus</string>
     <string name="share_vault_device_copied">Seadme tunnus on kopeeritud</string>
-    <string name="friendly_error_http_server"></string>
-    <string name="friendly_error_http_auth"></string>
-    <string name="friendly_error_timeout"></string>
-    <string name="game_moves_best_par"></string>
-    <string name="friendly_error_http_code"></string>
-    <string name="error_id_format"></string>
-    <string name="friendly_error_offline"></string>
-    <string name="friendly_error_http_rate_limited"></string>
-    <plurals name="game_moves_best_par_description">
-        </plurals>
-    <string name="friendly_error_generic"></string>
-    <string name="game_moves_no_best_par_description"></string>
-    <string name="friendly_error_http_not_found"></string>
-    <string name="game_view_board"></string>
-    <string name="game_show_result"></string>
-    <string name="friendly_error_parse"></string>
-    <string name="reset_defaults_message"></string>
 </resources>
