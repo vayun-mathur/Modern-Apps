@@ -38,16 +38,16 @@ phone state loads; phones get the map UI. The phone sync
 on a watch; the watch experience carries no manifest receivers, so no
 receiver gating is needed.
 
-## Wear sync (Watch companion, both sides in this module)
+## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at
 `com.vayunmathur.library.wearlink.maps.WearMapsProtocol`; the
 golden-JSON tests in this module pin the shared code's wire format.
-- Region snapshot: WearLink data item (`/maps/region`, phone -> watch) — bounded, simplified, quantized vector geometry for the watch Canvas renderer; the watch carries no tile stack and no planet data
-- Route overlay: WearLink data item (`/maps/route`, phone -> watch); `active=false` is the explicit clear when navigation ends
-- Position: WearLink data item (`/maps/position`, phone -> watch)
-- Watch state: WearLink data item (`/maps/watch-state`, watch -> phone)
-- Fresh region: WearLink message (`/maps/request-region`), watch -> phone
-- **Transport: WearLink (RFCOMM, no Play services)** — phone side `platform/WearMapsSync.kt`, watch side `sync/WearLinkBridge.kt`; app-lifecycle-bound. The phone supplies the region and is the position source (its location manager / navigation session); the watch runs no GPS of its own. The phone republishes the region when the user nears the snapshot edge (hysteresis, 65% of radius); with the link down the watch renders the last region with a stale/offline label — never as live data.
+- Region snapshot: conduit data item (`/maps/region`, phone -> watch) — bounded, simplified, quantized vector geometry for the watch Canvas renderer; the watch carries no tile stack and no planet data
+- Route overlay: conduit data item (`/maps/route`, phone -> watch); `active=false` is the explicit clear when navigation ends
+- Position: conduit data item (`/maps/position`, phone -> watch)
+- Watch state: conduit data item (`/maps/watch-state`, watch -> phone)
+- Fresh region: conduit message (`/maps/request-region`), watch -> phone
+- **Transport: Watch conduit client** — phone side `platform/WearMapsSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `maps`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; region and route republish on conduit `Connected`. The phone supplies the region and is the position source (its location manager / navigation session); the watch runs no GPS of its own. The phone republishes the region when the user nears the snapshot edge (hysteresis, 65% of radius); with the link down the watch renders the last region with a stale/offline label — never as live data.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, no launcher filter) routes `ui/WearRoute` over the rendered map home / route detail / saved-places glance.
@@ -70,8 +70,8 @@ golden-JSON tests in this module pin the shared code's wire format.
 - com/vayunmathur/maps/ui/WearMainActivity.kt — watch entry (WearShellActivity)
 - com/vayunmathur/maps/ui/WearRoute.kt, WearMapScreen.kt, WearMapCanvas.kt, WearRouteDetailScreen.kt, WearSavedScreen.kt
 - com/vayunmathur/maps/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
-- com/vayunmathur/maps/platform/WearMapsSync.kt — phone sync publisher (gated to phones)
-- com/vayunmathur/maps/sync/WearLinkBridge.kt — watch sync receiver + watch-state publisher
+- com/vayunmathur/maps/platform/WearMapsSync.kt — phone conduit client node; region/route/position publish, request-region handling (gated to phones)
+- com/vayunmathur/maps/sync/WearLinkBridge.kt — watch conduit client node; region/route/position receive into the store, watch-state publish
 - com/vayunmathur/maps/data/WearMapsStore.kt — persisted watch region/route/position
 - com/vayunmathur/maps/domain/WearMapProjection.kt — north-up Canvas projection + route/saved helpers
 ### platform/ — Android Auto surface

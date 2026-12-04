@@ -3,8 +3,9 @@ package com.vayunmathur.maps.sync
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.maps.data.WearMapsStore
 import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
 import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
@@ -17,9 +18,11 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 
 /**
- * Watch side of WearLink for Maps: region/route/position data items land
- * in [WearMapsStore], watch state goes back as a data item, and a fresh
- * region is requested by message. Delivery is bound to this process
+ * Watch side of the Watch conduit client for Maps: region/route/position
+ * data items land in [WearMapsStore], watch state goes back as a data
+ * item, and a fresh region is requested by message. Transport is
+ * `WearLinkClientNode` (Messenger to the Watch app's conduit service);
+ * this app owns no RFCOMM link. Delivery is bound to this process
  * being alive; the persisted store covers cold starts and link loss.
  */
 object WearLinkBridge {
@@ -27,16 +30,16 @@ object WearLinkBridge {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
-    private var node: WearLinkNode? = null
+    private var node: WearLinkClientNode? = null
 
-    fun get(context: Context): WearLinkNode {
+    fun get(context: Context): WearLinkClientNode {
         val appContext = context.applicationContext
         return node ?: synchronized(this) {
             node ?: create(appContext).also { node = it }
         }
     }
 
-    private fun create(context: Context): WearLinkNode {
+    private fun create(context: Context): WearLinkClientNode {
         val store = WearMapsStore.get(context)
         val listener = object : WearLinkListener {
             override fun onData(path: String, body: ByteArray) {
@@ -48,7 +51,13 @@ object WearLinkBridge {
                 }
             }
         }
-        val created = WearLinkNode(context, WearMapsProtocol.CAPABILITY, listener)
+        // Conduit appId = first path segment of the maps paths (the
+        // ConduitProtocol route key), not the RFCOMM handshake capability.
+        val created = WearLinkClientNode(
+            context,
+            ConduitProtocol.routeKey(WearMapsProtocol.REGION_PATH),
+            listener,
+        )
         scope.launch {
             created.state.collect { linkState ->
                 store.setConnected(linkState is WearLinkState.Connected)
@@ -75,7 +84,7 @@ object WearLinkBridge {
         }
     }
 
-    /** Ask the phone for a fresh region; false when no session is live. */
+    /** Ask the phone for a fresh region; false when no conduit session is live. */
     suspend fun requestRegion(context: Context): Boolean =
         get(context).sendMessage(WearMapsProtocol.REQUEST_REGION_PATH, ByteArray(0))
 }

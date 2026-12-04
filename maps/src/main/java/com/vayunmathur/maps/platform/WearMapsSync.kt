@@ -7,8 +7,9 @@ import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.map.MapGeometry
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.maps.data.MapTileCache
 import com.vayunmathur.maps.data.PoiIndex
 import com.vayunmathur.maps.data.SavedPlaceStore
@@ -37,8 +38,14 @@ import kotlinx.serialization.encodeToString
 import kotlin.math.cos
 
 /**
- * Phone side of the Maps WearLink companion: the phone supplies the
- * region, the watch renders it (see [WearMapsProtocol]).
+ * Phone side of the Maps wear sync over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns): the
+ * phone supplies the region, the watch renders it (see
+ * [WearMapsProtocol]). Presence is the peer-link Connected state the
+ * conduit reports; with the Watch app absent the node reports
+ * `NotInstalled`/`Unavailable` and the sync stays idle. Region and
+ * route republish on conduit `Connected`.
  *
  * - Location comes from this phone ([FrameworkLocationManager]); the
  *   watch runs no GPS of its own. Every fix publishes a small
@@ -67,7 +74,7 @@ object WearMapsSync {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
-    private var node: WearLinkNode? = null
+    private var node: WearLinkClientNode? = null
     @Volatile
     private var lastLocation: GeoPoint? = null
     @Volatile
@@ -94,7 +101,13 @@ object WearMapsSync {
                     }
                 }
             }
-            val created = WearLinkNode(appContext, WearMapsProtocol.CAPABILITY, listener)
+            // Conduit appId = first path segment of the maps paths (the
+            // ConduitProtocol route key), not the RFCOMM handshake capability.
+            val created = WearLinkClientNode(
+                appContext,
+                ConduitProtocol.routeKey(WearMapsProtocol.REGION_PATH),
+                listener,
+            )
             node = created
             scope.launch {
                 var wasConnected = false
@@ -158,7 +171,7 @@ object WearMapsSync {
         if (sent) {
             lastCenter = user
         } else {
-            Log.status(TAG, "region not delivered (no live WearLink session)")
+            Log.status(TAG, "region not delivered (conduit link not connected)")
         }
     }
 
