@@ -47,4 +47,6 @@
     <string name="ra_h_h">Otsetõus tundides: <xliff:g id="hours" example="5.5">%1$s</xliff:g> t</string>
     <string name="magnitude_limit">Nähtava tähesuuruse piir: <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
     <string name="settings">Seadistused</string>
+    <string name="search"></string>
+    <string name="camera"></string>
 </resources>
