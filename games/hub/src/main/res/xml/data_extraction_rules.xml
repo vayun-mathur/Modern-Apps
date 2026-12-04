@@ -1,44 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Games Hub. Audited state:
-    * databases/games-hub-db — Room DB (GamesHubDatabase) with play sessions,
-      achievement progress, player profile and a cross-app activity feed
-      aggregated from the other eight games.
-    * secure_prefs.xml — the SQLCipher passphrase for that DB.
-    * filesDir/datastore_default.preferences_pb — UI settings.
+    * databases/games-hub-db — Room DB (GamesHubDatabase) with achievement
+      definitions/progress, XP/level stats, play sessions, daily streaks,
+      player profile, Yuu avatars and a cross-app activity feed.
+    * secure_prefs.xml — the SQLCipher passphrase for that DB, wrapped by a
+      non-exportable AndroidKeyStore key.
+    * filesDir/datastore_default.preferences_pb — shared DataStoreUtils file.
+    * filesDir/datastore/hub_controller.preferences_pb — Play-on-TV pairing
+      keys; device-bound, never backed up or transferred.
 
-  games-hub-db is excluded from BOTH sections, for a correctness reason before
-  a privacy one. It is built via library:room buildDatabase(), so it is
-  SQLCipher-encrypted with a random passphrase that DatabaseHelper wraps using
-  an AndroidKeystore key (alias db_no_auth_key). Keystore keys are hardware-bound
-  and are never backed up or transferred. On a restored device the alias is
-  gone, so DatabaseHelper.isKeyGenerated() returns false, buildDatabase()
-  generates a fresh key and a brand-new passphrase, and
-  encryptExistingDatabase() sees a non-plaintext header and leaves the file
-  alone — Room then opens the restored ciphertext with the wrong key and throws
-  SQLiteNotADatabaseException. Shipping the raw file doesn't restore the user's
-  data, it bricks first launch.
+  games-hub-db is excluded from BOTH sections below, for a correctness reason
+  before a privacy one. It is SQLCipher-encrypted with a random passphrase
+  that DatabaseHelper wraps using an AndroidKeystore key (alias
+  db_no_auth_key). Keystore keys are hardware-bound and are never backed up
+  or transferred. On a restored device the alias is gone, so a raw copy of
+  the file would be opened with a fresh passphrase and Room would throw
+  SQLiteNotADatabaseException. Shipping the raw file doesn't restore the
+  user's data, it bricks first launch.
 
-  Migration is handled properly by the app's own BackupAgent instead: it uses
-  SqlCipherDbCodec to sqlcipher_export() to plaintext at backup time and
-  re-encrypt under the new device's key at restore time.
+  Achievements and level stats survive a platform restore through the app's
+  own key/value BackupAgent instead (platform/AppBackupAgent, declared in
+  the manifest): SqlCipherDbCodec sqlcipher_export()s the DB to plaintext
+  inside the backup payload at backup time and re-encrypts it under the new
+  device's key at restore time (hubDbConfigs mints that device's passphrase
+  when the restore runs before first launch). The agent also carries
+  datastore_default. It never carries secure_prefs or hub_controller.
 
-  secure_prefs.xml goes with it — it holds only the Keystore-wrapped ciphertext
-  of the passphrase, which is undecryptable off-device and is regenerated on
-  first launch anyway.
+  secure_prefs.xml is excluded for the same reason — it holds only the
+  Keystore-wrapped ciphertext of the passphrase, which is undecryptable
+  off-device and is regenerated on first launch anyway.
 
-  These rules govern both cloud backup and device transfer. The legacy
-  android:backupAgent was removed: it shipped games-hub-db — a cross-app
-  behavioural profile (what the user plays and for how long, across eight apps) —
-  to cloud as PLAINTEXT via SqlCipherDbCodec.exportDatabase() (sqlcipher_export
-  with KEY ''), regardless of the exclusions below. With no agent declared, the
-  hub DB stays off both channels, as excluded below.
+  SCOPE: hub declares android:backupAgent=".platform.AppBackupAgent" and
+  does NOT set android:fullBackupOnly, so Android uses key/value backup and
+  the <cloud-backup> section below is NOT consulted. Cloud content is
+  exactly AppBackupAgent's payload. <device-transfer> IS governed here, and
+  these rules become the cloud control too if the backupAgent is ever
+  removed.
 -->
 <data-extraction-rules>
-    <!-- Effective for cloud backup now that no backupAgent is declared. -->
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
     <cloud-backup>
         <include domain="root" path="." />
         <include domain="file" path="." />
+        <exclude domain="file" path="datastore/hub_controller.preferences_pb" />
         <include domain="database" path="." />
         <exclude domain="database" path="games-hub-db" />
         <exclude domain="database" path="games-hub-db-wal" />
@@ -51,6 +56,7 @@
     <device-transfer>
         <include domain="root" path="." />
         <include domain="file" path="." />
+        <exclude domain="file" path="datastore/hub_controller.preferences_pb" />
         <include domain="database" path="." />
         <!-- Same Keystore problem applies to D2D: the wrapping key does not
              leave the source device either. -->

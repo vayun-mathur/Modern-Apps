@@ -1,5 +1,6 @@
 package com.vayunmathur.games.hub.data
 
+import android.content.Context
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.migration.Migration
@@ -19,9 +20,30 @@ import com.vayunmathur.games.hub.data.entities.HubGameEntity
 import com.vayunmathur.games.hub.data.entities.PlaySessionEntity
 import com.vayunmathur.games.hub.data.entities.PlayerProfileEntity
 import com.vayunmathur.games.hub.data.entities.YuuEntity
+import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.library.util.DatabaseMigrations
 
 const val DB_NAME = "games-hub-db"
+
+/**
+ * Backup config shared by [com.vayunmathur.games.hub.platform.AppBackupAgent].
+ *
+ * The passphrase is minted when none exists: a platform restore runs before
+ * first launch on the new device, where no AndroidKeyStore key or wrapped
+ * passphrase exists yet. Minting here gives the backup codec the new device's
+ * passphrase to re-encrypt the restored database under; on the source device
+ * the existing passphrase is reused unchanged.
+ */
+fun hubDbConfigs(context: Context): List<Pair<String, String>> {
+    val helper = DatabaseHelper(context)
+    val passphrase = if (helper.isKeyGenerated()) {
+        helper.getPassphrase()
+    } else {
+        helper.generateKey()
+        helper.createAndStorePassphrase(helper.getCipherForEncryption())
+    }
+    return listOf(DB_NAME to passphrase)
+}
 
 @Database(
     entities = [

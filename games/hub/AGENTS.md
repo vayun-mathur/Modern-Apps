@@ -4,7 +4,7 @@
 
 _Install: ./install games/hub (dev by default)._
 - Gradle: :games:hub / dir: games/hub/
-- Package roots present: ui, data, provider, intents
+- Package roots present: ui, data, provider, intents, platform
 - Entry files: MainActivity.kt (no Route.kt — dashboard/list/detail/profile flow)
 - Deps: :library, :library:ui, :library:room, :sdk:games, :sdk:controller, :library:e2ee-p2p
 - Play on TV: the `:sdk:controller` pad screen lives here (`ui/screens/ControllerPad.kt`), not in the SDK
@@ -49,7 +49,8 @@ _Install: ./install games/hub (dev by default)._
 - com/vayunmathur/games/hub/util/XpLevelCalculator.kt
 - com/vayunmathur/games/hub/util/GameIconResolver.kt
 - com/vayunmathur/games/hub/util/FormatUtils.kt
-- com/vayunmathur/games/hub/util/AppBackupAgent.kt
+### platform/ — backup agent
+- com/vayunmathur/games/hub/platform/AppBackupAgent.kt — key/value platform backup: `SqlCipherDbCodec` export/re-encrypt of `games-hub-db` (achievements/XP/streaks/profile survive restore; raw DB + `secure_prefs` + `hub_controller` pairings never ship) + `datastore_default`; DB passphrase config is `hubDbConfigs` in `data/GamesHubDatabase.kt`
 ### ui/ — dashboard, lists, profile (shared game chrome from library/ui/game/)
 - com/vayunmathur/games/hub/ui/screens/DashboardScreen.kt
 - com/vayunmathur/games/hub/ui/screens/DashboardPage.kt
