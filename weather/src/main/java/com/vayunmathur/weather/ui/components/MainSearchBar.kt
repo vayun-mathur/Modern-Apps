@@ -39,6 +39,15 @@ fun MainSearchBar(
     paddingValues: PaddingValues,
     drawerState: DrawerState,
     activeLocation: SavedLocation?,
+    /**
+     * False where there is no modal drawer to toggle — the expanded
+     * layout, where the locations list is already a permanent panel beside
+     * the forecast. The bar then renders as a plain location label: no
+     * hamburger button, and the surface is not clickable, so it cannot arm
+     * a drawer state (and the back handler keyed off it) that nothing
+     * on screen can satisfy.
+     */
+    drawerToggleEnabled: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     val toggleDrawer = {
@@ -67,7 +76,7 @@ fun MainSearchBar(
                 end = 16.dp,
             )
             .fillMaxWidth()
-            .clickable { toggleDrawer() },
+            .then(if (drawerToggleEnabled) Modifier.clickable { toggleDrawer() } else Modifier),
     ) {
         Row(
             modifier = Modifier
@@ -76,10 +85,12 @@ fun MainSearchBar(
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { toggleDrawer() }) {
-                IconMenu(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (drawerToggleEnabled) {
+                IconButton(onClick = { toggleDrawer() }) {
+                    IconMenu(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Spacer(Modifier.width(4.dp))
             }
-            Spacer(Modifier.width(4.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = locationText,

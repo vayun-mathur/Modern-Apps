@@ -198,6 +198,8 @@ internal fun ForecastScaffold(
     modifier: Modifier = Modifier,
     /** Two card columns instead of one stretched column (medium/expanded widths). */
     wide: Boolean = false,
+    /** False in the expanded layout, whose locations panel is permanent (no drawer to toggle). */
+    drawerToggleEnabled: Boolean = true,
 ) {
     AppScaffold(
         topBar = {},
@@ -214,6 +216,7 @@ internal fun ForecastScaffold(
             nowEpochSec = nowEpochSec,
             onOpenMap = onOpenMap,
             wide = wide,
+            drawerToggleEnabled = drawerToggleEnabled,
         )
     }
 }

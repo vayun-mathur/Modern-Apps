@@ -59,6 +59,8 @@ internal fun ForecastColumn(
     onOpenMap: (WeatherMetric, String?) -> Unit,
     /** Medium/expanded widths: show the cards in two columns instead of one stretched column. */
     wide: Boolean = false,
+    /** False in the expanded layout, whose locations panel is permanent (no drawer to toggle). */
+    drawerToggleEnabled: Boolean = true,
 ) {
     var graphMetric by remember { mutableStateOf<WeatherMetric?>(null) }
 
@@ -73,6 +75,7 @@ internal fun ForecastColumn(
                 paddingValues = paddingValues,
                 drawerState = drawerState,
                 activeLocation = state.location,
+                drawerToggleEnabled = drawerToggleEnabled,
             )
 
             if (forecast == null) {

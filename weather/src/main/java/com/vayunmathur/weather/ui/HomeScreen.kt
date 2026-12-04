@@ -134,6 +134,9 @@ fun HomeScreen(
                     nowEpochSec = nowEpochSec,
                     onOpenMap = onOpenMap,
                     wide = wide,
+                    // The panel beside this forecast is permanent, so
+                    // there is no drawer for the search bar to toggle.
+                    drawerToggleEnabled = false,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }

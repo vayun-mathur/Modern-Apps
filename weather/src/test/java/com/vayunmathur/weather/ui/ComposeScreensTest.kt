@@ -175,6 +175,118 @@ class ComposeScreensTest {
         rule.onNodeWithText("Berlin", substring = true).assertIsDisplayed()
     }
 
+    @org.robolectric.annotation.Config(qualifiers = "w800dp-h360dp-land")
+    @Test fun homeScreenLandscapePhoneUsesFullWidth() {
+        // Regression for #945: a landscape phone (800x360dp, medium width)
+        // must lay the forecast out across the whole available width, not
+        // condensed into a ~1/3 column on the left.
+        rule.setContent {
+            HomeScreen(
+                state = LocationUiState(location = loc(), forecast = forecast()),
+                units = DisplayUnits(),
+                actions = WeatherActions.Noop,
+                precipitationNowcast = null,
+                nowEpochSec = 1760000000L,
+            )
+        }
+        val bar = rule.onNodeWithText("Berlin, Germany").fetchSemanticsNode().boundsInRoot
+        assertTrue(bar.width > 500f, "search bar width ${bar.width} in 800dp landscape")
+        assertTrue(bar.left < 100f, "search bar left ${bar.left}")
+        // The wide body must split into two columns across the full width:
+        // Summary in the left column, metric blocks in the right column.
+        val summary = rule.onNodeWithText("Summary").fetchSemanticsNode().boundsInRoot
+        val humidity = rule.onNodeWithText("Humidity").fetchSemanticsNode().boundsInRoot
+        assertTrue(summary.left < 200f, "summary in left column, $summary humidity $humidity bar $bar")
+        assertTrue(humidity.left > 350f, "blocks column starts right, humidity $humidity summary $summary")
+    }
+
+    @org.robolectric.annotation.Config(qualifiers = "w1100dp-h700dp-land")
+    @Test fun navigationHostLandscapeDoesNotSqueezeHome() {
+        // #945 at the host level: through MainNavigation (which installs a
+        // list-detail scene strategy), the home forecast must still fill
+        // the window - panel beside it on expanded widths, never a ~1/3
+        // list pane beside an empty detail pane.
+        rule.setContent {
+            val stack = com.vayunmathur.library.util.rememberNavBackStack<Route>(Route.Home())
+            com.vayunmathur.library.util.MainNavigation(stack) {
+                entry<Route.Home> {
+                    HomeScreen(
+                        state = LocationUiState(location = loc(), forecast = forecast()),
+                        units = DisplayUnits(),
+                        actions = WeatherActions.Noop,
+                        precipitationNowcast = null,
+                        nowEpochSec = 1760000000L,
+                        drawerContent = {
+                            LocationsScreen(
+                                state = LocationsUiState(
+                                    rows = listOf(LocationRow(loc(), "No data yet", 2, true)),
+                                    activeLocationId = 1L,
+                                ),
+                                actions = WeatherActions.Noop,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        // The panel's location row is a merged (clickable) node, so its
+        // bounds are the row's real layout bounds: a bounded panel on the
+        // left, not a squeezed sliver and not the whole window.
+        val panelRow = rule.onNodeWithText("Berlin").fetchSemanticsNode().boundsInRoot
+        assertTrue(panelRow.left < 100f, "panel row at left, $panelRow")
+        assertTrue(panelRow.width in 200f..400f, "panel row width ${panelRow.width}")
+        // The forecast's metric blocks sit beside the panel, in the
+        // forecast's right column - proof the forecast holds the rest of
+        // the window rather than a ~1/3 list pane.
+        val humidity = rule.onNodeWithText("Humidity").fetchSemanticsNode().boundsInRoot
+        assertTrue(humidity.left > panelRow.right + 50f, "forecast beside panel, humidity $humidity panel $panelRow")
+    }
+
+    @org.robolectric.annotation.Config(qualifiers = "w1100dp-h700dp-land")
+    @Test fun homeScreenExpandedSplitsPanelAndForecast() {
+        // Expanded (tablet/desktop): bounded locations panel on the left,
+        // forecast keeps the majority of the width beside it.
+        rule.setContent {
+            HomeScreen(
+                state = LocationUiState(location = loc(), forecast = forecast()),
+                units = DisplayUnits(),
+                actions = WeatherActions.Noop,
+                precipitationNowcast = null,
+                nowEpochSec = 1760000000L,
+                drawerContent = {
+                    LocationsScreen(
+                        state = LocationsUiState(
+                            rows = listOf(LocationRow(loc(), "No data yet", 2, true)),
+                            activeLocationId = 1L,
+                        ),
+                        actions = WeatherActions.Noop,
+                    )
+                },
+            )
+        }
+        rule.onNodeWithText("Locations").assertIsDisplayed()
+        val panelRow = rule.onNodeWithText("Berlin").fetchSemanticsNode().boundsInRoot
+        assertTrue(panelRow.left < 100f, "panel row at left, $panelRow")
+        assertTrue(panelRow.width in 200f..400f, "panel row width ${panelRow.width}")
+        val humidity = rule.onNodeWithText("Humidity").fetchSemanticsNode().boundsInRoot
+        assertTrue(humidity.left > panelRow.right + 50f, "forecast beside panel, humidity $humidity panel $panelRow")
+    }
+
+    @org.robolectric.annotation.Config(qualifiers = "w800dp-h360dp-land")
+    @Test fun mainSearchBarWithoutDrawerToggleStillShowsLocation() {
+        // Expanded layout: the bar is a plain location label (no drawer
+        // toggle), but the location itself must still render.
+        rule.setContent {
+            MainSearchBar(
+                paddingValues = PaddingValues(0.dp),
+                drawerState = rememberDrawerState(DrawerValue.Closed),
+                activeLocation = loc(),
+                drawerToggleEnabled = false,
+            )
+        }
+        rule.onNodeWithText("Berlin, Germany").assertIsDisplayed()
+    }
+
     @Test fun locationsScreenSelectAndSearch() {
         var selected: SavedLocation? = null
         var searched = false
