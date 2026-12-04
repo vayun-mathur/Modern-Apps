@@ -140,4 +140,5 @@
     <string name="notification_channel_location_tracking_desc">FindFamily использует для обновления данных о местоположении в фоновом режиме</string>
     <string name="notification_channel_battery_name">Оповещения про батарею</string>
     <string name="auto_toggle_never">Никогда</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
