@@ -28,7 +28,10 @@
     <string name="sync_in_progress">Sinxronlaşdırılır…</string>
     <string name="sync_step_fdroid">F-Droid qurğuları yoxlanılır…</string>
     <string name="sync_step_modern_apps">Müasir tətbiqlər yoxlanılır…</string>
-    <plurals name="sync_done"><item quantity="one">Kataloq yeniləndi — %1$d tətbiq</item><item quantity="other">Kataloq yeniləndi — %1$d tətbiq</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Kataloq yeniləndi — %1$d tətbiq</item>
+        <item quantity="other">Kataloq yeniləndi — %1$d tətbiq</item>
+    </plurals>
     <string name="sync_failed_all">Heç bir mənbə sinxronlaşdırılmadı. Mövcud kataloqunuz dəyişməz qalıb.</string>
     <string name="sync_failed_fdroid">F-Droid sinxronizasiya olunmadı. Onun mövcud tətbiqləri dəyişməz qalıb.</string>
     <string name="sync_failed_modern_apps">Müasir tətbiqlər sinxronlaşdırılmadı. Mövcud tətbiqlər dəyişməz qalıb.</string>
@@ -219,4 +222,7 @@
     <string name="trust_proprietary_limits">Bunlar operator tərəfindən əldə edilmiş qapalı kodlu tətbiqlərdir; yəni siz operatorun orijinal faylı əldə etdiyinə etibar edirsiniz, lakin burada nə yoxlanıla biləcək bir mənbə kodu, nə də təkrar yaradıla bilən (reproducible) bir qurulma prosesi mövcuddur. Tətbiqləri heç kim yoxlamır.</string>
     <string name="tv_detail_back">Geri</string>
     <string name="tv_detail_author">Tərtibatçı</string>
+    <string name="trust_modern_apps_title" translatable="false"></string>
+    <string name="source_modern_apps" translatable="false"></string>
+    <string name="source_chip_modern_apps" translatable="false"></string>
 </resources>
