@@ -181,4 +181,5 @@
     <string name="delete_place_content_description"></string>
     <string name="history_step_plus_1m"></string>
     <string name="gps_fallback_warning_title"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
