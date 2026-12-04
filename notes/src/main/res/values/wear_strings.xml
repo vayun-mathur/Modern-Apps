@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Notes</string>
     <string name="wear_empty">No notes synced yet. Open Notes on your phone to sync this watch.</string>
     <string name="wear_new_note">New note</string>
     <string name="wear_request_sync">Sync now</string>

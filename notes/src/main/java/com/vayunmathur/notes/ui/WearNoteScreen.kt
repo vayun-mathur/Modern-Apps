@@ -1,4 +1,4 @@
-package com.vayunmathur.notes.wear.ui
+package com.vayunmathur.notes.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,8 +15,8 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.notes.wear.R
-import com.vayunmathur.notes.wear.data.WearNotesStore
+import com.vayunmathur.notes.R
+import com.vayunmathur.notes.data.WearNotesStore
 
 /**
  * One note: title plus its (bounded) full text. Edit is offered only for

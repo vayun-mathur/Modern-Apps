@@ -1,4 +1,4 @@
-package com.vayunmathur.notes.wear.ui
+package com.vayunmathur.notes.ui
 
 /** Watch navigation destinations: detail/editor routes carry the note syncId, never selection state. */
 sealed interface WearRoute {

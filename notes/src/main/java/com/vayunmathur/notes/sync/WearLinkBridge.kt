@@ -1,11 +1,11 @@
-package com.vayunmathur.notes.wear.sync
+package com.vayunmathur.notes.sync
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
-import com.vayunmathur.notes.wear.data.WearNotesStore
+import com.vayunmathur.notes.data.WearNotesStore
 import com.vayunmathur.library.wearlink.notes.WearNoteOp
 import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
 import com.vayunmathur.library.wearlink.notes.WearNotesSnapshot

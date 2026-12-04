@@ -1,4 +1,4 @@
-package com.vayunmathur.notes.wear.data
+package com.vayunmathur.notes.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
@@ -67,7 +67,7 @@ class WearNotesStore private constructor(private val context: Context) {
         }
         _notes.value = mergeWearSnapshot(snapshot, _pendingOps.value)
         persistSnapshot()
-        com.vayunmathur.notes.wear.sync.WearLinkBridge.publishWatchState(context)
+        com.vayunmathur.notes.sync.WearLinkBridge.publishWatchState(context)
     }
 
     /** Creates a note locally and queues its op; visible immediately, pending until reflected. */
@@ -118,7 +118,7 @@ class WearNotesStore private constructor(private val context: Context) {
         _pendingOps.value = _pendingOps.value.filter { it.note.syncId != op.note.syncId } + op
         persistPending()
         _notes.value = mergeWearSnapshot(lastSnapshot, _pendingOps.value)
-        com.vayunmathur.notes.wear.sync.WearLinkBridge.flushPending(context)
+        com.vayunmathur.notes.sync.WearLinkBridge.flushPending(context)
     }
 
     private fun loadSnapshot(): WearNotesSnapshot = runCatching {

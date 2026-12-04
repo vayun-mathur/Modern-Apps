@@ -1,4 +1,4 @@
-package com.vayunmathur.notes.wear.ui
+package com.vayunmathur.notes.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,9 +21,9 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.notes.wear.R
-import com.vayunmathur.notes.wear.data.WearNotesStore
-import com.vayunmathur.notes.wear.sync.WearLinkBridge
+import com.vayunmathur.notes.R
+import com.vayunmathur.notes.data.WearNotesStore
+import com.vayunmathur.notes.sync.WearLinkBridge
 import kotlinx.coroutines.launch
 
 /** Round-screen recent-notes list: most recently updated first, from the local store (offline-safe). */

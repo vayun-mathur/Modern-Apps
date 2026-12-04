@@ -1,9 +1,9 @@
-package com.vayunmathur.notes.wear.ui
+package com.vayunmathur.notes.ui
 
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.wearlink.WearShellActivity
-import com.vayunmathur.notes.wear.data.WearNotesStore
-import com.vayunmathur.notes.wear.sync.WearLinkBridge
+import com.vayunmathur.notes.data.WearNotesStore
+import com.vayunmathur.notes.sync.WearLinkBridge
 
 /**
  * Watch notes entry: recent list, note view and quick-note creation,

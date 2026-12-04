@@ -1,6 +1,7 @@
 package com.vayunmathur.notes
 
 import android.content.Intent
+import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,9 +13,11 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.IntentHelper
 import com.vayunmathur.library.util.onFileDrop
 import com.vayunmathur.notes.data.NotesRepository
+import com.vayunmathur.notes.platform.FormFactor
 import com.vayunmathur.notes.platform.NoteImageStore
 import com.vayunmathur.notes.platform.NotesViewModel
 import com.vayunmathur.notes.platform.NotesViewModelFactory
+import com.vayunmathur.notes.ui.WearMainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -23,8 +26,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
-/** Entry activity that initialises the notes repository before showing navigation. */
+/**
+ * Sole launcher entry of the single merged Notes APK. On a watch (the
+ * `android.hardware.type.watch` system feature, see [FormFactor]) it hands
+ * off to [WearMainActivity] and finishes before any phone state (Room,
+ * phone sync) is touched; on a phone it initialises the notes repository
+ * before showing navigation.
+ */
 class MainActivity : MaActivity() {
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
+
     private lateinit var notesRepository: NotesRepository
     private val notesViewModel: NotesViewModel by viewModels {
         NotesViewModelFactory(application, notesRepository)
@@ -32,6 +54,7 @@ class MainActivity : MaActivity() {
     private var ready by mutableStateOf(false)
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
         // Wear companion sync lives and dies with this process (WearLink has
         // no system wakeup); it publishes once the repository is ready below.
@@ -65,6 +88,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         Box(Modifier.fillMaxSize().onFileDrop { uris ->
             notesViewModel.importFiles(uris)
         }) {

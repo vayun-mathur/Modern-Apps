@@ -1,4 +1,4 @@
-package com.vayunmathur.notes.wear.ui
+package com.vayunmathur.notes.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,11 +22,11 @@ private val fixtureNotes = listOf(
 )
 
 /**
- * Store listing images for `:notes-wear` — every top-level screen/route
+ * Store listing images for the watch experience of `:notes` — every top-level screen/route
  * (list, note detail, editor; create and edit share the editor screen).
- * `./gradlew :notes-wear:metadata` copies renders into `metadata_data/photos/notes-wear/wear/`.
+ * `./gradlew :notes:metadata` copies renders into `metadata_data/photos/notes/wear/`.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-list-round", device = ROUND, group = "wear")
