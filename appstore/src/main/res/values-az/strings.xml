@@ -222,37 +222,4 @@
     <string name="trust_proprietary_limits">Bunlar operator tərəfindən əldə edilmiş qapalı kodlu tətbiqlərdir; yəni siz operatorun orijinal faylı əldə etdiyinə etibar edirsiniz, lakin burada nə yoxlanıla biləcək bir mənbə kodu, nə də təkrar yaradıla bilən (reproducible) bir qurulma prosesi mövcuddur. Tətbiqləri heç kim yoxlamır.</string>
     <string name="tv_detail_back">Geri</string>
     <string name="tv_detail_author">Tərtibatçı</string>
-    <string name="trust_modern_apps_title" translatable="false"></string>
-    <string name="source_modern_apps" translatable="false"></string>
-    <string name="source_chip_modern_apps" translatable="false"></string>
-    <string name="screenshot_counter"></string>
-    <string name="wear_request_install"></string>
-    <string name="updates_foreign_title"></string>
-    <string name="setting_update_check_title"></string>
-    <string name="wear_title"></string>
-    <string name="wear_on_watch"></string>
-    <string name="wear_install_requested"></string>
-    <string name="screenshot_description"></string>
-    <string name="tv_detail_screenshots"></string>
-    <string name="setting_update_check_restricted"></string>
-    <string name="setting_update_check_last"></string>
-    <string name="wear_failed"></string>
-    <string name="wear_send"></string>
-    <string name="install_confirm_channel_name"></string>
-    <string name="install_confirm_channel_description"></string>
-    <string name="install_confirm_body"></string>
-    <string name="wear_not_sent"></string>
-    <string name="tv_search_prompt_tv"></string>
-    <string name="setting_update_check_inactive"></string>
-    <string name="tv_updates_with_count"></string>
-    <string name="install_confirm_title"></string>
-    <string name="wear_installed"></string>
-    <string name="wear_sending"></string>
-    <string name="wear_no_watch"></string>
-    <string name="screenshot_load_failed"></string>
-    <string name="setting_update_check_never"></string>
-    <string name="setting_update_check_active"></string>
-    <string name="search_failed_title"></string>
-    <string name="updates_foreign_subtitle"></string>
-    <string name="screenshot_open_full_screen"></string>
 </resources>
