@@ -3,8 +3,9 @@ package com.vayunmathur.notes.sync
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.NoteBlock
 import com.vayunmathur.notes.data.NoteBody
@@ -40,12 +41,18 @@ data class WearNotesSyncState(
 )
 
 /**
- * Phone side of the wear sync over WearLink (RFCOMM, :library:wearlink):
- * presence is a completed handshake, the recent-notes snapshot is a data
- * item, and watch-originated ops are messages handled here while this
- * process lives. There is no Play-services listener: an op sent while the
- * phone app is dead is not delivered (WearLink has no store-and-forward);
- * the watch keeps it pending and resends on the next live session.
+ * Phone side of the wear sync over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns):
+ * presence is the peer-link Connected state the conduit reports, the
+ * recent-notes snapshot is a data item, and watch-originated ops are
+ * messages handled here while this process lives. There is no
+ * Play-services listener: an op sent while the phone app is dead is not
+ * delivered (the conduit has no store-and-forward for it); the watch
+ * keeps it pending and resends on the next live session. With the Watch
+ * app absent the node reports `NotInstalled`/`Unavailable` and the sync
+ * stays idle; snapshots republish on conduit `Connected` and on note
+ * changes.
  *
  * Watch ops apply under the protocol's last-writer-wins policy
  * ([wearNoteWins]) against the phone row with the same syncId, preserving
@@ -110,7 +117,13 @@ class WearNotesSync private constructor(context: Context) {
         }
     }
 
-    private val node = WearLinkNode(appContext, WearNotesProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the notes paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node = WearLinkClientNode(
+        appContext,
+        ConduitProtocol.routeKey(WearNotesProtocol.SNAPSHOT_PATH),
+        listener,
+    )
     private var started = false
     private var pendingPublish: Job? = null
 
@@ -164,7 +177,7 @@ class WearNotesSync private constructor(context: Context) {
                 )
             }
         } else {
-            Log.status(TAG, "publish snapshot not delivered (no live WearLink session)")
+            Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
     }
 

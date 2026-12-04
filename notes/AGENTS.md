@@ -36,11 +36,12 @@ declares no broadcast receivers; the watch activity carries no
 launcher filter (`exported=false`) and is reachable only through that
 routing, so every entry point is inert on the wrong form factor.
 
-## Wear sync (phone + watch in this module)
-**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.notes.WearNotesProtocol`; the golden-JSON tests in this module pin the shared code's wire format. Transport is :library:wearlink (RFCOMM, no Play services), app-lifecycle-bound on both sides.
-- Snapshot + watch-state sync: WearLink data items (`/notes/snapshot` phone -> watch, `/notes/watch-state` watch -> phone)
-- Watch-originated ops: WearLink message (`/notes/op`, create/edit/delete)
-- Sync request: WearLink message (`/notes/request-sync`), watch -> phone only
+## Wear sync (Watch conduit client)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.notes.WearNotesProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
+- Snapshot + watch-state sync: conduit data items (`/notes/snapshot` phone -> watch, `/notes/watch-state` watch -> phone)
+- Watch-originated ops: conduit message (`/notes/op`, create/edit/delete)
+- Sync request: conduit message (`/notes/request-sync`), watch -> phone only
+- **Transport: Watch conduit client** — phone side `sync/WearNotesSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `notes`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected` and on note changes.
 - **Sync semantics:** phone -> watch is a bounded snapshot — 50 most recent notes, title ≤120 chars, body ≤4000 chars, ≤90_000 JSON bytes (`truncated` flags loss); the watch persists it and reads fully offline. Watch -> phone create/edit/delete ops apply on the phone only, last-writer-wins per note by `updatedAt` (ties: tombstone, then larger title/body), no text merge. Notes with image/ink blocks (`textOnly = false`) are read-only on the watch except delete; watch creates/edits become single-text-block notes on the phone. An op stays pending on the watch (persisted, resent on reconnect) until a phone snapshot reflects it, so the watch UI never claims "synced" before that.
 
 ## Watch experience (in this module)
@@ -81,8 +82,8 @@ routing, so every entry point is inert on the wrong form factor.
 - com/vayunmathur/notes/ui/dialogs/RenameTagDialog.kt
 - com/vayunmathur/notes/ui/dialogs/DeleteTagDialog.kt
 ### sync/ — wear sync (both sides)
-- com/vayunmathur/notes/sync/WearNotesSync.kt — phone side: snapshot publish, watch-state receive, watch-op apply under LWW
-- com/vayunmathur/notes/sync/WearLinkBridge.kt — watch side: snapshot receive into the store, pending-op flush, watch-state publish
+- com/vayunmathur/notes/sync/WearNotesSync.kt — phone conduit client node; snapshot publish, watch-state receive, watch-op apply under LWW
+- com/vayunmathur/notes/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into the store, pending-op flush, watch-state publish
 - com/vayunmathur/notes/sync/RelayNoteProvider.kt
 ### Watch experience (ui/ + data/ + platform/)
 - com/vayunmathur/notes/ui/WearMainActivity.kt — watch entry (WearShellActivity)

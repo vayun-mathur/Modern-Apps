@@ -9,7 +9,7 @@ import com.vayunmathur.notes.sync.WearLinkBridge
  * Watch notes entry: recent list, note view and quick-note creation,
  * rendered only from the locally stored snapshot so it works standalone
  * (phone absent, cold start). Watch-originated changes queue in the
- * store and flow back over WearLink; nothing here claims a phone write.
+ * store and flow back over the conduit; nothing here claims a phone write.
  */
 class WearMainActivity : WearShellActivity<WearRoute, WearNotesStore>(WearRoute.NoteList) {
 

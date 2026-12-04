@@ -55,8 +55,9 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
-        // Wear companion sync lives and dies with this process (WearLink has
+        // Wear companion sync over the Watch conduit client (no Play
+        // services, no Bluetooth prompt here — prompting is the Watch
+        // app's job) lives and dies with this process (the conduit has
         // no system wakeup); it publishes once the repository is ready below.
         com.vayunmathur.notes.sync.WearNotesSync.get(this)
         lifecycleScope.launch(Dispatchers.IO) {

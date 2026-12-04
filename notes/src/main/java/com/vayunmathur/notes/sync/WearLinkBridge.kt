@@ -3,8 +3,9 @@ package com.vayunmathur.notes.sync
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.notes.data.WearNotesStore
 import com.vayunmathur.library.wearlink.notes.WearNoteOp
 import com.vayunmathur.library.wearlink.notes.WearNotesProtocol
@@ -17,28 +18,31 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 
 /**
- * Watch side of WearLink for Notes: snapshot data items land in
- * [WearNotesStore], watch state goes back as a data item, pending ops and
- * request-sync are messages. Replaces any Play-services listener; delivery
- * is bound to this process being alive. Pending ops are (re)sent whenever
- * a session connects and whenever a new op is queued — they leave the
- * queue only when a phone snapshot reflects them, never on send alone.
+ * Watch side of the Watch conduit client for Notes: snapshot data items
+ * land in [WearNotesStore], watch state goes back as a data item, pending
+ * ops and request-sync are messages. Transport is `WearLinkClientNode`
+ * (Messenger to the Watch app's conduit service); this app owns no
+ * RFCOMM link. Delivery is bound to this process being alive; there is
+ * no Play-services listener service. Pending ops are (re)sent whenever
+ * the conduit reports the link connected and whenever a new op is
+ * queued — they leave the queue only when a phone snapshot reflects
+ * them, never on send alone.
  */
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
-    private var node: WearLinkNode? = null
+    private var node: WearLinkClientNode? = null
 
-    fun get(context: Context): WearLinkNode {
+    fun get(context: Context): WearLinkClientNode {
         val appContext = context.applicationContext
         return node ?: synchronized(this) {
             node ?: create(appContext).also { node = it }
         }
     }
 
-    private fun create(context: Context): WearLinkNode {
+    private fun create(context: Context): WearLinkClientNode {
         val listener = object : WearLinkListener {
             override fun onData(path: String, body: ByteArray) {
                 if (path != WearNotesProtocol.SNAPSHOT_PATH) return
@@ -52,7 +56,13 @@ object WearLinkBridge {
                 WearNotesStore.get(context).setSnapshot(snapshot)
             }
         }
-        val created = WearLinkNode(context, WearNotesProtocol.CAPABILITY, listener)
+        // Conduit appId = first path segment of the notes paths (the
+        // ConduitProtocol route key), not the RFCOMM handshake capability.
+        val created = WearLinkClientNode(
+            context,
+            ConduitProtocol.routeKey(WearNotesProtocol.SNAPSHOT_PATH),
+            listener,
+        )
         scope.launch {
             var wasConnected = false
             created.state.collect { linkState ->
