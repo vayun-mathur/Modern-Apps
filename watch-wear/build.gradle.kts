@@ -14,6 +14,21 @@ android {
     defaultConfig {
         applicationId = "com.vayunmathur.watch"
         minSdk = 31
+        // Pixel Watch 5 is armeabi-v7a (32-bit) only: common-conventions-wear
+        // hardcodes arm64-v8a in its release build type, so an arm64-only APK
+        // is rejected at install. This module uses that convention (not
+        // common-conventions-app), so there is no nativeAbis opt-in here —
+        // declare the equivalent abiFilter directly.
+        ndk {
+            abiFilters.add("armeabi-v7a")
+        }
+    }
+    buildTypes {
+        release {
+            ndk {
+                abiFilters.add("armeabi-v7a")
+            }
+        }
     }
 }
 

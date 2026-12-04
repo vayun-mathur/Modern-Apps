@@ -14,6 +14,11 @@ launcherIcon {
     symbol = "photo_camera"
 }
 
+// Pixel Watch 5 is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
+nativeAbis {
+    armv7 = true
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.camera"
@@ -37,7 +42,8 @@ androidComponents {
 // Native panorama stitcher + night burst aligner (Rust). See camera/src/main/rust/.
 // camera_stitch also links vision_core (library/vision), and :library:ml's
 // modelrunner is in the graph too, so the host .so set is not just camera's own.
-rustNativeLib("camera_stitch", "camera")
+// extraAbis: the .so must also load on the 32-bit Pixel Watch 5 (see nativeAbis above).
+rustNativeLib("camera_stitch", "camera", extraAbis = listOf("armeabi-v7a"))
 
 // Only the classes below actually load a native library: they call
 // StitchNative directly (the two host-.so tests), execute a path that
