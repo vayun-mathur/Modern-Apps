@@ -16,4 +16,5 @@
     <string name="cd_target_block"></string>
     <string name="back_to_packs"></string>
     <string name="cd_block"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
