@@ -9,10 +9,13 @@ import com.vayunmathur.todo.sync.WearLinkBridge
  * Watch todo entry: the phone app's navigation (view index -> task pages ->
  * task detail) rendered from the locally cached catalog/page snapshots, so
  * it works standalone. Watch-originated changes queue in the store and
- * flow back over WearLink; nothing here claims a phone write.
+ * flow back over the Watch conduit client; nothing here claims a phone write.
  */
 class WearMainActivity : WearShellActivity<WearRoute, WearTodoStore>(WearRoute.Home) {
 
+    // No Bluetooth prompt here: the Watch app owns the conduit link
+    // and its permission. With the Watch app absent the bridge stays
+    // NotInstalled/Unavailable and the local store keeps working.
     override fun createStore() = WearTodoStore.get(this).also {
         WearLinkBridge.get(this)
         WearLinkBridge.publishWatchState(this)

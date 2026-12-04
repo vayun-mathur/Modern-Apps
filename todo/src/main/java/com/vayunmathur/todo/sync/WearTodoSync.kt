@@ -3,7 +3,8 @@ package com.vayunmathur.todo.sync
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
 import com.vayunmathur.library.wearlink.todo.WearTodoOp
@@ -51,14 +52,22 @@ data class WearTodoSyncState(
 )
 
 /**
- * Phone side of the Todo wear companion over WearLink. Publishes the view
- * catalog and bounded per-view pages on connect/change, and applies
- * watch-originated ops here — the phone stays the source of truth, so a
- * completion runs the same [TodoRepository.setDone] path as the phone UI
- * (repeating tasks roll forward, subtasks reopen) and a quick-add runs the
- * phone's [QuickAddParser] against the phone's lists. After any applied
- * op the catalog and every page the watch has asked for are republished,
- * which is what drops the op from the watch's pending queue.
+ * Phone side of the Todo wear companion over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns):
+ * presence is the peer-link Connected state the conduit reports, the
+ * view catalog and bounded per-view pages are data items, and
+ * watch-originated ops are messages handled here while this process
+ * lives. The phone stays the source of truth, so a completion runs the
+ * same [TodoRepository.setDone] path as the phone UI (repeating tasks
+ * roll forward, subtasks reopen) and a quick-add runs the phone's
+ * [QuickAddParser] against the phone's lists. After any applied op the
+ * catalog and every page the watch has asked for are republished, which
+ * is what drops the op from the watch's pending queue. There is no
+ * Play-services listener service: a request arriving while the phone app
+ * is dead waits until it next runs, and the catalog/pages republish on
+ * reconnect and on every todo/list change. With the Watch app absent the
+ * node reports `NotInstalled`/`Unavailable` and the sync stays idle.
  */
 class WearTodoSync private constructor(context: Context) {
 
@@ -127,7 +136,13 @@ class WearTodoSync private constructor(context: Context) {
         }
     }
 
-    private val node = WearLinkNode(appContext, WearTodoProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the todo paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node = WearLinkClientNode(
+        appContext,
+        ConduitProtocol.routeKey(WearTodoProtocol.CATALOG_PATH),
+        listener,
+    )
     private var started = false
     private var pendingPublish: Job? = null
 
@@ -192,7 +207,7 @@ class WearTodoSync private constructor(context: Context) {
         if (sent) {
             _state.update { it.copy(lastPublishedAtMillis = catalog.generatedAtMillis) }
         } else {
-            Log.status(TAG, "publish catalog not delivered (no live WearLink session)")
+            Log.status(TAG, "publish catalog not delivered (conduit link not connected)")
         }
     }
 
