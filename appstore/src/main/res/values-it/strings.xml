@@ -36,7 +36,11 @@
     <string name="sync_in_progress">Sincronizzazione…</string>
     <string name="sync_step_fdroid">Verifica delle build di F-Droid…</string>
     <string name="sync_step_modern_apps">Verifica di Modern Apps…</string>
-    <plurals name="sync_done"><item quantity="one">Catalogo aggiornato — %1$d app</item><item quantity="many">Catalogo aggiornato — %1$d app</item><item quantity="other">Catalogo aggiornato — %1$d app</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Catalogo aggiornato — %1$d app</item>
+        <item quantity="many">Catalogo aggiornato — %1$d app</item>
+        <item quantity="other">Catalogo aggiornato — %1$d app</item>
+    </plurals>
     <string name="sync_failed_all">Impossibile sincronizzare le fonti. Il catalogo esistente è rimasto invariato.</string>
     <string name="sync_failed_fdroid">Impossibile sincronizzare F-Droid. Le app esistenti sono rimaste invariate.</string>
     <string name="sync_failed_modern_apps">Impossibile sincronizzare Modern Apps. Le app esistenti sono rimaste invariate.</string>
@@ -164,4 +168,5 @@
     <string name="updates_confirm_notification_body">Android consente allo store di aggiornare solo le app che ha installato, quindi per queste è necessaria una tua conferma. Apri l\'App Store per installarle.</string>
     <string name="trust_modern_apps_practice_one_key">Ogni app viene distribuita a partire da una versione contrassegnata, firmata con una chiave</string>
     <string name="trust_modern_apps_check_index_signed">L\'indice del repository viene firmato e verificato rispetto alla chiave fissa di questo archivio</string>
+    <string name="source_chip_modern_apps" translatable="false"></string>
 </resources>
