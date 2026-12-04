@@ -81,7 +81,11 @@
     <string name="store_rule_split_key_title">Une seule clé pour toutes les parties</string>
     <string name="store_rule_updates_stay_detail">Aucun autre élément de votre téléphone ne peut remplacer discrètement une application installée depuis ce magasin.</string>
     <string name="store_rule_updates_stay_title">Les mises à jour restent gérées par ce magasin</string>
-    <plurals name="sync_done"><item quantity="one">Catalogue mis à jour — %1$d applications</item><item quantity="many">Catalogue mis à jour — %1$d applications</item><item quantity="other">Catalogue mis à jour — %1$d applications</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Catalogue mis à jour — %1$d applications</item>
+        <item quantity="many">Catalogue mis à jour — %1$d applications</item>
+        <item quantity="other">Catalogue mis à jour — %1$d applications</item>
+    </plurals>
     <string name="sync_failed_all">Aucune des deux sources n’a pu être synchronisée. Votre catalogue actuel reste inchangé.</string>
     <string name="sync_failed_fdroid">F-Droid n’a pas pu être synchronisé. Les applications déjà répertoriées restent inchangées.</string>
     <string name="sync_failed_modern_apps">Modern Apps n’a pas pu être synchronisé. Les applications déjà répertoriées restent inchangées.</string>
@@ -142,4 +146,7 @@
     <string name="updates_notification_body">Ouvrez le Magasin pour les consulter et les installer.</string>
     <string name="nav_home">Accueil</string>
     <string name="trust_modern_apps_check_index_signed">L’index du dépôt est signé et vérifié à l’aide de la clé épinglée propre à ce magasin</string>
+    <string name="trust_modern_apps_title" translatable="false"></string>
+    <string name="source_modern_apps" translatable="false"></string>
+    <string name="source_chip_modern_apps" translatable="false"></string>
 </resources>
