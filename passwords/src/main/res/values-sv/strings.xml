@@ -84,5 +84,4 @@
     <string name="sync_quarantine_description">Pausad <xliff:g id="when" example="Oct 14, 2026 9:41 PM">%1$s</xliff:g>. Dina lösenord är orörda.</string>
     <string name="sync_quarantine_dialog">En annan app verkar ha tagit bort poster från synkroniseringsfilen (orsak: <xliff:g id="reason" example="foreign_delete">%1$s</xliff:g>). Om borttagningen var avsiktlig öppnar du filen i den appen och tar bort samma poster där eller lägger till dem här igen. När du återupptar synkroniseringen kontrolleras filen igen. Om posterna fortfarande saknas pausas synkroniseringen igen i stället för att något tas bort.</string>
     <string name="sync_quarantine_resolve">Kontrollera igen och återuppta</string>
-    <string name="website_invalid"></string>
 </resources>

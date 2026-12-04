@@ -84,5 +84,4 @@
     <string name="sync_quarantine_description">Peatatud <xliff:g id="when" example="Oct 14, 2026 9:41 PM">%1$s</xliff:g>. Sinu salasõnad on muutmata.</string>
     <string name="sync_quarantine_dialog">Muu rakendus tundub olema kustutanud sünkroonimisfailis leiduvat sisu (reason: <xliff:g id="reason" example="foreign_delete">%1$s</xliff:g>). Kui see pidigi nii olema, siis ava fail tolles rakenduses ja kustuta ka seal need kirjed või lisa nad siinkohal ja siis jätka. Sel puhul kontrollime faili uuesti - kui kirjed ikkagi on puudu, siis sünkroonimine peatub uuesti ilma midagi kustutamata.</string>
     <string name="sync_quarantine_resolve">Kontrolli uuesti ja jätka</string>
-    <string name="website_invalid"></string>
 </resources>

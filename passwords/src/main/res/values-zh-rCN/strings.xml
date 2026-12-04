@@ -77,12 +77,4 @@
     <string name="cable_status_registered">通行密钥已创建</string>
     <string name="cable_status_failed">请求失败</string>
     <string name="cable_status_cancelled">已被其他设备取消</string>
-    <string name="sync_quarantine_dialog"></string>
-    <string name="cable_bluetooth_unsupported_message"></string>
-    <string name="sync_error_quarantined"></string>
-    <string name="sync_quarantine_description"></string>
-    <string name="cable_bluetooth_disabled_message"></string>
-    <string name="sync_quarantine_title"></string>
-    <string name="website_invalid"></string>
-    <string name="sync_quarantine_resolve"></string>
 </resources>
