@@ -11,13 +11,14 @@ import androidx.compose.runtime.setValue
 import androidx.wear.compose.material.MaterialTheme
 
 /**
- * Shared shell for every wear companion's main activity: request the
- * WearLink Bluetooth permission, create the app's store (whose factory
- * also gets/bridges/publishes as that app's warm-up), then compose the
- * app's route screen inside the Wear Material theme with the route state
- * held here. Concrete activities keep their manifest names, their own
- * route type and their own `when` over it; apps with no route or store
- * of their own use [Unit].
+ * Shared shell for every wear companion's main activity: create the
+ * app's store (whose factory also bridges/publishes as that app's
+ * warm-up), then compose the app's route screen inside the Wear Material
+ * theme with the route state held here. No Bluetooth permission is
+ * requested: sync runs over the Watch conduit client, and the Watch app
+ * owns the Bluetooth grant. Concrete activities keep their manifest
+ * names, their own route type and their own `when` over it; apps with
+ * no route or store of their own use [Unit].
  */
 abstract class WearShellActivity<R, S : Any>(private val initialRoute: R) : ComponentActivity() {
 
@@ -26,7 +27,6 @@ abstract class WearShellActivity<R, S : Any>(private val initialRoute: R) : Comp
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WearLinkPermissions.requestIfNeeded(this)
         store = createStore()
         setContent {
             MaterialTheme {

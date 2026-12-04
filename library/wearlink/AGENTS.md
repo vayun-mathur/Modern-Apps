@@ -9,10 +9,10 @@
   `conduit/WearLinkClientNode.kt` (Messenger client used by every app
   except the Watch apps)
 - Wear entry shell: `WearShellActivity.kt` — every wear companion's main
-  activity extends `WearShellActivity<route, store>` (permission request,
-  `createStore()` warm-up, Wear Material theme + route state held in the
-  shell); each wear module keeps its concrete activity name, route type
-  and screen `when`.
+  activity extends `WearShellActivity<route, store>` (`createStore()`
+  warm-up, Wear Material theme + route state held in the shell; no
+  permission request — the Watch conduit owns Bluetooth); each wear
+  module keeps its concrete activity name, route type and screen `when`.
 
 ## Purpose
 First-party replacement for the proprietary Play-services Wearable Data
@@ -35,8 +35,8 @@ unregistered apps, status fan-out, counters), `WearLinkClientNode`
 `NotInstalled`/`Unavailable` when the Watch app is absent), and
 `ConduitHost`/`ConduitRuntime` used by the two Watch apps'
 `ConduitService`s. Merged phone/watch pairs ship as single APKs whose phone and watch
-experiences pick their side at runtime; the remaining app pairs still own their `WearLinkNode`s, and
-this module's manifest Bluetooth permissions stay until they migrate.
+experiences pick their side at runtime. This module declares no
+Bluetooth permissions; only the Watch apps (:watch, :watch:wear) do.
 
 ## Verify
 ```

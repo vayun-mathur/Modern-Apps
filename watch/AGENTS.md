@@ -32,9 +32,8 @@ permission grant.
   with `:watch:wear` on purpose: the handshake token and the
   `com.vayunmathur.watch.permissions.CONDUIT` signature permission
   both require one identity.
-- Do not add Bluetooth permissions anywhere else; do not strip
-  wearlink's manifest permissions until every app pair has migrated
-  to the client node (a later stage).
+- Do not add Bluetooth permissions anywhere else. wearlink declares
+  none; this app and :watch:wear are the only Bluetooth holders.
 
 ## Key files
 ### Root — entry + navigation
