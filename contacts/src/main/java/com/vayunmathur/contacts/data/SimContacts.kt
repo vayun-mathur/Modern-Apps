@@ -40,10 +40,83 @@ data class SimContact(
  * exact-match lookups of the row. Splitting and re-joining without empty
  * segments strips the trailing separator while preserving any extra values
  * another app stored, which the update/delete old-record match needs intact.
+ * Segments are also stripped of EF record padding: ADN/EF fields are
+ * fixed-length and `0xFF`-padded, and a provider that surfaces the padding
+ * run instead of stopping at it leaves it trailing the separator (or the
+ * address itself), where a plain whitespace trim would keep it.
  */
 internal fun normalizeSimDelimited(raw: String?, separator: Char): String? =
-    raw?.split(separator)?.map { it.trim() }?.filter { it.isNotEmpty() }
+    raw?.split(separator)?.map { it.trimSimFieldPadding() }?.filter { it.isNotEmpty() }
         ?.joinToString(separator.toString())?.takeIf { it.isNotEmpty() }
+
+/** Trims whitespace and EF padding (`0x00` / `0xFF` runs, surfaced as U+0000 / U+00FF / U+FFFF). */
+private fun String.trimSimFieldPadding(): String =
+    trim { it.isWhitespace() || it == '\u0000' || it == '\u00FF' || it == '\uFFFF' }
+
+/** One SIM email address from a delimited value: the first address, separator- and padding-free. */
+internal fun normalizeSimEmail(raw: String?): String? =
+    normalizeSimDelimited(raw, ',')?.substringBefore(',')
+
+/**
+ * True when ([name], [type]) names a SIM account: the app's virtual ADN
+ * account ([SIM_ACCOUNT_TYPE]) or a SIM account registered with the contacts
+ * provider (Android 16 `SimContacts.getSimAccounts`, passed in as
+ * [providerSimAccounts] so callers control when that query runs).
+ */
+internal fun isSimAccount(
+    name: String?,
+    type: String?,
+    providerSimAccounts: List<ProviderAccount>,
+): Boolean =
+    isSimAccountType(type) ||
+        ProviderAccount(name.orEmpty(), type.orEmpty()) in providerSimAccounts
+
+/**
+ * Decodes (on read) or re-encodes (on write) the email rows of a SIM
+ * contact: [normalizeSimProviderEmails] when ([name], [type]) is a SIM
+ * account, [details] unchanged otherwise.
+ */
+internal fun normalizeSimEmailsForAccount(
+    name: String?,
+    type: String?,
+    providerSimAccounts: List<ProviderAccount>,
+    details: com.vayunmathur.contacts.data.ContactDetails,
+): com.vayunmathur.contacts.data.ContactDetails =
+    if (isSimAccount(name, type, providerSimAccounts)) {
+        normalizeSimProviderEmails(details)
+    } else {
+        details
+    }
+
+/**
+ * Repairs the email rows of a provider-backed SIM contact (#935). The
+ * contacts provider holds a SIM contact's addresses as ordinary Email data
+ * rows, but the row it creates from the card is the ICC delimited string
+ * verbatim — trailing comma included — so every app reading the provider
+ * (and this app's editor, which loads provider contacts as-is) shows
+ * `"a@x.com,"`. Each stored row is split back into its real addresses:
+ * the first keeps the row id (an edit then updates that row in place),
+ * any further addresses become new rows, and separator/padding-only rows
+ * are dropped. Non-SIM contacts are never passed through here: a device
+ * or cloud address is stored by its own provider and is not ours to
+ * rewrite.
+ */
+internal fun normalizeSimProviderEmails(
+    details: com.vayunmathur.contacts.data.ContactDetails
+): com.vayunmathur.contacts.data.ContactDetails =
+    details.copy(
+        emails = details.emails.flatMap { email ->
+            val addresses = normalizeSimDelimited(email.address, ',')
+                ?.split(',')?.filter { it.isNotEmpty() }.orEmpty()
+            addresses.mapIndexed { index, address ->
+                if (index == 0) {
+                    email.copy(address = address)
+                } else {
+                    email.copy(id = 0, address = address)
+                }
+            }
+        }
+    )
 
 const val SIM_ACCOUNT_TYPE = "com.vayunmathur.contacts.sim"
 
@@ -573,7 +646,7 @@ object SimContactsDataSource {
         // ADN can hold several addresses, but the unified model's SIM shape
         // (and the editor) carries one; extras stay in the row and are matched
         // on update/delete via SimContact.emails, not shown as one long address.
-        val emails = normalizeSimDelimited(sc.emails, ',')?.substringBefore(',')?.let {
+        val emails = normalizeSimEmail(sc.emails)?.let {
             val homeType = android.provider.ContactsContract.CommonDataKinds.Email.TYPE_HOME
             listOf(com.vayunmathur.contacts.data.Email(0, it, homeType))
         } ?: emptyList()

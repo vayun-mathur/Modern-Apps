@@ -356,7 +356,27 @@ data class Contact(
      * failures: on Android 16+ a new contact in the device or a provider SIM account is
      * rejected while the default account is a cloud account (see [NewContactRestriction]).
      */
-    fun saveWithOutcome(context: Context, newDetails: ContactDetails, oldDetails: ContactDetails): SaveOutcome {
+    fun saveWithOutcome(context: Context, newDetails: ContactDetails, oldDetails: ContactDetails): SaveOutcome =
+        saveWithOutcome(context, newDetails, oldDetails, null)
+
+    /**
+     * [saveWithOutcome] with the provider's SIM accounts supplied by the caller
+     * (null queries them). SIM-account email rows are re-encoded first (#935,
+     * see [normalizeSimEmailsForAccount]); other accounts are written as given.
+     */
+    internal fun saveWithOutcome(
+        context: Context,
+        newDetails: ContactDetails,
+        oldDetails: ContactDetails,
+        providerSimAccounts: List<ProviderAccount>?,
+    ): SaveOutcome {
+        val simAccounts = providerSimAccounts ?: if (accountType.isNullOrBlank()) {
+            emptyList()
+        } else {
+            SystemDefaultAccountSource(context).providerSimAccounts()
+        }
+        val effectiveDetails =
+            normalizeSimEmailsForAccount(accountName, accountType, simAccounts, newDetails)
         val ops = ArrayList<ContentProviderOperation>()
         if (id == 0L) {
             ops += ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
@@ -366,7 +386,7 @@ data class Contact(
                 .withValue(ContactsContract.RawContacts.CUSTOM_RINGTONE, ringtoneToProvider(customRingtone))
                 .build()
 
-            ops += newDetails.all().map { createInsertOperation(it) }
+            ops += effectiveDetails.all().map { createInsertOperation(it) }
         } else {
             // Favorite and ringtone
             ops += ContentProviderOperation.newUpdate(ContactsContract.RawContacts.CONTENT_URI)
@@ -376,7 +396,7 @@ data class Contact(
                 .build()
 
             // details
-            ops += handleDetailUpdates(oldDetails.all(), newDetails.all(), id.toString())
+            ops += handleDetailUpdates(oldDetails.all(), effectiveDetails.all(), id.toString())
         }
         return try {
             context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
@@ -681,7 +701,12 @@ data class Contact(
             }
         }
 
-        private fun getContacts(context: Context, contactId: Long?): List<Contact> {
+        private fun getContacts(context: Context, contactId: Long?): List<Contact> =
+            getContacts(context, contactId, SystemDefaultAccountSource(context).providerSimAccounts())
+
+        internal fun getContacts(
+            context: Context, contactId: Long?, providerSimAccounts: List<ProviderAccount>,
+        ): List<Contact> {
             val contentResolver = context.contentResolver
             val projection = arrayOf(
                 ContactsContract.RawContacts._ID,
@@ -713,10 +738,14 @@ data class Contact(
 
             val allDetails = getDetailsInternal(context, contactId)
             return rawContacts.mapNotNull { raw ->
-                val details = processDetails(
-                    allDetails[raw.id] ?: ContactDetails.empty(),
-                    raw.displayName
-                ) ?: return@mapNotNull null
+                // SIM-account email rows are decoded like ADN rows (#935, see
+                // normalizeSimEmailsForAccount); other rows are read as stored.
+                val decoded = normalizeSimEmailsForAccount(
+                    raw.accountName, raw.accountType, providerSimAccounts,
+                    allDetails[raw.id] ?: ContactDetails.empty()
+                )
+                val details = processDetails(decoded, raw.displayName)
+                    ?: return@mapNotNull null
                 Contact(
                     raw.id,
                     raw.accountType,
