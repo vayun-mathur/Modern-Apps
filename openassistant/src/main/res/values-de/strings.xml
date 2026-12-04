@@ -7,18 +7,4 @@
     <string name="recording">Nimmt auf…</string>
     <string name="voice_message">Sprachnachricht</string>
     <string name="error_prefix">Error: %1$s</string>
-    <string name="error_ai_engine_failed"></string>
-    <string name="settings_title"></string>
-    <string name="memories"></string>
-    <string name="error_request_expired"></string>
-    <string name="error_ai_json_schema_mismatch"></string>
-    <string name="processing_ai_inference"></string>
-    <string name="reset_to_default"></string>
-    <string name="system_prompt"></string>
-    <string name="inference_service_label"></string>
-    <string name="inference_service"></string>
-    <string name="no_memories_yet"></string>
-    <string name="error_inference_timeout"></string>
-    <string name="error_empty_reply"></string>
-    <string name="app_name" translatable="false"></string>
 </resources>
