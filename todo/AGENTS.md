@@ -5,9 +5,9 @@
 _Install: ./install todo (dev by default)._
 - Gradle: :todo / dir: todo/
 - Package roots present: ui, data, domain, platform, sync, notifications, widget, service, intents
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt, TodoApplication.kt
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, TodoApplication.kt, ui/WearMainActivity.kt
 - Dialog routes: `Route` dialog destinations (list edit/delete, todo delete/move, bulk move/date, import confirm, digest time) are `DialogPage()` entries in Navigation.kt rendering stateless content from `ui/dialogs/`; sheet-nested pickers and the quick-add paste confirm remain local (see DIALOG LOCAL EXCEPTION markers in those files)
-- Deps: :library:room, :library:widgets, :library:wearlink
+- Deps: :library:room, :library:widgets, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/todo.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -15,6 +15,34 @@ _Install: ./install todo (dev by default)._
 **Purpose:** Offline task manager: lists, smart views, subtasks, priorities, timed due dates, repeats, reminders, natural-language quick add, widgets, calendar mirror, import/export, and E2EE sync via EverySync.
 **Architecture / data-flow:** `ui/` (stateless `*Screen` + binding `*Page`) → `platform/TodoViewModel` / `platform/TodoEditor` → `data/TodoRepository` over Room (`Todo`, `TodoList`, `SyncSnapshot`). Pure logic lives in `domain/` (no Android): `TodoQuery` (views/sort/groups), `QuickAddParser`, `Recurrence`, `Completion`, `Positions`, `DueDates`, `format/` (todo.txt, CSV, VTODO). `platform/TodoBackground` (started by `TodoApplication`) reacts to any data change: reminder alarms, digest, per-list channels, widgets, calendar mirror.
 **Entry points + reading order:** `Route` → `Navigation.kt` → `ui/TodoShell` → `ui/TodoListPage` → `platform/TodoViewModel` → `domain/TodoQuery` → `data/TodoRepository` → `sync/RelayTodoProvider`.
+
+## One APK, two form factors (phone + watch)
+This module is the single Todo APK for phones and watches: same
+`applicationId = "com.vayunmathur.todo"` and signing on both, as the
+WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), plus
+touchscreen not-required and
+`com.google.android.wearable.standalone=false`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones and watches alike. `platform/FormFactor.kt`
+reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
+sole launcher entry) forwards watches to `ui/WearMainActivity` before
+any phone state loads; phones get the list UI. Phone-only work gates
+on the same signal: `TodoApplication` skips `TodoBackground` on a
+watch, and `notifications/BootReceiver` early-returns there.
+
+## Wear sync (Watch conduit client)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.todo.WearTodoProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
+- Catalog + page snapshots: WearLink data items (`/todo/catalog`, `/todo/page`, phone -> watch; paginated, PAGE_SIZE tasks per page)
+- Page/sync requests: WearLink messages (`/todo/request-page`, `/todo/request-sync`, watch -> phone)
+- Watch-originated ops: WearLink message (`/todo/op`: SET_DONE incl. repeating-task roll-forward on the phone, SNOOZE_HOUR/SNOOZE_TOMORROW, QUICK_ADD parsed by the phone's QuickAddParser, EDIT title/due/priority, DELETE with watch-side confirmation)
+- Transport: :library:wearlink (RFCOMM, no Play services); app-lifecycle-bound. Phone side is `sync/WearTodoSync.kt`; watch side is `sync/WearLinkBridge.kt`.
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over home (the phone drawer's view index) / task pages / task detail / quick-add / edit / delete-confirm, mirroring the phone `Route` (detail routes carry the task syncId, the cross-device identity). Settings, search, sort, manual reorder, bulk selection, list/tag/section editing, recurrence and reminder-offset editing, blocked-by/estimates, and subtask creation stay on the phone; existing subtasks show and can be checked off.
+- Watch state persists in `data/WearTodoStore` (catalog, visited pages, and pending watch-originated ops as JSON in app-private files); the watch renders fully offline and an op leaves the pending queue only when a refreshed catalog/page reflects it.
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:todo:metadata` into `metadata_data/photos/todo/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
 - Relay envelopes (`sync/RelayEnvelopes.kt`) mirror everysync's `RemoteTodo` / `RemoteTodoList` field-for-field. Never rename a key; new fields need defaults (encodeDefaults is off, so hashes of existing envelopes stay identical). Update both sides together.
 - Lists sync on their own `todolists:<vault>` channel so pre-list builds never see them as tasks.
@@ -36,7 +64,12 @@ _Install: ./install todo (dev by default)._
 ### ui/dialogs/
 - ListPickerDialog.kt, ListSectionPickerDialog.kt, ListEditDialog.kt, TodoDatePickerDialog.kt, TodoTimePickerDialog.kt, DeleteTodoDialog.kt, DeleteListDialog.kt, ImportConfirmDialog.kt (stateless dialog content for the dialog routes)
 ### sync/
-- RelayTodoProvider.kt, RelayEnvelopes.kt, CalendarMirror.kt, WearTodoSync.kt (phone side of the wear companion; wire protocol `com.vayunmathur.library.wearlink.todo.WearTodoProtocol` in `:library:wearlink`, shared with `:todo-wear`)
+- RelayTodoProvider.kt, RelayEnvelopes.kt, CalendarMirror.kt, WearTodoSync.kt (phone side of the wear sync; wire protocol `com.vayunmathur.library.wearlink.todo.WearTodoProtocol` in `:library:wearlink`), WearLinkBridge.kt (watch side of the same sync)
+### Watch experience (ui/ + data/)
+- ui/WearMainActivity.kt — watch entry (WearShellActivity)
+- ui/WearRoute.kt, WearTodoHomeScreen.kt, WearTodoPageScreen.kt, WearTodoTaskScreen.kt, WearTodoQuickAddScreen.kt, WearTodoEditScreen.kt, WearTodoConfirmDeleteScreen.kt
+- data/WearTodoStore.kt — watch cache (catalog, pages, pending ops)
+- platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 ### notifications/ widget/ service/ intents/
 - ReminderScheduler, ReminderReceiver, ReminderActionReceiver, BootReceiver, DigestScheduler; TodayWidget, QuickAddWidget; QuickAddTileService; Get/Insert/CompleteTodoIntent (openassistant tools)
 

@@ -1,9 +1,9 @@
-package com.vayunmathur.todo.wear.ui
+package com.vayunmathur.todo.ui
 
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.wearlink.WearShellActivity
-import com.vayunmathur.todo.wear.data.WearTodoStore
-import com.vayunmathur.todo.wear.sync.WearLinkBridge
+import com.vayunmathur.todo.data.WearTodoStore
+import com.vayunmathur.todo.sync.WearLinkBridge
 
 /**
  * Watch todo entry: the phone app's navigation (view index -> task pages ->

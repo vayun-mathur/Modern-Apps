@@ -1,4 +1,4 @@
-package com.vayunmathur.todo.wear.data
+package com.vayunmathur.todo.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
@@ -65,7 +65,7 @@ class WearTodoStore private constructor(private val context: Context) {
         if (catalog.generatedAtMillis < _catalog.value.generatedAtMillis) return
         _catalog.value = catalog
         persist(catalogFile, WearTodoProtocol.json.encodeToString(catalog))
-        com.vayunmathur.todo.wear.sync.WearLinkBridge.publishWatchState(context)
+        com.vayunmathur.todo.sync.WearLinkBridge.publishWatchState(context)
     }
 
     fun setPage(page: WearTodoPage) {
@@ -75,7 +75,7 @@ class WearTodoStore private constructor(private val context: Context) {
         _pages.value = _pages.value + (key to page)
         persist(pagesFile, WearTodoProtocol.json.encodeToString(_pages.value))
         dropReflected(page)
-        com.vayunmathur.todo.wear.sync.WearLinkBridge.publishWatchState(context)
+        com.vayunmathur.todo.sync.WearLinkBridge.publishWatchState(context)
     }
 
     /** All cached slices of one view, in offset order (for offline paging). */
@@ -128,7 +128,7 @@ class WearTodoStore private constructor(private val context: Context) {
             op.kind == WearTodoOpKind.QUICK_ADD || it.kind != op.kind || it.syncId != op.syncId
         } + op
         persist(pendingFile, WearTodoProtocol.json.encodeToString(_pendingOps.value))
-        com.vayunmathur.todo.wear.sync.WearLinkBridge.flushPending(context)
+        com.vayunmathur.todo.sync.WearLinkBridge.flushPending(context)
     }
 
     private fun dropReflected(page: WearTodoPage) {

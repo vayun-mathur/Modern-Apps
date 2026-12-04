@@ -1,4 +1,4 @@
-package com.vayunmathur.todo.wear.ui
+package com.vayunmathur.todo.ui
 
 /**
  * Watch navigation destinations mirroring the phone's `Route`: page routes

@@ -1,4 +1,4 @@
-package com.vayunmathur.todo.wear.ui
+package com.vayunmathur.todo.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,11 +25,11 @@ private val fixtureTasks = listOf(
 )
 
 /**
- * Store listing images for `:todo-wear` — every top-level screen/route
+ * Store listing images for :todo (watch experience) — every top-level screen/route
  * (home, page, task detail, quick-add, edit, confirm-delete).
- * `./gradlew :todo-wear:metadata` copies renders into `metadata_data/photos/todo-wear/wear/`.
+ * `./gradlew :todo:metadata` copies renders into `metadata_data/photos/todo/wear/`.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-home-round", device = ROUND, group = "wear")

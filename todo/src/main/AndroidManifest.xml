@@ -9,6 +9,23 @@
     <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
+    <!-- Single APK for phone and watch. Deliberately NO
+         android.hardware.type.watch uses-feature here: required="true"
+         would block every phone install, and required="false" is
+         disallowed for this feature (lint InvalidWearFeatureAttribute;
+         Google's packaging model does not support one APK for Wear and
+         non-Wear via Play). This app does not distribute through Play's
+         watch channel — it is sideloaded / F-Droid-installed, where no
+         feature declaration is needed to install on a watch — so the
+         APK carries no watch feature filter at all and
+         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
+         reported by watch hardware at runtime) routes the experience. -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <!-- Watch-local sync wakes the watch CPU when the link connects. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
@@ -51,6 +68,10 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
+        <!-- Watch experience is paired with the phone app, not standalone. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
         <activity
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:name=".MainActivity"
@@ -133,6 +154,15 @@
             android:exported="true"
             android:readPermission="com.vayunmathur.todo.permission.RELAY"
             android:writePermission="com.vayunmathur.todo.permission.RELAY" />
+
+        <!-- Watch experience: entered only via MainActivity's watch routing
+             (no launcher filter of its own). Inert on a phone: it is reached
+             only on a watch, where WearTodoStore/WearLinkBridge run. -->
+        <activity
+            android:name=".ui.WearMainActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
 
         <receiver
             android:name=".notifications.ReminderReceiver"

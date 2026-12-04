@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Todo</string>
     <string name="wear_empty">No tasks synced yet. Open Todo on your phone to sync this watch.</string>
     <string name="wear_no_page">This page has not synced yet. Open Todo on your phone, or tap Sync.</string>
     <string name="wear_quick_add">Quick add</string>

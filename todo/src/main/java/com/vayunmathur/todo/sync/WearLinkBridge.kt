@@ -1,4 +1,4 @@
-package com.vayunmathur.todo.wear.sync
+package com.vayunmathur.todo.sync
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
@@ -10,7 +10,7 @@ import com.vayunmathur.library.wearlink.todo.WearTodoPage
 import com.vayunmathur.library.wearlink.todo.WearTodoPageRequest
 import com.vayunmathur.library.wearlink.todo.WearTodoProtocol
 import com.vayunmathur.library.wearlink.todo.WearTodoWatchState
-import com.vayunmathur.todo.wear.data.WearTodoStore
+import com.vayunmathur.todo.data.WearTodoStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

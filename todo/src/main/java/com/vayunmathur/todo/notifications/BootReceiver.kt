@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.vayunmathur.todo.data.TodoRepository
+import com.vayunmathur.todo.platform.FormFactor
 import com.vayunmathur.todo.platform.TodoBackground
 import kotlinx.coroutines.launch
 
@@ -13,6 +14,8 @@ import kotlinx.coroutines.launch
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Phone experience only: on a watch no reminder alarms exist to re-arm.
+        if (FormFactor.isWatch(context)) return
         if (intent.action !in HANDLED) return
         val app = context.applicationContext
         val pending = goAsync()

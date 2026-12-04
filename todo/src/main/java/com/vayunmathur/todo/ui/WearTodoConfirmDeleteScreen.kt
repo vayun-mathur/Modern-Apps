@@ -1,4 +1,4 @@
-package com.vayunmathur.todo.wear.ui
+package com.vayunmathur.todo.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,8 +13,8 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.todo.wear.R
-import com.vayunmathur.todo.wear.data.WearTodoStore
+import com.vayunmathur.todo.R
+import com.vayunmathur.todo.data.WearTodoStore
 
 /** Delete needs an explicit confirmation on the watch (no swipe-to-delete). */
 @Composable
