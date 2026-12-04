@@ -22,12 +22,4 @@
     <string name="saved">المحفوظة</string>
     <string name="could_not_read_image">تعذّر قراءة تلك الصورة</string>
     <string name="pick_another_image">اختيار صورة أخرى</string>
-    <string name="retry_translator_load"></string>
-    <string name="transcribing"></string>
-    <string name="translator_load_failed"></string>
-    <string name="translation_placeholder"></string>
-    <string name="mic_permission_required"></string>
-    <string name="listening"></string>
-    <string name="shared_image_too_large"></string>
-    <string name="history_language_pair"></string>
 </resources>

@@ -1,33 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="retry_translator_load"></string>
-    <string name="enter_text"></string>
-    <string name="save"></string>
-    <string name="speak"></string>
-    <string name="recent_languages"></string>
-    <string name="install_voice"></string>
-    <string name="saved"></string>
-    <string name="transcribing"></string>
-    <string name="grant_camera_access"></string>
-    <string name="clear_history"></string>
-    <string name="no_voice_installed"></string>
-    <string name="copy"></string>
-    <string name="all_languages"></string>
-    <string name="translator_load_failed"></string>
-    <string name="translation_placeholder"></string>
-    <string name="history_empty"></string>
-    <string name="no_languages_match"></string>
-    <string name="mic_permission_required"></string>
-    <string name="translation"></string>
-    <string name="select_target_language"></string>
-    <string name="history"></string>
-    <string name="history_language_pair"></string>
-    <string name="translation_model_not_installed_showing"></string>
-    <string name="could_not_read_image"></string>
-    <string name="loading_translator"></string>
-    <string name="listening"></string>
-    <string name="shared_image_too_large"></string>
-    <string name="app_name"></string>
-    <string name="pick_another_image"></string>
-    <string name="select_source_language"></string>
-</resources>
+    </resources>

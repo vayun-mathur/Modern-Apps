@@ -15,19 +15,4 @@
     <string name="recent_languages">Lingue recenti</string>
     <string name="all_languages">Tutte le lingue</string>
     <string name="no_languages_match">Nessuna lingua corrisponde a \"%1$s\"</string>
-    <string name="retry_translator_load"></string>
-    <string name="save"></string>
-    <string name="saved"></string>
-    <string name="transcribing"></string>
-    <string name="clear_history"></string>
-    <string name="translator_load_failed"></string>
-    <string name="translation_placeholder"></string>
-    <string name="history_empty"></string>
-    <string name="mic_permission_required"></string>
-    <string name="history"></string>
-    <string name="history_language_pair"></string>
-    <string name="could_not_read_image"></string>
-    <string name="listening"></string>
-    <string name="shared_image_too_large"></string>
-    <string name="pick_another_image"></string>
 </resources>
