@@ -10,17 +10,4 @@
     <string name="external_read_failed">Faili avamine ei õnnestunud</string>
     <string name="note">märge</string>
     <string name="share_note">Jaga märget</string>
-    <string name="tag_options"></string>
-    <string name="rename_tag_merges"></string>
-    <string name="tag_name"></string>
-    <string name="remove_tag"></string>
-    <string name="add_tag"></string>
-    <plurals name="delete_tag_message">
-        </plurals>
-    <string name="no_results_for"></string>
-    <string name="rename_tag_title"></string>
-    <plurals name="tag_limit_reached">
-        </plurals>
-    <string name="delete_tag_title"></string>
-    <string name="clear_search"></string>
 </resources>
