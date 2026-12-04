@@ -1,15 +1,21 @@
 package com.vayunmathur.education.data
 
+import android.content.Context
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Delete
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
+import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.library.util.DatabaseMigrations
 import kotlinx.coroutines.flow.Flow
 
 const val DB_NAME = "education-db"
+
+/** Backup config shared by [com.vayunmathur.education.platform.AppBackupAgent]. */
+fun educationDbConfigs(context: Context): List<Pair<String, String>> =
+    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
 
 @Dao
 /** Data-access object for the single [Learner] row. */

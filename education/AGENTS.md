@@ -29,8 +29,10 @@ _Install: ./install education (dev by default)._
 - com/vayunmathur/education/content/ContentRepository.kt
 - com/vayunmathur/education/content/ContentValidator.kt
 - com/vayunmathur/education/content/Question.kt
+### platform/ — backup
+- com/vayunmathur/education/platform/AppBackupAgent.kt — key/value BackupAgent (`android:backupAgent`): exports `education-db` to plaintext via `SqlCipherDbCodec` (`educationDbConfigs`) and ships `datastore_default` (badge unlocks); raw DB + `secure_prefs.xml` stay excluded in `data_extraction_rules.xml` (device-transfer / fallback control)
 ### data/ — learner progress (Room)
-- com/vayunmathur/education/data/EducationDatabase.kt
+- com/vayunmathur/education/data/EducationDatabase.kt — `DB_NAME` + `educationDbConfigs()` backup config
 - com/vayunmathur/education/data/EducationRepository.kt
 - com/vayunmathur/education/data/Learner.kt
 - com/vayunmathur/education/data/SkillProgress.kt

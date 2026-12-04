@@ -2,28 +2,39 @@
 <!--
   Education. Audited state:
     * databases/education-db — Room DB with Learner, SkillProgress and Deadline
-      entities.
-    * No SharedPreferences or DataStore usage found; the DB is the app's only
-      persistent store.
+      entities (learner progress, stars, streaks, deadlines).
+    * files/datastore/datastore_default.preferences_pb — shared DataStoreUtils
+      file where AchievementsManager keeps badge unlocks/progress.
+    * secure_prefs.xml — SQLCipher passphrase for that DB.
 
   education-db is excluded from both sections because it is SQLCipher-encrypted
-  via library:room buildDatabase(), and the passphrase is wrapped by an
-  AndroidKeystore key (DatabaseHelper alias db_no_auth_key) that is hardware-
-  bound and never leaves the device. A restored copy cannot be decrypted:
-  isKeyGenerated() returns false on the new device, a fresh key and passphrase
-  are minted, encryptExistingDatabase() skips the file because its header is
-  not "SQLite format 3", and Room then fails to open it. Including the file
+  via library:room, and the passphrase is wrapped by an AndroidKeystore key
+  (DatabaseHelper alias db_no_auth_key) that is hardware-bound and never leaves
+  the device. A restored raw copy cannot be decrypted: isKeyGenerated() returns
+  false on the new device, a fresh key and passphrase are minted,
+  encryptExistingDatabase() skips the file because its header is not
+  "SQLite format 3", and Room then fails to open it. Including the raw file
   would turn a clean install into a crash on launch.
 
   secure_prefs.xml is excluded with it — it stores only the Keystore-wrapped
   ciphertext of the passphrase, which is meaningless without the key.
 
-  Heads-up: education declares no android:backupAgent, so there is no
-  SqlCipherDbCodec re-keying path here. Learner progress therefore does not
-  migrate to a new device today. That is a pre-existing gap in the app, not
-  something these rules introduce, but it needs a BackupAgent to fix.
+  Learner progress still migrates: education declares its own BackupAgent,
+  which uses SqlCipherDbCodec to export the DB to plaintext inside the backup
+  payload and re-encrypt it under the new device's key on restore. That path
+  is the one that works; the raw file copy would only get in its way.
+
+  SCOPE: education declares android:backupAgent=".platform.AppBackupAgent" and
+  does NOT set android:fullBackupOnly, so Android uses key/value backup here
+  and the <cloud-backup> section below is NOT consulted. Cloud content is
+  exactly AppBackupAgent's educationDbConfigs(this) — education-db, exported
+  to plaintext by SqlCipherDbCodec and re-encrypted on restore — plus its
+  datastoreNames = ["datastore_default"]. The rules below govern
+  <device-transfer>, and are the correct cloud control if the backupAgent is
+  ever removed.
 -->
 <data-extraction-rules>
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
     <cloud-backup>
         <include domain="root" path="." />
         <include domain="file" path="." />
