@@ -1,5 +1,6 @@
 package com.vayunmathur.translate.data
 
+import android.content.Context
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Delete
@@ -8,9 +9,35 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
+import com.vayunmathur.library.util.DatabaseHelper
 import kotlinx.coroutines.flow.Flow
 
 const val TRANSLATE_DB_NAME = "translate-db"
+
+/**
+ * Backup config for the platform BackupAgent: the encrypted DB name paired
+ * with the live SQLCipher passphrase. The codec exports the DB to plaintext
+ * inside the backup payload and re-encrypts it under the new device's key,
+ * so the raw encrypted file and its keystore-wrapped passphrase never have
+ * to travel (see res/xml/data_extraction_rules.xml).
+ *
+ * On a restore target the passphrase does not exist yet — the key is
+ * mint-on-first-use in the database builder — so reading the config mints it
+ * the same way the builder does; the import side then encrypts under a
+ * passphrase this device can open afterwards.
+ */
+fun translateDbConfigs(context: Context): List<Pair<String, String>> =
+    listOf(TRANSLATE_DB_NAME to translateDbPassphrase(context))
+
+/** The SQLCipher passphrase for [TRANSLATE_DB_NAME], minting it on first use. */
+internal fun translateDbPassphrase(context: Context): String {
+    val helper = DatabaseHelper(context.applicationContext)
+    if (!helper.isKeyGenerated()) {
+        helper.generateKey()
+        return helper.createAndStorePassphrase(helper.getCipherForEncryption())
+    }
+    return helper.getPassphrase()
+}
 
 /**
  * One saved translation: the source text, its translation, and the language pair.

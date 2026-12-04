@@ -1,46 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Translate. Audited state:
-    * externalFilesDir/nllb600/ — the NLLB-200-distilled-600M translation model:
-      nllb600.maml and tokenizer.bin (NllbModel.FILES). An earlier version stored
-      SMaLL-100 under externalFilesDir/small100/; NllbModel.deleteRetired removes
-      those files on first run, so no exclude is needed for them.
-    * filesDir/datastore/translate_settings.preferences_pb — last used source and
-      target language (TranslateSettings).
-    * filesDir/datastore_default.preferences_pb — per-file download progress.
+    * databases/translate-db — Room DB holding translation history and
+      favourites (TranslationRecord). Genuinely user data, worth restoring.
+    * files/datastore/translate_settings.preferences_pb — last used source and
+      target language plus per-direction recents (TranslateSettings).
+    * files/datastore_default.preferences_pb — per-file model download progress
+      (DataStoreUtils). Tiny, portable, and re-derived by the download gate,
+      so carrying it needs no codec and costs nothing.
+    * secure_prefs.xml — SQLCipher passphrase for translate-db, wrapped by a
+      non-exportable AndroidKeyStore key.
+    * externalFilesDir/nllb600/ and madlad400/ — downloaded language models
+      (617 MB + 1,015 MB). NllbModel.deleteRetired additionally removes the
+      retired SMaLL-100 files under small100/ on first run.
 
-  The model is excluded from cloud backup: the weights are far past the
-  ~25 MB Auto Backup quota, and exceeding that quota fails the backup for the
-  whole app, which would take the language preferences down with it. It is also
-  fully regenerable — NllbModel downloads it mirror-only from
-  data.maproj.org with SHA-256 pinning, and InitialModelDownloadChecker in
-  MainActivity re-fetches it automatically on first launch.
+  translate-db is excluded from both sections: it is SQLCipher-encrypted
+  under a passphrase wrapped by a non-exportable AndroidKeyStore key, which
+  never leaves the device, so a restored copy of the raw file cannot be
+  opened — the database builder mints a fresh key and passphrase, the
+  encrypt-existing check skips the already-encrypted file, and Room throws
+  SQLiteNotADatabaseException. Shipping it would trade a clean first launch
+  for a crash.
 
-  It is kept for device transfer. D2D has no quota and runs over a direct local
-  link, so carrying the already-downloaded model across saves the user a
-  multi-hundred-megabyte re-download on a brand new phone. This matches the
-  approach already taken in maps for its offline map data.
+  History/favourites still migrate: translate declares its own BackupAgent
+  (platform/AppBackupAgent), which uses SqlCipherDbCodec to export the DB to
+  plaintext inside the backup payload and re-encrypt it under the new
+  device's key on restore. The agent also carries the translate_settings
+  datastore. That path is the one that works; the raw file copy would only
+  get in its way.
 
-  Language preferences are tiny and back up in both directions.
+  The model packs are excluded from both channels. They are re-derivable:
+  NllbModel/MadladModel fetch them mirror-only from data.maproj.org with
+  SHA-256 pinning, and InitialModelDownloadChecker in MainActivity
+  re-fetches the active pack automatically on first launch. Carrying them
+  over device transfer saved one re-download but moved over a gigabyte
+  across for data that is not the user's.
+
+  SCOPE: translate declares android:backupAgent=".platform.AppBackupAgent"
+  and does NOT set android:fullBackupOnly, so Android uses key/value backup
+  here and the <cloud-backup> section below is NOT consulted. Cloud content
+  is exactly AppBackupAgent's translateDbConfigs(this) plus the
+  translate_settings datastore — translate-db, exported to plaintext by
+  SqlCipherDbCodec and re-encrypted on restore. That is the path that
+  carries history/favourites across, and it works. The rules below govern
+  <device-transfer>, and are the correct control if the backupAgent is ever
+  removed.
 -->
 <data-extraction-rules>
-    <cloud-backup>
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="root" path="." />
         <include domain="file" path="." />
         <include domain="database" path="." />
+        <exclude domain="database" path="translate-db" />
+        <exclude domain="database" path="translate-db-wal" />
+        <exclude domain="database" path="translate-db-shm" />
+        <exclude domain="database" path="translate-db-journal" />
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
         <include domain="external" path="." />
-        <!-- Downloaded NLLB-200 weights: over the cloud quota and re-fetchable
+        <!-- Downloaded model packs: past the cloud quota and re-fetchable
              with hash pinning. -->
         <exclude domain="external" path="nllb600" />
+        <exclude domain="external" path="madlad400" />
+        <exclude domain="external" path="small100" />
     </cloud-backup>
     <device-transfer>
         <include domain="root" path="." />
         <include domain="file" path="." />
         <include domain="database" path="." />
+        <exclude domain="database" path="translate-db" />
+        <exclude domain="database" path="translate-db-wal" />
+        <exclude domain="database" path="translate-db-shm" />
+        <exclude domain="database" path="translate-db-journal" />
         <include domain="sharedpref" path="." />
-        <!-- Model included: no quota on D2D, and it spares the user a large
-             re-download. -->
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
         <include domain="external" path="." />
+        <!-- Model packs re-download on first launch; do not move ~1.6 GB
+             across the transfer for re-derivable weights. -->
+        <exclude domain="external" path="nllb600" />
+        <exclude domain="external" path="madlad400" />
+        <exclude domain="external" path="small100" />
     </device-transfer>
 </data-extraction-rules>
