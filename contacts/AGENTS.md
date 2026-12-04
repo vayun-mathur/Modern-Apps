@@ -4,9 +4,9 @@
 
 _Install: ./install contacts (dev by default)._
 - Gradle: :contacts / dir: contacts/
-- Package roots present: ui, data, intents, platform
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: (none — contacts provider + account framework only)
+- Package roots present: ui, data, domain, intents, platform, sync
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
+- Deps: :library:wearlink, Wear Compose (material + foundation), androidx.work — plus contacts provider + account framework
 - Metadata: metadata_data/contacts.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -18,6 +18,33 @@ _Install: ./install contacts (dev by default)._
 - Optional calendar birthday sync (`CalendarSyncHelper` + `CalendarWorker`); everysync is the sync story, not this app
 **Architecture / data-flow:** `ui/` list/detail/edit pages (+ `ui/dialogs/`) → `util/ContactViewModel` (+ split `Accounts`/`Draft` helpers, `ContactsUiContract`) → `data/` models over the system contacts provider (`Contact`/`ContactGroup`, `ContactPrefill`, `SimContacts`); persistence is the provider, not Room — there is no database here.
 **Entry points + reading order:** `MainActivity.kt` → `ui/ContactListScreen.kt` → `ui/ContactDetailsPage.kt` → `ui/EditContactPage.kt` → `util/ContactViewModel.kt` → `data/Contact.kt`.
+
+## One APK, two form factors (phone + watch)
+This module is the single Contacts APK for phones and watches: same
+`applicationId = "com.vayunmathur.contacts"` and signing on both, as the
+WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), plus
+touchscreen not-required and
+`com.google.android.wearable.standalone=true`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones and watches alike. `platform/FormFactor.kt`
+reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
+sole launcher entry) forwards watches to `ui/WearMainActivity` before
+any phone state loads; phones get the list/detail/edit UI. The watch
+activity has no launcher entry of its own (`exported=false`). There
+are no watch receivers in this module.
+
+## Wear sync (WearLink)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.contacts.WearContactsProtocol`; the golden-JSON test in this module (`domain/WearContactsProtocolTest`) pins the shared code's wire format.
+- Snapshot: phone -> watch as chunked data items plus a manifest (`/contacts/snapshot/...`); watch state: watch -> phone (`/contacts/watch-state`); snapshot request and call/message handoff are watch -> phone messages.
+- Phone side `sync/WearContactsSync.kt` publishes the snapshot from `MainActivity` whenever the book changes; watch side `sync/WearLinkBridge.kt` feeds `data/WearContactsStore`'s reassembler and `sync/WearWatchStatePublisher.kt` publishes watch state / requests / handoffs. With no watch or no live WearLink session the sync stays idle and never crashes the phone UI.
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over the contact list and a detail carrying the contact id.
+- `ui/WearContactsApp` dispatches that route to `ui/WearContactListScreen` (local search over the synced copy) and `ui/WearContactDetailScreen` (only actions `WearActionPolicy` says this watch can complete; no dead taps, via `platform/WearDeviceCapabilities`).
+- Watch state persists in `data/WearContactsStore` (`contacts_snapshot.json` + `contacts_manifest.json` in filesDir).
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:contacts:metadata` into `metadata_data/photos/contacts/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
 - Contact load is per-source isolated (`data/ContactSourceLoader`): device and SIM contacts publish independently under a per-source timeout, the loaded flag flips as soon as the contacts land, and the one-time migrations plus provider-accounts/default-account refresh run after that under the same timeout — a throwing or never-answering SIM/provider source reads as empty for that source only and never blanks the list or holds the loading state
 - `util/` is NOT a closed package root — don't add more files there
@@ -28,6 +55,8 @@ _Install: ./install contacts (dev by default)._
 ### Root + platform/ — entry and account framework
 - com/vayunmathur/contacts/MainActivity.kt
 - com/vayunmathur/contacts/platform/Authenticator.kt
+- com/vayunmathur/contacts/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
+- com/vayunmathur/contacts/platform/WearDeviceCapabilities.kt — watch telephony/handler/reachability probe
 ### data/ — provider-backed models (no Room)
 - com/vayunmathur/contacts/data/Contact.kt
 - com/vayunmathur/contacts/data/ContactGroup.kt
@@ -85,6 +114,13 @@ _Install: ./install contacts (dev by default)._
 - com/vayunmathur/contacts/ui/dialogs/AddGroupDialog.kt
 - com/vayunmathur/contacts/ui/dialogs/DeleteGroupDialog.kt
 - com/vayunmathur/contacts/ui/dialogs/DeleteSelectedContactsDialog.kt
+### Watch experience (ui/ + data/ + sync/)
+- com/vayunmathur/contacts/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false)
+- com/vayunmathur/contacts/ui/WearRoute.kt, WearContactsApp.kt, WearContactListScreen.kt, WearContactDetailScreen.kt
+- com/vayunmathur/contacts/data/WearContactsStore.kt — watch snapshot store + reassembler
+- com/vayunmathur/contacts/sync/WearContactsSync.kt — phone snapshot publisher
+- com/vayunmathur/contacts/sync/WearLinkBridge.kt — watch snapshot receiver
+- com/vayunmathur/contacts/sync/WearWatchStatePublisher.kt — watch state / request / handoff publisher
 ### intents/ — assistant IPC
 - com/vayunmathur/contacts/intents/GetIntent.kt
 - com/vayunmathur/contacts/intents/InsertIntent.kt
@@ -92,6 +128,6 @@ _Install: ./install contacts (dev by default)._
 ## Verify (this module only)
 ```
 ./gradlew :contacts:compileDevKotlin
-./gradlew :contacts:lint
+./gradlew :contacts:lint :contacts:lintVitalRelease :contacts:testDevUnitTest
 ./gradlew :contacts:checkMetadata
 ```

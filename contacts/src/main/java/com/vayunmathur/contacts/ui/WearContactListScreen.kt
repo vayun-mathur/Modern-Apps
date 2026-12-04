@@ -1,4 +1,4 @@
-package com.vayunmathur.contacts.wear.ui
+package com.vayunmathur.contacts.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,7 +19,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
-import com.vayunmathur.contacts.wear.data.WearSnapshot
+import com.vayunmathur.contacts.data.WearSnapshot
 import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.library.wearlink.contacts.WearContactSearch
 
@@ -28,7 +28,7 @@ import com.vayunmathur.library.wearlink.contacts.WearContactSearch
  * Search is local (every token must match name/phone/email).
  */
 @Composable
-fun ContactListScreen(
+fun WearContactListScreen(
     snapshot: WearSnapshot,
     query: String,
     onQueryChange: (String) -> Unit,

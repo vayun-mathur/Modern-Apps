@@ -1,7 +1,7 @@
-package com.vayunmathur.contacts.wear.sync
+package com.vayunmathur.contacts.sync
 
 import android.content.Context
-import com.vayunmathur.contacts.wear.data.WearContactsStore
+import com.vayunmathur.contacts.data.WearContactsStore
 import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
 import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
 import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol

@@ -1,7 +1,7 @@
-package com.vayunmathur.contacts.wear.sync
+package com.vayunmathur.contacts.sync
 
 import android.content.Context
-import com.vayunmathur.contacts.wear.data.WearSnapshot
+import com.vayunmathur.contacts.data.WearSnapshot
 import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
 import com.vayunmathur.library.wearlink.contacts.WearHandoffRequest
 import com.vayunmathur.library.wearlink.contacts.WearWatchState

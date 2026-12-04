@@ -1,4 +1,4 @@
-package com.vayunmathur.contacts.wear.data
+package com.vayunmathur.contacts.data
 
 import android.content.Context
 import com.vayunmathur.library.wearlink.contacts.WearContact

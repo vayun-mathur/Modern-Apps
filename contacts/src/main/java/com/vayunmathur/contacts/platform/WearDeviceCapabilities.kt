@@ -1,10 +1,10 @@
-package com.vayunmathur.contacts.wear.platform
+package com.vayunmathur.contacts.platform
 
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import com.vayunmathur.contacts.wear.sync.WearLinkBridge
+import com.vayunmathur.contacts.sync.WearLinkBridge
 
 /** What this watch hardware/software can actually do, probed honestly at runtime. */
 data class WearDeviceCapabilities(

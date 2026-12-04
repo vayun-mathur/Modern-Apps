@@ -5,6 +5,7 @@ import com.vayunmathur.contacts.intents.buildInsertPrefill
 
 import android.Manifest
 import android.content.Intent
+import android.os.Bundle
 import android.content.ClipData
 import android.content.ContentUris
 import android.net.Uri
@@ -54,6 +55,8 @@ import com.vayunmathur.contacts.ui.InsertOrEditContactScreen
 import com.vayunmathur.contacts.ui.SettingsPage
 import com.vayunmathur.contacts.ui.dialogs.EventDatePickerDialog
 import com.vayunmathur.contacts.platform.ContactViewModel
+import com.vayunmathur.contacts.platform.FormFactor
+import com.vayunmathur.contacts.ui.WearMainActivity
 import com.vayunmathur.contacts.platform.loadAccounts
 import com.vayunmathur.contacts.platform.setEditDraftPhotoFromBitmap
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -72,10 +75,27 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 /**
- * Contacts entry activity: gates on contacts permissions, then hosts the pager
+ * Sole launcher entry of the single merged Contacts APK. On a watch (the
+ * `android.hardware.type.watch` system feature, see [FormFactor]) it hands
+ * off to [WearMainActivity] and finishes before any phone state (contacts
+ * permission gate, WearContactsSync, pick/import flows) is touched; on a
+ * phone it gates on contacts permissions, then hosts the pager
  * navigation and pick/import intent flows.
  */
 class MainActivity : MaActivity() {
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
+
     private val importUris = mutableStateOf<List<String>>(emptyList())
     private val externalRoute = mutableStateOf<Route?>(null)
 
@@ -86,12 +106,16 @@ class MainActivity : MaActivity() {
     }
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
         handleIntent(intent)
     }
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         AppPermissionsGate(
             spec = AppPermissionsSpec(
                 title = stringResource(R.string.grant_contacts_permission),

@@ -22,7 +22,14 @@ android {
 dependencies {
     // VCF export/import now uses java.io BufferedReader/Writer – no okio needed
     implementation(libs.libphonenumber)
+    // Both sides of the Wear OS sync live in this one APK (same
+    // applicationId and signing, as the WearLink handshake requires):
+    // sync/WearContactsSync publishes the phone snapshot, sync/WearLinkBridge
+    // receives it on a watch. FormFactor picks the side at runtime.
     implementation(project(":library:wearlink"))
     implementation(libs.androidx.work.runtime.ktx)
-    // Wear OS companion (:contacts-wear, same applicationId + signing): Data Layer sync.
+    // Watch experience (ui/Wear*): Wear Compose for the watch screens.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(libs.kotlinx.coroutines.android)
 }

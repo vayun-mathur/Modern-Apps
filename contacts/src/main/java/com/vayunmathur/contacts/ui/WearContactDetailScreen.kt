@@ -1,4 +1,4 @@
-package com.vayunmathur.contacts.wear.ui
+package com.vayunmathur.contacts.ui
 
 import android.Manifest
 import android.content.Intent
@@ -25,8 +25,8 @@ import com.vayunmathur.library.wearlink.contacts.WearAction
 import com.vayunmathur.library.wearlink.contacts.WearActionPolicy
 import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.library.wearlink.contacts.WearHandoffRequest
-import com.vayunmathur.contacts.wear.platform.WearDeviceCapabilities
-import com.vayunmathur.contacts.wear.sync.WearWatchStatePublisher
+import com.vayunmathur.contacts.platform.WearDeviceCapabilities
+import com.vayunmathur.contacts.sync.WearWatchStatePublisher
 import kotlinx.coroutines.launch
 
 /**
@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
  * with no completable action shows no buttons at all — never a dead tap.
  */
 @Composable
-fun ContactDetailScreen(
+fun WearContactDetailScreen(
     contact: WearContact,
     capabilities: WearDeviceCapabilities,
 ) {
