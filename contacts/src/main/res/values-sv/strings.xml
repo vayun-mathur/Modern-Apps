@@ -134,16 +134,4 @@
         <item quantity="other"><xliff:g id="moved" example="2">%1$d</xliff:g> flyttades, <xliff:g id="failed" example="1">%2$d</xliff:g> misslyckades</item>
     </plurals>
     <string name="move_failed">Det gick inte att flytta</string>
-    <string name="cloud_default_rejected"></string>
-    <string name="account_unavailable_cloud_default"></string>
-    <string name="name"></string>
-    <string name="gender_custom_hint"></string>
-    <string name="move_dropped_comm_pref"></string>
-    <string name="gender"></string>
-    <string name="preferred_contact_method"></string>
-    <string name="wear_watch"></string>
-    <string name="preferred_method"></string>
-    <string name="move_dropped_gender"></string>
-    <string name="cloud_default_rejected_generic"></string>
-    <string name="sync_to_watch_now"></string>
 </resources>
