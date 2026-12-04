@@ -11,9 +11,24 @@ import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import android.content.Context
+import com.vayunmathur.library.util.DatabaseHelper
 import kotlinx.coroutines.flow.Flow
 
 const val DB_NAME = "appstore-db"
+
+/**
+ * Backup config shared by [com.vayunmathur.appstore.platform.AppBackupAgent].
+ * Empty while no database file exists yet (nothing to carry, and no
+ * passphrase has been minted), mirroring the SQLCipher codec's missing-DB
+ * no-op; once the DB exists its passphrase exists with it.
+ */
+fun appStoreDbConfigs(context: Context): List<Pair<String, String>> =
+    if (context.getDatabasePath(DB_NAME).exists()) {
+        listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
+    } else {
+        emptyList()
+    }
 
 @Entity
 /** A configured app repository stored by its URL. */

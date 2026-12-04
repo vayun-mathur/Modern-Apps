@@ -66,6 +66,8 @@ form factor.
 - com/vayunmathur/appstore/data/AppModels.kt
 - com/vayunmathur/appstore/data/AppDatabase.kt
 - com/vayunmathur/appstore/data/AppStoreDatabaseRepository.kt
+- com/vayunmathur/appstore/data/AppStoreDbBackupCodec.kt — backup codec: SQLCipher plaintext round-trip with the re-derivable CachedAppEntity catalogue stripped (repos, stamp pins and Accrescent allowlist survive)
+- com/vayunmathur/appstore/platform/AppBackupAgent.kt — key/value BackupAgent (DB via the codec + appstore-settings/accrescent_repodata DataStores; play_auth, all SharedPreferences and wear files excluded); raw DB excluded in res/xml/data_extraction_rules.xml on both channels
 - com/vayunmathur/appstore/data/InstalledAppsRepository.kt
 - com/vayunmathur/appstore/data/SettingsRepository.kt
 - com/vayunmathur/appstore/data/UpdateCheckWorker.kt
