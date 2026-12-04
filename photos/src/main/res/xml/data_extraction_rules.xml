@@ -3,36 +3,76 @@
 
      Storage audited:
        database/passwords-db  PhotoDatabase (Photo/Person/PhotoFace): a derived index over
-                              MediaStore. EXIF, lat/long, OCR text of every image, CLIP
-                              embeddings and face-cluster centroids. Almost everything
-                              here is regenerable by re-running SyncWorker, but not all:
-                              Person.name IS a user-assigned name (picked from contacts
-                              for a face cluster) and Person.hidden is a user-set flag,
-                              and neither can be re-derived by re-scanning. The
-                              cropped*/projection* columns are panorama projection
-                              metadata, not user edits. Still privacy-heavy (OCR text,
-                              geotags, face vectors, and those user-supplied names).
+                              MediaStore plus the on-device analysis built on it — EXIF,
+                              lat/long, OCR text, CLIP embeddings, face embeddings and
+                              cluster centroids. Most of the MediaStore-derived columns are
+                              regenerable by re-running SyncWorker, but Person.name (a
+                              user-assigned name for a face cluster), Person.hidden (a
+                              user-set flag) and the face/OCR/CLIP payloads are user data
+                              built by expensive on-device analysis and cannot be re-derived
+                              cheaply. The database is SQLCipher-encrypted under a passphrase
+                              wrapped by a non-exportable AndroidKeyStore key.
        database/vault-db      VaultDatabase for the secure folder, opened with a
                               user-supplied password rather than the keystore passphrase.
-       file/secure_vault      the secure folder's stored photos. User content the user
-                              deliberately hid.
+       file/secure_vault      the secure folder's stored photos, AES-GCM-encrypted under a
+                              key derived from that same user password.
        file/datastore_default.preferences_pb  grid column count and model-version markers.
        cache/image_cache      Coil disk cache; Android never backs up cacheDir.
 
-     Cloud backup carries the grid preference only. The index is largely regenerable and
-     would ship OCR text, geotags and face vectors off the device (person names and
-     hidden flags would be lost on a cloud-only restore, accepted); the secure folder is
-     hidden by intent and stays local. Device transfer carries both databases and the
-     vault so a new phone does not have to re-index the whole library or lose person
-     names, and so hidden photos survive the move without passing through Google. -->
+     The photo database migrates through the declared BackupAgent
+     (.platform.AppBackupAgent), which exports it to plaintext inside the backup
+     payload via SqlCipherDbCodec and re-encrypts it under the new device's key on
+     restore. That codec path is the one that carries face/people metadata across.
+     The raw database file must therefore never travel on either channel: a restored
+     copy cannot be opened (the wrapping key never leaves the old device, the new
+     device mints a fresh passphrase, and Room then fails to open the file), so the
+     rules below exclude it and its sidecars everywhere as the control that applies
+     to device transfer and as the correct fallback if the agent is ever removed.
+
+     The vault is different by key custody, not by sensitivity: vault-db and
+     secure_vault are encrypted under the user's own password, so a raw device
+     transfer copy opens again with that same password and hidden photos survive a
+     phone move without passing through Google. Cloud backup excludes them — the
+     secure folder is hidden by intent and stays exportable only through its own
+     password-backed backup in the app.
+
+     The gallery photos themselves are MediaStore content, not app data: the
+     external domain is never included, and no rule here copies image or video
+     files. They move with the system's media transfer, and the restored index
+     re-validates against MediaStore on the first sync.
+
+     SCOPE: photos declares android:backupAgent=".platform.AppBackupAgent" and does
+     NOT set android:fullBackupOnly, so Android uses key/value backup here and the
+     <cloud-backup> section below is NOT consulted. Cloud content is exactly
+     AppBackupAgent's photosDbConfigs(this) — the photo database, exported to
+     plaintext by SqlCipherDbCodec and re-encrypted on restore — plus its
+     datastore_default file. The rules below govern <device-transfer>, and are
+     the correct cloud control if the backupAgent is ever removed. -->
 <data-extraction-rules>
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
     <cloud-backup disableIfNoEncryptionCapabilities="true">
-        <include domain="file" path="datastore_default.preferences_pb" />
+        <include domain="file" path="." />
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
+        <exclude domain="database" path="passwords-db" />
+        <exclude domain="database" path="passwords-db-wal" />
+        <exclude domain="database" path="passwords-db-shm" />
+        <exclude domain="database" path="passwords-db-journal" />
+        <exclude domain="database" path="vault-db" />
+        <exclude domain="database" path="vault-db-wal" />
+        <exclude domain="database" path="vault-db-shm" />
+        <exclude domain="database" path="vault-db-journal" />
+        <exclude domain="file" path="secure_vault" />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
     </cloud-backup>
     <device-transfer>
-        <!-- Whole-domain include so the -wal/-shm sidecars travel with each database. -->
+        <include domain="file" path="." />
         <include domain="database" path="." />
-        <include domain="file" path="secure_vault" />
-        <include domain="file" path="datastore_default.preferences_pb" />
+        <include domain="sharedpref" path="." />
+        <exclude domain="database" path="passwords-db" />
+        <exclude domain="database" path="passwords-db-wal" />
+        <exclude domain="database" path="passwords-db-shm" />
+        <exclude domain="database" path="passwords-db-journal" />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
     </device-transfer>
 </data-extraction-rules>

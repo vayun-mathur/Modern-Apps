@@ -10,7 +10,7 @@ import com.vayunmathur.library.room.RoomRepository
  * [RoomRepository], touching only [PhotoScanDao].
  */
 open class PhotoScanRepository internal constructor(context: Context) :
-    RoomRepository<PhotoDatabase>(context, PhotoDatabase::class) {
+    RoomRepository<PhotoDatabase>(context, PhotoDatabase::class, dbName = PHOTO_DB_NAME) {
 
     private val scanDao: PhotoScanDao get() = db.photoScanDao()
 

@@ -43,6 +43,9 @@ interface VaultPhotoDao {
     suspend fun delete(value: VaultPhoto): Int
 }
 
+/** On-device file name of the vault database (opened with the user's vault password). */
+const val VAULT_DB_NAME = "vault-db"
+
 /** Vault Database: a room database implementation for vault database. */
 @Database(entities = [VaultPhoto::class], version = 1, exportSchema = true)
 abstract class VaultDatabase : RoomDatabase() {

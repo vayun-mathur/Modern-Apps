@@ -48,6 +48,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.photos.ui.LocalColumnCount
 import com.vayunmathur.photos.R
 import com.vayunmathur.photos.Route
+import com.vayunmathur.photos.data.VAULT_DB_NAME
 import com.vayunmathur.photos.data.VaultPhoto
 import com.vayunmathur.photos.platform.SecureFolderViewModel
 import kotlin.math.roundToInt
@@ -88,7 +89,7 @@ fun SecureFolderPage(
                     IconSettings()
                 }
                 BackupButtons(
-                    dbConfigs = listOf("vault-db" to password),
+                    dbConfigs = listOf(VAULT_DB_NAME to password),
                     dbCodec = SqlCipherDbCodec,
                     extraFiles = listOf(File(context.filesDir, "secure_vault"))
                 )

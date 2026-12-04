@@ -17,7 +17,7 @@ class VaultRepository private constructor(
 ) : RoomRepository<VaultDatabase>(
     context,
     VaultDatabase::class,
-    dbName = "vault-db",
+    dbName = VAULT_DB_NAME,
     encryptionPassword = encryptionPassword,
     migrations = emptyList<Migration>(),
 ) {

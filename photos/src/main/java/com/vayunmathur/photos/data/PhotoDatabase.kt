@@ -1,5 +1,6 @@
 package com.vayunmathur.photos.data
 
+import android.content.Context
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Delete
@@ -9,7 +10,35 @@ import androidx.room3.Transaction
 import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import androidx.sqlite.execSQL
+import com.vayunmathur.library.util.DatabaseHelper
 import kotlinx.coroutines.flow.Flow
+
+/**
+ * On-device file name of the photo database. This is the shared
+ * [com.vayunmathur.library.room.RoomRepository] default name, kept explicit
+ * here so backup and repositories name one file: renaming it would strand
+ * every existing install's index.
+ */
+const val PHOTO_DB_NAME = "passwords-db"
+
+/**
+ * Backup config shared by [com.vayunmathur.photos.platform.AppBackupAgent]:
+ * the photo database paired with its SQLCipher passphrase. The passphrase is
+ * minted on first use exactly as the Room builder mints it, so a restore on
+ * a fresh device (where no AndroidKeyStore key exists yet) creates the new
+ * device's key and re-encrypts the imported plaintext under it instead of
+ * failing to read a passphrase that was never created.
+ */
+fun photosDbConfigs(context: Context): List<Pair<String, String>> {
+    val helper = DatabaseHelper(context)
+    val passphrase = if (!helper.isKeyGenerated()) {
+        helper.generateKey()
+        helper.createAndStorePassphrase(helper.getCipherForEncryption())
+    } else {
+        helper.getPassphrase()
+    }
+    return listOf(PHOTO_DB_NAME to passphrase)
+}
 
 /** Contract for photo dao. */
 @Dao

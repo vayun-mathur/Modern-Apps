@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
  * [RoomRepository], touching [FaceDao] (and [PhotoScanDao] for the scanned flag).
  */
 class FaceRepository private constructor(context: Context) :
-    RoomRepository<PhotoDatabase>(context, PhotoDatabase::class) {
+    RoomRepository<PhotoDatabase>(context, PhotoDatabase::class, dbName = PHOTO_DB_NAME) {
 
     private val faceDao: FaceDao get() = db.faceDao()
     private val scanDao: PhotoScanDao get() = db.photoScanDao()

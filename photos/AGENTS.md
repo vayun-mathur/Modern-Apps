@@ -190,6 +190,7 @@ _Install: ./install photos (dev by default)._
 - com/vayunmathur/photos/platform/SyncWorkerHelper.kt
 - com/vayunmathur/photos/platform/LiveWallpaperLauncher.kt
 - com/vayunmathur/photos/platform/WallpaperHelper.kt
+- com/vayunmathur/photos/platform/AppBackupAgent.kt — platform backup agent: carries the photo database (file `passwords-db`, named by `PHOTO_DB_NAME` in `data/PhotoDatabase.kt` with its `photosDbConfigs`) through `SqlCipherDbCodec` plus the `datastore_default` file, so face/people metadata (person names, hidden flags, face/OCR/CLIP payloads) survives a restore re-encrypted under the new device's key. The raw SQLCipher file and `secure_prefs` never ship (non-exportable keystore wrapping); gallery photos are MediaStore content and stay out of the payload. The secure-folder vault (`vault-db` + `secure_vault`, keyed by the user's password) travels raw only on device transfer and through its own in-app password export, never in cloud backup. Extraction rules in `src/main/res/xml/data_extraction_rules.xml` govern device transfer and mirror these exclusions
 
 ## Verify (this module only)
 ```

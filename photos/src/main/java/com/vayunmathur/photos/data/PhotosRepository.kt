@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
  * class). Consumers obtain data through here.
  */
 open class PhotosRepository internal constructor(context: Context) :
-    RoomRepository<PhotoDatabase>(context, PhotoDatabase::class) {
+    RoomRepository<PhotoDatabase>(context, PhotoDatabase::class, dbName = PHOTO_DB_NAME) {
 
     private val photoDao: PhotoDao get() = db.photoDao()
     private val faceDao: FaceDao get() = db.faceDao()
