@@ -14,7 +14,7 @@
     <string name="line">Ligne</string>
     <string name="new_folder">Nouveau dossier</string>
     <string name="new_file">Nouveau fichier</string>
-    <string name="delete_title">Supprimer %1$s ?</string>
+    <string name="delete_title">Supprimer %1$s ?</string>
     <string name="delete_message">Cette action est irréversible.</string>
     <string name="appearance">Apparence</string>
     <string name="editor">Éditeur</string>
@@ -30,7 +30,7 @@
     <string name="soft_wrap_desc">Renvoyer automatiquement les lignes longues à la ligne au lieu de les faire défiler horizontalement</string>
     <string name="go_to_line">Aller à la ligne</string>
     <string name="go">Aller</string>
-    <string name="discard_changes_title">Abandonner les modifications non enregistrées ?</string>
+    <string name="discard_changes_title">Abandonner les modifications non enregistrées ?</string>
     <string name="discard">Abandonner</string>
     <string name="match_case">Respecter la casse</string>
     <string name="use_regex">Expression régulière</string>
@@ -89,7 +89,7 @@
     <string name="reload">Recharger</string>
     <string name="keep_mine">Conserver ma version</string>
     <string name="exit_unsaved_title">Modifications non enregistrées</string>
-    <string name="exit_unsaved_message">Vous avez des modifications non enregistrées. Voulez-vous les enregistrer avant de quitter ?</string>
+    <string name="exit_unsaved_message">Vous avez des modifications non enregistrées. Voulez-vous les enregistrer avant de quitter ?</string>
     <string name="user_snippets">Extraits de code utilisateur</string>
     <string name="manage_snippets">Gérer les extraits de code</string>
     <string name="add_snippet">Ajouter un extrait de code</string>
@@ -112,7 +112,7 @@
     <string name="conflict_keep_both">Les deux</string>
     <string name="split_view">Vue fractionnée</string>
     <string name="experimental_editor">Éditeur expérimental</string>
-    <string name="experimental_editor_desc">Utiliser le nouveau moteur d’éditeur virtualisé (clavier physique ; en cours de développement)</string>
+    <string name="experimental_editor_desc">Utiliser le nouveau moteur d’éditeur virtualisé (clavier physique ; en cours de développement)</string>
     <string name="show_whitespace">Afficher les espaces blancs</string>
     <string name="show_whitespace_desc">Afficher les espaces et les tabulations en début de ligne dans l’éditeur expérimental</string>
     <string name="show_indent_guides">Guides d’indentation</string>
