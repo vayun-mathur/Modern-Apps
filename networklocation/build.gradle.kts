@@ -1,5 +1,8 @@
 plugins {
     id("common-conventions-app")
+    // Listing screenshots come from Compose previews (src/screenshotTest), not from an
+    // instrumented test on a device. Same `:networklocation:metadata` task name either way.
+    id("common-conventions-preview-metadata")
 }
 
 launcherIcon {

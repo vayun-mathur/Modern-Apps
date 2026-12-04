@@ -8,7 +8,7 @@ _Install: ./install networklocation (dev by default)._
 - Entry files: MainActivity.kt (database-setup UI) + provider/LocationProviderImpl.kt (system provider entry)
 - Deps: :library:locationprovider, :library:downloadservice
 - Metadata: metadata_data/networklocation.md (present)
-- Rust: yes / screenshotTest: no
+- Rust: yes / screenshotTest: yes
 
 ## Overview
 **Purpose:** Privileged system network-location + geocoder provider — Wi-Fi/cell fixes without GPS and offline geocoding, solved on-device in Rust. Beacons never leave the phone; internet only for one-time offline-DB downloads.

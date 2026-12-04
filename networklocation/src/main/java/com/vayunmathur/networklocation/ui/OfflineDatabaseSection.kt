@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.downloadservice.FileProgressItem
 import com.vayunmathur.library.downloadservice.ModelDownloadItem
@@ -35,6 +36,27 @@ import com.vayunmathur.networklocation.platform.OfflineDatabases
  */
 @Composable
 fun OfflineDatabaseSection(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
+    // Screenshot previews render this section with no databases installed. Layoutlib has
+    // no device-protected storage or DataStore to read that state from (both fail there
+    // rather than reporting "absent"), so previews short-circuit to that fixed state.
+    if (LocalInspectionMode.current) {
+        Column(modifier) {
+            Text("Offline databases", style = MaterialTheme.typography.titleMedium)
+            OfflineDatabaseBlurb()
+            for ((_, label, _) in offlineDatabaseEntries()) {
+                FileProgressItem(label = label, progress = 0.0, speedMbps = 0.0, isDone = false)
+            }
+            Button(
+                onClick = {},
+                enabled = false,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            ) {
+                Text("Download offline databases")
+            }
+        }
+        return
+    }
+
     val context = LocalContext.current
     val ds = remember { DataStoreUtils.getInstance(context) }
 
