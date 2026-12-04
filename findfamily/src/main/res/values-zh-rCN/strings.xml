@@ -122,4 +122,5 @@
     <string name="gps_fallback_warning_content_description">网络位置信息不可用</string>
     <string name="gps_fallback_warning_title">仅使用 GPS</string>
     <string name="gps_fallback_warning_body">此设备未开启网络位置信息功能，因此 FindFamily 仅使用 GPS 来持续追踪您的位置信息。GPS 定位更准确，但可能会显著消耗电池电量。如需降低耗电量，请在设备设置中开启网络（WLAN 和移动网络）位置信息功能。</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
