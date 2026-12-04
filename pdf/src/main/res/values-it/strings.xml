@@ -35,4 +35,12 @@
     <string name="aa">Aa</string>
     <string name="sign">Firma</string>
     <string name="pdf_page_failed">Questa pagina non può essere visualizzata</string>
+    <string name="note_text"></string>
+    <string name="line_width"></string>
+    <string name="callout"></string>
+    <string name="searchable_ocr"></string>
+    <string name="safe_pdf_not_a_pdf"></string>
+    <string name="append_pdf"></string>
+    <string name="text"></string>
+    <string name="sticky_note"></string>
 </resources>
