@@ -115,12 +115,10 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_destroyOcr; (_class: JClass<'l>,
     if handle == 0 {
         return;
     }
-    // The write side of `OCR_LIFETIME`: waits for any in-flight recognise pass
-    // to finish before the handle is freed (issue #944). Each `Net`'s Drop
-    // waits for the device to go idle.
-    let _lifetime = OCR_LIFETIME
-        .write()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // The same exclusive `OCR_LIFETIME` lock the recognise passes hold:
+    // waits for any in-flight pass to finish before the handle is freed
+    // (issue #944). Each `Net`'s Drop waits for the device to go idle.
+    let _lifetime = ocr_use_guard();
     // SAFETY: the caller guarantees this came from `createPpocr` and has not been
     // destroyed; the guard guarantees no pass is using it concurrently.
     drop(unsafe { Box::from_raw(handle as *mut OcrHandle) });

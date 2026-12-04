@@ -51,6 +51,7 @@ pub mod logmel;
 pub mod logmel_extra;
 pub mod microfrontend;
 pub mod nets;
+pub(crate) mod ocr_guard;
 pub mod post;
 pub mod preprocess;
 // `#[macro_use]` so `timing!` is in scope for the modules declared after this one, which is
