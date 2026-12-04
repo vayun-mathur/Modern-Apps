@@ -101,4 +101,8 @@
         <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> objekt(i) on visatud prügikasti</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> objekt(i) on visatud prügikasti</item>
     </plurals>
+    <string name="searching_files"></string>
+    <string name="editor_save_failed"></string>
+    <string name="editor_load_failed"></string>
+    <string name="no_search_results"></string>
 </resources>
