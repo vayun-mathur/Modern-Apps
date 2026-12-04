@@ -26,7 +26,9 @@
     <string name="sync_in_progress">正在同步…</string>
     <string name="sync_step_fdroid">正在检查 F-Droid 构建…</string>
     <string name="sync_step_modern_apps">正在检查 Modern Apps…</string>
-    <plurals name="sync_done"><item quantity="other">目录已更新 — %1$d 个应用</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="other">目录已更新 — %1$d 个应用</item>
+    </plurals>
     <string name="sync_failed_all">两个来源均未同步。您的现有目录未更改。</string>
     <string name="sync_failed_fdroid">F-Droid 未同步。现有应用未更改。</string>
     <string name="sync_failed_modern_apps">Modern Apps 未同步。现有应用未更改。</string>
@@ -85,4 +87,7 @@
     <string name="trust_bullet">• %1$s</string>
     <string name="trust_play_title">Google Play</string>
     <string name="source_play">Play 商店（匿名）</string>
+    <string name="trust_modern_apps_title" translatable="false"></string>
+    <string name="source_modern_apps" translatable="false"></string>
+    <string name="source_chip_modern_apps" translatable="false"></string>
 </resources>
