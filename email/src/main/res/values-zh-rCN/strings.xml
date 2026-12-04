@@ -4,7 +4,9 @@
     <string name="all_accounts">所有账号</string>
     <string name="add_account">添加账号</string>
     <string name="logout_current_account">退出登录当前账号</string>
-    <plurals name="selected_count"><item quantity="other">已选择 <xliff:g id="count" example="3">%1$d</xliff:g> 项</item></plurals>
+    <plurals name="selected_count">
+        <item quantity="other">已选择 <xliff:g id="count" example="3">%1$d</xliff:g> 项</item>
+    </plurals>
     <string name="reply">回复</string>
     <string name="forward">转发</string>
     <string name="compose">撰写</string>
@@ -147,4 +149,9 @@
     <string name="email_address_optional">电子邮件地址（可选）</string>
     <string name="reading">阅读</string>
     <string name="use_app_password_instead">改用应用密码</string>
+    <string name="allow_insecure_certificates"></string>
+    <string name="allow_insecure_certificates_summary"></string>
+    <string name="action_mark_as_read"></string>
+    <string name="action_delete"></string>
+    <string name="action_mark_as_unread"></string>
 </resources>
