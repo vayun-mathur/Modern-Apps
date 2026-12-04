@@ -274,16 +274,4 @@
     <string name="edit_with_label">Redigera med My App</string>
     <string name="live_wallpaper_description">Animerad bakgrund från dina bilder</string>
     <string name="live_wallpaper_unavailable">Levande bakgrunder stöds inte på den här enheten</string>
-    <string name="people_delete"></string>
-    <string name="action_favorite"></string>
-    <string name="people_delete_confirm"></string>
-    <string name="gallery_empty_title"></string>
-    <string name="gallery_empty_message"></string>
-    <string name="favorites_empty"></string>
-    <string name="people_hide"></string>
-    <string name="action_unfavorite"></string>
-    <string name="label_favorites"></string>
-    <string name="manage_media_required"></string>
-    <string name="people_name"></string>
-    <string name="favorite_failed"></string>
 </resources>
