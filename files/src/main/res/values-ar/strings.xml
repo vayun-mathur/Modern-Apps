@@ -39,7 +39,7 @@
     <string name="new_name_label">الاسم الجديد</string>
     <plurals name="copied_n">
         <item quantity="one">تم نسخ <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
-                <item quantity="zero">تم نسخ <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
+        <item quantity="zero">تم نسخ <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
         <item quantity="two">تم نسخ <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
         <item quantity="few">تم نسخ <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
         <item quantity="many">تم نسخ <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
@@ -47,7 +47,7 @@
     </plurals>
     <plurals name="cut_n">
         <item quantity="one">قص <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
-                <item quantity="zero">قص <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
+        <item quantity="zero">قص <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
         <item quantity="two">قص <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
         <item quantity="few">قص <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
         <item quantity="many">قص <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
@@ -55,7 +55,7 @@
     </plurals>
     <plurals name="ready_to_paste">
         <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر جاهزة للنسخ</item>
-                <item quantity="zero"><xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر جاهزة للنسخ</item>
+        <item quantity="zero"><xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر جاهزة للنسخ</item>
         <item quantity="two"><xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر جاهزة للنسخ</item>
         <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر جاهزة للنسخ</item>
         <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر جاهزة للنسخ</item>
@@ -97,7 +97,7 @@
     <string name="empty_trash">إفراغ سلة المهملات</string>
     <plurals name="delete_permanently_title">
         <item quantity="one">حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا؟</item>
-                <item quantity="zero">حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا؟</item>
+        <item quantity="zero">حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا؟</item>
         <item quantity="two">حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا؟</item>
         <item quantity="few">حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا؟</item>
         <item quantity="many">حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا؟</item>
@@ -106,7 +106,7 @@
     <string name="delete_permanently_message">لا يمكن التراجع عن هذا. لن يمكن نقل المجلدات وبعض الملفات إلى سلة المهملات.</string>
     <plurals name="moved_to_trash">
         <item quantity="one">تم نقل <xliff:g id="count" example="3"> %1$d</xliff:g> عنـ(ا)صر إلى سلة المهملات</item>
-                <item quantity="zero">تم نقل <xliff:g id="count" example="3"> %1$d</xliff:g> عنـ(ا)صر إلى سلة المهملات</item>
+        <item quantity="zero">تم نقل <xliff:g id="count" example="3"> %1$d</xliff:g> عنـ(ا)صر إلى سلة المهملات</item>
         <item quantity="two">تم نقل <xliff:g id="count" example="3"> %1$d</xliff:g> عنـ(ا)صر إلى سلة المهملات</item>
         <item quantity="few">تم نقل <xliff:g id="count" example="3"> %1$d</xliff:g> عنـ(ا)صر إلى سلة المهملات</item>
         <item quantity="many">تم نقل <xliff:g id="count" example="3"> %1$d</xliff:g> عنـ(ا)صر إلى سلة المهملات</item>
@@ -114,7 +114,7 @@
     </plurals>
     <plurals name="restored_n">
         <item quantity="one">تم استعادة <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
-                <item quantity="zero">تم استعادة <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
+        <item quantity="zero">تم استعادة <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
         <item quantity="two">تم استعادة <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
         <item quantity="few">تم استعادة <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
         <item quantity="many">تم استعادة <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر</item>
@@ -122,11 +122,15 @@
     </plurals>
     <plurals name="deleted_forever_n">
         <item quantity="one">تم حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا</item>
-                <item quantity="zero">تم حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا</item>
+        <item quantity="zero">تم حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا</item>
         <item quantity="two">تم حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا</item>
         <item quantity="few">تم حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا</item>
         <item quantity="many">تم حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا</item>
         <item quantity="other">تم حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا</item>
     </plurals>
     <string name="trash_request_failed">تعذّر فتح طلب سلة المهملات</string>
+    <string name="searching_files"></string>
+    <string name="editor_save_failed"></string>
+    <string name="editor_load_failed"></string>
+    <string name="no_search_results"></string>
 </resources>
