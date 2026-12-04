@@ -32,7 +32,12 @@
     <string name="sync_in_progress">Synchronizacja…</string>
     <string name="sync_step_fdroid">Sprawdzanie kompilacji F-Droid…</string>
     <string name="sync_step_modern_apps">Sprawdzanie Modern Apps…</string>
-    <plurals name="sync_done"><item quantity="one">Katalog zaktualizowany — %1$d aplikacji</item><item quantity="few">Katalog zaktualizowany — %1$d aplikacji</item><item quantity="many">Katalog zaktualizowany — %1$d aplikacji</item><item quantity="other">Katalog zaktualizowany — %1$d aplikacji</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Katalog zaktualizowany — %1$d aplikacji</item>
+        <item quantity="few">Katalog zaktualizowany — %1$d aplikacji</item>
+        <item quantity="many">Katalog zaktualizowany — %1$d aplikacji</item>
+        <item quantity="other">Katalog zaktualizowany — %1$d aplikacji</item>
+    </plurals>
     <string name="sync_failed_all">Żadne ze źródeł nie zostało zsynchronizowane. Twój obecny katalog pozostał niezmieniony.</string>
     <string name="sync_failed_fdroid">F-Droid nie został zsynchronizowany. Istniejące aplikacje pozostały niezmienione.</string>
     <string name="sync_failed_modern_apps">Modern Apps nie zostało zsynchronizowane. Istniejące aplikacje pozostały niezmienione.</string>
@@ -237,4 +242,7 @@
     <string name="install_confirm_body">Dotknij, aby potwierdzić aktualizację.</string>
     <string name="install_confirm_channel_name">Potwierdzenia instalacji</string>
     <string name="install_confirm_channel_description">Prosi o potwierdzenie aktualizacji, która pojawiła się, gdy sklep był uruchomiony w tle.</string>
+    <string name="trust_modern_apps_title" translatable="false"></string>
+    <string name="source_modern_apps" translatable="false"></string>
+    <string name="source_chip_modern_apps" translatable="false"></string>
 </resources>
