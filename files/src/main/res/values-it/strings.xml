@@ -107,9 +107,4 @@
         <item quantity="many">Eleminati definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
         <item quantity="other">Eleminati definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
     </plurals>
-    <string name="trash_request_failed"></string>
-    <string name="searching_files"></string>
-    <string name="editor_save_failed"></string>
-    <string name="editor_load_failed"></string>
-    <string name="no_search_results"></string>
 </resources>

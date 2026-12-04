@@ -129,8 +129,4 @@
         <item quantity="other">تم حذف <xliff:g id="count" example="3">%1$d</xliff:g> عنـ(ا)صر نهائيًا</item>
     </plurals>
     <string name="trash_request_failed">تعذّر فتح طلب سلة المهملات</string>
-    <string name="searching_files"></string>
-    <string name="editor_save_failed"></string>
-    <string name="editor_load_failed"></string>
-    <string name="no_search_results"></string>
 </resources>
