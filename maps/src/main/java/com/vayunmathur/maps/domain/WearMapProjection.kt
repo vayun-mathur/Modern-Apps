@@ -1,4 +1,4 @@
-package com.vayunmathur.maps.wear.domain
+package com.vayunmathur.maps.domain
 
 import com.vayunmathur.library.wearlink.maps.WearLineKind
 import com.vayunmathur.library.wearlink.maps.WearMapLine

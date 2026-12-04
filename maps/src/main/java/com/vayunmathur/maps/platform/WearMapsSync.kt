@@ -80,6 +80,9 @@ object WearMapsSync {
     private var routeWasActive = false
 
     fun start(context: Context) {
+        // Phone experience only: on a watch the sync/WearLinkBridge side
+        // receives the region/route/position instead of publishing them.
+        if (FormFactor.isWatch(context)) return
         val appContext = context.applicationContext
         if (node != null) return
         synchronized(this) {

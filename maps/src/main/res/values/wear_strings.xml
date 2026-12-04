@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Maps</string>
     <string name="wear_no_region">No map synced yet. Open Maps on your phone to sync this watch.</string>
     <string name="wear_stale">Stale · last map from your phone</string>
     <string name="wear_offline">Offline · showing the last map</string>

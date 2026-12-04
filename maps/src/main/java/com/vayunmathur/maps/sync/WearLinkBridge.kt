@@ -1,11 +1,11 @@
-package com.vayunmathur.maps.wear.sync
+package com.vayunmathur.maps.sync
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
-import com.vayunmathur.maps.wear.data.WearMapsStore
+import com.vayunmathur.maps.data.WearMapsStore
 import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
 import com.vayunmathur.library.wearlink.maps.WearMapsProtocol
 import com.vayunmathur.library.wearlink.maps.WearPosition

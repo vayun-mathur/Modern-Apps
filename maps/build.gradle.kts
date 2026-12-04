@@ -131,10 +131,17 @@ dependencies {
     // WorkManager: the map-overlay check worker outlives the settings screen.
     implementation(project(":library:work"))
 
-    // Phone side of the Wear OS companion (platform/WearMapsSync): region
-    // snapshot + route overlay to :maps:wear, which shares this app's
-    // applicationId and signing certificate.
+    // Both sides of the Wear OS sync live in this one APK (same
+    // applicationId and signing, as the WearLink handshake requires):
+    // platform/WearMapsSync publishes the phone region/route/position,
+    // sync/WearLinkBridge receives them on a watch. FormFactor picks
+    // the side at runtime.
     implementation(project(":library:wearlink"))
+    // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
+    // watch data/sync code writes through.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(project(":library:log"))
 
     // Manifest JSON parsing (pure JVM: unit-testable, unlike org.json).
     implementation(libs.kotlinx.serialization.json)

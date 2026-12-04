@@ -1,4 +1,4 @@
-package com.vayunmathur.maps.wear.ui
+package com.vayunmathur.maps.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,10 +14,10 @@ import com.vayunmathur.library.wearlink.maps.WearMapSnapshot
 import com.vayunmathur.library.wearlink.maps.WearPosition
 import com.vayunmathur.library.wearlink.maps.WearRouteState
 import com.vayunmathur.library.wearlink.maps.wearDequantize
-import com.vayunmathur.maps.wear.domain.WearMapProjection
-import com.vayunmathur.maps.wear.domain.wearBasemapLines
-import com.vayunmathur.maps.wear.domain.wearOffsetInSnapshot
-import com.vayunmathur.maps.wear.domain.wearRoutePointInSnapshot
+import com.vayunmathur.maps.domain.WearMapProjection
+import com.vayunmathur.maps.domain.wearBasemapLines
+import com.vayunmathur.maps.domain.wearOffsetInSnapshot
+import com.vayunmathur.maps.domain.wearRoutePointInSnapshot
 import kotlin.math.cos
 import kotlin.math.sin
 

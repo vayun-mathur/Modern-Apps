@@ -4,9 +4,9 @@
 
 _Install: ./install maps (dev by default)._
 - Gradle: :maps / dir: maps/
-- Package roots present: ui, data, domain, platform, service, intents, util (single JNI-exception file)
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt (`Route` + `Navigation` in their own files beside it)
-- Deps: :library:map, :library:image, :library:network, :library:downloadservice
+- Package roots present: ui, data, domain, platform, service, intents, sync, util (single JNI-exception file)
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt (`Route` + `Navigation` in their own files beside it), ui/WearMainActivity.kt
+- Deps: :library:map, :library:image, :library:network, :library:downloadservice, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/maps.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -20,6 +20,40 @@ _Install: ./install maps (dev by default)._
 - Handles external `geo:` / `google.navigation:` / Google-Maps links from other apps
 **Architecture / data-flow:** `ui/` map surface + sheets over per-concern `platform/` ViewModels (`SelectedFeatureViewModel`, `MapsSearchViewModel`, `SavedPlacesViewModel`, …) → `data/` stores/parsers + `data/OfflineRouter*` routing against the memory-mapped archive; guidance runs in the `service/NavigationService` foreground service via `NavigationSessionManager`. `onCreateBeforeContent`: `NetworkClient.init(FIRST_PARTY)` → delete the legacy `world_z0-6.pmtiles` → route the cold-start deep link; `Content()` gates on the `.mamaps` download before the map renders.
 **Entry points + reading order:** `Route` (`MapPage` / `SavedPlacesPage` / `SettingsPage` / `StreetView` / `Navigating` + dialog destinations) → `MainActivity.kt` (`handleIntent`, `navigateTo`) → `ui/MapPage.kt` → `platform/SelectedFeatureViewModel.kt` → `data/OfflineRouterRoadRoutes.kt`.
+
+## One APK, two form factors (phone + watch)
+This module is the single Maps APK for phones and watches: same
+`applicationId = "com.vayunmathur.maps"` and signing on both, as the
+WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), plus
+touchscreen not-required and
+`com.google.android.wearable.standalone=false`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones and watches alike. `platform/FormFactor.kt` reads
+`PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole
+launcher entry) forwards watches to `ui/WearMainActivity` before any
+phone state loads; phones get the map UI. The phone sync
+(`platform/WearMapsSync`) gates on the same signal and never starts
+on a watch; the watch experience carries no manifest receivers, so no
+receiver gating is needed.
+
+## Wear sync (Watch companion, both sides in this module)
+**Protocol:** shared wire types live in `:library:wearlink` at
+`com.vayunmathur.library.wearlink.maps.WearMapsProtocol`; the
+golden-JSON tests in this module pin the shared code's wire format.
+- Region snapshot: WearLink data item (`/maps/region`, phone -> watch) — bounded, simplified, quantized vector geometry for the watch Canvas renderer; the watch carries no tile stack and no planet data
+- Route overlay: WearLink data item (`/maps/route`, phone -> watch); `active=false` is the explicit clear when navigation ends
+- Position: WearLink data item (`/maps/position`, phone -> watch)
+- Watch state: WearLink data item (`/maps/watch-state`, watch -> phone)
+- Fresh region: WearLink message (`/maps/request-region`), watch -> phone
+- **Transport: WearLink (RFCOMM, no Play services)** — phone side `platform/WearMapsSync.kt`, watch side `sync/WearLinkBridge.kt`; app-lifecycle-bound. The phone supplies the region and is the position source (its location manager / navigation session); the watch runs no GPS of its own. The phone republishes the region when the user nears the snapshot edge (hysteresis, 65% of radius); with the link down the watch renders the last region with a stale/offline label — never as live data.
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, no launcher filter) routes `ui/WearRoute` over the rendered map home / route detail / saved-places glance.
+- The watch renders one phone-supplied vector snapshot with a plain Canvas projection (`ui/WearMapCanvas.kt`, `domain/WearMapProjection.kt`): no tile stack, no planet data, north-up; the phone has no Home/Work saved-place concept, so the saved glance shows saved places with distance — no ETA is invented.
+- Watch state persists in `data/WearMapsStore` (`wear-maps-*.json`); watch strings are in `res/values/wear_strings.xml`.
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:maps:metadata` into `metadata_data/photos/maps/wear/`; phone shots use the `phone` bucket.
 **Dialogs + screenshots:** every dialog is a `Route.…Dialog` destination (`DialogPage()` entries in `Navigation.kt`, args in the route, stateless content under `ui/dialogs/`; hosts act on the ViewModels, the contact chooser returns its pick via the `RESULT_CONTACT_ADDRESS_*` result keys) — never `show…`/pending-target state in a screen. Each route has a deterministic capture in `src/screenshotTest` (`<n>-<route-key>`, group `phone`); `StreetView` is exempted in `Route.kt` (live Google panorama + GL sphere). Search is a sheet over the live map, so `SearchSheet` carries a `SCAFFOLD SEARCH EXCEPTION`.
 **Gotchas:**
 - The `.mamaps` gate hosts app start — the archive URL must be live before a version ships; `adb push` the file to sideload a locally built archive
@@ -32,6 +66,14 @@ _Install: ./install maps (dev by default)._
 - com/vayunmathur/maps/MainActivity.kt — geo-link handling, archive gate
 - com/vayunmathur/maps/Route.kt — `Route` destinations incl. `…Dialog` routes
 - com/vayunmathur/maps/Navigation.kt — `MainNavigation` entries (`DialogPage()` dialog hosts)
+### Watch experience (ui/ + platform/ + data/ + domain/ + sync/)
+- com/vayunmathur/maps/ui/WearMainActivity.kt — watch entry (WearShellActivity)
+- com/vayunmathur/maps/ui/WearRoute.kt, WearMapScreen.kt, WearMapCanvas.kt, WearRouteDetailScreen.kt, WearSavedScreen.kt
+- com/vayunmathur/maps/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
+- com/vayunmathur/maps/platform/WearMapsSync.kt — phone sync publisher (gated to phones)
+- com/vayunmathur/maps/sync/WearLinkBridge.kt — watch sync receiver + watch-state publisher
+- com/vayunmathur/maps/data/WearMapsStore.kt — persisted watch region/route/position
+- com/vayunmathur/maps/domain/WearMapProjection.kt — north-up Canvas projection + route/saved helpers
 ### platform/ — Android Auto surface
 - com/vayunmathur/maps/platform/MapsCarAppService.kt
 - com/vayunmathur/maps/platform/MapsSession.kt

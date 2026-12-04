@@ -1,4 +1,4 @@
-package com.vayunmathur.maps.wear.ui
+package com.vayunmathur.maps.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,9 +16,9 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.maps.wear.R
-import com.vayunmathur.maps.wear.data.WearMapsStore
-import com.vayunmathur.maps.wear.domain.wearDistanceM
+import com.vayunmathur.maps.R
+import com.vayunmathur.maps.data.WearMapsStore
+import com.vayunmathur.maps.domain.wearDistanceM
 
 /**
  * Saved places glance: name + distance from the user (phone position, or

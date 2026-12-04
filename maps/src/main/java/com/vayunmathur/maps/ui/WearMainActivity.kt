@@ -1,9 +1,9 @@
-package com.vayunmathur.maps.wear.ui
+package com.vayunmathur.maps.ui
 
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.wearlink.WearShellActivity
-import com.vayunmathur.maps.wear.data.WearMapsStore
-import com.vayunmathur.maps.wear.sync.WearLinkBridge
+import com.vayunmathur.maps.data.WearMapsStore
+import com.vayunmathur.maps.sync.WearLinkBridge
 
 /**
  * Watch maps entry: the rendered map home, route detail and saved glance,

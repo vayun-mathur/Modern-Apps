@@ -1,4 +1,4 @@
-package com.vayunmathur.maps.wear.ui
+package com.vayunmathur.maps.ui
 
 /** Watch navigation destinations mirroring the phone IA: map home, route detail, saved glance. */
 sealed interface WearRoute {

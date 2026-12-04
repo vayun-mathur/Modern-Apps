@@ -1,4 +1,4 @@
-package com.vayunmathur.maps.wear.ui
+package com.vayunmathur.maps.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -56,11 +56,11 @@ private val fixtureRoute = WearRouteState(
 )
 
 /**
- * Store listing images for `:maps:wear` — every top-level screen/route (map, route detail, saved).
+ * Store listing images for the watch experience of `:maps` — every top-level screen/route (map, route detail, saved).
  * The map capture renders the real Canvas vector renderer over a literal snapshot fixture.
- * `./gradlew :maps:wear:metadata` copies renders into `metadata_data/photos/maps-wear/wear/`.
+ * `./gradlew :maps:metadata` copies renders into `metadata_data/photos/maps/wear/`.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-map-round", device = ROUND, group = "wear")

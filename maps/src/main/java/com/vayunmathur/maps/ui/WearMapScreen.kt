@@ -1,4 +1,4 @@
-package com.vayunmathur.maps.wear.ui
+package com.vayunmathur.maps.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyRow
@@ -23,10 +23,10 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.maps.wear.R
-import com.vayunmathur.maps.wear.data.WearMapsStore
-import com.vayunmathur.maps.wear.domain.wearIsStale
-import com.vayunmathur.maps.wear.sync.WearLinkBridge
+import com.vayunmathur.maps.R
+import com.vayunmathur.maps.data.WearMapsStore
+import com.vayunmathur.maps.domain.wearIsStale
+import com.vayunmathur.maps.sync.WearLinkBridge
 import kotlinx.coroutines.launch
 
 /**

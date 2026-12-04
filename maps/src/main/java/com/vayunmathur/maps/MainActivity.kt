@@ -9,6 +9,7 @@ import com.vayunmathur.maps.platform.TransitStopsViewModel
 import android.Manifest
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -49,6 +50,8 @@ import com.vayunmathur.maps.domain.RouteService
 import com.vayunmathur.maps.platform.SavedPlacesViewModel
 import com.vayunmathur.maps.platform.SelectedFeatureViewModel
 import com.vayunmathur.maps.platform.MapSettingsViewModel
+import com.vayunmathur.maps.platform.FormFactor
+import com.vayunmathur.maps.ui.WearMainActivity
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.Dispatchers
@@ -59,8 +62,27 @@ import kotlinx.serialization.Serializable
 import com.vayunmathur.library.map.GeoPoint
 import java.io.File
 
-/** Main Activity: a ma activity implementation for main activity. */
+/**
+ * Sole launcher entry of the single merged Maps APK. On a watch (the
+ * `android.hardware.type.watch` system feature, see [FormFactor]) it hands
+ * off to [WearMainActivity] and finishes before any phone state (network
+ * init, phone WearLink sync, archive gate, permission gate) is touched;
+ * on a phone it owns the map/navigation UI and the phone side of the
+ * watch sync.
+ */
 class MainActivity : MaActivity() {
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
 
     /** Shared constants and helpers for MainActivity. */
     companion object {
@@ -84,6 +106,7 @@ class MainActivity : MaActivity() {
     private val searchVm: MapsSearchViewModel by viewModels()
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         // FIRST_PARTY: data.maproj.org tiles + amenities + api.maproj.org -> ISRG+GTS
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         // Wear watch companion (region snapshot + route overlay over
@@ -120,6 +143,10 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun AppTheme(content: @Composable () -> Unit) {
+        if (routedToWear) {
+            content()
+            return
+        }
         val ds = DataStoreUtils.getInstance(this)
         val themeMode by ds.stringFlow(MapPreferences.KEY_THEME_MODE)
             .collectAsState(initial = ds.getString(MapPreferences.KEY_THEME_MODE))
@@ -128,6 +155,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         val ds = DataStoreUtils.getInstance(this)
         // One download: the single-archive `.mamaps` carries the tiles
         // plus every former side file as sections (graph metadata /
@@ -181,6 +211,7 @@ class MainActivity : MaActivity() {
     // Warm start: the app was already running when another app fired a geo:/maps/
     // navigation intent at us. singleTop (see AndroidManifest) routes it here.
     override fun onNewIntent(intent: Intent) {
+        if (routedToWear) return
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)

@@ -1,4 +1,4 @@
-package com.vayunmathur.maps.wear.data
+package com.vayunmathur.maps.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
@@ -64,7 +64,7 @@ class WearMapsStore private constructor(private val context: Context) {
 
     /** Applies a route state; `active=false` clears the overlay (route ended). */
     fun setRoute(state: WearRouteState) {
-        val applied = com.vayunmathur.maps.wear.domain.wearApplyRouteState(_route.value, state)
+        val applied = com.vayunmathur.maps.domain.wearApplyRouteState(_route.value, state)
         _route.value = applied
         if (applied == null) {
             runCatching { routeFile.delete() }
@@ -80,7 +80,7 @@ class WearMapsStore private constructor(private val context: Context) {
     }
 
     private fun publishWatchState() {
-        com.vayunmathur.maps.wear.sync.WearLinkBridge.publishWatchState(context)
+        com.vayunmathur.maps.sync.WearLinkBridge.publishWatchState(context)
     }
 
     /** The watch-state document the bridge republishes on connect. */
