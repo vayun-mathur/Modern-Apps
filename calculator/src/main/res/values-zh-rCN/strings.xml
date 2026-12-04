@@ -31,5 +31,4 @@
     <string name="calculator_widget_transparent">透明背景</string>
     <string name="calculator_widget_transparent_summary">显示键盘后面的壁纸。按键保持填充状态，因此它们仍然可读。</string>
     <string name="absolute_time">绝对时刻</string>
-    <string name="history_entry_content_description"></string>
 </resources>

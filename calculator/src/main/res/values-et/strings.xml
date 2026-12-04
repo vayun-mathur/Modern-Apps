@@ -31,5 +31,4 @@
     <string name="calculator_widget_transparent">Läbipaistev taust</string>
     <string name="calculator_widget_transparent_summary">Numbriklahvistiku taustana näed üldist taustapilti. Ei kehti numbriklahvidele - need jäävad alati eristatavateks.</string>
     <string name="absolute_time">Absoluutne aeg</string>
-    <string name="history_entry_content_description"></string>
 </resources>

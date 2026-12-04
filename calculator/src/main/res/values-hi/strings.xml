@@ -1,35 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="key_date"></string>
-    <string name="currency_unavailable"></string>
-    <string name="add_function"></string>
-    <string name="toggle_curve_visibility"></string>
-    <string name="key_datetime"></string>
-    <string name="absolute_time"></string>
-    <string name="converter_result"></string>
-    <string name="currency_retry"></string>
-    <string name="units"></string>
-    <string name="key_time"></string>
-    <string name="ok"></string>
-    <string name="units_widget_label"></string>
-    <string name="feature_intersection"></string>
-    <string name="feature_y_intercept"></string>
-    <string name="history_entry_content_description"></string>
-    <string name="calculator_widget_description"></string>
-    <string name="feature_root"></string>
-    <string name="converter_from"></string>
-    <string name="calculator_widget_transparent"></string>
-    <string name="units_widget_description"></string>
-    <string name="currency_loading"></string>
-    <string name="converter_to"></string>
-    <string name="insert_unit"></string>
-    <string name="converter_value"></string>
-    <string name="app_name"></string>
-    <string name="convert_to"></string>
-    <string name="select_time"></string>
-    <string name="calculator_widget_transparent_summary"></string>
-    <string name="feature_minimum"></string>
-    <string name="units_widget_choose_category"></string>
-    <string name="feature_maximum"></string>
-    <string name="calculator_widget_label"></string>
-</resources>
+    </resources>
