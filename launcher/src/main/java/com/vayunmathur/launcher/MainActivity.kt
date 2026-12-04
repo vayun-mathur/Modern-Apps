@@ -105,8 +105,10 @@ class MainActivity : MaActivity(), ActivityBridge {
         if (routedToWear) return
         tvMode = isTvMode()
         viewModel.bridge = this
-        // Wear favorites sync (phone hotseat -> watch launcher). No-op state
-        // when there is no watch: absence is normal, never an error.
+        // Wear favorites sync over the Watch conduit client (phone hotseat
+        // -> watch launcher; no Bluetooth prompt here — prompting is the
+        // Watch app's job). No-op state when there is no watch: absence is
+        // normal, never an error.
         if (!tvMode) com.vayunmathur.launcher.sync.WearLauncherSync.get(this).start()
     }
 

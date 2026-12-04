@@ -12,8 +12,9 @@ import com.vayunmathur.library.wearlink.launcher.buildWearFavorites
 import com.vayunmathur.library.wearlink.launcher.wearLauncherCompanionPresent
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,12 +35,15 @@ data class WearLauncherSyncState(
 )
 
 /**
- * Phone side of the launcher wear sync over WearLink (RFCOMM,
- * :library:wearlink): presence is a completed handshake, the favorites
- * snapshot is a data item, and the watch's request-sync is a message
- * handled here while this process lives. There is no Play-services
- * listener service: a request arriving while the launcher is dead waits
- * until it next runs (it republish on connect in any case).
+ * Phone side of the launcher wear sync over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns):
+ * presence is the peer-link Connected state the conduit reports, the
+ * favorites snapshot is a data item, and the watch's request-sync is a
+ * message handled here while this process lives. There is no
+ * Play-services listener service: a request arriving while the launcher
+ * is dead waits until it next runs, and the snapshot republishes on
+ * conduit Connected.
  *
  * Only the hotseat - the pinned/favorites row - is exported. The paged
  * workspace, folders and widgets stay phone-only by design (see the
@@ -82,7 +86,13 @@ class WearLauncherSync private constructor(context: Context) {
         }
     }
 
-    private val node = WearLinkNode(appContext, WearLauncherProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the launcher paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node = WearLinkClientNode(
+        appContext,
+        ConduitProtocol.routeKey(WearLauncherProtocol.FAVORITES_PATH),
+        listener,
+    )
     private var started = false
 
     fun start() {
@@ -120,7 +130,7 @@ class WearLauncherSync private constructor(context: Context) {
                 )
             }
         } else {
-            Log.status(TAG, "publish favorites not delivered (no live WearLink session)")
+            Log.status(TAG, "publish favorites not delivered (conduit link not connected)")
         }
     }
 

@@ -38,7 +38,7 @@ bridge (`sync/WearLinkBridge`) only from `ui/WearMainActivity`, so
 neither runs on the wrong form factor.
 
 ## Watch experience (in this module)
-- `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, no
+- `ui/WearMainActivity` (`exported=false`, no
   launcher/HOME filter of its own) routes `ui/WearRoute` over home
   (synced favorites, watch-local recents, companion shortcuts) /
   all-apps drawer with local filter / settings rows that open only
@@ -56,12 +56,12 @@ neither runs on the wrong form factor.
   `:launcher:metadata` into `metadata_data/photos/launcher/wear/`;
   phone shots use the `phone` bucket.
 
-## Wear sync (phone <-> watch, one APK)
+## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
-- Favorites + watch-state sync: WearLink data items (`/launcher/favorites`, `/launcher/watch-state`)
-- Sync request: WearLink message (`/launcher/request-sync`), watch -> phone only
+- Favorites + watch-state sync: conduit data items (`/launcher/favorites`, `/launcher/watch-state`)
+- Sync request: conduit message (`/launcher/request-sync`), watch -> phone only
 - Only the phone hotseat (pinned row) syncs — not the workspace grid, folders or widgets. Recents are watch-local and never sync.
-- Transport: :library:wearlink (RFCOMM, no Play services); phone side `sync/WearLauncherSync`, watch side `sync/WearLinkBridge`
+- **Transport: Watch conduit client** — phone side `sync/WearLauncherSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `launcher`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; favorites republish on conduit `Connected`.
 
 **Gotchas:**
 - Exempt from the raw-animation rule: built on `animateBounds`/`Animatable` — do NOT "migrate" its motion to library helpers. TV code under `tv/` keeps using `library.ui` helpers anyway — no regression just because the package is exempt.
@@ -111,11 +111,13 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/launcher/platform/InstalledApps.kt — watch installed-app enumeration + settings targets
 ### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
-- com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false)
+- com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (exported=false)
 - com/vayunmathur/launcher/ui/WearRoute.kt, WearLauncherScreen.kt, WearAllAppsScreen.kt, WearSettingsScreen.kt
 - com/vayunmathur/launcher/data/WearLauncherStore.kt
 - com/vayunmathur/launcher/domain/WearLauncherModel.kt
-- com/vayunmathur/launcher/sync/WearLinkBridge.kt, WearSyncRequest.kt — watch side; sync/WearLauncherSync.kt is the phone side
+- com/vayunmathur/launcher/sync/WearLauncherSync.kt — phone conduit client node; favorites publish, watch-state receive, request-sync handling
+- com/vayunmathur/launcher/sync/WearLinkBridge.kt — watch conduit client node; favorites receive into the store, watch-state publish
+- com/vayunmathur/launcher/sync/WearSyncRequest.kt — `requestWearSync` helper (watch asks phone for fresh favorites)
 
 ### tv/ — TV mode (UiMode-routed, DataStore order, no Room/widgets)
 - com/vayunmathur/launcher/tv/TvRoute.kt
