@@ -74,6 +74,13 @@ rustNativeTests {
     // above. All other classes batch.
     isolatedClasses.addAll(
         listOf(
+            // WxStaticDiskCacheTest installs a throwing WxStatic.fetcher
+            // mid-test and never restores it (resetForTest does not touch
+            // the fetcher), so any later same-JVM test that reaches
+            // WxStatic inherits the bomb (WeatherMiscTest's intent test
+            // failed exactly that way once batch composition shifted).
+            // forkEvery = 1 keeps the leak inside its own JVM.
+            "com.vayunmathur.weather.network.WxStaticDiskCacheTest",
             "com.vayunmathur.weather.platform.ViewModelAddLocationTest",
             "com.vayunmathur.weather.platform.ViewModelDeviceFixTest",
             "com.vayunmathur.weather.platform.ViewModelFetchTest",
@@ -92,7 +99,16 @@ dependencies {
     implementation(project(":library:widgets"))
     implementation(libs.androidx.datastore.preferences)
     implementation(project(":library:map"))
+    // Both sides of the Wear OS sync live in this one APK (same
+    // applicationId and signing, as the WearLink handshake requires):
+    // sync/WearWeatherSync publishes the phone snapshot, sync/WearLinkBridge
+    // receives it on a watch. FormFactor picks the side at runtime.
     implementation(project(":library:wearlink"))
+    // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
+    // watch platform/sync code writes through.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(project(":library:log"))
     implementRoom(libs)
     implementation(project(":library:room"))
 

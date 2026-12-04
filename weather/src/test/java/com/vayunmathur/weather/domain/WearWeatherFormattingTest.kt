@@ -1,4 +1,4 @@
-package com.vayunmathur.weather.wear.domain
+package com.vayunmathur.weather.domain
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals

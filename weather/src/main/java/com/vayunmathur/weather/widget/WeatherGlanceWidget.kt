@@ -44,6 +44,7 @@ import com.vayunmathur.weather.MainActivity
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.domain.celsiusTo
 import com.vayunmathur.weather.domain.weatherConditionForCode
+import com.vayunmathur.weather.platform.FormFactor
 import com.vayunmathur.weather.platform.systemTempUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -247,6 +248,13 @@ class WeatherGlanceWidgetReceiver : MaWidgetReceiver<WeatherGlanceWidget>(
     hourly = false,
     widgetFactory = ::WeatherGlanceWidget,
 ) {
+    override fun onReceive(context: Context, intent: Intent) {
+        // Phone experience only: Glance widgets have no watch surface, and
+        // on a watch WearMainActivity owns the experience.
+        if (FormFactor.isWatch(context)) return
+        super.onReceive(context, intent)
+    }
+
     override fun onEnabledExtra(context: Context) {
         WeatherRefreshWorker.scheduleHourlyRefresh(context)
     }

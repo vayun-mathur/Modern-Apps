@@ -4,9 +4,9 @@
 
 _Install: ./install weather (dev by default)._
 - Gradle: :weather / dir: weather/
-- Package roots present: ui, data, domain, platform, network, intents, widget
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:network, :library:widgets, :library:map, :library:room
+- Package roots present: ui, data, domain, platform, network, intents, widget, service, sync
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
+- Deps: :library:network, :library:widgets, :library:map, :library:room, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/weather.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -18,6 +18,32 @@ _Install: ./install weather (dev by default)._
 - Two Glance widgets (standard + blob); `GetWeather`/`GetWeatherByName` current-conditions and `GetForecast` capped multi-day/hourly assistant intents
 **Architecture / data-flow:** `ui/` home/map/locations → `platform/WeatherViewModel` (+ `WeatherUiContract`) → `data/WeatherRepository` over Room + `network/WeatherApi`; all weather reads come from the static R2 packs (`network/WxStatic`: `run.wxp`/`hist/<day>.wxp`/`geo.wxp` + `latest.json` manifest on `static.maproj.org/wx/v1/`), computed on device by `domain/wx/`; the map samples the same run tiles (no `.om`/`data_spatial` read); place search is the on-device `places.db.br` catalogue; `domain/` holds pure unit/metric/WMO formatting + map metadata; widgets read the same repository snapshot.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/HomePage.kt` → `platform/WeatherViewModel.kt` → `data/WeatherRepository.kt` → `network/WeatherApi.kt`.
+
+## One APK, two form factors (phone + watch)
+This module is the single Weather APK for phones and watches: same
+`applicationId = "com.vayunmathur.weather"` and signing on both, as the
+WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), plus
+touchscreen not-required and
+`com.google.android.wearable.standalone=false`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones and watches alike. `platform/FormFactor.kt`
+reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
+sole launcher entry) forwards watches to `ui/WearMainActivity` before
+any phone state loads; phones get the tab UI. The Glance widget
+receivers are a phone-only surface and early-return on a watch.
+
+## Wear sync (Watch conduit client)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.weather.WearWeatherProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
+- Snapshot + watch-state sync: WearLink data items (`/weather/snapshot` phone -> watch, `/weather/watch-state` watch -> phone)
+- Sync request: WearLink message (`/weather/request-sync`), watch -> phone only
+- **Transport: WearLink RFCOMM nodes** — phone side `sync/WearWeatherSync.kt` publishes the snapshot from cached forecasts, watch side `sync/WearLinkBridge.kt` receives it into `data/WearWeatherStore`; the watch renders the locally stored snapshot offline and holds no network path of its own. Protocol values stay Celsius / km/h; rendering converts to the watch's system regional preferences (`platform/WearSystemUnits`, formatting in `domain/WearWeatherFormatting`).
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over locations (`ui/WearLocationsScreen`) and one location's current/hourly/daily detail (`ui/WearLocationScreen`), with a sync-now action that messages the phone side.
+- Watch state persists in `data/WearWeatherStore` (`wear-weather-snapshot.json`).
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:weather:metadata` into `metadata_data/photos/weather/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
 - Unit system follows the device locale (`platform/SystemUnits`) — format in `domain/`, never in `ui/`
 - Map shading is sampled on device from the R2 run tiles in `network/WxStatic`; the Rust `.om` bridge (`domain/map/OmTilesNative`) is not on the read path
@@ -104,6 +130,16 @@ _Install: ./install weather (dev by default)._
 - com/vayunmathur/weather/ui/components/blocks/CloudCoverBlock.kt
 - com/vayunmathur/weather/ui/components/blocks/SunBlock.kt
 - com/vayunmathur/weather/ui/components/blocks/MoonBlock.kt
+### sync/ — wear companion sync
+- com/vayunmathur/weather/sync/WearWeatherSync.kt — phone WearLink node; snapshot publish from cached forecasts, watch-state receive, request-sync handling
+- com/vayunmathur/weather/sync/WearLinkBridge.kt — watch WearLink node; snapshot receive into the watch store, watch-state publish, sync request
+### Watch experience (ui/ + platform/ + data/ + domain/)
+- com/vayunmathur/weather/ui/WearMainActivity.kt — watch entry (WearShellActivity)
+- com/vayunmathur/weather/ui/WearRoute.kt, WearLocationsScreen.kt, WearLocationScreen.kt
+- com/vayunmathur/weather/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
+- com/vayunmathur/weather/platform/WearSystemUnits.kt — watch display units from regional preferences
+- com/vayunmathur/weather/data/WearWeatherStore.kt
+- com/vayunmathur/weather/domain/WearWeatherFormatting.kt
 ### widget/ — Glance widgets (cache-fed only)
 - com/vayunmathur/weather/widget/WeatherGlanceWidget.kt — includes `WeatherGlanceWidgetReceiver` + `WidgetWeather` model (one widget, one file)
 - com/vayunmathur/weather/widget/WeatherBlobGlanceWidget.kt — includes `WeatherBlobGlanceWidgetReceiver` (one widget, one file)

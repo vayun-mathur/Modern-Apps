@@ -1,8 +1,8 @@
-package com.vayunmathur.weather.wear.platform
+package com.vayunmathur.weather.platform
 import androidx.core.text.util.LocalePreferences
-import com.vayunmathur.weather.wear.domain.WearTemperatureUnit
-import com.vayunmathur.weather.wear.domain.WearWindUnit
-import com.vayunmathur.weather.wear.domain.wearWindUnitForLocale
+import com.vayunmathur.weather.domain.WearTemperatureUnit
+import com.vayunmathur.weather.domain.WearWindUnit
+import com.vayunmathur.weather.domain.wearWindUnitForLocale
 import java.util.Locale
 
 /**

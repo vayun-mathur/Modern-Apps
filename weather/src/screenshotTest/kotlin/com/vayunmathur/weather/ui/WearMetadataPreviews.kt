@@ -1,4 +1,4 @@
-package com.vayunmathur.weather.wear.ui
+package com.vayunmathur.weather.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -18,19 +18,19 @@ import com.vayunmathur.library.wearlink.weather.WearWeatherSnapshot
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"
 
 /**
- * Store listing images for `:weather:wear`, rendered from Compose previews instead
- * of from an instrumented test on a device.
+ * Watch store-listing images for the single merged `:weather` APK, rendered from
+ * Compose previews instead of from an instrumented test on a device.
  *
- * `./gradlew :weather:wear:metadata` renders these and copies the PNGs into
- * `metadata_data/photos/weather-wear/wear/` — the wear module's own bucket, not the
- * phone Weather app's folder — where the release build picks them up.
+ * `./gradlew :weather:metadata` renders these and copies the PNGs into
+ * `metadata_data/photos/weather/wear/` — the watch bucket of the merged app's
+ * folder — where the release build picks them up.
  *
  * Rules (same as every other module's MetadataPreviews): order comes from the
  * function names, each preview needs `@PreviewTest` plus `group = "wear"`, previews
  * are class members, and everything is a literal fixture snapshot. Layoutlib renders
  * a rectangular canvas, so round previews clip to a circle.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-locations-round", device = ROUND, group = "wear")

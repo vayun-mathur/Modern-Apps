@@ -36,6 +36,7 @@ import com.vayunmathur.weather.MainActivity
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.domain.celsiusTo
 import com.vayunmathur.weather.domain.weatherConditionForCode
+import com.vayunmathur.weather.platform.FormFactor
 import com.vayunmathur.weather.platform.systemTempUnit
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -190,6 +191,13 @@ class WeatherBlobGlanceWidgetReceiver : MaWidgetReceiver<WeatherBlobGlanceWidget
     hourly = false,
     widgetFactory = ::WeatherBlobGlanceWidget,
 ) {
+    override fun onReceive(context: Context, intent: Intent) {
+        // Phone experience only: Glance widgets have no watch surface, and
+        // on a watch WearMainActivity owns the experience.
+        if (FormFactor.isWatch(context)) return
+        super.onReceive(context, intent)
+    }
+
     override fun onEnabledExtra(context: Context) {
         WeatherRefreshWorker.scheduleHourlyRefresh(context)
     }

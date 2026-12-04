@@ -1,4 +1,4 @@
-package com.vayunmathur.weather.wear.ui
+package com.vayunmathur.weather.ui
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -16,12 +16,12 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.weather.wear.R
-import com.vayunmathur.weather.wear.data.WearWeatherStore
-import com.vayunmathur.weather.wear.domain.WearTemperatureUnit
-import com.vayunmathur.weather.wear.domain.wearConditionLabel
-import com.vayunmathur.weather.wear.domain.wearTemp
-import com.vayunmathur.weather.wear.platform.systemWearTemperatureUnit
+import com.vayunmathur.weather.R
+import com.vayunmathur.weather.data.WearWeatherStore
+import com.vayunmathur.weather.domain.WearTemperatureUnit
+import com.vayunmathur.weather.domain.wearConditionLabel
+import com.vayunmathur.weather.domain.wearTemp
+import com.vayunmathur.weather.platform.systemWearTemperatureUnit
 @Composable fun WearLocationsScreen(store:WearWeatherStore, onOpen:(Long)->Unit){
  val s by store.snapshot.collectAsState()
  val tempUnit=remember{systemWearTemperatureUnit()}

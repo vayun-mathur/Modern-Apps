@@ -1,9 +1,9 @@
-package com.vayunmathur.weather.wear.sync
+package com.vayunmathur.weather.sync
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode
-import com.vayunmathur.weather.wear.data.WearWeatherStore
+import com.vayunmathur.weather.data.WearWeatherStore
 import com.vayunmathur.library.wearlink.weather.WearWeatherProtocol
 import com.vayunmathur.library.wearlink.weather.WearWeatherSnapshot
 import com.vayunmathur.library.wearlink.weather.WearWatchState

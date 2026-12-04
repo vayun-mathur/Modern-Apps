@@ -1,4 +1,4 @@
-package com.vayunmathur.weather.wear.ui
+package com.vayunmathur.weather.ui
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -20,16 +20,16 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.weather.wear.R
-import com.vayunmathur.weather.wear.data.WearWeatherStore
-import com.vayunmathur.weather.wear.domain.wearConditionLabel
-import com.vayunmathur.weather.wear.domain.wearDayLabel
-import com.vayunmathur.weather.wear.domain.wearHourLabel
-import com.vayunmathur.weather.wear.domain.wearTemp
-import com.vayunmathur.weather.wear.domain.wearWind
-import com.vayunmathur.weather.wear.platform.systemWearTemperatureUnit
-import com.vayunmathur.weather.wear.platform.systemWearWindUnit
-import com.vayunmathur.weather.wear.sync.requestWearSync
+import com.vayunmathur.weather.R
+import com.vayunmathur.weather.data.WearWeatherStore
+import com.vayunmathur.weather.domain.wearConditionLabel
+import com.vayunmathur.weather.domain.wearDayLabel
+import com.vayunmathur.weather.domain.wearHourLabel
+import com.vayunmathur.weather.domain.wearTemp
+import com.vayunmathur.weather.domain.wearWind
+import com.vayunmathur.weather.platform.systemWearTemperatureUnit
+import com.vayunmathur.weather.platform.systemWearWindUnit
+import com.vayunmathur.weather.sync.requestWearSync
 import kotlinx.coroutines.launch
 @Composable fun WearLocationScreen(store:WearWeatherStore, locationId:Long, onBack:()->Unit){
  val s by store.snapshot.collectAsState(); val loc=s.locations.firstOrNull{it.locationId==locationId}?:s.locations.firstOrNull()

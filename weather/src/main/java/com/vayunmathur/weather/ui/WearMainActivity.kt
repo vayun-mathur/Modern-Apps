@@ -1,9 +1,9 @@
-package com.vayunmathur.weather.wear.ui
+package com.vayunmathur.weather.ui
 
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.wearlink.WearShellActivity
-import com.vayunmathur.weather.wear.data.WearWeatherStore
-import com.vayunmathur.weather.wear.sync.WearLinkBridge
+import com.vayunmathur.weather.data.WearWeatherStore
+import com.vayunmathur.weather.sync.WearLinkBridge
 
 class WearMainActivity : WearShellActivity<WearRoute, WearWeatherStore>(WearRoute.Locations) {
 
