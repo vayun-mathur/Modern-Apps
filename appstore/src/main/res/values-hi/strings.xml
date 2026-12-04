@@ -242,4 +242,5 @@
     <string name="screenshot_open_full_screen"></string>
     <string name="library_empty_message"></string>
     <string name="trust_no_takedown"></string>
+    <string name="source_chip_modern_apps" translatable="false"></string>
 </resources>
