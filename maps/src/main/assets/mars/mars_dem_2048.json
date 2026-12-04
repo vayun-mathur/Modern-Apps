@@ -1,0 +1,17 @@
+{
+  "width": 2048,
+  "height": 1024,
+  "format": "RG8 packed uint16",
+  "units": "half-metres + 20000 (i.e. metres = (v - 20000) / 2)",
+  "radius_km": 3396.0,
+  "projection": "equirectangular",
+  "lon_range": [
+    -180,
+    180
+  ],
+  "lat_range": [
+    -90,
+    90
+  ],
+  "source": "USGS Mars MGS MOLA DEM mosaic global 463m (rel areoid)"
+}

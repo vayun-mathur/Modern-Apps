@@ -1,0 +1,15 @@
+{
+  "width": 4096,
+  "height": 2048,
+  "format": "RGBA8",
+  "projection": "equirectangular",
+  "lon_range": [
+    -180,
+    180
+  ],
+  "lat_range": [
+    -90,
+    90
+  ],
+  "source": "USGS MESSENGER MDIS Basemap EnhancedColor Mosaic Global 665m (PDS/ASC S3)"
+}

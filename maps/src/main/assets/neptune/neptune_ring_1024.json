@@ -1,0 +1,9 @@
+{
+  "width": 1024,
+  "height": 1,
+  "format": "RGBA8 radial strip",
+  "ring_inner_radii": 1.68,
+  "ring_outer_radii": 2.32,
+  "note": "u = (radius - inner) / (outer - inner) in planetary radii",
+  "source": "Procedural: Voyager 2 Neptune ring radii (Galle, LeVerrier, Lassell, Adams)"
+}

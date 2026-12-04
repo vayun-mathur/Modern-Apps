@@ -1,0 +1,9 @@
+{
+  "width": 1024,
+  "height": 1,
+  "format": "RGBA8 radial strip",
+  "ring_inner_radii": 1.24,
+  "ring_outer_radii": 2.27,
+  "note": "u = (radius - inner) / (outer - inner) in planetary radii",
+  "source": "Solar System Scope Saturn ring texture (CC BY 4.0), row-collapsed radial profile"
+}

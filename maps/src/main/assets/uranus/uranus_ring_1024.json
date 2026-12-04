@@ -1,0 +1,9 @@
+{
+  "width": 1024,
+  "height": 1,
+  "format": "RGBA8 radial strip",
+  "ring_inner_radii": 1.55,
+  "ring_outer_radii": 2.02,
+  "note": "u = (radius - inner) / (outer - inner) in planetary radii",
+  "source": "Procedural: Voyager 2/HST Uranus ring radii (zeta..epsilon), faint narrow bands"
+}

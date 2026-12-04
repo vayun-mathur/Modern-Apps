@@ -1,0 +1,15 @@
+{
+  "width": 2048,
+  "height": 1024,
+  "format": "RGBA8",
+  "projection": "equirectangular",
+  "lon_range": [
+    -180,
+    180
+  ],
+  "lat_range": [
+    -90,
+    90
+  ],
+  "source": "Solar System Scope 2k Venus atmosphere (CC BY 4.0; NASA-based)"
+}

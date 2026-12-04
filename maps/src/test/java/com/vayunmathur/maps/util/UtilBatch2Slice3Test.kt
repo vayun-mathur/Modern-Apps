@@ -1,7 +1,8 @@
 package com.vayunmathur.maps.util
 import com.vayunmathur.maps.platform.MapOverlayWorker
 import com.vayunmathur.maps.platform.MapSettingsViewModel
-import com.vayunmathur.maps.platform.MoonAssetLoader
+import com.vayunmathur.maps.platform.BodyAssetLoader
+import com.vayunmathur.library.map.MapBody
 import com.vayunmathur.maps.platform.PlacePanelActions
 import com.vayunmathur.maps.platform.PlacePanelState
 import com.vayunmathur.maps.platform.SearchActions
@@ -32,7 +33,7 @@ import kotlin.test.assertTrue
 
 /**
  * Slice 3/3 (root package files M-Z), second batch: the small remainder of
- * `util` — [MoonAssetLoader]'s bundled-asset load, [PlacePanelState]'s saved
+ * `util` — [BodyAssetLoader]'s bundled-asset load, [PlacePanelState]'s saved
  * matching, the [SearchUiState.phase] table beyond the existing
  * [SearchUiStateTest], and [MapSettingsViewModel]'s overlay progress fields.
  */
@@ -76,11 +77,11 @@ class UtilBatch2Slice3Test {
         return flow.value
     }
 
-    // --- MoonAssetLoader ---
+    // --- BodyAssetLoader (Moon set) ---
 
     @Test
     fun `bundled moon pair loads with its documented dimensions`() = runBlocking {
-        val textures = MoonAssetLoader.load(app)
+        val textures = BodyAssetLoader.load(app, MapBody.Moon)
         assertNotNull(textures)
         assertEquals(4096, textures.width)
         assertEquals(2048, textures.height)
