@@ -1,11 +1,6 @@
 package com.vayunmathur.travel.ui
 
-<<<<<<< HEAD
-// FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
-
-=======
 // FIXTURE RELATIVE-TIME EXCEPTION: expired/live offer fixtures seed one hour either side of now because the results screen computes time-to-expiry from the real clock
->>>>>>> 813e881df (travel: dialog routes and per-route screenshot captures)
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
