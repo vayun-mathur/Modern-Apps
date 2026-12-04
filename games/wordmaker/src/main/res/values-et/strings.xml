@@ -38,4 +38,8 @@
     <string name="wheel_spacing_widest">Kõige laiem</string>
     <string name="no_definition_available">Selle sõna definitsiooni pole saadaval.</string>
     <string name="app_name" translatable="false"></string>
+    <string name="letter_tile"></string>
+    <plurals name="bonus_words_title">
+        </plurals>
+    <string name="letter_selected"></string>
 </resources>
