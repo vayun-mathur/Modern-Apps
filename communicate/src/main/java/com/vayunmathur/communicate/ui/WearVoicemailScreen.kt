@@ -1,4 +1,4 @@
-package com.vayunmathur.communicate.wear.ui
+package com.vayunmathur.communicate.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,8 +16,8 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.communicate.wear.R
-import com.vayunmathur.communicate.wear.data.WearCommunicateStore
+import com.vayunmathur.communicate.R
+import com.vayunmathur.communicate.data.WearCommunicateStore
 
 /**
  * Voicemail indicators only: caller, duration, read state and a capped

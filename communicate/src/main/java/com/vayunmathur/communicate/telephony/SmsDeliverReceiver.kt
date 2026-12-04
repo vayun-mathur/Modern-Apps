@@ -10,6 +10,7 @@ import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.notifications.ConversationSpace
 import com.vayunmathur.communicate.notifications.ConversationTarget
+import com.vayunmathur.communicate.ui.FormFactor
 
 /**
  * Handles inbound SMS as the default SMS app. Android delivers `SMS_DELIVER` only to the default
@@ -21,6 +22,9 @@ import com.vayunmathur.communicate.notifications.ConversationTarget
  */
 class SmsDeliverReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Phone experience only: a watch has no default-SMS role; its
+        // messages arrive over WearLink, not the telephony provider.
+        if (FormFactor.isWatch(context)) return
         if (intent.action != Telephony.Sms.Intents.SMS_DELIVER_ACTION) return
         val parts = runCatching { Telephony.Sms.Intents.getMessagesFromIntent(intent) }
             .getOrNull()?.takeIf { it.isNotEmpty() } ?: run {

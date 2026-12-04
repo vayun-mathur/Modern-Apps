@@ -1,4 +1,4 @@
-package com.vayunmathur.communicate.wear.data
+package com.vayunmathur.communicate.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
@@ -75,7 +75,7 @@ class WearCommunicateStore private constructor(private val context: Context) {
     fun setSnapshot(snapshot: WearCommunicateSnapshot) {
         _snapshot.value = snapshot
         persist(snapshotFile, WearCommunicateProtocol.json.encodeToString(snapshot))
-        com.vayunmathur.communicate.wear.sync.WearLinkBridge.publishWatchState(context)
+        com.vayunmathur.communicate.sync.WearLinkBridge.publishWatchState(context)
     }
 
     /** Merges one arrived page into the thread cache (evicting the least recent threads). */
@@ -174,7 +174,7 @@ class WearCommunicateStore private constructor(private val context: Context) {
     private fun queue(op: WearCommOp): WearCommOp {
         _pendingOps.value = _pendingOps.value + op
         persistPending()
-        com.vayunmathur.communicate.wear.sync.WearLinkBridge.flushPending(context)
+        com.vayunmathur.communicate.sync.WearLinkBridge.flushPending(context)
         return op
     }
 

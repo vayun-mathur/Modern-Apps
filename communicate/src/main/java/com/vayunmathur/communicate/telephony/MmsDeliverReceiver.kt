@@ -14,6 +14,7 @@ import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.notifications.ConversationSpace
 import com.vayunmathur.communicate.notifications.ConversationTarget
+import com.vayunmathur.communicate.ui.FormFactor
 import java.io.File
 
 /**
@@ -24,6 +25,9 @@ import java.io.File
  */
 class MmsDeliverReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Phone experience only: a watch has no default-SMS role; its
+        // messages arrive over WearLink, not the telephony provider.
+        if (FormFactor.isWatch(context)) return
         when (intent.action) {
             Telephony.Sms.Intents.WAP_PUSH_DELIVER_ACTION -> handlePush(context, intent)
             ACTION_MMS_DOWNLOADED -> handleDownloaded(context, intent)

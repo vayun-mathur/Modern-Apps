@@ -1,4 +1,4 @@
-package com.vayunmathur.communicate.wear.ui
+package com.vayunmathur.communicate.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -10,7 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.communicate.wear.data.WearThreadCache
+import com.vayunmathur.communicate.data.WearThreadCache
 import com.vayunmathur.library.wearlink.communicate.WearCallEntry
 import com.vayunmathur.library.wearlink.communicate.WearCommunicateSnapshot
 import com.vayunmathur.library.wearlink.communicate.WearIncomingCall
@@ -30,12 +30,12 @@ private val fixtureSnapshot = WearCommunicateSnapshot(
 )
 
 /**
- * Store listing images for `:communicate-wear` — every top-level screen/route
+ * Store listing images for the watch experience of `:communicate` — every top-level screen/route
  * (conversation list, thread, reply, call log, voicemail, phone-only) plus the
  * incoming-call overlay that replaces any route.
- * `./gradlew :communicate-wear:metadata` copies renders into `metadata_data/photos/communicate-wear/wear/`.
+ * `./gradlew :communicate:metadata` copies renders into `metadata_data/photos/communicate/wear/`.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-conversations-round", device = ROUND, group = "wear")

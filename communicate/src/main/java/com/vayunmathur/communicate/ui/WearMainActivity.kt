@@ -1,10 +1,10 @@
-package com.vayunmathur.communicate.wear.ui
+package com.vayunmathur.communicate.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import com.vayunmathur.communicate.wear.data.WearCommunicateStore
-import com.vayunmathur.communicate.wear.sync.WearLinkBridge
+import com.vayunmathur.communicate.data.WearCommunicateStore
+import com.vayunmathur.communicate.sync.WearLinkBridge
 import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**

@@ -7,9 +7,9 @@ import kotlinx.serialization.json.Json
 /**
  * Phone <-> watch protocol for the Wear OS Communicate companion.
  *
- * Shared by the phone (`:communicate`) and the watch (`:communicate-wear`)
- * through `:library:wearlink`; neither app module depends on the other.
- * Each side's tests pin the same golden JSON against this code.
+ * Shared by the phone and watch experiences of the single merged
+ * `:communicate` APK through `:library:wearlink`. Its tests pin the
+ * golden JSON against this code.
  *
  * The watch mirrors the phone app's navigation, not a glance card:
  * conversation list (all lines the phone merges: SIM / Google Voice /

@@ -1,4 +1,4 @@
-package com.vayunmathur.communicate.wear.ui
+package com.vayunmathur.communicate.ui
 
 /** Watch navigation destinations: detail routes carry the thread key, never selection state. */
 sealed interface WearRoute {

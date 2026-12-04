@@ -2,6 +2,7 @@ package com.vayunmathur.communicate
 
 import android.app.PictureInPictureParams
 import android.content.Intent
+import android.os.Bundle
 import android.util.Rational
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -11,15 +12,36 @@ import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.intents.DeepLink
 import com.vayunmathur.communicate.intents.DeepLinks
+import com.vayunmathur.communicate.ui.FormFactor
+import com.vayunmathur.communicate.ui.WearMainActivity
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 
-/** The single activity hosting the communicate UI: navigation, deep links and line setup. */
+/**
+ * Sole launcher entry of the single merged Communicate APK. On a watch
+ * (the `android.hardware.type.watch` system feature, see [FormFactor])
+ * it hands off to [WearMainActivity] and finishes before any phone state
+ * (phone sync, deep links, PiP) is touched; on a phone it hosts the
+ * navigation, deep links and line setup.
+ */
 class MainActivity : MaActivity() {
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
+
     /** The deep link the app was opened with, or the most recent one delivered to a running instance. */
     private var pendingDeepLink by mutableStateOf<DeepLink?>(null)
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         pendingDeepLink = DeepLinks.parse(intent)
         // Wear companion sync lives and dies with this process (WearLink has
         // no system wakeup); the watch reads its cached snapshot offline.
@@ -31,6 +53,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         OfflineAware {
             Navigation(initialDeepLink = pendingDeepLink)
         }
@@ -53,6 +78,7 @@ class MainActivity : MaActivity() {
      */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        if (routedToWear) return
         val call = InAppCallRegistry.state.value
         val videoActive = call.remoteVideoEnabled || call.localVideoEnabled
         if (!videoActive || call.phase == InAppCallPhase.Idle || call.phase == InAppCallPhase.Ended) return

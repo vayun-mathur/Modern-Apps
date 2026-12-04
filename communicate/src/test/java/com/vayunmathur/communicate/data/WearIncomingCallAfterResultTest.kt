@@ -1,4 +1,4 @@
-package com.vayunmathur.communicate.wear.data
+package com.vayunmathur.communicate.data
 
 import com.vayunmathur.library.wearlink.communicate.WearCommOp
 import com.vayunmathur.library.wearlink.communicate.WearIncomingCall

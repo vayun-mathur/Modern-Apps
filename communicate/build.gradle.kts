@@ -124,6 +124,13 @@ rustNativeTests {
             "com.vayunmathur.communicate.whatsapp.W5Pass2ClientCoreTest",
             "com.vayunmathur.communicate.whatsapp.W5Pass2ContactUtilsTest",
             "com.vayunmathur.communicate.whatsapp.W5Pass2SyncHistoryTest",
+            // Batch-shift fallout from the wear merge's added classes:
+            // Y2RepositoryRcsSendTest's MMS send and
+            // Y1RegistrationScreensTest's RCS verify (AndroidKeyStore via
+            // Room/SQLCipher) fail when they share a batched Robolectric
+            // sandbox with new neighbours; both pass isolated.
+            "com.vayunmathur.communicate.data.Y2RepositoryRcsSendTest",
+            "com.vayunmathur.communicate.ui.Y1RegistrationScreensTest",
         )
     )
 }
@@ -132,8 +139,17 @@ dependencies {
     // Google Voice virtual line: protojson RPCs + SIP-over-WSS transport go through
     // the repo's own Android-only HTTP/WebSocket stack (no OkHttp/Ktor).
     implementation(project(":library:network"))
-    // Wear OS companion sync (RFCOMM, no Play services); phone side of :communicate-wear.
+    // Both sides of the Wear OS sync live in this one APK (same
+    // applicationId and signing, as the WearLink handshake requires):
+    // data/WearCommunicateSync publishes the phone snapshot,
+    // sync/WearLinkBridge receives it on a watch. FormFactor picks the
+    // side at runtime.
     implementation(project(":library:wearlink"))
+    // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
+    // watch store/sync code writes through.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(project(":library:log"))
     // Local Compose image loading for Google Voice MMS previews (remote https + content://).
     implementation(project(":library:image"))
     // RingRTC supplies both Signal's calling engine and the org.webrtc classes every line's calling

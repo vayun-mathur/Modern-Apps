@@ -1,7 +1,7 @@
-package com.vayunmathur.communicate.wear.sync
+package com.vayunmathur.communicate.sync
 
 import android.content.Context
-import com.vayunmathur.communicate.wear.data.WearCommunicateStore
+import com.vayunmathur.communicate.data.WearCommunicateStore
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode

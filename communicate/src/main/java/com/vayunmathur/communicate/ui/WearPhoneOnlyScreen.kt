@@ -1,4 +1,4 @@
-package com.vayunmathur.communicate.wear.ui
+package com.vayunmathur.communicate.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +13,7 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.communicate.wear.R
+import com.vayunmathur.communicate.R
 
 /** What the watch deliberately does not mirror, and why, in one place. */
 @Composable

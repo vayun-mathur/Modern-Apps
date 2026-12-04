@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Communicate</string>
     <string name="wear_empty">No conversations synced yet. Open Communicate on your phone to sync this watch.</string>
     <string name="wear_calls">Calls</string>
     <string name="wear_voicemail">Voicemail</string>

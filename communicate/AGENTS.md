@@ -4,9 +4,9 @@
 
 _Install: ./install communicate (dev by default)._
 - Gradle: :communicate / dir: communicate/
-- Package roots present: ui, data, domain, intents, service, telephony, notifications
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:network, :library:image, :library:room, :library:aosp-stubs (compileOnly), :library:wearlink
+- Package roots present: ui, data, domain, intents, service, telephony, notifications, sync
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
+- Deps: :library:network, :library:image, :library:room, :library:aosp-stubs (compileOnly), :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/communicate.md (present)
 - Rust: no (both crates live in `:communicate-dev`) / screenshotTest: yes
 
@@ -18,6 +18,33 @@ _Install: ./install communicate (dev by default)._
 - Android Auto car templates (`service/car/`), assistant send/read intents, voicemail tab with plain ExoPlayer playback
 **Architecture / data-flow:** `ui/` tabs + conversation screens → `data/CommunicateRepository*` (per-line splits: `Sim`, `Send`, `Merged` in `src/main`; `Rcs`, `RcsGroup`, `Signal`, `WhatsApp`, `WhatsAppCalls` in `src/dev` over `:communicate-dev`, with no-op counterparts in `src/release`) over the SIM/GV providers; WhatsApp/Signal/RCS data, transports, Room DBs, protos, and Rust crates live in `:communicate-dev` (linked `devImplementation` only). `telephony/` in `src/main` owns SIM/GV framework services; the WA/Signal/RCS sync services and in-app Telecom glue live in `src/dev/telephony/` with their manifest entries in `:communicate-dev`. Shared-code line dispatch goes through the variant seam files (`data/LineRepositorySeam.kt`, `ui/LineUiSeam.kt` plus its one-composable-per-file splits `ui/rememberSignalSignedIn.kt`, `ui/remember{WhatsApp,Signal}Account.kt`, `ui/rememberRcsStatusText.kt`, `ui/rememberDevLineChoices.kt`, `ui/LineSyncEffects.kt`, and `ui/AppTelecomEffects.kt`, each in `src/dev` + `src/release`). There is no `platform/` or `network/` root in this module; don't create those roots here.
 **Entry points + reading order:** `Route` (`Messages` / `Dialer` / `CallLogs` / `Accounts` / `Conversation(threadId, …)` / `Call` / registration wizards) → `MainActivity.kt` → `Navigation.kt` → `ui/MessagesScreen.kt` → `data/CommunicateRepository.kt`.
+
+## One APK, two form factors (phone + watch)
+This module is the single Communicate APK for phones and watches: same
+`applicationId = "com.vayunmathur.communicate"` and signing on both, as
+the WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), plus
+touchscreen not-required and
+`com.google.android.wearable.standalone=false`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones and watches alike. `ui/FormFactor.kt` reads
+`PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole
+launcher entry) forwards watches to `ui/WearMainActivity` before any
+phone state loads; phones get the tab UI. The phone telephony
+receivers (`telephony/SmsDeliverReceiver`, `telephony/MmsDeliverReceiver`)
+early-return on a watch — a watch has no default-SMS role and receives
+its messages over WearLink.
+
+## Wear sync (Watch conduit over WearLink)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol`; this module's golden-JSON test pins the shared code's wire format.
+- Snapshot + watch-state, thread pages, new-message/incoming-call alerts, and watch ops with phone verdicts (see the protocol file for paths and caps)
+- **Transport:** phone side `data/WearCommunicateSync.kt` and watch side `sync/WearLinkBridge.kt` both live in this APK; `FormFactor` picks the side at runtime. Delivery is app-lifecycle-bound; the watch keeps ops pending and resends on reconnect.
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over the conversation list / thread (paged, cached offline) / quick reply / call log (read-only) / voicemail indicators / phone-only explanation; an incoming-call overlay offers Decline only (no answer-on-watch: watch audio routing is not guaranteed).
+- Watch state persists in `data/WearCommunicateStore` (snapshot, thread-page and pending-op JSON files).
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:communicate:metadata` into `metadata_data/photos/communicate/wear/`.
 **Gotchas:**
 - Both Rust crates (`communicate_signal`, `communicate_mls`) and their guarded wrappers live in `:communicate-dev`; never call them unguarded and never merge the crates (own dependency trees).
 - Protobuf is hand-rolled in `:communicate-dev` (AGP 9 breaks both Wire and protobuf Gradle plugins): its `build.gradle.kts` resolves `protoc` from Maven and runs `GenerateProtoTask` over its `src/main/proto/` (11 Signal/WhatsApp protos) — don't add a proto plugin.
@@ -37,7 +64,9 @@ _Install: ./install communicate (dev by default)._
 - com/vayunmathur/communicate/data/CommunicateRepositoryMerged.kt — plus per-line splits (`Sim`, `Send`, `Rcs`, `Signal`, `WhatsApp`)
 - com/vayunmathur/communicate/data/SimManager.kt
 - com/vayunmathur/communicate/data/SecretSealer.kt
-- com/vayunmathur/communicate/data/WearCommunicateSync.kt — phone side of the wear companion; wire protocol `com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol` in `:library:wearlink` (shared with `:communicate-wear`; each side's `WearCommunicateProtocolTest` pins the same golden JSON)
+- com/vayunmathur/communicate/data/WearCommunicateSync.kt — phone side of the wear sync in this same APK; wire protocol `com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol` in `:library:wearlink` (this module's `WearCommunicateProtocolTest` pins the golden JSON)
+- com/vayunmathur/communicate/data/WearCommunicateStore.kt — watch-side snapshot/thread-page/pending-op store
+- com/vayunmathur/communicate/sync/WearLinkBridge.kt — watch side of the wear sync (snapshot/pages in, ops/requests out)
 ### data/googlevoice/ — Voice line (RPC + SIP calls)
 - com/vayunmathur/communicate/data/googlevoice/GoogleVoiceClient.kt
 - com/vayunmathur/communicate/data/googlevoice/GoogleVoiceSession.kt
@@ -59,6 +88,10 @@ _Install: ./install communicate (dev by default)._
 - com/vayunmathur/communicate/ui/MessagesScreen.kt
 - com/vayunmathur/communicate/ui/ConversationScreen.kt
 - com/vayunmathur/communicate/ui/DialerScreen.kt
+### Watch experience (ui/ + data/ + sync/)
+- com/vayunmathur/communicate/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false; reached only via MainActivity's watch routing)
+- com/vayunmathur/communicate/ui/WearRoute.kt, WearConversationListScreen.kt, WearThreadScreen.kt, WearReplyScreen.kt, WearCallLogScreen.kt, WearVoicemailScreen.kt, WearIncomingCallScreen.kt, WearPhoneOnlyScreen.kt
+- com/vayunmathur/communicate/ui/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 
 ## Screenshot coverage + dialog routes
 Dialogs are `Route` destinations (`NewMessageDialog`, `DeleteConversationDialog`, `DeleteCallLogDialog`, `PollComposerDialog` — `DialogPage()` entries in `ui/CommunicateDialogEntries.kt`, selection in route args, results via `RESULT_*` keys), never `pendingDelete`/`show…` state in a screen. Each has a capture in `src/screenshotTest` named `<n>-<route-key>`; the fatal `RouteScreenshotCoverage` lint enforces route→capture mapping, with session/WebView/call-bound routes exempted per route in `Route.kt`. Remaining embedded dialog: `VoicemailContent`'s delete confirm (`VoicemailScreen` is unrouted today). Convention: `docs/screenshot-coverage.md`.
@@ -67,5 +100,7 @@ Dialogs are `Route` destinations (`NewMessageDialog`, `DeleteConversationDialog`
 ```
 ./gradlew :communicate:compileDevKotlin
 ./gradlew :communicate:lint
+./gradlew :communicate:lintVitalRelease
+./gradlew :communicate:testDevUnitTest
 ./gradlew :communicate:checkMetadata
 ```
