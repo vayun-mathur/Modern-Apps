@@ -141,4 +141,5 @@
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>×</string>
     <string name="playback_pitch_value"><xliff:g id="value" example="100">%1$d</xliff:g> %%</string>
     <string name="playback_unhook_pitch">Dissocier la hauteur (peut entraîner des distorsions)</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
