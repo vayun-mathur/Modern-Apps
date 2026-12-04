@@ -29,4 +29,5 @@
     <string name="mic_permission_required"></string>
     <string name="listening"></string>
     <string name="shared_image_too_large"></string>
+    <string name="history_language_pair"></string>
 </resources>
