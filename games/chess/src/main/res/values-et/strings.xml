@@ -81,16 +81,4 @@
     <string name="online_back_to_lobby">Tagasi ooteruumi</string>
     <string name="online_resign_title">Kas loobud sellest mängust?</string>
     <string name="online_resign_confirm">Loobu</string>
-    <string name="achievements"></string>
-    <string name="square_action_move_here"></string>
-    <string name="draw_fivefold_repetition"></string>
-    <string name="square_empty"></string>
-    <string name="square_state_capture"></string>
-    <string name="square_state_legal_move"></string>
-    <string name="ai_thinking"></string>
-    <string name="square_action_select"></string>
-    <string name="square_state_check"></string>
-    <string name="square_state_last_move"></string>
-    <string name="draw_seventy_five_move"></string>
-    <string name="square_with_piece"></string>
 </resources>
