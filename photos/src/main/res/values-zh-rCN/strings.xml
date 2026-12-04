@@ -268,4 +268,16 @@
     <string name="secure_folder_relock_title">安全文件夹设置</string>
     <string name="secure_folder_relock_label">离开时锁定</string>
     <string name="secure_folder_relock_description">开启后，安全文件夹会在您每次离开时锁定，并在每次打开时要求解锁。</string>
+    <string name="people_delete"></string>
+    <string name="action_favorite"></string>
+    <string name="people_delete_confirm"></string>
+    <string name="gallery_empty_title"></string>
+    <string name="gallery_empty_message"></string>
+    <string name="favorites_empty"></string>
+    <string name="people_hide"></string>
+    <string name="action_unfavorite"></string>
+    <string name="label_favorites"></string>
+    <string name="manage_media_required"></string>
+    <string name="people_name"></string>
+    <string name="favorite_failed"></string>
 </resources>
