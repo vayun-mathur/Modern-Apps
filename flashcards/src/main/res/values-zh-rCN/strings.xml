@@ -3,4 +3,117 @@
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
+    <plurals name="reminder_text">
+        </plurals>
+    <string name="preview"></string>
+    <string name="deleted"></string>
+    <string name="fields"></string>
+    <string name="setting_auto_play"></string>
+    <string name="suspended_badge"></string>
+    <string name="no_cards_hint"></string>
+    <string name="move_to_deck"></string>
+    <string name="manage_note_types"></string>
+    <string name="review_done"></string>
+    <string name="review_done_hint"></string>
+    <string name="setting_max_reviews"></string>
+    <string name="study"></string>
+    <plurals name="optimize_fsrs_hint">
+        </plurals>
+    <string name="custom_study"></string>
+    <string name="optimize_fsrs_too_few"></string>
+    <plurals name="note_type_summary">
+        </plurals>
+    <string name="share_deck"></string>
+    <plurals name="optimize_fsrs_done">
+        </plurals>
+    <string name="settings_presets"></string>
+    <string name="reset_scheduling_message"></string>
+    <string name="setting_reminder_time"></string>
+    <string name="no_cards"></string>
+    <string name="tags"></string>
+    <string name="setting_new_per_day"></string>
+    <string name="settings_reminders"></string>
+    <string name="insert_cloze"></string>
+    <string name="preset_saved"></string>
+    <string name="custom_study_days"></string>
+    <string name="new_card"></string>
+    <string name="note_type_cloze"></string>
+    <string name="nav_decks"></string>
+    <string name="new_note_type"></string>
+    <string name="period_month"></string>
+    <string name="nav_settings"></string>
+    <string name="stat_reviews"></string>
+    <string name="start"></string>
+    <string name="stat_retention"></string>
+    <plurals name="review_counts">
+        </plurals>
+    <string name="tag_name"></string>
+    <string name="reminder_channel_name"></string>
+    <string name="reset_scheduling"></string>
+    <string name="preset_name"></string>
+    <string name="remove_tag"></string>
+    <string name="show_answer"></string>
+    <string name="reminder_title"></string>
+    <string name="add_tag"></string>
+    <string name="templates"></string>
+    <string name="deck_name"></string>
+    <string name="custom_study_count"></string>
+    <string name="period_week"></string>
+    <string name="export_collection_hint"></string>
+    <string name="no_decks"></string>
+    <string name="note_type"></string>
+    <string name="custom_study_ahead"></string>
+    <string name="grade_good"></string>
+    <string name="stat_heatmap"></string>
+    <string name="no_reviews"></string>
+    <string name="custom_study_new"></string>
+    <string name="period_year"></string>
+    <string name="apply_preset"></string>
+    <string name="template_back"></string>
+    <plurals name="delete_note_type_message">
+        </plurals>
+    <string name="stat_mature"></string>
+    <string name="stat_retention_by_interval"></string>
+    <plurals name="selected_count">
+        </plurals>
+    <string name="type_answer"></string>
+    <string name="custom_study_cram"></string>
+    <string name="add_template"></string>
+    <string name="stat_streak"></string>
+    <string name="setting_retention"></string>
+    <string name="note_type_standard"></string>
+    <string name="settings_appearance"></string>
+    <string name="optimize_fsrs"></string>
+    <string name="setting_auto_play_hint"></string>
+    <string name="export_csv"></string>
+    <string name="deck"></string>
+    <string name="setting_reminder_enabled"></string>
+    <string name="no_decks_hint"></string>
+    <string name="all_decks"></string>
+    <string name="reminder_channel_description"></string>
+    <plurals name="deck_summary">
+        </plurals>
+    <string name="add_field"></string>
+    <string name="nav_stats"></string>
+    <string name="stat_forecast"></string>
+    <string name="delete_deck_message"></string>
+    <string name="export_collection"></string>
+    <string name="app_name"></string>
+    <string name="leech_suspended"></string>
+    <string name="no_reviews_hint"></string>
+    <plurals name="card_count_badge">
+        </plurals>
+    <plurals name="days_value">
+        </plurals>
+    <string name="template_name"></string>
+    <string name="template_front"></string>
+    <string name="unsuspend"></string>
+    <string name="grade_again"></string>
+    <string name="save_preset"></string>
+    <string name="custom_study_lapses"></string>
+    <string name="edit_note_type"></string>
+    <string name="preset_applied"></string>
+    <string name="new_deck"></string>
+    <string name="settings_data"></string>
+    <string name="edit_card"></string>
 </resources>
