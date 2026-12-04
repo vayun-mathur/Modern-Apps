@@ -91,4 +91,8 @@
     <string name="moon_phase_last_quarter">Poslední čtvrť</string>
     <string name="moon_phase_waning_crescent">Couvající srpek</string>
     <string name="weather_blob_widget_description">Počasí v organickém bloku – velká teplota s ikonou, tmavě tyrkysové pozadí</string>
+    <string name="metric_graph_summary_selected"></string>
+    <string name="metric_graph_summary"></string>
+    <string name="set_units"></string>
+    <string name="gusts"></string>
 </resources>
