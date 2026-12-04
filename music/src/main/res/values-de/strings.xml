@@ -26,4 +26,16 @@
     <string name="grant_storage_permissions">Erlaube Speicher Berechtigung</string>
     <string name="content_desc_album_art">Album Cover</string>
     <string name="content_desc_album_art_grid">Album Cover Raster</string>
+    <string name="dialog_create_playlist"></string>
+    <string name="empty_albums_title"></string>
+    <string name="empty_playlists_title"></string>
+    <string name="empty_songs_message"></string>
+    <string name="playlist_name_hint"></string>
+    <string name="dialog_delete_playlist"></string>
+    <string name="empty_songs_title"></string>
+    <string name="dialog_delete_playlist_confirm"></string>
+    <string name="empty_albums_message"></string>
+    <string name="empty_playlists_message"></string>
+    <string name="empty_artists_message"></string>
+    <string name="empty_artists_title"></string>
 </resources>
