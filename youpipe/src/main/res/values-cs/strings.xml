@@ -143,4 +143,5 @@
         <item quantity="other">%1$d z %2$d zablokováno</item>
     </plurals>
     <string name="preset_custom">Vlastní</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
