@@ -43,11 +43,10 @@ class MainActivity : MaActivity() {
     override fun onCreateBeforeContent() {
         if (routedToWear) return
         pendingDeepLink = DeepLinks.parse(intent)
-        // Wear companion sync lives and dies with this process (WearLink has
-        // no system wakeup); the watch reads its cached snapshot offline.
-        // No permission request here: launch must not ask for any permission
-        // at startup, so WearLink simply reports PermissionMissing until
-        // BLUETOOTH_CONNECT is granted through system settings.
+        // Wear companion sync over the Watch conduit client lives and dies
+        // with this process (no system wakeup); the watch reads its cached
+        // snapshot offline. No Bluetooth prompt here: the Watch app owns
+        // the conduit link and its permission.
         com.vayunmathur.communicate.data.WearCommunicateSync.get(this).start()
     }
 

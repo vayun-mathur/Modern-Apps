@@ -6,8 +6,9 @@ import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceParser
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.communicate.WearCommLine
 import com.vayunmathur.library.wearlink.communicate.WearCommOp
 import com.vayunmathur.library.wearlink.communicate.WearCommWatchState
@@ -65,13 +66,17 @@ internal suspend fun applyWearCommOp(op: WearCommOp, handler: WearOpHandler): Bo
     }
 
 /**
- * Phone side of the Communicate wear companion over WearLink (RFCOMM,
- * :library:wearlink): bounded snapshot data item, thread pages and small
- * alerts as messages, watch ops executed here against
- * [CommunicateRepository]. Repository access and decryption stay on the
- * phone; see [WearCommunicateProtocol] for caps and privacy choices.
- * Delivery is app-lifecycle-bound (no Play-services wakeup): the watch
- * keeps ops pending and resends on the next live session.
+ * Phone side of the Communicate wear companion over the Watch conduit
+ * client (:library:wearlink `WearLinkClientNode`: a Messenger binding to
+ * the Watch app's conduit service, not an RFCOMM link this app owns):
+ * bounded snapshot data item, thread pages and small alerts as messages,
+ * watch ops executed here against [CommunicateRepository]. Repository
+ * access and decryption stay on the phone; see [WearCommunicateProtocol]
+ * for caps and privacy choices. Delivery is app-lifecycle-bound (no
+ * Play-services wakeup): the watch keeps ops pending and resends on the
+ * next live session, and the snapshot republishes on conduit Connected.
+ * With the Watch app absent the node reports `NotInstalled`/`Unavailable`
+ * and the sync stays idle.
  */
 class WearCommunicateSync private constructor(context: Context) {
 
@@ -190,8 +195,13 @@ class WearCommunicateSync private constructor(context: Context) {
         }
     }
 
-    private val node: WearLinkNode =
-        WearLinkNode(appContext, WearCommunicateProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the communicate paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node: WearLinkClientNode = WearLinkClientNode(
+        appContext,
+        ConduitProtocol.routeKey(WearCommunicateProtocol.SNAPSHOT_PATH),
+        listener,
+    )
     private var started = false
 
     fun start() {
@@ -279,7 +289,7 @@ class WearCommunicateSync private constructor(context: Context) {
                 )
             }
         } else {
-            Log.status(TAG, "publish snapshot not delivered (no live WearLink session)")
+            Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
     }
 

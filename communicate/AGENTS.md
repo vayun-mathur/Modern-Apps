@@ -34,12 +34,13 @@ launcher entry) forwards watches to `ui/WearMainActivity` before any
 phone state loads; phones get the tab UI. The phone telephony
 receivers (`telephony/SmsDeliverReceiver`, `telephony/MmsDeliverReceiver`)
 early-return on a watch — a watch has no default-SMS role and receives
-its messages over WearLink.
+its messages over the Watch conduit.
 
-## Wear sync (Watch conduit over WearLink)
+## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol`; this module's golden-JSON test pins the shared code's wire format.
-- Snapshot + watch-state, thread pages, new-message/incoming-call alerts, and watch ops with phone verdicts (see the protocol file for paths and caps)
-- **Transport:** phone side `data/WearCommunicateSync.kt` and watch side `sync/WearLinkBridge.kt` both live in this APK; `FormFactor` picks the side at runtime. Delivery is app-lifecycle-bound; the watch keeps ops pending and resends on reconnect.
+- Snapshot + watch-state sync: conduit data items (`/communicate/snapshot` phone -> watch, `/communicate/watch-state` watch -> phone)
+- Thread pages, new-message/incoming-call alerts, and watch ops with phone verdicts: conduit messages (see the protocol file for paths and caps)
+- **Transport: Watch conduit client** — phone side `data/WearCommunicateSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `communicate`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected`. `FormFactor` picks the side at runtime, so only one of the two nodes runs on a given device. Delivery is app-lifecycle-bound; the watch keeps ops pending and resends on reconnect.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over the conversation list / thread (paged, cached offline) / quick reply / call log (read-only) / voicemail indicators / phone-only explanation; an incoming-call overlay offers Decline only (no answer-on-watch: watch audio routing is not guaranteed).
@@ -64,9 +65,9 @@ its messages over WearLink.
 - com/vayunmathur/communicate/data/CommunicateRepositoryMerged.kt — plus per-line splits (`Sim`, `Send`, `Rcs`, `Signal`, `WhatsApp`)
 - com/vayunmathur/communicate/data/SimManager.kt
 - com/vayunmathur/communicate/data/SecretSealer.kt
-- com/vayunmathur/communicate/data/WearCommunicateSync.kt — phone side of the wear sync in this same APK; wire protocol `com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol` in `:library:wearlink` (this module's `WearCommunicateProtocolTest` pins the golden JSON)
+- com/vayunmathur/communicate/data/WearCommunicateSync.kt — phone conduit client node; snapshot publish, watch-state receive, thread-page/op handling; wire protocol `com.vayunmathur.library.wearlink.communicate.WearCommunicateProtocol` in `:library:wearlink` (this module's `WearCommunicateProtocolTest` pins the golden JSON)
 - com/vayunmathur/communicate/data/WearCommunicateStore.kt — watch-side snapshot/thread-page/pending-op store
-- com/vayunmathur/communicate/sync/WearLinkBridge.kt — watch side of the wear sync (snapshot/pages in, ops/requests out)
+- com/vayunmathur/communicate/sync/WearLinkBridge.kt — watch conduit client node; snapshot/pages/alerts in, ops/requests out
 ### data/googlevoice/ — Voice line (RPC + SIP calls)
 - com/vayunmathur/communicate/data/googlevoice/GoogleVoiceClient.kt
 - com/vayunmathur/communicate/data/googlevoice/GoogleVoiceSession.kt
