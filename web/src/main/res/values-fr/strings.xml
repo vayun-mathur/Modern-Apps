@@ -113,4 +113,21 @@
         <item quantity="many">%1$d bloqués sur cette page</item>
         <item quantity="other">%1$d bloqués sur cette page</item>
     </plurals>
+    <string name="link_copied"></string>
+    <string name="search_no_results"></string>
+    <string name="search_tab_images"></string>
+    <string name="search_more_results"></string>
+    <string name="cleartext_blocked_title"></string>
+    <string name="local_network_message"></string>
+    <string name="toolbar_at_bottom"></string>
+    <string name="open_link"></string>
+    <string name="retry"></string>
+    <string name="local_network_title"></string>
+    <string name="search_tab_text"></string>
+    <string name="keeps_the_address_bar_within_thumb_reach"></string>
+    <string name="cleartext_blocked_message"></string>
+    <string name="open_in_new_tab"></string>
+    <string name="search_tab_news"></string>
+    <string name="search_failed"></string>
+    <string name="copy_link"></string>
 </resources>
