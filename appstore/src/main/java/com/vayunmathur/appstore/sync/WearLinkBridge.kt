@@ -13,7 +13,9 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.StreamSink
 import com.vayunmathur.library.wearlink.StreamHeader
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
+import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -26,13 +28,15 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 
 /**
- * Watch side of WearLink: catalog data items, APK offers, APK streams and
- * install requests from the phone. Replaces the old Play-services listener
- * service — delivery is now bound to this process being alive (the activity
- * starts the node; there is no system wakeup for a dead process).
+ * Watch side of the Watch conduit client for the App Store: catalog data
+ * items, APK offers, APK streams and install requests from the phone.
+ * Transport is `WearLinkClientNode` (Messenger to the Watch app's conduit
+ * service); this app owns no RFCOMM link. Delivery is bound to this process
+ * being alive (the activity starts the node; there is no system wakeup for
+ * a dead process), and watch state republishes on conduit Connected.
  *
  * APK bytes only land in app-private storage after the stream verifies
- * against its [ApkOffer] (size, then SHA-256, enforced by the WearLink
+ * against its [ApkOffer] (size, then SHA-256, enforced by the conduit
  * stream layer against the header the phone sent from the same file).
  */
 object WearLinkBridge {
@@ -41,17 +45,17 @@ object WearLinkBridge {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
-    private var node: WearLinkNode? = null
+    private var node: WearLinkClientNode? = null
 
     /** The live node, created (and started) on first use. */
-    fun get(context: Context): WearLinkNode {
+    fun get(context: Context): WearLinkClientNode {
         val appContext = context.applicationContext
         return node ?: synchronized(this) {
             node ?: create(appContext).also { node = it }
         }
     }
 
-    private fun create(context: Context): WearLinkNode {
+    private fun create(context: Context): WearLinkClientNode {
         val listener = object : WearLinkListener {
             override fun onData(path: String, body: ByteArray) {
                 if (path != WearSyncProtocol.CATALOG_PATH) return
@@ -103,7 +107,22 @@ object WearLinkBridge {
                 return ApkStreamSink(context, store, packageName, offer)
             }
         }
-        return WearLinkNode(context, WearSyncProtocol.CAPABILITY, listener).also { it.start() }
+        // Conduit appId = first path segment of the appstore paths (the
+        // ConduitProtocol route key), not the RFCOMM handshake capability.
+        val client = WearLinkClientNode(
+            context,
+            ConduitProtocol.routeKey(WearSyncProtocol.CATALOG_PATH),
+            listener,
+        )
+        scope.launch {
+            var wasConnected = false
+            client.state.collect { linkState ->
+                val connected = linkState is WearLinkState.Connected
+                if (connected && !wasConnected) publishWatchState(context)
+                wasConnected = connected
+            }
+        }
+        return client.also { it.start() }
     }
 
     /** Publish this watch's state data item through the live node, if any. */

@@ -17,8 +17,9 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.wearlink.FileStreamSource
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -35,14 +36,19 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 
 /**
- * Phone side of the wear sync over WearLink (RFCOMM, :library:wearlink):
- * presence is a completed cert-bound handshake, catalog/watch-state are
- * data items, offers/results are messages and APK bytes are a stream.
+ * Phone side of the wear sync over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns):
+ * presence is the peer-link Connected state the conduit reports,
+ * catalog/watch-state are data items, offers/results are messages and
+ * APK bytes are a conduit stream.
  *
- * "No Bluetooth permission / Bluetooth off / no watch / watch without the
- * wear store" is a normal state ([watchConnected] = false), never a crash.
- * Delivery is app-lifecycle-bound: unlike the old Play-services listener,
- * nothing wakes this process when the watch speaks first.
+ * "Watch app absent / conduit unavailable / no watch / watch without the
+ * wear store" is a normal state ([watchConnected] = false), never a crash:
+ * with the Watch app absent the node reports `NotInstalled`/`Unavailable`
+ * and sends simply return false. Delivery is app-lifecycle-bound: nothing
+ * wakes this process when the watch speaks first, and the catalog
+ * republishes on conduit Connected and on every catalog change.
  */
 class WearSyncManager(
     private val context: Context,
@@ -74,12 +80,22 @@ class WearSyncManager(
         }
     }
 
-    private val node = WearLinkNode(context, WearSyncProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the appstore paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node = WearLinkClientNode(
+        context,
+        ConduitProtocol.routeKey(WearSyncProtocol.CATALOG_PATH),
+        listener,
+    )
 
     private val _watchConnected = MutableStateFlow(false)
 
-    /** True only when a WearLink handshake with the wear store completed. */
+    /** True only when the conduit reports the peer link Connected. */
     val watchConnected: StateFlow<Boolean> = _watchConnected.asStateFlow()
+
+    /** Last catalog offered, republished when the conduit link connects. */
+    @Volatile
+    private var lastCatalogApps: List<UnifiedApp> = emptyList()
 
     private val _states = MutableStateFlow<Map<String, PhoneWearState>>(emptyMap())
     val states: StateFlow<Map<String, PhoneWearState>> = _states.asStateFlow()
@@ -95,7 +111,13 @@ class WearSyncManager(
         scope.launch {
             node.state.collect { state ->
                 val connected = state is WearLinkState.Connected
+                val wasConnected = _watchConnected.value
                 _watchConnected.value = connected
+                if (connected && !wasConnected) {
+                    // Republish on Connected so the watch never sits on a
+                    // stale catalog from before the link dropped.
+                    if (lastCatalogApps.isNotEmpty()) syncCatalog(lastCatalogApps)
+                }
                 if (!connected) {
                     _states.update { current ->
                         current.mapValues { (_, s) ->
@@ -110,6 +132,7 @@ class WearSyncManager(
 
     /** Publish the watch-eligible catalog snapshot so the watch can list it standalone. */
     fun syncCatalog(apps: List<UnifiedApp>) {
+        lastCatalogApps = apps
         noteCatalogVersions(apps)
         val catalog = WearCatalog(
             apps.filter { watchSendEligibility(it.apkUrl, it.splitFiles.size, it.sizeBytes) == null }

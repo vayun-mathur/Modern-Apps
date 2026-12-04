@@ -24,7 +24,7 @@ _Install: ./install appstore (dev by default)._
 ## One APK, three form factors (phone + TV + watch)
 This module is the single App Store APK for phones, TVs and watches: same
 `applicationId = "com.vayunmathur.appstore"` and signing on all three, as the
-WearLink handshake requires. The manifest deliberately declares no
+conduit signature check requires. The manifest deliberately declares no
 `android.hardware.type.watch` feature (required=true would block
 phones; required=false is disallowed for this feature), plus
 leanback/touchscreen not-required and
@@ -39,12 +39,11 @@ before any phone state loads; phones/TVs get the store UI (TV via
 `platform/InstallResultReceiver` (watch) each early-return on the wrong
 form factor.
 
-## Wear sync (Watch conduit / WearLink)
+## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.appstore.WearSyncProtocol`; the golden-JSON test in `domain/WearSyncProtocolTest` pins the shared code's wire format.
-- Catalog + watch-state sync: WearLink data items (`/appstore/catalog`, `/appstore/watch-state`)
-- Offers / install requests / results: WearLink messages; APK bytes: WearLink stream (`/appstore/apk/<package>`), verified size+SHA-256 against the preceding offer before PackageInstaller ever sees them
-- Transport: :library:wearlink (RFCOMM, no Play services); delivery is app-lifecycle-bound — no system listener wakes a dead process
-- Phone side `sync/WearSyncManager` (capability discovery, catalog publish, APK streaming) and watch side `sync/WearLinkBridge` both live in this APK; `FormFactor` picks the side at runtime.
+- Catalog + watch-state sync: conduit data items (`/appstore/catalog`, `/appstore/watch-state`)
+- Offers / install requests / results: conduit messages; APK bytes: conduit stream (`/appstore/apk/<package>`), verified size+SHA-256 against the preceding offer before PackageInstaller ever sees them
+- **Transport: Watch conduit client** — phone side `sync/WearSyncManager` and watch side `sync/WearLinkBridge` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `appstore`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; the catalog and watch state republish on conduit `Connected`. Delivery is app-lifecycle-bound — no system listener wakes a dead process. `FormFactor` picks the side at runtime.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, entered only via `MainActivity`'s watch routing) is the whole watch store: one scrolling catalog/install list reading only the watch's persisted state, so it works standalone with whatever has already been downloaded.

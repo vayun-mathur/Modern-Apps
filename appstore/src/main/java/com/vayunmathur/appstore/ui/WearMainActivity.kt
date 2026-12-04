@@ -32,6 +32,10 @@ import com.vayunmathur.library.wearlink.WearShellActivity
  */
 class WearMainActivity : WearShellActivity<Unit, WearStore>(Unit) {
 
+    // No Bluetooth prompt on this app's path: the Watch app owns the
+    // conduit link and its permission. With the Watch app absent the
+    // bridge stays NotInstalled/Unavailable and the local store keeps
+    // working.
     override fun createStore() = WearStore.get(this).also {
         com.vayunmathur.appstore.sync.WearLinkBridge.get(this)
         it.publishWatchState()

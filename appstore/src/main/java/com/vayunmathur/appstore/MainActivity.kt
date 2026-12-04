@@ -74,7 +74,8 @@ class MainActivity : MaActivity() {
         if (routedToWear) return
         // STANDARD includes GTS R1-R4 (needed for Play Store -> play.google.com / android.clients.google.com)
         // + ISRG X1/X2 (F-Droid) + DigiCert G2/G3 (GitHub). Covers all appstore hosts without full system ~140 roots.
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
+        // Wear sync runs over the Watch conduit client: no Bluetooth
+        // prompt here — prompting is the Watch app's job.
         NetworkClient.init(this, TrustBundle.STANDARD)
         UpdateCheckWorker.schedule(this)
         // Listing artwork (iconUrl) loads over HTTP(S) through the shared image
