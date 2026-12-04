@@ -4,25 +4,25 @@
     <string name="competitive_start">Začít</string>
     <string name="competitive_difficulty">Obtížnost</string>
     <plurals name="competitive_time_limit">
-        <item quantity="one"><xliff:g id="seconds" example="45">%1$d</xliff:g> vteřin na úroveň</item>
-        <item quantity="few"><xliff:g id="seconds" example="45">%1$d</xliff:g> vteřin na úroveň</item>
+        <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sekunda na úroveň</item>
+        <item quantity="few"><xliff:g id="seconds" example="2">%1$d</xliff:g> sekundy na úroveň</item>
         <item quantity="many"><xliff:g id="seconds" example="45">%1$d</xliff:g> vteřin na úroveň</item>
-        <item quantity="other"><xliff:g id="seconds" example="45">%1$d</xliff:g> vteřin na úroveň</item>
+        <item quantity="other"><xliff:g id="seconds" example="45">%1$d</xliff:g> sekund na úroveň</item>
     </plurals>
     <plurals name="competitive_solved">
-        <item quantity="one">Vyřešeno! +<xliff:g id="points" example="50">%1$d</xliff:g> bodů</item>
-        <item quantity="few">Vyřešeno! +<xliff:g id="points" example="50">%1$d</xliff:g> bodů</item>
+        <item quantity="one">Vyřešeno! +<xliff:g id="points" example="1">%1$d</xliff:g> bod</item>
+        <item quantity="few">Vyřešeno! +<xliff:g id="points" example="2">%1$d</xliff:g> body</item>
         <item quantity="many">Vyřešeno! +<xliff:g id="points" example="50">%1$d</xliff:g> bodů</item>
         <item quantity="other">Vyřešeno! +<xliff:g id="points" example="50">%1$d</xliff:g> bodů</item>
     </plurals>
     <plurals name="competitive_timed_out">
-        <item quantity="one">Čas vypršel! <xliff:g id="points" example="-15">%1$d</xliff:g> bodů</item>
-        <item quantity="few">Čas vypršel! <xliff:g id="points" example="-15">%1$d</xliff:g> bodů</item>
+        <item quantity="one">Čas vypršel! <xliff:g id="points" example="-1">%1$d</xliff:g> bod</item>
+        <item quantity="few">Čas vypršel! <xliff:g id="points" example="-2">%1$d</xliff:g> body</item>
         <item quantity="many">Čas vypršel! <xliff:g id="points" example="-15">%1$d</xliff:g> bodů</item>
         <item quantity="other">Čas vypršel! <xliff:g id="points" example="-15">%1$d</xliff:g> bodů</item>
     </plurals>
     <string name="error_parse_level">Nepovedlo se zpracovat data úrovně.</string>
-    <string name="level_number">Level <xliff:g id="level" example="12">%1$d</xliff:g></string>
+    <string name="level_number">Úroveň <xliff:g id="level" example="12">%1$d</xliff:g></string>
     <string name="bonus_words">Bonusová slova</string>
     <string name="tap_to_spell">Hláskovat klepnutím</string>
     <string name="tap_to_spell_description">Pro stavbu slov na písmena klepejte namísto tažení</string>
@@ -43,4 +43,12 @@
     <string name="wheel_spacing_wider">Širší</string>
     <string name="wheel_spacing_widest">Nejširší</string>
     <string name="no_definition_available">Pro toto slovo není definice dostupná.</string>
+    <plurals name="bonus_words_title">
+        <item quantity="one">Bonusové slovo (<xliff:g id="count" example="1">%1$d</xliff:g>)</item>
+        <item quantity="few">Bonusová slova (<xliff:g id="count" example="3">%1$d</xliff:g>)</item>
+        <item quantity="many">Bonusová slova (<xliff:g id="count" example="5">%1$d</xliff:g>)</item>
+        <item quantity="other">Bonusová slova (<xliff:g id="count" example="5">%1$d</xliff:g>)</item>
+    </plurals>
+    <string name="letter_tile">Písmeno %1$s</string>
+    <string name="letter_selected">Vybrané</string>
 </resources>
