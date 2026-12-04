@@ -16,7 +16,11 @@
     <string name="forward">Transférer</string>
     <string name="send_now">Envoyer maintenant</string>
     <string name="host_label">Serveur</string>
-    <plurals name="selected_count"><item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> sélectionné(s)</item><item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> sélectionné(s)</item><item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> sélectionné(s)</item></plurals>
+    <plurals name="selected_count">
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> sélectionné(s)</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> sélectionné(s)</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> sélectionné(s)</item>
+    </plurals>
     <string name="outbox_with_count">Boîte d’envoi (<xliff:g id="count" example="2">%1$d</xliff:g>)</string>
     <string name="outbox">Boîte d\'envoi</string>
     <string name="compose">Rédiger</string>
@@ -151,4 +155,9 @@
     <string name="email_address_optional">Adresse e-mail (facultative)</string>
     <string name="reading">Lecture</string>
     <string name="use_app_password_instead">Utiliser plutôt un mot de passe d’application</string>
+    <string name="allow_insecure_certificates"></string>
+    <string name="allow_insecure_certificates_summary"></string>
+    <string name="action_mark_as_read"></string>
+    <string name="action_delete"></string>
+    <string name="action_mark_as_unread"></string>
 </resources>
