@@ -170,4 +170,21 @@
     <string name="permission_purpose_manage_media">Redigera och ta bort foton och videor</string>
     <string name="permission_name_health_connect">Hälsodata</string>
     <string name="permission_purpose_health_connect">Läs och skriv hälsouppgifter</string>
+    <string name="friendly_error_http_server"></string>
+    <string name="friendly_error_http_auth"></string>
+    <string name="friendly_error_timeout"></string>
+    <string name="game_moves_best_par"></string>
+    <string name="friendly_error_http_code"></string>
+    <string name="error_id_format"></string>
+    <string name="friendly_error_offline"></string>
+    <string name="friendly_error_http_rate_limited"></string>
+    <plurals name="game_moves_best_par_description">
+        </plurals>
+    <string name="friendly_error_generic"></string>
+    <string name="game_moves_no_best_par_description"></string>
+    <string name="friendly_error_http_not_found"></string>
+    <string name="game_view_board"></string>
+    <string name="game_show_result"></string>
+    <string name="friendly_error_parse"></string>
+    <string name="reset_defaults_message"></string>
 </resources>
