@@ -262,4 +262,5 @@
     <string name="lg_level_mux_hint"></string>
     <string name="lg_tagline"></string>
     <string name="lg_new_component"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
