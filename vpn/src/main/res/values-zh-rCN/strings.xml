@@ -32,4 +32,5 @@
     <string name="publickey">公钥：%1$s</string>
     <string name="peer_publickey">对等方公钥：%1$s</string>
     <string name="vpn_channel_name">VPN 隧道</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
