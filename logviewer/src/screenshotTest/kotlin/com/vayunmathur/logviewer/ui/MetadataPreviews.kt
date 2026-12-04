@@ -10,6 +10,7 @@ import com.vayunmathur.logviewer.domain.LogLevel
 import com.vayunmathur.logviewer.platform.LogViewerActions
 import com.vayunmathur.logviewer.platform.LogViewerUiState
 import com.vayunmathur.logviewer.platform.LogcatFilters
+import com.vayunmathur.logviewer.ui.dialogs.TextInputDialog
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -80,6 +81,7 @@ class MetadataPreviews {
                     snapshotFileName = "weather-crash.txt",
                 ),
                 actions = PreviewActions,
+                onShowFilter = {},
             )
         }
     }
@@ -104,6 +106,7 @@ class MetadataPreviews {
                     stackTrace = SAMPLE_TRACE,
                 ),
                 actions = PreviewActions,
+                onShowFilter = {},
             )
         }
     }
@@ -134,6 +137,52 @@ class MetadataPreviews {
                     ),
                 ),
                 actions = PreviewActions,
+                onShowFilter = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "4-viewer", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview4Viewer() {
+        DynamicTheme(darkTheme = true) {
+            LogViewerScreen(
+                state = LogViewerUiState(
+                    loading = false,
+                    title = "Logcat — Weather",
+                    lines = listOf(
+                        "07-15 14:32:11.408  1234  1234 I WeatherViewModel: refreshing all locations",
+                        "07-15 14:32:12.611  1234  1287 I WeatherApi: forecast cached for London",
+                        "07-15 14:32:12.612  1234  1234 I WeatherViewModel: refresh complete",
+                    ),
+                    kind = LogKind.Logcat,
+                    fontSizeSp = LogKind.Logcat.initialFontSizeSp,
+                    snapshotFileName = "weather-logcat.txt",
+                    logcat = LogcatFilters(
+                        buffers = listOf("main"),
+                        level = LogLevel.Info,
+                        filterRegex = "Weather.*",
+                    ),
+                ),
+                actions = PreviewActions,
+                onShowFilter = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-set-filter-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5SetFilterDialog() {
+        DynamicTheme(darkTheme = true) {
+            TextInputDialog(
+                title = "Set filter",
+                initialText = "Weather.*",
+                onConfirm = {},
+                onDismiss = {},
+                singleLine = true,
+                hint = "Filter regex",
             )
         }
     }

@@ -39,6 +39,7 @@ class LogViewerScreenExpandedTest {
                         stackTrace = "java.lang.Exception: side panel trace",
                     ),
                     actions = actions,
+                    onShowFilter = {},
                 )
             }
         }
@@ -66,6 +67,7 @@ class LogViewerScreenExpandedTest {
                         snapshotFileName = "log.txt",
                     ),
                     actions = actions,
+                    onShowFilter = {},
                 )
             }
         }

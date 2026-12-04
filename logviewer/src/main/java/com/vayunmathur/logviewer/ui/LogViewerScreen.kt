@@ -60,7 +60,6 @@ import com.vayunmathur.logviewer.platform.LogViewerUiState
 import com.vayunmathur.logviewer.platform.LogcatReader
 import com.vayunmathur.logviewer.ui.components.LogLineList
 import com.vayunmathur.logviewer.ui.dialogs.StackTraceDialog
-import com.vayunmathur.logviewer.ui.dialogs.TextInputDialog
 
 /**
  * The one screen: a log, the actions that operate on it, and the filters that produced it.
@@ -73,7 +72,11 @@ import com.vayunmathur.logviewer.ui.dialogs.TextInputDialog
  * related log.
  */
 @Composable
-internal fun LogViewerScreen(state: LogViewerUiState, actions: LogViewerActions) {
+internal fun LogViewerScreen(
+    state: LogViewerUiState,
+    actions: LogViewerActions,
+    onShowFilter: () -> Unit,
+) {
     val scrollBehavior = appBarScrollBehavior()
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -82,9 +85,8 @@ internal fun LogViewerScreen(state: LogViewerUiState, actions: LogViewerActions)
     // dialog over it (see the scaffold content below).
     val expanded = isExpandedWidth()
 
-    var showFilter by remember { mutableStateOf(false) }
-
-    // This app has no MainNavigation to drain AppMessages, so the one screen it has does it.
+    // MainNavigation drains AppMessages too, but this screen is also rendered standalone
+    // (previews, screenshot captures and tests), so it keeps its own drain.
     LaunchedEffect(snackbarHostState) {
         AppMessages.messages.collect { message ->
             snackbarHostState.showSnackbar(message.text)
@@ -112,7 +114,7 @@ internal fun LogViewerScreen(state: LogViewerUiState, actions: LogViewerActions)
             if (!state.loading && !state.unavailable) {
                 val logcat = state.logcat
                 if (logcat != null) {
-                    IconButton(onClick = { showFilter = true }) { IconSearch() }
+                    IconButton(onClick = onShowFilter) { IconSearch() }
                     SelectDropdown(
                         label = logcat.level.letter.toString(),
                         options = LogLevel.entries,
@@ -212,21 +214,6 @@ internal fun LogViewerScreen(state: LogViewerUiState, actions: LogViewerActions)
                 )
             }
         }
-    }
-
-    val logcat = state.logcat
-    if (logcat != null && showFilter) {
-        TextInputDialog(
-            title = stringResource(R.string.set_filter),
-            initialText = logcat.filterRegex,
-            onConfirm = {
-                showFilter = false
-                actions.setFilter(it)
-            },
-            onDismiss = { showFilter = false },
-            singleLine = true,
-            hint = stringResource(R.string.set_filter_editor_hint),
-        )
     }
 
     val stackTrace = state.stackTrace

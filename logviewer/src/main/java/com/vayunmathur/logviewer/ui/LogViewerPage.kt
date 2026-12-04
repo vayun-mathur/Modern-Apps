@@ -4,16 +4,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.util.DialogPage
+import com.vayunmathur.library.util.LocalNavResultRegistry
+import com.vayunmathur.library.util.MainNavigation
+import com.vayunmathur.library.util.ResultEffect
+import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.logviewer.R
+import com.vayunmathur.logviewer.Route
 import com.vayunmathur.logviewer.platform.LogViewerActions
 import com.vayunmathur.logviewer.platform.LogViewerViewModel
+import com.vayunmathur.logviewer.ui.dialogs.TextInputDialog
+import kotlinx.coroutines.launch
+
+/** Result key: the filter dialog confirmed a new regex; the value is a [String]. */
+const val RESULT_SET_FILTER = "logviewer.set-filter"
 
 /**
- * Binds [LogViewerViewModel] to [LogViewerScreen].
+ * Binds [LogViewerViewModel] to [LogViewerScreen] inside the viewer's navigation host.
  *
  * Also owns the one thing the screen cannot decide: when there is nothing to show and no reason to
  * give, the window closes rather than sitting there empty. That is the app being replaced's
  * `finishAndRemoveTask()`, and it matters that it removes the task - with
  * `documentLaunchMode="always"` a merely-finished activity would leave an empty card in Recents.
+ *
+ * The filter editor is a dialog destination ([Route.SetFilterDialog]), not screen state: the
+ * search action pushes it with the current regex in the route, and its confirmed value returns
+ * through the nav result registry ([RESULT_SET_FILTER]).
  */
 @Composable
 internal fun LogViewerPage(
@@ -27,5 +45,34 @@ internal fun LogViewerPage(
         if (state.unavailable && state.unavailableMessageRes == null) onFinish()
     }
 
-    LogViewerScreen(state = state, actions = actions)
+    val backStack = rememberNavBackStack<Route>(Route.Viewer)
+    MainNavigation(backStack) {
+        entry<Route.Viewer> {
+            ResultEffect<String>(RESULT_SET_FILTER) { actions.setFilter(it) }
+            LogViewerScreen(
+                state = state,
+                actions = actions,
+                onShowFilter = {
+                    backStack.add(Route.SetFilterDialog(state.logcat?.filterRegex.orEmpty()))
+                },
+            )
+        }
+        entry<Route.SetFilterDialog>(metadata = DialogPage()) { route ->
+            val scope = rememberCoroutineScope()
+            val registry = LocalNavResultRegistry.current
+            TextInputDialog(
+                title = stringResource(R.string.set_filter),
+                initialText = route.initialFilter,
+                onConfirm = { confirmed ->
+                    scope.launch {
+                        registry.dispatchResult(RESULT_SET_FILTER, confirmed)
+                        backStack.pop()
+                    }
+                },
+                onDismiss = { backStack.pop() },
+                singleLine = true,
+                hint = stringResource(R.string.set_filter_editor_hint),
+            )
+        }
+    }
 }

@@ -27,10 +27,16 @@ class LogViewerScreenTest {
 
     private val actions = FakeLogViewerActions()
 
+    private var filterRequests = 0
+
     private fun setScreen(state: LogViewerUiState) {
         composeRule.setContent {
             DynamicTheme {
-                LogViewerScreen(state = state, actions = actions)
+                LogViewerScreen(
+                    state = state,
+                    actions = actions,
+                    onShowFilter = { filterRequests++ },
+                )
             }
         }
     }
@@ -138,7 +144,7 @@ class LogViewerScreenTest {
     }
 
     @Test
-    fun `logcat controls pick a level and open the filter dialog`() {
+    fun `logcat controls pick a level and request the filter dialog`() {
         setScreen(
             loadedState(kind = LogKind.Logcat).copy(
                 logcat = LogcatFilters(listOf("main"), LogLevel.Error, "initial.*"),
@@ -157,25 +163,10 @@ class LogViewerScreenTest {
         // is not how menus close; use a click on the title area instead.
         composeRule.onNodeWithText("A title").performClick()
 
-        // Filter dialog opens from the search action and applies the edited text.
+        // The search action pushes the filter dialog route (hosted by LogViewerPage);
+        // the screen itself only reports the request.
         composeRule.onNodeWithContentDescription("Search").performClick()
-        composeRule.onNodeWithText("Set filter").assertIsDisplayed()
-        composeRule.onNodeWithText("initial.*").assertIsDisplayed()
-        composeRule.onNodeWithText("Apply").performClick()
-        assertEquals(listOf("initial.*"), actions.filtersSet)
-    }
-
-    @Test
-    fun `filter dialog can be cancelled without applying`() {
-        setScreen(
-            loadedState(kind = LogKind.Logcat).copy(
-                logcat = LogcatFilters(listOf("main"), LogLevel.Verbose, ""),
-            )
-        )
-        composeRule.onNodeWithContentDescription("Search").performClick()
-        composeRule.onNodeWithText("Set filter").assertIsDisplayed()
-        composeRule.onNodeWithText("Cancel").performClick()
-        composeRule.onNodeWithText("Set filter").assertDoesNotExist()
+        assertEquals(1, filterRequests)
         assertTrue(actions.filtersSet.isEmpty())
     }
 

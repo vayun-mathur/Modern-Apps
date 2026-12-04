@@ -67,7 +67,7 @@ class LogcatActivityTest {
         composeRule.onNodeWithText("System log | D+").assertIsDisplayed()
     }
 
-    // The filter dialog itself is covered by LogViewerScreenTest; opening it in a real
+    // The filter dialog itself is covered by LogViewerPageTest; opening it in a real
     // activity under Robolectric never reaches idle (focus/keyboard), so it is not
     // re-asserted here. The reload it triggers is covered by the level change above.
 

@@ -11,6 +11,10 @@ import com.vayunmathur.logviewer.domain.LogDocument
 import com.vayunmathur.logviewer.domain.LogKind
 import com.vayunmathur.logviewer.platform.LogLoadResult
 import com.vayunmathur.logviewer.platform.LogViewerViewModel
+import com.vayunmathur.logviewer.domain.LogLevel
+import com.vayunmathur.logviewer.platform.LogcatFilters
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +64,37 @@ class LogViewerPageTest {
         composeRule.onNodeWithText("The device log is only available to the primary user")
             .assertIsDisplayed()
         assertEquals(0, finishes.get())
+    }
+
+    @Test
+    fun `filter dialog route applies the edited regex through the result registry`() {
+        val finishes = AtomicInteger(0)
+        val vm = LogViewerViewModel(app)
+        vm.start(
+            loader = {
+                LogLoadResult.Loaded(
+                    LogDocument(
+                        kind = LogKind.Logcat,
+                        sourcePackage = null,
+                        title = "Logcat title",
+                        headerLines = emptyList(),
+                        bodyLines = listOf("the log body"),
+                    )
+                )
+            },
+            chrome = {
+                LogViewerViewModel.Chrome(
+                    logcat = LogcatFilters(listOf("main"), LogLevel.Info, "initial.*"),
+                )
+            },
+        )
+        page(vm, finishes)
+        composeRule.onNodeWithContentDescription("Search").performClick()
+        composeRule.onNodeWithText("Set filter").assertIsDisplayed()
+        composeRule.onNodeWithText("initial.*").assertIsDisplayed()
+        composeRule.onNodeWithText("Apply").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) { actions.filtersSet == listOf("initial.*") }
+        composeRule.onNodeWithText("Set filter").assertDoesNotExist()
     }
 
     @Test
