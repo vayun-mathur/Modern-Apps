@@ -98,14 +98,14 @@ Work in repo dir. Experiments/logs go in `analysis/` (gitignored).
 
 `./install` — build + session-install (handles `.idsig`/fs-verity + `versionCodeOverride` automatically):
 ```
-./install <module> [...]              # release by default
-./install [dev|release] <module> [...]
+./install <device> <module> [...]     # release by default; device (8|9|--device=watch) is required
+./install [dev|release] <device> <module> [...]
 ./install voxels                      # shorthand → games:voxels; dooraccess → personal:dooraccess
 ./install dev games/voxels            # slash == colon
-./install contacts calendar           # multi-module, one gradlew invocation
-./install 9 maps                      # 8 = Pixel 8, 9 = Pixel 9 (default: first non-emulator)
-./install all / ./install release all # full repo (auto big-heap); release all caps R8 workers
-./install --dry-run contacts
+./install 9 contacts calendar         # multi-module, one gradlew invocation
+./install 9 maps                      # device required: 8 = Pixel 8, 9 = Pixel 9, --device=watch = Pixel Watch
+./install 9 all / ./install release 9 all # full repo (auto big-heap); release all caps R8 workers
+./install --dry-run 9 contacts
 ```
 Rules: `release` default (dev is almost never the right install), `dev` only when asked, `debug` blocked. Never uninstall / clear data (emulator-only exception, never touch physical device). Never give placeholder commands — output copy-pasteable.
 

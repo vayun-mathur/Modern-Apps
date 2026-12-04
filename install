@@ -7,11 +7,12 @@ ROOT="$SCRIPT_DIR"
 print_help() {
   cat <<'EOF'
 Usage:
-  ./install [dev|release] <module> [module...]
-  ./install <module> [module...]            # defaults to release
-  ./install [dev|release] all               # installs all app modules
-  ./install all                             # same, defaults to release
+  ./install [dev|release] <device> <module> [module...]
+  ./install <device> <module> [module...]   # defaults to release
+  ./install [dev|release] <device> all      # installs all app modules
+  ./install <device> all                    # same, defaults to release
   ./install [dev|release] [8|9] <module>    # Pixel 8 or Pixel 9 (by model)
+  ./install --device=watch <module>         # Pixel Watch (by model; merged single-APK apps install their watch experience)
 
 Description:
   Ergonomic wrapper around ./gradlew :module:assembleRelease + adb session install.
@@ -22,8 +23,10 @@ Description:
   - Supports personal shorthand: ./install dooraccess -> personal:dooraccess (auto-prefixed if personal/<name> is a personal app)
   - Supports "all" keyword: ./install all -> installs every app module
   - Supports multiple modules in one call (single gradlew invocation)
-  - 8|9 selects the Pixel 8 or Pixel 9 by model (optional; defaults to the
-    first non-emulator device). Also accepts --device 8|9 / --device=8|9.
+  - The device argument is REQUIRED: 8|9 selects the Pixel 8 or Pixel 9 by
+    model, --device=watch selects the Pixel Watch by model (only merged
+    single-APK apps and :watch:wear make sense there). Also accepts
+    --device 8|9 / --device=8|9. There is no default device.
   - Installs via adb package sessions with the .idsig sidecar staged, so
     updates to preinstalled MAOS system apps get fs-verity (plain
     installDev/installRelease and `adb install` never stage it and always fail
@@ -186,7 +189,7 @@ while [[ $idx -lt ${#FILTERED_ARGS[@]} ]]; do
   lc="$(echo "$arg" | tr '[:upper:]' '[:lower:]')"
   if [[ "$lc" == "--device" ]]; then
     if [[ $((idx + 1)) -ge ${#FILTERED_ARGS[@]} ]]; then
-      echo "Error: --device requires a value: 8 (Pixel 8) or 9 (Pixel 9)."
+      echo "Error: --device requires a value: 8 (Pixel 8), 9 (Pixel 9) or watch (Pixel Watch)."
       exit 1
     fi
     DEVICE_HINT="$(echo "${FILTERED_ARGS[$((idx + 1))]}" | tr '[:upper:]' '[:lower:]')"
@@ -201,15 +204,19 @@ while [[ $idx -lt ${#FILTERED_ARGS[@]} ]]; do
     idx=$((idx + 1))
     continue
   elif [[ "$lc" =~ ^[0-9]+$ ]]; then
-    echo "Error: Invalid device '$arg'. Use 8 (Pixel 8) or 9 (Pixel 9)."
+    echo "Error: Invalid device '$arg'. Use 8 (Pixel 8), 9 (Pixel 9) or --device=watch."
     exit 1
   fi
   PRESCAN_ARGS+=("$arg")
   idx=$((idx + 1))
 done
 FILTERED_ARGS=("${PRESCAN_ARGS[@]}")
-if [[ -n "$DEVICE_HINT" && "$DEVICE_HINT" != "8" && "$DEVICE_HINT" != "9" ]]; then
-  echo "Error: Invalid device '$DEVICE_HINT'. Use 8 (Pixel 8) or 9 (Pixel 9)."
+if [[ -n "$DEVICE_HINT" && "$DEVICE_HINT" != "8" && "$DEVICE_HINT" != "9" && "$DEVICE_HINT" != "watch" ]]; then
+  echo "Error: Invalid device '$DEVICE_HINT'. Use 8 (Pixel 8), 9 (Pixel 9) or watch (Pixel Watch)."
+  exit 1
+fi
+if [[ -z "$DEVICE_HINT" ]]; then
+  echo "Error: a target device is required: pass 8 (Pixel 8), 9 (Pixel 9) or --device=watch (Pixel Watch); there is no default device."
   exit 1
 fi
 
@@ -457,6 +464,10 @@ if [[ -n "$ADB_BIN" ]]; then
       TARGET_SERIAL="$dev_serial"
       break
     fi
+    if [[ "$DEVICE_HINT" == "watch" && "$dev_model" == *Watch* ]]; then
+      TARGET_SERIAL="$dev_serial"
+      break
+    fi
   done < <("$ADB_BIN" devices -l 2>/dev/null)
 fi
 
@@ -476,7 +487,7 @@ elif [[ -n "$TARGET_SERIAL" ]]; then
     echo "Target device: $ANDROID_SERIAL (first connected device not starting with 'emulator')"
   fi
 elif [[ -n "$DEVICE_HINT" ]]; then
-  echo "Error: No connected Pixel $DEVICE_HINT found (check 'adb devices')."
+  echo "Error: No connected device matching '$DEVICE_HINT' found (check 'adb devices')."
   exit 1
 elif [[ $DRY_RUN -eq 1 ]]; then
   echo "[DRY-RUN] Warning: no non-emulator device connected; ANDROID_SERIAL not set."
