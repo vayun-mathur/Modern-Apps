@@ -275,4 +275,5 @@
     <string name="editor_desc_selective"></string>
     <string name="album_rename"></string>
     <string name="video_trim"></string>
+    <string name="editor_desc_none"></string>
 </resources>
