@@ -93,4 +93,6 @@
     <string name="weather_blob_widget_description">Ilmateade loomulikus vormis - suur ikooniga temperatuurinäit tumedal sinakasrohelisel taustal</string>
     <string name="set_units">Ühikud</string>
     <string name="gusts">Puhangud <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
+    <string name="metric_graph_summary_selected"></string>
+    <string name="metric_graph_summary"></string>
 </resources>
