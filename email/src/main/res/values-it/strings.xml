@@ -4,7 +4,11 @@
     <string name="all_accounts">Tutti gli account</string>
     <string name="add_account">Aggiungi account</string>
     <string name="logout_current_account">Disconnetti account attuale</string>
-    <plurals name="selected_count"><item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item><item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item><item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item></plurals>
+    <plurals name="selected_count">
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> selezionati</item>
+    </plurals>
     <string name="reply">Rispondi</string>
     <string name="forward">Inoltra</string>
     <string name="compose">Scrivi</string>
@@ -151,4 +155,9 @@
     <string name="email_sync_channel_name">Sincronizzazione e-mail in background</string>
     <string name="email_sync_channel_desc">Mantiene una connessione IMAP aperta per ricevere istantaneamente le nuove email.</string>
     <string name="unified_inbox_label">Posta in arrivo combinata</string>
+    <string name="allow_insecure_certificates"></string>
+    <string name="allow_insecure_certificates_summary"></string>
+    <string name="action_mark_as_read"></string>
+    <string name="action_delete"></string>
+    <string name="action_mark_as_unread"></string>
 </resources>
