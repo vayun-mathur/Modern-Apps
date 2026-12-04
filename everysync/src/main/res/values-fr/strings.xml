@@ -18,4 +18,5 @@
     <string name="wifi_only">Synchroniser uniquement via Wi-Fi</string>
     <string name="syncing">Synchronisation…</string>
     <string name="sync_now">Synchroniser maintenant</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
