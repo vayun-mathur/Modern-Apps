@@ -157,10 +157,10 @@ dependencies {
     implementation(project(":library:ml"))
     // Wear OS experience (live viewfinder + remote controls) lives in this
     // one APK: phone side platform/WearCameraSync, watch side
-    // sync/WearLinkBridge + ui/Wear*, same applicationId and signing as the
-    // WearLink handshake requires; FEATURE_WATCH (platform/FormFactor)
-    // picks the side at runtime. WearLink transport, RFCOMM with no Play
-    // services.
+    // sync/WearLinkBridge + ui/Wear*, same applicationId and signing on
+    // both form factors; FEATURE_WATCH (platform/FormFactor)
+    // picks the side at runtime. Watch conduit client transport
+    // (WearLinkClientNode) with no Play services.
     implementation(project(":library:wearlink"))
     // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
     // watch sync code writes through.

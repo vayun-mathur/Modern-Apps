@@ -78,10 +78,10 @@ class MainActivity : MaActivity() {
             )
             viewModel.enableCaptureForResult(outputUri)
         }
-        // Wear OS companion (live viewfinder + remote controls over
-        // WearLink): lifecycle-bound to this process, like the other wear
-        // pairs — nothing wakes a dead phone app for the watch.
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
+        // Wear OS companion (live viewfinder + remote controls over the
+        // Watch conduit client): lifecycle-bound to this process — nothing
+        // wakes a dead phone app for the watch. No Bluetooth prompt here:
+        // the Watch app owns the conduit link and its permission.
         val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
         wearSync.viewModel = viewModel
         wearSync.start()

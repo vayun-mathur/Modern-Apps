@@ -14,8 +14,9 @@ import com.vayunmathur.camera.domain.Yuv420ToArgb
 import com.vayunmathur.camera.domain.previewDimensions
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.camera.PreviewFrame
 import com.vayunmathur.library.wearlink.camera.WearCameraOp
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
@@ -154,10 +155,15 @@ private object BitmapPreviewEncoder : PreviewJpegEncoder {
 private class RawPreviewFrame(val argb: IntArray, val width: Int, val height: Int, val rotationDegrees: Int)
 
 /**
- * Phone side of the Camera watch companion over WearLink (RFCOMM,
- * :library:wearlink): mirrored state + last-capture thumbnail are data
- * items, watch ops are messages executed through [ViewModelWearControls],
- * and the live viewfinder streams analysis frames as preview messages.
+ * Phone side of the Camera watch companion over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns):
+ * mirrored state + last-capture thumbnail are data items, watch ops are
+ * messages executed through [ViewModelWearControls], and the live
+ * viewfinder streams analysis frames as preview messages. Presence is
+ * the peer-link Connected state the conduit reports; with the Watch app
+ * absent the node reports `NotInstalled`/`Unavailable` and the sync
+ * stays idle, and the state + thumbnail republish on Connected.
  *
  * Viewfinder design point: frames come from the phone's existing Camera2
  * analysis stream (small frames already), are converted and downscaled to
@@ -239,7 +245,13 @@ class WearCameraSync private constructor(context: Context) {
         }
     }
 
-    private val node = WearLinkNode(appContext, WearCameraProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the camera paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node = WearLinkClientNode(
+        appContext,
+        ConduitProtocol.routeKey(WearCameraProtocol.STATE_PATH),
+        listener,
+    )
     private var started = false
 
     fun start() {

@@ -12,6 +12,10 @@ import com.vayunmathur.library.wearlink.WearShellActivity
  */
 class WearMainActivity : WearShellActivity<WearRoute, WearCameraStore>(WearRoute.Viewfinder) {
 
+    // No Bluetooth prompt here: the Watch app owns the conduit link
+    // and its permission. With the Watch app absent the bridge stays
+    // NotInstalled/Unavailable and the remote shows its no-phone state;
+    // the watch camera remote never opens a local camera.
     override fun createStore() = WearCameraStore.get().also { WearLinkBridge.get(this) }
 
     @Composable

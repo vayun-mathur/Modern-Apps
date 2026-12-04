@@ -4,8 +4,9 @@ import android.content.Context
 import com.vayunmathur.camera.data.WearCameraStore
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.camera.WearCameraOp
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
 import com.vayunmathur.library.wearlink.camera.WearOpKind
@@ -17,26 +18,31 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Watch side of WearLink for Camera: mirrored state + thumbnail data items
- * and preview-frame messages land in [WearCameraStore]; every watch control
- * is one op message executed on the phone. App-lifecycle-bound like every
- * WearLink pair — no Play-services listener, no background wakeups.
+ * Watch side of the Watch conduit client for Camera: mirrored state +
+ * thumbnail data items and preview-frame messages land in
+ * [WearCameraStore]; every watch control is one op message executed on
+ * the phone. Transport is `WearLinkClientNode` (Messenger to the Watch
+ * app's conduit service); this app owns no RFCOMM link and the watch
+ * camera remote never opens a local camera. With the Watch app absent
+ * the node reports `NotInstalled`/`Unavailable` and the store stays at
+ * its honest no-phone state. Delivery is bound to this process being
+ * alive; there is no Play-services listener service.
  */
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
-    private var node: WearLinkNode? = null
+    private var node: WearLinkClientNode? = null
 
-    fun get(context: Context): WearLinkNode {
+    fun get(context: Context): WearLinkClientNode {
         val appContext = context.applicationContext
         return node ?: synchronized(this) {
             node ?: create(appContext).also { node = it }
         }
     }
 
-    private fun create(context: Context): WearLinkNode {
+    private fun create(context: Context): WearLinkClientNode {
         val store = WearCameraStore.get()
         val listener = object : WearLinkListener {
             override fun onData(path: String, body: ByteArray) {
@@ -57,7 +63,13 @@ object WearLinkBridge {
                 if (path == WearCameraProtocol.PREVIEW_FRAME_PATH) store.applyPreviewFrame(body)
             }
         }
-        val created = WearLinkNode(context, WearCameraProtocol.CAPABILITY, listener)
+        // Conduit appId = first path segment of the camera paths (the
+        // ConduitProtocol route key), not the RFCOMM handshake capability.
+        val created = WearLinkClientNode(
+            context,
+            ConduitProtocol.routeKey(WearCameraProtocol.STATE_PATH),
+            listener,
+        )
         scope.launch {
             created.state.collect { linkState ->
                 store.setLinkConnected(linkState is WearLinkState.Connected)

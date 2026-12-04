@@ -24,8 +24,7 @@ _Install: ./install camera (dev by default)._
 
 ## One APK, two form factors (phone + watch)
 This module is the single Camera APK for phones and watches: same
-`applicationId = "com.vayunmathur.camera"` and signing on both, as the
-WearLink handshake requires. The manifest deliberately declares no
+`applicationId = "com.vayunmathur.camera"` and signing on both. The manifest deliberately declares no
 `android.hardware.type.watch` feature (required=true would block
 phones; required=false is disallowed for this feature), declares the
 camera feature not-required (a watch has no camera; the watch
@@ -42,8 +41,14 @@ the phone-side `platform/WearCameraSync` starts only on the phone
 path, and the watch-side `sync/WearLinkBridge` is created only by
 `ui/WearMainActivity` (`exported=false`, no launcher filter).
 
+## Wear sync (Watch conduit client)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.camera.WearCameraProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
+- Mirrored state + thumbnail: conduit data items (`/camera/state`, `/camera/thumbnail`, phone -> watch)
+- Control ops + live viewfinder: conduit messages (`/camera/op` watch -> phone, `/camera/preview-frame` phone -> watch)
+- **Transport: Watch conduit client** — phone side `platform/WearCameraSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `camera`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; state + thumbnail republish on conduit `Connected`.
+
 ## Watch experience (in this module)
-- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over viewfinder / controls / last capture; the watch has no camera of its own — with no phone nearby it says so, honestly. Mirrored truth is in-memory only in `data/WearCameraStore` (no offline copy: nothing is usable without the phone).
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over viewfinder / controls / last capture; the watch camera remote never opens a local camera — with no phone nearby it says so, honestly. Mirrored truth is in-memory only in `data/WearCameraStore` (no offline copy: nothing is usable without the phone).
 - Wire protocol (`WearCameraProtocol`, WCF1 preview frames) lives in `:library:wearlink` at `com.vayunmathur.library.wearlink.camera`; this module's `WearCameraProtocolTest` pins the golden JSON/frame bytes (including the watch store's stale-frame rules). Live viewfinder frames travel as `/camera/preview-frame` messages (never the bounded STREAM primitive); phone drops frames latest-only, watch drops stale sequences and clears the live frame when the link drops or streaming stops — a frozen frame is never shown as live.
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:camera:metadata` into `metadata_data/photos/camera/wear/`; phone/tablet shots keep their buckets.
 **Gotchas:**
@@ -72,7 +77,7 @@ path, and the watch-side `sync/WearLinkBridge` is created only by
 - com/vayunmathur/camera/domain/MotionPhotoWriter.kt
 ### platform/ — capability queries
 - com/vayunmathur/camera/platform/CameraCapabilities.kt
-- com/vayunmathur/camera/platform/WearCameraSync.kt — phone side of the wear companion; wire protocol `com.vayunmathur.library.wearlink.camera.WearCameraProtocol` (WCF1 frames) in `:library:wearlink`; this module's `WearCameraProtocolTest` pins the golden JSON/frame bytes
+- com/vayunmathur/camera/platform/WearCameraSync.kt — phone conduit client node; mirrored state/thumbnail publish, op handling, preview streaming; wire protocol `com.vayunmathur.library.wearlink.camera.WearCameraProtocol` (WCF1 frames) in `:library:wearlink`; this module's `WearCameraProtocolTest` pins the golden JSON/frame bytes
 - com/vayunmathur/camera/platform/LensSelector.kt
 ### ui/ — single screen + settings + panes
 - com/vayunmathur/camera/ui/CameraScreen.kt
