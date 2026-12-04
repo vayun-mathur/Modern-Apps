@@ -21,6 +21,7 @@ _Install: ./install web (dev by default)._
 **Architecture / data-flow:** `ui/` chrome (omnibox, menu, tab switcher, panels) → `platform/WebViewModel` (+ split `Permissions`/`SiteData` helpers, `BrowserState`) → `data/WebRepository` over Room (bookmarks/history/tabs/favicons) + `platform/shields/ShieldsEngine` on the network path; `platform/ContentFilters` + `ThumbnailCapture` + `WindowLauncher` support.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/BrowserPage.kt` → `platform/WebViewModel.kt` → `platform/shields/ShieldsEngine.kt` → `domain/shields/UrlCleaner.kt`.
 **Gotchas:**
+- Backup/restore goes through `platform/AppBackupAgent` + `SqlCipherDbCodec`, never a raw copy of `web-browser-db` or `secure_prefs.xml`: the SQLCipher passphrase is wrapped by a non-exportable AndroidKeyStore key, so a raw restored database cannot be opened. `app_webview/` is excluded on both backup channels — its cookies are live session credentials and must not be transplanted; users sign in again after a restore
 - `SYSTEM` trust bundle is intentional here (arbitrary user hosts) — do NOT "fix" it to a narrower bundle
 - Shields filtering runs on the request path — regressions break all browsing; test with Shields on AND off
 - PWA windows run outside the browser chrome (`PwaActivity` + `PwaHelper`); window-launch bugs live there, not in `BrowserPage`
@@ -33,7 +34,7 @@ _Install: ./install web (dev by default)._
 - com/vayunmathur/web/Navigation.kt
 - com/vayunmathur/web/Route.kt
 ### data/ — Room (bookmarks/history/tabs/permissions)
-- com/vayunmathur/web/data/WebDatabase.kt
+- com/vayunmathur/web/data/WebDatabase.kt — `DB_NAME` + `webDbConfigs()` (backup passphrase config; mints the passphrase on a fresh restore target)
 - com/vayunmathur/web/data/WebRepository.kt
 - com/vayunmathur/web/data/Bookmark.kt
 - com/vayunmathur/web/data/HistoryEntry.kt
@@ -51,6 +52,7 @@ _Install: ./install web (dev by default)._
 ### platform/ + platform/shields/ — ViewModel, PWA, permissions, engine
 - com/vayunmathur/web/platform/WebViewModel.kt
 - com/vayunmathur/web/platform/WebViewModelFactory.kt
+- com/vayunmathur/web/platform/AppBackupAgent.kt — stock-OS backup agent (`BaseBackupAgent` + `SqlCipherDbCodec`): carries the re-keyed database and `web_prefs`; `app_webview/` (cookies/cache/session state), `secure_prefs.xml`, the raw database files, `shields/` and `favicons/` are excluded in `res/xml/data_extraction_rules.xml` on both channels
 - com/vayunmathur/web/platform/WebViewModelPermissions.kt
 - com/vayunmathur/web/platform/WebViewModelSiteData.kt
 - com/vayunmathur/web/platform/BrowserState.kt

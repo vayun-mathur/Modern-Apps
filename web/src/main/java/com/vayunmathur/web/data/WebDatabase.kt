@@ -9,11 +9,35 @@ import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import android.content.Context
+import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.library.util.DatabaseMigrations
 import kotlinx.coroutines.flow.Flow
 
 // Bumped to new file name to avoid old migration crash — fresh install uses this DB.
 const val DB_NAME = "web-browser-db"
+
+/**
+ * Backup config shared by [com.vayunmathur.web.platform.AppBackupAgent].
+ *
+ * The passphrase must exist before [com.vayunmathur.library.room.SqlCipherDbCodec]
+ * can re-encrypt the restored database, but on a restore target the app has
+ * never run, so no AndroidKeyStore key or wrapped passphrase exists yet.
+ * Minting one here (the same first-open logic the Room builder uses) means
+ * the codec encrypts under exactly the passphrase Room will later decrypt
+ * from `secure_prefs`. On the backup device the database already exists, so
+ * this simply decrypts its existing passphrase.
+ */
+fun webDbConfigs(context: Context): List<Pair<String, String>> {
+    val helper = DatabaseHelper(context)
+    val password = if (!helper.isKeyGenerated()) {
+        helper.generateKey()
+        helper.createAndStorePassphrase(helper.getCipherForEncryption())
+    } else {
+        helper.getPassphrase()
+    }
+    return listOf(DB_NAME to password)
+}
 
 /** Contract for history dao. */
 @Dao
