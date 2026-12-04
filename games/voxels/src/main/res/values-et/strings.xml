@@ -396,4 +396,5 @@
     <string name="block_63"></string>
     <string name="block_1046"></string>
     <string name="online_failed_host"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
