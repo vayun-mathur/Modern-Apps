@@ -95,9 +95,17 @@ class WearLinkClientNode(
         val worker = HandlerThread("WearLinkClient-$appId").also { it.start() }
         thread = worker
         incoming = Messenger(Handler(worker.looper) { msg -> handleConduitMessage(msg) })
+        // Implicit bind by action + package, not an explicit component:
+        // the phone and wear Watch apps declare different ConduitService
+        // classes (com.vayunmathur.watch.service vs
+        // com.vayunmathur.watch.wear.service) for the same CONDUIT action,
+        // so an explicit phone class cannot resolve on a watch. The
+        // <queries><package> entry in this library's manifest makes the
+        // Watch package visible for the resolution, and the service's
+        // signature permission still gates the bind.
         val intent =
             Intent(ConduitProtocol.ACTION).apply {
-                component = ComponentName(ConduitProtocol.WATCH_PACKAGE, ConduitProtocol.SERVICE_CLASS)
+                setPackage(ConduitProtocol.WATCH_PACKAGE)
             }
         bound =
             runCatching { appContext.bindService(intent, connection, Context.BIND_AUTO_CREATE) }

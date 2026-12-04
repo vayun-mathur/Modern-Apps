@@ -8,13 +8,14 @@
 
     <!-- Package visibility for the conduit client: WearLinkClientNode
          probes com.vayunmathur.watch with getPackageInfo and binds its
-         ConduitService by explicit component. Under Android 11+ package
-         visibility both fail unless the calling app can see the Watch
-         package, so every consuming app must declare it visible. This
-         <queries> entry lives in the library manifest so manifest merger
-         injects it into every consumer; a <package> entry (rather than
-         an <intent> one) covers both the probe and the explicit bind,
-         and it declares no permission. -->
+         ConduitService implicitly by the CONDUIT action scoped to that
+         package. Under Android 11+ package visibility both fail unless
+         the calling app can see the Watch package, so every consuming
+         app must declare it visible. This <queries> entry lives in the
+         library manifest so manifest merger injects it into every
+         consumer; a <package> entry (rather than an <intent> one) covers
+         both the probe and the package-scoped bind, and it declares no
+         permission. -->
     <queries>
         <package android:name="com.vayunmathur.watch" />
     </queries>

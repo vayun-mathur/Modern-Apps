@@ -25,10 +25,12 @@ object ConduitProtocol {
     /** Package / applicationId of both Watch apps. */
     const val WATCH_PACKAGE = "com.vayunmathur.watch"
 
-    /** Explicit component of the conduit service in the Watch app. */
-    const val SERVICE_CLASS = "com.vayunmathur.watch.service.ConduitService"
-
-    /** Bind action (the component is set explicitly as well). */
+    /**
+     * Bind action. Clients bind implicitly (this action + [WATCH_PACKAGE]),
+     * never by explicit component: the phone and wear Watch apps implement
+     * the service in different classes, and only the action resolves in
+     * both manifests.
+     */
     const val ACTION = "com.vayunmathur.watch.action.CONDUIT"
 
     /** Signature permission guarding the bound service, declared in both Watch manifests. */
