@@ -1,3 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    <string name="action_move_down"></string>
+    <string name="action_move_left"></string>
+    <string name="cd_wall"></string>
+    <string name="action_move_right"></string>
+    <string name="exit"></string>
+    <string name="next_level"></string>
+    <string name="level_selector"></string>
+    <string name="restart_confirm_message"></string>
+    <string name="level"></string>
+    <string name="action_move_up"></string>
+    <string name="pack_selector"></string>
+    <string name="cd_block_at"></string>
+    <string name="restart_confirm_title"></string>
+    <string name="app_name" translatable="false"></string>
+    <string name="cd_target_block"></string>
+    <string name="back_to_packs"></string>
+    <string name="cd_block"></string>
+</resources>
