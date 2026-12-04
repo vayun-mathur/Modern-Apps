@@ -18,10 +18,18 @@ internal const val FALLBACK_PAGE_RATIO = 612f / 792f
  * ([scrollPx]) shared by finger drags, pinch pans, the scrubber and programmatic
  * jumps, so no list scroll ever fights the zoom pan.
  *
- * Every page slot is always laid out (so the total height is real) while the
- * expensive decode only runs for slots inside [visibleRange] — place all the
- * boxes, render only the visible pages. Heights come from measured slots,
- * falling back to width/ratio estimates until a slot reports in.
+ * Only the pages inside [composedRange] are ever composed; everything before
+ * and after collapses into a single spacer each, sized from this state's own
+ * height estimates. Composing one slot per page made opening cost scale with
+ * the page count (a 940-page book composed and measured 940 boxes before the
+ * first page could draw, each measurement writing snapshot state that
+ * invalidated the O(page count) geometry below) even though slots outside
+ * the viewport could only ever report the estimate [tops] already assumes:
+ * an undecoded page's measured height IS its width/ratio estimate, so a
+ * spacer of that height is the same footprint with no per-page work. The
+ * total height stays real because [tops] never depended on composition.
+ * Heights come from measured slots, falling back to width/ratio estimates
+ * until a slot reports in.
  */
 internal class SafePdfScrollState {
     var viewportSize by mutableStateOf(IntSize.Zero)
@@ -122,6 +130,33 @@ internal class SafePdfScrollState {
     fun scrollToPage(index: Int, zoom: Float) {
         if (pageCount <= 0) return
         scrollTo(pageTop(index.coerceIn(0, pageCount - 1)), zoom)
+    }
+
+    /**
+     * The only pages the viewer composes: [visibleRange] widened by
+     * [COMPOSED_OVERSCAN_PAGES] on each side so a small scroll does not have
+     * to compose (and start decoding) a page the instant it enters the
+     * viewport. Bounded by the window size, never by the page count, so a
+     * book of any length opens with the same handful of composed slots.
+     */
+    fun composedRange(zoom: Float): IntRange {
+        if (pageCount <= 0) return IntRange.EMPTY
+        val visible = visibleRange(zoom)
+        val first = (visible.first - COMPOSED_OVERSCAN_PAGES).coerceAtLeast(0)
+        val last = (visible.last + COMPOSED_OVERSCAN_PAGES).coerceAtMost(pageCount - 1)
+        return if (last < first) IntRange.EMPTY else first..last
+    }
+
+    /** Height of everything before page [first], for the leading spacer. */
+    fun heightBefore(first: Int): Float = pageTop(first)
+
+    /** Height of everything after page [last], for the trailing spacer. */
+    fun heightAfter(last: Int): Float =
+        (contentHeightPx() - pageTop(last + 1)).coerceAtLeast(0f)
+
+    private companion object {
+        /** Pages composed (and decoded) beyond each edge of the visible set. */
+        const val COMPOSED_OVERSCAN_PAGES = 3
     }
 }
 

@@ -2,7 +2,6 @@ package com.vayunmathur.pdf.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.TransformableState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -11,9 +10,9 @@ import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -43,10 +42,14 @@ import kotlin.math.roundToInt
 /**
  * Zoomable page viewer shared by the compact body and the Expanded viewer slot.
  *
- * One vertical truth: every page slot is always laid out, and [scroll] holds the
- * single document offset driven by finger drags, pinch pans, the scrubber and
- * jumps. Slots outside the viewport skip the native decode and draw a cheap
- * placeholder box instead, so large documents stay light without a lazy list.
+ * One vertical truth: [scroll] holds the single document offset driven by
+ * finger drags, pinch pans, the scrubber and jumps. Only the bounded window
+ * of pages around the viewport ([SafePdfScrollState.composedRange]) is
+ * composed; every page before and after it collapses into one spacer apiece,
+ * sized from the same height estimates the scroll geometry already uses, so
+ * opening a document costs the same at 9 pages as at 900. Pages inside the
+ * window decode natively; until a decode lands the page item draws its own
+ * placeholder at the page's true aspect ratio.
  */
 @Composable
 internal fun SafePdfPageViewer(
@@ -72,8 +75,8 @@ internal fun SafePdfPageViewer(
     scroll.pageCount = state.pageCount
     val doc = bundle.document
     scroll.ratioAt = { doc?.knownAspectRatio(it) }
-    // Page-granular: recompose the list only when the visible set changes.
-    val visible by remember { derivedStateOf { scroll.visibleRange(zoom.zoom) } }
+    // Page-granular: recompose the list only when the composed window changes.
+    val window by remember { derivedStateOf { scroll.composedRange(zoom.zoom) } }
 
     // Plain outer box: the zoom transform below must not scale the page
     // scrubber, so the scrubber lives here as an unzoomed overlay.
@@ -177,8 +180,17 @@ internal fun SafePdfPageViewer(
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
                 is LoadState.Loaded -> Column(Modifier.fillMaxWidth()) {
-                    for (index in 0 until state.pageCount) {
-                        if (index in visible) {
+                    val composed = window
+                    if (!composed.isEmpty()) {
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        if (composed.first > 0) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(with(density) { scroll.heightBefore(composed.first).toDp() })
+                            )
+                        }
+                        for (index in composed) {
                             Box(
                                 Modifier
                                     .fillMaxWidth()
@@ -222,17 +234,12 @@ internal fun SafePdfPageViewer(
                                     onAddPolyPoint = { pt -> state.addPolyPoint(index, pt) },
                                 )
                             }
-                        } else {
-                            // Cheap placeholder: same footprint, no native decode.
-                            val r = loadState.document.knownAspectRatio(index)?.takeIf { it > 0f }
-                                ?: FALLBACK_PAGE_RATIO
+                        }
+                        if (composed.last < state.pageCount - 1) {
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .onSizeChanged { scroll.setMeasuredHeight(index, it.height) }
-                                    .padding(4.dp)
-                                    .aspectRatio(r)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .height(with(density) { scroll.heightAfter(composed.last).toDp() })
                             )
                         }
                     }

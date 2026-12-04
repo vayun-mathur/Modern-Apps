@@ -64,6 +64,36 @@ class ScrollZoomGlyphTest {
         SafePdfScrollState().scrollToPage(1, 1f) // no pages, no crash
     }
 
+    @Test fun composedWindowStaysBoundedForHugeDocuments() {
+        // The reported book (issue #942) at phone width: opening must
+        // compose only a window of pages, never one slot per page.
+        val s = scrollState(940)
+        val window = s.composedRange(1f)
+        assertTrue(window.contains(0))
+        assertTrue(window.last - window.first < 20, "window=$window")
+        val before = s.heightBefore(window.first)
+        val after = s.heightAfter(window.last)
+        val windowHeights = (window.first..window.last).sumOf { 792.0 }
+        assertEquals(s.contentHeightPx().toDouble(), before + windowHeights + after, 1.0)
+        // Deep in the book the window follows the scroll position, still bounded.
+        s.scrollTo(500 * 792f, 1f)
+        val deep = s.composedRange(1f)
+        assertTrue(deep.contains(500), "window=$deep")
+        assertTrue(deep.last - deep.first < 20, "window=$deep")
+        assertEquals(
+            s.contentHeightPx().toDouble(),
+            s.heightBefore(deep.first) + (deep.last - deep.first + 1) * 792.0 + s.heightAfter(deep.last),
+            1.0,
+        )
+    }
+
+    @Test fun composedWindowCoversSmallDocumentsAndEmptyIsSafe() {
+        assertEquals(0..2, scrollState(3).composedRange(1f))
+        assertTrue(SafePdfScrollState().composedRange(1f).isEmpty())
+        assertEquals(0f, SafePdfScrollState().heightBefore(0))
+        assertEquals(0f, SafePdfScrollState().heightAfter(0))
+    }
+
     @Test fun zoomAroundKeepsCentroid() {
         val s = scrollState(5)
         s.scrollTo(500f, 1f)
