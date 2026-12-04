@@ -130,13 +130,14 @@ fun <T : NavKey> SettingsPage(backStack: NavBackStack<T>, viewModel: CameraViewM
     ) { result ->
         val treeUri: Uri? = result.data?.data
         if (result.resultCode == android.app.Activity.RESULT_OK && treeUri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    treeUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
+            // Take only the modes the picker actually granted (an ungranted
+            // mode throws and the pick is dropped), on the URI as returned;
+            // setSaveTreeUri stores its tree form.
+            val rw = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            val modeFlags = (result.data?.flags?.and(rw) ?: 0).takeIf { it != 0 } ?: rw
+            if (SafDocuments.takePersistablePermission(context.contentResolver, treeUri, modeFlags)) {
                 viewModel.setSaveTreeUri(treeUri)
-            } catch (_: Exception) {
+            } else {
                 messenger.show(saveLocationError)
             }
         }
@@ -169,7 +170,8 @@ fun <T : NavKey> SettingsPage(backStack: NavBackStack<T>, viewModel: CameraViewM
                         addFlags(
                             Intent.FLAG_GRANT_READ_URI_PERMISSION or
                                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+                                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+                                Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
                         )
                     }
                     runCatching { folderPicker.launch(intent) }

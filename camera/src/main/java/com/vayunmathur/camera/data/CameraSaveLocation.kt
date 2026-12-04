@@ -37,7 +37,8 @@ internal fun CameraViewModel.loadSaveTarget() {
         return
     }
     val uriString = ds.getString(KEY_SAVE_TREE_URI)
-    val uri = uriString?.takeIf { it.isNotBlank() }?.let { runCatching { it.toUri() }.getOrNull() }
+    val uri = uriString?.takeIf { it.isNotBlank() }
+        ?.let { runCatching { SafDocuments.asTreeUri(it.toUri()) }.getOrNull() }
     if (uri != null && SafDocuments.hasPersistedPermission(app.contentResolver, uri)) {
         saveTargetMutable.value = SaveTarget.SafTree(uri)
     } else {
@@ -52,9 +53,13 @@ internal fun CameraViewModel.loadSaveTarget() {
 
 /** Persists a newly picked SAF tree (permission must already be taken by the caller). */
 fun CameraViewModel.setSaveTreeUri(uri: Uri) {
-    saveTargetMutable.value = SaveTarget.SafTree(uri)
+    // Some pickers hand back the tree root's document URI instead of a
+    // tree URI; persist the tree form so every later lookup (tree
+    // document id, relative path, permission match) sees one shape.
+    val treeUri = SafDocuments.asTreeUri(uri)
+    saveTargetMutable.value = SaveTarget.SafTree(treeUri)
     viewModelScope.launch {
-        ds.setString(KEY_SAVE_TREE_URI, uri.toString())
+        ds.setString(KEY_SAVE_TREE_URI, treeUri.toString())
         ds.setString(KEY_SAVE_MODE, MODE_SAF)
     }
 }
@@ -70,19 +75,73 @@ fun CameraViewModel.clearSaveTreeUri() {
 
 /** DocumentFile-free SAF helpers built on DocumentsContract + ContentResolver. */
 object SafDocuments {
-    fun hasPersistedPermission(resolver: android.content.ContentResolver, treeUri: Uri): Boolean =
-        resolver.persistedUriPermissions.any {
-            it.uri == treeUri && it.isReadPermission && it.isWritePermission
+    /**
+     * The tree form of [uri]: a tree URI passes through, a document URI
+     * for a folder (what some pickers return for a tree pick) is rebuilt
+     * as the tree URI for the same document, anything else is unchanged.
+     */
+    fun asTreeUri(uri: Uri): Uri {
+        val authority = uri.authority ?: return uri
+        // A tree URI, a tree/document URI for the tree root, and a plain
+        // document URI all name the same folder; canonicalize to the
+        // plain tree form.
+        val docId = treeDocumentId(uri) ?: return uri
+        return DocumentsContract.buildTreeDocumentUri(authority, docId)
+    }
+
+    /**
+     * The document URI for [treeUri]'s root. Document operations must
+     * use this form: a bare tree URI matches no DocumentsProvider query
+     * route (`tree/&#42;/document/&#42;` only) and `getDocumentId` rejects
+     * it, so querying or creating with the tree URI itself always fails.
+     */
+    fun documentUri(treeUri: Uri): Uri {
+        if (!runCatching { DocumentsContract.isTreeUri(treeUri) }.getOrDefault(false)) return treeUri
+        val docId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+            ?: return treeUri
+        return DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+    }
+
+    /** Tree-root document id of [uri] in tree or document form, else null. */
+    fun treeDocumentId(uri: Uri): String? =
+        if (runCatching { DocumentsContract.isTreeUri(uri) }.getOrDefault(false)) {
+            runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
+        } else {
+            runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
         }
 
-    fun takePersistablePermission(resolver: android.content.ContentResolver, treeUri: Uri) {
-        try {
-            resolver.takePersistableUriPermission(
-                treeUri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
+    fun hasPersistedPermission(resolver: android.content.ContentResolver, treeUri: Uri): Boolean {
+        // Match on authority + document id, not Uri equality: a grant
+        // persisted from the picker's document-form URI (or a URI that
+        // differs only in encoding/user-id) is the same folder, and an
+        // equality check silently dropped it and reset the setting.
+        // Write is the permission capture needs; the folder name falls
+        // back to the document-id leaf, so read is not required here.
+        val wantedId = treeDocumentId(treeUri) ?: return false
+        return resolver.persistedUriPermissions.any {
+            it.isWritePermission && it.uri.authority == treeUri.authority &&
+                treeDocumentId(it.uri) == wantedId
+        }
+    }
+
+    /**
+     * Takes the persistable grant for [uri]; [modeFlags] must be the
+     * read/write modes the picker actually granted (asking for a mode
+     * that was not granted throws and the folder is lost). Returns
+     * whether a write grant was taken.
+     */
+    fun takePersistablePermission(
+        resolver: android.content.ContentResolver,
+        treeUri: Uri,
+        modeFlags: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+    ): Boolean {
+        if (modeFlags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION == 0) return false
+        return try {
+            resolver.takePersistableUriPermission(treeUri, modeFlags)
+            true
         } catch (e: SecurityException) {
             Log.status("SafDocuments", "takePersistableUriPermission failed for $treeUri", e)
+            false
         }
     }
 
@@ -111,8 +170,8 @@ object SafDocuments {
         mimeType: String,
         displayName: String,
     ): Uri? = try {
-        DocumentsContract.createDocument(resolver, treeUri, mimeType, displayName)
-    } catch (e: IllegalArgumentException) {
+        DocumentsContract.createDocument(resolver, documentUri(treeUri), mimeType, displayName)
+    } catch (e: RuntimeException) {
         Log.status("SafDocuments", "createDocument failed for $displayName", e)
         null
     } catch (e: java.io.FileNotFoundException) {
@@ -121,17 +180,24 @@ object SafDocuments {
     }
 
     /** Human-readable folder name for the settings row, e.g. "TestCam". */
-    fun displayName(resolver: android.content.ContentResolver, treeUri: Uri): String? = try {
-        resolver.query(treeUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-            if (c.moveToFirst()) c.getString(0) else null
+    fun displayName(resolver: android.content.ContentResolver, treeUri: Uri): String? {
+        val queried = try {
+            resolver.query(documentUri(treeUri), arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        } catch (e: RuntimeException) {
+            Log.status("SafDocuments", "displayName query failed for $treeUri", e)
+            null
         }
-    } catch (e: SecurityException) {
-        Log.status("SafDocuments", "displayName query failed for $treeUri", e)
-        null
-    } catch (e: IllegalArgumentException) {
-        Log.status("SafDocuments", "displayName query failed for $treeUri", e)
-        null
+        // A provider that cannot be queried still leaves the folder
+        // identifiable from its document id ("primary:Pictures/TestCam");
+        // returning null made the settings row show the default instead.
+        return queried?.takeIf { it.isNotBlank() } ?: leafName(treeUri)
     }
+
+    /** Last path segment of [uri]'s document id, e.g. "TestCam". */
+    fun leafName(treeUri: Uri): String? =
+        treeDocumentId(treeUri)?.substringAfter(':', "")?.trim('/')?.substringAfterLast('/')
+            ?.takeIf { it.isNotBlank() }
 
     /**
      * Best-effort absolute path when the tree lives on primary external storage

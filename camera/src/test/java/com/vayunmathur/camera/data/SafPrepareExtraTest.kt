@@ -37,7 +37,9 @@ class SafPrepareExtraTest {
         assertNull(SafDocuments.createVideoDoc(context.contentResolver, tree, "x.mp4"))
         assertEquals(false, SafDocuments.hasPersistedPermission(context.contentResolver, tree))
         SafDocuments.takePersistablePermission(context.contentResolver, tree)
-        assertNull(SafDocuments.displayName(context.contentResolver, tree))
+        // No provider behind this tree: the name falls back to the
+        // document-id leaf instead of null (which showed as the default).
+        assertEquals("Pictures", SafDocuments.displayName(context.contentResolver, tree))
     }
     @Test fun safPrimaryPathParsing() {
         val primary = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3APictures%2FTestCam")
