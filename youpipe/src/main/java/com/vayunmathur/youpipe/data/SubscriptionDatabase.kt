@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe.data
 
+import android.content.Context
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -9,8 +10,59 @@ import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import androidx.sqlite.execSQL
+import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.library.util.DefaultConverters
 import kotlinx.coroutines.flow.Flow
+
+/** On-device file name of the [SubscriptionDatabase] (the RoomRepository default). */
+const val DB_NAME = "passwords-db"
+
+/**
+ * Tables holding user data worth carrying to a new device: subscriptions and
+ * their categories, watch history (incl. resume positions), playlists, and the
+ * user-tuned recommendation/channel/keyword preferences.
+ */
+val YOUPIPE_PRESERVED_TABLES: Set<String> = setOf(
+    "Subscription",
+    "SubscriptionCategory",
+    "HistoryVideo",
+    "Playlist",
+    "PlaylistItem",
+    "RecommendationPreferences",
+    "ChannelPreference",
+    "KeywordPreference",
+)
+
+/**
+ * Tables holding regenerable caches, stripped from the plaintext backup export
+ * by [com.vayunmathur.youpipe.platform.YouPipeDbBackupCodec]: the subscription
+ * feed cache (refetched by SubscriptionFetchTask), related-video cache,
+ * recommendation impression tracking, and download rows whose files live in
+ * the excluded external downloads directory (restored rows would dangle).
+ */
+val YOUPIPE_EXCLUDED_TABLES: Set<String> = setOf(
+    "SubscriptionVideo",
+    "DownloadedVideo",
+    "CachedRelatedVideo",
+    "RecommendationImpression",
+)
+
+/**
+ * Backup config shared by [com.vayunmathur.youpipe.platform.AppBackupAgent].
+ * Mints a passphrase on first use (mirroring the database builder): on a fresh
+ * restore target no key exists yet, and without one the restored database
+ * could not be re-encrypted under the new device's key.
+ */
+fun youpipeDbConfigs(context: Context): List<Pair<String, String>> {
+    val helper = DatabaseHelper(context)
+    val passphrase = if (helper.isKeyGenerated()) {
+        helper.getPassphrase()
+    } else {
+        helper.generateKey()
+        helper.createAndStorePassphrase(helper.getCipherForEncryption())
+    }
+    return listOf(DB_NAME to passphrase)
+}
 
 val MIGRATION_1_2 = Migration(1, 2) {
     it.execSQL("""

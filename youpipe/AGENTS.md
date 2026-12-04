@@ -31,7 +31,7 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/Navigation.kt
 - com/vayunmathur/youpipe/YouPipeApplication.kt
 ### data/ — subscriptions, playlists, recommendations (Room)
-- com/vayunmathur/youpipe/data/SubscriptionDatabase.kt
+- com/vayunmathur/youpipe/data/SubscriptionDatabase.kt — also `DB_NAME`, the preserved/excluded backup table lists and `youpipeDbConfigs` (mints the SQLCipher passphrase on a fresh restore target)
 - com/vayunmathur/youpipe/data/SubscriptionRepository.kt
 - com/vayunmathur/youpipe/data/Subscription.kt
 - com/vayunmathur/youpipe/data/SubscriptionVideo.kt
@@ -99,6 +99,8 @@ _Install: ./install youpipe (dev by default)._
 - com/vayunmathur/youpipe/ui/ManageInterestsPage.kt
 - com/vayunmathur/youpipe/ui/DataSettingsPage.kt
 ### platform/ — ViewModel, playback, downloads, sync
+- com/vayunmathur/youpipe/platform/AppBackupAgent.kt — key/value backup agent (manifest `backupAgent`, no `fullBackupOnly`): settings DataStore + codec-exported database zip
+- com/vayunmathur/youpipe/platform/YouPipeDbBackupCodec.kt — `SqlCipherDbCodec` round-trip (plaintext export, re-encrypt under the new device's key) with the cache tables in `YOUPIPE_EXCLUDED_TABLES` stripped in both directions; never back up the raw `passwords-db` file or `secure_prefs` (see `res/xml/data_extraction_rules.xml`)
 - com/vayunmathur/youpipe/platform/YouPipeViewModel.kt
 - com/vayunmathur/youpipe/platform/YouPipeUiContract.kt
 - com/vayunmathur/youpipe/platform/YouPipeVideoLoading.kt

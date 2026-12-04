@@ -1,34 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- YouTube client. Overrides the permissive default in the shared :library module.
 
-     Storage audit:
-       database  passwords-db   Room. The buildDatabase() default dbName is used because
-                                MainActivity calls buildDatabase<SubscriptionDatabase>() with
-                                no name; the file is per-app so the name is only confusing.
-                                Holds Subscription, SubscriptionVideo, HistoryVideo,
-                                DownloadedVideo, CachedRelatedVideo, RecommendationImpression
-                                and the recommendation/channel/keyword preference tables.
-       sharedpref sabr_*        PoToken caches and playback diagnostics. Session tokens bound
-                                to this device and install; useless and unsafe off-device.
+     Storage audited:
+       database  passwords-db   Room (SubscriptionDatabase). User data worth restoring:
+                                Subscription + categories, HistoryVideo (incl. resume
+                                positions), Playlist/PlaylistItem and the tuned
+                                recommendation/channel/keyword preference tables. Cache
+                                tables in the same file (SubscriptionVideo feed cache,
+                                CachedRelatedVideo, RecommendationImpression, and
+                                DownloadedVideo rows pointing at excluded external files)
+                                are stripped from the backup payload, not the device.
+       sharedpref secure_prefs  SQLCipher passphrase wrapped by a non-exportable
+                                AndroidKeyStore key. Never transferable.
+       sharedpref sabr_*        PoToken caches and playback diagnostics. Session tokens
+                                bound to this device and install; useless and unsafe
+                                off-device.
        file      datastore_default.preferences_pb
                                 Settings only: sponsorblock_enabled + categories,
-                                dearrow_enabled, youtube_language, default page.
+                                dearrow_enabled, youtube_language, default page, speeds.
        file      sabr-cloud-policy.bin/.rev   Fetched playback policy, refetched on demand.
        external  downloads/     Downloaded video files. Large and re-downloadable.
 
-     Cloud backup is an allowlist holding just the settings DataStore. Subscriptions are worth
-     restoring but sit in the same Room file as watch history and per-video recommendation
-     impressions, so the whole database is device-transfer only. -->
+     The raw database file must never travel as a file: it is SQLCipher-encrypted
+     under a passphrase wrapped by the old device's non-exportable AndroidKeyStore
+     key, so a restored copy cannot be opened on the new device (a fresh key and
+     passphrase are minted there and Room rejects the foreign file). Instead the
+     app declares android:backupAgent=".platform.AppBackupAgent" (no
+     fullBackupOnly, so cloud backup is key/value): the agent exports the
+     database to plaintext inside its backup zip via YouPipeDbBackupCodec
+     (cache tables stripped) and re-encrypts it under the new device's key on
+     restore, and also carries the settings DataStore.
+
+     SCOPE: while the backupAgent is declared, the <cloud-backup> section below
+     is NOT consulted for cloud backup; it is the correct fallback if the agent
+     is ever removed. The <device-transfer> section governs device-to-device
+     file transfer and must stay coherent with the agent: the same plaintext
+     codec round-trip carries the database, the same settings file is included,
+     and the raw database, its sidecars, the wrapped passphrase and the SABR
+     caches are excluded so a raw file copy can never shadow the re-keyed
+     restore. -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="file" path="datastore_default.preferences_pb" />
-    </cloud-backup>
-    <device-transfer>
-        <exclude domain="external" path="downloads" />
-        <exclude domain="file" path="sabr-cloud-policy.bin" />
-        <exclude domain="file" path="sabr-cloud-policy.rev" />
+        <include domain="file" path="." />
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
+        <include domain="external" path="." />
+        <exclude domain="database" path="passwords-db" />
+        <exclude domain="database" path="passwords-db-wal" />
+        <exclude domain="database" path="passwords-db-shm" />
+        <exclude domain="database" path="passwords-db-journal" />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
         <exclude domain="sharedpref" path="sabr_local_dom_video_token_cache.xml" />
         <exclude domain="sharedpref" path="sabr_webpo_video_token_cache.xml" />
         <exclude domain="sharedpref" path="sabr_playback_diagnostics.xml" />
+        <exclude domain="file" path="sabr-cloud-policy.bin" />
+        <exclude domain="file" path="sabr-cloud-policy.rev" />
+        <exclude domain="external" path="downloads" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="." />
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
+        <include domain="external" path="." />
+        <exclude domain="database" path="passwords-db" />
+        <exclude domain="database" path="passwords-db-wal" />
+        <exclude domain="database" path="passwords-db-shm" />
+        <exclude domain="database" path="passwords-db-journal" />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <exclude domain="sharedpref" path="sabr_local_dom_video_token_cache.xml" />
+        <exclude domain="sharedpref" path="sabr_webpo_video_token_cache.xml" />
+        <exclude domain="sharedpref" path="sabr_playback_diagnostics.xml" />
+        <exclude domain="file" path="sabr-cloud-policy.bin" />
+        <exclude domain="file" path="sabr-cloud-policy.rev" />
+        <exclude domain="external" path="downloads" />
     </device-transfer>
 </data-extraction-rules>

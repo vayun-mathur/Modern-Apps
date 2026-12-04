@@ -29,7 +29,7 @@ class SubscriptionRepository internal constructor(
      * the SQLCipher file every app database is — is used exactly as before.
      */
     private val injectedDatabase: SubscriptionDatabase? = null,
-) : RoomRepository<SubscriptionDatabase>(context, SubscriptionDatabase::class) {
+) : RoomRepository<SubscriptionDatabase>(context, SubscriptionDatabase::class, DB_NAME) {
 
     /** The database every DAO below comes from: injected in tests, else [db]. */
     private val database: SubscriptionDatabase get() = injectedDatabase ?: db
