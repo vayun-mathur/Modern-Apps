@@ -112,4 +112,12 @@
     <plurals name="shields_blocked_count">
         <item quantity="other">在此页面上已拦截 %1$d 个</item>
     </plurals>
+    <string name="search_no_results"></string>
+    <string name="search_tab_images"></string>
+    <string name="search_more_results"></string>
+    <string name="open_link"></string>
+    <string name="retry"></string>
+    <string name="search_tab_text"></string>
+    <string name="search_tab_news"></string>
+    <string name="search_failed"></string>
 </resources>
