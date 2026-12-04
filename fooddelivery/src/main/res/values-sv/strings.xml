@@ -101,4 +101,9 @@
     <string name="order_tracking_channel">Orderspårning</string>
     <string name="order_tracking_channel_desc">Löpande uppdateringar medan din beställning är på väg</string>
     <string name="notif_status_eta">%1$s · %2$d min</string>
+    <string name="verifying_your_email"></string>
+    <string name="email_verified"></string>
+    <string name="view_orders"></string>
+    <string name="email_verification_failed_detail"></string>
+    <string name="email_verification_failed"></string>
 </resources>
