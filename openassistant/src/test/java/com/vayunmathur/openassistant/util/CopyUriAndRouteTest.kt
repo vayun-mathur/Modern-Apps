@@ -45,12 +45,15 @@ class CopyUriAndRouteTest {
         assertTrue(Route.ConversationPage(1L) != Route.ConversationPage(2L))
     }
 
-    @Test fun manifestHasNoBackupAgentAndExtractionRulesGovern() {
-        // The legacy backup agent was removed (it exported conversation history
-        // decrypted, bypassing the deny-all cloud rules); data_extraction_
-        // rules.xml now governs both cloud backup and device transfer.
+    @Test fun manifestDeclaresBackupAgentAndExtractionRules() {
+        // The codec backup agent carries the conversation history (exported
+        // to plaintext inside the payload, re-encrypted on restore);
+        // data_extraction_rules.xml governs device transfer and excludes
+        // the raw encrypted database on both channels.
         val info = ctx.packageManager.getApplicationInfo(ctx.packageName, 0)
-        assertEquals(null, info.backupAgentName)
+        assertEquals(
+            "com.vayunmathur.openassistant.platform.AppBackupAgent", info.backupAgentName,
+        )
         assertTrue(ctx.resources.getIdentifier("data_extraction_rules", "xml", ctx.packageName) != 0)
     }
 }

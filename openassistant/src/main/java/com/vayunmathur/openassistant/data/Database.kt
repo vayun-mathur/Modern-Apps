@@ -12,7 +12,20 @@ import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
 import com.vayunmathur.library.util.DefaultConverters
 import androidx.room3.migration.Migration
+import android.content.Context
+import com.vayunmathur.library.util.DatabaseHelper
 import kotlinx.coroutines.flow.Flow
+
+/**
+ * On-disk name of the [AppDatabase] file. This is the shared RoomRepository
+ * default, kept explicit (and unchanged) so existing installs keep opening
+ * the database they already have.
+ */
+const val DB_NAME = "passwords-db"
+
+/** Backup config shared by [com.vayunmathur.openassistant.platform.AppBackupAgent]. */
+fun openAssistantDbConfigs(context: Context): List<Pair<String, String>> =
+    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
 
 /** Immutable value describing conversation. */
 @Entity

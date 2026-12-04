@@ -2,37 +2,74 @@
 <!-- Overrides the permissive default in the shared :library module.
 
      Storage audited:
-       database/passwords-db  AppDatabase (Conversation/Message/Memory): the full
-                              conversation history plus remembered facts. Free-form user
-                              text, so it can contain anything.
-       external/              on-demand model downloads in getExternalFilesDir(null):
-                              the gemma4/ maml model files. Gigabytes, and re-downloadable.
-       file/datastore_default.preferences_pb  model download progress and version markers
-                              (progress_*, dlid_*). Meaningless once
-                              the models are gone.
-       cache/                 recordings and attachment scratch files; Android never backs
-                              up cacheDir.
+       database/passwords-db  AppDatabase (Conversation/Message/Memory,
+                              PendingToolCall, AuditRecord): the full
+                              conversation history plus remembered facts.
+                              Free-form user text, so it can contain
+                              anything. SQLCipher-encrypted.
+       file/datastore_default.preferences_pb  the user's editable system
+                              prompt, plus model download progress and
+                              version markers (progress_*, dlid_*). The
+                              markers are meaningless without the models;
+                              the prompt is real user data.
+       external/              on-demand model downloads in
+                              getExternalFilesDir(null): the gemma4/ model
+                              files. Gigabytes, and re-downloadable.
+       cache/                 recordings and attachment scratch files;
+                              Android never backs up cacheDir. Message
+                              imagePaths point into cacheDir, so restored
+                              messages can reference already-gone scratch
+                              images; the conversation text is unaffected.
        sharedpref/secure_prefs  keystore-wrapped SQLCipher passphrase.
 
-     No API keys or remote credentials were found - inference runs on-device - so the only
-     secret-grade material is the keystore passphrase.
+     passwords-db is excluded from both sections for the same reason as
+     weather-db: it is SQLCipher ciphertext under a passphrase wrapped by a
+     non-exportable AndroidKeyStore key. That key never leaves the device,
+     so a restored copy of this file cannot be opened on a new device and
+     would crash Room on first launch. The conversations still migrate:
+     the declared BackupAgent (platform/AppBackupAgent) uses
+     SqlCipherDbCodec to export the database to plaintext inside the
+     backup payload and re-encrypt it under the new device's key on
+     restore. That path is the one that works; a raw file copy would only
+     get in its way, on both the cloud and the device-to-device channel.
 
-     These rules now govern cloud backup too: the legacy android:backupAgent was removed.
-     It exported the conversation history DECRYPTED via SqlCipherDbCodec, bypassing the
-     <cloud-backup> denials below. (Its "passwords-db" name was the shared RoomRepository
-     default file name, not a distinct passwords database.) Cloud stays deny-all: the
-     models are gigabytes and re-downloadable, and the download markers are meaningless
-     without them. <device-transfer> carries the history and nothing else. -->
+     SCOPE: openassistant declares android:backupAgent=
+     ".platform.AppBackupAgent" and does NOT set android:fullBackupOnly,
+     so Android uses key/value backup here and the <cloud-backup> section
+     below is NOT consulted. Cloud content is exactly AppBackupAgent's
+     payload: the codec-exported database plus datastore_default. The
+     rules below govern <device-transfer>, and are the correct control if
+     the backupAgent is ever removed. Model files stay out of every
+     channel because they are gigabytes and re-downloadable.
+-->
 <data-extraction-rules>
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
     <cloud-backup>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <include domain="root" path="." />
+        <include domain="file" path="." />
+        <include domain="database" path="." />
+        <exclude domain="database" path="passwords-db" />
+        <exclude domain="database" path="passwords-db-wal" />
+        <exclude domain="database" path="passwords-db-shm" />
+        <exclude domain="database" path="passwords-db-journal" />
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <include domain="external" path="." />
+        <!-- Model downloads: gigabytes and re-downloadable. -->
+        <exclude domain="external" path="gemma4" />
     </cloud-backup>
     <device-transfer>
-        <!-- Whole-domain include so the -wal/-shm sidecars travel with the database. -->
+        <include domain="root" path="." />
+        <include domain="file" path="." />
         <include domain="database" path="." />
+        <exclude domain="database" path="passwords-db" />
+        <exclude domain="database" path="passwords-db-wal" />
+        <exclude domain="database" path="passwords-db-shm" />
+        <exclude domain="database" path="passwords-db-journal" />
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <include domain="external" path="." />
+        <!-- Model downloads: gigabytes and re-downloadable. -->
+        <exclude domain="external" path="gemma4" />
     </device-transfer>
 </data-extraction-rules>

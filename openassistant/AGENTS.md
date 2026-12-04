@@ -44,7 +44,7 @@ _Install: ./install openassistant (dev by default)._
 ### network/ — web tools
 - com/vayunmathur/openassistant/network/AssistantWebTools.kt — the app's networking entry point for web tools: `web_search` calls the server's `GET /api/search` (type=text/news) through `NetworkClient` (FIRST_PARTY bundle inited in MainActivity) and reshapes results on device into {title,url,snippet} hits (n<=10); `web_read`/`web_read_result` fetch the page on device (per-request system trust, since page hosts are arbitrary) and extract readable text locally via `domain/WebPageExtractor` — http/https only, localhost/.local/private IP literals refused, 10s timeouts, 2M-char body cap, 6000-char pages paged by character offset. Extracts are cached process-wide (LRU, 4 pages × 24k chars, raw HTML never retained) so paging or re-reading a page fetches once. Tool failures are typed `Error: ...` strings, never silent empties
 ### data/ — chats + repository
-- com/vayunmathur/openassistant/data/Database.kt
+- com/vayunmathur/openassistant/data/Database.kt — `DB_NAME` (`passwords-db`) + `openAssistantDbConfigs` for the backup agent
 - com/vayunmathur/openassistant/data/OpenAssistantRepository.kt
 ### ui/ — chat + settings
 - com/vayunmathur/openassistant/ui/LiteRTChatUi.kt
@@ -68,6 +68,7 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/domain/ReplyStream.kt — bounded chunk buffer between cumulative model callbacks and the DB writer (<=64 pending chunks, 32k live snapshot cap)
 - com/vayunmathur/openassistant/domain/TurnGate.kt — bounded concurrent turns (max 3 active, per-conversation serialisation)
 ### platform/ — ViewModel, engine + tool registry
+- com/vayunmathur/openassistant/platform/AppBackupAgent.kt — platform backup agent: codec-exported `passwords-db` (via `SqlCipherDbCodec`) plus `datastore_default`; raw DB, `secure_prefs` and external model files are excluded in `res/xml/data_extraction_rules.xml`
 - com/vayunmathur/openassistant/platform/AssistantViewModel.kt
 - com/vayunmathur/openassistant/platform/MamlChatEngine.kt
 - com/vayunmathur/openassistant/platform/AssistantDeviceTools.kt

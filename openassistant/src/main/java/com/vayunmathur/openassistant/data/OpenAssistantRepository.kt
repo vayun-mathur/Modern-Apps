@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
  * Single owner of [AppDatabase] for the openassistant module.
  */
 class OpenAssistantRepository private constructor(context: Context) :
-    RoomRepository<AppDatabase>(context, AppDatabase::class) {
+    RoomRepository<AppDatabase>(context, AppDatabase::class, DB_NAME) {
 
     private val conversationDao get() = db.conversationDao()
     private val messageDao get() = db.messageDao()
