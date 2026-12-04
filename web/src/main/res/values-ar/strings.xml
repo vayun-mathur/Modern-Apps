@@ -138,4 +138,11 @@
         <item quantity="many">تم حظر %1$d عنصرًا على هذه الصفحة</item>
         <item quantity="other">تم حظر %1$d على هذه الصفحة</item>
     </plurals>
+    <string name="search_no_results"></string>
+    <string name="search_tab_images"></string>
+    <string name="search_more_results"></string>
+    <string name="retry"></string>
+    <string name="search_tab_text"></string>
+    <string name="search_tab_news"></string>
+    <string name="search_failed"></string>
 </resources>
