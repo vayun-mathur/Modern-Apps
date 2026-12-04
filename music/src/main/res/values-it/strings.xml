@@ -31,12 +31,4 @@
     <string name="dialog_delete_playlist_confirm">Eliminare \"%1$s\"? Questa operazione non può essere annullata.</string>
     <string name="dialog_create_playlist">Crea playlist</string>
     <string name="playlist_name_hint">Nome playlist</string>
-    <string name="empty_albums_title"></string>
-    <string name="empty_playlists_title"></string>
-    <string name="empty_songs_message"></string>
-    <string name="empty_songs_title"></string>
-    <string name="empty_albums_message"></string>
-    <string name="empty_playlists_message"></string>
-    <string name="empty_artists_message"></string>
-    <string name="empty_artists_title"></string>
 </resources>

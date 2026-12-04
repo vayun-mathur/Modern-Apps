@@ -32,12 +32,4 @@
         <item quantity="many"><xliff:g id="count" example="10">%1$d</xliff:g> utworów</item>
         <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> utworów</item>
     </plurals>
-    <string name="empty_albums_title"></string>
-    <string name="empty_playlists_title"></string>
-    <string name="empty_songs_message"></string>
-    <string name="empty_songs_title"></string>
-    <string name="empty_albums_message"></string>
-    <string name="empty_playlists_message"></string>
-    <string name="empty_artists_message"></string>
-    <string name="empty_artists_title"></string>
 </resources>

@@ -30,12 +30,4 @@
     <string name="grant_storage_permissions">Ge lagringsbehörighet</string>
     <string name="content_desc_album_art">Albumomslag</string>
     <string name="content_desc_album_art_grid">Rutnät med albumomslag</string>
-    <string name="empty_albums_title"></string>
-    <string name="empty_playlists_title"></string>
-    <string name="empty_songs_message"></string>
-    <string name="empty_songs_title"></string>
-    <string name="empty_albums_message"></string>
-    <string name="empty_playlists_message"></string>
-    <string name="empty_artists_message"></string>
-    <string name="empty_artists_title"></string>
 </resources>
