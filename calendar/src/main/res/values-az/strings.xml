@@ -166,4 +166,16 @@
     <string name="save_all_events">Bütün tədbirləri yadda saxla</string>
     <string name="edit_occurrence_not_found">Bu hadisə tapılmadı — heç nə yadda saxlanılmadı</string>
     <string name="calendar_not_found">Təqvim tapılmadı</string>
+    <string name="layout_month_agenda"></string>
+    <string name="reminder_unit_minutes"></string>
+    <string name="reminder_unit_hours"></string>
+    <string name="reminder_custom_title"></string>
+    <string name="wear_watch_not_found"></string>
+    <string name="wear_watch"></string>
+    <string name="wear_watch_synced"></string>
+    <string name="layout_short_month_agenda"></string>
+    <string name="reminder_custom"></string>
+    <string name="event_delete_failed"></string>
+    <string name="wear_watch_connected"></string>
+    <string name="reminders"></string>
 </resources>
