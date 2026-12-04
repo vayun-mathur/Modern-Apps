@@ -9,10 +9,16 @@ import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import android.content.Context
+import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.library.util.DatabaseMigrations
 import kotlinx.coroutines.flow.Flow
 
 const val DB_NAME = "travel-db"
+
+/** Backup config shared by [com.vayunmathur.travel.platform.AppBackupAgent]. */
+fun travelDbConfigs(context: Context): List<Pair<String, String>> =
+    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
 
 /** Contract for recent search dao. */
 @Dao

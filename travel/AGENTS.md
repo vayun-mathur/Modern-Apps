@@ -73,6 +73,7 @@ _Install: ./install travel (dev by default)._
 - com/vayunmathur/travel/platform/TravelStayOps.kt
 - com/vayunmathur/travel/platform/ContactAutofill.kt
 - com/vayunmathur/travel/platform/StripeCheckout.kt
+- com/vayunmathur/travel/platform/AppBackupAgent.kt — platform backup: `SqlCipherDbCodec` export/re-encrypt of `travel-db` (`travelDbConfigs` in `data/TravelDatabase.kt`) + `datastore_default`; raw DB/`secure_prefs` excluded in `res/xml/data_extraction_rules.xml`
 ### ui/ — search, results, booking, trips, stays
 - com/vayunmathur/travel/ui/HomePage.kt
 - com/vayunmathur/travel/ui/FlightSearchForm.kt

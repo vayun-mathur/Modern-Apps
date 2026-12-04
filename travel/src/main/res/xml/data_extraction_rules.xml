@@ -2,35 +2,39 @@
 <!--
   Travel. Audited state:
     * databases/travel-db — Room DB with RecentSearch, BookedTrip, FrequentFlyer
-      and Customer entities.
-    * secure_prefs.xml — SQLCipher passphrase for that DB.
-    * filesDir/datastore_default.preferences_pb — UI preferences (TravelViewModel).
+      and Customer entities (trips and passenger profiles: the user data that
+      must survive a restore).
+    * secure_prefs.xml — SQLCipher passphrase for that DB, wrapped by a
+      non-exportable AndroidKeyStore key.
+    * filesDir/datastore_default.preferences_pb — shared DataStore UI
+      preferences.
 
-  travel-db is excluded from both sections. Two independent reasons:
+  travel-db is excluded from both sections as a raw file: it is
+  SQLCipher-encrypted under a passphrase wrapped by a hardware-bound
+  AndroidKeyStore key that never backs up, so a restored raw copy cannot be
+  opened on the new device (a fresh key/passphrase is minted and Room fails
+  with SQLiteNotADatabaseException). secure_prefs.xml is excluded for the
+  same reason — restoring the wrapped passphrase without its KeyStore key
+  is useless and would block minting a fresh one cleanly.
 
-  1. Correctness. It is built with library:room buildDatabase(), so it is
-     SQLCipher-encrypted under a passphrase wrapped by an AndroidKeystore key
-     that is hardware-bound and never backed up. On the restored device
-     DatabaseHelper.isKeyGenerated() is false, a new key and passphrase are
-     generated, encryptExistingDatabase() leaves the already-encrypted file
-     alone, and Room opens it with the wrong key —
-     SQLiteNotADatabaseException. The restored file is unusable by
-     construction.
+  The trips still migrate: travel declares
+  android:backupAgent=".platform.AppBackupAgent", which uses
+  SqlCipherDbCodec (the weather pattern) to export the DB to plaintext
+  inside the backup payload and re-encrypt it under the new device's key
+  on restore, plus the datastore_default file. That path is the one that
+  works; a raw file copy would only get in its way.
 
-  2. Sensitivity. Customer and FrequentFlyer rows are passenger PII (names,
-     loyalty numbers) and BookedTrip is an itinerary. Even if the encryption
-     problem were solved, this is not content to push to cloud backup casually.
-
-  Heads-up for whoever owns this app: unlike weather and games/hub, travel does
-  NOT declare an android:backupAgent, so there is currently no SqlCipherDbCodec
-  path either. That means bookings do not migrate to a new device at all today.
-  These rules do not cause that — they just stop the migration from failing
-  loudly at first launch instead of quietly. Fixing it needs a BackupAgent, not
-  a backup rule.
-
-  Preferences and the DataStore file still back up normally.
+  SCOPE: travel declares android:backupAgent and does NOT set
+  android:fullBackupOnly, so Android uses key/value backup here and the
+  <cloud-backup> section below is NOT consulted. Cloud content is exactly
+  AppBackupAgent's travelDbConfigs(this) (travel-db via SqlCipherDbCodec)
+  plus datastore_default. The rules below govern <device-transfer>, and
+  are the correct cloud control if the backupAgent is ever removed: on
+  that path the DB and secure_prefs stay excluded, so a restore is a
+  clean first launch rather than an undecryptable DB.
 -->
 <data-extraction-rules>
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
     <cloud-backup>
         <include domain="root" path="." />
         <include domain="file" path="." />
