@@ -16,9 +16,26 @@ import kotlinx.coroutines.flow.Flow
 
 const val DB_NAME = "flashcards-db"
 
-/** Backup config for the in-app backup buttons. */
-fun flashcardsDbConfigs(context: Context): List<Pair<String, String>> =
-    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
+/**
+ * Backup config shared by the in-app backup buttons and the platform
+ * [com.vayunmathur.flashcards.platform.AppBackupAgent].
+ *
+ * The passphrase is minted when none exists: a platform restore runs before
+ * first launch on the new device, where no AndroidKeyStore key or wrapped
+ * passphrase exists yet. Minting here gives the backup codec the new device's
+ * passphrase to re-encrypt the restored database under; on the source device
+ * the existing passphrase is reused unchanged.
+ */
+fun flashcardsDbConfigs(context: Context): List<Pair<String, String>> {
+    val helper = DatabaseHelper(context)
+    val passphrase = if (helper.isKeyGenerated()) {
+        helper.getPassphrase()
+    } else {
+        helper.generateKey()
+        helper.createAndStorePassphrase(helper.getCipherForEncryption())
+    }
+    return listOf(DB_NAME to passphrase)
+}
 
 /** Room access for decks. */
 @Dao

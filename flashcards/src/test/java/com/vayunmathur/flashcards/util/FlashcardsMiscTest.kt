@@ -64,11 +64,15 @@ class FlashcardsMiscTest {
     }
 
     @Test
-    fun manifestHasNoBackupAgentAndExtractionRulesGovern() {
-        // The legacy backup agent was removed; data_extraction_rules.xml now
-        // governs both cloud backup and device transfer.
+    fun manifestDeclaresBackupAgentAndExtractionRules() {
+        // Platform backup goes through AppBackupAgent (SQLCipher codec
+        // round-trip); data_extraction_rules.xml governs device transfer and
+        // must never ship the raw encrypted database — see that file.
         val info = ctx.packageManager.getApplicationInfo(ctx.packageName, 0)
-        assertEquals(null, info.backupAgentName)
+        assertEquals(
+            "com.vayunmathur.flashcards.platform.AppBackupAgent",
+            info.backupAgentName,
+        )
         assertTrue(ctx.resources.getIdentifier("data_extraction_rules", "xml", ctx.packageName) != 0)
     }
 

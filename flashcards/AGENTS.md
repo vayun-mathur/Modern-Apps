@@ -18,6 +18,7 @@ _Install: ./install flashcards (dev by default)._
 - `util/` is NOT a closed package root — don't add more files there
 - Scheduling correctness (FSRS) is the product — scheduler changes need review-log-driven tests, not just UI checks
 - APKG import/export must stay compatible with Anki's format — test round-trips, not just one direction
+- Platform backup must never ship the raw SQLCipher DB: its passphrase is wrapped by a non-exportable KeyStore key, so a restored raw copy cannot be opened. The DB travels only via `platform/AppBackupAgent` + `SqlCipherDbCodec` (plaintext in the payload, re-encrypted under the new device's passphrase, minted by `flashcardsDbConfigs` when restore runs before first launch)
 
 ## Key files
 ### Root — entry
@@ -49,7 +50,7 @@ _Install: ./install flashcards (dev by default)._
 - com/vayunmathur/flashcards/util/MediaStore.kt
 - com/vayunmathur/flashcards/util/TtsSpeaker.kt
 - com/vayunmathur/flashcards/util/ReviewReminderWorker.kt
-- com/vayunmathur/flashcards/util/AppBackupAgent.kt
+- com/vayunmathur/flashcards/platform/AppBackupAgent.kt — platform backup agent: SQLCipher codec round-trip for the DB plus settings datastore and media dir; the raw encrypted DB and `secure_prefs` are excluded in `res/xml/data_extraction_rules.xml` (device transfer)
 ### ui/ — decks, notes, review, stats
 - com/vayunmathur/flashcards/ui/DeckListPage.kt
 - com/vayunmathur/flashcards/ui/Navigation.kt — tab stack plus `DialogPage()` entries

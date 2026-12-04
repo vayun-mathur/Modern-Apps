@@ -87,6 +87,15 @@ class MediaStore(context: Context) {
     companion object {
         private const val DIR = "media"
 
+        /**
+         * Files that must travel with the flashcards database in a backup: the
+         * whole media directory as a single entry, so restore recreates it in
+         * place. Without this, a restored database references image files that
+         * were never backed up and every embedded image renders blank.
+         */
+        fun backupFiles(context: Context): List<File> =
+            listOf(File(context.filesDir, DIR).apply { mkdirs() })
+
         private val imageRegex = Regex("""!\[[^\]]*]\(([^)]+)\)""")
 
         /** The set of media filenames referenced by an `![alt](name)` in [md]. */
