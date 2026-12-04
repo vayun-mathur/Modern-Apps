@@ -101,4 +101,38 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "5-view-info", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5ViewInfo() {
+        DynamicTheme(darkTheme = true) {
+            ViewInfoScreen(
+                state = EmergencyUiState(
+                    info = sample,
+                    loading = false,
+                    health = sampleHealthConnect(),
+                ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-edit-info", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6EditInfo() {
+        DynamicTheme(darkTheme = true) {
+            EditInfoScreen(
+                state = EmergencyUiState(
+                    info = sample,
+                    loading = false,
+                    hasContactsAccess = true,
+                    health = sampleHealthConnect(),
+                ),
+                actions = EmergencyActions.Noop,
+                onPickContact = {},
+                onPickOwner = {},
+            )
+        }
+    }
 }
