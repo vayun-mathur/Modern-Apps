@@ -19,4 +19,6 @@
     <string name="system_prompt">موجّه النظام</string>
     <string name="perm_desc_inference">يسمح للتطبيقات الأخرى بالوصول إلى خدمة استنتاج الذكاء الاصطناعي على الجهاز لاستخراج البيانات المنظّمة.</string>
     <string name="inference_service_label">الوصول إلى خدمة الاستنتاج</string>
+    <string name="app_name" translatable="false"></string>
+    <string name="error_empty_reply"></string>
 </resources>
