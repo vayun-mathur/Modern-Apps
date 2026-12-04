@@ -47,9 +47,4 @@
     <string name="vibrate">Vibrera</string>
     <string name="snooze_length">Slumringstid</string>
     <string name="gradually_increase_volume">Öka volymen gradvis</string>
-    <string name="alarm_missing_fullscreen_text"></string>
-    <string name="duration_h_m_s_ms_format"></string>
-    <string name="stopwatch_time_format_hms"></string>
-    <string name="action_open_settings"></string>
-    <string name="alarm_fullscreen_revoked"></string>
 </resources>

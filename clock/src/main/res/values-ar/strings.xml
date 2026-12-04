@@ -45,11 +45,4 @@
     <string name="alarm_missing_fullscreen_text">اضغط للفتح — إذن التنبيه بملء الشاشة غير مفعّل</string>
     <string name="alarm_fullscreen_revoked">منبّهات ملء الشاشة متوقفة — لن تظهر التنبيهات التي ترن فوق شاشة القفل</string>
     <string name="action_open_settings">فتح الإعدادات</string>
-    <string name="button_add_minute"></string>
-    <string name="duration_h_m_s_ms_format"></string>
-    <string name="stopwatch_time_format_hms"></string>
-    <string name="stopwatch_time_format"></string>
-    <string name="duration_ms_format"></string>
-    <string name="header_split"></string>
-    <string name="duration_m_s_ms_format"></string>
 </resources>

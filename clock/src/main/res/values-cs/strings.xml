@@ -39,17 +39,4 @@
     <string name="action_lap">Kolo</string>
     <string name="alarm_settings">Nastavení budíku</string>
     <string name="defaults_for_new_alarms">Výchotí pro nové budíky</string>
-    <string name="snooze_length"></string>
-    <string name="alarm_missing_fullscreen_text"></string>
-    <string name="alarm_label_hint"></string>
-    <string name="duration_h_m_s_ms_format"></string>
-    <string name="stopwatch_time_format_hms"></string>
-    <string name="action_open_settings"></string>
-    <string name="gradually_increase_volume"></string>
-    <string name="sound"></string>
-    <string name="channel_alarm_playing_name"></string>
-    <string name="vibrate"></string>
-    <string name="timer_name_optional"></string>
-    <string name="alarm_fullscreen_revoked"></string>
-    <string name="channel_alarm_playing_description"></string>
 </resources>

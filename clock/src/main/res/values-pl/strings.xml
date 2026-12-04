@@ -50,6 +50,4 @@
     <string name="alarm_missing_fullscreen_text">Dotknij, aby otworzyć — brak uprawnienia do pełnego ekranu</string>
     <string name="alarm_fullscreen_revoked">Wyłączono alarmy na pełnym ekranie — dzwoniące budziki nie będą pojawiać się na ekranie blokady</string>
     <string name="action_open_settings">Otwórz ustawienia</string>
-    <string name="duration_h_m_s_ms_format"></string>
-    <string name="stopwatch_time_format_hms"></string>
 </resources>
