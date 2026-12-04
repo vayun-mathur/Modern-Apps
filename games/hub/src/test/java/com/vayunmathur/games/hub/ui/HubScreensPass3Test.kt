@@ -58,6 +58,9 @@ class HubScreensPass3Test {
 
     companion object {
         private var sharedDb: GamesHubDatabase? = null
+
+        /** Fixed fixture instant: 2026-01-17T12:00:00Z. */
+        private const val FIXED_NOW_EPOCH_MS = 1_768_651_200_000L
     }
 
     private lateinit var repo: GamesHubRepository
@@ -75,14 +78,14 @@ class HubScreensPass3Test {
 
     private fun seedLibrary() = runBlocking {
         repo.games.upsertGame(
-            HubGameEntity("chess", "com.example.chess", "Chess", description = "Board game", totalPlaytimeMs = 3_600_000, lastPlayedAt = System.currentTimeMillis()),
+            HubGameEntity("chess", "com.example.chess", "Chess", description = "Board game", totalPlaytimeMs = 3_600_000, lastPlayedAt = FIXED_NOW_EPOCH_MS),
         )
         repo.achievements.upsertDef(AchievementDefEntity("chess", "win1", "First Win", "Win a game", xpReward = 50))
         repo.achievements.upsertDef(AchievementDefEntity("chess", "master", "Master", "Win 10", xpReward = 100, targetProgress = 10))
         repo.achievements.upsertProgress(AchievementProgressEntity("chess", "win1", progress = 1, isUnlocked = true, unlockedAt = 100))
         repo.achievements.upsertProgress(AchievementProgressEntity("chess", "master", progress = 4))
-        repo.sessions.upsertSession(PlaySessionEntity(gameId = "chess", sessionId = "s1", startTime = System.currentTimeMillis() - 60_000, endTime = System.currentTimeMillis(), durationMs = 60_000))
-        repo.activity.upsertActivity(ActivityEventEntity(timestamp = System.currentTimeMillis(), type = ActivityEventEntity.TYPE_ACHIEVEMENT_UNLOCKED, gameId = "chess", title = "First Win"))
+        repo.sessions.upsertSession(PlaySessionEntity(gameId = "chess", sessionId = "s1", startTime = FIXED_NOW_EPOCH_MS - 60_000, endTime = FIXED_NOW_EPOCH_MS, durationMs = 60_000))
+        repo.activity.upsertActivity(ActivityEventEntity(timestamp = FIXED_NOW_EPOCH_MS, type = ActivityEventEntity.TYPE_ACHIEVEMENT_UNLOCKED, gameId = "chess", title = "First Win"))
     }
 
     @Test

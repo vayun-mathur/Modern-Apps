@@ -6,6 +6,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/** Fixed fixture "today" (2026-01-17) for the streak calculators. */
+private val FIXED_TODAY: java.time.LocalDate = java.time.LocalDate.of(2026, 1, 17)
+
+/**
+ * Fixed fixture "now": noon of [FIXED_TODAY] in the system-default zone.
+ * [StreakCalculator] buckets by local date in that same zone, so anchoring
+ * the instant to local noon keeps `now` on [FIXED_TODAY] in every time zone.
+ */
+private val FIXED_NOW_EPOCH_MS: Long = FIXED_TODAY.atTime(12, 0)
+    .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
 /** XP levels, streaks and formatting helpers. */
 class HubCalculatorsTest {
 
@@ -40,9 +51,9 @@ class HubCalculatorsTest {
     }
 
     private fun session(dayOffset: Long, durationMs: Long? = 120_000, endTime: Long? = 1L): PlaySessionEntity {
-        // Anchor to the local start of today: StreakCalculator works in local
-        // days, so UTC-day multiples land in the wrong local day outside UTC.
-        val base = java.time.LocalDate.now().minusDays(dayOffset)
+        // Anchor to local noon of the fixed today: StreakCalculator works in
+        // local days, so UTC-day multiples land in the wrong local day outside UTC.
+        val base = FIXED_TODAY.minusDays(dayOffset)
             .atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         return PlaySessionEntity(
             gameId = "g", sessionId = "s$dayOffset-${durationMs}-${endTime}",
@@ -66,7 +77,7 @@ class HubCalculatorsTest {
 
     @Test
     fun streakConsecutiveDaysAndGap() {
-        val now = System.currentTimeMillis()
+        val now = FIXED_NOW_EPOCH_MS
         val result = StreakCalculator.calculate(
             listOf(session(0), session(1), session(2), session(4), session(5)),
             now = now,

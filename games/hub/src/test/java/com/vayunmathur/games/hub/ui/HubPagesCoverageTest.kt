@@ -63,7 +63,12 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class HubPagesCoverageTest {
     @get:Rule val rule = createComposeRule()
-    companion object { private var sharedDb: GamesHubDatabase? = null }
+    companion object {
+        private var sharedDb: GamesHubDatabase? = null
+
+        /** Fixed fixture instant: 2026-01-17T12:00:00Z. */
+        private const val FIXED_NOW_EPOCH_MS = 1_768_651_200_000L
+    }
     private lateinit var repo: GamesHubRepository
     private lateinit var vm: GameHubViewModel
     @BeforeTest fun setUp() {
@@ -97,7 +102,7 @@ class HubPagesCoverageTest {
             override fun openProfile(){profile=true}; override fun openActivity(){activity=true}; override fun openGamesList(){gamesList=true}; override fun openController(){controller=true}
             override fun openGame(gameId:String){opened=gameId}; override fun playGame(game:HubGameEntity){played=game.gameId}
         }
-        val event = ActivityEventEntity(id=42,type=ActivityEventEntity.TYPE_SESSION_COMPLETED,gameId="chess",title="Played chess",description="Session 60s",timestamp=System.currentTimeMillis())
+        val event = ActivityEventEntity(id=42,type=ActivityEventEntity.TYPE_SESSION_COMPLETED,gameId="chess",title="Played chess",description="Session 60s",timestamp=FIXED_NOW_EPOCH_MS)
         rule.setContent { DynamicTheme { DashboardScreen(
             DashboardUiState(playerName="Ada",avatarSymbol="star",level=3,title="Novice",totalXp=450,
                 stats=CrossGameStats(totalPlaytimeMs=3600000,totalSessions=5,totalGames=2,totalAchievementsUnlocked=3,totalAchievements=10,currentStreak=2,longestStreak=7),
@@ -204,7 +209,7 @@ class HubPagesCoverageTest {
         rule.onNodeWithText("Leave").performClick(); assertTrue(left)
     }
     private fun seedPages() = kotlinx.coroutines.runBlocking {
-        repo.games.upsertGame(game("chess","Chess",3600000,System.currentTimeMillis()))
+        repo.games.upsertGame(game("chess","Chess",3600000,FIXED_NOW_EPOCH_MS))
         repo.profile.upsertProfile(com.vayunmathur.games.hub.data.entities.PlayerProfileEntity(displayName="Page Player"))
         repo.yuus.createYuu("Page Yuu", YuuFaceConfig(hairStyle=1))
     }
