@@ -1,3 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    <string name="new_file"></string>
+    <string name="sort_ascending"></string>
+    <string name="folder_name_label"></string>
+    <plurals name="restored_n">
+        </plurals>
+    <string name="cat_videos"></string>
+    <plurals name="delete_permanently_title">
+        </plurals>
+    <string name="categories"></string>
+    <string name="type_file"></string>
+    <string name="install_permission_denied"></string>
+    <string name="zip_browse_only"></string>
+    <string name="trash_request_failed"></string>
+    <string name="searching_files"></string>
+    <string name="saf_select_count"></string>
+    <string name="cat_audio"></string>
+    <string name="trash"></string>
+    <string name="trash_empty"></string>
+    <string name="internal_storage"></string>
+    <string name="zip_too_large_to_extract"></string>
+    <string name="storage_usage"></string>
+    <string name="new_name_label"></string>
+    <string name="editor_save_failed"></string>
+    <string name="hide_hidden"></string>
+    <string name="new_folder"></string>
+    <string name="unzip_channel_name"></string>
+    <string name="editor_load_failed"></string>
+    <string name="archiving"></string>
+    <string name="properties"></string>
+    <string name="trash_auto_delete_note"></string>
+    <plurals name="copied_n">
+        </plurals>
+    <string name="could_not_open_zip"></string>
+    <string name="notification_permission_rationale"></string>
+    <string name="delete_permanently_message"></string>
+    <string name="cat_images"></string>
+    <string name="recent_files"></string>
+    <string name="empty_trash"></string>
+    <plurals name="deleted_forever_n">
+        </plurals>
+    <string name="files_saved"></string>
+    <string name="select_all"></string>
+    <string name="skip"></string>
+    <string name="delete_forever"></string>
+    <string name="no_app_found_to_open_file"></string>
+    <string name="paste"></string>
+    <string name="zip_file_name_label"></string>
+    <string name="open_with"></string>
+    <string name="prop_path"></string>
+    <plurals name="cut_n">
+        </plurals>
+    <string name="bookmark_added"></string>
+    <string name="cat_downloads"></string>
+    <string name="type_folder"></string>
+    <string name="grant_all_files_access"></string>
+    <plurals name="ready_to_paste">
+        </plurals>
+    <plurals name="moved_to_trash">
+        </plurals>
+    <string name="prop_items"></string>
+    <string name="unzipping_started_to"></string>
+    <string name="move_failed"></string>
+    <string name="file_name_label"></string>
+    <string name="saf_title_create"></string>
+    <string name="zip_channel_name"></string>
+    <string name="enable"></string>
+    <string name="list_view"></string>
+    <string name="saf_title_open"></string>
+    <string name="unzipping"></string>
+    <string name="grid_view"></string>
+    <string name="sort_type"></string>
+    <string name="saf_title_tree"></string>
+    <string name="search_files"></string>
+    <string name="no_search_results"></string>
+    <string name="prop_modified"></string>
+    <string name="no_files"></string>
+    <string name="add_bookmark"></string>
+    <string name="cut"></string>
+    <string name="cat_documents"></string>
+    <string name="archive"></string>
+    <string name="saf_use_this_folder"></string>
+    <string name="app_name"></string>
+    <string name="sort_size"></string>
+    <string name="install_permission_needed"></string>
+    <string name="sort_descending"></string>
+    <string name="create_failed"></string>
+    <string name="show_hidden"></string>
+    <string name="archiving_started"></string>
+    <string name="bookmarks"></string>
+    <string name="archive_selection"></string>
+    <string name="enable_notifications"></string>
+</resources>
