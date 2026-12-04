@@ -50,7 +50,32 @@ class EmailViewModel(application: Application) :
     private val emailManager = EmailManager()
     private val appContext = application.applicationContext
 
-    val draftsActions = EmailDraftActions(viewModelScope, repository.getDatabase().outboxDao())
+    /**
+     * Acquires a DAO-backed list flow for a property initializer without
+     * letting database *construction* throw out of this constructor (#939).
+     * Resolving a DAO builds the Room database — SQLCipher passphrase
+     * decryption in the shared Room layer — which throws synchronously on a
+     * device whose AndroidKeyStore key has been invalidated (OS upgrade /
+     * lock-screen change / data restore), before any flow `.catch` could be
+     * attached. Inside `viewModel()` that escaped composition and exited the
+     * app at startup. Construction failure now degrades to the same empty
+     * list as an open failure at collection time.
+     */
+    private fun <T> dbFlowOrEmpty(step: String, source: () -> Flow<List<T>>): Flow<List<T>> =
+        try {
+            source()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            Log.status("EmailViewModel", "$step unavailable; database failed to build", failure)
+            flowOf(emptyList())
+        }
+
+    // Lazy for the same #939 reason as [dbFlowOrEmpty]: resolving the outbox
+    // DAO at construction time builds the database synchronously.
+    val draftsActions: EmailDraftActions by lazy {
+        EmailDraftActions(viewModelScope, repository.getDatabase().outboxDao())
+    }
     val send = EmailSendActions(viewModelScope, appContext, emailManager)
     val aiSummaryHelper = AiSummaryHelper(appContext)
 
@@ -60,7 +85,7 @@ class EmailViewModel(application: Application) :
     // gate — instead of escaping viewModelScope and crashing the process
     // a second after that gate first composes from the initial emptyList.
     val accounts: StateFlow<List<EmailAccount>> =
-        accountsDao.getAccountsFlow()
+        dbFlowOrEmpty("Accounts") { accountsDao.getAccountsFlow() }
             .catch { failure ->
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                 Log.status("EmailViewModel", "Accounts unavailable; database failed to open", failure)
@@ -80,10 +105,23 @@ class EmailViewModel(application: Application) :
     /** Flips true once the drafts DAO emits at least once; the list starts empty. */
     val hasLoadedDrafts: kotlinx.coroutines.flow.StateFlow<Boolean> = _hasLoadedDrafts
 
-    val outbox: Flow<List<OutboxEntry>> = outboxDao.getOutboxFlow()
+    val outbox: Flow<List<OutboxEntry>> = dbFlowOrEmpty("Outbox") { outboxDao.getOutboxFlow() }
         .onEach { _hasLoadedOutbox.value = true }
-    val drafts: Flow<List<com.vayunmathur.email.data.DraftEntry>> = outboxDao.getDraftsFlow()
-        .onEach { _hasLoadedDrafts.value = true }
+        .catch { failure ->
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            Log.status("EmailViewModel", "Outbox unavailable; database failed to open", failure)
+            _hasLoadedOutbox.value = true
+            emit(emptyList())
+        }
+    val drafts: Flow<List<com.vayunmathur.email.data.DraftEntry>> =
+        dbFlowOrEmpty("Drafts") { outboxDao.getDraftsFlow() }
+            .onEach { _hasLoadedDrafts.value = true }
+            .catch { failure ->
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                Log.status("EmailViewModel", "Drafts unavailable; database failed to open", failure)
+                _hasLoadedDrafts.value = true
+                emit(emptyList())
+            }
 
     /** Block a sender (matched by email address) so their mail is hidden from the inbox. */
     override fun blockSender(from: String) {
@@ -149,7 +187,13 @@ class EmailViewModel(application: Application) :
         }
     }
 
-    val blockedSenders: Flow<List<com.vayunmathur.email.data.BlockedSender>> = accountsDao.getBlockedSendersFlow()
+    val blockedSenders: Flow<List<com.vayunmathur.email.data.BlockedSender>> =
+        dbFlowOrEmpty("Blocked senders") { accountsDao.getBlockedSendersFlow() }
+            .catch { failure ->
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                Log.status("EmailViewModel", "Blocked senders unavailable; database failed to open", failure)
+                emit(emptyList())
+            }
 
     // Hide messages from blocked senders (matched by email address substring).
     val messages: Flow<List<EmailPreview>> = combine(messagesRaw, blockedSenders) { msgs, blocked ->

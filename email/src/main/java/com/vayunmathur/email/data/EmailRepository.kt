@@ -13,10 +13,17 @@ import com.vayunmathur.library.room.RoomRepository
 class EmailRepository private constructor(context: Context) :
     RoomRepository<EmailDatabase>(context, EmailDatabase::class, "email-db") {
 
-    val accounts: EmailAccountStore = EmailAccountStore(db)
-    val messages: EmailMessageStore = EmailMessageStore(db)
-    val queries: EmailQueryStore = EmailQueryStore(db)
-    val outbox: EmailOutboxStore = EmailOutboxStore(db)
+    // Lazy: handing `db` to the stores eagerly here would resolve the
+    // SQLCipher passphrase inside this constructor, so merely obtaining the
+    // repository would throw on a device whose AndroidKeyStore key has been
+    // invalidated (OS upgrade / lock-screen change / restore, #939). With the
+    // build deferred to first actual use, singleton creation never touches
+    // the database; the failure surfaces at query time, where the startup
+    // guards (StartupGuard / EmailViewModel flow guards) already contain it.
+    val accounts: EmailAccountStore by lazy { EmailAccountStore(db) }
+    val messages: EmailMessageStore by lazy { EmailMessageStore(db) }
+    val queries: EmailQueryStore by lazy { EmailQueryStore(db) }
+    val outbox: EmailOutboxStore by lazy { EmailOutboxStore(db) }
 
     // Expose the underlying database for DAO-level access
     fun getDatabase(): EmailDatabase = db
