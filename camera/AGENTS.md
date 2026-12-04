@@ -4,9 +4,9 @@
 
 _Install: ./install camera (dev by default)._
 - Gradle: :camera / dir: camera/
-- Package roots present: ui, domain, platform
-- Entry files: MainActivity.kt, Route.kt (`Route.Camera` / `Route.Settings`)
-- Deps: :library:ml, :library:wearlink
+- Package roots present: ui, domain, platform, data, sync
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt (`Route.Camera` / `Route.Settings`), ui/WearMainActivity.kt
+- Deps: :library:ml, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/camera.md (present)
 - Rust: yes / screenshotTest: yes (phone + large-tablet preview-rendered over a screenshot-only fake viewfinder scene)
 
@@ -21,6 +21,31 @@ _Install: ./install camera (dev by default)._
 **Architecture / data-flow:** Single-screen `ui/CameraScreen` + `platform/CameraViewModel` over per-mode `platform/` session objects on the `platform/camera2/` driver; `domain/` holds pure lens-selection logic, `platform/` capability queries; heavy work (stitch, night align, bokeh) goes through Rust JNI (`platform/StitchNative`) and lands in MediaStore via `data/MediaStoreSaver`. `onCreateBeforeContent` only honors the `ACTION_IMAGE_CAPTURE` capture-for-result intent; `Content()` sits behind a camera+mic permission gate.
 **Lens selection:** `platform/LensSelector.enumerateLenses` feeds `domain/LensDiscovery` with every top-level camera id plus each logical camera's `getPhysicalCameraIds()` sub-cameras (validated against their stream-configuration maps); the Camera2 preview always opens the facing's logical camera, so lens stops (sub-1x / tele included) are reached through the single continuous `ui/ZoomBar` row and pinch zoom, which apply the ratio to that session rather than opening a sub-camera id; live scrub/pinch moves go through `setZoomRatioLive` (no persistence, no lens sync), and only the committed final ratio (chip tap, scrub/pinch release, lens/Wear selection, via `setZoomRatio`) landing on a lens's nominal ratio syncs `selectedLens` to that lens (startup persistence + night-detection reset, via `syncSelectedLensToZoomStop`), while a ratio between stops leaves the selection alone.
 **Entry points + reading order:** `MainActivity.kt` → `Route.kt` (`Route.Camera`/`Settings`) → `ui/CameraScreen.kt` → `platform/CameraViewModel.kt` → `platform/CameraSessions.kt` → `platform/PanoramaEngine.kt` / `NightCaptureEngine.kt`.
+
+## One APK, two form factors (phone + watch)
+This module is the single Camera APK for phones and watches: same
+`applicationId = "com.vayunmathur.camera"` and signing on both, as the
+WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), declares the
+camera feature not-required (a watch has no camera; the watch
+experience is a remote viewfinder streamed from the phone), and
+carries `com.google.android.wearable.standalone=false`; distribution
+is sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones and watches alike. `platform/FormFactor.kt` reads
+`PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole
+launcher entry) forwards watches to `ui/WearMainActivity` before any
+phone state (CameraViewModel, phone wear sync, permission gate) is
+touched; phones get the camera UI. The module declares no broadcast
+receivers, so `MainActivity`'s forward is the only form-factor gate:
+the phone-side `platform/WearCameraSync` starts only on the phone
+path, and the watch-side `sync/WearLinkBridge` is created only by
+`ui/WearMainActivity` (`exported=false`, no launcher filter).
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over viewfinder / controls / last capture; the watch has no camera of its own — with no phone nearby it says so, honestly. Mirrored truth is in-memory only in `data/WearCameraStore` (no offline copy: nothing is usable without the phone).
+- Wire protocol (`WearCameraProtocol`, WCF1 preview frames) lives in `:library:wearlink` at `com.vayunmathur.library.wearlink.camera`; this module's `WearCameraProtocolTest` pins the golden JSON/frame bytes (including the watch store's stale-frame rules). Live viewfinder frames travel as `/camera/preview-frame` messages (never the bounded STREAM primitive); phone drops frames latest-only, watch drops stale sequences and clears the live frame when the link drops or streaming stops — a frozen frame is never shown as live.
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:camera:metadata` into `metadata_data/photos/camera/wear/`; phone/tablet shots keep their buckets.
 **Gotchas:**
 - Capture code lives in `platform/` (the Camera2 driver in `platform/camera2/`); there is no `util/` root in this module
 - Camera2 session reopen after a surface destroy (background/resume, size change) is serialized in `platform/camera2/`: a session parks a reopen until the previous device's real `onClosed` (device `close()` only initiates HAL teardown), and `PreviewSurfaceBridge` forgets its pinned stream size on destroy so a new `SurfaceTexture` is re-pinned before configure
@@ -47,7 +72,7 @@ _Install: ./install camera (dev by default)._
 - com/vayunmathur/camera/domain/MotionPhotoWriter.kt
 ### platform/ — capability queries
 - com/vayunmathur/camera/platform/CameraCapabilities.kt
-- com/vayunmathur/camera/platform/WearCameraSync.kt — phone side of the wear companion; wire protocol `com.vayunmathur.library.wearlink.camera.WearCameraProtocol` (WCF1 frames) in `:library:wearlink` (shared with `:camera-wear`; each side's `WearCameraProtocolTest` pins the same golden JSON/frame bytes)
+- com/vayunmathur/camera/platform/WearCameraSync.kt — phone side of the wear companion; wire protocol `com.vayunmathur.library.wearlink.camera.WearCameraProtocol` (WCF1 frames) in `:library:wearlink`; this module's `WearCameraProtocolTest` pins the golden JSON/frame bytes
 - com/vayunmathur/camera/platform/LensSelector.kt
 ### ui/ — single screen + settings + panes
 - com/vayunmathur/camera/ui/CameraScreen.kt
@@ -107,6 +132,12 @@ _Install: ./install camera (dev by default)._
 - com/vayunmathur/camera/platform/camera2/Camera2HighSpeedSession.kt
 - com/vayunmathur/camera/platform/camera2/StillCapture.kt
 - com/vayunmathur/camera/platform/camera2/StreamSelection.kt
+### Watch experience (ui/ + data/ + sync/)
+- com/vayunmathur/camera/ui/WearMainActivity.kt — watch entry (WearShellActivity)
+- com/vayunmathur/camera/ui/WearRoute.kt, WearViewfinderScreen.kt, WearControlsScreen.kt, WearLastCaptureScreen.kt
+- com/vayunmathur/camera/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
+- com/vayunmathur/camera/data/WearCameraStore.kt — mirrored phone state + newest preview frame/thumbnail (in-memory only)
+- com/vayunmathur/camera/sync/WearLinkBridge.kt — watch conduit client node; mirrored state/thumbnail receive, preview frames, op sends
 ### data/ — settings + saving
 - com/vayunmathur/camera/data/MediaStoreSaver.kt
 - com/vayunmathur/camera/data/CameraSettings.kt

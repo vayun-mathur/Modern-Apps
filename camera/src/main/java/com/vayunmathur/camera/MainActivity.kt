@@ -2,6 +2,7 @@ package com.vayunmathur.camera
 
 import android.Manifest
 import android.content.Intent
+import android.os.Bundle
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.MediaStore
@@ -13,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.core.content.IntentCompat
 import com.vayunmathur.camera.ui.CameraScreen
 import com.vayunmathur.camera.ui.SettingsPage
+import com.vayunmathur.camera.ui.WearMainActivity
 import com.vayunmathur.camera.platform.CameraViewModel
+import com.vayunmathur.camera.platform.FormFactor
 import com.vayunmathur.camera.platform.triggerShutter
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
@@ -28,10 +31,30 @@ import com.vayunmathur.library.util.NavKey
 import com.vayunmathur.library.util.rememberNavBackStack
 import kotlinx.serialization.Serializable
 
-/** Entry activity hosting the camera and settings screens. */
+/**
+ * Sole launcher entry of the single merged Camera APK, hosting the camera
+ * and settings screens on a phone. On a watch (the
+ * `android.hardware.type.watch` system feature, see [FormFactor]) it hands
+ * off to [WearMainActivity] and finishes before any phone state (the
+ * [CameraViewModel], the phone side of the wear sync, the permission gate)
+ * is touched; the watch experience is a remote viewfinder and never opens
+ * a local camera.
+ */
 class MainActivity : MaActivity() {
     private val viewModel: CameraViewModel by viewModels()
     private var captureForResult: Boolean = false
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
 
     override fun applyEdgeToEdge() {
         // Force a black three-button navigation bar even in light mode (the
@@ -43,6 +66,7 @@ class MainActivity : MaActivity() {
     }
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         // Honor the system "take a photo" intent (MediaStore.ACTION_IMAGE_CAPTURE) so other apps
         // can request a photo via startActivityForResult. Default to CANCELED so back/cancel
         // returns the right result to the caller.
@@ -65,6 +89,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         AppPermissionsGate(
             spec = AppPermissionsSpec(
                 title = getString(R.string.grant_camera_permission),

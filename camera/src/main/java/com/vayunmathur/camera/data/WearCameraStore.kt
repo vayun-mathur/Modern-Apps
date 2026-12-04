@@ -1,4 +1,4 @@
-package com.vayunmathur.camera.wear.data
+package com.vayunmathur.camera.data
 
 import com.vayunmathur.library.wearlink.camera.PreviewFrame
 import com.vayunmathur.library.wearlink.camera.WearCameraState

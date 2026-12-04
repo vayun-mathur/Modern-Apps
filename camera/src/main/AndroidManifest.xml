@@ -10,8 +10,25 @@
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
-    <uses-feature android:name="android.hardware.camera" android:required="true" />
+    <!-- Single APK for phone and watch. Deliberately NO
+         android.hardware.type.watch uses-feature here: required="true"
+         would block every phone install, and required="false" is
+         disallowed for this feature (lint InvalidWearFeatureAttribute;
+         Google's packaging model does not support one APK for Wear and
+         non-Wear via Play). This app does not distribute through Play's
+         watch channel — it is sideloaded / F-Droid-installed, where no
+         feature declaration is needed to install on a watch — so the
+         APK carries no watch feature filter at all and
+         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
+         reported by watch hardware at runtime) routes the experience.
+         The camera feature is likewise not required: a watch has no
+         camera of its own (the watch experience is a remote viewfinder
+         streamed from the phone, entered before any camera use), and
+         phones keep the existing permission-gated camera UI. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!-- Watch-local viewfinder/controls wake the watch CPU while linked. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Package visibility (API 30+): lets the eSIM universal link resolve to the
          LPA declaring esimsetup.android.com instead of failing visibility and
@@ -31,6 +48,11 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
+
+        <!-- Watch experience is paired with the phone app, not standalone. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
         <!-- Portrait-locked on purpose: the viewfinder layout never rotates, so
              capture controls stay in the same place in portrait and landscape;
              only the control icons rotate in place, and capture orientation is
@@ -70,6 +92,18 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Watch experience: entered only via MainActivity's watch routing
+             (no launcher filter of its own). Inert on a phone: it is
+             reached only from MainActivity's FEATURE_WATCH forward, its
+             WearLinkBridge is created only by this activity, and the
+             phone-side WearCameraSync starts only on the phone path of
+             MainActivity. This module declares no broadcast receivers, so
+             there is no wrong-form-factor receiver surface to gate. -->
+        <activity
+            android:name=".ui.WearMainActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
     </application>
 
 </manifest>

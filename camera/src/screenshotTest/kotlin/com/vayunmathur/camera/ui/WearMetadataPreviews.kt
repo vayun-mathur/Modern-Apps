@@ -1,4 +1,4 @@
-package com.vayunmathur.camera.wear.ui
+package com.vayunmathur.camera.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -29,16 +29,16 @@ private val fixtureState = WearCameraState(
 )
 
 /**
- * Store listing images for `:camera-wear` — every top-level screen/route
+ * Store listing images for `:camera` (watch experience) — every top-level screen/route
  * (viewfinder, controls, last capture).
  *
  * Exception (honest, not faked): the viewfinder's live frame is a JPEG streamed
  * from the phone camera and the last-capture thumbnail is phone media; Layoutlib
  * has no phone camera, so both captures render their real waiting/no-capture
  * states with all controls visible — no synthetic camera image is invented.
- * `./gradlew :camera-wear:metadata` copies renders into `metadata_data/photos/camera-wear/wear/`.
+ * `./gradlew :camera:metadata` copies renders into `metadata_data/photos/camera/wear/`.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-viewfinder-round", device = ROUND, group = "wear")

@@ -1,7 +1,7 @@
-package com.vayunmathur.camera.wear.sync
+package com.vayunmathur.camera.sync
 
 import android.content.Context
-import com.vayunmathur.camera.wear.data.WearCameraStore
+import com.vayunmathur.camera.data.WearCameraStore
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkNode

@@ -1,8 +1,8 @@
-package com.vayunmathur.camera.wear.ui
+package com.vayunmathur.camera.ui
 
 import androidx.compose.runtime.Composable
-import com.vayunmathur.camera.wear.data.WearCameraStore
-import com.vayunmathur.camera.wear.sync.WearLinkBridge
+import com.vayunmathur.camera.data.WearCameraStore
+import com.vayunmathur.camera.sync.WearLinkBridge
 import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**

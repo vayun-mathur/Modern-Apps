@@ -1,6 +1,7 @@
 package com.vayunmathur.camera.domain
 
 
+import com.vayunmathur.camera.data.WearCameraStore
 import com.vayunmathur.library.wearlink.camera.PreviewFrame
 import com.vayunmathur.library.wearlink.camera.WearCameraOp
 import com.vayunmathur.library.wearlink.camera.WearCameraState
@@ -15,6 +16,7 @@ import com.vayunmathur.library.wearlink.camera.planWearCameraOp
 import com.vayunmathur.library.wearlink.camera.wearZoomPreset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -151,5 +153,78 @@ class WearCameraProtocolTest {
         assertEquals(1f, clampWearZoom(Float.NaN, state))
         assertEquals(2f, wearZoomPreset(state, 2))
         assertNull(wearZoomPreset(state, 5))
+    }
+
+    @Test
+    fun storeMirrorsStateAndDropsStaleFrames() {
+        val store = WearCameraStore()
+        val first = WearCameraState(mode = "VIDEO", zoomRatio = 2f, recording = true, recordingSeconds = 12L)
+        store.applyState(first)
+        assertEquals(first, store.state.value)
+        // Mirroring replaces wholesale — nothing merges or lingers.
+        val second = WearCameraState(mode = "PHOTO")
+        store.applyState(second)
+        assertEquals(second, store.state.value)
+
+        val frame1 = PreviewFrame.encode(1L, 1L, 320, 240, 0, byteArrayOf(1))
+        val frame2 = PreviewFrame.encode(2L, 2L, 320, 240, 90, byteArrayOf(2))
+        assertTrue(store.applyPreviewFrame(frame1))
+        assertTrue(store.applyPreviewFrame(frame2))
+        assertTrue(byteArrayOf(2).contentEquals(store.previewJpeg.value!!))
+        assertEquals(90, store.previewRotation.value)
+        // Stale and replayed sequences never replace the newest frame.
+        assertFalse(store.applyPreviewFrame(frame1))
+        assertFalse(store.applyPreviewFrame(frame2))
+        assertEquals(2L, store.droppedStaleFrames)
+        assertFalse(store.applyPreviewFrame(byteArrayOf(0, 1, 2)))
+
+        store.applyThumbnail(byteArrayOf(5, 6))
+        assertTrue(byteArrayOf(5, 6).contentEquals(store.thumbnailJpeg.value!!))
+        store.applyThumbnail(ByteArray(0))
+        assertTrue(byteArrayOf(5, 6).contentEquals(store.thumbnailJpeg.value!!))
+    }
+
+    @Test
+    fun streamingStopClearsLiveFrameButKeepsMirroredStateAndSequenceGuard() {
+        val store = WearCameraStore()
+        store.setLinkConnected(true)
+        store.applyState(WearCameraState(mode = "PHOTO", previewStreaming = true))
+        val frame7 = PreviewFrame.encode(7L, 7L, 320, 240, 90, byteArrayOf(7))
+        assertTrue(store.applyPreviewFrame(frame7))
+        assertTrue(byteArrayOf(7).contentEquals(store.previewJpeg.value!!))
+        assertEquals(90, store.previewRotation.value)
+
+        // The phone reports it stopped streaming (e.g. the watch left the
+        // viewfinder and PREVIEW_STOP landed): the frozen frame is stale,
+        // not live, and must leave the viewfinder. Mirrored state stays.
+        store.applyState(WearCameraState(mode = "PHOTO", previewStreaming = false))
+        assertNull(store.previewJpeg.value)
+        assertEquals(0, store.previewRotation.value)
+        assertEquals("PHOTO", store.state.value.mode)
+
+        // A late/replayed frame from the stopped stream must not resurrect
+        // the cleared frame; only a newer sequence may.
+        assertFalse(store.applyPreviewFrame(frame7))
+        assertNull(store.previewJpeg.value)
+        assertEquals(1L, store.droppedStaleFrames)
+
+        // Streaming resumes: the next sequence is shown with its own rotation.
+        store.applyState(WearCameraState(mode = "PHOTO", previewStreaming = true))
+        val frame8 = PreviewFrame.encode(8L, 8L, 320, 240, 0, byteArrayOf(8))
+        assertTrue(store.applyPreviewFrame(frame8))
+        assertTrue(byteArrayOf(8).contentEquals(store.previewJpeg.value!!))
+        assertEquals(0, store.previewRotation.value)
+    }
+
+    @Test
+    fun linkDownClearsLiveFrameButKeepsMirroredState() {
+        val store = WearCameraStore()
+        store.applyState(WearCameraState(mode = "VIDEO"))
+        store.applyPreviewFrame(PreviewFrame.encode(3L, 1L, 320, 240, 0, byteArrayOf(1)))
+        store.setLinkConnected(true)
+        assertEquals(true, store.linkConnected.value)
+        store.setLinkConnected(false)
+        assertNull(store.previewJpeg.value)
+        assertEquals("VIDEO", store.state.value.mode)
     }
 }

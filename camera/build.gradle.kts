@@ -149,9 +149,19 @@ dependencies {
     // ncnn is gone from the whole tree, not just this app: `:translate` was the last consumer and
     // it now runs SMaLL-100 on `:library:ml` too, so `libncnn_android.so` is in no APK here.
     implementation(project(":library:ml"))
-    // Wear OS companion (live viewfinder + remote controls, :camera-wear):
-    // WearLink transport, RFCOMM with no Play services.
+    // Wear OS experience (live viewfinder + remote controls) lives in this
+    // one APK: phone side platform/WearCameraSync, watch side
+    // sync/WearLinkBridge + ui/Wear*, same applicationId and signing as the
+    // WearLink handshake requires; FEATURE_WATCH (platform/FormFactor)
+    // picks the side at runtime. WearLink transport, RFCOMM with no Play
+    // services.
     implementation(project(":library:wearlink"))
+    // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
+    // watch sync code writes through.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(project(":library:log"))
+    implementation(libs.kotlinx.coroutines.android)
     // Mockito is already a cataloged test dep used the same way by
     // sibling modules (e.g. :office): ContentResolver is final-method
     // heavy, so null-stream failure paths are tested with a mock.

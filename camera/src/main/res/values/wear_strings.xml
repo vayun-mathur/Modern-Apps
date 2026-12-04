@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Camera</string>
     <string name="wear_no_phone">No phone nearby</string>
     <string name="wear_no_phone_hint">Open Camera on your phone and keep it nearby — the viewfinder streams from the phone camera.</string>
     <string name="wear_connecting">Looking for your phone…</string>

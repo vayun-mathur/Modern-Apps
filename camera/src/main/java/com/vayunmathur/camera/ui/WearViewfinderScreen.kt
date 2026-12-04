@@ -1,4 +1,4 @@
-package com.vayunmathur.camera.wear.ui
+package com.vayunmathur.camera.ui
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -28,9 +28,9 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.camera.wear.R
-import com.vayunmathur.camera.wear.data.WearCameraStore
-import com.vayunmathur.camera.wear.sync.WearLinkBridge
+import com.vayunmathur.camera.R
+import com.vayunmathur.camera.data.WearCameraStore
+import com.vayunmathur.camera.sync.WearLinkBridge
 import com.vayunmathur.library.wearlink.camera.WearCameraOp
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
 import com.vayunmathur.library.wearlink.camera.WearOpKind

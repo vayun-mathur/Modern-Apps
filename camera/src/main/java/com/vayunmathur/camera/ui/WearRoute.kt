@@ -1,4 +1,4 @@
-package com.vayunmathur.camera.wear.ui
+package com.vayunmathur.camera.ui
 
 /** Watch navigation destinations. Screen changes only ever happen through these routes. */
 sealed interface WearRoute {
