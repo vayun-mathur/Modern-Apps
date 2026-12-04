@@ -73,4 +73,19 @@
     <string name="diagnostics_focal_length">Ogniskowa</string>
     <string name="diagnostics_principal_point">Punkt główny</string>
     <string name="diagnostics_reset_tracking">Resetuj skanowanie</string>
+    <string name="ar_open_ruler"></string>
+    <string name="ar_scanning"></string>
+    <string name="ar_scanning_timeout"></string>
+    <string name="ar_anchor_point"></string>
+    <string name="ar_lost_timeout"></string>
+    <string name="ar_unavailable_sensors"></string>
+    <string name="ar_total"></string>
+    <string name="ar_unavailable_timestamps"></string>
+    <string name="ar_place_point"></string>
+    <string name="ar_fallback_body"></string>
+    <string name="ar_fallback_title"></string>
+    <string name="ar_try_again"></string>
+    <string name="ar_ready_place"></string>
+    <string name="ar_area_unreliable"></string>
+    <string name="ar_searching"></string>
 </resources>
