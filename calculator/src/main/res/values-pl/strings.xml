@@ -31,4 +31,5 @@
     <string name="calculator_widget_transparent">Przezroczyste tło</string>
     <string name="calculator_widget_transparent_summary">Pokaż tapetę za klawiaturą. Klawisze pozostaną wypełnione, dzięki czemu będą czytelne.</string>
     <string name="absolute_time">Czas bezwzględny</string>
+    <string name="history_entry_content_description"></string>
 </resources>
