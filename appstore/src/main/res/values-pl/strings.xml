@@ -245,4 +245,26 @@
     <string name="trust_modern_apps_title" translatable="false"></string>
     <string name="source_modern_apps" translatable="false"></string>
     <string name="source_chip_modern_apps" translatable="false"></string>
+    <string name="screenshot_counter"></string>
+    <string name="wear_request_install"></string>
+    <string name="setting_update_check_title"></string>
+    <string name="wear_title"></string>
+    <string name="wear_on_watch"></string>
+    <string name="wear_install_requested"></string>
+    <string name="screenshot_description"></string>
+    <string name="setting_update_check_restricted"></string>
+    <string name="setting_update_check_last"></string>
+    <string name="wear_failed"></string>
+    <string name="wear_send"></string>
+    <string name="wear_not_sent"></string>
+    <string name="setting_update_check_inactive"></string>
+    <string name="wear_installed"></string>
+    <string name="wear_sending"></string>
+    <string name="wear_no_watch"></string>
+    <string name="screenshot_load_failed"></string>
+    <string name="setting_update_check_never"></string>
+    <string name="setting_update_check_active"></string>
+    <string name="search_failed_title"></string>
+    <string name="app_name"></string>
+    <string name="screenshot_open_full_screen"></string>
 </resources>
