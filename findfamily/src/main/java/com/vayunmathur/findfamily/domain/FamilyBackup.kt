@@ -13,9 +13,12 @@ package com.vayunmathur.findfamily.domain
  *
  * The manual backup covers the encrypted Room database plus the default
  * DataStore, which holds the stable device identity and the E2EE key material.
- * It is a user-triggered export to a user-chosen file only: OS backup no longer
- * carries this payload (no backupAgent is declared, and data_extraction_rules
- * deny cloud backup; D2D carries the database file alone, without the keys).
+ * It is a user-triggered export to a user-chosen file only, and it is the
+ * only backup that carries identity key material. Stock-OS platform backup
+ * is a separate path (see [FindFamilyPlatformBackup]): its agent exports
+ * the database alone, sanitized of pairing and link secrets, and the
+ * data-extraction rules keep the raw database file, the wrapped passphrase
+ * and the identity DataStore out of both cloud backup and device transfer.
  * Pre-removal manual backups contained only the database entry; such legacy
  * files still restore — the missing DataStore entry is simply skipped by the reader.
  */

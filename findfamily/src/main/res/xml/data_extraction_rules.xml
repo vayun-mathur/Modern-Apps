@@ -1,30 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Overrides the permissive default in the shared :library module.
+<!--
+  Find Family. Audited state:
+    * databases/passwords-db — FFDatabase (User/Waypoint/LocationValue/
+      TemporaryLink/NoShowAlert): people, saved places, precise location
+      history, share-link state and no-show watches.
+    * files/datastore_default.preferences_pb — the default DataStore:
+      userid plus the E2EE identity keypair ("ff_pqc" PqcIdentity), tracker
+      secrets/private bundles and powered-off recovery keys. Private key
+      material, sealed per device.
+    * shared_prefs/secure_prefs.xml — the SQLCipher passphrase for
+      passwords-db, wrapped by a non-exportable AndroidKeyStore key.
+    * files/wear-findfamily-snapshot.json — the watch snapshot: already-
+      decrypted people summaries, regenerated from Room via the conduit.
+      Excluded so decrypted location state never rides a raw file copy; the
+      phone re-publishes it and the watch re-derives it after restore.
 
-     Storage audited:
-       database/passwords-db  FFDatabase (User/Waypoint/LocationValue/TemporaryLink):
-                              precise location history and family link state.
-       file/datastore_default.preferences_pb  userid plus the E2EE identity keypair and
-                              the "ff_pqc" post-quantum keys (Networking.init ->
-                              E2eeIdentity/PqcIdentity.loadOrCreate). Private key material.
-       sharedpref/secure_prefs  keystore-wrapped SQLCipher passphrase.
+  The raw database file must never be copied on either channel: its
+  passphrase is wrapped by the old device's keystore key, which never
+  transfers, so a restored copy cannot be opened (the new device mints a
+  fresh key/passphrase and SQLCipher rejects the already-encrypted file).
+  The database content instead travels through the declared BackupAgent
+  (platform/AppBackupAgent + FindFamilyDbBackupCodec, the weather
+  SqlCipherDbCodec pattern): exported to plaintext inside the backup
+  payload and re-encrypted under the new device's passphrase on restore,
+  with pairing secrets, link secrets and tracker rows stripped first
+  (domain/FindFamilyPlatformBackup documents the key-material decision).
+  Restored people keep their names/photos/places/history but return as
+  awaiting-re-pair; identity and link secrets are re-minted/recreated on
+  the new device, never restored.
 
-     Nothing leaves for cloud backup: location history is sensitive and the DataStore
-     holds long-term private keys. Device transfer carries the location history only;
-     the key material stays on the device that generated it, so a new device
-     re-establishes its own identity and family links. -->
+  SCOPE: findfamily declares android:backupAgent=".platform.AppBackupAgent"
+  and does NOT set android:fullBackupOnly, so Android uses key/value backup
+  for cloud and the <cloud-backup> section below is NOT consulted. Cloud
+  content is exactly the agent's sanitized passwords-db export — no
+  DataStore, no preferences, no extra files. The rules below govern
+  <device-transfer>, and are the correct control if the backupAgent is
+  ever removed. Both sections are identical so the two channels stay
+  coherent: no channel ever ships the raw encrypted database, the wrapped
+  passphrase, or the identity DataStore.
+-->
 <data-extraction-rules>
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
     <cloud-backup>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <include domain="root" path="." />
+        <include domain="file" path="." />
+        <include domain="database" path="." />
+        <exclude domain="database" path="passwords-db" />
+        <exclude domain="database" path="passwords-db-wal" />
+        <exclude domain="database" path="passwords-db-shm" />
+        <exclude domain="database" path="passwords-db-journal" />
+        <exclude domain="file" path="datastore_default.preferences_pb" />
+        <exclude domain="file" path="datastore/datastore_default.preferences_pb" />
+        <exclude domain="file" path="wear-findfamily-snapshot.json" />
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <include domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <!-- Allowlist: the database domain only, so the DataStore holding the E2EE and
-             PQC private keys is excluded. Whole-domain include keeps the -wal/-shm
-             sidecars with the database. -->
+        <include domain="root" path="." />
+        <include domain="file" path="." />
         <include domain="database" path="." />
+        <exclude domain="database" path="passwords-db" />
+        <exclude domain="database" path="passwords-db-wal" />
+        <exclude domain="database" path="passwords-db-shm" />
+        <exclude domain="database" path="passwords-db-journal" />
+        <exclude domain="file" path="datastore_default.preferences_pb" />
+        <exclude domain="file" path="datastore/datastore_default.preferences_pb" />
+        <exclude domain="file" path="wear-findfamily-snapshot.json" />
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <include domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

@@ -85,7 +85,9 @@ location sharing never starts there.
 - com/vayunmathur/findfamily/data/Coord.kt
 - com/vayunmathur/findfamily/data/LocationValue.kt
 - com/vayunmathur/findfamily/data/DirectBootStore.kt
+- com/vayunmathur/findfamily/data/FindFamilyDbBackupCodec.kt — platform-backup codec: `SqlCipherDbCodec` export/import plus plaintext-export sanitization (see `domain/PlatformBackup.kt`)
 ### domain/ — pairing auth, no-show policy, sender movement policy (pure logic)
+- com/vayunmathur/findfamily/domain/PlatformBackup.kt — stock-OS backup contract (`FindFamilyPlatformBackup`): sanitized DB-only agent payload, identity/pairing/link secrets never backed up, restored people re-pair via Add Person
 - com/vayunmathur/findfamily/domain/PairAuth.kt
 - com/vayunmathur/findfamily/domain/NoShowPolicy.kt
 - com/vayunmathur/findfamily/domain/MovementDetector.kt — sender moving/still state machine (acceleration + fix speed + displacement)
@@ -105,6 +107,7 @@ location sharing never starts there.
 - com/vayunmathur/findfamily/ipc/FamilyLocationProtocol.kt
 - com/vayunmathur/findfamily/ipc/FamilyLocationService.kt
 ### platform/ — reporters + schedulers
+- com/vayunmathur/findfamily/platform/AppBackupAgent.kt — stock-OS backup agent (manifest `backupAgent`): sanitized `passwords-db` only via `data/FindFamilyDbBackupCodec`; no DataStore/prefs/files; raw DB + `secure_prefs` + identity DataStore excluded by `res/xml/data_extraction_rules.xml` on both channels
 - com/vayunmathur/findfamily/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`) for the single merged APK
 - com/vayunmathur/findfamily/platform/FinalLocationReporter.kt
 - com/vayunmathur/findfamily/platform/NoShowCheckScheduler.kt
@@ -181,7 +184,6 @@ location sharing never starts there.
 - com/vayunmathur/findfamily/util/FindFamilyNotificationChannels.kt
 - com/vayunmathur/findfamily/util/TrackingTileService.kt
 - com/vayunmathur/findfamily/util/BootReceiver.kt
-- com/vayunmathur/findfamily/util/AppBackupAgent.kt
 
 ## Verify (this module only)
 ```

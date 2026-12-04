@@ -25,8 +25,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Quick Settings tiles, boot receiver, notification channels and the no-agent
- * backup contract in the sandbox: tile clicks flip the persisted switches, the boot receiver
+ * Quick Settings tiles, boot receiver, notification channels and the platform
+ * backup-agent contract in the sandbox: tile clicks flip the persisted switches, the boot receiver
  * ignores unrelated broadcasts and unpermitted boots, and channels are created
  * per person with the documented ids.
  */
@@ -139,11 +139,16 @@ class TilesBootAndChannelsTest {
         )
     }
 
-    @Test fun manifestHasNoBackupAgentAndExtractionRulesGovern() {
-        // The legacy backup agent was removed (it bypassed the deny-all cloud
-        // rules); data_extraction_rules.xml now governs both channels.
+    @Test fun manifestDeclaresSanitizingBackupAgentAndExtractionRules() {
+        // The platform agent carries the database only, through the
+        // sanitizing codec; data_extraction_rules.xml keeps the raw
+        // encrypted database and the identity DataStore out of D2D (and
+        // would govern cloud too if the agent were ever removed).
         val info = app.packageManager.getApplicationInfo(app.packageName, 0)
-        assertEquals(null, info.backupAgentName)
+        assertEquals(
+            "com.vayunmathur.findfamily.platform.AppBackupAgent",
+            info.backupAgentName,
+        )
         assertTrue(app.resources.getIdentifier("data_extraction_rules", "xml", app.packageName) != 0)
         assertNotNull(DataStoreUtils.getInstance(ctx))
     }
