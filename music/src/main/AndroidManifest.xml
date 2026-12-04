@@ -10,6 +10,23 @@
     <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
+    <!-- Single APK for phone and watch. Deliberately NO
+         android.hardware.type.watch uses-feature here: required="true"
+         would block every phone install, and required="false" is
+         disallowed for this feature (lint InvalidWearFeatureAttribute;
+         Google's packaging model does not support one APK for Wear and
+         non-Wear via Play). This app does not distribute through Play's
+         watch channel — it is sideloaded / F-Droid-installed, where no
+         feature declaration is needed to install on a watch — so the
+         APK carries no watch feature filter at all and
+         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
+         reported by watch hardware at runtime) routes the experience. -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <!-- The watch experience's WearLink transport wakes the watch CPU. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
@@ -37,6 +54,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
 
+        <!-- Watch experience is paired with the phone app, not standalone. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
+
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
@@ -52,6 +74,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Watch experience: entered only via MainActivity's watch routing
+             (no launcher filter of its own). Inert on a phone: nothing
+             starts it there, and the phone player/sync it talks to over
+             WearLink is the phone side of this same APK. -->
+        <activity
+            android:name=".ui.WearMainActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
 
         <!-- ExportedService: MediaLibrary/MediaSession service must be exported without a
              permission so Android Auto and other media controllers (different UIDs) can bind;

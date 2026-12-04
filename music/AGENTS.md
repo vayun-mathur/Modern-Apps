@@ -4,9 +4,9 @@
 
 _Install: ./install music (dev by default)._
 - Gradle: :music / dir: music/
-- Package roots present: ui, data, platform, intents, service
-- Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:room, :library:image, :sdk:cast, :library:media
+- Package roots present: ui, data, platform, intents, service, sync
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
+- Deps: :library:room, :library:image, :sdk:cast, :library:media, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/music.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -19,9 +19,40 @@ _Install: ./install music (dev by default)._
 **Architecture / data-flow:** `ui/` tabs + now-playing → `platform/MusicViewModel` (+ `MusicUiContract`) + `platform/PlaybackManager` → `data/MusicRepository` over Room + `service/PlaybackService`; `platform/CastPlayback` + `service/CastQueue` take over when casting.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/MusicTabsScreen.kt` → `platform/PlaybackManager.kt` → `service/PlaybackService.kt` → `data/MusicRepository.kt`.
 **Gotchas:**
-- Playback state lives in the service, not the ViewModel — UI binds, never owns
+- Playback state lives in the service, not the ViewModel — UI binds, never owns. The watch UI is bound the same way: it renders phone-reported state from `data/WearMusicStore` and sends ops, never owns playback.
 - Cast and local are separate player paths sharing one queue model; test handoff, not just each side
 - While casting, the TV plays single resources and knows no repeat/shuffle: `CastQueue` honours the phone's repeat mode on a TV `ended` (repeat-one re-offers the same track, repeat-all wraps via the local queue, shuffle order comes from the local timeline)
+
+## One APK, two form factors (phone + watch)
+This module is the single Music APK for phones and watches: same
+`applicationId = "com.vayunmathur.music"` and signing on both, as the
+WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), plus
+touchscreen not-required and
+`com.google.android.wearable.standalone=false`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones and watches alike. `platform/FormFactor.kt` reads
+`PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole
+launcher entry) forwards watches to `ui/WearMainActivity` before any
+phone state loads; phones get the tab UI. The phone-only entry points
+gate on the same signal: `sync/WearMusicSync.start` (phone WearLink
+node) is a no-op on a watch, and `service/PlaybackService` creates no
+player or session on a watch.
+
+## Wear sync (phone <-> watch)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.music.WearMusicProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
+- Page snapshots: WearLink data item (`/music/page`, phone -> watch), requested by message (`/music/page-request`, watch -> phone)
+- Now-playing: WearLink data item (`/music/playback`, phone -> watch)
+- Watch state: WearLink data item (`/music/watch-state`, watch -> phone)
+- Playback/library ops: WearLink message (`/music/op`, watch -> phone)
+- Search: WearLink message (`/music/search-request`, watch -> phone)
+- Transport: :library:wearlink (RFCOMM, no Play services); app-lifecycle-bound. Phone side is `sync/WearMusicSync.kt`, watch side is `sync/WearLinkBridge.kt`; `FormFactor` picks the side at runtime.
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` (home / albums / artists / playlists / now playing / queue / search / add-to-playlist / settings) over the phone's pages, rendered from cached page snapshots + streamed playback state in `data/WearMusicStore` (`wear-music-pages.json`), so visited pages work offline.
+- The phone owns the catalog and is the only audio player: the watch stores no music files and no whole catalog, and every playback action is an op executed by the phone's playback service; the watch UI reflects the phone-reported state and never claims an unconfirmed result.
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:music:metadata` into `metadata_data/photos/music/wear/`; phone shots use the `phone` bucket.
 
 ## Key files
 ### Root — entry + navigation
@@ -44,11 +75,19 @@ _Install: ./install music (dev by default)._
 - com/vayunmathur/music/platform/EmbeddedLyrics.kt
 - com/vayunmathur/music/platform/SyncWorker.kt
 - com/vayunmathur/music/platform/Util.kt
+- com/vayunmathur/music/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 ### service/ — playback + Auto tree + cast queue
 - com/vayunmathur/music/service/PlaybackService.kt
 - com/vayunmathur/music/service/MusicLibraryTree.kt
 - com/vayunmathur/music/service/CastingPlayer.kt
 - com/vayunmathur/music/service/CastQueue.kt
+### sync/ — wear companion sync (both sides)
+- com/vayunmathur/music/sync/WearMusicSync.kt — phone WearLink node; page publish, playback stream, op execution
+- com/vayunmathur/music/sync/WearLinkBridge.kt — watch WearLink node; page/playback receive, op send, watch-state publish
+### Watch experience (ui/ + data/)
+- com/vayunmathur/music/ui/WearMainActivity.kt — watch entry (WearShellActivity)
+- com/vayunmathur/music/ui/WearRoute.kt, WearMusicRoot.kt, WearHomeScreen.kt, WearPageLoader.kt, WearNowPlayingScreen.kt, WearTrackListScreen.kt, WearAlbumListScreen.kt, WearArtistListScreen.kt, WearPlaylistListScreen.kt, WearQueueScreen.kt, WearSearchScreen.kt, WearAddToPlaylistScreen.kt, WearSettingsScreen.kt
+- com/vayunmathur/music/data/WearMusicStore.kt — visited page snapshots + latest playback state (`wear-music-pages.json`)
 ### intents/ — assistant playback IPC
 - com/vayunmathur/music/intents/PlayIntent.kt
 - com/vayunmathur/music/intents/SearchIntent.kt
@@ -96,6 +135,7 @@ _Install: ./install music (dev by default)._
 ## Verify (this module only)
 ```
 ./gradlew :music:compileDevKotlin
-./gradlew :music:lint
+./gradlew :music:lint :music:lintVitalRelease
+./gradlew :music:testDevUnitTest
 ./gradlew :music:checkMetadata
 ```

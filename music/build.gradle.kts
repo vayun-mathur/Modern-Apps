@@ -45,6 +45,15 @@ dependencies {
     implementation(project(":library:wearlink"))
     implementation(libs.kotlinx.serialization.json)
 
+    // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
+    // watch store/bridge code writes through. Both form factors live in
+    // this one APK (same applicationId and signing, as the WearLink
+    // handshake requires); FormFactor picks the side at runtime.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(project(":library:log"))
+    implementation(libs.kotlinx.coroutines.android)
+
     // Car-view store-listing screenshots render through the shared host renderer.
     add("screenshotTestImplementation", project(":library:carhost"))
 }

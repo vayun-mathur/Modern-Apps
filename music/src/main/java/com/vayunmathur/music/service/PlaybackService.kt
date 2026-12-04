@@ -22,6 +22,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.vayunmathur.music.MainActivity
+import com.vayunmathur.music.platform.FormFactor
 import com.vayunmathur.music.platform.nextRepeatMode
 
 /**
@@ -84,6 +85,12 @@ class PlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+
+        // Phone-side playback only: on a watch this APK is a remote control
+        // for the phone's player (WearLink ops), never a player itself, so
+        // no player or session is created there (onGetSession then returns
+        // null and controllers simply find no session).
+        if (FormFactor.isWatch(this)) return
 
         libraryTree = MusicLibraryTree(this)
 
@@ -269,6 +276,11 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        // Mirrors the onCreate watch gate: nothing was created there.
+        if (FormFactor.isWatch(this)) {
+            super.onDestroy()
+            return
+        }
         libraryTree.release()
         castQueue?.release()
         castQueue = null

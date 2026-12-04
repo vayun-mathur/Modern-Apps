@@ -19,6 +19,7 @@ import com.vayunmathur.library.wearlink.music.WearSearchRequest
 import com.vayunmathur.library.wearlink.music.WearTrack
 import com.vayunmathur.library.wearlink.music.capWearTrack
 import com.vayunmathur.library.wearlink.music.paginateWearPage
+import com.vayunmathur.music.platform.FormFactor
 import com.vayunmathur.music.platform.PlaybackManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,8 +40,9 @@ object WearMusicSync {
     private var node: WearLinkNode? = null
     private var generation = 0L
 
-    /** Start phone-side WearLink (call from the app's main activity once). */
+    /** Start phone-side WearLink (call from the app's main activity once). No-op on a watch: there the watch-side bridge ([com.vayunmathur.music.sync.WearLinkBridge]) runs instead, and this phone node (catalog, playback) must never start. */
     fun start(context: Context) {
+        if (FormFactor.isWatch(context)) return
         val appContext = context.applicationContext
         if (node != null) return
         synchronized(this) {
