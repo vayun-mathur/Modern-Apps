@@ -1,20 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Storage audited:
-     database/todo-db        TodoDatabase (Todo): the user's task list.
-     file/datastore_default.preferences_pb  app settings.
-     sharedpref/secure_prefs  keystore-wrapped SQLCipher passphrase.
+<!--
+  Todo. Audited state:
+    * databases/todo-db — Room DB holding the user's tasks, lists and
+      sync snapshots (genuinely worth restoring).
+    * files/datastore_default.preferences_pb — TodoSettings (default
+      view/sort, digest, calendar mirror) via the shared DataStoreUtils.
+    * shared_prefs/secure_prefs.xml — SQLCipher passphrase wrapped by a
+      non-exportable AndroidKeyStore key.
+    * shared_prefs/todo_reminders.xml — scheduled-alarm bookkeeping;
+      ReminderScheduler.reconcile rebuilds it from the tasks, so it is
+      regenerable either way.
+    * files/wear-todo-*.json — the watch-side catalog/page/pending-op
+      cache. The phone is the source of truth and republishes it, so it
+      needs no protection of its own here.
 
-     Tasks are user-authored content worth restoring on a new device, so both
-     channels carry the todo database. Caches and the keystore-bound passphrase
-     are left out by the allowlist. -->
+  todo-db is excluded from both sections: it is SQLCipher-encrypted
+  under a passphrase wrapped by a non-exportable AndroidKeystore key.
+  That key never leaves the device, so a restored raw copy of this file
+  cannot be opened — the repository mints a fresh key and passphrase,
+  and Room would fail on the already-encrypted file. Shipping it would
+  trade a clean first launch for an undecryptable database.
+
+  The tasks still migrate: todo declares its own BackupAgent, which
+  uses SqlCipherDbCodec to export the DB to plaintext inside the backup
+  payload and re-encrypt it under the new device's key on restore. That
+  path is the one that works; the raw file copy would only get in its
+  way. secure_prefs.xml is excluded for the same reason — it is only
+  meaningful with the old device's keystore key, and the new device
+  mints its own passphrase on first launch.
+
+  SCOPE: todo declares android:backupAgent=".platform.AppBackupAgent"
+  and does NOT set android:fullBackupOnly, so Android uses key/value
+  backup here and the <cloud-backup> section below is NOT consulted.
+  Cloud content is exactly AppBackupAgent's payload: todo-db exported
+  to plaintext by SqlCipherDbCodec plus datastore_default. The rules
+  below govern <device-transfer>, and are the correct control if the
+  backupAgent is ever removed (in that case the settings and other
+  plaintext files still migrate, and the database is recreated empty
+  rather than restored undecryptable).
+-->
 <data-extraction-rules>
-    <cloud-backup disableIfNoEncryptionCapabilities="true">
-        <!-- Whole-domain include so the -wal/-shm sidecars travel with the database. -->
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
+    <cloud-backup>
+        <include domain="root" path="." />
+        <include domain="file" path="." />
         <include domain="database" path="." />
-        <include domain="file" path="datastore_default.preferences_pb" />
+        <exclude domain="database" path="todo-db" />
+        <exclude domain="database" path="todo-db-wal" />
+        <exclude domain="database" path="todo-db-shm" />
+        <exclude domain="database" path="todo-db-journal" />
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <include domain="external" path="." />
     </cloud-backup>
     <device-transfer>
+        <include domain="root" path="." />
+        <include domain="file" path="." />
         <include domain="database" path="." />
-        <include domain="file" path="datastore_default.preferences_pb" />
+        <exclude domain="database" path="todo-db" />
+        <exclude domain="database" path="todo-db-wal" />
+        <exclude domain="database" path="todo-db-shm" />
+        <exclude domain="database" path="todo-db-journal" />
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <include domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>
