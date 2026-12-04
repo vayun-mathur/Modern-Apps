@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Calendar</string>
     <string name="wear_empty">No events synced yet. Open Calendar on your phone to sync this watch.</string>
     <string name="wear_today">Today</string>
     <string name="wear_upcoming">Upcoming</string>

@@ -1,4 +1,4 @@
-package com.vayunmathur.calendar.wear.sync
+package com.vayunmathur.calendar.sync
 
 import android.content.Context
 

@@ -1,6 +1,7 @@
 package com.vayunmathur.calendar
 
 import android.content.Intent
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -9,11 +10,13 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.calendar.data.Instance
 import com.vayunmathur.calendar.platform.CalendarViewModel
+import com.vayunmathur.calendar.platform.FormFactor
 import com.vayunmathur.calendar.platform.ReminderFallback
 import com.vayunmathur.calendar.platform.ReminderScheduler
 import com.vayunmathur.calendar.platform.editEventFromIntent
 import com.vayunmathur.calendar.platform.isTimeEpochIntent
 import com.vayunmathur.calendar.ui.CalendarAppContent
+import com.vayunmathur.calendar.ui.WearMainActivity
 import com.vayunmathur.calendar.ui.readSharedIcsEvents
 import com.vayunmathur.calendar.widget.CalendarGlanceWidgetReceiver
 import com.vayunmathur.library.log.Log
@@ -32,16 +35,33 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
 
 /**
- * Calendar entry activity: hosts the navigation graph, applies the pinned light/dark
- * choice, and routes intent extras into pending navigation state.
+ * Sole launcher entry of the single merged Calendar APK. On a watch (the
+ * `android.hardware.type.watch` system feature, see [FormFactor]) it hands
+ * off to [WearMainActivity] and finishes before any phone state (calendar
+ * provider, phone sync, widgets) is touched; on a phone it hosts the
+ * navigation graph, applies the pinned light/dark choice, and routes intent
+ * extras into pending navigation state.
  */
 class MainActivity : MaActivity() {
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
     private val importUris = mutableStateOf<List<String>>(emptyList())
     private val pendingRoute = mutableStateOf<Route?>(null)
     private val pendingReminderFallback = mutableStateOf<ReminderFallback?>(null)
     private val pendingDate = mutableStateOf<LocalDate?>(null)
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         // No Bluetooth prompt here: the Watch app owns the conduit link
         // and its permission. Wear sync runs over WearLinkClientNode via
         // CalendarViewModel; with the Watch app absent it reports
@@ -73,6 +93,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         CalendarAppContent(
             activityIntent = intent,
             importUris = importUris,
@@ -83,6 +106,7 @@ class MainActivity : MaActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
+        if (routedToWear) return
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)

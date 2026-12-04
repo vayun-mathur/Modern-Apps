@@ -1,10 +1,10 @@
-package com.vayunmathur.calendar.wear.data
+package com.vayunmathur.calendar.data
 
 import android.content.Context
 import com.vayunmathur.library.wearlink.calendar.WearCalendarProtocol
 import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
 import com.vayunmathur.library.wearlink.calendar.WearWatchState
-import com.vayunmathur.calendar.wear.sync.WearLinkBridge
+import com.vayunmathur.calendar.sync.WearLinkBridge
 import com.vayunmathur.library.log.Log
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow

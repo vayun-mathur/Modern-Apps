@@ -27,6 +27,8 @@ import java.util.Date
  */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Phone experience only: reminder alarms are armed by the phone scheduler.
+        if (FormFactor.isWatch(context)) return
         val eventId = intent.getLongExtra(ReminderScheduler.EXTRA_EVENT_ID, -1L)
         val title = intent.getStringExtra(ReminderScheduler.EXTRA_TITLE)
             ?.takeIf { it.isNotBlank() }

@@ -1,4 +1,4 @@
-package com.vayunmathur.calendar.wear.ui
+package com.vayunmathur.calendar.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -26,10 +26,10 @@ private val fixtureEvents = listOf(
 )
 
 /**
- * Store listing images for `:calendar:wear` — every top-level screen (agenda, event detail).
- * `./gradlew :calendar:wear:metadata` copies renders into `metadata_data/photos/calendar-wear/wear/`.
+ * Store listing images for `:calendar` — every top-level screen (agenda, event detail).
+ * `./gradlew :calendar:metadata` copies renders into `metadata_data/photos/calendar/wear/`.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-agenda-round", device = ROUND, group = "wear")

@@ -1,4 +1,4 @@
-package com.vayunmathur.calendar.wear.ui
+package com.vayunmathur.calendar.ui
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.wear.compose.material.MaterialTheme
-import com.vayunmathur.calendar.wear.data.WearCalendarStore
+import com.vayunmathur.calendar.data.WearCalendarStore
 
 /**
  * Watch calendar entry: agenda list and event detail, rendered only from the
@@ -22,7 +22,7 @@ class WearMainActivity : ComponentActivity() {
         // and its permission. With the Watch app absent the bridge stays
         // NotInstalled/Unavailable and the local store keeps working.
         val store = WearCalendarStore.get(this)
-        com.vayunmathur.calendar.wear.sync.WearLinkBridge.get(this)
+        com.vayunmathur.calendar.sync.WearLinkBridge.get(this)
         store.publishWatchState()
         setContent {
             MaterialTheme {

@@ -17,10 +17,14 @@ android {
 
 dependencies {
     implementation(project(":library:widgets"))
+    // Both sides of the Wear OS sync live in this one APK (same
+    // applicationId and signing, as the WearLink handshake requires):
+    // sync/WearCalendarSync publishes the phone snapshot, sync/WearLinkBridge
+    // receives it on a watch. FormFactor picks the side at runtime.
     implementation(project(":library:wearlink"))
-    // Phone side of the Wear OS sync (sync/WearCalendarSync): capability
-    // discovery and snapshot publish to :calendar-wear, which shares this
-    // app's applicationId and signing certificate.
+    // Watch experience (ui/Wear*): Wear Compose for the round agenda UI.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.androidx.glance.testing)
     testImplementation(libs.androidx.glance.appwidget.testing)

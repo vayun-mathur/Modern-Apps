@@ -1,4 +1,4 @@
-package com.vayunmathur.calendar.wear.ui
+package com.vayunmathur.calendar.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,8 +16,8 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.calendar.wear.R
-import com.vayunmathur.calendar.wear.data.WearCalendarStore
+import com.vayunmathur.calendar.R
+import com.vayunmathur.calendar.data.WearCalendarStore
 import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant

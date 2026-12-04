@@ -1,4 +1,4 @@
-package com.vayunmathur.calendar.wear.ui
+package com.vayunmathur.calendar.ui
 
 /** Watch navigation destinations: detail is a route carrying the event key, never selection state. */
 sealed interface WearRoute {

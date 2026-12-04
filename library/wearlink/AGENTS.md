@@ -34,9 +34,8 @@ unregistered apps, status fan-out, counters), `WearLinkClientNode`
 (drop-in `WearLinkNode` replacement over the conduit binding; reports
 `NotInstalled`/`Unavailable` when the Watch app is absent), and
 `ConduitHost`/`ConduitRuntime` used by the two Watch apps'
-`ConduitService`s. Clock ships as one merged `:clock` APK whose phone and watch
-experiences both use the client, and the calendar pair
-(`:calendar` / `:calendar:wear`) has migrated to the client; the remaining app pairs still own their `WearLinkNode`s, and
+`ConduitService`s. Clock and Calendar each ship as one merged APK (`:clock`, `:calendar`)
+whose phone and watch experiences both use the client; the remaining app pairs still own their `WearLinkNode`s, and
 this module's manifest Bluetooth permissions stay until they migrate.
 
 ## Verify

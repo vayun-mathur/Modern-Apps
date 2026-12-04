@@ -1,4 +1,4 @@
-package com.vayunmathur.calendar.wear.domain
+package com.vayunmathur.calendar.domain
 import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
 import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
 
