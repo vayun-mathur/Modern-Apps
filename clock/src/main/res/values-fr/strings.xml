@@ -44,4 +44,12 @@
     <string name="vibrate">Vibration</string>
     <string name="snooze_length">Durée du report</string>
     <string name="gradually_increase_volume">Augmenter progressivement le volume</string>
+    <string name="alarm_missing_fullscreen_text"></string>
+    <string name="alarm_label_hint"></string>
+    <string name="duration_h_m_s_ms_format"></string>
+    <string name="stopwatch_time_format_hms"></string>
+    <string name="action_open_settings"></string>
+    <string name="channel_alarm_playing_name"></string>
+    <string name="alarm_fullscreen_revoked"></string>
+    <string name="channel_alarm_playing_description"></string>
 </resources>
