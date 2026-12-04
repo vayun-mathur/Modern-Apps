@@ -43,4 +43,5 @@
     <string name="append_pdf"></string>
     <string name="text"></string>
     <string name="sticky_note"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
