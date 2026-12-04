@@ -32,4 +32,12 @@
     <string name="grant_audio_permissions">Povolit přístup k audiu a médiím</string>
     <string name="grant_storage_permissions">Povolit přístup k uložišti</string>
     <string name="content_desc_album_art_grid">Mřížka obalů alb</string>
+    <string name="empty_albums_title"></string>
+    <string name="empty_playlists_title"></string>
+    <string name="empty_songs_message"></string>
+    <string name="empty_songs_title"></string>
+    <string name="empty_albums_message"></string>
+    <string name="empty_playlists_message"></string>
+    <string name="empty_artists_message"></string>
+    <string name="empty_artists_title"></string>
 </resources>
