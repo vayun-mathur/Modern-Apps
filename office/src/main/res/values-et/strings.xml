@@ -277,9 +277,4 @@
     <string name="document_theme_summary">Saad hallata, kuidas dokumenti kuvatakse. Ei muuda faili sisu.</string>
     <string name="document_theme_unchanged">Muutmata kujul</string>
     <string name="document_theme_follow_system">Järgi süsteemi kujundust</string>
-    <string name="sync_push_failed_retrying"></string>
-    <string name="delete_document"></string>
-    <string name="remove_document_message"></string>
-    <string name="delete_document_message"></string>
-    <string name="sync_pull_failed_retrying"></string>
 </resources>

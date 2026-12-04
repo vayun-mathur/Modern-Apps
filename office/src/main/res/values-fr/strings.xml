@@ -271,15 +271,4 @@
     <string name="join_request_sending">Demande d’accès en cours…</string>
     <string name="join_request_sent">Demande envoyée — vous aurez accès dès que le propriétaire l’aura approuvée.</string>
     <string name="join_request_failed">Impossible d’envoyer la demande — vérifiez votre connexion et réessayez.</string>
-    <string name="document_theme_follow_system"></string>
-    <string name="sync_push_failed_retrying"></string>
-    <string name="document_dark_mode"></string>
-    <string name="delete_document"></string>
-    <string name="remove_document_message"></string>
-    <string name="document_dark_mode_1"></string>
-    <string name="document_theme_unchanged"></string>
-    <string name="delete_document_message"></string>
-    <string name="sync_pull_failed_retrying"></string>
-    <string name="document_theme_summary"></string>
-    <string name="document_theme"></string>
 </resources>

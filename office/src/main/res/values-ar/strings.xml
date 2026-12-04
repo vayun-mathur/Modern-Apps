@@ -277,9 +277,4 @@
     <string name="promote_list_item">ترفيع مستوى عنصر القائمة</string>
     <string name="ellipse">بيضاوي</string>
     <string name="tracked_changes">التغييرات المتعقبة (<xliff:g id="count" example="3">%1$s</xliff:g>)</string>
-    <string name="sync_push_failed_retrying"></string>
-    <string name="delete_document"></string>
-    <string name="remove_document_message"></string>
-    <string name="delete_document_message"></string>
-    <string name="sync_pull_failed_retrying"></string>
 </resources>
