@@ -1,17 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  News. Audited state:
+    * databases/news-db — Room DB holding CachedArticle (feed stubs merged
+      from the server's news.json snapshot or the on-device crawl, pruned to
+      the newest 500 unbookmarked rows) and CachedBody (article bodies
+      extracted on device from publisher HTML). Both are re-derivable: a
+      fresh install re-fetches the server feed and re-extracts any body
+      from its publisher URL on open, so the DB is a cache, not user data.
+      There is no read-state store. Bookmarked rows are pointers to public
+      publisher articles in that same cache.
+    * files/datastore/news.preferences_pb — NewsPrefs user state only:
+      reader text size / serif and the manually set Local location.
+    * files/datastore/news_feed_cache.preferences_pb — the last-merged
+      server-feed stamp (a cache-coherence marker, not user state). It is
+      kept in a separate DataStore so it never travels with the user
+      prefs: restoring the stamp without the DB would make the first
+      refresh skip the merge and leave the feed empty.
+    * sharedpref/secure_prefs.xml — SQLCipher passphrase wrapped by a
+      non-exportable AndroidKeystore key.
+
+  news-db is excluded from both sections (by allowlist omission): it is
+  SQLCipher-encrypted under a passphrase wrapped by a device-bound
+  AndroidKeystore key that never leaves the old device, so a restored
+  copy cannot be opened — a fresh key/passphrase is minted on the new
+  device, encryptExistingDatabase() skips the already-encrypted file,
+  and Room fails to open it. Shipping it would trade a clean first
+  launch (empty cache, immediate re-fetch) for a crash. The Keystore-
+  wrapped passphrase in secure_prefs.xml is likewise omitted.
+
+  Only the user prefs file travels, in both channels. No BackupAgent is
+  declared, so platform backup applies these rules directly.
+-->
 <data-extraction-rules>
-    <cloud-backup>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="datastore/news.preferences_pb" />
     </cloud-backup>
     <device-transfer>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+        <include domain="file" path="datastore/news.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>

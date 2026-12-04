@@ -112,6 +112,11 @@ imports).
 → `domain/SitemapParser.kt` + `domain/ArticleExtractor.kt`.
 
 ## Gotchas
+- Backup: the Room DB is a re-derivable feed/body cache and is excluded
+  from platform backup (`data_extraction_rules.xml` allowlists only
+  `datastore/news.preferences_pb`); the server-feed stamp lives in the
+  separate non-backed-up `news_feed_cache` DataStore so a restored stamp
+  cannot suppress the first merge into an empty DB.
 - Selection is navigation: the article URL lives in `Route.Reader`, never
   in ViewModel state that swaps list→detail.
 - A failing source never fails a refresh; the cached feed stays visible.

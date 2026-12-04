@@ -14,9 +14,16 @@ import java.io.IOException
 
 private val Context.newsDataStore by preferencesDataStore(name = "news")
 
+/** Cache-coherence state, kept out of the backed-up user prefs (see data_extraction_rules). */
+private val Context.newsFeedCacheDataStore by preferencesDataStore(name = "news_feed_cache")
+
 /**
  * The app's only preferences owner. Reader settings and the Local
- * news location. A corrupt DataStore file reads as the documented
+ * news location live in the `news` DataStore (the file platform backup
+ * carries); the last-merged server-feed stamp lives in the separate
+ * `news_feed_cache` DataStore, which backup excludes, so a restored
+ * stamp can never claim a feed is merged into an empty restored DB.
+ * A corrupt DataStore file reads as the documented
  * defaults (17sp sans, no location) instead of crashing — see the
  * catch in [safeData].
  *
@@ -51,11 +58,18 @@ class NewsPrefs(context: Context) {
      * parse and Room re-publish entirely (see NewsRepository); null
      * until the first successful server-feed merge.
      */
-    val serverFeedStamp: Flow<String?> = safeData.map { it[SERVER_FEED_STAMP]?.takeIf { v -> v.isNotBlank() } }
+    val serverFeedStamp: Flow<String?> =
+        appContext.newsFeedCacheDataStore.data.catch { e ->
+            if (e is IOException) {
+                emit(androidx.datastore.preferences.core.emptyPreferences())
+            } else {
+                throw e
+            }
+        }.map { it[SERVER_FEED_STAMP]?.takeIf { v -> v.isNotBlank() } }
 
     /** Persists the last-merged server feed stamp; null or blank clears it. */
     suspend fun setServerFeedStamp(stamp: String?) {
-        appContext.newsDataStore.edit { prefs ->
+        appContext.newsFeedCacheDataStore.edit { prefs ->
             val trimmed = stamp?.trim().orEmpty()
             if (trimmed.isEmpty()) prefs.remove(SERVER_FEED_STAMP) else prefs[SERVER_FEED_STAMP] = trimmed
         }

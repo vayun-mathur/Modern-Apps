@@ -25,6 +25,17 @@ class NewsPrefsTest {
         assertEquals("Chicago, Illinois, United States", prefs.localLocation.first())
     }
 
+    @Test fun serverFeedStampPersistsAndClears() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val prefs = NewsPrefs(context)
+        prefs.setServerFeedStamp(null)
+        assertNull(prefs.serverFeedStamp.first())
+        prefs.setServerFeedStamp("  2026-11-23T12:00:00Z  ")
+        assertEquals("2026-11-23T12:00:00Z", prefs.serverFeedStamp.first())
+        prefs.setServerFeedStamp(null)
+        assertNull(prefs.serverFeedStamp.first())
+    }
+
     @Test fun noFeedSortPreferenceExists() {
         // The feed has one ordering only, so the prefs owner must not
         // expose any sort state (member, accessor, or backing key).
