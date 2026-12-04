@@ -417,11 +417,18 @@ impl Renderer {
         // is culled above.
         let Some(puck) = puck else { return };
         if globe {
-            let (_, _, z) = crate::camera::globe_point(
+            let (px, py, pz) = crate::camera::globe_point(
                 camera.center_lon,
                 camera.center_lat,
                 puck.lon,
                 puck.lat,
+            );
+            let (_, _, z) = crate::camera::globe_view_rotate(
+                px,
+                py,
+                pz,
+                camera.bearing_deg,
+                camera.pitch_deg,
             );
             if z < 0.0 {
                 return;

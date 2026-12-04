@@ -216,6 +216,53 @@ pub fn globe_point(center_lon: f64, center_lat: f64, lon: f64, lat: f64) -> (f64
     (x, y, z)
 }
 
+/// Rotates a unit-sphere point from the centre-facing basis into the
+/// camera's view frame: first the `bearing_deg` roll about the view axis (so
+/// the named compass direction points up the screen), then the `pitch_deg`
+/// tip about the screen-east axis (positive pitch tips the north of the
+/// sphere toward the viewer and slips the camera target down-screen; the
+/// disc stays centred on the viewport). Both zero is the identity,
+/// bit-identical to the level globe. Mirrors the Kotlin `globeViewRotate`,
+/// which must stay in step.
+pub fn globe_view_rotate(
+    x: f64,
+    y: f64,
+    z: f64,
+    bearing_deg: f64,
+    pitch_deg: f64,
+) -> (f64, f64, f64) {
+    if bearing_deg == 0.0 && pitch_deg == 0.0 {
+        return (x, y, z);
+    }
+    let b = bearing_deg.to_radians();
+    let (cos_b, sin_b) = (b.cos(), b.sin());
+    let x1 = cos_b * x - sin_b * y;
+    let y1 = sin_b * x + cos_b * y;
+    let p = pitch_deg.to_radians();
+    let (cos_p, sin_p) = (p.cos(), p.sin());
+    (x1, cos_p * y1 - sin_p * z, sin_p * y1 + cos_p * z)
+}
+
+/// Inverse of [`globe_view_rotate`]. Mirrors the Kotlin `globeViewUnrotate`.
+pub fn globe_view_unrotate(
+    x: f64,
+    y: f64,
+    z: f64,
+    bearing_deg: f64,
+    pitch_deg: f64,
+) -> (f64, f64, f64) {
+    if bearing_deg == 0.0 && pitch_deg == 0.0 {
+        return (x, y, z);
+    }
+    let p = pitch_deg.to_radians();
+    let (cos_p, sin_p) = (p.cos(), p.sin());
+    let y1 = cos_p * y + sin_p * z;
+    let z1 = -sin_p * y + cos_p * z;
+    let b = bearing_deg.to_radians();
+    let (cos_b, sin_b) = (b.cos(), b.sin());
+    (cos_b * x + sin_b * y1, -sin_b * x + cos_b * y1, z1)
+}
+
 /// Inverse of [`globe_point`]: the lon/lat of a unit-sphere point in the
 /// centre-facing basis. Mirrors the Kotlin `globeLonLat`.
 pub fn globe_lonlat(center_lon: f64, center_lat: f64, x: f64, y: f64, z: f64) -> (f64, f64) {

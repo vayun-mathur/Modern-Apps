@@ -35,6 +35,18 @@ layout(location = 0) out float outZ;
 
 const float PI = 3.141592653589793;
 
+// Camera view rotation for the globe: m[3]/m[7] of the globe matrix carry
+// the bearing/pitch (degrees). Must match `camera::globe_view_rotate`.
+vec3 globeView(vec3 pt) {
+    float vb = radians(push.tileToClip[0][3]);
+    float vp = radians(push.tileToClip[1][3]);
+    if (vb == 0.0 && vp == 0.0) return pt;
+    float x1 = cos(vb) * pt.x - sin(vb) * pt.y;
+    float y1 = sin(vb) * pt.x + cos(vb) * pt.y;
+    return vec3(x1, cos(vp) * y1 - sin(vp) * pt.z, sin(vp) * y1 + cos(vp) * pt.z);
+}
+
+
 // `globe_tile_to_clip` packs (ox, oy, span) into m[2], m[6], m[10]: row 2 of
 // columns 0..2, i.e. `tileToClip[0][2]`, `[1][2]`, `[2][2]` in GLSL.
 // Translation column (m[12]/m[13]): centre lon/lat in degrees.
@@ -72,14 +84,15 @@ void main() {
     float ky = push.tileToClip[1][1] / max(r, 1e-6);
     // Screen point in Dp: centre + sphere offset, y-up like the CPU anchor math
     // (`halfH - y`), so north renders up.
-    float sx = x * r;
-    float sy2 = y * r;
+    vec3 v = globeView(vec3(x, y, z));
+    float sx = v.x * r;
+    float sy2 = v.y * r;
     float cx = kx * sx + (kx * hw - 1.0);
     float cyy = -(ky * sy2) + (ky * hh - 1.0);
     // Depth: sub-camera point (z=1) -> 0, limb (z=0) -> 1, so nearer wins LESS.
-    float depth = clamp(1.0 - z, 0.0, 1.0);
-    outZ = z;
-    if (z < 0.0) {
+    float depth = clamp(1.0 - v.z, 0.0, 1.0);
+    outZ = v.z;
+    if (v.z < 0.0) {
         // Far side: emit at far depth so the triangle clips away.
         gl_Position = vec4(cx, cyy, 1.0, 1.0);
     } else {

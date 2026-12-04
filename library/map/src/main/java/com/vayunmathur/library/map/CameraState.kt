@@ -257,8 +257,10 @@ class CameraState(initial: CameraPosition = CameraPosition()) {
      *
      * On an active globe (flag on and zoomed out past the detail threshold) pan
      * rotates the sphere through the same basis the renderer draws
-     * ([globePanBy]), and the twist/tilt gestures are ignored: the globe path
-     * is north-up level, and tilting a planet is a separate workstream.
+     * ([globePanBy]); the twist turns the bearing and the two-finger tilt
+     * ([onTilt]) turns the pitch, through the same [globeViewRotate] view
+     * rotation the projection and the renderer apply, so the globe composes
+     * exactly the flat camera's bearing/pitch model in sphere terms.
      */
     /** [onGesture] on an active globe: pan rotates the sphere, zoom stays centroid-anchored. */
     @Suppress("LongParameterList")
@@ -266,16 +268,21 @@ class CameraState(initial: CameraPosition = CameraPosition()) {
         centroidDp: Offset,
         panDp: Offset,
         zoomChange: Float,
+        rotationDeg: Float,
         minZoom: Double,
         maxZoom: Double,
         scrollEnabled: Boolean,
         zoomEnabled: Boolean,
+        rotateEnabled: Boolean,
         vp: Size,
     ) {
         var zoom = position.zoom
         var center = position.target
         if (scrollEnabled && (panDp.x != 0f || panDp.y != 0f)) {
-            center = globePanBy(center, panDp, vp, position.zoom)
+            // The drag arrives in the rolled screen frame; the sphere basis is
+            // north-up, so un-roll it first (the globe counterpart of the flat
+            // pan's inverse bearing rotation).
+            center = globePanBy(center, unrotatePan(panDp, position.bearing), vp, position.zoom)
         }
         if (zoomEnabled && zoomChange != 1f && zoomChange > 0f) {
             val newZoom = (zoom + log2(zoomChange.toDouble())).coerceIn(minZoom, maxZoom)
@@ -285,7 +292,12 @@ class CameraState(initial: CameraPosition = CameraPosition()) {
                 zoom = zoomed.zoom
             }
         }
-        position = position.copy(target = center, zoom = zoom, bearing = 0.0, pitch = 0.0)
+        var bearing = position.bearing
+        if (rotateEnabled && rotationDeg != 0f) {
+            bearing = wrapBearing(bearing - rotationDeg * ROTATION_SENSITIVITY)
+        }
+        // `copy`, not a rebuild: pan/zoom/twist leave the pitch the tilt gesture set.
+        position = position.copy(target = center, zoom = zoom, bearing = bearing)
     }
 
     internal fun onGesture(
@@ -308,7 +320,8 @@ class CameraState(initial: CameraPosition = CameraPosition()) {
         // so the threshold crossing is continuous.
         if (globeEnabled && position.zoom < GLOBE_DETAIL_ZOOM) {
             onGlobeGesture(
-                centroidDp, panDp, zoomChange, effectiveMinZoom, maxZoom, scrollEnabled, zoomEnabled, vp,
+                centroidDp, panDp, zoomChange, rotationDeg, effectiveMinZoom, maxZoom,
+                scrollEnabled, zoomEnabled, rotateEnabled, vp,
             )
             return
         }
@@ -351,26 +364,23 @@ class CameraState(initial: CameraPosition = CameraPosition()) {
     /**
      * Applies a two-finger twist rotation. [deltaDeg] is clockwise-from-north positive
      * (already converted from the gesture detector's convention by [onGesture]); it wraps
-     * 0–360 rather than clamping, so spinning past north continues through it.
-     *
-     * Ignored on an active globe, which is north-up level by construction.
+     * 0–360 rather than clamping, so spinning past north continues through it. On an
+     * active globe the same bearing rolls the sphere in its plane ([globeViewRotate]).
      */
     internal fun onRotate(deltaDeg: Double) {
         if (deltaDeg == 0.0) return
-        if (globeEnabled && position.zoom < GLOBE_DETAIL_ZOOM) return
         position = position.copy(bearing = wrapBearing(position.bearing + deltaDeg))
     }
 
     /**
      * Applies a two-finger vertical-drag tilt. [deltaDp] is the vertical movement since the last
      * event (Compose's y, down positive); dragging **up** tilts into the map (raises the pitch),
-     * matching Google Maps. Clamped to `0.0..`[MAX_PITCH]; nothing else about the camera moves.
-     *
-     * Ignored on an active globe, whose shaders draw level: tilting a planet is
-     * a separate workstream.
+     * matching Google Maps. Clamped to `0.0..`[MAX_PITCH] — the same clamp as the flat map, so a
+     * pitch set on the globe stays valid when zoom crosses [GLOBE_DETAIL_ZOOM] onto the flat
+     * path with no re-clamp jump; nothing else about the camera moves. On an active globe the
+     * pitch tips the sphere about its screen-east axis ([globeViewRotate]).
      */
     internal fun onTilt(deltaDp: Float) {
-        if (globeEnabled && position.zoom < GLOBE_DETAIL_ZOOM) return
         val next = (position.pitch - deltaDp * PITCH_DEG_PER_DP).coerceIn(0.0, MAX_PITCH)
         if (next != position.pitch) position = position.copy(pitch = next)
     }
@@ -447,13 +457,16 @@ private fun CameraState.anchoredZoom(
     // On an active globe the zoom pivot is the sphere point under the finger,
     // which the projection limb-clamps: zooming keeps that ground fixed, and
     // the centre tracks it so the flight reads as diving toward the finger.
-    // Bearing/pitch are level on the globe path, so no inverse-rotation.
+    // The projections carry the camera's bearing/pitch, so the anchor is the
+    // point under the finger in the rolled/tipped view actually on screen.
     if (globeEnabled && from.zoom < GLOBE_DETAIL_ZOOM) {
         val globeNow = Projection(
             center = from.target,
             zoom = from.zoom,
             widthDp = vp.width,
             heightDp = vp.height,
+            pitchDeg = from.pitch,
+            bearingDeg = from.bearing,
             globe = true,
         )
         val geo = globeNow.positionFromScreenLocation(
@@ -464,6 +477,8 @@ private fun CameraState.anchoredZoom(
             zoom = newZoom,
             widthDp = vp.width,
             heightDp = vp.height,
+            pitchDeg = from.pitch,
+            bearingDeg = from.bearing,
             globe = newZoom < GLOBE_DETAIL_ZOOM,
         )
         // Keep the picked ground under the finger: re-derive the centre whose

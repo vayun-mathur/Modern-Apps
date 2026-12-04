@@ -148,8 +148,10 @@ fn globe_visible(camera: &Camera, min_zoom: u8, max_zoom: u8) -> Vec<TileId> {
             ]
             .iter()
             .any(|&(lon, lat)| {
-                let (_, _, z) =
+                let (x, y, z) =
                     crate::camera::globe_point(camera.center_lon, camera.center_lat, lon, lat);
+                let (_, _, z) =
+                    crate::camera::globe_view_rotate(x, y, z, camera.bearing_deg, camera.pitch_deg);
                 z >= 0.0
             });
             if near {

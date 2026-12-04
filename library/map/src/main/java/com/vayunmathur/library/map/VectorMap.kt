@@ -74,8 +74,10 @@ internal val MapOnlineDefault: StateFlow<Boolean> = OnlineAlways
  *   opts in, driven by its settings toggle. Below [GLOBE_DETAIL_ZOOM] the basemap, the
  *   Compose overlays ([Projection]) and the gesture math all use the sphere; past it the
  *   sphere is sub-pixel from flat, so both paths use the flat math bit-identically.
- *   The globe path is north-up level: bearing and the two-finger tilt are ignored while
- *   it is active (tilting a planet is a separate workstream).
+ *   On the globe the same bearing/pitch camera model applies in sphere terms:
+ *   the twist rolls the sphere in its plane and the two-finger tilt tips it
+ *   about its screen-east axis (see `globeViewRotate`), persisted in
+ *   [CameraPosition] exactly as on the flat map.
  * @param darkBasemap which palette to paint. Defaults to the system theme. The dark colours
  *   are `maps`' own contrast-checked `BasemapPalette`, so the apps agree with each other.
  *   Switching is free: only a push constant changes.

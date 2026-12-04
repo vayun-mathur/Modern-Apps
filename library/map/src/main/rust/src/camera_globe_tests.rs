@@ -220,4 +220,54 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn the_view_rotation_is_identity_when_level() {
+        let p = globe_view_rotate(0.3, -0.4, 0.8, 0.0, 0.0);
+        assert_eq!(p, (0.3, -0.4, 0.8));
+    }
+
+    #[test]
+    fn the_view_rotation_rolls_east_up_at_bearing_90() {
+        // East (1, 0, 0) points up the screen: +y in the view frame.
+        let (x, y, z) = globe_view_rotate(1.0, 0.0, 0.0, 90.0, 0.0);
+        assert!(x.abs() < 1e-12 && (y - 1.0).abs() < 1e-12 && z.abs() < 1e-12, "{x} {y} {z}");
+        // North points left.
+        let (x, y, _) = globe_view_rotate(0.0, 1.0, 0.0, 90.0, 0.0);
+        assert!((x + 1.0).abs() < 1e-12 && y.abs() < 1e-12, "{x} {y}");
+    }
+
+    #[test]
+    fn the_view_rotation_tips_north_toward_the_viewer() {
+        // North (0, 1, 0) under pitch: y shrinks toward the centre, z grows.
+        let (_, y, z) = globe_view_rotate(0.0, 1.0, 0.0, 0.0, 30.0);
+        assert!((y - 0.866_025_403_784_438_6).abs() < 1e-12, "y {y}");
+        assert!((z - 0.5).abs() < 1e-12, "z {z}");
+        // The centre (0, 0, 1) slips down-screen: negative y.
+        let (_, y, _) = globe_view_rotate(0.0, 0.0, 1.0, 0.0, 30.0);
+        assert!(y < 0.0, "y {y}");
+    }
+
+    #[test]
+    fn the_view_rotation_round_trips_through_its_inverse() {
+        let p = (0.3, -0.4, 0.8);
+        let r = globe_view_rotate(p.0, p.1, p.2, 47.0, 31.0);
+        let back = globe_view_unrotate(r.0, r.1, r.2, 47.0, 31.0);
+        assert!(
+            (back.0 - p.0).abs() < 1e-9
+                && (back.1 - p.1).abs() < 1e-9
+                && (back.2 - p.2).abs() < 1e-9
+        );
+        let len = r.0 * r.0 + r.1 * r.1 + r.2 * r.2;
+        assert!((len - 0.89).abs() < 1e-9, "len {len}");
+    }
+
+    #[test]
+    fn a_bearing_camera_anchors_east_above_the_centre() {
+        let mut c = globe_camera(0.0, 0.0, 2.0);
+        c.bearing_deg = 90.0;
+        let (sx, sy) = c.globe_anchor_to_screen(20.0, 0.0).expect("east must project");
+        assert!(sy < 256.0, "east should be above centre, sy {sy}");
+        assert!((sx - 256.0).abs() < 1.0, "sx {sx}");
+    }
 }

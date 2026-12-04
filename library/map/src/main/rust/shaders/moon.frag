@@ -55,14 +55,21 @@ void main() {
     // Nearer (larger z) wins LESS, matching the globe tiles' depth regime.
     gl_FragDepth = 1.0 - z * 0.5;
 
-    // Invert the east/north/up basis (mirrors `globe_lonlat`).
+    // Undo the camera view rotation (push.line.xy: bearing/pitch degrees;
+    // mirrors `globe_view_unrotate`), then invert the east/north/up basis
+    // (mirrors `globe_lonlat`). Shading keeps the view-frame normal above.
+    float vb = radians(push.line.x);
+    float vp = radians(push.line.y);
+    float y1 = cos(vp) * en.y + sin(vp) * z;
+    float z1 = -sin(vp) * en.y + cos(vp) * z;
+    vec3 basis = vec3(cos(vb) * en.x + sin(vb) * y1, -sin(vb) * en.x + cos(vb) * y1, z1);
     float cLatR = radians(push.color.y);
     float sy = sin(cLatR);
     float cy = cos(cLatR);
-    float ey = cy * en.y + sy * z;
-    float ez = -sy * en.y + cy * z;
+    float ey = cy * basis.y + sy * basis.z;
+    float ez = -sy * basis.y + cy * basis.z;
     float lat = asin(clamp(ey, -1.0, 1.0)) * 180.0 / PI;
-    float lon = push.color.x + atan(en.x, ez) * 180.0 / PI;
+    float lon = push.color.x + atan(basis.x, ez) * 180.0 / PI;
     lon = mod(lon + 180.0, 360.0) - 180.0;
     vec2 uv = vec2((lon + 180.0) / 360.0, (90.0 - lat) / 180.0);
     vec3 albedo = texture(moonColor, uv).rgb;

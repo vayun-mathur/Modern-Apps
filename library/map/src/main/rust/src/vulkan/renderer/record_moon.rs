@@ -163,7 +163,8 @@ impl Renderer {
             tile_to_clip: disc,
             // xy: visible-hemisphere centre lon/lat (degrees) for the texture basis.
             color: [camera.center_lon as f32, camera.center_lat as f32, 0.0, 1.0],
-            line: [0.0; 4],
+            // xy: camera bearing/pitch (degrees) for the fragment view rotation.
+            line: [camera.bearing_deg as f32, camera.pitch_deg as f32, 0.0, 0.0],
             // z: DEM relief strength (normal nudge per metre, tuned for the
             // ±10km LDEM range at globe zoom).
             misc: [0.0, 0.0, 0.02, camera.time_seconds],

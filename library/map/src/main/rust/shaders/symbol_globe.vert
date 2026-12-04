@@ -29,6 +29,18 @@ layout(push_constant) uniform Push {
 
 const float PI = 3.141592653589793;
 
+// Camera view rotation for the globe: m[3]/m[7] of the globe matrix carry
+// the bearing/pitch (degrees). Must match `camera::globe_view_rotate`.
+vec3 globeView(vec3 pt) {
+    float vb = radians(push.tileToClip[0][3]);
+    float vp = radians(push.tileToClip[1][3]);
+    if (vb == 0.0 && vp == 0.0) return pt;
+    float x1 = cos(vb) * pt.x - sin(vb) * pt.y;
+    float y1 = sin(vb) * pt.x + cos(vb) * pt.y;
+    return vec3(x1, cos(vp) * y1 - sin(vp) * pt.z, sin(vp) * y1 + cos(vp) * pt.z);
+}
+
+
 // Must match `camera::globe_point`.
 vec3 globeOf(float lon, float lat, float cLon, float cLat) {
     float latR = radians(lat);
@@ -71,11 +83,12 @@ void main() {
     float m11 = push.tileToClip[1][1];
     vec2 dTile = (inPosition - inAnchor) * (span * push.tileToClip[3][2] / max(r, 1e-6));
     vec2 off = vec2(m00 * dTile.x + m10 * dTile.y, m01 * dTile.x + m11 * dTile.y);
-    float ax = kx * (a.x * r) + (kx * hw - 1.0);
-    float ay = -(ky * (a.y * r)) + (ky * hh - 1.0);
-    float depth = clamp(1.0 - a.z, 0.0, 1.0);
-    outZ = a.z;
-    if (a.z < 0.0) {
+    vec3 v = globeView(a);
+    float ax = kx * (v.x * r) + (kx * hw - 1.0);
+    float ay = -(ky * (v.y * r)) + (ky * hh - 1.0);
+    float depth = clamp(1.0 - v.z, 0.0, 1.0);
+    outZ = v.z;
+    if (v.z < 0.0) {
         gl_Position = vec4(ax, ay, 1.0, 1.0);
     } else {
         // Tile +y and clip +y both point down the screen, so the offset adds unflipped.

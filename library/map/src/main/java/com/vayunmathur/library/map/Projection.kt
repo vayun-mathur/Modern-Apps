@@ -193,10 +193,8 @@ class Projection internal constructor(
      *
      * Mirrors the native `globe_project` exactly: the same [GLOBE_DETAIL_ZOOM]
      * sphere radius, the same 3D basis, so Compose overlays land where the
-     * renderer drew the basemap under them. Bearing/pitch are folded in by the
-     * caller's pre-rotation of the basis only insofar as the native path does —
-     * the globe path is north-up level (tilt under globe is disabled at call
-     * sites), so like every other globe helper this takes no bearing/pitch.
+     * renderer drew the basemap under them. Bearing/pitch fold in through
+     * [globeViewRotate] on the unit point, exactly as the native path does.
      */
     private fun globeScreenLocationFromPosition(position: GeoPoint): DpOffset {
         val (x, y, z) = globeProject(position.longitude, position.latitude)
@@ -230,14 +228,17 @@ class Projection internal constructor(
      */
     private fun globeProject(longitude: Double, latitude: Double): Triple<Double, Double, Double> {
         val (x, y, z) = globePoint(center.longitude, center.latitude, longitude, latitude)
+        val (vx, vy, vz) = globeViewRotate(x, y, z, bearingDeg, pitchDeg)
         val r = globeRadius()
-        return Triple(x * r, y * r, z * r)
+        return Triple(vx * r, vy * r, vz * r)
     }
 
     private fun globeUnproject(nx: Double, ny: Double, nz: Double): GeoPoint {
-        // Normalise back to the unit sphere (nx/ny/nz are in Dp), then invert.
+        // Normalise back to the unit sphere (nx/ny/nz are in Dp), undo the
+        // camera view rotation, then invert the centre-facing basis.
         val r = globeRadius()
-        val (lon, lat) = globeLonLat(center.longitude, center.latitude, nx / r, ny / r, nz / r)
+        val (x, y, z) = globeViewUnrotate(nx / r, ny / r, nz / r, bearingDeg, pitchDeg)
+        val (lon, lat) = globeLonLat(center.longitude, center.latitude, x, y, z)
         return GeoPoint(lon, lat)
     }
 
@@ -436,3 +437,51 @@ internal fun globeLonLat(
 }
 
 private const val LAT_MAX = 90.0
+
+/**
+ * Rotates a unit-sphere point from the centre-facing basis into the camera's
+ * view frame: first the [bearingDeg] roll about the view axis (so the named
+ * compass direction points up the screen), then the [pitchDeg] tip about the
+ * screen-east axis (positive pitch tips the north of the sphere toward the
+ * viewer and slips the camera target down-screen; the disc stays centred on
+ * the viewport). Both zero is the identity, bit-identical to the level globe.
+ * Mirrors the native `globe_view_rotate`, which must stay in step.
+ */
+internal fun globeViewRotate(
+    x: Double,
+    y: Double,
+    z: Double,
+    bearingDeg: Double,
+    pitchDeg: Double,
+): Triple<Double, Double, Double> {
+    if (bearingDeg == 0.0 && pitchDeg == 0.0) return Triple(x, y, z)
+    val b = Math.toRadians(bearingDeg)
+    val cosB = cos(b)
+    val sinB = sin(b)
+    val x1 = cosB * x - sinB * y
+    val y1 = sinB * x + cosB * y
+    val p = Math.toRadians(pitchDeg)
+    val cosP = cos(p)
+    val sinP = sin(p)
+    return Triple(x1, cosP * y1 - sinP * z, sinP * y1 + cosP * z)
+}
+
+/** Inverse of [globeViewRotate]. Mirrors the native `globe_view_unrotate`. */
+internal fun globeViewUnrotate(
+    x: Double,
+    y: Double,
+    z: Double,
+    bearingDeg: Double,
+    pitchDeg: Double,
+): Triple<Double, Double, Double> {
+    if (bearingDeg == 0.0 && pitchDeg == 0.0) return Triple(x, y, z)
+    val p = Math.toRadians(pitchDeg)
+    val cosP = cos(p)
+    val sinP = sin(p)
+    val y1 = cosP * y + sinP * z
+    val z1 = -sinP * y + cosP * z
+    val b = Math.toRadians(bearingDeg)
+    val cosB = cos(b)
+    val sinB = sin(b)
+    return Triple(cosB * x + sinB * y1, -sinB * x + cosB * y1, z1)
+}

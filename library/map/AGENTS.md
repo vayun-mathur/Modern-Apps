@@ -17,6 +17,7 @@
 ## Overview
 **Purpose:** Offline vector-map renderer on a Rust core — Vulkan surface, layers/markers/routes/traffic, gestures, camera state. Declares INTERNET itself (tile fetches). Used by maps, weather, taxi, fooddelivery.
 **How to use:** `VectorMap` composable in a `MapScope` with `MapStyle` + `LayerOptions`; camera via `CameraState`; overlays for routes/markers/image layers; gestures via `MapGestures`. Tile/bridge work crosses JNI (`MapNative`).
+**Globe camera:** while the globe is active the same `CameraPosition.bearing`/`pitch` model applies in sphere terms — the two-finger twist rolls the sphere in its plane and the two-finger vertical drag tips it about its screen-east axis, both persisted by `CameraState` (pitch clamped to the flat map's `MAX_PITCH`). The view rotation is `globeViewRotate` (Kotlin `Projection`, mirrored by the native `globe_view_rotate` and the `*_globe` shaders); pan un-rolls by the bearing before rotating the sphere.
 **Entry points:** `VectorMap.kt` → `MapScope.kt` → `MapStyle.kt` → `SurfaceMapRenderer.kt`.
 **Gotchas:** Another agent is mid-refactor here (tile cache moved `tile/cache.rs` → `tile/cache/` dir, `MapTileCache` touched in maps/) — check `git status`/`git log` on this module before deep work; rendering bugs are usually Rust-side.
 

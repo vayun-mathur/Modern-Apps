@@ -16,7 +16,11 @@ impl Camera {
     ///
     /// The translation column carries the camera centre lon/lat in m[12]/m[13]
     /// (degrees) — the sphere basis every globe vertex shader needs — and the flat
-    /// world width (Dp) in m[14], the scale flat tile-local sizes are measured in. It rides
+    /// world width (Dp) in m[14], the scale flat tile-local sizes are measured in.
+    /// The otherwise-unused m[3]/m[7] carry the camera bearing/pitch (degrees):
+    /// every globe vertex shader rotates its unit-sphere point through
+    /// [`globe_view_rotate`](crate::camera::globe_view_rotate) with them, so a
+    /// twisted/tipped globe draws exactly what the Kotlin `Projection` projects. It rides
     /// here rather than in the push block because the block is exactly at the
     /// guaranteed 128-byte limit: this keeps `misc`/`morph` meaning what the
     /// flat path means (tile px, edge AA, fade, span scale, dash speed), so the
@@ -43,11 +47,11 @@ impl Camera {
             (kx * r) as f32,
             0.0,
             ox as f32,
-            0.0, //
+            self.bearing_deg as f32, //
             0.0,
             (ky * r) as f32,
             oy as f32,
-            0.0, //
+            self.pitch_deg as f32, //
             0.0,
             0.0,
             span as f32,
@@ -66,6 +70,7 @@ impl Camera {
     /// the globe counterpart of [`screen_quad_to_clip`](Self::screen_quad_to_clip).
     pub fn globe_anchor_to_screen(&self, lon: f64, lat: f64) -> Option<(f64, f64)> {
         let (x, y, z) = crate::camera::globe_point(self.center_lon, self.center_lat, lon, lat);
+        let (x, y, z) = crate::camera::globe_view_rotate(x, y, z, self.bearing_deg, self.pitch_deg);
         if z < 0.0 {
             return None;
         }
