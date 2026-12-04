@@ -36,21 +36,21 @@ phones and watches alike. `platform/FormFactor.kt` reads
 `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole
 launcher entry) forwards watches to `ui/WearMainActivity` before any
 phone state loads; phones get the tab UI. The phone-only entry points
-gate on the same signal: `sync/WearMusicSync.start` (phone WearLink
-node) is a no-op on a watch, and `service/PlaybackService` creates no
+gate on the same signal: `sync/WearMusicSync.start` (phone conduit
+client node) is a no-op on a watch, and `service/PlaybackService` creates no
 player or session on a watch.
 
-## Wear sync (phone <-> watch)
+## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.music.WearMusicProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
-- Page snapshots: WearLink data item (`/music/page`, phone -> watch), requested by message (`/music/page-request`, watch -> phone)
-- Now-playing: WearLink data item (`/music/playback`, phone -> watch)
-- Watch state: WearLink data item (`/music/watch-state`, watch -> phone)
-- Playback/library ops: WearLink message (`/music/op`, watch -> phone)
-- Search: WearLink message (`/music/search-request`, watch -> phone)
-- Transport: :library:wearlink (RFCOMM, no Play services); app-lifecycle-bound. Phone side is `sync/WearMusicSync.kt`, watch side is `sync/WearLinkBridge.kt`; `FormFactor` picks the side at runtime.
+- Page snapshots: conduit data item (`/music/page`, phone -> watch), requested by message (`/music/page-request`, watch -> phone)
+- Now-playing: conduit data item (`/music/playback`, phone -> watch)
+- Watch state: conduit data item (`/music/watch-state`, watch -> phone)
+- Playback/library ops: conduit message (`/music/op`, watch -> phone)
+- Search: conduit message (`/music/search-request`, watch -> phone)
+- **Transport: Watch conduit client** — phone side `sync/WearMusicSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `music`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; playback state republishes on conduit `Connected`, and pending watch ops resend on `Connected`. `FormFactor` picks the side at runtime, so only one of the two nodes runs on a given device.
 
 ## Watch experience (in this module)
-- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` (home / albums / artists / playlists / now playing / queue / search / add-to-playlist / settings) over the phone's pages, rendered from cached page snapshots + streamed playback state in `data/WearMusicStore` (`wear-music-pages.json`), so visited pages work offline.
+- `ui/WearMainActivity` routes `ui/WearRoute` (home / albums / artists / playlists / now playing / queue / search / add-to-playlist / settings) over the phone's pages, rendered from cached page snapshots + streamed playback state in `data/WearMusicStore` (`wear-music-pages.json`), so visited pages work offline.
 - The phone owns the catalog and is the only audio player: the watch stores no music files and no whole catalog, and every playback action is an op executed by the phone's playback service; the watch UI reflects the phone-reported state and never claims an unconfirmed result.
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:music:metadata` into `metadata_data/photos/music/wear/`; phone shots use the `phone` bucket.
 
@@ -81,11 +81,11 @@ player or session on a watch.
 - com/vayunmathur/music/service/MusicLibraryTree.kt
 - com/vayunmathur/music/service/CastingPlayer.kt
 - com/vayunmathur/music/service/CastQueue.kt
-### sync/ — wear companion sync (both sides)
-- com/vayunmathur/music/sync/WearMusicSync.kt — phone WearLink node; page publish, playback stream, op execution
-- com/vayunmathur/music/sync/WearLinkBridge.kt — watch WearLink node; page/playback receive, op send, watch-state publish
+### sync/ — wear companion sync (both sides, one APK)
+- com/vayunmathur/music/sync/WearMusicSync.kt — phone conduit client node; page publish, playback stream, op execution
+- com/vayunmathur/music/sync/WearLinkBridge.kt — watch conduit client node; page/playback receive, op send, watch-state publish
 ### Watch experience (ui/ + data/)
-- com/vayunmathur/music/ui/WearMainActivity.kt — watch entry (WearShellActivity)
+- com/vayunmathur/music/ui/WearMainActivity.kt — watch entry
 - com/vayunmathur/music/ui/WearRoute.kt, WearMusicRoot.kt, WearHomeScreen.kt, WearPageLoader.kt, WearNowPlayingScreen.kt, WearTrackListScreen.kt, WearAlbumListScreen.kt, WearArtistListScreen.kt, WearPlaylistListScreen.kt, WearQueueScreen.kt, WearSearchScreen.kt, WearAddToPlaylistScreen.kt, WearSettingsScreen.kt
 - com/vayunmathur/music/data/WearMusicStore.kt — visited page snapshots + latest playback state (`wear-music-pages.json`)
 ### intents/ — assistant playback IPC

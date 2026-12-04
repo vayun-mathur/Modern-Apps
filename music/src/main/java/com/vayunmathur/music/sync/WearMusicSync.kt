@@ -2,7 +2,9 @@ package com.vayunmathur.music.sync
 
 import android.content.Context
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
+import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.library.wearlink.music.WearAlbum
 import com.vayunmathur.library.wearlink.music.WearArtist
@@ -29,18 +31,26 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 
 /**
- * Phone side of the Music WearLink companion: serves bounded page snapshots
- * from the phone library, streams now-playing state, and executes watch ops
- * in the phone playback service. The catalog and all audio stay here.
+ * Phone side of the Music wear sync over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns): serves
+ * bounded page snapshots from the phone library, streams now-playing
+ * state, and executes watch ops in the phone playback service. The
+ * catalog and all audio stay here. With the Watch app absent the node
+ * reports `NotInstalled`/`Unavailable` and the sync stays idle; playback
+ * state republishes on conduit `Connected`.
  */
 object WearMusicSync {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
-    private var node: WearLinkNode? = null
+    private var node: WearLinkClientNode? = null
     private var generation = 0L
 
-    /** Start phone-side WearLink (call from the app's main activity once). No-op on a watch: there the watch-side bridge ([com.vayunmathur.music.sync.WearLinkBridge]) runs instead, and this phone node (catalog, playback) must never start. */
+    @Volatile
+    private var lastPlayback: WearPlaybackState? = null
+
+    /** Start phone-side conduit sync (call from the app's main activity once). No-op on a watch: there the watch-side bridge ([com.vayunmathur.music.sync.WearLinkBridge]) runs instead, and this phone node (catalog, playback) must never start. */
     fun start(context: Context) {
         if (FormFactor.isWatch(context)) return
         val appContext = context.applicationContext
@@ -70,7 +80,23 @@ object WearMusicSync {
                     }
                 }
             }
-            node = WearLinkNode(appContext, WearMusicProtocol.CAPABILITY, listener).also { it.start() }
+            // Conduit appId = first path segment of the music paths (the
+            // ConduitProtocol route key), not the RFCOMM handshake capability.
+            val created = WearLinkClientNode(
+                appContext,
+                ConduitProtocol.routeKey(WearMusicProtocol.PAGE_PATH),
+                listener,
+            )
+            node = created
+            scope.launch {
+                var wasConnected = false
+                created.state.collect { linkState ->
+                    val connected = linkState is WearLinkState.Connected
+                    if (connected && !wasConnected) republishPlayback()
+                    wasConnected = connected
+                }
+            }
+            created.start()
             observePlayback(appContext)
         }
     }
@@ -92,12 +118,22 @@ object WearMusicSync {
                     repeatMode = repeat,
                 )
             }.collect { state ->
+                lastPlayback = state
                 node?.putData(
                     WearMusicProtocol.PLAYBACK_PATH,
                     WearMusicProtocol.json.encodeToString(state).encodeToByteArray(),
                 )
             }
         }
+    }
+
+    /** Republish the latest playback state when the conduit link (re)connects. */
+    private suspend fun republishPlayback() {
+        val state = lastPlayback ?: return
+        node?.putData(
+            WearMusicProtocol.PLAYBACK_PATH,
+            WearMusicProtocol.json.encodeToString(state).encodeToByteArray(),
+        )
     }
 
     private suspend fun publishPage(context: Context, request: WearPageRequest) {
