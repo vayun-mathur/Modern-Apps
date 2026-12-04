@@ -93,6 +93,4 @@
     <string name="weather_no_data">—</string>
     <string name="weather_temp_format"><xliff:g id="temp" example="22">%1$d</xliff:g>°</string>
     <string name="weather_blob_widget_description">Väder i en organisk bubbla – stor temperatur med ikon och mörkt blågrön bakgrund</string>
-    <string name="metric_graph_summary_selected"></string>
-    <string name="metric_graph_summary"></string>
 </resources>

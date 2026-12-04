@@ -93,6 +93,4 @@
     <string name="condition_drizzle">رذاذ</string>
     <string name="weather_blob_widget_description">الطقس في فقاعة انسيابية - درجة حرارة كبيرة مع أيقونة، خلفية خضراء مزرق داكنة</string>
     <string name="today_short">اليوم</string>
-    <string name="metric_graph_summary_selected"></string>
-    <string name="metric_graph_summary"></string>
 </resources>

@@ -93,6 +93,4 @@
     <string name="weather_blob_widget_description">Wyświetla aktualną pogodę w nowoczesnym, obłym kształcie z dużą temperaturą i ikoną na ciemnoturkusowym tle</string>
     <string name="set_units">Ustawienia regionalne</string>
     <string name="gusts">Porywy wiatru: <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
-    <string name="metric_graph_summary_selected"></string>
-    <string name="metric_graph_summary"></string>
 </resources>
