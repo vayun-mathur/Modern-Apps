@@ -73,6 +73,8 @@
          and it is inert for a non-system install (the branch above is only reached for a system
          app), where the reflection simply keeps degrading to omitted lines. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"

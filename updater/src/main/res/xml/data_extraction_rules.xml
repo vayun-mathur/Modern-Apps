@@ -1,17 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Deny-all. This app holds no user data worth restoring, and
+     android:allowBackup="false" already opts it out of cloud backup;
+     these rules make the same denial explicit for device transfer.
+
+     Storage audited:
+       file/datastore_default.preferences_pb  the app's only persisted
+         state (UpdaterPreferences via DataStoreUtils): two user toggles
+         (auto-install, metered-allowed) mixed in one file with
+         device-bound transient state — the build waiting on the
+         inactive A/B slot for a reboot, the last check result and its
+         timestamp, the artifact name of the partial download, and an
+         incremental update_engine already refused. Restoring that file
+         on another device would import a pending-reboot claim for a
+         slot that does not exist there, so even the toggles are not
+         carried: they are two switches to re-set on the new device.
+       /data/ota_package/update.zip  the staged OTA package, outside the
+         app sandbox (update_engine reads it as its own uid); never in
+         backup scope.
+     No database, no SharedPreferences, no SQLCipher. -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

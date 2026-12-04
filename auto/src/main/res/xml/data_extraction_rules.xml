@@ -1,17 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Storage audited:
+       file/datastore_default.preferences_pb  the app's only user state
+         worth restoring: the car launcher's pinned dock (PinnedAppsPrefs,
+         an ordered list of car-app ids the user chose). It is the sole
+         key this app writes to the shared DataStoreUtils store.
+       sharedpref/ma_auto_messaging.xml       messaging-mirror consent.
+       sharedpref/ma_auto_music_capture.xml   music-capture consent.
+         Both consents are deliberately NOT carried: consent to mirror
+         messages or capture music off the phone is granted per device,
+         fail-closed, and must be re-granted on a new device (the system
+         notification-access / media-projection grants do not transfer
+         either).
+       sharedpref/ma_auto_refused_car_apps.xml  car apps that refused the
+         handshake, keyed to their version code; re-derived on first
+         connection to each app, so also left out by the allowlist.
+     No database, no SQLCipher, no other app-private files (TTS scratch
+     lives in cacheDir, which Android never backs up).
+
+     Only the pinned dock travels, on both channels; cloud backup is
+     gated on device encryption. Everything not listed is excluded. -->
 <data-extraction-rules>
-    <cloud-backup>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="datastore_default.preferences_pb" />
     </cloud-backup>
     <device-transfer>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+        <include domain="file" path="datastore_default.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>

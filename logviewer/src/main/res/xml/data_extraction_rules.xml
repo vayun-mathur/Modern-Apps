@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deny-all. This is a read-only viewer with no persisted state of its
+     own: it reads the live system logcat and tombstones from
+     /data/tombstones (outside the app sandbox), and shares snapshots
+     from an in-memory cache in BlobProvider that dies with the process.
+     The logs it displays are system data that can contain any app's
+     output, so they must never be swept into cloud backup or a
+     device-transfer copy of the app sandbox either. There is no
+     database, SharedPreferences, DataStore, or app-private file to
+     restore, so both channels carry nothing, matching
+     android:allowBackup="false". -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>
