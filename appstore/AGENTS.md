@@ -4,9 +4,9 @@
 
 _Install: ./install appstore (dev by default)._
 - Gradle: :appstore / dir: appstore/
-- Package roots present: ui, data, domain, platform, intents
-- Entry files: MainActivity.kt, Route.kt (home/library/search/sources/trust/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes)
-- Deps: :library:room, :library:network, :library:work, :library:image
+- Package roots present: ui, data, domain, platform, intents, sync
+- Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (home/library/search/sources/trust/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
+- Deps: :library:room, :library:network, :library:work, :library:image, :library:tv, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/appstore.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -21,6 +21,37 @@ _Install: ./install appstore (dev by default)._
 **Architecture / data-flow:** `ui/` home/search/detail/library/updates/sources/trust (+ `ui/dialogs/` stateless dialog contents for the `Route.UninstallDialog` / TV `UninstallDialog` routes) → `platform/AppStoreViewModel` (+ per-area `*Ops`, `AppStoreUiContract`) → `data/` providers per source (`*Repository`, Play/F-Droid/Accrescent clients) + `data/installer/` + `data/security/`; `domain/SearchRanking` is pure ranking. The F-Droid provider additionally downloads the same repo's signed `index-v1.jar` (`FDroidAllowedSigners` in `data/FDroidVerification.kt`, verified against the descriptor's pinned fingerprint and streamed, not loaded whole) and drops every F-Droid app whose advertised version signer is not one of that package's `allowedAPKSigningKeys` before any row is written — index-v2 alone cannot tell a developer key from an F-Droid-generated per-app key. That gate is F-Droid-only; the other F-Droid-format repos keep their own trust rules.
 **Repo addresses:** our own F-Droid-format repos are consumed from the static R2 bucket — `DefaultRepos.MODERN_APPS` = `https://static.maproj.org/fdroid/repo`, `DefaultRepos.PROPRIETARY` = `https://static.maproj.org/proprietary/repo` (same signed indexes/APKs the server publishes on every build; signing fingerprint pinned as before). The legacy origin addresses (`maproj.org/fdroid/repo`, `maproj.org/proprietary/repo`) keep serving external F-Droid clients and are named only as `LEGACY_*_ORIGIN_URL` constants: stored repo records and cached rows are keyed by URL, so `CatalogRepository.ensureDefaultRepos` prunes rows written under the old addresses and the next sync re-imports under the static ones (no double-added repos).
 **Entry points + reading order:** `MainActivity.kt` → `Route.kt` → `ui/AppRoot.kt` → `ui/HomePage.kt` → `platform/AppStoreViewModel.kt` → `data/CatalogRepository.kt` → `data/installer/InstallCoordinator.kt` → `data/security/InstallVerifier.kt`.
+## One APK, three form factors (phone + TV + watch)
+This module is the single App Store APK for phones, TVs and watches: same
+`applicationId = "com.vayunmathur.appstore"` and signing on all three, as the
+WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), plus
+leanback/touchscreen not-required and
+`com.google.android.wearable.standalone=false`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones, TVs and watches alike. `platform/FormFactor.kt`
+reads `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the
+sole phone/TV launcher entry) forwards watches to `ui/WearMainActivity`
+before any phone state loads; phones/TVs get the store UI (TV via
+`ui/tv/TvMainActivity`). Form-factor receivers gate the same way —
+`data/installer/InstallStatusReceiver` (phone/TV) and
+`platform/InstallResultReceiver` (watch) each early-return on the wrong
+form factor.
+
+## Wear sync (Watch conduit / WearLink)
+**Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.appstore.WearSyncProtocol`; the golden-JSON test in `domain/WearSyncProtocolTest` pins the shared code's wire format.
+- Catalog + watch-state sync: WearLink data items (`/appstore/catalog`, `/appstore/watch-state`)
+- Offers / install requests / results: WearLink messages; APK bytes: WearLink stream (`/appstore/apk/<package>`), verified size+SHA-256 against the preceding offer before PackageInstaller ever sees them
+- Transport: :library:wearlink (RFCOMM, no Play services); delivery is app-lifecycle-bound — no system listener wakes a dead process
+- Phone side `sync/WearSyncManager` (capability discovery, catalog publish, APK streaming) and watch side `sync/WearLinkBridge` both live in this APK; `FormFactor` picks the side at runtime.
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, entered only via `MainActivity`'s watch routing) is the whole watch store: one scrolling catalog/install list reading only the watch's persisted state, so it works standalone with whatever has already been downloaded.
+- Watch state persists in `data/WearStore` (`wear-catalog.json` / `wear-phases.json`, verified APKs under `wear-apks/`); `platform/WearInstaller` hands a verified APK to PackageInstaller and `platform/InstallResultReceiver` forwards the system prompt and reports the verdict.
+- A normal Wear OS app **cannot silently install**: verified APKs wait in app-private storage until the wearer taps Install and confirms the system PackageInstaller prompt. No state may claim otherwise.
+- Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:appstore:metadata` into `metadata_data/photos/appstore/wear/`; phone shots use the `phone` bucket.
+
 **Gotchas:**
 - Signature verification is the product — never shortcut it for UX; trust-profile changes need adversarial review
 - Anonymous Play auth sessions are fragile by nature; isolate Play failures from other sources
@@ -75,7 +106,11 @@ _Install: ./install appstore (dev by default)._
 - com/vayunmathur/appstore/intents/AppStoreAssistantBackend.kt — backend seam over `CatalogRepository.searchLocal`/`updatesFor` + the provider-side caps
 ### domain/ — pure ranking (no Android)
 - com/vayunmathur/appstore/domain/SearchRanking.kt
+### sync/ — wear sync (both sides)
+- com/vayunmathur/appstore/sync/WearSyncManager.kt — phone side: catalog publish, APK offer/stream, install requests
+- com/vayunmathur/appstore/sync/WearLinkBridge.kt — watch side: catalog/offer/stream receive, watch-state publish, install results
 ### platform/ — ViewModel + per-area ops
+- com/vayunmathur/appstore/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/appstore/platform/AppStoreViewModel.kt
 - com/vayunmathur/appstore/platform/AppStoreUiContract.kt
 - com/vayunmathur/appstore/platform/AppStoreHomeOps.kt
@@ -100,6 +135,11 @@ _Install: ./install appstore (dev by default)._
 - com/vayunmathur/appstore/ui/TrustPage.kt
 - com/vayunmathur/appstore/ui/dialogs/UninstallDialog.kt — `Route.UninstallDialog` content
 - com/vayunmathur/appstore/ui/dialogs/TvUninstallDialog.kt — TV `UninstallDialog` content
+### Watch experience (ui/ + platform/ + data/)
+- com/vayunmathur/appstore/ui/WearMainActivity.kt — watch entry (WearShellActivity, `exported=false`)
+- com/vayunmathur/appstore/platform/WearInstaller.kt — verified-APK PackageInstaller handoff (user confirmation required)
+- com/vayunmathur/appstore/platform/InstallResultReceiver.kt — watch PackageInstaller verdicts (gated to watches)
+- com/vayunmathur/appstore/data/WearStore.kt — watch catalog/phases/APK store
 
 ## Verify (this module only)
 ```

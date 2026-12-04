@@ -47,6 +47,9 @@ class InstallStatusReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        // Phone/TV experience only: on a watch InstallResultReceiver owns
+        // PackageInstaller verdicts.
+        if (com.vayunmathur.appstore.platform.FormFactor.isWatch(context)) return
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, UNKNOWN_STATUS)
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
         val pkg = intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)

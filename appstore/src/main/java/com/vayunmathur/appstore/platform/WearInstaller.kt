@@ -1,10 +1,10 @@
-package com.vayunmathur.appstore.wear.platform
+package com.vayunmathur.appstore.platform
 
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
-import com.vayunmathur.appstore.wear.data.WearStore
+import com.vayunmathur.appstore.data.WearStore
 import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
 import com.vayunmathur.library.log.Log
 import java.io.File

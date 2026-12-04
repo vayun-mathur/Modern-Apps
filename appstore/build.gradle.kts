@@ -142,7 +142,16 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(project(":library:image"))
     implementation(project(":library:tv"))
+    // Both sides of the Wear OS sync live in this one APK (same
+    // applicationId and signing, as the WearLink handshake requires):
+    // sync/WearSyncManager publishes the phone catalog, sync/WearLinkBridge
+    // receives it on a watch. FormFactor picks the side at runtime.
     implementation(project(":library:wearlink"))
+    // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
+    // watch platform/sync code writes through.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
+    implementation(project(":library:log"))
     // APK source-stamp verification. The stamp is a second signing identity that
     // survives Play App Signing re-signing, so it can be pinned per package where the
     // APK signing key (held by Google) cannot be.
@@ -150,9 +159,9 @@ dependencies {
     // HttpURLConnection-based PlayHttpClient/AnonymousAuthRepository/PlayDownloader – no okhttp
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.auroraoss.gplayapi)
-    // Phone side of the Wear OS sync (sync/WearSyncManager): capability
-    // discovery, catalog publish and APK streaming to :appstore:wear, which
-    // shares this app's applicationId and signing certificate.
+    // Wear OS sync (sync/WearSyncManager + sync/WearLinkBridge): capability
+    // discovery, catalog publish and APK streaming between this APK's phone
+    // and watch experiences (same applicationId and signing certificate).
 
     // --- Accrescent app source -------------------------------------------------------
     // gRPC (appstore-api.accrescent.app) over grpc-okhttp, with protobuf-lite messages and

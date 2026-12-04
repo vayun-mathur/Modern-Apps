@@ -1,14 +1,14 @@
-package com.vayunmathur.appstore.wear.sync
+package com.vayunmathur.appstore.sync
 
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.appstore.wear.data.WearStore
+import com.vayunmathur.appstore.data.WearStore
 import com.vayunmathur.library.wearlink.appstore.ApkOffer
 import com.vayunmathur.library.wearlink.appstore.InstallResult
 import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
 import com.vayunmathur.library.wearlink.appstore.WearCatalog
 import com.vayunmathur.library.wearlink.appstore.WearSyncProtocol
-import com.vayunmathur.appstore.wear.ui.WearMainActivity
+import com.vayunmathur.appstore.ui.WearMainActivity
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.StreamSink
 import com.vayunmathur.library.wearlink.StreamHeader

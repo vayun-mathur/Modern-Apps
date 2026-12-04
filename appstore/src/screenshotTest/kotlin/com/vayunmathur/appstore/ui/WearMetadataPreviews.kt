@@ -1,4 +1,4 @@
-package com.vayunmathur.appstore.wear.ui
+package com.vayunmathur.appstore.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -10,7 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.appstore.wear.data.WearRow
+import com.vayunmathur.appstore.data.WearRow
 import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
 import com.vayunmathur.library.wearlink.appstore.WearCatalogApp
 
@@ -18,11 +18,12 @@ import com.vayunmathur.library.wearlink.appstore.WearCatalogApp
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"
 
 /**
- * Store listing images for `:appstore:wear` — the module's only top-level screen
- * (one catalog/install list by design; see WearMainActivity).
- * `./gradlew :appstore:wear:metadata` copies renders into `metadata_data/photos/appstore-wear/wear/`.
+ * Watch listing images for the single `:appstore` APK — the watch experience's
+ * only top-level screen (one catalog/install list by design; see WearMainActivity).
+ * `./gradlew :appstore:metadata` copies these `group = "wear"` renders into
+ * `metadata_data/photos/appstore/wear/`; phone shots use the `phone` bucket.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-store-round", device = ROUND, group = "wear")

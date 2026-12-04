@@ -37,6 +37,20 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
+    <!-- Watch-local install sessions wake the watch CPU when they fire. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Single APK for phone, TV and watch. Deliberately NO
+         android.hardware.type.watch uses-feature here: required="true"
+         would block every phone install, and required="false" is
+         disallowed for this feature (lint InvalidWearFeatureAttribute;
+         Google's packaging model does not support one APK for Wear and
+         non-Wear via Play). This app does not distribute through Play's
+         watch channel — it is sideloaded / F-Droid-installed, where no
+         feature declaration is needed to install on a watch — so the
+         APK carries no watch feature filter at all and
+         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
+         reported by watch hardware at runtime) routes the experience. -->
     <!-- Leanback is supported, not required: one APK serves phones and TVs. Without these,
       a TV launcher never lists the app; with required="true" phones would lose it. -->
     <uses-feature
@@ -55,6 +69,11 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
+
+        <!-- Watch experience is paired with the phone app, not standalone. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -139,6 +158,19 @@
             android:exported="true"
             android:permission="com.vayunmathur.appstore.permissions.ACCESS_APPSTORE"
             android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- Watch experience: entered only via MainActivity's watch routing
+             (no launcher filter of its own), plus its install-result receiver.
+             All are inert on a phone/TV: InstallResultReceiver gates on the
+             watch feature, and the rest are reached only from watch state. -->
+        <activity
+            android:name=".ui.WearMainActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+        <receiver
+            android:name=".platform.InstallResultReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".data.installer.InstallStatusReceiver"

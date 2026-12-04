@@ -1,4 +1,4 @@
-package com.vayunmathur.appstore.wear.data
+package com.vayunmathur.appstore.data
 
 import android.content.Context
 import com.vayunmathur.library.wearlink.appstore.ApkOffer
@@ -10,7 +10,7 @@ import com.vayunmathur.library.wearlink.appstore.WatchState
 import com.vayunmathur.library.wearlink.appstore.WearCatalog
 import com.vayunmathur.library.wearlink.appstore.WearCatalogApp
 import com.vayunmathur.library.wearlink.appstore.WearSyncProtocol
-import com.vayunmathur.appstore.wear.sync.WearLinkBridge
+import com.vayunmathur.appstore.sync.WearLinkBridge
 import com.vayunmathur.library.log.Log
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow

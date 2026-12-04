@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">App Store</string>
     <string name="wear_empty">Nothing here yet. Send an app from the App Store on your phone.</string>
     <string name="wear_install">Install</string>
     <string name="wear_retry_install">Try install again</string>

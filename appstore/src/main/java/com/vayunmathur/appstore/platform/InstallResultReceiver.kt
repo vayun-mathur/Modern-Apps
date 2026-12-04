@@ -1,11 +1,11 @@
-package com.vayunmathur.appstore.wear.platform
+package com.vayunmathur.appstore.platform
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
-import com.vayunmathur.appstore.wear.data.WearStore
+import com.vayunmathur.appstore.data.WearStore
 import com.vayunmathur.library.wearlink.appstore.InstallResult
 import com.vayunmathur.library.wearlink.appstore.WatchAppEvent
 import com.vayunmathur.library.log.Log
@@ -28,6 +28,8 @@ class InstallResultReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        // Watch experience only: watch install sessions exist only there.
+        if (!FormFactor.isWatch(context)) return
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, UNKNOWN_STATUS)
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
         val packageName = intent.getStringExtra(EXTRA_PACKAGE)
@@ -73,6 +75,6 @@ class InstallResultReceiver : BroadcastReceiver() {
     }
 
     private fun report(context: Context, result: InstallResult) {
-        com.vayunmathur.appstore.wear.sync.WearLinkBridge.reportResult(context, result)
+        com.vayunmathur.appstore.sync.WearLinkBridge.reportResult(context, result)
     }
 }

@@ -21,6 +21,7 @@ import com.vayunmathur.appstore.ui.AppRoot
 import com.vayunmathur.appstore.platform.refreshInstalled
 
 import android.content.Intent
+import android.os.Bundle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -32,6 +33,8 @@ import com.vayunmathur.appstore.data.ExternalLinks
 import com.vayunmathur.appstore.data.UpdateCheckWorker
 import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.appstore.platform.AppStoreViewModelFactory
+import com.vayunmathur.appstore.platform.FormFactor
+import com.vayunmathur.appstore.ui.WearMainActivity
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.network.NetworkClient
@@ -39,8 +42,26 @@ import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 
-/** Entry activity that wires the store UI, navigation and catalog startup. */
+/**
+ * Sole phone/TV launcher entry of the single merged App Store APK. On a watch
+ * (the `android.hardware.type.watch` system feature, see [FormFactor]) it hands
+ * off to [WearMainActivity] and finishes before any phone state (catalog Room
+ * database, update-check scheduling, network/image setup) is touched; on a
+ * phone or TV it wires the store UI, navigation and catalog startup.
+ */
 class MainActivity : MaActivity() {
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
+    }
 
     private var factoryState by mutableStateOf<AppStoreViewModelFactory?>(null)
 
@@ -50,6 +71,7 @@ class MainActivity : MaActivity() {
     private var vmRef: AppStoreViewModel? = null
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         // STANDARD includes GTS R1-R4 (needed for Play Store -> play.google.com / android.clients.google.com)
         // + ISRG X1/X2 (F-Droid) + DigiCert G2/G3 (GitHub). Covers all appstore hosts without full system ~140 roots.
         com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
@@ -69,6 +91,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         OfflineAware {
             val factory = factoryState
             if (factory == null) {

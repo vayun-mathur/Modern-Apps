@@ -1,4 +1,4 @@
-package com.vayunmathur.appstore.wear.ui
+package com.vayunmathur.appstore.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,10 +16,10 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.appstore.wear.R
-import com.vayunmathur.appstore.wear.data.WearStore
+import com.vayunmathur.appstore.R
+import com.vayunmathur.appstore.data.WearStore
 import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
-import com.vayunmathur.appstore.wear.platform.WearInstaller
+import com.vayunmathur.appstore.platform.WearInstaller
 import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**
@@ -33,7 +33,7 @@ import com.vayunmathur.library.wearlink.WearShellActivity
 class WearMainActivity : WearShellActivity<Unit, WearStore>(Unit) {
 
     override fun createStore() = WearStore.get(this).also {
-        com.vayunmathur.appstore.wear.sync.WearLinkBridge.get(this)
+        com.vayunmathur.appstore.sync.WearLinkBridge.get(this)
         it.publishWatchState()
     }
 
@@ -75,8 +75,8 @@ fun WearStoreScreen(store: WearStore) {
  */
 @Composable
 internal fun WearStoreContent(
-    rows: List<com.vayunmathur.appstore.wear.data.WearRow>,
-    onInstall: (com.vayunmathur.appstore.wear.data.WearRow) -> Unit,
+    rows: List<com.vayunmathur.appstore.data.WearRow>,
+    onInstall: (com.vayunmathur.appstore.data.WearRow) -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
 
