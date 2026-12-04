@@ -204,30 +204,4 @@
         <item quantity="many"><xliff:g id="minutes" example="1">%1$d</xliff:g> دقيقة</item>
         <item quantity="other"><xliff:g id="minutes" example="1">%1$d</xliff:g> دقيقة</item>
     </plurals>
-    <string name="notifications_denied"></string>
-    <string name="notification_noshow_anywhere"></string>
-    <string name="first_run_done_title"></string>
-    <string name="uwb_status_peer_unsupported"></string>
-    <string name="uwb_permission_body"></string>
-    <string name="first_run_pair_body"></string>
-    <string name="first_run_done_action"></string>
-    <string name="first_run_location_body"></string>
-    <string name="noshow_scheduled"></string>
-    <string name="first_run_add_family"></string>
-    <string name="first_run_pair_title"></string>
-    <string name="noshow_watch_button"></string>
-    <string name="first_run_location_title"></string>
-    <string name="first_run_done_body"></string>
-    <string name="expired"></string>
-    <string name="noshow_save"></string>
-    <string name="first_run_later"></string>
-    <string name="uwb_permission_title"></string>
-    <string name="notification_noshow_at_place"></string>
-    <string name="uwb_start_action"></string>
-    <string name="first_run_allow_location"></string>
-    <string name="app_name" translatable="false"></string>
-    <string name="first_run_location_denied"></string>
-    <string name="backup_menu_backup"></string>
-    <string name="backup_menu_restore"></string>
-    <string name="battery_percentage"></string>
 </resources>
