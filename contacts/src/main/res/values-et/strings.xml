@@ -141,4 +141,9 @@
     <string name="preferred_method">Eelistatud meetod</string>
     <string name="move_dropped_gender">sugu</string>
     <string name="move_dropped_comm_pref">eelistatud kontaktimeetod</string>
+    <string name="cloud_default_rejected"></string>
+    <string name="account_unavailable_cloud_default"></string>
+    <string name="wear_watch"></string>
+    <string name="cloud_default_rejected_generic"></string>
+    <string name="sync_to_watch_now"></string>
 </resources>
