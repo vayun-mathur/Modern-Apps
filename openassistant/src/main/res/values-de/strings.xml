@@ -20,4 +20,5 @@
     <string name="no_memories_yet"></string>
     <string name="error_inference_timeout"></string>
     <string name="error_empty_reply"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
