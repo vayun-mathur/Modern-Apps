@@ -6,6 +6,18 @@
          RFCOMM WearLinkNode. Declaring the permissions in this library
          would inject them into every consuming app. -->
 
+    <!-- Conduit access: both Watch apps' ConduitService (phone :watch and
+         watch :watch:wear, same permission string) are gated by the
+         signature permission com.vayunmathur.watch.permissions.CONDUIT,
+         declared <permission protectionLevel="signature"> in their
+         manifests. A client that has not declared <uses-permission> for
+         it is refused the bind ("requires
+         com.vayunmathur.watch.permissions.CONDUIT"), so this library
+         declares it and manifest merger injects it into every consuming
+         app on both sides. Signature protection grants it automatically
+         to same-signed apps: no user prompt, no runtime request. -->
+    <uses-permission android:name="com.vayunmathur.watch.permissions.CONDUIT" />
+
     <!-- Package visibility for the conduit client: WearLinkClientNode
          probes com.vayunmathur.watch with getPackageInfo and binds its
          ConduitService implicitly by the CONDUIT action scoped to that
