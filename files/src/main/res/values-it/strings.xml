@@ -39,17 +39,17 @@
     <string name="new_name_label">Nuovo nome</string>
     <plurals name="copied_n">
         <item quantity="one">Copiati <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
-                <item quantity="many">Copiati <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
+        <item quantity="many">Copiati <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
         <item quantity="other">Copiati <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
     </plurals>
     <plurals name="cut_n">
         <item quantity="one">Taglia <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
-                <item quantity="many">Taglia <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
+        <item quantity="many">Taglia <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
         <item quantity="other">Taglia <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
     </plurals>
     <plurals name="ready_to_paste">
         <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> elementi pronti da incollare</item>
-                <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> elementi pronti da incollare</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> elementi pronti da incollare</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> elementi pronti da incollare</item>
     </plurals>
     <string name="create_failed">Impossibile creare l\'elemento</string>
@@ -88,23 +88,28 @@
     <string name="empty_trash">Svuota cestino</string>
     <plurals name="delete_permanently_title">
         <item quantity="one">Eliminare definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi?</item>
-                <item quantity="many">Eliminare definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi?</item>
+        <item quantity="many">Eliminare definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi?</item>
         <item quantity="other">Eliminare definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi?</item>
     </plurals>
     <string name="delete_permanently_message">Questa operazione non può essere annullata. Le cartelle e alcuni file non possono essere spostati nel cestino.</string>
     <plurals name="moved_to_trash">
         <item quantity="one">Spostati nel cestino <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
-                <item quantity="many">Spostati nel cestino <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
+        <item quantity="many">Spostati nel cestino <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
         <item quantity="other">Spostati nel cestino <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
     </plurals>
     <plurals name="restored_n">
         <item quantity="one">Ripristinati <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
-                <item quantity="many">Ripristinati <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
+        <item quantity="many">Ripristinati <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
         <item quantity="other">Ripristinati <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
     </plurals>
     <plurals name="deleted_forever_n">
         <item quantity="one">Eleminati definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
-                <item quantity="many">Eleminati definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
+        <item quantity="many">Eleminati definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
         <item quantity="other">Eleminati definitivamente <xliff:g id="count" example="3">%1$d</xliff:g> elementi</item>
     </plurals>
+    <string name="trash_request_failed"></string>
+    <string name="searching_files"></string>
+    <string name="editor_save_failed"></string>
+    <string name="editor_load_failed"></string>
+    <string name="no_search_results"></string>
 </resources>
