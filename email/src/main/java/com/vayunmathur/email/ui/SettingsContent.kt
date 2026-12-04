@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.BlockedSender
 import com.vayunmathur.email.data.EmailAccount
+import com.vayunmathur.email.data.needsReauth
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.ListItem
@@ -35,6 +36,7 @@ fun SettingsContent(
     onSaveSignature: (String, String) -> Unit,
     onAllowInsecureChange: (String, Boolean) -> Unit,
     onUnblock: (String) -> Unit,
+    onReauth: (String, String) -> Unit = { _, _ -> },
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.reading), style = MaterialTheme.typography.titleMedium)
@@ -53,6 +55,29 @@ fun SettingsContent(
             var sig by remember(acc.email) { mutableStateOf(acc.signature) }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(acc.email, style = MaterialTheme.typography.labelLarge)
+                if (acc.needsReauth()) {
+                    var newPassword by remember(acc.email) { mutableStateOf("") }
+                    Text(
+                        stringResource(R.string.password_needed_after_restore),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    if (acc.authType != "oauth2") {
+                        OutlinedTextField(
+                            value = newPassword,
+                            onValueChange = { newPassword = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.app_password)) },
+                            singleLine = true,
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        )
+                        Button(
+                            onClick = { onReauth(acc.email, newPassword) },
+                            enabled = newPassword.isNotBlank(),
+                            modifier = Modifier.align(Alignment.End),
+                        ) { Text(stringResource(R.string.save_password)) }
+                    }
+                }
                 OutlinedTextField(
                     value = sig,
                     onValueChange = { sig = it },

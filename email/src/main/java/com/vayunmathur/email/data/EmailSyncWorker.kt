@@ -45,6 +45,14 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
         var accountsProcessed = 0
 
         for (account in accounts) {
+            // Restored accounts carry no credential (see EmailBackup):
+            // skip them until the user re-enters the app password in
+            // Settings, instead of failing every sync run on resolveAuth.
+            if (account.needsReauth()) {
+                Log.status("EmailSync", "Skipping ${account.email}; password needed after restore")
+                accountsProcessed++
+                continue
+            }
             val ok = try {
                 syncAccount(db, account, nonInboxOnly, accounts.size, accountsProcessed)
                 true

@@ -85,12 +85,19 @@ class ImapIdleService : Service() {
         }
         if (accounts.isEmpty()) { stopSelf(); return }
         try { EmailSyncWorker.scheduleHourlyNonInboxSync(applicationContext) } catch (_: Exception) {}
+        // Restored accounts have no credential to log in with; do not
+        // spin an IDLE reconnect loop for them (see EmailBackup).
         val current = accounts.map { it.email }.toSet()
         accountJobs.keys.filter { it !in current }.forEach { accountJobs[it]?.cancel(); accountJobs.remove(it) }
         for (account in accounts) {
+            if (account.needsReauth()) {
+                Log.status(TAG, "IDLE skipped for ${account.email}; password needed after restore")
+                continue
+            }
             accountJobs[account.email]?.cancel()
             accountJobs[account.email] = scope.launch { idleLoop(account) }
         }
+        if (accountJobs.isEmpty()) stopSelf()
     }
 
     private suspend fun idleLoop(account: EmailAccount) {

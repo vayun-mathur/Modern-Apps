@@ -56,6 +56,10 @@ fun SettingsScreen(viewModel: EmailViewModel, onBack: () -> Unit) {
             },
             onAllowInsecureChange = { email, v -> viewModel.setAllowInsecureCertificates(email, v) },
             onUnblock = { viewModel.unblockSender(it) },
+            onReauth = { email, password ->
+                viewModel.reauthAccount(email, password)
+                AppMessages.show(resources.getString(R.string.password_saved))
+            },
         )
     }
 }

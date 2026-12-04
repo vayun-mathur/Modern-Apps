@@ -26,6 +26,7 @@ _Install: ./install email (dev by default)._
 - Startup never crashes the first screen: constructing `EmailRepository` and `EmailViewModel` never builds the database (stores and `draftsActions` are lazy, DAO flows are acquired via a guard that falls back to an empty flow), `MainActivity.onCreateBeforeContent` steps run in isolation via `platform/StartupGuard` (catches `Throwable`, rethrows only cancellation), the backfills and IDLE start guard their own database access, and `EmailViewModel.accounts` degrades to an empty list (the Add Account gate) when the database will not build or open on the device
 - `network/imap/TrustAll.kt` exists for debug only; never widen its use
 - Upgrades from app versions before v2.6.0 start with a fresh local database (supported upgrade floor: Email DB v17; DB versions 1–16 open destructively, v17 onward migrates normally)
+- Platform backup never copies the raw SQLCipher DB or any credential: account passwords are sealed by the device-bound Keystore (`CredentialCrypto`) and cannot transfer, so `AppBackupAgent` backs up only the sanitized `EmailBackup` payload; restored accounts have empty credential fields, are skipped by sync/IDLE, and prompt for re-auth in Settings
 
 ## Key files
 ### Root — entry + navigation
@@ -54,6 +55,7 @@ _Install: ./install email (dev by default)._
 - com/vayunmathur/email/data/OutlookOAuth.kt
 - com/vayunmathur/email/data/ProviderPresets.kt
 - com/vayunmathur/email/data/CredentialCrypto.kt
+- com/vayunmathur/email/data/EmailBackup.kt — sanitized platform-backup payload (accounts/folders/blocked senders, no secrets) + `needsReauth()`
 - com/vayunmathur/email/data/DateMillisBackfill.kt
 - com/vayunmathur/email/data/PeekContentBackfill.kt
 ### network/ — raw IMAP + SMTP clients
@@ -73,6 +75,7 @@ _Install: ./install email (dev by default)._
 ### platform/ — ViewModel, actions, notifications, lifecycle
 - com/vayunmathur/email/platform/EmailViewModel.kt
 - com/vayunmathur/email/platform/StartupGuard.kt — isolated best-effort startup steps (#939)
+- com/vayunmathur/email/platform/AppBackupAgent.kt — key/value backup agent: sanitized account payload + `email_settings` prefs; restored accounts prompt for the app password in Settings
 - com/vayunmathur/email/platform/EmailManager.kt
 - com/vayunmathur/email/platform/EmailUiContract.kt
 - com/vayunmathur/email/platform/EmailClientFlag.kt

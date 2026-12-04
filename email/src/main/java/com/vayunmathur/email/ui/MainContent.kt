@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.email.Navigation
 import com.vayunmathur.email.Route
 import com.vayunmathur.email.data.EmailSettings
+import com.vayunmathur.email.data.needsReauth
 import com.vayunmathur.email.platform.addAccountEntries
 import com.vayunmathur.email.platform.EmailViewModel
 import com.vayunmathur.email.platform.IntentState
@@ -44,6 +45,18 @@ fun MainContent(viewModel: EmailViewModel) {
             ) {
                 notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
+        }
+    }
+    // Restored accounts arrive without credentials (passwords are sealed
+    // by the old device's Keystore and never back up): prompt once per
+    // launch until each is re-authenticated in Settings, rather than
+    // letting sync fail silently.
+    val needsReauthAccounts = accounts.filter { it.needsReauth() }
+    LaunchedEffect(needsReauthAccounts.map { it.email }) {
+        if (needsReauthAccounts.isNotEmpty()) {
+            com.vayunmathur.library.util.AppMessages.show(
+                context.getString(com.vayunmathur.email.R.string.accounts_restored_need_password),
+            )
         }
     }
     val navigationRoute = IntentState.navigationRoute

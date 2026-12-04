@@ -238,6 +238,34 @@ class EmailViewModel(application: Application) :
         }
     }
 
+    /**
+     * Re-authenticates a restored account: seals the freshly entered app
+     * password with this device's Keystore key and stores it on the
+     * existing account row (server config, folders and signature are
+     * preserved), then restarts sync and IDLE for it.
+     */
+    fun reauthAccount(email: String, password: String) {
+        if (password.isBlank()) return
+        viewModelScope.launch {
+            val account = accountsDao.getAccountByEmail(email) ?: return@launch
+            val (cipher, iv) = try {
+                com.vayunmathur.email.data.CredentialCrypto.encrypt(password)
+            } catch (failure: Throwable) {
+                Log.status("EmailViewModel", "Could not store password for $email", failure)
+                return@launch
+            }
+            accountsDao.insertAccount(
+                account.copy(
+                    authType = "password",
+                    passwordEncrypted = cipher,
+                    passwordIv = iv,
+                ),
+            )
+            EmailSyncWorker.runOneOffSync(appContext)
+            com.vayunmathur.email.data.ImapIdleService.start(appContext)
+        }
+    }
+
     fun selectFolder(folderName: String) {
         _selectedFolderName.value = folderName
         _searchQuery.value = ""

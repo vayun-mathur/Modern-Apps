@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class EmailSettings private constructor(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val _loadRemoteImages = MutableStateFlow(prefs.getBoolean(KEY_LOAD_REMOTE_IMAGES, false))
 
@@ -53,7 +53,8 @@ class EmailSettings private constructor(context: Context) {
 
     /** Holds preference keys and defaults for email settings. */
     companion object {
-        private const val PREFS = "email_settings"
+        /** SharedPreferences file name; also the key/value backup pref name. */
+        const val PREFS_NAME = "email_settings"
         private const val KEY_LOAD_REMOTE_IMAGES = "load_remote_images"
         private const val KEY_HAS_ASKED_NOTIFICATIONS = "has_asked_notifications"
 

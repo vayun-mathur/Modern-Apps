@@ -53,6 +53,19 @@
   Device transfer carries the same single preference. It is not widened relative to cloud
   backup, because D2D does not migrate AndroidKeyStore material and the accounts database
   would arrive unopenable.
+
+  SCOPE: email declares android:backupAgent=".platform.AppBackupAgent" and does NOT set
+  android:fullBackupOnly, so Android uses key/value backup and the <cloud-backup> section
+  below is NOT consulted for cloud backup. Cloud content is exactly what AppBackupAgent
+  stages: the email_settings preferences plus one sanitized payload
+  (files/email_backup/accounts.json) holding account server config, addresses, folders
+  and blocked senders with every secret field stripped (no passwordEncrypted/passwordIv,
+  no accessToken/refreshToken — see data/EmailBackup.kt). Restored accounts carry empty
+  credential fields and prompt for the app password on first launch. The rules below
+  govern <device-transfer>, and are the correct control if the backupAgent is ever
+  removed: the raw database and the sealed secrets must still never be file-copied.
+  files/email_backup/accounts.json is agent staging only; it is not named here, so a
+  file-based transfer does not carry it raw.
 -->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
