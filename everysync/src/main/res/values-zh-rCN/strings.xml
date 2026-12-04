@@ -18,40 +18,4 @@
     <string name="conflict_remote">首选服务器</string>
     <string name="conflict_local">首选设备</string>
     <string name="need_permissions">EverySync 需要访问联系人和日历才能同步您的账号。</string>
-    <string name="app_name" translatable="false"></string>
-    <string name="sync_error_hint"></string>
-    <string name="vault_share"></string>
-    <string name="vaults_empty"></string>
-    <string name="join_request_sent"></string>
-    <string name="invite_failed"></string>
-    <string name="snapshots_empty"></string>
-    <string name="join_request_failed"></string>
-    <string name="sync_error_undecryptable"></string>
-    <string name="snapshots_title"></string>
-    <string name="sync_error_local_read"></string>
-    <string name="sync_error_pull_failed"></string>
-    <plurals name="snapshot_row">
-        </plurals>
-    <plurals name="snapshot_restored">
-        </plurals>
-    <string name="vault_create_failed"></string>
-    <string name="sync_passwords"></string>
-    <string name="sync_notes"></string>
-    <string name="snapshot_restore_failed"></string>
-    <string name="vaults_title"></string>
-    <string name="vault_create_contacts"></string>
-    <string name="snapshot_take_now"></string>
-    <string name="snapshot_restore_title"></string>
-    <string name="snapshot_restore_confirm"></string>
-    <string name="join_request_sending"></string>
-    <string name="vault_create_calendar"></string>
-    <string name="sync_todos"></string>
-    <string name="share_link_chooser"></string>
-    <string name="invite_sent"></string>
-    <string name="vault_created"></string>
-    <string name="snapshot_restore"></string>
-    <string name="sync_error_relay_unavailable"></string>
-    <string name="snapshots_description"></string>
-    <string name="safety_code_failed"></string>
-    <string name="vault_new_title"></string>
 </resources>

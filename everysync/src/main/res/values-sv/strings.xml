@@ -57,5 +57,4 @@
         <item quantity="other">Återställde <xliff:g id="count" example="42">%1$d</xliff:g> poster. Synkroniserar med servern…</item>
     </plurals>
     <string name="snapshot_restore_failed">Kunde inte återställa säkerhetskopian.</string>
-    <string name="app_name" translatable="false"></string>
 </resources>

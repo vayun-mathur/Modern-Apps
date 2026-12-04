@@ -57,5 +57,4 @@
         <item quantity="other"><xliff:g id="count" example="42">%1$d</xliff:g> kirjet on taastatud. Ühildan serveriga…</item>
     </plurals>
     <string name="snapshot_restore_failed">Hetktõmmise taastamine ei õnnestunud.</string>
-    <string name="app_name" translatable="false"></string>
 </resources>
