@@ -95,6 +95,15 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
      */
     internal var imageEncoder: ((String) -> FloatArray?)? = null
 
+    /**
+     * Behavior-preserving test seam for one tower encode at a given soft-token
+     * budget: production leaves this null and encodes through
+     * [Gemma4VisionHandle]; tests substitute a fake because the tower cannot
+     * load on the JVM. A null result means that budget failed, like a failed
+     * encode in production.
+     */
+    internal var towerEncoder: ((Bitmap, Int) -> FloatArray?)? = null
+
     /** The text-generation surface [MamlChatEngine] needs from the model. */
     internal interface TextModel {
         val available: Boolean
@@ -353,14 +362,42 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
 
     private fun encodeImageUncached(path: String): FloatArray? {
         imageEncoder?.let { encode -> return encode(path) }
-        val tower = vision?.takeIf { it.isAvailable }
-            ?: Gemma4VisionHandle.inDirectory(modelDir).also { vision = it }
-        if (!tower.isAvailable) {
-            Log.status(TAG, "vision tower unavailable; dropping image $path")
+        val bitmap = decodeDownscaled(path) ?: run {
+            Log.status(TAG, "cannot decode $path; dropping the attached photo")
             return null
         }
-        val bitmap = decodeDownscaled(path) ?: return null
-        return tower.encode(bitmap, Gemma4VisionHandle.SOFT_TOKENS_DEFAULT).also { bitmap.recycle() }
+        // One attempt at the reference budget was the whole story: the
+        // tower's scratch cost is quadratic in the budget, so an encode that
+        // fails at 280 soft tokens on a device often succeeds at 140 or 70 —
+        // but the null came back here and the photo was dropped without a
+        // word, so the model answered as if none had been sent and asked
+        // for one, on every retry (#929). Walk the accepted budgets down
+        // before giving up, and log whichever way it ends.
+        try {
+            towerEncoder?.let { encode -> return encodeWithBudgetFallback(path) { encode(bitmap, it) } }
+            val tower = vision?.takeIf { it.isAvailable }
+                ?: Gemma4VisionHandle.inDirectory(modelDir).also { vision = it }
+            if (!tower.isAvailable) {
+                Log.status(TAG, "vision tower unavailable; dropping image $path")
+                return null
+            }
+            return encodeWithBudgetFallback(path) { tower.encode(bitmap, it) }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    /** [encode] at each of [IMAGE_ENCODE_BUDGETS] in turn; the first success wins, null when all fail. */
+    private fun encodeWithBudgetFallback(path: String, encode: (Int) -> FloatArray?): FloatArray? {
+        for (budget in IMAGE_ENCODE_BUDGETS) {
+            val encoded = encode(budget) ?: continue
+            if (budget != IMAGE_ENCODE_BUDGETS.first()) {
+                Log.status(TAG, "vision tower encoded $path at $budget soft tokens after a larger budget failed")
+            }
+            return encoded
+        }
+        Log.status(TAG, "vision tower could not encode $path at any budget; dropping the attached photo")
+        return null
     }
 
     /** Cached photo count, for tests. */
@@ -427,6 +464,16 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         const val MAX_IMAGE_SIDE = 1024
         const val LOG_CHARS = 120
         const val MAX_CACHED_IMAGES = 4
+
+        /**
+         * Budgets one photo encode walks down, largest first: the reference
+         * default, then every smaller budget the tower accepts. A smaller
+         * budget is a coarser picture, never a missing one.
+         */
+        internal val IMAGE_ENCODE_BUDGETS: List<Int> =
+            Gemma4VisionHandle.SOFT_TOKEN_BUDGETS
+                .filter { it <= Gemma4VisionHandle.SOFT_TOKENS_DEFAULT }
+                .sortedDescending()
 
         internal fun decodeDownscaled(path: String): Bitmap? {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

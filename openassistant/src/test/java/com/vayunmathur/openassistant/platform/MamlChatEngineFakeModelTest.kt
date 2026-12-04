@@ -3,6 +3,7 @@ package com.vayunmathur.openassistant.platform
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import com.vayunmathur.library.ml.Gemma4Handle
+import com.vayunmathur.library.ml.Gemma4VisionHandle
 import com.vayunmathur.library.ml.Sampling
 import com.vayunmathur.openassistant.util.InferenceServiceFakeEngineTest
 import kotlinx.coroutines.runBlocking
@@ -375,6 +376,60 @@ class MamlChatEngineFakeModelTest {
         assertEquals(1, photoTurn.images.size, "history photo must stay a vision input, got ${photoTurn.images.size}")
         // The follow-up turn itself is text-only, as sent.
         assertTrue(fake.lastConversation.last().images.isEmpty())
+        e.close()
+    }
+
+    // #929: on device the tower encode at the reference budget can fail
+    // (its scratch cost is quadratic in the budget) where a smaller accepted
+    // budget succeeds. Production had a single attempt, and the null dropped
+    // the photo without a word — the turn reached the model text-only and it
+    // asked the user to send a picture they had already sent. The fake tower
+    // here fails the default budget the way the real one can, so this test
+    // only passes if the engine walks the budgets down.
+    @Test fun photoFallsBackToSmallerBudgetWhenDefaultEncodeFails() = runBlocking {
+        val image = java.awt.image.BufferedImage(8, 6, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val png = File(ctx.cacheDir, "fallback-photo.png"); javax.imageio.ImageIO.write(image, "png", png)
+        val fake = FakeTextModel()
+        val e = engine(fake)
+        val attempted = mutableListOf<Int>()
+        e.towerEncoder = { _, budget ->
+            attempted += budget
+            if (budget == Gemma4VisionHandle.SOFT_TOKENS_DEFAULT) null else FloatArray(1536)
+        }
+        val result = e.chat(
+            ChatRequest("sys", emptyList(), "what is in this photo?", imagePaths = listOf(png.absolutePath)),
+            tools(),
+        ) { true }
+        assertEquals(ChatResult.Reply("plain answer", halted = false), result)
+        assertEquals(
+            listOf(Gemma4VisionHandle.SOFT_TOKENS_DEFAULT, 140),
+            attempted,
+            "encode must retry at the next smaller budget, got $attempted",
+        )
+        val turn = fake.lastConversation.single()
+        assertEquals(1, turn.images.size, "photo must reach the model as a vision input, got ${turn.images.size}")
+        // The fallback result is cached like any encode: a later turn over
+        // the same photo does not encode again.
+        val again = e.chat(ChatRequest("sys", emptyList(), "and now?", imagePaths = listOf(png.absolutePath)), tools()) { true }
+        assertEquals(ChatResult.Reply("plain answer", halted = false), again)
+        assertEquals(2, attempted.size, "cached photo must not re-encode, got $attempted")
+        e.close()
+    }
+
+    @Test fun photoThatFailsEveryBudgetStillAnswersTextOnly() = runBlocking {
+        val image = java.awt.image.BufferedImage(8, 6, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val png = File(ctx.cacheDir, "unencodable-photo.png"); javax.imageio.ImageIO.write(image, "png", png)
+        val fake = FakeTextModel()
+        val e = engine(fake)
+        val attempted = mutableListOf<Int>()
+        e.towerEncoder = { _, budget -> attempted += budget; null }
+        val result = e.chat(
+            ChatRequest("sys", emptyList(), "what is in this photo?", imagePaths = listOf(png.absolutePath)),
+            tools(),
+        ) { true }
+        assertEquals(ChatResult.Reply("plain answer", halted = false), result)
+        assertEquals(MamlChatEngine.IMAGE_ENCODE_BUDGETS, attempted, "every budget must be tried before dropping")
+        assertTrue(fake.lastConversation.single().images.isEmpty())
         e.close()
     }
 
