@@ -118,6 +118,91 @@ class ContactSourceLoaderTest {
     }
 
     @Test
+    fun slowDeviceSourceBeyondTimeoutStillPublishesWhenItLands() = runBlocking {
+        val loader = ContactSourceLoader()
+        try {
+            val device = listOf(contact(7, "Aisha"), contact(8, "Bob"))
+            val sim = listOf(contact(-1, "Sim"))
+            val published = mutableListOf<List<Contact>>()
+            val started = System.nanoTime()
+            val merged = withTimeout(10_000) {
+                loader.loadContacts(
+                    // Slow, not wedged: a non-cancellable sleep longer
+                    // than the timeout, like a big book's provider query.
+                    deviceLoader = { Thread.sleep(600); device },
+                    simLoader = { sim },
+                    timeoutMillis = 100,
+                    publish = { published.add(it) },
+                )
+            }
+            val elapsedMillis = (System.nanoTime() - started) / 1_000_000
+            // The wait still terminates on the timeout with what has landed.
+            assertEquals(sim, merged)
+            assertTrue(elapsedMillis < 3_000, "load took ${elapsedMillis}ms despite the timeout")
+            // And the finished device result is not thrown away: the
+            // completed merge publishes when the source lands (#926 —
+            // before this, every sync repeated the same timeout and the
+            // book read as empty on every start).
+            withTimeout(5_000) {
+                while (published.lastOrNull() != device + sim) delay(25)
+            }
+        } finally {
+            loader.close()
+        }
+    }
+
+    @Test
+    fun slowSimSourceBeyondTimeoutStillPublishesWhenItLands() = runBlocking {
+        val loader = ContactSourceLoader()
+        try {
+            val device = listOf(contact(7, "Aisha"))
+            val sim = listOf(contact(-1, "Sim"))
+            val published = mutableListOf<List<Contact>>()
+            val merged = withTimeout(10_000) {
+                loader.loadContacts(
+                    deviceLoader = { device },
+                    simLoader = { Thread.sleep(600); sim },
+                    timeoutMillis = 100,
+                    publish = { published.add(it) },
+                )
+            }
+            assertEquals(device, merged)
+            withTimeout(5_000) {
+                while (published.lastOrNull() != device + sim) delay(25)
+            }
+        } finally {
+            loader.close()
+        }
+    }
+
+    @Test
+    fun lateResultFromSupersededLoadDoesNotOverwriteNewerList() = runBlocking {
+        val loader = ContactSourceLoader()
+        try {
+            val stale = listOf(contact(1, "Stale"))
+            val fresh = listOf(contact(2, "Fresh"))
+            val published = mutableListOf<List<Contact>>()
+            loader.loadContacts(
+                deviceLoader = { Thread.sleep(600); stale },
+                simLoader = { emptyList() },
+                timeoutMillis = 100,
+                publish = { published.add(it) },
+            )
+            loader.loadContacts(
+                deviceLoader = { fresh },
+                simLoader = { emptyList() },
+                timeoutMillis = 2_000,
+                publish = { published.add(it) },
+            )
+            // Give the first load's late completion time to land.
+            delay(900)
+            assertEquals(fresh, published.last())
+        } finally {
+            loader.close()
+        }
+    }
+
+    @Test
     fun singleSourceLoadIsolatesThrowAndHang() = runBlocking {
         val loader = ContactSourceLoader()
         try {

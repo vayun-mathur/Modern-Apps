@@ -8,7 +8,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicLong
 
 /** Upper bound one contact source may take before it is abandoned as empty. */
 internal const val CONTACT_SOURCE_TIMEOUT_MILLIS = 5_000L
@@ -29,10 +31,24 @@ internal const val CONTACT_SOURCE_TIMEOUT_MILLIS = 5_000L
  *
  * Throwing sources are isolated the same way: the failure is logged
  * and reads as an empty source, never as a failed whole load.
+ *
+ * A timeout only stops the *wait*, it does not discard the source: a
+ * provider that is slow rather than wedged (a large address book's
+ * whole-book Data query, photos included, can legitimately take
+ * longer than [CONTACT_SOURCE_TIMEOUT_MILLIS] on a cold start) still
+ * publishes when it eventually lands, via the late-completion path in
+ * [loadContacts]. Before that, such a book read as empty on every
+ * sync — each start re-ran the same query, timed it out at the same
+ * point, and threw the finished result away, so the contacts never
+ * showed at all. A late result from a superseded load is dropped so
+ * it cannot overwrite a newer load's list.
  */
 internal class ContactSourceLoader(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
+
+    /** Generation of the newest [loadContacts] call; late results from older loads are dropped. */
+    private val latestLoadGeneration = AtomicLong(0)
 
     /** Releases the detached scope; in-flight stuck calls are abandoned. */
     fun close() {
@@ -72,7 +88,9 @@ internal class ContactSourceLoader(
      * [publish] as soon as the device source lands and again with the
      * merged list once the SIM source lands (or times out / fails).
      * Returns the merged list; a failed or hanging source contributes
-     * no contacts.
+     * no contacts to the return value, but a source that lands after
+     * its timeout still publishes the completed merge (unless a newer
+     * load has superseded this one).
      */
     // Broad catches are deliberate: each source crosses an OEM provider
     // that throws undocumented RuntimeExceptions, and a failed source
@@ -104,19 +122,43 @@ internal class ContactSourceLoader(
                 emptyList()
             }
         }
+        val generation = latestLoadGeneration.incrementAndGet()
+        var deviceTimedOut = false
+        var simTimedOut = false
         val device = withTimeoutOrNull(timeoutMillis) { deviceDeferred.await() }
             ?: emptyList<Contact>().also {
+                deviceTimedOut = true
                 Log.status(TAG, "Device contact source timed out after ${timeoutMillis}ms")
-                deviceDeferred.cancel()
             }
         publish(device)
         val sim = withTimeoutOrNull(timeoutMillis) { simDeferred.await() }
             ?: emptyList<Contact>().also {
+                simTimedOut = true
                 Log.status(TAG, "SIM contact source timed out after ${timeoutMillis}ms")
-                simDeferred.cancel()
             }
         val merged = device + sim
         publish(merged)
+        if (deviceTimedOut || simTimedOut) {
+            // The timeout ended the wait so the loading state can
+            // terminate and the other source can show, but the timed-out
+            // source is not cancelled or discarded: when it eventually
+            // lands, publish the completed merge. A source that never
+            // lands simply never publishes (its Binder thread stays
+            // abandoned on the IO pool, as before). A newer load
+            // supersedes this one, so a stale late result is dropped
+            // instead of overwriting the fresher list.
+            scope.launch {
+                try {
+                    val lateDevice = if (deviceTimedOut) deviceDeferred.await() else device
+                    val lateSim = if (simTimedOut) simDeferred.await() else sim
+                    if (latestLoadGeneration.get() == generation) {
+                        publish(lateDevice + lateSim)
+                    }
+                } catch (e: CancellationException) {
+                    // Loader closed (ViewModel cleared) before the source landed.
+                }
+            }
+        }
         return merged
     }
 
