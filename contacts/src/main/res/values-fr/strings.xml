@@ -99,4 +99,49 @@
     <string name="account_name_exists">Un compte portant le même nom existe déjà</string>
     <string name="sim_limited_fields_hint">Seuls le nom, téléphone et courriel sont enregistrés pour les contacts sur la carte SIM.</string>
     <string name="save_failed">Échec de l\'enregistrement</string>
+    <plurals name="move_to_account_subtitle">
+        </plurals>
+    <string name="cloud_default_rejected"></string>
+    <string name="move_dropped_extra_phones"></string>
+    <string name="no_contacts_yet_message"></string>
+    <string name="name_prefix"></string>
+    <string name="sim_slot_label"></string>
+    <string name="no_groups_yet"></string>
+    <plurals name="move_success">
+        </plurals>
+    <string name="move_anyway"></string>
+    <string name="move"></string>
+    <string name="move_dropped_organization"></string>
+    <string name="move_to_account"></string>
+    <string name="account_unavailable_cloud_default"></string>
+    <string name="select_ringtone"></string>
+    <string name="move_to_sim_warning_title"></string>
+    <string name="move_dropped_extra_emails"></string>
+    <string name="name"></string>
+    <string name="gender_custom_hint"></string>
+    <string name="move_dropped_comm_pref"></string>
+    <string name="gender"></string>
+    <string name="preferred_contact_method"></string>
+    <string name="move_dropped_note"></string>
+    <string name="wear_watch"></string>
+    <string name="move_failed"></string>
+    <string name="move_dropped_dates"></string>
+    <string name="move_dropped_favorite"></string>
+    <string name="preferred_method"></string>
+    <string name="name_suffix"></string>
+    <string name="ringtone"></string>
+    <string name="move_to_sim_warning_body"></string>
+    <string name="move_dropped_gender"></string>
+    <string name="sim_name_or_phone_required"></string>
+    <string name="no_contacts_yet"></string>
+    <string name="move_dropped_nickname"></string>
+    <string name="move_dropped_addresses"></string>
+    <string name="move_dropped_photo"></string>
+    <string name="cloud_default_rejected_generic"></string>
+    <string name="move_dropped_ringtone"></string>
+    <string name="no_groups_yet_message"></string>
+    <plurals name="move_partial_failure">
+        </plurals>
+    <string name="sync_to_watch_now"></string>
+    <string name="move_dropped_groups"></string>
 </resources>
