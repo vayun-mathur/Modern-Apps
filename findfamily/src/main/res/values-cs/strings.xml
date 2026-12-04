@@ -137,4 +137,5 @@
     <string name="az">azm:</string>
     <string name="el">el:</string>
     <string name="point_the_back_of_your_phone_toward_your">Namiřte zadní část telefonu směrem ke kontaktu</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
