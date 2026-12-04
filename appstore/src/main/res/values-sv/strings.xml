@@ -29,7 +29,10 @@
     <string name="sync_in_progress">Synkroniserar…</string>
     <string name="sync_step_fdroid">Kontrollerar F-Droid-byggen…</string>
     <string name="sync_step_modern_apps">Kontrollerar Modern Apps…</string>
-    <plurals name="sync_done"><item quantity="one">Katalogen har uppdaterats: %1$d appar</item><item quantity="other">Katalogen har uppdaterats: %1$d appar</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Katalogen har uppdaterats: %1$d appar</item>
+        <item quantity="other">Katalogen har uppdaterats: %1$d appar</item>
+    </plurals>
     <string name="sync_failed_all">Ingen av källorna kunde synkroniseras. Din befintliga katalog är oförändrad.</string>
     <string name="sync_failed_fdroid">F-Droid kunde inte synkroniseras. Dess befintliga appar är oförändrade.</string>
     <string name="sync_failed_modern_apps">Modern Apps kunde inte synkroniseras. Dess befintliga appar är oförändrade.</string>
@@ -201,4 +204,55 @@
     <string name="trust_proprietary_check_index_signed">Det signerade indexet kontrolleras mot en nyckel inbyggd i butiken</string>
     <string name="trust_proprietary_check_hash_and_key">Varje hämtad fil matchar kontrollsumman och signeringsnyckeln som indexet anger för den</string>
     <string name="trust_proprietary_limits">Det här är appar med stängd källkod som hämtas av operatören. Du måste därför lita på att operatören har hämtat den äkta filen; det finns ingen källkod att granska och inget reproducerbart bygge. Ingen skannar apparna.</string>
+    <string name="screenshot_counter"></string>
+    <string name="browse_empty_message"></string>
+    <string name="trust_izzy_limits"></string>
+    <string name="wear_request_install"></string>
+    <string name="updates_foreign_title"></string>
+    <string name="setting_update_check_title"></string>
+    <string name="wear_title"></string>
+    <string name="wear_on_watch"></string>
+    <string name="wear_install_requested"></string>
+    <string name="screenshot_description"></string>
+    <string name="tv_detail_screenshots"></string>
+    <string name="setting_update_check_restricted"></string>
+    <string name="trust_izzy_practice_screened"></string>
+    <string name="setting_update_check_last"></string>
+    <string name="trust_izzy_check_chained"></string>
+    <string name="trust_izzy_check_hash_and_key"></string>
+    <string name="sync_step_izzy"></string>
+    <string name="trust_izzy_check_reproduced"></string>
+    <string name="wear_failed"></string>
+    <string name="wear_send"></string>
+    <string name="install_confirm_channel_name"></string>
+    <string name="install_confirm_channel_description"></string>
+    <string name="trust_izzy_practice_reproduced"></string>
+    <string name="install_confirm_body"></string>
+    <string name="wear_not_sent"></string>
+    <string name="tv_detail_back"></string>
+    <string name="tv_search_prompt_tv"></string>
+    <string name="tv_detail_author"></string>
+    <string name="trust_modern_apps_title" translatable="false"></string>
+    <string name="setting_update_check_inactive"></string>
+    <string name="trust_izzy_summary"></string>
+    <string name="sync_failed_izzy"></string>
+    <string name="tv_updates_with_count"></string>
+    <string name="install_confirm_title"></string>
+    <string name="wear_installed"></string>
+    <string name="trust_izzy_check_index_signed"></string>
+    <string name="wear_sending"></string>
+    <string name="section_izzy_recent_subtitle"></string>
+    <string name="wear_no_watch"></string>
+    <string name="trust_izzy_practice_binaries"></string>
+    <string name="screenshot_load_failed"></string>
+    <string name="setting_update_check_never"></string>
+    <string name="setting_update_check_active"></string>
+    <string name="browse_empty_title"></string>
+    <string name="search_failed_title"></string>
+    <string name="section_izzy_recent"></string>
+    <string name="source_chip_izzy"></string>
+    <string name="source_modern_apps" translatable="false"></string>
+    <string name="updates_foreign_subtitle"></string>
+    <string name="source_chip_modern_apps" translatable="false"></string>
+    <string name="screenshot_open_full_screen"></string>
 </resources>
