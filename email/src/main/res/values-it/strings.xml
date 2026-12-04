@@ -155,9 +155,4 @@
     <string name="email_sync_channel_name">Sincronizzazione e-mail in background</string>
     <string name="email_sync_channel_desc">Mantiene una connessione IMAP aperta per ricevere istantaneamente le nuove email.</string>
     <string name="unified_inbox_label">Posta in arrivo combinata</string>
-    <string name="allow_insecure_certificates"></string>
-    <string name="allow_insecure_certificates_summary"></string>
-    <string name="action_mark_as_read"></string>
-    <string name="action_delete"></string>
-    <string name="action_mark_as_unread"></string>
 </resources>

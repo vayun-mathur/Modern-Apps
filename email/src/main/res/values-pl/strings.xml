@@ -158,9 +158,4 @@
     <string name="monospace">Monospace</string>
     <string name="blockquote">Blok cytatu</string>
     <string name="highlight">Wyróżnienie</string>
-    <string name="allow_insecure_certificates"></string>
-    <string name="allow_insecure_certificates_summary"></string>
-    <string name="action_mark_as_read"></string>
-    <string name="action_delete"></string>
-    <string name="action_mark_as_unread"></string>
 </resources>

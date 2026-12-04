@@ -149,9 +149,4 @@
     <string name="email_address_optional">电子邮件地址（可选）</string>
     <string name="reading">阅读</string>
     <string name="use_app_password_instead">改用应用密码</string>
-    <string name="allow_insecure_certificates"></string>
-    <string name="allow_insecure_certificates_summary"></string>
-    <string name="action_mark_as_read"></string>
-    <string name="action_delete"></string>
-    <string name="action_mark_as_unread"></string>
 </resources>

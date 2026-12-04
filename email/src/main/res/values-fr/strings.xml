@@ -155,9 +155,4 @@
     <string name="email_address_optional">Adresse e-mail (facultative)</string>
     <string name="reading">Lecture</string>
     <string name="use_app_password_instead">Utiliser plutôt un mot de passe d’application</string>
-    <string name="allow_insecure_certificates"></string>
-    <string name="allow_insecure_certificates_summary"></string>
-    <string name="action_mark_as_read"></string>
-    <string name="action_delete"></string>
-    <string name="action_mark_as_unread"></string>
 </resources>

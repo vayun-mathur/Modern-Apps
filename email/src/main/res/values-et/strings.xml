@@ -152,9 +152,4 @@
     <string name="from">Saatja: <xliff:g id="account" example="kadri@toredomeen.ee">%1$s</xliff:g></string>
     <string name="to_1">Saaja: <xliff:g id="recipient" example="mati@toredomeen.ee">%1$s</xliff:g></string>
     <string name="failed">Viga: <xliff:g id="error" example="Autentimisviga">%1$s</xliff:g></string>
-    <string name="allow_insecure_certificates"></string>
-    <string name="allow_insecure_certificates_summary"></string>
-    <string name="action_mark_as_read"></string>
-    <string name="action_delete"></string>
-    <string name="action_mark_as_unread"></string>
 </resources>
