@@ -20,4 +20,5 @@
     <string name="system_prompt">Süstemi viip</string>
     <string name="reset_to_default">Lähtesta vaikimisi väärtusteks</string>
     <string name="app_name" translatable="false"></string>
+    <string name="error_empty_reply"></string>
 </resources>
