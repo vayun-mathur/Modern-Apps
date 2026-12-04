@@ -2,7 +2,10 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="hide">Dölj</string>
     <string name="show">Visa</string>
-    <plurals name="selected_count"><item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> valda</item><item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> valda</item></plurals>
+    <plurals name="selected_count">
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> valda</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> valda</item>
+    </plurals>
     <string name="open">Öppna</string>
     <string name="password">Lösenord</string>
     <string name="all">Alla</string>
@@ -149,4 +152,9 @@
     <string name="email_sync_channel_name">E-postsynkronisering i bakgrunden</string>
     <string name="email_sync_channel_desc">Håller en IMAP-anslutning öppen så att ny e-post kommer direkt.</string>
     <string name="unified_inbox_label">Samlad inkorg</string>
+    <string name="allow_insecure_certificates"></string>
+    <string name="allow_insecure_certificates_summary"></string>
+    <string name="action_mark_as_read"></string>
+    <string name="action_delete"></string>
+    <string name="action_mark_as_unread"></string>
 </resources>
