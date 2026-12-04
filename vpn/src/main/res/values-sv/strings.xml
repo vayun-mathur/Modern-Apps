@@ -33,12 +33,4 @@
     <string name="publickey">Offentlig nyckel: %1$s</string>
     <string name="peer_publickey">Motpartens offentliga nyckel: %1$s</string>
     <string name="vpn_channel_name">VPN-tunnel</string>
-    <string name="geo_server_count"></string>
-    <string name="geo_no_bundles"></string>
-    <string name="browse_by_location"></string>
-    <string name="geo_connect"></string>
-    <string name="geo_search_hint"></string>
-    <string name="geo_no_matches"></string>
-    <string name="app_name" translatable="false"></string>
-    <string name="geo_picker_title"></string>
 </resources>
