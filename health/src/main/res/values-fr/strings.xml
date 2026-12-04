@@ -32,7 +32,7 @@
     <string name="tab_year">Année</string>
     <string name="metric_basal_metabolic_rate">Taux métabolique de base</string>
     <string name="month_year_format"><xliff:g id="month" example="janvier">%1$s</xliff:g> <xliff:g id="year" example="2026">%2$d</xliff:g></string>
-    <string name="unit_only_format"> <xliff:g id="unit" example="pas">%1$s</xliff:g></string>
+    <string name="unit_only_format"><xliff:g id="unit" example="pas">%1$s</xliff:g></string>
     <string name="metric_energy_burned">Énergie consommée</string>
     <string name="metric_lean_body_mass">Masse maigre</string>
     <string name="label_active">Actif</string>
