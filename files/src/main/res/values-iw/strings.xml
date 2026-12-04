@@ -32,7 +32,7 @@
     <string name="new_name_label">השם החדש</string>
     <plurals name="copied_n">
         <item quantity="one">הועתקו <xliff:g id="count" example="3">%1$d</xliff:g> פריטים</item>
-                <item quantity="two">הועתקו <xliff:g id="count" example="3">%1$d</xliff:g> פריטים</item>
+        <item quantity="two">הועתקו <xliff:g id="count" example="3">%1$d</xliff:g> פריטים</item>
         <item quantity="other">הועתקו <xliff:g id="count" example="3">%1$d</xliff:g> פריטים</item>
     </plurals>
     <string name="create_failed">לא היה ניתן ליצור את הפריט</string>
@@ -71,14 +71,33 @@
     <string name="install_permission_denied">ההרשאה להתקין יישומים לא הוענקה</string>
     <plurals name="cut_n">
         <item quantity="one">גזירה של <xliff:g id="count" example="3">%1$d</xliff:g> פריטים</item>
-                <item quantity="two">גזירה של <xliff:g id="count" example="3">%1$d</xliff:g> פריטים</item>
+        <item quantity="two">גזירה של <xliff:g id="count" example="3">%1$d</xliff:g> פריטים</item>
         <item quantity="other">גזירה של <xliff:g id="count" example="3">%1$d</xliff:g> פריטים</item>
     </plurals>
     <plurals name="ready_to_paste">
         <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> פריטים מוכנים להדבקה</item>
-                <item quantity="two"><xliff:g id="count" example="3">%1$d</xliff:g> פריטים מוכנים להדבקה</item>
+        <item quantity="two"><xliff:g id="count" example="3">%1$d</xliff:g> פריטים מוכנים להדבקה</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> פריטים מוכנים להדבקה</item>
     </plurals>
     <string name="storage_usage"><xliff:g id="used" example="12 GB">%1$s</xliff:g> בשימוש מתוך <xliff:g id="total" example="128 GB">%2$s</xliff:g></string>
     <string name="saf_select_count">בחירה של (<xliff:g id="count" example="3">%1$d</xliff:g>)</string>
+    <plurals name="restored_n">
+        </plurals>
+    <plurals name="delete_permanently_title">
+        </plurals>
+    <string name="trash_request_failed"></string>
+    <string name="searching_files"></string>
+    <string name="trash"></string>
+    <string name="trash_empty"></string>
+    <string name="editor_save_failed"></string>
+    <string name="editor_load_failed"></string>
+    <string name="trash_auto_delete_note"></string>
+    <string name="delete_permanently_message"></string>
+    <string name="empty_trash"></string>
+    <plurals name="deleted_forever_n">
+        </plurals>
+    <string name="delete_forever"></string>
+    <plurals name="moved_to_trash">
+        </plurals>
+    <string name="no_search_results"></string>
 </resources>
