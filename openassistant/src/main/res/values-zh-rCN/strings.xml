@@ -20,4 +20,5 @@
     <string name="system_prompt">系统提示</string>
     <string name="reset_to_default">重置为默认</string>
     <string name="app_name" translatable="false"></string>
+    <string name="error_empty_reply"></string>
 </resources>
