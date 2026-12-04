@@ -1,4 +1,4 @@
-package com.vayunmathur.findfamily.wear.ui
+package com.vayunmathur.findfamily.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +10,7 @@ import com.vayunmathur.library.wearlink.findfamily.WearPerson
 import com.vayunmathur.library.wearlink.findfamily.WearRegion
 import com.vayunmathur.library.wearlink.findfamily.wearIsStale
 import com.vayunmathur.library.wearlink.findfamily.wearRelativeOffsetMeters
-import com.vayunmathur.findfamily.wear.domain.WearRelativeProjection
+import com.vayunmathur.findfamily.domain.WearRelativeProjection
 
 private val CentreColor = Color(0xFF4DA3FF)
 private val PersonColor = Color(0xFF7EE081)

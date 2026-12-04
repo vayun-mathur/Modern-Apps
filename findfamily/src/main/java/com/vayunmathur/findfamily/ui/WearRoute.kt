@@ -1,4 +1,4 @@
-package com.vayunmathur.findfamily.wear.ui
+package com.vayunmathur.findfamily.ui
 
 /** Watch navigation: detail routes carry the person id, never selection state. */
 sealed interface WearRoute {

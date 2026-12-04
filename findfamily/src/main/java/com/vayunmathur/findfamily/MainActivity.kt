@@ -1,6 +1,7 @@
 package com.vayunmathur.findfamily
 
 import android.content.Intent
+import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -14,7 +15,9 @@ import com.vayunmathur.findfamily.notifications.EXTRA_NOSHOW_USER_ID
 import com.vayunmathur.findfamily.notifications.EXTRA_NOSHOW_WAYPOINT_ID
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.FindFamilyViewModelFactory
+import com.vayunmathur.findfamily.platform.FormFactor
 import com.vayunmathur.findfamily.platform.Platform
+import com.vayunmathur.findfamily.ui.WearMainActivity
 import com.vayunmathur.findfamily.ui.dialogs.decodeBase26
 import com.vayunmathur.findfamily.ui.findFamilyPermissionsSpec
 import com.vayunmathur.library.network.NetworkClient
@@ -24,14 +27,31 @@ import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 
 /**
- * FindFamily entry activity: initialises the first-party network client, parses invite
- * and no-show intents, and hosts the permission-gated navigation graph.
+ * Sole launcher entry of the single merged FindFamily APK. On a watch (the
+ * `android.hardware.type.watch` system feature, see [FormFactor]) it hands
+ * off to [WearMainActivity] and finishes before any phone state (Room,
+ * phone wear sync, first-party network client, permission gate) is
+ * touched; on a phone it initialises the first-party network client,
+ * parses invite and no-show intents, and hosts the permission-gated
+ * navigation graph.
  */
 class MainActivity : MaActivity() {
     /** Intent-extra keys for launching [MainActivity]. */
     companion object {
         /** Extra key for launching directly into [Route.UwbRangingPage] via notification tap. */
         const val EXTRA_UWB_PEER_ID = "com.vayunmathur.findfamily.EXTRA_UWB_PEER_ID"
+    }
+
+    /** True on a watch, where this activity only forwards to [WearMainActivity]. */
+    private var routedToWear = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        routedToWear = FormFactor.isWatch(this)
+        super.onCreate(savedInstanceState)
+        if (routedToWear) {
+            startActivity(Intent(this, WearMainActivity::class.java))
+            finish()
+        }
     }
 
     private val ffViewModel: FindFamilyViewModel by viewModels {
@@ -50,6 +70,7 @@ class MainActivity : MaActivity() {
     private val noShowTarget = mutableStateOf<Pair<Long, Long?>?>(null)
 
     override fun onCreateBeforeContent() {
+        if (routedToWear) return
         com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
         // Wear companion sync lives and dies with this process (WearLink has
         // no system wakeup); it republishes on reconnect and on data changes.
@@ -62,6 +83,9 @@ class MainActivity : MaActivity() {
 
     @Composable
     override fun Content() {
+        // On a watch this activity is finishing towards WearMainActivity;
+        // compose nothing (and touch no phone state) in the meantime.
+        if (routedToWear) return
         val platform = Platform(this)
         val hasForeground by ffViewModel.hasForeground.collectAsState()
         val hasCoarse by ffViewModel.hasCoarse.collectAsState()
@@ -118,6 +142,7 @@ class MainActivity : MaActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (routedToWear) return
         // singleTop: warm-start links arrive here. Keep getIntent() in sync and
         // surface the invite so Compose routes to the prefilled dialog.
         setIntent(intent)

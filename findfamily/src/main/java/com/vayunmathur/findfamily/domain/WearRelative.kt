@@ -1,4 +1,4 @@
-package com.vayunmathur.findfamily.wear.domain
+package com.vayunmathur.findfamily.domain
 
 import com.vayunmathur.library.wearlink.findfamily.WearPerson
 import com.vayunmathur.library.wearlink.findfamily.wearBearingDegrees

@@ -1,4 +1,4 @@
-package com.vayunmathur.findfamily.wear.ui
+package com.vayunmathur.findfamily.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,14 +17,14 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.findfamily.wear.R
-import com.vayunmathur.findfamily.wear.data.WearFindFamilyStore
+import com.vayunmathur.findfamily.R
+import com.vayunmathur.findfamily.data.WearFindFamilyStore
 import com.vayunmathur.library.wearlink.findfamily.WearMotion
 import com.vayunmathur.library.wearlink.findfamily.WearPerson
 import com.vayunmathur.library.wearlink.findfamily.wearRegionFor
-import com.vayunmathur.findfamily.wear.domain.wearAgeLabel
-import com.vayunmathur.findfamily.wear.domain.wearDistanceSummary
-import com.vayunmathur.findfamily.wear.domain.wearStaleLabel
+import com.vayunmathur.findfamily.domain.wearAgeLabel
+import com.vayunmathur.findfamily.domain.wearDistanceSummary
+import com.vayunmathur.findfamily.domain.wearStaleLabel
 
 /**
  * Per-person detail (Route carries [personId]): precise fix age,

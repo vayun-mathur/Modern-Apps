@@ -1,4 +1,4 @@
-package com.vayunmathur.findfamily.wear.ui
+package com.vayunmathur.findfamily.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -36,12 +36,12 @@ private val fixtureSnapshot = WearFindFamilySnapshot(
 )
 
 /**
- * Store listing images for `:findfamily-wear` — every top-level screen/route
+ * Store listing images for the watch experience of `:findfamily` — every top-level screen/route
  * (people home, person detail, all-people relative map). No basemap is drawn:
  * the relative canvas is the app's real renderer over a literal snapshot.
- * `./gradlew :findfamily-wear:metadata` copies renders into `metadata_data/photos/findfamily-wear/wear/`.
+ * `./gradlew :findfamily:metadata` copies renders into `metadata_data/photos/findfamily/wear/`.
  */
-class MetadataPreviews {
+class WearMetadataPreviews {
 
     @PreviewTest
     @Preview(name = "1-people-round", device = ROUND, group = "wear")

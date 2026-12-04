@@ -125,7 +125,15 @@ dependencies {
     implementation(project(":library:image"))
 
     implementation(project(":library:map"))
+    // Both sides of the Wear OS sync live in this one APK (same
+    // applicationId and signing, as the WearLink handshake requires):
+    // sync/WearFindFamilySync publishes the phone snapshot, sync/
+    // WearLinkBridge receives it on a watch. FormFactor picks the side
+    // at runtime.
     implementation(project(":library:wearlink"))
+    // Watch experience (ui/Wear*): Wear Compose for the watch screens.
+    implementation(libs.androidx.wear.compose.material)
+    implementation(libs.androidx.wear.compose.foundation)
     // @SystemApi android.nearby.NearbyManager, for powered-off finding. Present at runtime,
     // absent from the public SDK, and must NOT be packaged. See :library:aosp-stubs.
     compileOnly(project(":library:aosp-stubs"))

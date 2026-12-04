@@ -1,8 +1,8 @@
-package com.vayunmathur.findfamily.wear.ui
+package com.vayunmathur.findfamily.ui
 
 import androidx.compose.runtime.Composable
-import com.vayunmathur.findfamily.wear.data.WearFindFamilyStore
-import com.vayunmathur.findfamily.wear.sync.WearLinkBridge
+import com.vayunmathur.findfamily.data.WearFindFamilyStore
+import com.vayunmathur.findfamily.sync.WearLinkBridge
 import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**

@@ -1,7 +1,7 @@
-package com.vayunmathur.findfamily.wear.sync
+package com.vayunmathur.findfamily.sync
 
 import android.content.Context
-import com.vayunmathur.findfamily.wear.data.WearFindFamilyStore
+import com.vayunmathur.findfamily.data.WearFindFamilyStore
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyOp
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilySnapshot

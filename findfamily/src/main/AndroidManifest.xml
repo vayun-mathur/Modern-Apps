@@ -42,6 +42,21 @@
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
+    <!-- Single APK for phone and watch. Deliberately NO
+         android.hardware.type.watch uses-feature here: required="true"
+         would block every phone install, and required="false" is
+         disallowed for this feature (lint InvalidWearFeatureAttribute;
+         Google's packaging model does not support one APK for Wear and
+         non-Wear via Play). This app does not distribute through Play's
+         watch channel — it is sideloaded / F-Droid-installed, where no
+         feature declaration is needed to install on a watch — so the
+         APK carries no watch feature filter at all and
+         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
+         reported by watch hardware at runtime) routes the experience. -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
     <uses-permission android:name="android.permission.RANGING" />
     <!-- Powered-off finding (NearbyManager#setPoweredOffFindingEphemeralIds). signature|privileged,
          so this is only actually granted when findfamily is installed as a MAOS priv-app with a
@@ -64,6 +79,11 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
+
+        <!-- Watch experience is paired with the phone app, not standalone. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
         <activity
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:name=".MainActivity"
@@ -151,6 +171,15 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Watch experience: entered only via MainActivity's watch routing
+             (no launcher filter of its own). It renders only the locally
+             stored phone snapshot, so it stays inert on a phone. -->
+        <activity
+            android:name=".ui.WearMainActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
 
         <activity
             android:name=".intents.GetIntent"

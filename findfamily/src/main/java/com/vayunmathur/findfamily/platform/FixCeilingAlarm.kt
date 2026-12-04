@@ -141,6 +141,9 @@ internal object FixCeilingAlarm {
  */
 class FixCeilingReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Phone experience only: the ceiling alarm serves phone location
+        // sharing, which the watch experience never runs.
+        if (FormFactor.isWatch(context)) return
         if (intent.action != FixCeilingAlarm.ACTION_ALARM) return
         FixCeilingAlarm.acquireWakeLock(context)
         val command = Intent(context, LocationTrackingService::class.java).setAction(FixCeilingAlarm.ACTION_CHECK)

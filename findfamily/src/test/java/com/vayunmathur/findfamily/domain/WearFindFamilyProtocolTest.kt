@@ -211,4 +211,34 @@ class WearFindFamilyProtocolTest {
         assertEquals(WearRegion(), wearRegionFor(listOf(person(3L, 1L).copy(latE7 = null, lonE7 = null))))
     }
 
+    @Test
+    fun staleLabelWording() {
+        val fresh = person(1L, 1_000_000L)
+        val now = 1_000_000L + WearFindFamilyProtocol.STALE_AFTER_MS
+        assertEquals("Stale · 31m ago", wearStaleLabel(fresh, now + 60_000L))
+    }
+
+    @Test
+    fun relativeProjection() {
+        val projection = WearRelativeProjection(200f, 200f, 100)
+        assertEquals(100f to 100f, projection.project(0.0, 0.0))
+        assertEquals(200f to 100f, projection.project(100.0, 0.0))
+        assertEquals(100f to 0f, projection.project(0.0, 100.0))
+        assertTrue(projection.inside(60.0, 60.0))
+        assertFalse(projection.inside(90.0, 90.0))
+    }
+
+    @Test
+    fun distanceSummaryAndAge() {
+        val self = person(1L, 100L).copy(isSelf = true)
+        val other = person(2L, 100L).copy(latE7 = 378_749_000) // ~11 km north
+        assertTrue(wearDistanceSummary(self, other).endsWith(" N"))
+        assertEquals("", wearDistanceSummary(null, other))
+        assertEquals("just now", wearAgeLabel(1_000L, 30_000L))
+        assertEquals("5m ago", wearAgeLabel(0L + 1_000L, 1_000L + 5 * 60_000L))
+        assertEquals("2h ago", wearAgeLabel(1_000L, 1_000L + 2 * 3_600_000L))
+        assertEquals("500 m", wearFormatDistance(500.0))
+        assertEquals("1.5 km", wearFormatDistance(1_500.0))
+    }
+
 }

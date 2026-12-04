@@ -10,6 +10,9 @@ import kotlinx.coroutines.launch
 /** Restarts location sharing and no-show checks after boot or app replacement. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Phone experience only: on a watch the merged APK shows the wear
+        // snapshot UI and never starts phone location sharing.
+        if (FormFactor.isWatch(context)) return
         // LOCKED_BOOT_COMPLETED is the only one of these delivered before the user unlocks,
         // and it is the whole reason this receiver is directBootAware. BOOT_COMPLETED does not
         // arrive until after the passcode, so registering for it alone meant nothing ran at all

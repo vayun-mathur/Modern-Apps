@@ -1,4 +1,4 @@
-package com.vayunmathur.findfamily.wear.data
+package com.vayunmathur.findfamily.data
 
 import android.content.Context
 import com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol
@@ -47,7 +47,7 @@ class WearFindFamilyStore private constructor(private val context: Context) {
         _snapshot.value = snapshot
         runCatching { snapshotFile.writeText(WearFindFamilyProtocol.json.encodeToString(snapshot)) }
             .onFailure { Log.status(TAG, "persist snapshot failed: ${it.message}") }
-        com.vayunmathur.findfamily.wear.sync.WearLinkBridge.publishWatchState(context)
+        com.vayunmathur.findfamily.sync.WearLinkBridge.publishWatchState(context)
     }
 
     private fun loadSnapshot(): WearFindFamilySnapshot = runCatching {

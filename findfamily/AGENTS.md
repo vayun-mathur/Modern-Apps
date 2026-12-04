@@ -4,9 +4,9 @@
 
 _Install: ./install findfamily (dev by default)._
 - Gradle: :findfamily / dir: findfamily/
-- Package roots present: ui, data, domain, platform, intents, service
-- Entry files: MainActivity.kt + Route.kt + Navigation.kt
-- Deps: :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs, :library:wearlink
+- Package roots present: ui, data, domain, platform, intents, service, sync
+- Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity) + Route.kt + Navigation.kt + ui/WearMainActivity.kt
+- Deps: :library:network, :library:e2ee-p2p, :library:room, :library:work, :library:image, :library:map, :library:aosp-stubs, :library:wearlink, Wear Compose (material + foundation)
 - Metadata: metadata_data/findfamily.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -29,6 +29,40 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - Extra non-conforming dirs (`ipc/`, `tracker/`, `uwb/`, `util/`) hold real code — like camera's `util/`, a closed-roots migration is pending
 - Upgrades from app versions before v2.6.0 start fresh: the `FFDatabase` floor is DB v5, pre-floor DB v1–v4 opens destructively (no data carried over), and DB v5 onward migrates normally
 
+## One APK, two form factors (phone + watch)
+This module is the single FindFamily APK for phones and watches: same
+`applicationId = "com.vayunmathur.findfamily"` and signing on both, as
+the WearLink handshake requires. The manifest deliberately declares no
+`android.hardware.type.watch` feature (required=true would block
+phones; required=false is disallowed for this feature), plus
+touchscreen not-required and
+`com.google.android.wearable.standalone=false`; distribution is
+sideload/F-Droid, not Play's watch channel, so the APK installs on
+phones and watches alike. `platform/FormFactor.kt` reads
+`PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole
+launcher entry) forwards watches to `ui/WearMainActivity` before any
+phone state loads; phones get the map UI. Phone-only receivers gate
+on the same signal — `platform/BootReceiver` and
+`platform/FixCeilingReceiver` return early on a watch, so phone
+location sharing never starts there.
+
+## Watch experience (in this module)
+- `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, no
+  launcher filter) routes `ui/WearRoute` over people home (every
+  person, most-recent first) / per-person detail (precise fix
+  age/accuracy/place + relative view) / the all-people relative map
+  centred on the phone-supplied region. There is no vector basemap:
+  markers plot relative to the centre, stale fixes are labelled by
+  age, and precision is never faked.
+- Watch state persists in `data/WearFindFamilyStore`
+  (`wear-findfamily-snapshot.json`); presentation helpers live in
+  `domain/WearRelative.kt`; the watch sync side is
+  `sync/WearLinkBridge.kt`.
+- Watch listing screenshots are the `group = "wear"` previews in
+  `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by
+  `:findfamily:metadata` into `metadata_data/photos/findfamily/wear/`;
+  phone shots use the `phone` bucket.
+
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/findfamily/MainActivity.kt — deep-link parsing, permission spec, permission-upgrade trigger
@@ -50,8 +84,14 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - com/vayunmathur/findfamily/domain/NoShowPolicy.kt
 - com/vayunmathur/findfamily/domain/MovementDetector.kt — sender moving/still state machine (acceleration + fix speed + displacement)
 - com/vayunmathur/findfamily/domain/ForcedFixPolicy.kt — when a "still" sender forces a one-off fix
-### sync/ — wear companion
-- com/vayunmathur/findfamily/sync/WearFindFamilySync.kt — phone side of the wear companion; the wire protocol is `com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol` in `:library:wearlink` (shared with `:findfamily-wear`; each side's `WearFindFamilyProtocolTest` pins the same golden JSON)
+### sync/ — wear companion (both sides in this APK)
+- com/vayunmathur/findfamily/sync/WearFindFamilySync.kt — phone side of the wear companion; the wire protocol is `com.vayunmathur.library.wearlink.findfamily.WearFindFamilyProtocol` in `:library:wearlink` (the golden-JSON tests in this module pin the shared code's wire format)
+- com/vayunmathur/findfamily/sync/WearLinkBridge.kt — watch side of the wear companion; snapshot receive into `data/WearFindFamilyStore`, watch-state publish, stop-sharing/refresh/request-sync messages to the phone
+### Watch experience (ui/ + data/ + domain/)
+- com/vayunmathur/findfamily/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false)
+- com/vayunmathur/findfamily/ui/WearRoute.kt, WearPeopleScreen.kt, WearPersonScreen.kt, WearAllMapScreen.kt, WearRelativeCanvas.kt
+- com/vayunmathur/findfamily/data/WearFindFamilyStore.kt
+- com/vayunmathur/findfamily/domain/WearRelative.kt
 ### intents/ — assistant IPC
 - com/vayunmathur/findfamily/intents/GetIntent.kt
 - com/vayunmathur/findfamily/intents/CreateLinkIntent.kt
@@ -59,6 +99,7 @@ WebSocket relay host: `wss://api.maproj.org/api/ws` (Cloudflare FIRST_PARTY pins
 - com/vayunmathur/findfamily/ipc/FamilyLocationProtocol.kt
 - com/vayunmathur/findfamily/ipc/FamilyLocationService.kt
 ### platform/ — reporters + schedulers
+- com/vayunmathur/findfamily/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`) for the single merged APK
 - com/vayunmathur/findfamily/platform/FinalLocationReporter.kt
 - com/vayunmathur/findfamily/platform/NoShowCheckScheduler.kt
 - com/vayunmathur/findfamily/platform/PoweredOffBeacon.kt
