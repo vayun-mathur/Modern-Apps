@@ -1,3 +1,266 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    </resources>
+    <string name="lg_level_reg8_brief"></string>
+    <string name="lg_chip_full_label"></string>
+    <string name="lg_level_dec2_title"></string>
+    <string name="lg_wire_same_side"></string>
+    <string name="lg_level_bit_title"></string>
+    <string name="lg_chip_dff4_label" translatable="false"></string>
+    <string name="lg_action_set_input"></string>
+    <string name="lg_component_delete_title"></string>
+    <string name="lg_chip_and_info"></string>
+    <string name="lg_tick"></string>
+    <string name="lg_level_bus_mux_brief"></string>
+    <plurals name="lg_component_summary">
+        </plurals>
+    <string name="lg_chip_custom_info"></string>
+    <string name="lg_show_hint"></string>
+    <string name="lg_cd_board_inputs"></string>
+    <string name="lg_level_dec2_brief"></string>
+    <string name="lg_level_add4_hint"></string>
+    <string name="lg_cd_chip"></string>
+    <string name="lg_start_building"></string>
+    <string name="lg_component_default_group"></string>
+    <string name="lg_drag_to_delete"></string>
+    <string name="lg_level_ram4_hint"></string>
+    <string name="lg_chip_decoder_info"></string>
+    <string name="lg_chip_pc4_label"></string>
+    <string name="lg_group_pins"></string>
+    <string name="lg_level_and_brief"></string>
+    <string name="lg_chip_join4_info"></string>
+    <string name="lg_chip_dff_label" translatable="false"></string>
+    <string name="lg_cd_board_outputs"></string>
+    <string name="lg_component_delete"></string>
+    <string name="lg_level_add8_brief"></string>
+    <string name="lg_cd_locked"></string>
+    <string name="lg_chip_output_info"></string>
+    <plurals name="lg_cd_board_gates">
+        </plurals>
+    <string name="lg_chip_ram4_label"></string>
+    <string name="lg_brief_none"></string>
+    <string name="lg_chip_alu8_label"></string>
+    <string name="lg_chip_nor_info"></string>
+    <string name="lg_level_and_hint"></string>
+    <string name="lg_level_dmux_title" translatable="false"></string>
+    <string name="lg_chip_mux8b_info"></string>
+    <string name="lg_cd_case_pass"></string>
+    <string name="lg_level_cpu_brief"></string>
+    <string name="lg_chapter_basics"></string>
+    <string name="lg_chip_split8_label"></string>
+    <string name="lg_chip_alu8_info"></string>
+    <string name="lg_level_decoder_hint"></string>
+    <string name="lg_level_bus_mux_hint"></string>
+    <string name="lg_level_not_title" translatable="false"></string>
+    <string name="lg_chip_not8_info"></string>
+    <string name="lg_level_nor_hint"></string>
+    <string name="lg_level_pc4_brief"></string>
+    <string name="lg_chip_or_info"></string>
+    <string name="lg_chip_zero8_label"></string>
+    <string name="lg_next_level"></string>
+    <string name="lg_level_decoder_brief"></string>
+    <string name="lg_chip_dec2_info"></string>
+    <string name="lg_chip_low_info"></string>
+    <string name="lg_solved_count"></string>
+    <string name="lg_cost"></string>
+    <string name="lg_chip_sub8_label"></string>
+    <string name="lg_level_zero8_title"></string>
+    <string name="lg_chip_dec2_label" translatable="false"></string>
+    <string name="lg_chip_dmux_label" translatable="false"></string>
+    <string name="lg_chip_zero8_info"></string>
+    <string name="lg_chip_nib_split_label"></string>
+    <string name="lg_level_sr_latch_title"></string>
+    <string name="lg_level_dmux_hint"></string>
+    <string name="lg_chip_mux4b_info"></string>
+    <string name="lg_par"></string>
+    <string name="lg_best_cost"></string>
+    <string name="lg_level_d_latch_brief"></string>
+    <string name="lg_tests_pass"></string>
+    <string name="lg_level_mux_brief"></string>
+    <string name="lg_level_or_title" translatable="false"></string>
+    <string name="lg_level_dec2_hint"></string>
+    <string name="lg_chip_join8_info"></string>
+    <string name="lg_chip_xnor_info"></string>
+    <string name="lg_level_sub8_hint"></string>
+    <string name="lg_level_add4_brief"></string>
+    <string name="lg_cd_case_fail"></string>
+    <string name="lg_chip_or_label"></string>
+    <string name="lg_chip_xor_label"></string>
+    <string name="lg_level_bit_hint"></string>
+    <string name="lg_level_nibble_swap_title"></string>
+    <string name="lg_probe_hint"></string>
+    <string name="lg_oscillating"></string>
+    <string name="lg_chip_xor8_label"></string>
+    <string name="lg_chip_inc4_info"></string>
+    <string name="lg_sandbox_tagline"></string>
+    <string name="lg_chapter_cpu"></string>
+    <string name="lg_chip_or8_info"></string>
+    <string name="lg_tab_computer"></string>
+    <string name="lg_new_chips"></string>
+    <string name="lg_chip_nand_info"></string>
+    <string name="lg_wire_width"></string>
+    <string name="lg_keep_editing"></string>
+    <string name="lg_chip_bit_info"></string>
+    <string name="lg_component_no_pins"></string>
+    <string name="lg_chip_xor8_info"></string>
+    <string name="lg_level_alu8_brief"></string>
+    <string name="lg_chip_and8_info"></string>
+    <string name="lg_level_add4_title"></string>
+    <string name="lg_cost_vs_par"></string>
+    <string name="lg_computer_title"></string>
+    <string name="lg_level_not_brief"></string>
+    <string name="lg_chip_mux8b_label" translatable="false"></string>
+    <string name="lg_chip_sub8_info"></string>
+    <string name="lg_chip_xor_info"></string>
+    <string name="lg_chip_not8_label"></string>
+    <string name="lg_cd_pin_value"></string>
+    <string name="lg_level_computer_title"></string>
+    <string name="lg_level_full_adder_brief"></string>
+    <string name="lg_chip_nib_join_label"></string>
+    <string name="lg_level_xor_title" translatable="false"></string>
+    <plurals name="lg_cd_board_wires">
+        </plurals>
+    <string name="lg_chip_high_label"></string>
+    <string name="lg_level_decoder_title"></string>
+    <string name="lg_level_computer_brief"></string>
+    <string name="lg_level_d_latch_hint"></string>
+    <string name="lg_chip_full_info"></string>
+    <string name="lg_chip_dff4_info"></string>
+    <string name="lg_level_ram4_title"></string>
+    <string name="lg_level_bus_mux_title"></string>
+    <string name="lg_chip_pc4_info"></string>
+    <string name="lg_level_inc4_title"></string>
+    <string name="lg_level_cpu_hint"></string>
+    <string name="lg_chip_reg8_info"></string>
+    <string name="lg_cd_delete_pin"></string>
+    <string name="lg_level_half_adder_title"></string>
+    <string name="lg_add_to_board"></string>
+    <string name="lg_level_reg8_title"></string>
+    <string name="lg_set_value"></string>
+    <string name="lg_chip_inc4_label"></string>
+    <string name="lg_chip_nor_label"></string>
+    <string name="lg_chip_input_label"></string>
+    <string name="lg_level_xnor_hint"></string>
+    <string name="lg_chip_add4_label"></string>
+    <string name="lg_level_reg8_hint"></string>
+    <string name="lg_chip_split8_info"></string>
+    <string name="lg_level_zero8_brief"></string>
+    <string name="lg_level_alu8_title"></string>
+    <string name="lg_level_pc4_title"></string>
+    <string name="lg_level_inc4_hint"></string>
+    <string name="lg_level_sub8_brief"></string>
+    <string name="lg_chip_split4_label"></string>
+    <string name="lg_chip_dff_info"></string>
+    <string name="lg_live_hint"></string>
+    <string name="lg_brief_outputs"></string>
+    <string name="lg_chip_add4_info"></string>
+    <string name="lg_chip_output_label"></string>
+    <string name="lg_level_full_adder_title"></string>
+    <string name="lg_chip_mux_info"></string>
+    <string name="lg_level_d_latch_title"></string>
+    <string name="lg_chip_nib_join_info"></string>
+    <string name="lg_chip_half_info"></string>
+    <plurals name="lg_component_broken">
+        </plurals>
+    <string name="lg_tab_sandbox"></string>
+    <string name="lg_bus_badge"></string>
+    <string name="lg_chip_nand_label"></string>
+    <string name="lg_chip_add8_label"></string>
+    <string name="lg_level_sub8_title"></string>
+    <string name="lg_component_pins_hint"></string>
+    <string name="lg_chip_reg8_label"></string>
+    <string name="lg_chip_low_label"></string>
+    <string name="lg_no_ram"></string>
+    <string name="lg_chip_or8_label"></string>
+    <string name="lg_selected_wire"></string>
+    <string name="lg_chapter_cpu_desc"></string>
+    <string name="lg_level_and_title" translatable="false"></string>
+    <string name="lg_release_to_delete"></string>
+    <string name="lg_chip_and_label"></string>
+    <string name="lg_chapter_routing_desc"></string>
+    <string name="lg_level_cpu_title" translatable="false"></string>
+    <string name="lg_chip_mux4b_label" translatable="false"></string>
+    <string name="lg_pin_width"></string>
+    <string name="lg_level_ram4_brief"></string>
+    <string name="lg_back_to_live"></string>
+    <string name="lg_level_nor_brief"></string>
+    <string name="lg_brief_controls"></string>
+    <string name="lg_brief_unlocks"></string>
+    <string name="lg_chip_mux_label" translatable="false"></string>
+    <string name="lg_level_pc4_hint"></string>
+    <string name="lg_level_inc4_brief"></string>
+    <string name="lg_chip_add8_info"></string>
+    <string name="lg_level_half_adder_hint"></string>
+    <string name="lg_chip_high_info"></string>
+    <string name="lg_level_half_adder_brief"></string>
+    <string name="lg_level_xnor_title" translatable="false"></string>
+    <string name="lg_chip_split4_info"></string>
+    <string name="lg_component_default_name"></string>
+    <string name="lg_done"></string>
+    <string name="lg_tests_fail"></string>
+    <string name="lg_level_computer_hint"></string>
+    <string name="lg_level_full_adder_hint"></string>
+    <string name="lg_level_nor_title" translatable="false"></string>
+    <string name="lg_chip_cpu_info"></string>
+    <string name="lg_chip_not_label"></string>
+    <string name="lg_action_toggle_input"></string>
+    <string name="lg_col_test"></string>
+    <string name="lg_delete"></string>
+    <string name="lg_chip_half_label"></string>
+    <string name="lg_sandbox_title"></string>
+    <string name="lg_component_delete_message"></string>
+    <string name="lg_level_or_hint"></string>
+    <string name="lg_chapter_routing"></string>
+    <string name="lg_level_zero8_hint"></string>
+    <string name="lg_chip_dmux_info"></string>
+    <string name="lg_sandbox_empty"></string>
+    <string name="lg_level_or_brief"></string>
+    <string name="lg_level_mux_title" translatable="false"></string>
+    <string name="lg_level_add8_title"></string>
+    <string name="lg_chip_join8_label"></string>
+    <string name="lg_component_pins"></string>
+    <string name="lg_chip_cpu_label"></string>
+    <string name="lg_chip_and8_label"></string>
+    <string name="lg_checking"></string>
+    <string name="lg_level_xor_brief"></string>
+    <string name="lg_cd_stars"></string>
+    <string name="lg_chip_join4_label"></string>
+    <string name="lg_level_xnor_brief"></string>
+    <string name="lg_level_dmux_brief"></string>
+    <string name="lg_chapter_basics_desc"></string>
+    <string name="lg_level_add8_hint"></string>
+    <string name="lg_solved_title"></string>
+    <string name="lg_level_title"></string>
+    <string name="lg_component_group"></string>
+    <string name="lg_level_sr_latch_hint"></string>
+    <string name="lg_chip_dff8_info"></string>
+    <string name="lg_level_nibble_swap_brief"></string>
+    <string name="lg_chip_xnor_label"></string>
+    <string name="lg_chip_dff8_label" translatable="false"></string>
+    <string name="lg_level_not_hint"></string>
+    <string name="lg_chip_nib_split_info"></string>
+    <string name="app_name" translatable="false"></string>
+    <string name="lg_level_sr_latch_brief"></string>
+    <string name="lg_chapter_memory_desc"></string>
+    <string name="lg_cd_board"></string>
+    <string name="lg_chip_ram16_label"></string>
+    <string name="lg_chip_bit_label"></string>
+    <string name="lg_chip_input_info"></string>
+    <string name="lg_level_bit_brief"></string>
+    <string name="lg_level_nibble_swap_hint"></string>
+    <string name="lg_chip_not_info"></string>
+    <string name="lg_chapter_memory"></string>
+    <string name="lg_chip_decoder_label"></string>
+    <string name="lg_sandbox_status"></string>
+    <string name="lg_component_name"></string>
+    <string name="lg_chip_ram16_info"></string>
+    <string name="lg_level_xor_hint"></string>
+    <string name="lg_brief_inputs"></string>
+    <string name="lg_chip_ram4_info"></string>
+    <string name="lg_chapter_arithmetic_desc"></string>
+    <string name="lg_level_alu8_hint"></string>
+    <string name="lg_chapter_arithmetic"></string>
+    <string name="lg_col_got"></string>
+    <string name="lg_level_mux_hint"></string>
+    <string name="lg_tagline"></string>
+    <string name="lg_new_component"></string>
+</resources>
