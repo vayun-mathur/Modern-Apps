@@ -137,7 +137,7 @@
     <string name="playback_tempo">Tempo</string>
     <string name="playback_pitch">Tonhöjd</string>
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>
-    <string name="playback_pitch_value"><xliff:g id="value" example="100">%1$d</xliff:g> %%</string>
+    <string name="playback_pitch_value"><xliff:g id="value" example="100">%1$d</xliff:g> %%</string>
     <string name="playback_unhook_pitch">Frikoppla tonhöjden (kan förvränga ljudet)</string>
     <string name="label_player">Spelare</string>
     <string name="label_keep_controls_visible">Visa spelarreglagen hela tiden</string>
