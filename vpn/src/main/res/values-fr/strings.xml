@@ -35,4 +35,11 @@
     <string name="always_on_vpn">VPN permanent</string>
     <string name="mtu_keepalive_s">MTU : %1$s • Maintien de connexion : %2$s s</string>
     <string name="app_name" translatable="false"></string>
+    <string name="geo_server_count"></string>
+    <string name="geo_no_bundles"></string>
+    <string name="browse_by_location"></string>
+    <string name="geo_connect"></string>
+    <string name="geo_search_hint"></string>
+    <string name="geo_no_matches"></string>
+    <string name="geo_picker_title"></string>
 </resources>
