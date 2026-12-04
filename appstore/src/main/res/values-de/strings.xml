@@ -26,7 +26,10 @@
     <string name="sync_in_progress">Synchronisieren…</string>
     <string name="sync_step_fdroid">F-Droid Builds werden geprüft…</string>
     <string name="sync_step_modern_apps">Modern Apps wird überprüft…</string>
-    <plurals name="sync_done"><item quantity="one">Katalog aktualisiert — %1$d Apps</item><item quantity="other">Katalog aktualisiert — %1$d Apps</item></plurals>
+    <plurals name="sync_done">
+        <item quantity="one">Katalog aktualisiert — %1$d Apps</item>
+        <item quantity="other">Katalog aktualisiert — %1$d Apps</item>
+    </plurals>
     <string name="sync_failed_all">Keine der Quellen konnte synchronisiert werden. Ihr bestehender Katalog bleibt unverändert.</string>
     <string name="sync_failed_fdroid">F-Droid wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>
     <string name="sync_failed_modern_apps">Modern Apps wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>
@@ -48,4 +51,5 @@
     <string name="updates_notification_body">Öffne den App Store zur Überprüfung und Installation.</string>
     <string name="updates_channel_name">App aktualisierungen</string>
     <string name="updates_channel_description">Informiert über vorhandene Aktualisierungen ihrer installierten Apps</string>
+    <string name="source_chip_modern_apps" translatable="false"></string>
 </resources>
