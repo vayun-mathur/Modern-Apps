@@ -44,4 +44,5 @@
     <string name="no_definition_available"></string>
     <string name="wheel_spacing_default"></string>
     <string name="letter_selected"></string>
+    <string name="app_name" translatable="false"></string>
 </resources>
