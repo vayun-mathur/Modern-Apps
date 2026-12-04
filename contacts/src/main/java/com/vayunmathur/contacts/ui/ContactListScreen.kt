@@ -107,6 +107,10 @@ fun ContactListScreen(
 
     LazyListScaffold(
         isRefreshing = state.isLoading,
+        // Pull-to-refresh is the manual counterpart of the foreground re-read:
+        // without an onRefresh the scaffold disables the gesture entirely, so
+        // a stale SIM list could only be cleared by swapping the SIM (#934).
+        onRefresh = { actions.refreshContacts() },
         search = if (isSelectionMode) null else ScaffoldSearch(
             query = state.searchQuery,
             onQueryChange = { actions.setSearchQuery(it) },

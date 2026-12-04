@@ -198,6 +198,7 @@ private suspend fun ContactViewModel.importVcfToSim(
     accountName: String,
 ) {
     val subId = accountName.toIntOrNull()
+    var insertedAny = false
     contacts.forEach { contact ->
         val name = contact.name.value.trim().ifEmpty {
             contact.details.phoneNumbers.firstOrNull()?.number ?: ""
@@ -206,9 +207,14 @@ private suspend fun ContactViewModel.importVcfToSim(
         val email = contact.details.emails.firstOrNull()?.address?.trim()
             ?.takeIf { it.isNotEmpty() }
         if (name.isNotBlank() || number.isNotBlank()) {
-            SimContactsDataSource.insertSimContact(app, name, number, email, subId)
+            if (SimContactsDataSource.insertSimContact(app, name, number, email, subId)) {
+                insertedAny = true
+            }
         }
     }
+    // Same convergence re-read as single SIM saves: the caller's immediate
+    // refresh can still serve the ADN provider's pre-write cache (#934).
+    if (insertedAny) scheduleSimConvergenceSync()
 }
 
 /**

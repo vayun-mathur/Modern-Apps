@@ -180,8 +180,11 @@ private suspend fun ContactViewModel.appendSimPhoneNumber(
         if (oldSc != null) SimContactsDataSource.deleteSimContact(app, oldSc)
     }
     // SIM can hold only one number; store the new number as an additional SIM entry
-    SimContactsDataSource.insertSimContact(app, name.ifEmpty { phone }, phone, null, subId)
+    val inserted = SimContactsDataSource.insertSimContact(app, name.ifEmpty { phone }, phone, null, subId)
     syncFromSystem()
+    // Same convergence re-read as SIM saves: the immediate read can still
+    // serve the ADN provider's pre-write cache (#934).
+    if (inserted) scheduleSimConvergenceSync()
 }
 
 private fun ContactViewModel.appendProviderPhoneNumber(

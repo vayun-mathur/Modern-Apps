@@ -47,6 +47,10 @@ data class GroupsUiState(
  */
 interface ContactsActions {
     fun setSearchQuery(query: String) {}
+
+    /** User-forced re-read of every contact source (pull-to-refresh). */
+    fun refreshContacts() {}
+
     fun deleteContact(contact: Contact) {}
     fun saveContact(contact: Contact) {}
     fun addGroup(name: String) {}

@@ -133,6 +133,23 @@ internal fun ContactViewModel.scheduleSimConvergenceSync() {
 internal const val SIM_CONVERGENCE_DELAY_MILLIS = 2_000L
 
 /**
+ * Re-reads every contact source when the app returns to the foreground (#934).
+ *
+ * External SIM edits — another contacts app, a SIM toolkit, a modem-side
+ * update — fire none of the triggers the ViewModel already has: the ICC
+ * provider does not reliably notify `content://icc/adn`, the edit never
+ * touches ContactsContract, and the subscription set is unchanged. Before
+ * this, only a SIM swap (the subscription listener) forced a re-read, so an
+ * externally changed SIM contact stayed stale for the whole session. A
+ * foreground re-read is a lifecycle trigger, not polling: it runs once per
+ * resume, and the initial resume is skipped because init already syncs.
+ */
+fun ContactViewModel.refreshOnForeground() {
+    if (!hasLoadedContacts.value) return
+    viewModelScope.launch { syncFromSystem() }
+}
+
+/**
  * Writes [contact] to the SIM or the contacts provider, telling a provider refusal of
  * the target account (#916) apart from other failures.
  */

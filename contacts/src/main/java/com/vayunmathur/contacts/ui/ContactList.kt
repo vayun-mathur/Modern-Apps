@@ -10,6 +10,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.Route
@@ -18,6 +20,7 @@ import com.vayunmathur.contacts.ui.dialogs.MoveDialogHost
 import com.vayunmathur.contacts.platform.ContactListUiState
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.ContactsActions
+import com.vayunmathur.contacts.platform.refreshOnForeground
 import com.vayunmathur.contacts.platform.loadAccounts
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.launch
@@ -37,6 +40,12 @@ fun ContactList(
     LaunchedEffect(Unit) {
         viewModel.loadContacts()
         viewModel.loadAccounts()
+    }
+
+    // External SIM edits fire no provider/subscription trigger (see
+    // refreshOnForeground), so returning to the app re-reads the SIM (#934).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshOnForeground()
     }
 
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
@@ -76,6 +85,8 @@ fun ContactList(
         sortMode = sortMode,
         onSortModeChange = viewModel::setSortMode,
         actions = object : ContactsActions by viewModel {
+            override fun refreshContacts() = viewModel.loadContacts()
+
             override fun openContact(contact: Contact) = onContactClick(contact)
 
             override fun addContact() = onAddContactClick()
