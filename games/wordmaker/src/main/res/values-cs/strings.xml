@@ -51,4 +51,5 @@
     </plurals>
     <string name="letter_tile">Písmeno %1$s</string>
     <string name="letter_selected">Vybrané</string>
+    <string name="app_name" translatable="false"></string>
 </resources>
