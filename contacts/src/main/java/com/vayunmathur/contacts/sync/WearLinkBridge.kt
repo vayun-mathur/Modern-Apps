@@ -7,24 +7,27 @@ import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
 import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Watch side of WearLink for Contacts: manifest/chunk data items feed
- * [WearContactsStore]'s reassembler, and a completed snapshot publishes
- * watch state back. Replaces the Play-services listener service; delivery
- * is bound to this process being alive.
+ * Watch side of the Watch conduit client for Contacts: manifest/chunk
+ * data items feed [WearContactsStore]'s reassembler, and a completed
+ * snapshot publishes watch state back. Transport is `WearLinkClientNode`
+ * (Messenger to the Watch app's conduit service); this app owns no
+ * RFCOMM link. Delivery is bound to this process being alive; there is
+ * no Play-services listener service.
  */
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
-    private var node: WearLinkNode? = null
+    private var node: WearLinkClientNode? = null
 
     // One store shared with the UI so reassembly state is not split.
     @Volatile
@@ -37,14 +40,14 @@ object WearLinkBridge {
         }
     }
 
-    fun get(context: Context): WearLinkNode {
+    fun get(context: Context): WearLinkClientNode {
         val appContext = context.applicationContext
         return node ?: synchronized(this) {
             node ?: create(appContext).also { node = it }
         }
     }
 
-    private fun create(context: Context): WearLinkNode {
+    private fun create(context: Context): WearLinkClientNode {
         val listener = object : WearLinkListener {
             override fun onData(path: String, body: ByteArray) {
                 val watchStore = store(context)
@@ -63,10 +66,16 @@ object WearLinkBridge {
                 }
             }
         }
-        return WearLinkNode(context, WearContactsProtocol.CAPABILITY, listener).also { it.start() }
+        // Conduit appId = first path segment of the contacts paths (the
+        // ConduitProtocol route key), not the RFCOMM handshake capability.
+        return WearLinkClientNode(
+            context,
+            ConduitProtocol.routeKey(WearContactsProtocol.MANIFEST_PATH),
+            listener,
+        ).also { it.start() }
     }
 
-    /** Live-session check for capability probing (no system node query any more). */
+    /** Live-session check for capability probing (conduit link state, no node query). */
     fun isConnected(context: Context): Boolean = get(context).isConnected
 
     private fun decodeManifest(body: ByteArray): WearContactsManifest =

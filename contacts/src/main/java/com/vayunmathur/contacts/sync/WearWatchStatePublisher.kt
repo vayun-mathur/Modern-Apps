@@ -8,7 +8,7 @@ import com.vayunmathur.library.wearlink.contacts.WearWatchState
 import com.vayunmathur.library.log.Log
 import kotlinx.serialization.encodeToString
 
-/** Watch -> phone transport over WearLink: received-state data item + messages. */
+/** Watch -> phone transport over the conduit client: received-state data item + messages. */
 object WearWatchStatePublisher {
 
     private const val TAG = "WearWatchState"
@@ -24,7 +24,7 @@ object WearWatchStatePublisher {
             WearContactsProtocol.WATCH_STATE_PATH,
             WearContactsProtocol.json.encodeToString(state).encodeToByteArray(),
         )
-        if (!sent) Log.status(TAG, "watch-state publish not delivered (no live session)")
+        if (!sent) Log.status(TAG, "watch-state publish not delivered (conduit link not connected)")
     }
 
     /** Ask the phone to republish the snapshot (e.g. first launch with an empty book). */
@@ -43,6 +43,6 @@ object WearWatchStatePublisher {
 
     private suspend fun sendToPhone(context: Context, path: String, payload: ByteArray) {
         val sent = WearLinkBridge.get(context).sendMessage(path, payload)
-        if (!sent) Log.status(TAG, "message $path not delivered (no live session)")
+        if (!sent) Log.status(TAG, "message $path not delivered (conduit link not connected)")
     }
 }

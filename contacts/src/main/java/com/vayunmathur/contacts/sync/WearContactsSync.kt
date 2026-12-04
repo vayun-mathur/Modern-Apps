@@ -14,8 +14,9 @@ import com.vayunmathur.library.wearlink.contacts.WearWatchState
 import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
-import com.vayunmathur.library.wearlink.WearLinkNode
 import com.vayunmathur.library.wearlink.WearLinkState
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,16 +47,20 @@ fun loadWearContacts(context: Context): List<WearContact> {
 }
 
 /**
- * Phone side of the contacts wear sync over WearLink (RFCOMM,
- * :library:wearlink): presence is a completed handshake, the snapshot is a
- * chunked data item (generation/manifest discipline retained in the payload
- * protocol), watch state is a data item, and request/handoff are messages
- * handled here while this process lives.
+ * Phone side of the contacts wear sync over the Watch conduit client
+ * (:library:wearlink `WearLinkClientNode`: a Messenger binding to the
+ * Watch app's conduit service, not an RFCOMM link this app owns):
+ * presence is the peer-link Connected state the conduit reports, the
+ * snapshot is a chunked data item (generation/manifest discipline retained
+ * in the payload protocol), watch state is a data item, and
+ * request/handoff are messages handled here while this process lives.
  *
- * "No Bluetooth permission / no watch / watch without Contacts" is a normal
- * state ([WearPresence.NO_WATCH]), never a crash. There is no Play-services
- * listener service any more: watch-originated requests arriving while the
- * phone app is dead wait until it next runs and reconnects.
+ * "No Watch app / no watch / watch without Contacts" is a normal state
+ * ([WearPresence.NO_WATCH]), never a crash: with the Watch app absent the
+ * node reports `NotInstalled`/`Unavailable` and the sync stays idle.
+ * There is no Play-services listener service: watch-originated requests
+ * arriving while the phone app is dead wait until it next runs, and the
+ * snapshot republishes on reconnect and on every book change.
  */
 class WearContactsSync(
     private val context: Context,
@@ -94,7 +99,13 @@ class WearContactsSync(
         }
     }
 
-    private val node = WearLinkNode(context, WearContactsProtocol.CAPABILITY, listener)
+    // Conduit appId = first path segment of the contacts paths (the
+    // ConduitProtocol route key), not the RFCOMM handshake capability.
+    private val node = WearLinkClientNode(
+        context,
+        ConduitProtocol.routeKey(WearContactsProtocol.MANIFEST_PATH),
+        listener,
+    )
 
     private var started = false
 
@@ -103,8 +114,10 @@ class WearContactsSync(
         started = true
         scope.launch {
             node.state.collect { linkState ->
+                val wasConnected = watchConnected
                 watchConnected = linkState is WearLinkState.Connected
                 refreshPresence()
+                if (watchConnected && !wasConnected) republish()
             }
         }
         node.start()
@@ -130,7 +143,7 @@ class WearContactsSync(
             // Chunks first, manifest last — sent as one data item for the
             // manifest and one per chunk path, preserving the watch-side
             // reassembler's "apply only when the manifest's count is
-            // complete" rule over WearLink's generation-checked documents.
+            // complete" rule over the conduit's data items.
             var allSent = true
             for (chunk in chunks) {
                 val sent = node.putData(
@@ -144,7 +157,7 @@ class WearContactsSync(
                 WearContactsProtocol.json.encodeToString(manifest).encodeToByteArray(),
             )
             if (!allSent || !manifestSent) {
-                Log.status(TAG, "snapshot publish not fully delivered (no live WearLink session)")
+                Log.status(TAG, "snapshot publish not fully delivered (conduit link not connected)")
             }
         }
     }

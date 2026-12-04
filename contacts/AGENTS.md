@@ -21,8 +21,8 @@ _Install: ./install contacts (dev by default)._
 
 ## One APK, two form factors (phone + watch)
 This module is the single Contacts APK for phones and watches: same
-`applicationId = "com.vayunmathur.contacts"` and signing on both, as the
-WearLink handshake requires. The manifest deliberately declares no
+`applicationId = "com.vayunmathur.contacts"` and signing on both.
+The manifest deliberately declares no
 `android.hardware.type.watch` feature (required=true would block
 phones; required=false is disallowed for this feature), plus
 touchscreen not-required and
@@ -35,10 +35,10 @@ any phone state loads; phones get the list/detail/edit UI. The watch
 activity has no launcher entry of its own (`exported=false`). There
 are no watch receivers in this module.
 
-## Wear sync (WearLink)
+## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.contacts.WearContactsProtocol`; the golden-JSON test in this module (`domain/WearContactsProtocolTest`) pins the shared code's wire format.
-- Snapshot: phone -> watch as chunked data items plus a manifest (`/contacts/snapshot/...`); watch state: watch -> phone (`/contacts/watch-state`); snapshot request and call/message handoff are watch -> phone messages.
-- Phone side `sync/WearContactsSync.kt` publishes the snapshot from `MainActivity` whenever the book changes; watch side `sync/WearLinkBridge.kt` feeds `data/WearContactsStore`'s reassembler and `sync/WearWatchStatePublisher.kt` publishes watch state / requests / handoffs. With no watch or no live WearLink session the sync stays idle and never crashes the phone UI.
+- Snapshot: phone -> watch as chunked conduit data items plus a manifest (`/contacts/snapshot/...`); watch state: watch -> phone (`/contacts/watch-state`); snapshot request and call/message handoff are watch -> phone conduit messages.
+- **Transport: Watch conduit client** — phone side `sync/WearContactsSync.kt` and watch side `sync/WearLinkBridge.kt` (with `sync/WearWatchStatePublisher.kt` publishing watch state / requests / handoffs) use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `contacts`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle and never crashes the phone UI; snapshots republish on conduit `Connected` and on book changes.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over the contact list and a detail carrying the contact id.
@@ -120,9 +120,9 @@ are no watch receivers in this module.
 - com/vayunmathur/contacts/ui/WearMainActivity.kt — watch entry (WearShellActivity, exported=false)
 - com/vayunmathur/contacts/ui/WearRoute.kt, WearContactsApp.kt, WearContactListScreen.kt, WearContactDetailScreen.kt
 - com/vayunmathur/contacts/data/WearContactsStore.kt — watch snapshot store + reassembler
-- com/vayunmathur/contacts/sync/WearContactsSync.kt — phone snapshot publisher
-- com/vayunmathur/contacts/sync/WearLinkBridge.kt — watch snapshot receiver
-- com/vayunmathur/contacts/sync/WearWatchStatePublisher.kt — watch state / request / handoff publisher
+- com/vayunmathur/contacts/sync/WearContactsSync.kt — phone conduit client node; snapshot publish, watch-state receive, request/handoff handling
+- com/vayunmathur/contacts/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into the store reassembler
+- com/vayunmathur/contacts/sync/WearWatchStatePublisher.kt — watch state / request / handoff publisher over the conduit client
 ### intents/ — assistant IPC
 - com/vayunmathur/contacts/intents/GetIntent.kt
 - com/vayunmathur/contacts/intents/InsertIntent.kt

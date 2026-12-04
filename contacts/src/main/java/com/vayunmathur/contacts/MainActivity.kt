@@ -107,7 +107,8 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        com.vayunmathur.library.wearlink.WearLinkPermissions.requestIfNeeded(this)
+        // No Bluetooth prompt here: the Watch app owns the conduit link
+        // and its permission (see sync/WearContactsSync).
         handleIntent(intent)
     }
 

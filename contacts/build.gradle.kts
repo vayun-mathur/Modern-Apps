@@ -28,7 +28,7 @@ dependencies {
     // VCF export/import now uses java.io BufferedReader/Writer – no okio needed
     implementation(libs.libphonenumber)
     // Both sides of the Wear OS sync live in this one APK (same
-    // applicationId and signing, as the WearLink handshake requires):
+    // applicationId and signing on phone and watch):
     // sync/WearContactsSync publishes the phone snapshot, sync/WearLinkBridge
     // receives it on a watch. FormFactor picks the side at runtime.
     implementation(project(":library:wearlink"))
