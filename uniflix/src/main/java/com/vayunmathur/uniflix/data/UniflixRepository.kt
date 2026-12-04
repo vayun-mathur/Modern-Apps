@@ -14,7 +14,7 @@ class UniflixRepository private constructor(context: Context) :
     RoomRepository<UniflixDatabase>(
         context,
         UniflixDatabase::class,
-        "uniflix-db",
+        UNIFLIX_DB_NAME,
         migrations = UniflixDatabase.migrations,
     ) {
 

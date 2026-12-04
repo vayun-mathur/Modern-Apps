@@ -1,17 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Uniflix. Audited state:
+    * databases/uniflix-db — Room DB holding real user data: watchlist,
+      continue-watching positions, user lists, title notes and installed
+      addons (including JS plugin source). Not regenerable cache.
+    * secure_prefs.xml — SQLCipher passphrase wrapped by a non-exportable
+      AndroidKeyStore key.
+    * files/datastore/uniflix_addons.preferences_pb — default addon id.
+
+  The raw uniflix-db file is excluded from both sections: it is
+  SQLCipher-encrypted under a passphrase wrapped by a key that never leaves
+  the old device, so a restored copy cannot be opened and would crash on
+  first launch instead of starting clean. secure_prefs.xml is excluded
+  for the same reason — it is only that wrapped passphrase.
+
+  The user data still migrates: Uniflix declares its own BackupAgent
+  (platform/AppBackupAgent), which uses SqlCipherDbCodec to export the DB
+  to plaintext inside the backup payload and re-encrypt it under the new
+  device's key on restore, plus the uniflix_addons DataStore file. That
+  path is the one that works; the raw file copy would only get in its way.
+
+  SCOPE: Uniflix declares android:backupAgent=".platform.AppBackupAgent"
+  and does NOT set android:fullBackupOnly, so Android uses key/value
+  backup here and the <cloud-backup> section below is NOT consulted.
+  Cloud content is exactly AppBackupAgent's uniflixDbConfigs(this) plus
+  the uniflix_addons DataStore. The rules below govern <device-transfer>,
+  and are the correct control if the backupAgent is ever removed.
+-->
 <data-extraction-rules>
+    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
     <cloud-backup>
         <include domain="root" path="." />
         <include domain="file" path="." />
         <include domain="database" path="." />
+        <exclude domain="database" path="uniflix-db" />
+        <exclude domain="database" path="uniflix-db-wal" />
+        <exclude domain="database" path="uniflix-db-shm" />
+        <exclude domain="database" path="uniflix-db-journal" />
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
         <include domain="external" path="." />
     </cloud-backup>
     <device-transfer>
         <include domain="root" path="." />
         <include domain="file" path="." />
         <include domain="database" path="." />
+        <exclude domain="database" path="uniflix-db" />
+        <exclude domain="database" path="uniflix-db-wal" />
+        <exclude domain="database" path="uniflix-db-shm" />
+        <exclude domain="database" path="uniflix-db-journal" />
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
         <include domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

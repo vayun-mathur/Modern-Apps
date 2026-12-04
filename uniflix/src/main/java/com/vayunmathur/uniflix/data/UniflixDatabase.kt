@@ -12,6 +12,8 @@ import androidx.room3.Upsert
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import android.content.Context
+import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.library.util.DefaultConverters
 import kotlinx.coroutines.flow.Flow
 
@@ -134,6 +136,13 @@ interface UserListDao {
     @Delete
     suspend fun deleteNote(value: TitleNote)
 }
+
+/** On-device database file name for the Uniflix Room database. */
+const val UNIFLIX_DB_NAME = "uniflix-db"
+
+/** Backup config shared by [com.vayunmathur.uniflix.platform.AppBackupAgent]. */
+fun uniflixDbConfigs(context: Context): List<Pair<String, String>> =
+    listOf(UNIFLIX_DB_NAME to DatabaseHelper(context).getPassphrase())
 
 /** Local-only watch state: watchlist, resume positions, lists, notes. No server sync. */
 @ColumnTypeConverters(DefaultConverters::class)

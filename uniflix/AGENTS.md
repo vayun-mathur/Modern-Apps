@@ -27,6 +27,7 @@ Watch/Detail link to the addon manager.
 - URL addons enforce HTTPS except loopback/private (dev); remote `http://` is rejected as `InsecureUrl`
 - `UniflixDatabase` is v3, with `Migration(1,2)` adding `AddonEntity` and `Migration(2,3)` adding `kind`/`jsSource`; default addon id lives in DataStore, ordering in Room priority
 - Private `personal/uniflix_strem/` keeps the native Strem provider + hardcoded TMDB key — never copy those into `uniflix/`
+- Backup: `platform/AppBackupAgent` (declared in the manifest) carries the DB via `SqlCipherDbCodec` (plaintext in the payload, re-encrypted on restore) + the `uniflix_addons` DataStore; the raw `uniflix-db` file and `secure_prefs.xml` are excluded in `data_extraction_rules.xml` — the wrapped passphrase is device-bound, so a raw restored DB cannot be opened
 
 ## Key files
 ### Root — entry + navigation
@@ -51,6 +52,7 @@ Watch/Detail link to the addon manager.
 ### platform/ — ViewModels
 - com/vayunmathur/uniflix/platform/DetailViewModel.kt — registry injection + RegistryFactory
 - com/vayunmathur/uniflix/platform/AddonsViewModel.kt — manager state
+- com/vayunmathur/uniflix/platform/AppBackupAgent.kt — platform backup via SqlCipherDbCodec + uniflix_addons DataStore
 ### ui/ — catalog + manager
 - com/vayunmathur/uniflix/ui/AddonsScreen.kt — manager list host (pushes `Route.AddAddonDialog`)
 - com/vayunmathur/uniflix/ui/AddonDetailScreen.kt — per-addon settings host
