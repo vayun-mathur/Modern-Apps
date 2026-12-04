@@ -395,6 +395,13 @@
     <string name="body_earth">Earth</string>
     <!-- Body switch: Moon option. Noun. -->
     <string name="body_moon">Moon</string>
+    <string name="body_mercury">Mercury</string>
+    <string name="body_venus">Venus</string>
+    <string name="body_mars">Mars</string>
+    <string name="body_jupiter">Jupiter</string>
+    <string name="body_saturn">Saturn</string>
+    <string name="body_uranus">Uranus</string>
+    <string name="body_neptune">Neptune</string>
 
     <!-- SavedPlacesPage: screen title. Noun. -->
     <string name="saved_places_title">Saved places</string>

@@ -43,7 +43,7 @@ class MapChromeState internal constructor(
     var selectedCategory by selectedCategoryState
 
     /**
-     * Which body the globe draws: Earth (vector basemap) or Moon (NASA SVS
+     * Which body the globe draws: Earth (vector basemap) or a bundled raster body (Moon: NASA SVS
      * raster pair). Session-only — deliberately `remember`, not `retain`:
      * rotation keeps it (same composition), but a process restart resets to
      * Earth. A view, not a setting.

@@ -16,6 +16,7 @@ _Install: ./install maps (dev by default)._
 - On-device routing (drive/walk/bike/transit) over a single packed `.mamaps` archive, downloaded once on first launch; viewed areas keep working offline
 - Turn-by-turn navigation with voice (TTS), lane guidance, speed-limit widget, and elevation; Android Auto via `platform/`
 - Place details, saved places, transit departure boards, Street View, parking, and POI search (offline index from the archive; ratings/review counts/summaries are archive-only, `poi_attrs` keys 10-12)
+- Globe body switch (zoomed-out globe only, session-only): Earth vector basemap plus bundled raster globes for Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune and the Moon — colour mosaics for all, packed DEMs for Mercury/Mars/Moon, ring strips for Saturn/Uranus/Neptune; all baked offline (sources/licences in `planet-data/DATASETS.md`, converter `planet-data/convert_planets.py`), never fetched at runtime
 - Google is used for exactly two opt-in features (Settings → Google services): Street View and non-review place details (photos, hours, phone/website, popular times) via `GooglePoiDataSource`. No Google search, traffic, POI discovery or reviews
 - Handles external `geo:` / `google.navigation:` / Google-Maps links from other apps
 **Architecture / data-flow:** `ui/` map surface + sheets over per-concern `platform/` ViewModels (`SelectedFeatureViewModel`, `MapsSearchViewModel`, `SavedPlacesViewModel`, …) → `data/` stores/parsers + `data/OfflineRouter*` routing against the memory-mapped archive; guidance runs in the `service/NavigationService` foreground service via `NavigationSessionManager`. `onCreateBeforeContent`: `NetworkClient.init(FIRST_PARTY)` → delete the legacy `world_z0-6.pmtiles` → route the cold-start deep link; `Content()` gates on the `.mamaps` download before the map renders.
@@ -191,6 +192,7 @@ golden-JSON tests in this module pin the shared code's wire format.
 - com/vayunmathur/maps/ui/theme/BasemapPalette.kt
 - com/vayunmathur/maps/ui/theme/MapChromeMetrics.kt
 ### platform/ + data/ + domain/ + service/ — ViewModels, offline router, navigation service
+- com/vayunmathur/maps/platform/BodyAssetLoader.kt — per-body bundled raster specs + loader (assets/<body>/)
 - com/vayunmathur/maps/platform/SelectedFeatureViewModel.kt
 - com/vayunmathur/maps/platform/MapsSearchViewModel.kt
 - com/vayunmathur/maps/platform/MapsUiContract.kt

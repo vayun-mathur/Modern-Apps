@@ -24,12 +24,12 @@ import com.vayunmathur.library.ui.rememberHaptics
 import com.vayunmathur.maps.R
 
 /**
- * Earth/Moon body switch, shown INSTEAD of [CategoryChips] when the globe is
- * zoomed all the way out.
+ * Body switch, shown INSTEAD of [CategoryChips] when the globe is zoomed all
+ * the way out.
  *
- * One chip reading the current body ("Earth" by default) that opens a two-item
- * menu. Selecting Moon swaps the globe to the NASA SVS raster pair (LROC color
- * + LOLA elevation); Earth restores the vector basemap. Session-only — a
+ * One chip reading the current body ("Earth" by default) that opens a menu of
+ * every body. Selecting a non-Earth body swaps the globe to that body's
+ * bundled raster set; Earth restores the vector basemap. Session-only — a
  * restart resets to Earth (see `MapChromeState.body`).
  *
  * Styled like a category chip (same container fill) so the swap reads as the
@@ -77,5 +77,12 @@ fun BodyDropdown(
 private val MapBody.labelRes: Int
     get() = when (this) {
         MapBody.Earth -> R.string.body_earth
+        MapBody.Mercury -> R.string.body_mercury
+        MapBody.Venus -> R.string.body_venus
+        MapBody.Mars -> R.string.body_mars
+        MapBody.Jupiter -> R.string.body_jupiter
+        MapBody.Saturn -> R.string.body_saturn
+        MapBody.Uranus -> R.string.body_uranus
+        MapBody.Neptune -> R.string.body_neptune
         MapBody.Moon -> R.string.body_moon
     }

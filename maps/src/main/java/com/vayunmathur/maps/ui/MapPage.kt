@@ -41,7 +41,7 @@ import com.vayunmathur.maps.ui.map.NavigationCameraFollow
 import com.vayunmathur.maps.ui.map.rememberMapChromeState
 import com.vayunmathur.maps.platform.PoiMapViewModel
 import com.vayunmathur.maps.platform.MapSettingsViewModel
-import com.vayunmathur.maps.platform.MoonAssetLoader
+import com.vayunmathur.maps.platform.BodyAssetLoader
 import com.vayunmathur.maps.platform.NavigationSessionManager
 import com.vayunmathur.maps.platform.SearchUiState
 import com.vayunmathur.maps.platform.SelectedFeatureViewModel
@@ -151,12 +151,12 @@ fun MapPage(
         }
     }
 
-    // The Moon raster pair, loaded on Moon select (never for Earth sessions) and dropped
-    // again when the body goes back to Earth, so ~37MB of heap and ~40MB of GPU images are
-    // only held while the Moon is actually shown.
+    // The body raster set, loaded on body select (never for Earth sessions) and dropped
+    // again when the body goes back to Earth, so its heap and GPU images are
+    // only held while that body is actually shown.
     var moonTextures by remember { mutableStateOf<MoonTextures?>(null) }
     LaunchedEffect(chrome.body) {
-        moonTextures = if (chrome.body == MapBody.Moon) MoonAssetLoader.load(context) else null
+        moonTextures = if (chrome.body != MapBody.Earth) BodyAssetLoader.load(context, chrome.body) else null
     }
 
     // Resolve the P6 map-theme setting against the OS the same way DynamicTheme does, so the map

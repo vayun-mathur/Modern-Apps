@@ -3,7 +3,10 @@ package com.vayunmathur.maps.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.library.map.MapBody
 import kotlin.test.Test
@@ -12,7 +15,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 
 /**
- * The Earth/Moon body switch.
+ * The body switch (Earth, the seven other planets, and the Moon).
  * Slice-2 coverage for maps (basename B, outside the slice-1 dirs).
  */
 @RunWith(AndroidJUnit4::class)
@@ -28,9 +31,11 @@ class BodyDropdownSlice2Test {
     }
 
     @Test
-    fun `opening the menu offers both bodies`() {
+    fun `opening the menu offers the other bodies`() {
         rule.setContent { BodyDropdown(selected = MapBody.Earth, onSelect = {}) }
         rule.onNodeWithText("Earth").performClick()
+        rule.onNodeWithText("Mercury").assertIsDisplayed()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Moon"))
         rule.onNodeWithText("Moon").assertIsDisplayed()
     }
 
@@ -39,6 +44,7 @@ class BodyDropdownSlice2Test {
         var selected: MapBody? = null
         rule.setContent { BodyDropdown(selected = MapBody.Earth, onSelect = { selected = it }) }
         rule.onNodeWithText("Earth").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Moon"))
         rule.onNodeWithText("Moon").performClick()
         assertEquals(MapBody.Moon, selected)
     }

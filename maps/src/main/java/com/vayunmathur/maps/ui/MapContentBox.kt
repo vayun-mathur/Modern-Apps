@@ -64,7 +64,7 @@ internal fun MapPageScope.MapContentBox(
     // flag invalidates this scope only when the answer flips at the detail threshold.
     val showBodySwitch by remember(camera, globeEnabled, body) {
         derivedStateOf {
-            globeEnabled && camera.position.zoom < GLOBE_DETAIL_ZOOM || body == MapBody.Moon
+            globeEnabled && camera.position.zoom < GLOBE_DETAIL_ZOOM || body != MapBody.Earth
         }
     }
     // No app bar. The map is the whole screen and every piece of chrome floats over it,
