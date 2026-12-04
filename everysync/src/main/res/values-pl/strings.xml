@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">Ustawienia</string>
+    <string name="never_synced"></string>
+    <string name="sync_error_hint"></string>
+    <string name="vault_share"></string>
+    <string name="need_permissions"></string>
+    <string name="vaults_empty"></string>
+    <string name="add_account_title"></string>
+    <string name="sync_calendar"></string>
+    <string name="join_request_sent"></string>
+    <string name="invite_failed"></string>
+    <string name="snapshots_empty"></string>
+    <string name="join_request_failed"></string>
+    <string name="sync_error_undecryptable"></string>
+    <string name="snapshots_title"></string>
+    <string name="no_accounts"></string>
+    <string name="sync_error_local_read"></string>
+    <string name="sync_error_pull_failed"></string>
+    <plurals name="snapshot_row">
+        </plurals>
+    <string name="conflict_policy"></string>
+    <plurals name="snapshot_restored">
+        </plurals>
+    <string name="vault_create_failed"></string>
+    <string name="sync_passwords"></string>
+    <string name="sync_notes"></string>
+    <string name="snapshot_restore_failed"></string>
+    <string name="vaults_title"></string>
+    <string name="vault_create_contacts"></string>
+    <string name="snapshot_take_now"></string>
+    <string name="sync_contacts"></string>
+    <string name="last_synced"></string>
+    <string name="remove_account"></string>
+    <string name="conflict_lww"></string>
+    <string name="snapshot_restore_title"></string>
+    <string name="global_interval"></string>
+    <string name="snapshot_restore_confirm"></string>
+    <string name="conflict_remote"></string>
+    <string name="join_request_sending"></string>
+    <string name="vault_create_calendar"></string>
+    <string name="wifi_only"></string>
+    <string name="syncing"></string>
+    <string name="sync_todos"></string>
+    <string name="sync_now"></string>
+    <string name="conflict_local"></string>
+    <string name="share_link_chooser"></string>
+    <string name="invite_sent"></string>
+    <string name="vault_created"></string>
+    <string name="snapshot_restore"></string>
+    <string name="accounts_title"></string>
+    <string name="app_name" translatable="false"></string>
+    <string name="sync_error_relay_unavailable"></string>
+    <string name="snapshots_description"></string>
+    <string name="safety_code_failed"></string>
+    <string name="vault_new_title"></string>
 </resources>
