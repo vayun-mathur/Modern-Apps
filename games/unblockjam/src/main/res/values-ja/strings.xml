@@ -4,4 +4,16 @@
     <string name="level_selector">パズルの選択</string>
     <string name="pack_selector">パックの選択</string>
     <string name="next_level">次のパズル</string>
+    <string name="action_move_down"></string>
+    <string name="action_move_left"></string>
+    <string name="cd_wall"></string>
+    <string name="action_move_right"></string>
+    <string name="exit"></string>
+    <string name="restart_confirm_message"></string>
+    <string name="action_move_up"></string>
+    <string name="cd_block_at"></string>
+    <string name="restart_confirm_title"></string>
+    <string name="cd_target_block"></string>
+    <string name="back_to_packs"></string>
+    <string name="cd_block"></string>
 </resources>
