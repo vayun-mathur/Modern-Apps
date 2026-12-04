@@ -93,4 +93,6 @@
     <string name="weather_blob_widget_description">天气以有机图形显示 - 大温度配图标，深青色背景</string>
     <string name="set_units">单位</string>
     <string name="gusts">阵风 <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
+    <string name="metric_graph_summary_selected"></string>
+    <string name="metric_graph_summary"></string>
 </resources>
