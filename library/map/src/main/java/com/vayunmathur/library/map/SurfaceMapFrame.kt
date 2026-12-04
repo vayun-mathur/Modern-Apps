@@ -92,10 +92,15 @@ internal fun drawFrame(
 }
 
 /**
- * The Moon raster pair the host pushes for the lunar globe: converted LROC
- * color (RGBA8) + converted LDEM (RG8 packed uint16). Plain holder so the
- * renderer can remember and replay it across re-attach like every other
- * deferred state.
+ * The raster set the host pushes for a non-Earth globe: equirectangular colour
+ * (RGBA8), an RG8 packed-uint16 DEM for the rocky bodies (a 1x1 dummy when the
+ * body has none), and an optional radial ring strip (RGBA8, `ringWidth x 1`)
+ * for the ringed giants. Plain holder so the renderer can remember and replay
+ * it across re-attach like every other deferred state.
+ *
+ * DEM packing: `packed = metres / demUnitMetres + demOffset`, decoded in the
+ * shader as `(packed - demOffset) * demUnitMetres`. The Moon's historical
+ * packing (half-metres + 20000) is the default.
  */
 data class MoonTextures(
     val colorRgba: ByteArray,
@@ -104,13 +109,30 @@ data class MoonTextures(
     val demRg: ByteArray,
     val demWidth: Int,
     val demHeight: Int,
+    val demOffset: Float = 20_000f,
+    val demUnitMetres: Float = 0.5f,
+    /** Normal-nudge per metre of DEM gradient; 0 for DEM-less bodies. */
+    val relief: Float = 0.02f,
+    val ringRgba: ByteArray? = null,
+    val ringWidth: Int = 0,
+    /** Ring inner/outer radii in planetary radii; outer 0 means no rings. */
+    val ringInner: Float = 0f,
+    val ringOuter: Float = 0f,
+    val ringOpacity: Float = 0f,
 ) {
+    val hasDem: Boolean get() = demWidth > 1 && demHeight > 1
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is MoonTextures) return false
         return width == other.width && height == other.height &&
             demWidth == other.demWidth && demHeight == other.demHeight &&
-            colorRgba.contentEquals(other.colorRgba) && demRg.contentEquals(other.demRg)
+            demOffset == other.demOffset && demUnitMetres == other.demUnitMetres &&
+            relief == other.relief && ringWidth == other.ringWidth &&
+            ringInner == other.ringInner && ringOuter == other.ringOuter &&
+            ringOpacity == other.ringOpacity &&
+            colorRgba.contentEquals(other.colorRgba) && demRg.contentEquals(other.demRg) &&
+            (ringRgba?.contentEquals(other.ringRgba ?: ByteArray(0)) ?: (other.ringRgba == null))
     }
 
     override fun hashCode(): Int {
@@ -120,6 +142,7 @@ data class MoonTextures(
         result = 31 * result + demHeight
         result = 31 * result + colorRgba.contentHashCode()
         result = 31 * result + demRg.contentHashCode()
+        result = 31 * result + (ringRgba?.contentHashCode() ?: 0)
         return result
     }
 }

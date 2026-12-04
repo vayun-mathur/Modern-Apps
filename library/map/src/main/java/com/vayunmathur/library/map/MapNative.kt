@@ -128,6 +128,31 @@ internal object MapNative {
         demHeight: Int,
     )
 
+    /**
+     * Upload a non-Earth body's raster set, generalising [setMoonTextures]:
+     * the DEM packing (`demOffset`/`demUnitMetres`), the relief strength, and
+     * an optional ring strip ([ringRgba] is `ringWidth x 1` RGBA8, empty when
+     * the body has no rings; radii in planetary radii). Called once after
+     * attach (and again after any re-attach); bytes are copied to the GPU.
+     */
+    external fun setBodyTextures(
+        handle: Long,
+        colorRgba: ByteArray,
+        width: Int,
+        height: Int,
+        demRg: ByteArray,
+        demWidth: Int,
+        demHeight: Int,
+        demOffset: Float,
+        demUnitMetres: Float,
+        relief: Float,
+        ringRgba: ByteArray,
+        ringWidth: Int,
+        ringInner: Float,
+        ringOuter: Float,
+        ringOpacity: Float,
+    )
+
     /** Drop the Moon raster pair from the GPU; a Moon frame draws the clear colour until the next push. */
     external fun clearMoonTextures(handle: Long)
 

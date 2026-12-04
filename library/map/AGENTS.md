@@ -43,6 +43,7 @@
 - com/vayunmathur/library/map/Mercator.kt
 - com/vayunmathur/library/map/Projection.kt
 - com/vayunmathur/library/map/FrameStatsOverlay.kt
+- Raster body globes (maps-only): `MapBody` in MapOptions.kt, `MoonTextures` holder in SurfaceMapFrame.kt, JNI `setBodyTextures`/`setMoonTextures` in MapNative.kt, Rust `bridge/moon.rs` + `vulkan/renderer/record_moon.rs`/`upload_moon.rs` (`BodyParams`: DEM packing, relief, ring radii/opacity) + `shaders/moon.frag` (disc + equatorial ring projection)
 
 ## Verify (this module only)
 ```

@@ -69,7 +69,7 @@ class MapRendererInstrumentedTest {
             renderer.setRegionMask(null)
             renderer.setTrafficSpeeds(longArrayOf(1L), intArrayOf(-65536))
             renderer.clearTraffic()
-            renderer.setMoonTextures(ByteArray(4), 1, 1, ByteArray(2), 1, 1)
+            renderer.setMoonTextures(MoonTextures(ByteArray(4), 1, 1, ByteArray(2), 1, 1))
             renderer.clearMoonTextures()
             renderer.renderFrame()
             renderer.invalidate()

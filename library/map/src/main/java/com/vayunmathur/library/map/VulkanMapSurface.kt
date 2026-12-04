@@ -286,14 +286,7 @@ internal fun VulkanMapSurface(
         if (moon == null) {
             renderer.clearMoonTextures()
         } else {
-            renderer.setMoonTextures(
-                moon.colorRgba,
-                moon.width,
-                moon.height,
-                moon.demRg,
-                moon.demWidth,
-                moon.demHeight
-            )
+            renderer.setMoonTextures(moon)
         }
     }
 

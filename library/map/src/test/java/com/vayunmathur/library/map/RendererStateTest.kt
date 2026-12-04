@@ -46,7 +46,7 @@ class RendererStateTest {
 
     @Test fun moonAndLifecycle_noSurface() {
         val r = renderer()
-        r.setMoonTextures(ByteArray(4), 1, 1, ByteArray(2), 1, 1)
+        r.setMoonTextures(MoonTextures(ByteArray(4), 1, 1, ByteArray(2), 1, 1))
         r.clearMoonTextures()
         r.globeEnabled = true; r.body = MapBody.Moon
         assertTrue(r.globeEnabled)

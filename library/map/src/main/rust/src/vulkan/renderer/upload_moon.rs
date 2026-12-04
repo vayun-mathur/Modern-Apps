@@ -6,6 +6,8 @@
 //! replaced wholesale on every push, with the old images retired through the
 //! frames-in-flight grace queue.
 use super::{Renderer, TransientBuffers, FRAMES_IN_FLIGHT};
+pub use crate::body_params::{check_body_upload, BodyParams};
+
 use crate::vulkan::context::Context;
 use crate::vulkan::images::SampledImage;
 use ash::vk;
@@ -26,6 +28,7 @@ impl Renderer {
     /// destroyed only after its sets are no longer referenced, which the same
     /// grace guarantees. On failure the previous pair (if any) stays live
     /// rather than half-set.
+    #[allow(clippy::too_many_arguments)]
     pub fn set_moon_textures(
         &mut self,
         color_rgba: &[u8],
@@ -34,21 +37,30 @@ impl Renderer {
         dem_rg: &[u8],
         dem_width: u32,
         dem_height: u32,
+        params: BodyParams,
+        ring_rgba: Option<(&[u8], u32)>,
     ) -> Result<(), String> {
-        if color_rgba.len() != (width as usize) * (height as usize) * 4 {
-            return Err(format!(
-                "moon color is {} bytes for a {width}x{height} RGBA image",
-                color_rgba.len()
-            ));
-        }
-        if dem_rg.len() != (dem_width as usize) * (dem_height as usize) * 2 {
-            return Err(format!(
-                "moon dem is {} bytes for a {dem_width}x{dem_height} RG image",
-                dem_rg.len()
-            ));
-        }
+        let (ring_bytes, ring_width) = ring_rgba.unwrap_or((&[], 0));
+        check_body_upload(
+            color_rgba.len(),
+            width,
+            height,
+            dem_rg.len(),
+            dem_width,
+            dem_height,
+            ring_bytes.len(),
+            ring_width,
+            &params,
+        )?;
         // SAFETY: fresh GPU images; the old ones retire below.
-        let (color, dem) = unsafe {
+        let (color, dem, ring) = unsafe {
+            // Ringless bodies still need a binding-2 image: a 1x1 transparent
+            // dummy keeps the descriptor set valid.
+            let (ring_pixels, rw, rh): (&[u8], u32, u32) = if params.has_rings() {
+                (ring_bytes, ring_width, 1)
+            } else {
+                (&[0, 0, 0, 0], 1, 1)
+            };
             (
                 upload_moon_image(
                     &self.context,
@@ -59,19 +71,28 @@ impl Renderer {
                     vk::Format::R8G8B8A8_UNORM,
                 )?,
                 upload_moon_rg(&self.context, self.command_pool, dem_rg, dem_width, dem_height)?,
+                upload_moon_image(
+                    &self.context,
+                    self.command_pool,
+                    ring_pixels,
+                    rw,
+                    rh,
+                    vk::Format::R8G8B8A8_UNORM,
+                )?,
             )
         };
         // Moon-owned pool for exactly 2 combined-image-sampler descriptors.
         let pool = unsafe {
             let size = vk::DescriptorPoolSize::default()
                 .ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
-                .descriptor_count(2);
+                .descriptor_count(3);
             let info = vk::DescriptorPoolCreateInfo::default()
                 .pool_sizes(std::slice::from_ref(&size))
                 .max_sets(1);
             self.context.device.create_descriptor_pool(&info, None).map_err(|e| {
                 color.destroy(&self.context.device);
                 dem.destroy(&self.context.device);
+                ring.destroy(&self.context.device);
                 format!("create_descriptor_pool(moon) {e:?}")
             })?
         };
@@ -87,6 +108,7 @@ impl Renderer {
                     self.context.device.destroy_descriptor_pool(pool, None);
                     color.destroy(&self.context.device);
                     dem.destroy(&self.context.device);
+                    ring.destroy(&self.context.device);
                     format!("allocate_descriptor_sets(moon) {e:?}")
                 })?
                 .into_iter()
@@ -95,6 +117,7 @@ impl Renderer {
                     self.context.device.destroy_descriptor_pool(pool, None);
                     color.destroy(&self.context.device);
                     dem.destroy(&self.context.device);
+                    ring.destroy(&self.context.device);
                     "moon descriptor pool gave no sets".to_string()
                 })?;
             let color_info = vk::DescriptorImageInfo::default()
@@ -105,6 +128,10 @@ impl Renderer {
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
                 .image_view(dem.view)
                 .sampler(dem.sampler);
+            let ring_info = vk::DescriptorImageInfo::default()
+                .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                .image_view(ring.view)
+                .sampler(ring.sampler);
             let writes = [
                 vk::WriteDescriptorSet::default()
                     .dst_set(set)
@@ -116,6 +143,11 @@ impl Renderer {
                     .dst_binding(1)
                     .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
                     .image_info(std::slice::from_ref(&dem_info)),
+                vk::WriteDescriptorSet::default()
+                    .dst_set(set)
+                    .dst_binding(2)
+                    .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                    .image_info(std::slice::from_ref(&ring_info)),
             ];
             self.context.device.update_descriptor_sets(&writes, &[]);
             set
@@ -129,6 +161,10 @@ impl Renderer {
         if let Some(old_dem) = self.moon_dem.replace(dem) {
             self.retire_moon_image(old_dem);
         }
+        if let Some(old_ring) = self.moon_ring.replace(ring) {
+            self.retire_moon_image(old_ring);
+        }
+        self.body_params = params;
         if let Some(old_pool) = self.moon_pool.replace(pool) {
             self.retire_moon_pool(old_pool);
         }
@@ -147,6 +183,10 @@ impl Renderer {
         if let Some(dem) = self.moon_dem.take() {
             self.retire_moon_image(dem);
         }
+        if let Some(ring) = self.moon_ring.take() {
+            self.retire_moon_image(ring);
+        }
+        self.body_params = BodyParams::MOON;
         if let Some(pool) = self.moon_pool.take() {
             self.retire_moon_pool(pool);
         }

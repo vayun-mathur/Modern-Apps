@@ -165,6 +165,8 @@ impl Renderer {
             sprite_set,
             moon_color: None,
             moon_dem: None,
+            moon_ring: None,
+            body_params: crate::body_params::BodyParams::MOON,
             moon_pool: None,
             moon_set: None,
             command_pool,

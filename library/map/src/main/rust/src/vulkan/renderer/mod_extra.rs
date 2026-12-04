@@ -38,6 +38,10 @@ pub struct Renderer {
     /// colour rather than failing the frame.
     pub(crate) moon_color: Option<SampledImage>,
     pub(crate) moon_dem: Option<SampledImage>,
+    /// Ring strip for the current body (1x1 transparent dummy when ringless).
+    pub(crate) moon_ring: Option<SampledImage>,
+    /// DEM packing / relief / ring parameters for the current body.
+    pub(crate) body_params: crate::body_params::BodyParams,
     /// Moon-owned descriptor pool + sets (color set 0, DEM set 1) for the Moon
     /// pipeline's two-image layout. `None` until the first `set_moon_textures`
     /// push; recreated (old pool destroyed) on every re-push, so a re-attach

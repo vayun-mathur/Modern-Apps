@@ -34,7 +34,7 @@ mod record_symbol;
 mod suppression;
 mod upload;
 mod upload_extra;
-pub(super) mod upload_moon;
+pub(crate) mod upload_moon;
 mod upload_pool;
 mod upload_tail;
 

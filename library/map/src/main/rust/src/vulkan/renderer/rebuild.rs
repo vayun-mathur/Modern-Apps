@@ -93,6 +93,9 @@ impl Drop for Renderer {
             if let Some(image) = &self.moon_dem {
                 image.destroy(&self.context.device);
             }
+            if let Some(image) = &self.moon_ring {
+                image.destroy(&self.context.device);
+            }
             if let Some(pool) = &self.moon_pool {
                 self.context.device.destroy_descriptor_pool(*pool, None);
             }

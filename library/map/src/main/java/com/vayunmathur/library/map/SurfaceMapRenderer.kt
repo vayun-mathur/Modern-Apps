@@ -276,7 +276,7 @@ class SurfaceMapRenderer(
      */
     var globeEnabled: Boolean = false
 
-    /** Which body the globe draws: Earth (default) or the maps-pushed Moon raster pair. */
+    /** Which body the globe draws: Earth (default) or a maps-pushed raster body. */
     var body: MapBody = MapBody.Earth
 
     /**
@@ -285,15 +285,8 @@ class SurfaceMapRenderer(
      * RGBA8, [demRg] is `demWidth x demHeight` RG8 packed uint16. The ~36 MB upload runs on
      * the render thread.
      */
-    fun setMoonTextures(
-        colorRgba: ByteArray,
-        width: Int,
-        height: Int,
-        demRg: ByteArray,
-        demWidth: Int,
-        demHeight: Int,
-    ) {
-        moonTextures = MoonTextures(colorRgba, width, height, demRg, demWidth, demHeight)
+    fun setMoonTextures(textures: MoonTextures) {
+        moonTextures = textures
         applyMoonTextures()
         invalidate()
     }
@@ -545,7 +538,7 @@ class SurfaceMapRenderer(
                 widthDp = viewport.width,
                 heightDp = viewport.height,
                 globe = globe,
-                moon = globe && state.body == MapBody.Moon,
+                moon = globe && state.body != MapBody.Earth,
             )
         }
         if (widthPx <= 0 || heightPx <= 0 || density <= 0f) return null
@@ -555,7 +548,7 @@ class SurfaceMapRenderer(
             widthDp = widthPx / density,
             heightDp = heightPx / density,
             globe = globe,
-            moon = globe && body == MapBody.Moon,
+            moon = globe && body != MapBody.Earth,
         )
     }
 
@@ -817,10 +810,13 @@ class SurfaceMapRenderer(
     private fun applyMoonTextures() {
         val moon = moonTextures ?: return
         onRenderThread { h ->
-            MapNative.setMoonTextures(
+            MapNative.setBodyTextures(
                 h,
                 moon.colorRgba, moon.width, moon.height,
                 moon.demRg, moon.demWidth, moon.demHeight,
+                moon.demOffset, moon.demUnitMetres, moon.relief,
+                moon.ringRgba ?: ByteArray(0), moon.ringWidth,
+                moon.ringInner, moon.ringOuter, moon.ringOpacity,
             )
         }
     }

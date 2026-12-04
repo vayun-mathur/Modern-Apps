@@ -34,6 +34,7 @@
 //! `cargo test` covers tessellation, tile selection, the cache and the camera maths
 //! with no device attached.
 
+pub mod body_params;
 pub mod camera;
 pub mod camera_extra;
 pub mod camera_extra2;

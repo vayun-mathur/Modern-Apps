@@ -37,6 +37,13 @@ class MapOptionsTest {
         assertEquals(LayerOptions(), o.layerOptions)
     }
 
+    @Test fun mapBody_entries() {
+        assertEquals(
+            listOf("Earth", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Moon"),
+            MapBody.entries.map { it.name },
+        )
+    }
+
     @Test fun trafficTable_contentEqualityAndEmpty() {
         val a = TrafficColorTable(longArrayOf(1L, 2L), intArrayOf(10, 20))
         val b = TrafficColorTable(longArrayOf(1L, 2L), intArrayOf(10, 20))

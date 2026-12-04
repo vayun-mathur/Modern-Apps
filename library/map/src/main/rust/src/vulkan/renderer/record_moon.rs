@@ -138,7 +138,12 @@ impl Renderer {
         // rect, so no new vertex path. The quad vertices are -1..1 already; the
         // matrix maps them to the disc: scale = globe diameter in clip units,
         // centred on the viewport centre.
+        let params = self.body_params;
         let r_dp = crate::camera::globe_radius(camera.zoom, camera.center_lat);
+        // Ringed bodies draw past the disc: widen the quad to the ring's
+        // outer radius (in planetary radii) so the annulus has fragments.
+        let ring_extent = if params.has_rings() { params.ring_outer } else { 1.0 } as f64;
+        let r_dp = r_dp * ring_extent;
         let kx = 2.0 / camera.width_dp as f64;
         let ky = 2.0 / camera.height_dp as f64;
         let disc = [
@@ -163,12 +168,21 @@ impl Renderer {
             tile_to_clip: disc,
             // xy: visible-hemisphere centre lon/lat (degrees) for the texture basis.
             color: [camera.center_lon as f32, camera.center_lat as f32, 0.0, 1.0],
-            // xy: camera bearing/pitch (degrees) for the fragment view rotation.
-            line: [camera.bearing_deg as f32, camera.pitch_deg as f32, 0.0, 0.0],
-            // z: DEM relief strength (normal nudge per metre, tuned for the
-            // ±10km LDEM range at globe zoom).
-            misc: [0.0, 0.0, 0.02, camera.time_seconds],
-            morph: [0.0; 4],
+            // DEM packing (offset, metres per unit) + ring radii in planetary
+            // radii, read by `moon.frag`.
+            line: [params.dem_offset, params.dem_unit_metres, params.ring_inner, params.ring_outer],
+            // xy: camera bearing/pitch (degrees) for the fragment view
+            // rotation (the `line` slot the globe path used now carries the
+            // body DEM/ring parameters, so the view rotation rides here);
+            // z: DEM relief strength (normal nudge per metre, tuned per body).
+            misc: [
+                camera.bearing_deg as f32,
+                camera.pitch_deg as f32,
+                params.relief,
+                camera.time_seconds,
+            ],
+            // x: ring opacity (0 = no rings); y: quad extent in radii.
+            morph: [params.ring_opacity, ring_extent as f32, 0.0, 0.0],
         };
         device.cmd_bind_pipeline(
             command_buffer,
