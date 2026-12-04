@@ -33,4 +33,62 @@
     <string name="paste">粘贴</string>
     <string name="bookmarks">书签</string>
     <string name="recent_files">最近使用的文件</string>
+    <string name="folder_name_label"></string>
+    <plurals name="restored_n">
+        </plurals>
+    <plurals name="delete_permanently_title">
+        </plurals>
+    <string name="type_file"></string>
+    <string name="zip_browse_only"></string>
+    <string name="trash_request_failed"></string>
+    <string name="searching_files"></string>
+    <string name="saf_select_count"></string>
+    <string name="trash"></string>
+    <string name="trash_empty"></string>
+    <string name="zip_too_large_to_extract"></string>
+    <string name="storage_usage"></string>
+    <string name="new_name_label"></string>
+    <string name="editor_save_failed"></string>
+    <string name="hide_hidden"></string>
+    <string name="editor_load_failed"></string>
+    <string name="properties"></string>
+    <string name="trash_auto_delete_note"></string>
+    <plurals name="copied_n">
+        </plurals>
+    <string name="could_not_open_zip"></string>
+    <string name="delete_permanently_message"></string>
+    <string name="empty_trash"></string>
+    <plurals name="deleted_forever_n">
+        </plurals>
+    <string name="files_saved"></string>
+    <string name="select_all"></string>
+    <string name="delete_forever"></string>
+    <string name="open_with"></string>
+    <string name="prop_path"></string>
+    <plurals name="cut_n">
+        </plurals>
+    <string name="bookmark_added"></string>
+    <string name="type_folder"></string>
+    <plurals name="ready_to_paste">
+        </plurals>
+    <plurals name="moved_to_trash">
+        </plurals>
+    <string name="prop_items"></string>
+    <string name="unzipping_started_to"></string>
+    <string name="move_failed"></string>
+    <string name="file_name_label"></string>
+    <string name="saf_title_create"></string>
+    <string name="zip_channel_name"></string>
+    <string name="list_view"></string>
+    <string name="saf_title_open"></string>
+    <string name="grid_view"></string>
+    <string name="saf_title_tree"></string>
+    <string name="search_files"></string>
+    <string name="no_search_results"></string>
+    <string name="prop_modified"></string>
+    <string name="no_files"></string>
+    <string name="add_bookmark"></string>
+    <string name="saf_use_this_folder"></string>
+    <string name="create_failed"></string>
+    <string name="show_hidden"></string>
 </resources>
