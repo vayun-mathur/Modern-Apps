@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.Flow
 // touch a DAO directly. Splitting it would only move the same method count elsewhere.
 @Suppress("TooManyFunctions")
 class HealthRepository private constructor(context: Context) :
-    RoomRepository<HealthDatabase>(context, HealthDatabase::class) {
+    RoomRepository<HealthDatabase>(context, HealthDatabase::class, DB_NAME) {
 
     private val dao get() = db.healthDao()
     private val medicalDao get() = db.medicalDao()

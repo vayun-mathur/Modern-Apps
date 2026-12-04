@@ -31,6 +31,7 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/Navigation.kt
 ### data/ — Room entities + repository
 - com/vayunmathur/health/data/HealthRepository.kt
+- com/vayunmathur/health/data/Record.kt — also owns `DB_NAME` (`passwords-db`) and `healthDbConfigs` shared by the backup agent
 - com/vayunmathur/health/data/HealthConverters.kt — Room type converters (`Converters`)
 - com/vayunmathur/health/data/Record.kt
 - com/vayunmathur/health/data/NutritionScaling.kt
@@ -61,6 +62,7 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/platform/DoseActionReceiver.kt
 - com/vayunmathur/health/platform/DoseReminderActivity.kt
 - com/vayunmathur/health/platform/HealthBootReceiver.kt
+- com/vayunmathur/health/platform/AppBackupAgent.kt — platform backup: `SqlCipherDbCodec` re-keys `passwords-db` into the backup payload (raw encrypted file is excluded by `res/xml/data_extraction_rules.xml` on both channels) and carries `files/medical_attachments/` as extra files; food index and sync bookkeeping are not backed up
 ### intents/ — assistant IPC
 - com/vayunmathur/health/intents/GetMetricSummaryIntent.kt — OpenAssistant `health_get_metric_summary`: validated metric/range over a recent local-calendar window, SQL aggregates only (latest/average/min/max/total/count via `HealthRepository` aggregate queries); no raw records cross in the `library.intents.health` DTO
 ### notifications/ + service/ — channels and dose sound

@@ -15,6 +15,8 @@ import androidx.room3.Update
 import androidx.room3.Delete
 import androidx.room3.migration.Migration
 import androidx.sqlite.execSQL
+import android.content.Context
+import com.vayunmathur.library.util.DatabaseHelper
 import kotlinx.serialization.Serializable
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
@@ -394,6 +396,13 @@ interface HealthDao {
     @Query("SELECT * FROM RecipeIngredient WHERE recipeId = :recipeId")
     suspend fun getIngredientsForRecipe(recipeId: String): List<RecipeIngredient>
 }
+
+/** On-disk name of the [HealthDatabase] file (the [com.vayunmathur.library.room.RoomRepository] default). */
+const val DB_NAME = "passwords-db"
+
+/** Backup config shared by [com.vayunmathur.health.platform.AppBackupAgent]. */
+fun healthDbConfigs(context: Context): List<Pair<String, String>> =
+    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
 
 @Database(
     entities = [
