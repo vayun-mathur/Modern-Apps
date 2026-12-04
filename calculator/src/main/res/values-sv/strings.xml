@@ -31,4 +31,5 @@
     <string name="units_widget_description">Omvandla enheter med en blick – tryck för att öppna omvandlaren</string>
     <string name="units_widget_choose_category">Välj enhetskategori</string>
     <string name="absolute_time">Absolut tid</string>
+    <string name="history_entry_content_description"></string>
 </resources>
