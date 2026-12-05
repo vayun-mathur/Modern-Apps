@@ -19,7 +19,6 @@
     <string name="wear_next_ring">Next ring: %1$s</string>
     <string name="wear_rearm">Arm on watch</string>
     <string name="wear_exact_settings">Exact alarm access</string>
-    <string name="wear_request_sync">Sync now</string>
     <string name="wear_timer_presets">Start a timer</string>
     <string name="wear_timer_schedule_failed">Could not schedule that timer on this watch — it is not running.</string>
     <string name="wear_timer_finished">Finished</string>

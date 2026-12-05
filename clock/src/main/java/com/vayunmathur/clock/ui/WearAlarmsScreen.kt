@@ -6,9 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,8 +23,6 @@ import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 import com.vayunmathur.clock.domain.formatWearAlarmDays
 import com.vayunmathur.clock.domain.formatWearAlarmTime
 import com.vayunmathur.clock.domain.resolveWearAlarmDisplay
-import com.vayunmathur.clock.sync.WearLinkBridge
-import kotlinx.coroutines.launch
 
 /**
  * Synced alarms. A row says "Armed on watch" only when the store holds
@@ -36,13 +32,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun WearAlarmsScreen(store: WearClockStore, onBack: () -> Unit, onOpenAlarm: (Long) -> Unit) {
     val persisted by store.state.collectAsState()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val nowMillis = remember(persisted) { System.currentTimeMillis() }
     WearAlarmsContent(
         persisted = persisted,
         nowMillis = nowMillis,
-        onRequestSync = { scope.launch { WearLinkBridge.requestSync(context) } },
         onBack = onBack,
         onOpenAlarm = onOpenAlarm,
     )
@@ -57,7 +50,6 @@ fun WearAlarmsScreen(store: WearClockStore, onBack: () -> Unit, onOpenAlarm: (Lo
 internal fun WearAlarmsContent(
     persisted: com.vayunmathur.clock.data.WearClockPersisted,
     nowMillis: Long,
-    onRequestSync: () -> Unit,
     onBack: () -> Unit,
     onOpenAlarm: (Long) -> Unit,
 ) {
@@ -89,14 +81,6 @@ internal fun WearAlarmsContent(
                 )
                 WearAlarmChip(alarm, state) { onOpenAlarm(alarm.alarmId) }
             }
-        }
-        item {
-            Chip(
-                onClick = onRequestSync,
-                label = { Text(stringResource(R.string.wear_request_sync), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
         }
         item {
             Chip(

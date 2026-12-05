@@ -66,7 +66,6 @@ class WearMetadataPreviews {
                     ),
                 ),
                 nowMillis = FIXED_NOW_MILLIS,
-                onRequestSync = {},
                 onBack = {},
                 onOpenAlarm = {},
             )
