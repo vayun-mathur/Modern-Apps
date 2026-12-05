@@ -48,6 +48,7 @@ fun KartGameScreen(
     state: KartUiState,
     phase: RacePhase,
     actions: KartGameActions,
+    pairingCode: String? = null,
 ) {
     AppScaffold(
         title = state.cup?.let { stringResource(R.string.cup_title, it.name) }
@@ -70,7 +71,7 @@ fun KartGameScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             when (val p = phase) {
-                is RacePhase.Lobby -> LobbyBody(state, p, actions)
+                is RacePhase.Lobby -> LobbyBody(state, p, actions, pairingCode)
                 is RacePhase.Countdown -> CountdownBody(p)
                 is RacePhase.Racing -> RacingBody(p, actions)
                 is RacePhase.Results -> ResultsBody(p, actions)
@@ -84,6 +85,7 @@ private fun LobbyBody(
     state: KartUiState,
     phase: RacePhase.Lobby,
     actions: KartGameActions,
+    pairingCode: String?,
 ) {
     val cup = state.cup
     if (cup == null) {
@@ -119,6 +121,23 @@ private fun LobbyBody(
                 pluralStringResource(R.plurals.lobby_seats, seats, seats),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                stringResource(
+                    R.string.lobby_drivers,
+                    phase.lobby.slots.joinToString(", ") { it.displayName },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (pairingCode != null) {
+            Text(
+                stringResource(R.string.lan_pairing_code, pairingCode),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
             )
         }
         Button(
@@ -200,7 +219,7 @@ private fun ColumnScope.RacingBody(phase: RacePhase.Racing, actions: KartGameAct
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(R.string.race_place, place + 1, displayName(id)),
+                stringResource(R.string.race_place, place + 1, displayName(id, phase.names)),
                 style = MaterialTheme.typography.bodyMedium,
             )
             LinearProgressIndicator(
@@ -293,7 +312,8 @@ private fun formatLapTime(ms: Long): String {
 }
 
 /** Short label for a seat: players keep their join name, AI karts show as rivals. */
-private fun displayName(id: String): String = if (id.startsWith("ai-")) "Rival ${id.removePrefix("ai-")}" else "You"
+private fun displayName(id: String, names: Map<String, String> = emptyMap()): String =
+    if (id.startsWith("ai-")) "Rival ${id.removePrefix("ai-")}" else names[id] ?: "You"
 
 @Composable
 private fun ResultsBody(phase: RacePhase.Results, actions: KartGameActions) {
@@ -304,7 +324,7 @@ private fun ResultsBody(phase: RacePhase.Results, actions: KartGameActions) {
     )
     phase.order.forEachIndexed { place, id ->
         Text(
-            stringResource(R.string.race_place, place + 1, displayName(id)),
+            stringResource(R.string.race_place, place + 1, displayName(id, phase.names)),
             style = MaterialTheme.typography.bodyMedium,
             color = if (id == phase.winner) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurface,

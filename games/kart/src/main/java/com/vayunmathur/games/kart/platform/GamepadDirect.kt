@@ -23,7 +23,7 @@ private const val TAG = "GamepadDirect"
 private const val HAT_THRESHOLD = 0.5f
 
 /**
- * Physical gamepads plugged into the TV: enumeration, buttons, sticks, hot-plug.
+ * Physical gamepads connected to this device: enumeration, buttons, sticks, hot-plug.
  *
  * Each pad takes a seat through the same [ControllerHost] local-player path the phones use, so
  * downstream everything is indistinguishable: the race loop reads `host.inputs` and `host.lobby`

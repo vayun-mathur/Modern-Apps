@@ -26,15 +26,18 @@ private const val TAG = "KartHost"
 private const val PREFS = "kart_host"
 private const val KEY_HOST_ID = "host_id"
 
+/** How often the pairing code is mirrored from the host into [KartHost.pairingCodeFlow]. */
+private const val PAIRING_POLL_MS = 250L
+
 /**
- * The TV-side lobby owner: advertises `_gamepad._tcp`, accepts phones, and exposes the
+ * The LAN lobby owner: advertises `_gamepad._tcp`, accepts phones, and exposes the
  * [ControllerHost] fan-in the race loop reads.
  *
  * Key material is injectable: [publicBundle] is the ML-KEM+ML-DSA bundle from `:library:e2ee-p2p`
  * (`PqcIdentity.publicBundle`), [unsealSecret] opens a sealed session secret with the KEM private
  * half. When [pairingStore] is present, device keys and the host id live in the same non-backed-up
- * file as the identity, so a restored backup can neither impersonate this TV nor silently inherit
- * its paired phones; without it (tests) they fall back to private prefs. Either way the host id
+ * file as the identity, so a restored backup can neither impersonate this phone nor silently
+ * inherit its paired phones; without it (tests) they fall back to private prefs. Either way the host id
  * is a stable id minted once, so re-pairing survives restarts.
  *
  * PQC stays behind the lambdas deliberately: this module never touches the native library
@@ -81,6 +84,15 @@ class KartHost(
     /** The pair code on screen, if a phone is mid-handshake. Null until [start]. */
     val pairingCode: String? get() = inner?.pairingCode
 
+    private val _pairingCode = MutableStateFlow<String?>(null)
+
+    /**
+     * [pairingCode] as a flow, for the lobby UI. The inner host only exposes
+     * the code as a plain property, so it is polled while the host runs;
+     * a code that appears between polls shows within a quarter second.
+     */
+    val pairingCodeFlow: StateFlow<String?> = _pairingCode.asStateFlow()
+
     /**
      * Resolve the host id, build the [ControllerHost], and start advertising + accepting. Safe to
      * call repeatedly; the second call is a no-op rather than a second lobby.
@@ -100,6 +112,12 @@ class KartHost(
         inner = host
         scope.launch { host.lobby.collect { _lobby.value = it } }
         scope.launch { host.inputs.collect { _inputs.value = it } }
+        scope.launch {
+            while (true) {
+                _pairingCode.value = host.pairingCode
+                kotlinx.coroutines.delay(PAIRING_POLL_MS)
+            }
+        }
         scope.launch { acceptLoop(hostId, host) }
     }
 
@@ -120,7 +138,7 @@ class KartHost(
             return
         }
         advertiser.advertise(
-            friendlyName = android.os.Build.MODEL ?: "TV",
+            friendlyName = android.os.Build.MODEL ?: "Phone",
             deviceId = hostId,
             port = server.localPort,
             gameId = "kart",

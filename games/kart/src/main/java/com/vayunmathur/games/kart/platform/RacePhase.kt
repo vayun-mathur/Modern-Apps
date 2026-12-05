@@ -25,8 +25,15 @@ sealed interface RacePhase {
         val totalLaps: Int,
         val lastLapMs: Long? = null,
         val bestLapMs: Long? = null,
+        /** Seat id to join display name, snapshotted at race start. AI seats are absent. */
+        val names: Map<String, String> = emptyMap(),
     ) : RacePhase
 
     /** Across the line. [winner] may be an AI id; [order] is the final standing. */
-    data class Results(val winner: String, val order: List<String>) : RacePhase
+    data class Results(
+        val winner: String,
+        val order: List<String>,
+        /** Seat id to join display name, snapshotted at race start. AI seats are absent. */
+        val names: Map<String, String> = emptyMap(),
+    ) : RacePhase
 }

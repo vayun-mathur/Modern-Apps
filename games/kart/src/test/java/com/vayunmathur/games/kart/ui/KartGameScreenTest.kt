@@ -69,6 +69,51 @@ class KartGameScreenTest {
         assertEquals(0, actions.backs)
     }
 
+    @Test fun lobbyShowsPairingCodeAndDriverNames() {
+        val lobby = LobbyState(
+            gameId = "kart",
+            slots = listOf(
+                PlayerSlot("p1", "You", remote = false),
+                PlayerSlot("p2", "Pixel 9", remote = true),
+            ),
+        )
+        rule.setContent {
+            KartGameScreen(
+                KartUiState(cup = CUPS[0], progress = KartProgress()),
+                RacePhase.Lobby(lobby),
+                KartGameActions.Noop,
+                pairingCode = "482916",
+            )
+        }
+        rule.onNodeWithText(str(R.string.lan_pairing_code, "482916")).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.lobby_drivers, "You, Pixel 9")).assertIsDisplayed()
+    }
+
+    @Test fun lobbyWithoutPairingHidesCodeRow() {
+        rule.setContent {
+            KartGameScreen(
+                KartUiState(cup = CUPS[0], progress = KartProgress()),
+                RacePhase.Lobby(LobbyState(gameId = "kart")),
+                KartGameActions.Noop,
+            )
+        }
+        rule.onNodeWithText(str(R.string.lan_pairing_code, "482916")).assertDoesNotExist()
+    }
+
+    @Test fun racingShowsLanDriverNames() {
+        val phase = RacePhase.Racing(
+            order = listOf("p1", "p2", "ai-0"),
+            lapProgress = emptyMap(),
+            playerLap = 0,
+            totalLaps = 3,
+            names = mapOf("p1" to "You", "p2" to "Pixel 9"),
+        )
+        rule.setContent { KartGameScreen(KartUiState(cup = CUPS[0]), phase, KartGameActions.Noop) }
+        rule.onNodeWithText(str(R.string.race_place, 1, "You")).assertExists()
+        rule.onNodeWithText(str(R.string.race_place, 2, "Pixel 9")).assertExists()
+        rule.onNodeWithText(str(R.string.race_place, 3, "Rival 0")).assertExists()
+    }
+
     @Test fun lobbyWithoutWinsOrSeatsHidesThoseRows() {
         rule.setContent {
             KartGameScreen(

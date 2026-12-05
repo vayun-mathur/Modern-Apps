@@ -12,13 +12,13 @@ import kotlinx.coroutines.flow.map
 private val Context.kartIdentityStore by preferencesDataStore(name = "kart_identity")
 
 /**
- * The TV's long-term secrets: its own ML-KEM identity, and one device key per paired phone.
+ * The phone's long-term secrets: its own ML-KEM identity, and one device key per paired phone.
  *
  * Follows the cast/tv `PairingStore` shape (an [E2eeKeyStore] for
  * `PqcIdentity.loadOrCreate`, plus remembered device keys), with one deliberate
  * difference: keys live in their own `kart_identity` DataStore file, NOT in the
  * shared `datastore_default` that [AppBackupAgent] ships to cloud. Restoring
- * identity keys onto a different TV would let that TV impersonate this one to
+ * identity keys onto a different phone would let that phone impersonate this one to
  * an already-paired phone, with no code shown to give it away — so the file
  * stays off the backup list by living outside `datastoreNames`.
  *
@@ -51,7 +51,7 @@ class KartPairingStore(private val context: Context) : E2eeKeyStore {
     }
 
     /**
-     * This TV's own stable id, generated once.
+     * This phone's own stable id, generated once.
      *
      * Not derived from the ML-KEM bundle: the id is published in the mDNS
      * record, and a public identifier derived from a key is one more thing to

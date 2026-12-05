@@ -44,7 +44,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
     val uiState: StateFlow<KartUiState> = _uiState.asStateFlow()
 
     /**
-     * The TV lobby, backed by a real post-quantum identity.
+     * The LAN lobby, backed by a real post-quantum identity.
      *
      * The identity loads off the main thread (keygen on first run touches the
      * native PQC library): until it lands, [KartHost] refuses handshakes
@@ -69,6 +69,9 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
         },
         pairingStore = pairingStore,
     )
+
+    /** LAN pair code to show while another phone is joining; null when nobody is pairing. */
+    val pairingCode: StateFlow<String?> = kartHost.pairingCodeFlow
 
     private val _racePhase = MutableStateFlow<RacePhase>(RacePhase.Lobby(kartHost.lobby.value))
     /** Lobby → countdown → race → results. The garage reads this alongside [uiState]. */
@@ -236,12 +239,14 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
     }
 
     private fun beginRace(seat: String) {
-        val playerIds = kartHost.latestLobby().slots.map { it.playerId }
+        val slots = kartHost.latestLobby().slots
+        val playerIds = slots.map { it.playerId }
         val seats = if (playerIds.isEmpty()) listOf(seat) else playerIds
+        val names = slots.associate { it.playerId to it.displayName }
         if (KartNative.isAvailable) {
-            beginNativeRace(seat, seats)
+            beginNativeRace(seat, seats, names)
         } else {
-            beginPlaceholderRace(seat, seats)
+            beginPlaceholderRace(seat, seats, names)
         }
     }
 
@@ -249,7 +254,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
      * The native race: the Rust engine owns the sim (seats, AI, items, laps) and ticks itself on
      * its own render thread; this loop only feeds inputs and polls standings for the HUD.
      */
-    private fun beginNativeRace(seat: String, seats: List<String>) {
+    private fun beginNativeRace(seat: String, seats: List<String>, names: Map<String, String>) {
         KartNative.startRace(seats)
         kartHost.host?.startRace()
         val itemLatch = mutableMapOf<String, Boolean>()
@@ -291,6 +296,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
                         winner = ordered.first().player,
                         order = order,
                         bestLapMs = lapState.times.bestLapMs,
+                        names = names,
                     )
                     return@launch
                 }
@@ -303,12 +309,13 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
                     totalLaps = RACE_LAPS,
                     lastLapMs = lapState.times.lastLapMs,
                     bestLapMs = lapState.times.bestLapMs,
+                    names = names,
                 )
             }
         }
     }
 
-    private fun beginPlaceholderRace(seat: String, seats: List<String>) {
+    private fun beginPlaceholderRace(seat: String, seats: List<String>, names: Map<String, String>) {
         val newRace = PlaceholderRace(playerIds = seats)
         race = newRace
         kartHost.host?.startRace()
@@ -355,6 +362,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
                         winner = newRace.winner() ?: order.first(),
                         order = order,
                         bestLapMs = lapState.times.bestLapMs,
+                        names = names,
                     )
                     return@launch
                 }
@@ -368,11 +376,17 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
                     totalLaps = RACE_LAPS,
                     lastLapMs = lapState.times.lastLapMs,
                     bestLapMs = lapState.times.bestLapMs,
+                    names = names,
                 )
             }
         }
     }
-    private fun finishRace(winner: String, order: List<String>, bestLapMs: Long?) {
+    private fun finishRace(
+        winner: String,
+        order: List<String>,
+        bestLapMs: Long?,
+        names: Map<String, String> = emptyMap(),
+    ) {
         tickJob?.cancel()
         tickJob = null
         // Celebration buzz for every remote phone still on the grid.
@@ -382,7 +396,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
         if (winner == localPlayerId) achievementsManager.onAchievementUnlocked("first_win")
         // Finishing banks the next cup below, so a finish is a cup completion.
         achievementsManager.onAchievementUnlocked("cup_complete")
-        _racePhase.value = RacePhase.Results(winner = winner, order = order)
+        _racePhase.value = RacePhase.Results(winner = winner, order = order, names = names)
         val state = _uiState.value
         viewModelScope.launch {
             KartRules.nextCup(state.progress.currentCup)?.let { dataStore.saveCup(it) }

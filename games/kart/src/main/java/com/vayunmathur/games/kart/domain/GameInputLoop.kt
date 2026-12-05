@@ -32,7 +32,7 @@ data class KartControl(
  * one [KartControl] per player per tick.
  *
  * Deadzones and the cubic curve match the voxels `Joystick` feel (0.15 deadzone, then
- * `0.2a + 0.8a³`), so a phone stick and a TV gamepad with the same deflection drive the same line.
+ * `0.2a + 0.8a³`), so a phone stick and a gamepad with the same deflection drive the same line.
  * The game reads the output on its own tick; samples are idempotent snapshots, so a missed frame
  * costs one tick of staleness and repairs itself.
  */

@@ -159,6 +159,13 @@ class KartViewModelTest {
         }
     }
 
+    @Test fun pairingCodeIsQuietUntilSomeoneJoins() {
+        val vm = KartViewModel(app)
+        await("cup loads") { vm.uiState.value.cup != null }
+        // Nobody is mid-handshake, so the lobby shows no code to type anywhere.
+        assertEquals(null, vm.pairingCode.value)
+    }
+
     @Test fun secondViewModelSeesPersistedCupState() {
         val vm = KartViewModel(app)
         await("cup loads") { vm.uiState.value.cup != null }

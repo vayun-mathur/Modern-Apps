@@ -16,9 +16,11 @@ fun KartGamePage(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val racePhase by viewModel.racePhase.collectAsState()
+    val pairingCode by viewModel.pairingCode.collectAsState()
     KartGameScreen(
         state = uiState,
         phase = racePhase,
         actions = viewModel,
+        pairingCode = pairingCode,
     )
 }
