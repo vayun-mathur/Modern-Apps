@@ -142,6 +142,18 @@ class WearFindFamilySync private constructor(context: Context) {
         node.start()
     }
 
+    /**
+     * Push the all-people snapshot now, on request from outside this
+     * process's own triggers: the Watch app's scheduled sync-trigger
+     * intent (see [ConduitSyncTriggerReceiver]). The same publish path
+     * as the Connected and Room-change triggers; a snapshot that cannot
+     * be built yet (store not yet opened) is retried by the Connected
+     * trigger once the conduit link is up.
+     */
+    fun triggerPush() {
+        scope.launch { runCatching { publishSnapshot() } }
+    }
+
     private var liveCollectorsStarted = false
 
     /** Debounced live republishing, started only after a watch actually connects. */
