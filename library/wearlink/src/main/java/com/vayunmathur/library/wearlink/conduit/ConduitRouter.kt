@@ -81,7 +81,9 @@ data class ConduitCounters(
  * registered client. Outbound traffic whose route key does not match the
  * sending registration is refused, so one app cannot speak for another.
  * All methods are synchronized; sinks are called under the lock and must
- * not block (Messenger sends satisfy this).
+ * not block (Messenger sends satisfy this). Iterations that call sinks run
+ * over snapshots, so a sink may safely reenter (register/unregister/publish)
+ * while a fan-out or replay is in flight.
  */
 class ConduitRouter(
     private val maxQueuedPerApp: Int = DEFAULT_MAX_QUEUED_PER_APP,
@@ -142,8 +144,10 @@ class ConduitRouter(
         clients[appId] = downstream
         if (!callerPackage.isNullOrEmpty()) packages[appId] = callerPackage
         counters.putIfAbsent(appId, ConduitCounters())
-        for ((key, body) in dataCache) {
-            if (key.first == appId) downstream.deliverData(key.second, body)
+        // Replay a snapshot: delivering may reenter the router (e.g. the
+        // downstream publishing its own data), which mutates dataCache.
+        for ((key, body) in dataCache.filterKeys { it.first == appId }) {
+            downstream.deliverData(key.second, body)
         }
         queues.remove(appId)?.let { queued ->
             for (message in queued) downstream.deliverMessage(message.path, message.body)
@@ -290,7 +294,10 @@ class ConduitRouter(
         linkState = state
         linkPeer = peerLabel
         linkReason = reason
-        for (client in clients.values) client.deliverStatus(state, peerLabel, reason)
+        // Fan out over a snapshot: delivering may reenter the router and
+        // unregister (the host drops a client whose Messenger send fails),
+        // which would otherwise mutate clients mid-iteration (CME).
+        for (client in clients.values.toList()) client.deliverStatus(state, peerLabel, reason)
     }
 
     @Synchronized

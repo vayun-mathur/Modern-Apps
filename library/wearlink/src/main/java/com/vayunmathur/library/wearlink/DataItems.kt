@@ -85,7 +85,11 @@ object DataItemCodec {
     }
 }
 
-/** Per-path reassembler. Pure; feed DATA frames, get complete documents. */
+/**
+ * Per-path reassembler. Pure; feed DATA frames, get complete documents.
+ * Synchronized: read loops of an old and a newly adopted session can overlap
+ * briefly, and the maps below are not safe for concurrent mutation.
+ */
 class DataReassembler {
     private class Pending(
         val generation: Long,
@@ -100,6 +104,7 @@ class DataReassembler {
     private val appliedGeneration = mutableMapOf<String, Long>()
 
     /** Completed payload for [path], or null while incomplete/stale/corrupt. */
+    @Synchronized
     fun onFrame(frame: WearLinkFrame): ByteArray? {
         if (frame.type != FrameType.DATA) return null
         val chunk = DataChunk.decodeBody(frame.body) ?: return null
@@ -128,6 +133,7 @@ class DataReassembler {
         return bytes
     }
 
+    @Synchronized
     fun lastAppliedGeneration(path: String): Long? = appliedGeneration[path]
 }
 

@@ -179,6 +179,130 @@ class ConduitRouterTest {
         assertEquals(1, router.cachedDataSnapshot().size)
     }
 
+    /**
+     * A downstream that drops another registration while delivering, the
+     * unit-level mirror of ConduitHost.ClientDownstream.send() unregistering
+     * a dead client from inside deliverStatus (RemoteException path).
+     */
+    private class UnregisteringDownstream(
+        private val router: ConduitRouter,
+        private val otherAppId: String,
+    ) : ConduitDownstream {
+        val statuses = mutableListOf<String>()
+
+        /** Set after registration (register() itself replays a status). */
+        var armed = false
+
+        override fun deliverMessage(
+            path: String,
+            body: ByteArray,
+        ): Boolean = true
+
+        override fun deliverData(
+            path: String,
+            body: ByteArray,
+        ): Boolean = true
+
+        override fun deliverStatus(
+            state: String,
+            peerLabel: String?,
+            reason: String?,
+        ): Boolean {
+            statuses.add(state)
+            if (armed) router.unregister(otherAppId)
+            return true
+        }
+
+        override fun deliverStreamOpen(
+            streamId: Long,
+            path: String,
+            header: StreamHeader,
+        ): Boolean = true
+
+        override fun deliverStreamChunk(
+            streamId: Long,
+            body: ByteArray,
+        ): Boolean = true
+
+        override fun deliverStreamClose(
+            streamId: Long,
+            verified: Boolean,
+        ): Boolean = true
+    }
+
+    @Test
+    fun `status fan-out survives clients unregistering each other during delivery`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        val clock = UnregisteringDownstream(router, "notes")
+        val notes = UnregisteringDownstream(router, "clock")
+        router.register("clock", clock)
+        router.register("notes", notes)
+        clock.armed = true
+        notes.armed = true
+        clock.statuses.clear()
+        notes.statuses.clear()
+        // Each delivery removes the other registration mid-iteration (the
+        // dead-Messenger path in the conduit host). Pre-fix this throws
+        // ConcurrentModificationException from the clients iteration.
+        router.setLinkStatus(ConduitProtocol.STATUS_CONNECTED, "watch", null)
+        assertEquals(listOf(ConduitProtocol.STATUS_CONNECTED), clock.statuses)
+        assertEquals(listOf(ConduitProtocol.STATUS_CONNECTED), notes.statuses)
+        assertEquals(emptySet(), router.registeredApps())
+    }
+
+    @Test
+    fun `register replay survives data cache mutation during replay`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        router.onPeerData("/clock/a", bytes("a"))
+        router.onPeerData("/clock/b", bytes("b"))
+        // Downstream that publishes new data for its own app while the
+        // router is replaying the cache into it (dataCache grows under the
+        // replay iteration). Pre-fix this throws CME.
+        val delivered = mutableListOf<String>()
+        val downstream =
+            object : ConduitDownstream {
+                override fun deliverMessage(
+                    path: String,
+                    body: ByteArray,
+                ): Boolean = true
+
+                override fun deliverData(
+                    path: String,
+                    body: ByteArray,
+                ): Boolean {
+                    delivered.add(path)
+                    if (delivered.size == 1) {
+                        router.onLocalData("clock", "/clock/extra", bytes("x"))
+                    }
+                    return true
+                }
+
+                override fun deliverStatus(
+                    state: String,
+                    peerLabel: String?,
+                    reason: String?,
+                ): Boolean = true
+
+                override fun deliverStreamOpen(
+                    streamId: Long,
+                    path: String,
+                    header: StreamHeader,
+                ): Boolean = true
+
+                override fun deliverStreamChunk(
+                    streamId: Long,
+                    body: ByteArray,
+                ): Boolean = true
+
+                override fun deliverStreamClose(
+                    streamId: Long,
+                    verified: Boolean,
+                ): Boolean = true
+            }
+        router.register("clock", downstream)
+        assertEquals(listOf("/clock/a", "/clock/b"), delivered.sorted())
+    }
+
     @Test
     fun `stream open is refused for unregistered app and routed when registered`() {
         val router = ConduitRouter(upstream = FakeUpstream())

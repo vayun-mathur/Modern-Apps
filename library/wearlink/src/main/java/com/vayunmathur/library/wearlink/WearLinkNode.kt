@@ -282,7 +282,9 @@ class WearLinkNode(
                 delay(2_000)
                 continue
             }
-            val peers = transport.bondedPeers()
+            // Snapshot: the dial loop iterates this while connects block, so
+            // it must not alias a live transport-owned list.
+            val peers = ArrayList(transport.bondedPeers())
             if (peers.isEmpty()) {
                 _state.value = WearLinkState.NoBondedPeer
                 delay(backoff.nextDelayMillis())
@@ -398,10 +400,12 @@ class WearLinkNode(
                 }
             }
             failPending()
-            synchronized(receiving) {
-                receiving.values.forEach { runCatching { it.sink.close(false) } }
-                receiving.clear()
+            // Snapshot under the lock, close outside it: sink.close() is
+            // listener code and must not run (or reenter) under the lock.
+            val orphaned = synchronized(receiving) {
+                receiving.values.toList().also { receiving.clear() }
             }
+            orphaned.forEach { runCatching { it.sink.close(false) } }
         }
     }
 
