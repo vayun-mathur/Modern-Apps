@@ -44,7 +44,6 @@ class WearMetadataPreviews {
                 pendingCount = 0,
                 onOpenPage = {},
                 onQuickAdd = {},
-                onRequestSync = { true },
             )
         }
     }
