@@ -118,7 +118,11 @@ class PlayOnTvSession(context: Context) {
         startDiscovery()
     }
 
-    /** Connect to [host]. The client's handshake moves IDLE → CONNECTING → AWAITING_CODE/PAIRED. */
+    /**
+     * Connect to [host]. Open LAN games (Kart, `host.openJoin`) move
+     * IDLE → CONNECTING → PAIRED with no code step; coded hosts still stop
+     * at AWAITING_CODE until [proveCode].
+     */
     fun connect(host: ControllerHostInfo) {
         client.connect(host)
     }

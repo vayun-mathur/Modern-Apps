@@ -164,6 +164,10 @@
     <string name="pad_hosting">Hosting <xliff:g id="game_name" example="Kart">%1$s</xliff:g></string>
     <!-- Button to connect to a found TV. Verb -->
     <string name="pad_connect">Connect</string>
+    <!-- Under a found game: seats taken of seats offered. %1$d = drivers seated, %2$d = capacity. Phrase -->
+    <string name="pad_lobby_count"><xliff:g id="seated" example="2">%1$d</xliff:g> of <xliff:g id="capacity" example="8">%2$d</xliff:g> drivers</string>
+    <!-- Button on a full open game: visible but disabled. Label -->
+    <string name="pad_full">Full</string>
     <!-- Button to search for TVs again. Verb -->
     <string name="pad_rescan">Rescan</string>
     <!-- Pairing prompt. %1$d = number of digits e.g. 6. Imperative sentence -->

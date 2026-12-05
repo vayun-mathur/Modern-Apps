@@ -56,7 +56,10 @@ data class ControllerPadState(
 )
 
 /**
- * The reusable phone-as-controller screen: find a TV, type the PIN, take a seat, drive.
+ * The reusable phone-as-controller screen: find a game, take a seat, drive.
+ *
+ * Open LAN games (Kart) pair on connect, so tapping one goes straight to
+ * the name pane; hosts that still pair with a code show the PIN pane first.
  *
  * The left stick steers and throttles on the same axis slots the TV's `GameInputLoop` reads; the
  * curve matches the voxels `Joystick` feel (0.15 deadzone, then `0.2a + 0.8a³`), so a phone stick
@@ -131,8 +134,35 @@ private fun DiscoveryPane(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (host.capacity > 0) {
+                    Text(
+                        stringResource(
+                            R.string.pad_lobby_count, host.playerCount, host.capacity,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (host.track.isNotEmpty()) {
+                    Text(
+                        host.track,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            Button(onClick = { onConnect(host) }) { Text(stringResource(R.string.pad_connect)) }
+            // A full open game stays visible so the list explains itself, but
+            // it cannot be tapped into a refusal.
+            Button(
+                onClick = { onConnect(host) },
+                enabled = !host.isFull,
+            ) {
+                Text(
+                    stringResource(
+                        if (host.isFull) R.string.pad_full else R.string.pad_connect,
+                    ),
+                )
+            }
         }
     }
     OutlinedButton(onClick = onRescan, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pad_rescan)) }
