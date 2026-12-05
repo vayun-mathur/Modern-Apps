@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.email.R
 import com.vayunmathur.email.ui.composer.EmailHtmlEditorController
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.IconAttachment
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
@@ -40,7 +41,7 @@ fun ComposerAttachmentSection(
     onRemoveAttachment: (Uri) -> Unit,
 ) {
     // Inline images thumbnail row (text-based to avoid heavy deps; WYSIWYG preview already in editor)
-    if (bodyController.inlineImages.isNotEmpty()) {
+    ExpandVisibility(visible = bodyController.inlineImages.isNotEmpty()) {
         val inlineTotal = bodyController.inlineImages.sumOf { uriSize(context, it.localUri) }
         Text(stringResource(R.string.inline_images, bodyController.inlineImages.size, android.text.format.Formatter.formatShortFileSize(context, inlineTotal)), style = MaterialTheme.typography.labelSmall)
         androidx.compose.foundation.lazy.LazyRow(
@@ -76,7 +77,7 @@ fun ComposerAttachmentSection(
         }
     }
 
-    if (attachments.isNotEmpty()) {
+    ExpandVisibility(visible = attachments.isNotEmpty()) {
         attachments.forEach { uri ->
             val attachmentLabel = remember(uri) {
                 "${uriName(context, uri)} · " + android.text.format.Formatter.formatShortFileSize(context, uriSize(context, uri))
