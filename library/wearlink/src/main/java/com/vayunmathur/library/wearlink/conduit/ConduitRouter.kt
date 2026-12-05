@@ -97,6 +97,7 @@ class ConduitRouter(
     )
 
     private val clients = mutableMapOf<String, ConduitDownstream>()
+    private val packages = mutableMapOf<String, String>()
     private val dataCache = mutableMapOf<Pair<String, String>, ByteArray>()
     private val queues = mutableMapOf<String, ArrayDeque<QueuedMessage>>()
     private val inboundStreams = mutableMapOf<Long, String>()
@@ -113,6 +114,20 @@ class ConduitRouter(
     @Synchronized
     fun countersSnapshot(): Map<String, ConduitCounters> = counters.toMap()
 
+    /** appId -> package for every app that has ever registered with a package. */
+    @Synchronized
+    fun registeredPackages(): Map<String, String> = packages.toMap()
+
+    /** Copy of the latest data item per (appId, path), for persistence. */
+    @Synchronized
+    fun cachedDataSnapshot(): Map<Pair<String, String>, ByteArray> = dataCache.toMap()
+
+    /** Seed the cache from a persistent store at host start (latest-wins per key). */
+    @Synchronized
+    fun restoreCachedData(items: Map<Pair<String, String>, ByteArray>) {
+        dataCache.putAll(items)
+    }
+
     @Synchronized
     fun cachedDataCount(): Int = dataCache.size
 
@@ -121,9 +136,11 @@ class ConduitRouter(
     fun register(
         appId: String,
         downstream: ConduitDownstream,
+        callerPackage: String? = null,
     ) {
         if (appId.isEmpty()) return
         clients[appId] = downstream
+        if (!callerPackage.isNullOrEmpty()) packages[appId] = callerPackage
         counters.putIfAbsent(appId, ConduitCounters())
         for ((key, body) in dataCache) {
             if (key.first == appId) downstream.deliverData(key.second, body)

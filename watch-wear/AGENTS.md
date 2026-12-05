@@ -28,6 +28,11 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   path segment.
 - The status screen renders `ConduitRuntime.state` (link state,
   registered apps, per-app counters).
+- Inbound data items are mirrored to the host's persistent
+  latest-wins `ConduitDataStore` (in `:library:wearlink`), so a
+  snapshot pushed while a watch app is not running replays to it on
+  its next registration; watch-originated pushes to the phone land
+  the same way in the phone host's store.
 
 ## Verify (this module only)
 ```

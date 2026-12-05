@@ -169,6 +169,17 @@ class ConduitRouterTest {
     }
 
     @Test
+    fun `registration records the caller package and restored data replays`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        router.restoreCachedData(mapOf(("clock" to "/clock/snapshot") to bytes("persisted")))
+        val fake = FakeDownstream()
+        router.register("clock", fake, "com.vayunmathur.clock")
+        assertEquals(mapOf("clock" to "com.vayunmathur.clock"), router.registeredPackages())
+        assertEquals("persisted", fake.data.single().second.decodeToString())
+        assertEquals(1, router.cachedDataSnapshot().size)
+    }
+
+    @Test
     fun `stream open is refused for unregistered app and routed when registered`() {
         val router = ConduitRouter(upstream = FakeUpstream())
         val header = StreamHeader(3, "abc")

@@ -10,6 +10,7 @@ data class ConduitSnapshot(
     val peerLabel: String? = null,
     val reason: String? = null,
     val registeredApps: Set<String> = emptySet(),
+    val registeredPackages: Map<String, String> = emptyMap(),
     val counters: Map<String, ConduitCounters> = emptyMap(),
     val cachedDataItems: Int = 0,
 )

@@ -88,6 +88,14 @@ class ConduitHost(
 
     val router: ConduitRouter = ConduitRouter(upstream = upstream)
 
+    /**
+     * Persistent latest-wins mirror of the router's data cache, so a
+     * snapshot that arrives while the receiving app is not running
+     * survives this process and is replayed on its next registration —
+     * on both hosts, in both directions.
+     */
+    private val dataStore = ConduitDataStore(File(context.filesDir, "conduit-data"))
+
     private val peerListener: WearLinkListener =
         object : WearLinkListener {
             override fun onMessage(
@@ -102,6 +110,7 @@ class ConduitHost(
                 body: ByteArray,
             ) {
                 router.onPeerData(path, body)
+                dataStore.put(ConduitProtocol.routeKey(path), path, body)
             }
 
             override fun onStreamOpen(
@@ -207,6 +216,7 @@ class ConduitHost(
     val messenger = Messenger(handler)
 
     fun start() {
+        router.restoreCachedData(dataStore.load())
         node.start()
         scope.launch {
             node.state.collectLatest { state ->
@@ -276,7 +286,7 @@ class ConduitHost(
         }
         if (!ConduitProtocol.owns(appId, "/$appId/")) return
         registrations[replyTo] = appId
-        router.register(appId, ClientDownstream(appId, replyTo))
+        router.register(appId, ClientDownstream(appId, replyTo), caller)
         publishSnapshot()
     }
 
@@ -304,11 +314,10 @@ class ConduitHost(
         data: Bundle,
     ) {
         val appId = registeredApp(replyTo, data) ?: return
-        router.onLocalData(
-            appId,
-            data.getString(ConduitProtocol.KEY_PATH) ?: return,
-            data.getByteArray(ConduitProtocol.KEY_BODY) ?: ByteArray(0),
-        )
+        val path = data.getString(ConduitProtocol.KEY_PATH) ?: return
+        val body = data.getByteArray(ConduitProtocol.KEY_BODY) ?: ByteArray(0)
+        router.onLocalData(appId, path, body)
+        dataStore.put(appId, path, body)
         publishSnapshot()
     }
 
@@ -375,6 +384,7 @@ class ConduitHost(
                 peerLabel = peer ?: currentPeer,
                 reason = reason ?: currentReason,
                 registeredApps = router.registeredApps(),
+                registeredPackages = router.registeredPackages(),
                 counters = router.countersSnapshot(),
                 cachedDataItems = router.cachedDataCount(),
             ),

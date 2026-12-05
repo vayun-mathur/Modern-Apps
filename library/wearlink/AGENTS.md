@@ -29,14 +29,31 @@ Migrated: clock, launcher, calendar, weather, music, notes, maps, appstore, cont
 
 The `conduit/` package is the Watch conduit contract and core:
 `ConduitProtocol` (Messenger codes/keys), `ConduitRouter` (pure
-routing: registrations, latest-data replay, bounded queue for
-unregistered apps, status fan-out, counters), `WearLinkClientNode`
-(drop-in `WearLinkNode` replacement over the conduit binding; reports
-`NotInstalled`/`Unavailable` when the Watch app is absent), and
-`ConduitHost`/`ConduitRuntime` used by the two Watch apps'
-`ConduitService`s. Merged phone/watch pairs ship as single APKs whose phone and watch
-experiences pick their side at runtime. This module declares no
-Bluetooth permissions; only the Watch apps (:watch, :watch:wear) do.
+routing: registrations with caller packages, latest-data replay,
+bounded queue for unregistered apps, status fan-out, counters),
+`WearLinkClientNode` (drop-in `WearLinkNode` replacement over the
+conduit binding; reports `NotInstalled`/`Unavailable` when the Watch
+app is absent), and `ConduitHost`/`ConduitRuntime` used by the two
+Watch apps' `ConduitService`s. Merged phone/watch pairs ship as
+single APKs whose phone and watch experiences pick their side at
+runtime. This module declares no Bluetooth permissions; only the
+Watch apps (:watch, :watch:wear) do.
+
+Push sync runs on three triggers, all converging on each app's
+existing conduit publish path (snapshots are conduit data items;
+per-app wire formats are unchanged): (1) the phone Watch app's
+scheduled intent — `ConduitSync` is the contract (action
+`com.vayunmathur.watch.action.SYNC_TRIGGER`, `appId` extra, no data;
+receivers are exported only under the `CONDUIT` signature permission
+and the sender package-addresses the intent; `ConduitSyncDispatcher`
+fans it out to the registered appId->package registry, tolerating
+absent apps); (2) a phone app's own data changing (immediate publish
+by that app); (3) a watch app's own data changing (immediate publish
+over its conduit client, watch->phone). `ConduitDataStore` is the
+persistent latest-wins, size-capped mirror of the router data cache
+(one store per conduit host, keyed by appId+path, restored at host
+start), so data pushed while the receiving app is not running is
+replayed to it on its next registration, in either direction.
 
 ## Verify
 ```
