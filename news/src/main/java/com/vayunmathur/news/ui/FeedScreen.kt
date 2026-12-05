@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.adaptiveGridCells
@@ -119,7 +120,7 @@ internal fun FeedContent(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (!searching) {
+            ExpandVisibility(visible = !searching) {
             // Category chips (single-select, "All" = no category filter).
             val categories = (SourceCatalog.categoriesAmong(SourceCatalog.sources) +
                 listOfNotNull(categoryFilter)).distinct()
