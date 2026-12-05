@@ -14,6 +14,7 @@ import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconDragHandle
 import com.vayunmathur.library.ui.IconSearch
+import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
@@ -79,6 +80,7 @@ fun LocationsScreen(
     onClose: () -> Unit = {},
     onSearchLocation: () -> Unit = {},
     onUseDeviceLocation: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     wearStatusText: String? = null,
 ) {
     var longPressedLocation: SavedLocation? by remember { mutableStateOf(null) }
@@ -126,6 +128,11 @@ fun LocationsScreen(
                 navigationIcon = {
                     IconButton(onClick = onClose) {
                         IconBack(tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        IconSettings(tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
             )

@@ -116,6 +116,7 @@ fun LocationsPage(
         onClose = onClose,
         onSearchLocation = { backStack.add(Route.SearchLocation) },
         onUseDeviceLocation = onAddCurrentLocation,
+        onOpenSettings = { backStack.add(Route.Settings) },
         wearStatusText = wearStatusText,
     )
 }

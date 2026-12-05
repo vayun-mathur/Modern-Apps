@@ -10,6 +10,7 @@ import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.data.SavedLocation
 import com.vayunmathur.weather.data.WeatherRepository
+import com.vayunmathur.weather.data.WeatherPrefs
 import com.vayunmathur.weather.data.WeatherRefreshWorker
 import com.vayunmathur.weather.data.weatherJson
 import com.vayunmathur.weather.domain.SelectedDateOrTime
@@ -55,6 +56,17 @@ class WeatherViewModel(
     },
 ) : AndroidViewModel(application), WeatherActions {
 
+    /** The app's only preferences owner; the settings page binds through it. */
+    val prefs: WeatherPrefs = WeatherPrefs(application)
+
+    /** Background hourly refresh setting; true until the user turns it off. */
+    val backgroundRefresh: StateFlow<Boolean> = prefs.backgroundRefresh
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setBackgroundRefresh(enabled: Boolean) {
+        viewModelScope.launch { prefs.setBackgroundRefresh(enabled) }
+    }
+
     val wearSyncState = com.vayunmathur.weather.sync.WearWeatherSync.get(application).state
     fun syncWearNow() = com.vayunmathur.weather.sync.WearWeatherSync.get(getApplication()).syncNow()
     val savedLocations: StateFlow<List<SavedLocation>?> = repository.locations
@@ -96,7 +108,17 @@ class WeatherViewModel(
     }
 
     init {
-        WeatherRefreshWorker.scheduleHourlyRefresh(application)
+        // The hourly worker follows the background-refresh setting: schedule
+        // while it is on, cancel while it is off (the default is on).
+        viewModelScope.launch {
+            prefs.backgroundRefresh.collect { enabled ->
+                if (enabled) {
+                    WeatherRefreshWorker.scheduleHourlyRefresh(application)
+                } else {
+                    WeatherRefreshWorker.cancelHourlyRefresh(application)
+                }
+            }
+        }
         com.vayunmathur.weather.sync.WearWeatherSync.get(application).start()
     }
 

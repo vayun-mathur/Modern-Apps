@@ -215,4 +215,17 @@
     <string name="weather_temp_format"><xliff:g id="temp" example="22">%1$d</xliff:g>°</string>
     <!-- Blob widget description shown in widget picker. Full sentence -->
     <string name="weather_blob_widget_description">Weather in an organic blob - big temperature with icon, dark teal background</string>
+
+    <!-- Settings: refresh section heading. Noun -->
+    <string name="settings_refresh">Refresh</string>
+    <!-- Settings: background refresh toggle title. Noun phrase -->
+    <string name="settings_background_refresh">Background refresh</string>
+    <!-- Settings: background refresh toggle description. Full sentence -->
+    <string name="settings_background_refresh_description">Update saved locations every hour in the background.</string>
+    <!-- Settings: display section heading. Noun -->
+    <string name="settings_display">Display</string>
+    <!-- Settings: current units info title. Noun phrase -->
+    <string name="settings_current_units">Current units</string>
+    <!-- Settings: units action description. Full sentence -->
+    <string name="settings_units_description">Units follow your device\'s regional preferences.</string>
 </resources>

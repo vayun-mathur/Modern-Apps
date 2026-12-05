@@ -21,6 +21,10 @@ sealed interface Route : NavKey {
     @Serializable
     data object SearchLocation : Route
 
+    /** App settings (library settings page; see ui/SettingsPage.kt). */
+    @Serializable
+    data object Settings : Route
+
     /** Immutable value describing weather map. */
     @Serializable
     data class WeatherMap(

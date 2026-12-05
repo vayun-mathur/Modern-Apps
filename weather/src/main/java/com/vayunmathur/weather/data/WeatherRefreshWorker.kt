@@ -59,6 +59,11 @@ class WeatherRefreshWorker(
         private const val TAG = "WeatherRefresh"
         private const val WORK_NAME = "WeatherHourlyRefresh"
 
+        /** Cancels the hourly refresh, e.g. when the user turns it off in Settings. */
+        fun cancelHourlyRefresh(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        }
+
         fun scheduleHourlyRefresh(context: Context) {
             // The worker only fetches small forecast bundles, so CONNECTED
             // (metered allowed) matches the other hourly network syncs in
