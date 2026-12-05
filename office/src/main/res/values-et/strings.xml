@@ -270,7 +270,6 @@
     <string name="normal_1">● Tavaline</string>
     <string name="wide">● Lai</string>
     <string name="wide_1">Lai</string>
-    <string name="turn_on_online_sharing_to_collaborate_on">Lülita sisse veebipõhine jagamine, et dokumente reaalajas ühiselt töödelda. See loob su krüptovõtmed ja seadme tunnuse ning registreerib su seadme, et teised saaksid sinuga faile jagada. Mitte midagi ei looda ega saadeta enne, kui sa selle funktsionaalsuse sisse lülitad.</string>
     <string name="document_dark_mode">✓ Dokumendivaade tumedas kujunduses</string>
     <string name="document_dark_mode_1">Dokumendivaade tumedas kujunduses</string>
     <string name="document_theme">Dokumendi kujundus</string>

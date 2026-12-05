@@ -44,7 +44,6 @@
     <string name="epub_epub">EPUB (.epub)…</string>
     <string name="meta_modified">Modifié le</string>
     <string name="speaker_notes_1">Notes du présentateur…</string>
-    <string name="turn_on_online_sharing_to_collaborate_on">Activez le partage en ligne pour collaborer sur des documents en temps réel. Cela génère vos clés de chiffrement et un identifiant d’appareil, puis enregistre votre appareil afin que d’autres personnes puissent partager des documents avec vous. Rien n’est créé ni envoyé tant que vous ne l’activez pas.</string>
     <string name="next">Suivant ▶</string>
     <string name="empty_spreadsheet">Feuille de calcul vide</string>
     <string name="insert_chart">Insérer un graphique</string>

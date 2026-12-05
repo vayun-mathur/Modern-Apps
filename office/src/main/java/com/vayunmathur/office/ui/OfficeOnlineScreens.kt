@@ -115,12 +115,6 @@ internal fun OnlineDisabledScreen(onEnable: () -> Unit) {
         ) {
             Spacer(Modifier.height(SpacingScreen))
             Text(stringResource(R.string.online_sharing_is_off), style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(SpacingSm))
-            Text(stringResource(R.string.turn_on_online_sharing_to_collaborate_on),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
             Spacer(Modifier.height(SpacingScreen))
             Button(
                 onClick = onEnable,

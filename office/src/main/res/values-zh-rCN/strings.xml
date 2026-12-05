@@ -156,7 +156,6 @@
     <string name="bring_to_front">置于顶层</string>
     <string name="special_character_1">特殊字符…</string>
     <string name="speaker_notes_1">演讲者备注…</string>
-    <string name="turn_on_online_sharing_to_collaborate_on">开启在线共享功能，即可实时协作处理文档。这会生成您的加密密钥和设备 ID，并注册您的设备，以便他人可以与您共享文档。在您启用此功能之前，不会创建或发送任何内容。</string>
     <string name="insert_chart">插入图表</string>
     <string name="move_paragraph_up">段落上移</string>
     <string name="anonymous">匿名</string>

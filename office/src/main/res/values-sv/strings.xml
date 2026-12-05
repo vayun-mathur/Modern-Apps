@@ -239,7 +239,6 @@
     <string name="number_format">Talformat</string>
     <string name="number_2_dp">Tal (2 decimaler)</string>
     <string name="save_failed">Det gick inte att spara: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
-    <string name="turn_on_online_sharing_to_collaborate_on">Aktivera delning online för att samarbeta i dokument i realtid. Det skapar dina krypteringsnycklar och ett enhets-id samt registrerar enheten så att andra kan dela med dig. Inget skapas eller skickas förrän du aktiverar det.</string>
     <string name="anonymous">Anonym</string>
     <string name="annotation_author_date"><xliff:g id="author" example="Anonymous">%1$s</xliff:g><xliff:g id="date_suffix" example=" · 2024-01-01">%2$s</xliff:g></string>
     <string name="tracked_change_author_date"><xliff:g id="change_type" example="Insertion">%1$s</xliff:g> · <xliff:g id="author" example="Unknown">%2$s</xliff:g><xliff:g id="date_suffix" example=" · 2024-01-01">%3$s</xliff:g></string>

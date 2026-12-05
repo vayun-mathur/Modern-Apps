@@ -483,7 +483,6 @@
     <string name="save_failed">Błąd zapisu: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
     <!-- OfficeViewModel: Toast saved successfully -->
     <!-- MainActivity: Explanation prompting user to enable online sharing for real-time collaboration. Full sentence. -->
-    <string name="turn_on_online_sharing_to_collaborate_on">Włącz udostępnianie online, aby współpracować nad dokumentami w czasie rzeczywistym. Spowoduje to wygenerowanie kluczy szyfrowania oraz identyfikatora urządzenia, a także zarejestruje urządzenie, umożliwiając innym udostępnianie plików. Nic nie zostanie utworzone ani wysłane, dopóki nie włączysz tej opcji.</string>
     <!-- MainActivity: Fallback author name Anonymous. Noun. -->
     <string name="anonymous">Anonimowy</string>
     <!-- MainActivity: Fallback author Unknown. Noun. -->

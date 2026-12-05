@@ -194,7 +194,6 @@
     <string name="row_column_size">حجم الصف/العمود…</string>
     <string name="number_format">تنسيق الأرقام</string>
     <string name="number_2_dp">أرقام (2 dp)</string>
-    <string name="turn_on_online_sharing_to_collaborate_on">فعِّل المشاركة عبر الإنترنت للتعاون في المستندات في الوقت الفعلي. يؤدي هذا لإنشاء مفاتيح تشفير خاصتّك ومعرّف جهاز وتسجيل جهازك حتى يتمكن الآخرون من المشاركة معك. لا يتم إنشاء أي شيء أو إرساله حتى تقوم بتفعيله.</string>
     <string name="anonymous">مجهول</string>
     <string name="on">مفعّل</string>
     <string name="off">متوقف</string>

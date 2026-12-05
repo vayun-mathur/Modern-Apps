@@ -186,7 +186,7 @@ class Slice4MenuBarOnlineTest {
         rule.setContent {
             OnlineTab(viewModel = viewModel, onOpenDoc = {})
         }
-        // Long explainer sits below spacers: existence only.
-        rule.onNodeWithText("Turn on online sharing", substring = true).assertExists()
+        rule.onNodeWithText("Online sharing is off").assertExists()
+        rule.onNodeWithText("Enable online sharing").assertExists()
     }
 }

@@ -485,7 +485,6 @@
     <!-- OfficeViewModel: Toast error when save fails. %1$s=error reason/message -->
     <string name="save_failed">Save failed: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
     <!-- MainActivity: Explanation prompting user to enable online sharing for real-time collaboration. Full sentence. -->
-    <string name="turn_on_online_sharing_to_collaborate_on">Turn on online sharing to collaborate on documents in real time. This generates your encryption keys and a device id and registers your device so others can share with you. Nothing is created or sent until you enable it.</string>
 
     <!-- MainActivity: Fallback author name Anonymous. Noun. -->
     <string name="anonymous">Anonymous</string>

@@ -218,7 +218,6 @@
     <string name="number_2_dp">Номер (2 dp)</string>
     <string name="center">Центр</string>
     <string name="save_failed">Сохранить не удалось: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
-    <string name="turn_on_online_sharing_to_collaborate_on">Включите онлайн-обмен, для колаборации в реальном времени. Это генерирует ключи шифрования и регистрирует id вашего устройствао, чтобы другие могли поделиться с вами. Ничто не создается или не отправляется, пока вы не включите шифрование.</string>
     <string name="anonymous">Анонимный</string>
     <string name="insert_chart">Вставить чарт</string>
     <string name="edit_chart">Редактировать чарт</string>
