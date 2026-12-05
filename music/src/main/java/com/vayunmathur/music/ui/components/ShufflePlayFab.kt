@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.vayunmathur.library.ui.FloatingActionButton
+import com.vayunmathur.library.ui.PopVisibility
 import com.vayunmathur.library.ui.IconShuffle
 import com.vayunmathur.music.data.Music
 import com.vayunmathur.music.ui.SOURCE_ALL_SONGS
@@ -22,7 +23,7 @@ fun ShufflePlayFab(musicViewModel: MusicViewModel) {
 /** Shuffle-everything FAB. Hidden while the library is still empty. */
 @Composable
 fun ShufflePlayFab(songs: List<Music>, onShuffle: () -> Unit) {
-    if (songs.isNotEmpty()) {
+    PopVisibility(visible = songs.isNotEmpty()) {
         FloatingActionButton(onShuffle) {
             IconShuffle()
         }
