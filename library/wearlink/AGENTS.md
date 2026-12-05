@@ -26,6 +26,12 @@ and wear app modules (which may not depend on each other). Golden-JSON
 tests stay in each app module and pin the shared code's wire format.
 Migrated: clock, launcher, calendar, weather, music, notes, maps, appstore, contacts, findfamily, todo, communicate, camera. Remaining pairs are listed in
 `docs/structure/wear-protocol-pairs.tsv`.
+The contacts protocol (`contacts/WearContactsProtocol`) carries, additively,
+each contact's joined messenger platforms per action (call/message/video)
+and a bounded photo (≤96 px, ≤8,192 decoded bytes per contact, ≤512,000
+decoded photo bytes per snapshot, letter-avatar fallback), and its handoff
+request carries kind (call/message/video/email), platform and contact id;
+older snapshots and handoffs decode with empty/absent defaults.
 
 The `conduit/` package is the Watch conduit contract and core:
 `ConduitProtocol` (Messenger codes/keys), `ConduitRouter` (pure
