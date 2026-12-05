@@ -26,6 +26,9 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import com.vayunmathur.contacts.platform.PackageUtils
 import com.vayunmathur.contacts.platform.WearDeviceCapabilities
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import com.vayunmathur.contacts.sync.WearLinkBridge
 import com.vayunmathur.contacts.sync.WearWatchStatePublisher
 import com.vayunmathur.library.wearlink.contacts.WearAction
 import com.vayunmathur.library.wearlink.contacts.WearActionOption
@@ -96,6 +99,7 @@ fun WearContactDetailScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 )
             }
+            wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/contacts/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
             items(actions) { option ->
                 Chip(
                     onClick = {

@@ -133,6 +133,10 @@ class WearContactsSync(
         }
 
         override fun onMessage(path: String, body: ByteArray) {
+            if (path.endsWith("/open-on-phone")) {
+                runCatching { context.startActivity(Intent(context, com.vayunmathur.contacts.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                return
+            }
             when (path) {
                 WearContactsProtocol.REQUEST_SNAPSHOT_PATH -> republish()
                 WearContactsProtocol.HANDOFF_PATH -> handleHandoff(body)

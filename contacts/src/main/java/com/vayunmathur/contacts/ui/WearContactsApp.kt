@@ -50,14 +50,6 @@ fun WearContactsApp(
                                 .padding(horizontal = 12.dp, vertical = 4.dp),
                         )
                     }
-                    item {
-                        Chip(
-                            onClick = { navigate(WearRoute.ContactList) },
-                            label = { Text("Back", maxLines = 1) },
-                            colors = ChipDefaults.secondaryChipColors(),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                        )
-                    }
                 }
             }
         }
