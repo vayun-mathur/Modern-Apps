@@ -182,5 +182,5 @@
 ```
 ./gradlew :library:ui:compileDevKotlin
 ./gradlew :library:ui:lint
-python3 scripts/check_icons_parity.py <old Icons.kt> library/ui/src/main/java/com/vayunmathur/library/ui/Icons.kt library/ui/build/generated/kotlin/generateDebugIcons/IconsGenerated.kt
+python3 scripts/check_icons_parity.py <old Icons.kt> library/ui/src/main/java/com/vayunmathur/library/ui/Icons.kt library/ui/build/generated/kotlin/generateDevIcons/IconsGenerated.kt
 ```

@@ -435,18 +435,21 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             initWith(getByName("release"))
             isMinifyEnabled = false
             isShrinkResources = false
-            // The Compose screenshot-test plugin (com.android.compose.screenshot) only
-            // registers its per-variant render tasks (preview/update/validateDevScreenshotTest)
-            // for a variant whose component is debuggable. `dev` is our testBuildType and is
-            // built from `release` (initWith), which is not debuggable, so without this the
-            // render tasks are never created and `metadata` fails with "No rendered previews
-            // found". `dev` is a developer build and never ships, so debuggable is correct here.
-            isDebuggable = true
-            // Libraries publish only debug/release variants. Prefer `debug`
-            // for `dev` consumers: library code is identical in both variants
-            // (libraries never minify), and `debug` is the variant library
-            // unit tests already build, so assembleDev reuses those outputs
-            // instead of compiling every library's release variant as well.
+            // Dev variants are not debuggable (owner direction): a dev APK
+            // installed on a device must not expose a debugger attach point.
+            // initWith(release) already leaves this false; it is stated here
+            // so the intent survives any change to the release type. The
+            // Compose screenshot-test render tasks are host-side renders of
+            // the testBuildType variant and do not need the installed APK to
+            // be debuggable.
+            isDebuggable = false
+            // Project libraries publish a real `dev` variant (see
+            // common-conventions-library), so `dev` consumers match it by
+            // exact name — no fallback is exercised for any project library,
+            // and assembleDev shares the one library variant that library
+            // unit tests (testDevUnitTest) build. This fallback list only
+            // ever applies to external (Maven) AARs, which ship just
+            // debug/release.
             matchingFallbacks += listOf("debug", "release")
             ndk {
                 abiFilters.clear()

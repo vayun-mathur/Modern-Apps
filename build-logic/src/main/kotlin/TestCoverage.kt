@@ -19,12 +19,14 @@ import org.gradle.api.specs.Spec
 const val MERGED_COVERAGE_TASK = "createMergedCoverageReport"
 
 /**
- * Unit-test variant each convention's merged report is built from: apps test `dev`
- * (`testDevUnitTest`, AGP `testBuildType = "dev"`), libraries test `debug`
- * (`testDebugUnitTest`).
+ * Unit-test variant each convention's merged report is built from: apps and
+ * libraries both test `dev` (`testDevUnitTest`, AGP `testBuildType = "dev"`).
+ * Libraries define a real `dev` build type mirroring the app one (see
+ * common-conventions-library), so app `dev` builds consume library `dev`
+ * variants by exact name match and library unit tests share those outputs.
  */
 const val APP_UNIT_TEST_VARIANT = "dev"
-const val LIBRARY_UNIT_TEST_VARIANT = "debug"
+const val LIBRARY_UNIT_TEST_VARIANT = "dev"
 
 /** Stable output location of the merged report, relative to the module build directory. */
 const val MERGED_COVERAGE_XML_PATH = "reports/coverage/merged/report.xml"

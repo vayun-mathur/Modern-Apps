@@ -57,6 +57,17 @@ wireRustHostLibsForUnitTests()
 wireRoomSchemaLocation()
 includeRobolectricClassesInCoverage()
 
+extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension> {
+    // Only `dev` and `release` exist, mirroring common-conventions-app. AGP
+    // always creates a `debug` build type and forbids removing it, so disable
+    // its variants instead — no debug variant means no assembleDebug /
+    // compileDebugKotlin tasks are generated, and the single non-release
+    // library variant (`dev`) is the one app dev builds and unit tests share.
+    beforeVariants(selector().withBuildType("debug")) { variant ->
+        variant.enable = false
+    }
+}
+
 configure<com.android.build.api.dsl.LibraryExtension> {
     // Same unit-test setup as common-conventions-app: merged manifest/resources for
     // Robolectric, plus the shared robolectric.properties (default sdk).
@@ -84,6 +95,11 @@ configure<com.android.build.api.dsl.LibraryExtension> {
         minSdk = 31
     }
 
+    // AGP auto-creates a `debug` build type; this repo only ships `dev` and
+    // `release`. Point all test tasks at `dev` (its variants stay enabled
+    // while `debug` variants are disabled above).
+    testBuildType = "dev"
+
     buildTypes {
         named("release") {
             // Coverage for unit tests, mirroring common-conventions-app so
@@ -91,12 +107,29 @@ configure<com.android.build.api.dsl.LibraryExtension> {
             // Enable coverage for unit tests
             enableUnitTestCoverage = true
         }
-        named("debug") {
+        create("dev") {
+            // initWith(release): dev variants are not debuggable (owner
+            // direction), and `release` is the non-debuggable build type.
+            // The library DSL has no `isDebuggable` accessor (that lives on
+            // the application DSL), so initialising from release is also how
+            // the variant's debuggable attribute stays false — matching app
+            // `dev`, which sets isDebuggable = false explicitly.
+            initWith(getByName("release"))
+            // Libraries never minify, so dev/release code is identical apart
+            // from coverage below; stating it keeps the variant honest if a
+            // library ever opts into minification.
+            isMinifyEnabled = false
+            // Same coverage flags app `dev` sets (common-conventions-app).
+            // `dev` is a developer build and never ships.
             // Enable coverage for unit tests
             enableUnitTestCoverage = true
             // Enable coverage for instrumentation tests (the :library:map
             // on-device renderer harness).
             enableAndroidTestCoverage = true
+            // Project libraries all publish a `dev` variant, so consumers
+            // match it by exact name; this fallback only ever applies to
+            // external (Maven) AARs, which ship just debug/release.
+            matchingFallbacks += listOf("debug", "release")
         }
     }
 
@@ -174,8 +207,8 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     // Bare ComponentActivity for Robolectric Compose tests (createComposeRule needs the
-    // manifest entry; the artifact ships only a manifest, no code). Scoped to `debug`,
-    // the variant unit tests run against.
+    // manifest entry; the artifact ships only a manifest, no code). It lands on the
+    // unit-test classpath, whose variant is `dev` (testBuildType above).
     testImplementation(libs.androidx.compose.ui.test.manifest)
 
     // On-device test harness (src/androidTest; e.g. :library:map's renderer harness).
@@ -191,8 +224,8 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-// Merged coverage: same shape as the app convention's task (see TestCoverage.kt), but for
-// the `debug` variant libraries test (testDebugUnitTest). Writes XML+HTML to
+// Merged coverage: same shape as the app convention's task (see TestCoverage.kt), for
+// the `dev` variant libraries test (testDevUnitTest). Writes XML+HTML to
 // build/reports/coverage/merged/ with the shared generated-code excludes. Like the app
 // side, this deliberately avoids the Gradle `jacoco` plugin (AGP owns the Test-task
 // agent wiring) and reuses AGP's own `jacocoAnt` configuration for the report runtime,
@@ -203,14 +236,14 @@ val jacocoAntClasspath: FileCollection = objects.fileCollection().from(
 
 tasks.register<JacocoReport>(MERGED_COVERAGE_TASK) {
     group = "verification"
-    description = "Merged JaCoCo report for the debug variant: unit-test .exec, " +
+    description = "Merged JaCoCo report for the dev variant: unit-test .exec, " +
         "<task>Native companion .exec, plus androidTest .ec files (whichever " +
         "exist), with generated-code excludes."
-    dependsOn("testDebugUnitTest")
+    dependsOn("testDevUnitTest")
     setJacocoClasspath(jacocoAntClasspath)
     classDirectories.from(mergedCoverageClassDirs(LIBRARY_UNIT_TEST_VARIANT))
     executionData.from(
-        files(layout.buildDirectory.dir("outputs/unit_test_code_coverage/debugUnitTest"))
+        files(layout.buildDirectory.dir("outputs/unit_test_code_coverage/devUnitTest"))
             .asFileTree.matching { include("*.exec") },
         // The <task>Native companions (see RustNative.kt splitNativeLoadingTests)
         // are plain Gradle Test tasks, not AGP unit-test tasks, so their JaCoCo
@@ -247,9 +280,9 @@ if (project.path in COMPILE_ONLY_STUB_MODULES) {
     // No real tests: the shared-test helper is injected into every library's
     // test source set, so Gradle 9 sees sources but discovers zero tests and
     // would fail the task. Allow empty discovery for stub modules only.
-    // Lazy: AGP creates testDebugUnitTest after this convention applies.
+    // Lazy: AGP creates testDevUnitTest after this convention applies.
     tasks.withType<Test>().configureEach {
-        if (name == "testDebugUnitTest") {
+        if (name == "testDevUnitTest") {
             failOnNoDiscoveredTests.set(false)
         }
     }
