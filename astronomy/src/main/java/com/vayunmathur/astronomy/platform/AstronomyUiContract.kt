@@ -49,6 +49,13 @@ data class SkyMapUiState(
 interface SkyMapActions {
     fun setFov(v: Float) {}
 
+    /** Applies a pan/pinch gesture's absolute center and field of view. */
+    fun setView(
+        centerAzRad: Double,
+        centerAltRad: Double,
+        fovDeg: Float,
+    ) {}
+
     fun selectObject(id: String) {}
 
     fun setTime(

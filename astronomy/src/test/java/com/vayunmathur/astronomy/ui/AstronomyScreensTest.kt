@@ -76,8 +76,7 @@ class AstronomyScreensTest {
                 showGrid = true,
                 showDeepSky = true,
                 showPlanets = true,
-                onPan = { _, _ -> },
-                onZoom = {},
+                onViewChange = {},
                 onTap = {},
                 onObjectTap = {},
             )

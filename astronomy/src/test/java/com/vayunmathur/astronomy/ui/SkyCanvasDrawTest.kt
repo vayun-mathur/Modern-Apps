@@ -113,8 +113,7 @@ class SkyCanvasDrawTest {
     }
 
     private class Recorder {
-        val pans = mutableListOf<Pair<Double, Double>>()
-        val zooms = mutableListOf<Float>()
+        val viewChanges = mutableListOf<ViewState>()
         val taps = mutableListOf<androidx.compose.ui.geometry.Offset>()
         val objectTaps = mutableListOf<String>()
         val objectOpens = mutableListOf<String>()
@@ -144,8 +143,7 @@ class SkyCanvasDrawTest {
                         TrajectoryPoint(2460000.7, AltAz(0.1, 0.6), RaDec(1.1, 0.5)),
                     ),
                 selectedId = selectedId,
-                onPan = { az, alt -> recorder.pans += az to alt },
-                onZoom = { recorder.zooms += it },
+                onViewChange = { recorder.viewChanges += it },
                 onTap = { recorder.taps += it },
                 onObjectTap = { recorder.objectTaps += it },
                 onObjectOpen = { recorder.objectOpens += it },

@@ -1,7 +1,6 @@
 package com.vayunmathur.astronomy.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -21,7 +20,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.astronomy.domain.projection.StereographicProjection
 import com.vayunmathur.astronomy.domain.projection.ViewState
+import com.vayunmathur.astronomy.domain.projection.pannedBy
 import com.vayunmathur.astronomy.domain.projection.projectAll
+import com.vayunmathur.astronomy.domain.projection.zoomedAbout
 import com.vayunmathur.astronomy.platform.TrajectoryPoint
 import com.vayunmathur.astronomy.platform.VisibleSky
 import kotlin.math.sqrt
@@ -39,8 +40,8 @@ fun SkyCanvas(
     transparentBackground: Boolean = false,
     trajectory: List<TrajectoryPoint> = emptyList(),
     selectedId: String? = null,
-    onPan: (azDeg: Double, altDeg: Double) -> Unit,
-    onZoom: (Float) -> Unit,
+    /** Reports the absolute view a pan/pinch gesture computed through the projection. */
+    onViewChange: (ViewState) -> Unit,
     onTap: (Offset) -> Unit,
     onObjectTap: (String) -> Unit,
     onObjectOpen: (String) -> Unit = onObjectTap,
@@ -48,8 +49,7 @@ fun SkyCanvas(
     val textMeasurer = rememberTextMeasurer()
     val projection = remember(viewState) { StereographicProjection(viewState) }
 
-    // Constellation-art bitmaps, decoded from assets on demand and cached.
-    val context = LocalContext.current
+    val context = LocalContext.current // constellation-art bitmaps are decoded from assets on demand and cached
     val artCache = remember { mutableMapOf<String, android.graphics.Bitmap?>() }
     val artPaint =
         remember {
@@ -70,13 +70,14 @@ fun SkyCanvas(
             }.getOrNull()
         }
 
-    // Kept fresh so the pointer handler (keyed on projection/geometry, not these)
-    // always sees the latest selection + callbacks.
+    // Kept fresh so the pointer handlers always see the latest selection + callbacks.
     val currentSelectedId by rememberUpdatedState(selectedId)
     val currentShowPlanets by rememberUpdatedState(showPlanets)
     val currentOnObjectTap by rememberUpdatedState(onObjectTap)
     val currentOnObjectOpen by rememberUpdatedState(onObjectOpen)
     val currentOnTap by rememberUpdatedState(onTap)
+    val currentViewState by rememberUpdatedState(viewState)
+    val currentOnViewChange by rememberUpdatedState(onViewChange)
 
     val projectedStars =
         remember(visibleSky.stars, projection) {
@@ -106,19 +107,15 @@ fun SkyCanvas(
         modifier =
             modifier
                 .fillMaxSize()
-                .pointerInput(viewState) {
-                    detectDragGestures { change, dragAmount ->
-                        change.consume()
-                        val w = size.width.toFloat()
-                        val h = size.height.toFloat()
-                        // viewState.fovDeg is Float
-                        val azDelta = (-dragAmount.x / w * viewState.fovDeg).toDouble()
-                        val altDelta = (dragAmount.y / h * viewState.fovDeg).toDouble() // revert: natural
-                        onPan(azDelta, altDelta)
-                    }
-                }.pointerInput(viewState) {
-                    detectTransformGestures { _, _, zoom, _ ->
-                        onZoom((viewState.fovDeg / zoom).coerceIn(10f, 120f))
+                .pointerInput(Unit) {
+                    // One transform handler for pan and pinch (never both a drag and a pinch): pinch
+                    // zooms about the centroid, pan moves the zoomed view, both through the projection.
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        val start = currentViewState
+                        var transformed = start
+                        if (zoom != 1f) transformed = transformed.zoomedAbout(centroid, zoom)
+                        if (pan != Offset.Zero) transformed = transformed.pannedBy(pan)
+                        if (transformed != start) currentOnViewChange(transformed)
                     }
                 }.pointerInput(
                     visibleSky,
@@ -130,18 +127,35 @@ fun SkyCanvas(
                     moonProj,
                 ) {
                     awaitPointerEventScope {
+                        // A tap is a single finger that stays put: a drag/pinch release selects nothing.
+                        var downPos: Offset? = null
+                        var multiTouch = false
                         while (true) {
                             val event = awaitPointerEvent()
+                            if (event.changes.any { it.pressed }) {
+                                if (event.changes.count { it.pressed } > 1) multiTouch = true
+                                if (downPos == null) {
+                                    downPos = event.changes.firstOrNull { it.pressed }?.position
+                                }
+                            }
                             val change = event.changes.firstOrNull() ?: continue
                             if (!change.pressed && change.previousPressed) {
                                 val pos = change.position
+                                val startPos = downPos
+                                val movedPx =
+                                    startPos?.let {
+                                        sqrt((pos.x - it.x) * (pos.x - it.x) + (pos.y - it.y) * (pos.y - it.y))
+                                    } ?: Float.POSITIVE_INFINITY
+                                val wasTap = !multiTouch && movedPx < TAP_SLOP_PX
+                                downPos = null
+                                multiTouch = false
+                                if (!wasTap) continue
 
                                 fun dist(
                                     a: Offset,
                                     b: Offset,
                                 ): Float {
-                                    val dx =
-                                        a.x - b.x
+                                    val dx = a.x - b.x
                                     val dy = a.y - b.y
                                     return sqrt(dx * dx + dy * dy)
                                 }
@@ -329,3 +343,6 @@ fun SkyCanvas(
         if (viewState.centerAltRad < Math.toRadians(60.0)) drawCardinalLabels(projection, textMeasurer)
     }
 }
+
+/** A release further than this from its touch-down is a drag/pinch ending, not a tap. */
+private const val TAP_SLOP_PX = 24f

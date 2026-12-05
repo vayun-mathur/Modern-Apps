@@ -85,6 +85,22 @@ class AstronomyViewModelTest {
         assertTrue(vm.isArMode.value)
     }
 
+    @Test fun `manual pan and pinch take the view off sensor tracking`() {
+        val vm = AstronomyViewModel(app)
+        assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
+        vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 25f)
+        val manual = vm.viewCenter.value
+        assertTrue(manual is CenterOption.Manual)
+        assertEquals(1.0, (manual as CenterOption.Manual).azRad)
+        assertEquals(0.5, manual.altRad)
+        assertEquals(25f, vm.fovDeg.value)
+        // The gesture path clamps the field of view like every other path.
+        vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 1f)
+        assertEquals(10f, vm.fovDeg.value)
+        vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 500f)
+        assertEquals(120f, vm.fovDeg.value)
+    }
+
     @Test fun `selection computes trajectory and rise-set, clear resets`() {
         val vm = AstronomyViewModel(app)
         await("catalog") { vm.catalogReady.value }

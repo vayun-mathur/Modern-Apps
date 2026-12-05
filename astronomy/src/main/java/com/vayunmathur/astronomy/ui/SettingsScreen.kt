@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.Route
+import com.vayunmathur.astronomy.domain.projection.ViewState
 import com.vayunmathur.astronomy.platform.ConstellationMode
 import com.vayunmathur.astronomy.platform.SettingsActions
 import com.vayunmathur.astronomy.platform.SettingsUiState
@@ -148,7 +149,7 @@ fun SettingsScreen(
                     Slider(
                         value = state.fovDeg,
                         onValueChange = { actions.setFov(it) },
-                        valueRange = 10f..120f,
+                        valueRange = ViewState.MIN_FOV_DEG..ViewState.MAX_FOV_DEG,
                         valueFormatter = { context.getString(R.string.fov, it.toInt().toString()) },
                     )
                 }

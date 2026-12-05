@@ -79,9 +79,9 @@ fun SkyMapScreen(
             transparentBackground = cameraOn,
             trajectory = state.trajectory,
             selectedId = state.selectedObjectId,
-            // Pan is disabled: the sky always tracks the phone.
-            onPan = { _, _ -> },
-            onZoom = { actions.setFov(it) },
+            // Pan/pinch explores manually: the gesture's absolute view
+            // takes manual control until the phone turns well away.
+            onViewChange = { actions.setView(it.centerAzRad, it.centerAltRad, it.fovDeg) },
             onTap = { _ -> },
             onObjectTap = { id -> actions.selectObject(id) },
             onObjectOpen = { id ->

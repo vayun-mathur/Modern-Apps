@@ -15,6 +15,7 @@ import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
 import com.vayunmathur.astronomy.domain.engine.SolarCalculator
 import com.vayunmathur.astronomy.domain.engine.TimeEngine
 import com.vayunmathur.astronomy.domain.engine.toRad
+import com.vayunmathur.astronomy.domain.projection.ViewState
 import com.vayunmathur.astronomy.platform.sensor.LocationProvider
 import com.vayunmathur.library.sensor.DeviceOrientation
 import com.vayunmathur.library.sensor.OrientationManager
@@ -167,8 +168,6 @@ class AstronomyViewModel(
     SearchActions,
     SettingsActions {
     private companion object {
-        const val MIN_FOV_DEG = 10f
-        const val MAX_FOV_DEG = 120f
         const val MIN_LAT_DEG = -90.0
         const val MAX_LAT_DEG = 90.0
         const val MIN_LON_DEG = -180.0
@@ -358,6 +357,7 @@ class AstronomyViewModel(
     fun enableAr(enabled: Boolean) {
         _isArMode.value = enabled
         if (enabled) {
+            manualAnchorOrientation = null
             _viewCenter.value = CenterOption.DevicePointing
             _devicePointingEnabled.value = true
         }
@@ -376,7 +376,19 @@ class AstronomyViewModel(
             updateRiseSetForSelected()
         }
         viewModelScope.launch {
-            orientationMgr.orientation.collect { _deviceOrientation.value = it }
+            orientationMgr.orientation.collect {
+                _deviceOrientation.value = it
+                // While the user is exploring manually the sensors must not
+                // fight the pan, but a deliberate large turn of the phone
+                // means "look here now": drop the manual center and follow
+                // the phone again. Small rotations leave the manual view be.
+                if (_viewCenter.value is CenterOption.Manual &&
+                    shouldReengageTracking(manualAnchorOrientation, it)
+                ) {
+                    manualAnchorOrientation = null
+                    _viewCenter.value = CenterOption.DevicePointing
+                }
+            }
         }
         orientationMgr.start()
         _viewCenter.value = CenterOption.DevicePointing
@@ -437,6 +449,7 @@ class AstronomyViewModel(
     }
 
     fun setDevicePointing(v: Boolean) {
+        manualAnchorOrientation = null
         _devicePointingEnabled.value = v
         prefs.saveBool("astro_device_pointing", v)
         if (v) {
@@ -459,8 +472,40 @@ class AstronomyViewModel(
     }
 
     override fun setFov(v: Float) {
-        _fovDeg.value = v.coerceIn(MIN_FOV_DEG, MAX_FOV_DEG)
-        prefs.saveDouble("astro_fov", v.toDouble())
+        _fovDeg.value = ViewState.clampFov(v)
+        prefs.saveDouble("astro_fov", _fovDeg.value.toDouble())
+    }
+
+    // The device orientation captured when the user took manual control of
+    // the view by panning or pinching; null while the sensors (or an
+    // explicit non-gesture mode change) own the view. A phone rotation of
+    // REENGAGE_ROTATION_DEG or more from this sample hands the view back to
+    // the sensors, however far the user had panned.
+    private var manualAnchorOrientation: DeviceOrientation? = null
+
+    /**
+     * Applies a manual pan/pinch result from the sky canvas: the absolute
+     * view center and field of view the gesture computed through the
+     * projection. The first gesture while the phone is tracking takes
+     * manual control (the current orientation becomes the re-engagement
+     * anchor and the sensors stop driving the center); later gestures just
+     * move the manual view. The field of view itself is kept when tracking
+     * later re-engages — only the panned center is dropped.
+     */
+    override fun setView(
+        centerAzRad: Double,
+        centerAltRad: Double,
+        fovDeg: Float,
+    ) {
+        if (_viewCenter.value is CenterOption.DevicePointing) {
+            manualAnchorOrientation = _deviceOrientation.value
+        }
+        _viewCenter.value =
+            CenterOption.Manual(
+                centerAzRad,
+                centerAltRad.coerceIn(-Math.PI / 2, Math.PI / 2),
+            )
+        setFov(fovDeg)
     }
 
     override fun setManualLocation(

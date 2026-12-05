@@ -72,11 +72,20 @@ class SkyMapScreenTest {
 
     private class RecordingActions : SkyMapActions {
         val fovs = mutableListOf<Float>()
+        val views = mutableListOf<Triple<Double, Double, Float>>()
         val selected = mutableListOf<String>()
         val times = mutableListOf<Pair<Instant, Boolean>>()
 
         override fun setFov(v: Float) {
             fovs += v
+        }
+
+        override fun setView(
+            centerAzRad: Double,
+            centerAltRad: Double,
+            fovDeg: Float,
+        ) {
+            views += Triple(centerAzRad, centerAltRad, fovDeg)
         }
 
         override fun selectObject(id: String) {
