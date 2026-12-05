@@ -678,8 +678,10 @@ install_apk_via_session() {
 GRADLE_ARGS=(--continue)
 gradle_args_str=" --continue"
 if [[ "$VARIANT_LC" == "release" && $ALL_EXPANDED -eq 1 ]]; then
-  GRADLE_ARGS+=(-P"android.r8.maxWorkers=8")
-  gradle_args_str="$gradle_args_str -Pandroid.r8.maxWorkers=8"
+  # Match the repo-wide R8 process cap in gradle.properties (48 single-thread
+  # deterministic processes); a lower cap here only lengthens release builds.
+  GRADLE_ARGS+=(-P"android.r8.maxWorkers=48")
+  gradle_args_str="$gradle_args_str -Pandroid.r8.maxWorkers=48"
 fi
 
 # --- Big-build heap: gradle.properties defaults to a small daemon heap sized for
@@ -688,8 +690,11 @@ fi
 # separate big daemon; the small one stays alive for normal builds.
 if [[ $ALL_EXPANDED -eq 1 ]]; then
   GRADLE_ARGS+=(-D"org.gradle.jvmargs=-Xmx46144m -Xms4512m -XX:MaxMetaspaceSize=1024m -XX:+UseG1GC -Dfile.encoding=UTF-8")
-  GRADLE_ARGS+=(--max-workers=32)
-  gradle_args_str="$gradle_args_str -Dorg.gradle.jvmargs=<46g-big-build-heap> --max-workers=32"
+  GRADLE_ARGS+=(--max-workers=128)
+  # Rust crates build in parallel too (the pinned toolchain is preinstalled
+  # on the dev box, so no rustup install can race — see RustNative.kt).
+  GRADLE_ARGS+=(-P"modernapps.cargoParallelism=16")
+  gradle_args_str="$gradle_args_str -Dorg.gradle.jvmargs=<46g-big-build-heap> --max-workers=128 -Pmodernapps.cargoParallelism=16"
 fi
 
 # --- versionCodeOverride: MAOS refuses to update a system package to the same

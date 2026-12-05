@@ -592,6 +592,11 @@ fun Project.rustNativeLib(
             inputs.property("hostTag", hostTag)
             inputs.property("androidApiLevel", androidApiLevel)
             inputs.property("targetRustflags", targetRustflags)
+            // The cargo profile shapes the .so bytes and the incremental
+            // setting below, and Exec environment is @Internal, so declare
+            // both as inputs: switching fast/release must re-run the task.
+            inputs.property("cargoProfile", profile)
+            inputs.property("cargoIncremental", profile == "fast")
             outputs.file(destSo)
 
             val cargoHome = System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo"
@@ -635,7 +640,10 @@ fun Project.rustNativeLib(
             System.getenv("SOURCE_DATE_EPOCH")?.takeIf { it.isNotBlank() }?.let {
                 environment("SOURCE_DATE_EPOCH", it)
             }
-            environment("CARGO_INCREMENTAL", "0")
+            // Release .so files must stay byte-reproducible, so release
+            // builds keep incremental off. The fast (dev) profile is never
+            // shipped, so it reuses incremental artifacts across edits.
+            environment("CARGO_INCREMENTAL", if (profile == "fast") "1" else "0")
             isolatedTargetDir?.let { environment("CARGO_TARGET_DIR", it.absolutePath) }
 
             commandLine(
@@ -677,7 +685,8 @@ fun Project.rustNativeLib(
     }
     // Host cdylib for JVM unit tests (testDevUnitTest / testDevUnitTest):
     // `cargo build --locked --target <hostTriple>` with the same profile,
-    // features, env (RUSTC pin, PATH, RUSTFLAGS remap, CARGO_INCREMENTAL=0),
+    // features, env (RUSTC pin, PATH, RUSTFLAGS remap, profile-keyed
+    // CARGO_INCREMENTAL),
     // toolchain lock, inputs/outputs, and caching as the per-ABI tasks above —
     // but WITHOUT any Android linker/NDK env (no CC/CXX/AR/SYSROOT, no
     // per-target LINKER/RUSTFLAGS, no 16 KB page-size link arg: that flag
@@ -763,6 +772,8 @@ fun Project.rustNativeLib(
             // (both @Internal on Exec), so they need an explicit input property.
             // Deliberately NOT the NDK props: the host link must not see them.
             inputs.property("hostTriple", hostTriple)
+            inputs.property("cargoProfile", profile)
+            inputs.property("cargoIncremental", profile == "fast")
             outputs.file(destHostLib)
 
             val cargoHome = System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo"
@@ -777,7 +788,7 @@ fun Project.rustNativeLib(
                 "RUSTFLAGS",
                 "--remap-path-prefix=$cargoHome=/cargo --remap-path-prefix=$rustSrc=/$remapLabel",
             )
-            environment("CARGO_INCREMENTAL", "0")
+            environment("CARGO_INCREMENTAL", if (profile == "fast") "1" else "0")
 
             commandLine(
                 "$cargoBin/cargo$exeExt",

@@ -442,7 +442,12 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             // render tasks are never created and `metadata` fails with "No rendered previews
             // found". `dev` is a developer build and never ships, so debuggable is correct here.
             isDebuggable = true
-            matchingFallbacks += listOf("release")
+            // Libraries publish only debug/release variants. Prefer `debug`
+            // for `dev` consumers: library code is identical in both variants
+            // (libraries never minify), and `debug` is the variant library
+            // unit tests already build, so assembleDev reuses those outputs
+            // instead of compiling every library's release variant as well.
+            matchingFallbacks += listOf("debug", "release")
             ndk {
                 abiFilters.clear()
                 abiFilters.add(ABI_ARM64)
