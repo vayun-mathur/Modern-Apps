@@ -1,6 +1,7 @@
 package com.vayunmathur.clock.sync
 
 import android.content.Context
+import android.content.Intent
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.library.wearlink.clock.WearClockAlarm
 import com.vayunmathur.library.wearlink.clock.WearClockProtocol
@@ -93,6 +94,10 @@ class WearClockSync private constructor(context: Context) {
         }
 
         override fun onMessage(path: String, body: ByteArray) {
+            if (path.endsWith("/open-on-phone")) {
+                runCatching { appContext.startActivity(Intent(appContext, com.vayunmathur.clock.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                return
+            }
             if (path != WearClockProtocol.REQUEST_SYNC_PATH) return
             scope.launch { publishSnapshot() }
         }

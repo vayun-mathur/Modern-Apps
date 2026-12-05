@@ -1,4 +1,10 @@
 package com.vayunmathur.clock.ui
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import android.content.Intent
 import android.net.Uri
@@ -36,6 +42,7 @@ import kotlin.time.Instant
 fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Unit) {
     val persisted by store.state.collectAsState()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val alarm = persisted.snapshot.alarms.firstOrNull { it.alarmId == alarmId }
     val nowMillis = System.currentTimeMillis()
     val state = alarm?.let {
@@ -138,14 +145,7 @@ fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Un
                 }
             }
         }
-        item {
-            Chip(
-                onClick = onBack,
-                label = { Text(stringResource(R.string.wear_back), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/clock/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
     }
 }
 
