@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Weather" parent="Theme.General">
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowBackground">@color/window_background</item>
         <!-- The splash must match this app's own window background, not the shared
              Theme.General colour, or cold start flashes between the two. -->

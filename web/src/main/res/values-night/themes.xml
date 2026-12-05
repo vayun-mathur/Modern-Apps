@@ -4,6 +4,7 @@
     <!-- Parent is Theme.General (its night twin is the same dark Material parent) so Web
          inherits the shared no-splash attrs instead of the platform default icon splash. -->
     <style name="Theme.Web" parent="Theme.General">
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:isLightTheme">false</item>
     </style>
 

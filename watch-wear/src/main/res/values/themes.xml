@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Watch app theme: same parent as before, plus the shared no-splash recipe (this
-         module cannot inherit :library's Theme.General). No icon, no animation, splash
-         background is the (dark) window background, so cold start is just that colour
-         until Wear Compose draws its first frame. -->
+    <!-- Watch app theme: same parent as before, plus the shared no-visible-splash
+         recipe (this module cannot inherit :library's Theme.General).
+         windowDisablePreview stops any starting window; the splash attrs are the
+         fallback where the system ignores it: no icon, no animation, splash
+         background is the (dark) window background. -->
     <style name="Theme.WatchWear" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>

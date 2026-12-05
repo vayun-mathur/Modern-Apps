@@ -2,6 +2,7 @@
 <resources>
 
     <style name="Theme.Web" parent="Theme.General">
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:isLightTheme">true</item>
     </style>
 
