@@ -1,4 +1,12 @@
 package com.vayunmathur.todo.ui
+import com.vayunmathur.todo.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -67,6 +75,10 @@ internal fun WearTodoTaskContent(
     onConfirmDelete: (String) -> Unit,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
+
+    val scope = rememberCoroutineScope()
+
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         if (task == null) {
             item {
@@ -184,22 +196,10 @@ internal fun WearTodoTaskContent(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
             }
-            item {
-                Chip(
-                    onClick = { onConfirmDelete(task.syncId) },
-                    label = { Text(stringResource(R.string.wear_delete), maxLines = 1) },
-                    colors = ChipDefaults.secondaryChipColors(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                )
-            }
         }
-        item {
-            Chip(
-                onClick = onBack,
-                label = { Text(stringResource(R.string.wear_back), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/todo/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
+        if (task != null) {
+            wearDeleteItem(label = "Delete task", onClick = { onConfirmDelete(task.syncId) }, icon = { IconDelete(tint = androidx.compose.ui.graphics.Color.White) })
         }
     }
 }
