@@ -29,6 +29,7 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.R as UiR
@@ -72,15 +73,17 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             val active = uiState.game?.takeIf { !it.isWon }
-            if (active != null) {
-                Button(
-                    onClick = {
-                        backStack.add(
-                            Route.Game(GameConfig(active.size, active.difficulty, active.answerMode))
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(UiR.string.continue_label)) }
+            ExpandVisibility(visible = active != null) {
+                if (active != null) {
+                    Button(
+                        onClick = {
+                            backStack.add(
+                                Route.Game(GameConfig(active.size, active.difficulty, active.answerMode))
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(UiR.string.continue_label)) }
+                }
             }
             Text(
                 stringResource(R.string.board_size),
