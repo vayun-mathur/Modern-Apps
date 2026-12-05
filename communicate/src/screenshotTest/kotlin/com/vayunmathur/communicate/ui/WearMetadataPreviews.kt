@@ -42,7 +42,7 @@ class WearMetadataPreviews {
     @Composable
     fun Preview1ConversationsRound() {
         RoundPreview {
-            WearConversationListContent(snapshot = fixtureSnapshot, pendingCount = 0, alert = null, onOpenThread = {}, onOpenAlert = {}, onOpenCalls = {}, onOpenVoicemail = {}, onOpenPhoneOnly = {}, onRequestSync = { true })
+            WearConversationListContent(snapshot = fixtureSnapshot, pendingCount = 0, alert = null, onOpenThread = {}, onOpenAlert = {}, onOpenCalls = {}, onOpenVoicemail = {}, onOpenPhoneOnly = {})
         }
     }
 
