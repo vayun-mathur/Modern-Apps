@@ -110,7 +110,9 @@ pub fn mux_avif_gain_map(
     }
     let make_infe = |id: u32, typ: &[u8; 4], hidden: bool| -> Option<Vec<u8>> {
         let mut payload = Vec::new();
-        payload.extend_from_slice(&(2u32 | if hidden { 1 } else { 0 }).to_be_bytes());
+        // FullBox header: version byte first, then 3 flag bytes (flag bit
+        // 0 = hidden). A big-endian u32 here would encode version 0.
+        payload.extend_from_slice(&[2, 0, 0, if hidden { 1 } else { 0 }]);
         payload.extend_from_slice(&(id as u16).to_be_bytes());
         payload.extend_from_slice(&0u16.to_be_bytes());
         payload.extend_from_slice(typ);

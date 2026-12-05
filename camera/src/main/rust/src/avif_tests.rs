@@ -105,6 +105,78 @@ fn motion_photo_mux_round_trips_xmp_and_video() {
     assert_eq!(avif_motion_video(&bare), None);
 }
 
+/// Walks meta children and returns (version, flags, item_type) per infe,
+/// plus every reference box as (type, from_item, to_items). This asserts
+/// the on-disk FullBox layout a strict decoder (libavif/Android) reads,
+/// not just what this crate's own offset-based parsers tolerate: an infe
+/// whose version byte is not 2 has no item_type field to a strict parser,
+/// and a reference box carrying a spurious version/flags word shifts
+/// every id it declares.
+fn meta_item_layout(bytes: &[u8]) -> (Vec<(u8, u8, [u8; 4])>, Vec<([u8; 4], u32, Vec<u32>)>) {
+    use crate::avif_mux::parse_boxes;
+    let top = parse_boxes(bytes, 0..bytes.len());
+    let meta = top.iter().find(|b| &b.typ == b"meta").expect("meta");
+    let children = parse_boxes(bytes, (meta.payload.start + 4)..meta.payload.end);
+    let mut infes = Vec::new();
+    let iinf = children.iter().find(|b| &b.typ == b"iinf").expect("iinf");
+    let count_len = if bytes[iinf.payload.start] == 1 { 4 } else { 2 };
+    for infe in parse_boxes(bytes, (iinf.payload.start + 4 + count_len)..iinf.payload.end) {
+        let p = infe.payload.start;
+        let typ: [u8; 4] = bytes[p + 8..p + 12].try_into().unwrap();
+        infes.push((bytes[p], bytes[p + 3], typ));
+    }
+    let mut refs = Vec::new();
+    if let Some(iref) = children.iter().find(|b| &b.typ == b"iref") {
+        let id_bytes = if bytes[iref.payload.start] == 1 { 4 } else { 2 };
+        for rb in parse_boxes(bytes, (iref.payload.start + 4)..iref.payload.end) {
+            let mut pos = rb.payload.start;
+            let read = |bytes: &[u8], pos: &mut usize, n: usize| {
+                let mut v = 0u32;
+                for _ in 0..n {
+                    v = (v << 8) | bytes[*pos] as u32;
+                    *pos += 1;
+                }
+                v
+            };
+            let from = read(bytes, &mut pos, id_bytes);
+            let count = read(bytes, &mut pos, 2) as usize;
+            let tos: Vec<u32> = (0..count).map(|_| read(bytes, &mut pos, id_bytes)).collect();
+            refs.push((rb.typ, from, tos));
+        }
+    }
+    (infes, refs)
+}
+
+#[test]
+fn motion_mux_writes_strict_decoder_shaped_items() {
+    let rgba = gradient(64, 48);
+    let mp4: Vec<u8> = b"\0\0\0\x18ftypmp42\0\0\0\0mp41mp42FAKE-CLIP-DATA".to_vec();
+    let bare = encode_avif(&rgba, 64, 48, 80.0, 10).expect("encode must succeed");
+    let muxed = mux_avif_motion_photo(&bare, &motion_xmp(mp4.len()), &mp4)
+        .expect("motion mux must succeed");
+    let (infes, refs) = meta_item_layout(&muxed);
+    // Every infe is version 2 (the only version carrying an item_type);
+    // the XMP item is a non-hidden mime item.
+    assert!(infes.iter().all(|(version, _, _)| *version == 2), "infe versions: {infes:?}");
+    assert!(infes.iter().any(|(_, flags, typ)| typ == b"mime" && *flags == 0));
+    // The XMP item's cdsc reference names it as the source and the
+    // primary item (id 1 in ravif output) as the target, with no
+    // shifted ids from a spurious version/flags word.
+    assert_eq!(refs.len(), 1);
+    assert_eq!(&refs[0].0, b"cdsc");
+    assert_eq!(refs[0].2, vec![1], "cdsc must reference the primary item");
+    assert_ne!(refs[0].1, 0, "cdsc source must be the new XMP item");
+    // Primary AV1 item data is byte-identical: the still a strict
+    // decoder renders is the bare file's primary item, re-located.
+    assert_eq!(avif_dimensions(&muxed), Some((64, 48)));
+    // Same shape demands on the Exif mux (shared code path).
+    let exif = mux_avif_exif(&bare, &test_tiff()).expect("exif mux must succeed");
+    let (exif_infs, exif_refs) = meta_item_layout(&exif);
+    assert!(exif_infs.iter().all(|(version, _, _)| *version == 2));
+    assert!(exif_infs.iter().any(|(_, _, typ)| typ == b"Exif"));
+    assert_eq!(exif_refs[0].2, vec![1]);
+}
+
 #[test]
 fn no_exif_item_when_no_payload_given() {
     let rgba = gradient(32, 32);

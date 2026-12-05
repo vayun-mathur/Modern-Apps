@@ -64,6 +64,37 @@ fn gain_map_mux_round_trips_through_boxes() {
 }
 
 #[test]
+fn gain_map_infe_headers_are_version2_with_hidden_flag_on_gain_only() {
+    // A strict decoder reads the infe version byte first: version 2 is
+    // the only layout carrying an item_type, and the hidden flag lives
+    // in the low flag byte. Encoding either as a big-endian u32 makes
+    // the gain/tmap items version-0 items a strict parser rejects.
+    use crate::avif_mux::parse_boxes;
+    let rgba = gradient(64, 48);
+    let base = encode_avif(&rgba, 64, 48, 80.0, 10).expect("base encode");
+    let muxed = mux_avif_gain_map(&base, &gain_map(64, 48), 64, 48, &GainMapParams::default(), 80.0, 10)
+        .expect("gain-map mux must succeed");
+    let top = parse_boxes(&muxed, 0..muxed.len());
+    let meta = top.iter().find(|b| &b.typ == b"meta").expect("meta");
+    let children = parse_boxes(&muxed, (meta.payload.start + 4)..meta.payload.end);
+    let iinf = children.iter().find(|b| &b.typ == b"iinf").expect("iinf");
+    let count_len = if muxed[iinf.payload.start] == 1 { 4 } else { 2 };
+    let mut seen: Vec<([u8; 4], u8, u8)> = Vec::new(); // (type, version, flags)
+    for infe in parse_boxes(&muxed, (iinf.payload.start + 4 + count_len)..iinf.payload.end) {
+        let p = infe.payload.start;
+        let typ: [u8; 4] = muxed[p + 8..p + 12].try_into().unwrap();
+        seen.push((typ, muxed[p], muxed[p + 3]));
+    }
+    assert!(seen.iter().all(|(_, version, _)| *version == 2), "infe layout: {seen:?}");
+    // Two av01 items: the visible base and the hidden gain map.
+    let av01: Vec<u8> = seen.iter().filter(|(t, _, _)| t == b"av01").map(|(_, _, f)| *f).collect();
+    assert_eq!(av01.len(), 2);
+    assert!(av01.contains(&0), "base av01 must stay visible");
+    assert!(av01.contains(&1), "gain av01 must be hidden");
+    assert!(seen.iter().any(|(t, _, f)| t == b"tmap" && *f == 0), "tmap must be visible");
+}
+
+#[test]
 fn ultra_hdr_encode_keeps_exif_and_gain_map() {
     let rgba = gradient(48, 32);
     let mut tiff = Vec::new();

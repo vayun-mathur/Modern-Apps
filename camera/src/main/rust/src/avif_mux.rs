@@ -238,7 +238,11 @@ fn mux_avif_item(avif: &[u8], payload: &[u8], kind: ItemKind) -> Option<Vec<u8>>
         return None;
     }
     let mut infe_payload = Vec::new();
-    infe_payload.extend_from_slice(&2u32.to_be_bytes()); // version 2, flags 0
+    // FullBox header: version byte first, then 3 flag bytes. Writing the
+    // version as a big-endian u32 would put it in the flags byte instead,
+    // making every strict ISOBMFF parser read this as a version-0 infe
+    // (which has no item_type field) and reject the whole file.
+    infe_payload.extend_from_slice(&[2, 0, 0, 0]); // version 2, flags 0
     infe_payload.extend_from_slice(&(new_id as u16).to_be_bytes());
     infe_payload.extend_from_slice(&0u16.to_be_bytes()); // protection index
     infe_payload.extend_from_slice(kind.item_type());
@@ -264,8 +268,10 @@ fn mux_avif_item(avif: &[u8], payload: &[u8], kind: ItemKind) -> Option<Vec<u8>>
 
     // `iref`: add (or extend) with a `cdsc` reference Exif -> primary.
     let make_ref_box = |id_bytes: usize| -> Option<Vec<u8>> {
+        // A SingleItemTypeReferenceBox has no version/flags of its own:
+        // its payload is from_item_ID, reference_count, to_item_IDs. The
+        // version/flags belong to the enclosing iref FullBox only.
         let mut payload = Vec::new();
-        payload.extend_from_slice(&0u32.to_be_bytes()); // version/flags
         if id_bytes == 4 {
             payload.extend_from_slice(&new_id.to_be_bytes());
             payload.extend_from_slice(&1u16.to_be_bytes());
