@@ -70,6 +70,26 @@ class StillEncoderNativeTest {
     }
 
     @Test
+    fun muxAvifMotionPhotoRoundTripsClip() {
+        if (!StitchNative.isAvailable) return
+        val width = 64
+        val height = 48
+        val rgba = ByteArray(width * height * 4) { 0x80.toByte() }
+        val bare = StitchNative.encodeAvif(rgba, width, height, 80f, 10)
+        assertNotNull(bare)
+        val mp4 = byteArrayOf(0, 0, 0, 24) + "ftypmp42FAKECLIP".toByteArray(Charsets.US_ASCII)
+        val xmp = com.vayunmathur.camera.domain.MotionPhotoWriter.buildAvifMotionPhotoXmp(mp4.size)
+        val muxed = StitchNative.muxAvifMotionPhoto(bare, xmp, mp4)
+        assertNotNull(muxed)
+        assertEquals("ftypavif", String(muxed, 4, 8, Charsets.US_ASCII))
+        assertTrue(muxed.takeLast(mp4.size).toByteArray().contentEquals(mp4))
+        assertTrue("application/rdf+xml" in String(muxed, Charsets.ISO_8859_1))
+        // Offset/length mismatch is refused.
+        assertEquals(null, StitchNative.muxAvifMotionPhoto(bare,
+            com.vayunmathur.camera.domain.MotionPhotoWriter.buildAvifMotionPhotoXmp(999), mp4))
+    }
+
+    @Test
     fun encodeAvifRejectsMismatchedInput() {
         if (!StitchNative.isAvailable) return
         assertEquals(null, StitchNative.encodeAvif(ByteArray(10), 64, 48, 80f, 10))

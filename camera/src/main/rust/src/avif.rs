@@ -236,6 +236,12 @@ pub fn avif_exif_item(bytes: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
+/// The XMP item's raw packet, located via `iinf`/`iloc` like the Exif item.
+#[cfg(test)]
+pub fn avif_xmp_item(bytes: &[u8]) -> Option<Vec<u8>> {
+    crate::avif_mux::avif_item_data(bytes, b"mime", Some("application/rdf+xml"))
+}
+
 /// The TIFF payload inside the Exif item (skips the u32 TIFF offset).
 #[cfg(test)]
 pub fn avif_exif_tiff(bytes: &[u8]) -> Option<Vec<u8>> {

@@ -24,10 +24,25 @@ class StillFormatRoutingTest {
     }
 
     @Test
-    fun motionPhotosAlwaysStayJpeg() {
+    fun motionPhotosKeepAvifWhenNativeAvailable() {
+        // AVIF motion photos mux the clip into the AVIF (XMP item + MP4
+        // trailer), so an effective AVIF selection stays AVIF.
+        assertEquals(
+            StillFormat.AVIF,
+            StillFormatRouting.effectiveFormat(StillFormat.AVIF, nativeAvailable = true, motionPhoto = true),
+        )
+        assertEquals("IMG_20260101_120000_000.avif",
+            StillFormatRouting.displayName("20260101_120000_000",
+                StillFormatRouting.effectiveFormat(StillFormat.AVIF, nativeAvailable = true, motionPhoto = true)))
+        assertEquals("image/avif", StillFormatRouting.mimeType(
+            StillFormatRouting.effectiveFormat(StillFormat.AVIF, nativeAvailable = true, motionPhoto = true)))
+    }
+
+    @Test
+    fun motionPhotosFallBackToJpegWhenNativeMissing() {
         assertEquals(
             StillFormat.JPEG,
-            StillFormatRouting.effectiveFormat(StillFormat.AVIF, nativeAvailable = true, motionPhoto = true),
+            StillFormatRouting.effectiveFormat(StillFormat.AVIF, nativeAvailable = false, motionPhoto = true),
         )
     }
 
@@ -113,15 +128,6 @@ class StillFormatRoutingTest {
             StillFormatRouting.StillSaveRoute.JPEG_BYTES,
             StillFormatRouting.stillSaveRoute(StillFormat.JPEG, ultraHdrSource = false),
         )
-    }
-
-    @Test
-    fun avifPrecludesMotionPhotoDiversionOnlyWhenEffective() {
-        assertTrue(StillFormatRouting.avifPrecludesMotionPhoto(StillFormat.AVIF, nativeAvailable = true))
-        // No native encoder: AVIF honestly falls back to JPEG, so the
-        // Motion Photo diversion is unchanged.
-        assertFalse(StillFormatRouting.avifPrecludesMotionPhoto(StillFormat.AVIF, nativeAvailable = false))
-        assertFalse(StillFormatRouting.avifPrecludesMotionPhoto(StillFormat.JPEG, nativeAvailable = true))
     }
 
     @Test

@@ -58,6 +58,21 @@ fn box_bytes(typ: &[u8; 4], payload: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum ItemKind {
+    Exif,
+    Xmp,
+}
+
+impl ItemKind {
+    fn item_type(self) -> &'static [u8; 4] {
+        match self {
+            ItemKind::Exif => b"Exif",
+            ItemKind::Xmp => b"mime",
+        }
+    }
+}
+
 /// Inserts [exif] (a TIFF payload) into an already-encoded AVIF file as
 /// its Exif item, returning the rewritten file. This is the post-mux a
 /// hardware `image/avif` MediaCodec encoder needs: such encoders emit a
@@ -69,9 +84,109 @@ fn box_bytes(typ: &[u8; 4], payload: &[u8]) -> Option<Vec<u8>> {
 /// boxes — so the caller falls back to the software encoder rather than
 /// shipping a malformed or EXIF-less file.
 pub fn mux_avif_exif(avif: &[u8], exif: &[u8]) -> Option<Vec<u8>> {
-    if avif.len() < 12 || &avif[4..8] != b"ftyp" || exif.is_empty() || !looks_like_exif(exif) {
+    mux_avif_item(avif, exif, ItemKind::Exif)
+}
+
+/// The `MicroVideoOffset` value (clip length, bytes from EOF) in [xmp].
+fn micro_video_offset(xmp: &[u8]) -> Option<u64> {
+    let text = String::from_utf8_lossy(xmp);
+    if !text.contains("MicroVideo") {
         return None;
     }
+    let marker = "MicroVideoOffset";
+    let idx = text.find(marker)?;
+    let rest = &text[idx + marker.len()..];
+    let start = rest.find(|c: char| c.is_ascii_digit())?;
+    let digits: String = rest[start..].chars().take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse().ok()
+}
+
+/// Muxes a motion-photo clip into an AVIF still: [xmp] (a GCamera packet
+/// whose `MicroVideoOffset` equals [mp4]'s length) becomes the file's XMP
+/// item (`mime` / `application/rdf+xml`, per ISO/IEC 23008-12) and [mp4]
+/// is appended as a trailer, mirroring the JPEG MicroVideo layout our
+/// Photos app extracts (clip length counted back from EOF). The still
+/// image item is untouched, so plain AVIF decoders still render it.
+/// `None` on any mismatch so the caller saves a plain AVIF still.
+pub fn mux_avif_motion_photo(avif: &[u8], xmp: &[u8], mp4: &[u8]) -> Option<Vec<u8>> {
+    if mp4.is_empty() || micro_video_offset(xmp)? != mp4.len() as u64 {
+        return None;
+    }
+    let mut out = mux_avif_item(avif, xmp, ItemKind::Xmp)?;
+    out.extend_from_slice(mp4);
+    Some(out)
+}
+
+/// The embedded motion clip of a file built by [mux_avif_motion_photo]:
+/// the trailing bytes declared by the XMP item's `MicroVideoOffset`.
+pub fn avif_motion_video(bytes: &[u8]) -> Option<&[u8]> {
+    let xmp = avif_item_data(bytes, b"mime", Some("application/rdf+xml"))?;
+    let len = usize::try_from(micro_video_offset(&xmp)?).ok()?;
+    if len == 0 || len > bytes.len() {
+        return None;
+    }
+    bytes.get(bytes.len() - len..)
+}
+
+/// Item data located via `iinf` (item of [item_type], for `mime` items
+/// also matching the content-type prefix) plus `iloc` extents.
+pub(crate) fn avif_item_data(
+    bytes: &[u8],
+    item_type: &[u8; 4],
+    content_type_prefix: Option<&str>,
+) -> Option<Vec<u8>> {
+    let top = parse_boxes(bytes, 0..bytes.len());
+    let meta = top.iter().find(|b| &b.typ == b"meta")?;
+    let children = parse_boxes(bytes, (meta.payload.start + 4)..meta.payload.end);
+    let iinf = children.iter().find(|b| &b.typ == b"iinf")?;
+    let infes = parse_boxes(
+        bytes,
+        (iinf.payload.start + 4 + if *bytes.get(iinf.payload.start)? == 1 { 4 } else { 2 })
+            ..iinf.payload.end,
+    );
+    let mut wanted: Option<u32> = None;
+    for infe in &infes {
+        let p = infe.payload.start + 4;
+        if bytes.get(p + 4..p + 8)? != item_type {
+            continue;
+        }
+        if let Some(prefix) = content_type_prefix {
+            // mime infe: type, null-terminated name, null-terminated type.
+            let mut pos = p + 8;
+            while *bytes.get(pos)? != 0 {
+                pos += 1;
+            }
+            pos += 1;
+            let start = pos;
+            while *bytes.get(pos)? != 0 {
+                pos += 1;
+            }
+            if !String::from_utf8_lossy(&bytes[start..pos]).starts_with(prefix) {
+                continue;
+            }
+        }
+        wanted = Some(u16::from_be_bytes(bytes.get(p..p + 2)?.try_into().ok()?) as u32);
+        break;
+    }
+    let iloc = children.iter().find(|b| &b.typ == b"iloc")?;
+    let items = parse_iloc(bytes, iloc)?;
+    let item = items.iter().find(|i| Some(i.item_id) == wanted)?;
+    let mut out = Vec::new();
+    for &(offset, length) in &item.extents {
+        out.extend_from_slice(bytes.get(offset as usize..(offset + length) as usize)?);
+    }
+    Some(out)
+}
+
+fn mux_avif_item(avif: &[u8], payload: &[u8], kind: ItemKind) -> Option<Vec<u8>> {
+    let valid = match kind {
+        ItemKind::Exif => !payload.is_empty() && looks_like_exif(payload),
+        ItemKind::Xmp => !payload.is_empty() && payload.windows(1).any(|w| w == b"<"),
+    };
+    if avif.len() < 12 || &avif[4..8] != b"ftyp" || !valid {
+        return None;
+    }
+    let exif = payload;
     let top = parse_boxes(avif, 0..avif.len());
     let meta = top.iter().find(|b| &b.typ == b"meta")?;
     let meta_children_span = (meta.payload.start + 4)..meta.payload.end;
@@ -113,8 +228,8 @@ pub fn mux_avif_exif(avif: &[u8], exif: &[u8]) -> Option<Vec<u8>> {
         let p = infe.payload.start + 4;
         let id = u16::from_be_bytes(avif.get(p..p + 2)?.try_into().ok()?) as u32;
         max_id = max_id.max(id);
-        if avif.get(p + 4..p + 8)? == b"Exif" {
-            return None; // already carries an Exif item
+        if avif.get(p + 4..p + 8)? == kind.item_type() {
+            return None; // already carries an item of this kind
         }
     }
     let _ = entry_count;
@@ -126,8 +241,13 @@ pub fn mux_avif_exif(avif: &[u8], exif: &[u8]) -> Option<Vec<u8>> {
     infe_payload.extend_from_slice(&2u32.to_be_bytes()); // version 2, flags 0
     infe_payload.extend_from_slice(&(new_id as u16).to_be_bytes());
     infe_payload.extend_from_slice(&0u16.to_be_bytes()); // protection index
-    infe_payload.extend_from_slice(b"Exif");
+    infe_payload.extend_from_slice(kind.item_type());
     infe_payload.push(0); // empty item name
+    if kind == ItemKind::Xmp {
+        infe_payload.extend_from_slice(b"application/rdf+xml");
+        infe_payload.push(0); // content type terminator
+        infe_payload.push(0); // empty content encoding
+    }
     let infe_box = box_bytes(b"infe", &infe_payload)?;
     let mut iinf_payload = Vec::new();
     iinf_payload.extend_from_slice(avif.get(iinf.payload.start..iinf.payload.start + 4)?);
@@ -197,8 +317,9 @@ pub fn mux_avif_exif(avif: &[u8], exif: &[u8]) -> Option<Vec<u8>> {
     let old_meta_total = meta.payload.end - meta.start;
     let delta = new_meta_total as i64 - old_meta_total as i64;
 
-    // Exif item data lives in a trailing mdat: [u32 offset = 0][TIFF].
-    let framed_len = 4 + exif.len();
+    // Item data lives in a trailing mdat: Exif is framed
+    // [u32 offset = 0][TIFF]; an XMP item is the raw packet.
+    let framed_len = if kind == ItemKind::Exif { 4 + exif.len() } else { exif.len() };
     let mdat_start = (avif.len() as i64 + delta) as usize;
     let exif_extent_offset = mdat_start + 8;
 
@@ -258,7 +379,9 @@ pub fn mux_avif_exif(avif: &[u8], exif: &[u8]) -> Option<Vec<u8>> {
     out.extend_from_slice(&avif[meta.payload.end..]);
     debug_assert_eq!(out.len(), mdat_start);
     let mut mdat_payload = Vec::with_capacity(framed_len);
-    mdat_payload.extend_from_slice(&0u32.to_be_bytes());
+    if kind == ItemKind::Exif {
+        mdat_payload.extend_from_slice(&0u32.to_be_bytes());
+    }
     mdat_payload.extend_from_slice(exif);
     out.extend_from_slice(&box_bytes(b"mdat", &mdat_payload)?);
     Some(out)
@@ -326,6 +449,28 @@ Java_com_vayunmathur_camera_platform_StitchNative_muxAvifExif -> jni::sys::jbyte
         };
         let muxed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             mux_avif_exif(&bytes, &exif_bytes)
+        }))
+        .unwrap_or(None);
+        match muxed {
+            Some(b) => match env.byte_array_from_slice(&b) {
+                Ok(arr) => Ok(arr.into_raw()),
+                Err(_) => Ok(null),
+            },
+            None => Ok(null),
+        }
+    } }
+
+jni_fn! { /// JNI entry for `StitchNative.muxAvifMotionPhoto`: muxes a
+/// GCamera XMP item plus MP4 trailer into an AVIF still. Null on failure.
+Java_com_vayunmathur_camera_platform_StitchNative_muxAvifMotionPhoto -> jni::sys::jbyteArray; (_class: jni::objects::JClass<'l>, avif: jni::objects::JByteArray<'l>, xmp: jni::objects::JByteArray<'l>, mp4: jni::objects::JByteArray<'l>) |env| {
+        let null = std::ptr::null_mut();
+        let convert = |a: &jni::objects::JByteArray<'l>| env.convert_byte_array(a);
+        let (bytes, xmp_bytes, mp4_bytes) = match (convert(&avif), convert(&xmp), convert(&mp4)) {
+            (Ok(a), Ok(b), Ok(c)) => (a, b, c),
+            _ => return Ok(null),
+        };
+        let muxed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            mux_avif_motion_photo(&bytes, &xmp_bytes, &mp4_bytes)
         }))
         .unwrap_or(None);
         match muxed {

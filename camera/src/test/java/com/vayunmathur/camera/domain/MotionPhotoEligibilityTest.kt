@@ -10,7 +10,6 @@ class MotionPhotoEligibilityTest {
         enabled = true,
         plainPhoto = true,
         noBake = true,
-        avifPrecludes = false,
         nativeFourThree = true,
     )
 
@@ -21,8 +20,6 @@ class MotionPhotoEligibilityTest {
 
     @Test
     fun offNeverEligibleEvenWhenEverythingElseAllows() {
-        // 4:3 + JPEG (no AVIF preclusion) + no bake + plain photo, length
-        // irrelevant here: off alone must veto.
         assertFalse(MotionPhotoEligibility.isEligible(eligible.copy(enabled = false)))
     }
 
@@ -30,7 +27,6 @@ class MotionPhotoEligibilityTest {
     fun onPreviousMatrixUnchanged() {
         assertFalse(MotionPhotoEligibility.isEligible(eligible.copy(plainPhoto = false)))
         assertFalse(MotionPhotoEligibility.isEligible(eligible.copy(noBake = false)))
-        assertFalse(MotionPhotoEligibility.isEligible(eligible.copy(avifPrecludes = true)))
         assertFalse(MotionPhotoEligibility.isEligible(eligible.copy(nativeFourThree = false)))
     }
 
@@ -38,18 +34,16 @@ class MotionPhotoEligibilityTest {
     fun offVetoesEveryOtherCombination() {
         for (plain in listOf(true, false)) {
             for (bake in listOf(true, false)) {
-                for (avif in listOf(true, false)) {
-                    for (ratio in listOf(true, false)) {
-                        assertFalse(
-                            MotionPhotoEligibility.isEligible(
-                                MotionPhotoInputs(
-                                    enabled = false, plainPhoto = plain, noBake = bake,
-                                    avifPrecludes = avif, nativeFourThree = ratio,
-                                )
-                            ),
-                            "off must veto plain=$plain bake=$bake avif=$avif ratio=$ratio",
-                        )
-                    }
+                for (ratio in listOf(true, false)) {
+                    assertFalse(
+                        MotionPhotoEligibility.isEligible(
+                            MotionPhotoInputs(
+                                enabled = false, plainPhoto = plain, noBake = bake,
+                                nativeFourThree = ratio,
+                            )
+                        ),
+                        "off must veto plain=$plain bake=$bake ratio=$ratio",
+                    )
                 }
             }
         }

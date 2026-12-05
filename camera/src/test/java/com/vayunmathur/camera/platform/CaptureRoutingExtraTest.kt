@@ -72,7 +72,7 @@ class CaptureRoutingExtraTest {
         val v=vm(); v.lastAeState=CameraMetadata.CONTROL_AE_STATE_SEARCHING; assertFalse(v.isAeConvergedForCapture()); v.lastAeState=null; assertTrue(v.isAeConvergedForCapture())
     }
     @Test fun routeDefaultsToMotionPhotoWhenEligible() { assertEquals(StillRoute.MOTION_PHOTO, vm().routeStillCapture()) }
-    @Test fun routeAvifSelectsSingle() { if(!StitchNative.isAvailable) return; val v=vm(); v.photoFormatMutable.value=PhotoFormat.AVIF; assertEquals(StillRoute.SINGLE,v.routeStillCapture()) }
+    @Test fun routeAvifSelectsMotionPhoto() { if(!StitchNative.isAvailable) return; val v=vm(); v.photoFormatMutable.value=PhotoFormat.AVIF; assertEquals(StillRoute.MOTION_PHOTO,v.routeStillCapture()) }
     @Test fun routeNightPreviewIsSingle() { val v=vm(); v.nightPreviewActiveMutable.value=true; assertEquals(StillRoute.SINGLE,v.routeStillCapture()) }
     @Test fun routeNightWhenDark() {
         val v=vm(); v.lowLightDetectedMutable.value=true; org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()

@@ -1,8 +1,8 @@
 use super::{
-    avif_dimensions, avif_exif_item, avif_exif_tiff, encode_avif, encode_avif_with_exif,
-    has_avif_magic,
+    avif_dimensions, avif_exif_item, avif_exif_tiff, avif_xmp_item, encode_avif,
+    encode_avif_with_exif, has_avif_magic,
 };
-use crate::avif_mux::mux_avif_exif;
+use crate::avif_mux::{avif_motion_video, mux_avif_exif, mux_avif_motion_photo};
 
 /// Minimal little-endian TIFF: IFD0 with one Orientation(=1) entry,
 /// then a marker tail so content assertions can find the payload.
@@ -74,6 +74,35 @@ fn mux_splices_exif_into_encoded_avif() {
     assert!(mux_avif_exif(&muxed, &tiff).is_none());
     assert!(mux_avif_exif(&bare, b"not a tiff").is_none());
     assert!(mux_avif_exif(b"not an avif", &tiff).is_none());
+}
+
+fn motion_xmp(mp4_len: usize) -> Vec<u8> {
+    format!(
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF><rdf:Description \
+         GCamera:MotionPhoto=\"1\" GCamera:MicroVideo=\"1\" \
+         GCamera:MicroVideoOffset=\"{mp4_len}\"/></rdf:RDF></x:xmpmeta>"
+    )
+    .into_bytes()
+}
+
+#[test]
+fn motion_photo_mux_round_trips_xmp_and_video() {
+    let rgba = gradient(64, 48);
+    let mp4: Vec<u8> = b"\0\0\0\x18ftypmp42\0\0\0\0mp41mp42FAKE-CLIP-DATA".to_vec();
+    let bare = encode_avif(&rgba, 64, 48, 80.0, 10).expect("encode must succeed");
+    let muxed = mux_avif_motion_photo(&bare, &motion_xmp(mp4.len()), &mp4)
+        .expect("motion mux must succeed");
+    assert!(has_avif_magic(&muxed));
+    assert_eq!(avif_dimensions(&muxed), Some((64, 48)));
+    let xmp = avif_xmp_item(&muxed).expect("XMP item must be present via iinf/iloc");
+    assert!(String::from_utf8_lossy(&xmp).contains("GCamera:MicroVideo=\"1\""));
+    assert_eq!(avif_motion_video(&muxed), Some(mp4.as_slice()));
+    // Refusals: offset/length mismatch, empty clip, non-AVIF, double mux.
+    assert!(mux_avif_motion_photo(&bare, &motion_xmp(999), &mp4).is_none());
+    assert!(mux_avif_motion_photo(&bare, &motion_xmp(0), &[]).is_none());
+    assert!(mux_avif_motion_photo(b"not an avif", &motion_xmp(mp4.len()), &mp4).is_none());
+    assert!(mux_avif_motion_photo(&muxed, &motion_xmp(mp4.len()), &mp4).is_none());
+    assert_eq!(avif_motion_video(&bare), None);
 }
 
 #[test]

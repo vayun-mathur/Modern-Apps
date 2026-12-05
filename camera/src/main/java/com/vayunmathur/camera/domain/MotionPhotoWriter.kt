@@ -37,4 +37,14 @@ object MotionPhotoWriter {
         val jpegWithXmp = PanoXmp.injectXmp(jpeg, buildMotionPhotoXmp(mp4.size))
         return jpegWithXmp + mp4
     }
+
+    /**
+     * The XMP packet for an AVIF Motion Photo: the same GCamera packet
+     * the JPEG layout carries, muxed into the AVIF as its XMP item by
+     * the Rust `muxAvifMotionPhoto` (the MP4 then trails the file, so
+     * the offset semantics — clip length counted back from EOF — are
+     * identical for both containers).
+     */
+    fun buildAvifMotionPhotoXmp(mp4Size: Int): ByteArray =
+        buildMotionPhotoXmp(mp4Size).toByteArray(Charsets.UTF_8)
 }

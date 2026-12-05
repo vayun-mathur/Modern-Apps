@@ -38,12 +38,14 @@ object StillFormatRouting {
 
     /**
      * The format a still is really saved as. AVIF is only honoured when
-     * the native encoder is present; Motion Photos always stay JPEG
-     * because the format is a JPEG with an appended MP4 trailer.
+     * the native encoder is present; with no native encoder an AVIF
+     * selection honestly falls back to JPEG (a JPEG Motion Photo when
+     * [motionPhoto] is set). AVIF Motion Photos mux the clip in-file
+     * (XMP item + MP4 trailer, see `MotionPhotoWriter`), so they keep
+     * the AVIF container.
      */
     fun effectiveFormat(requested: StillFormat, nativeAvailable: Boolean, motionPhoto: Boolean): StillFormat =
         when {
-            motionPhoto -> StillFormat.JPEG
             requested == StillFormat.AVIF && !nativeAvailable -> StillFormat.JPEG
             else -> requested
         }
@@ -73,15 +75,6 @@ object StillFormatRouting {
      */
     fun plainSingleNeedsInMemory(requested: StillFormat, nativeAvailable: Boolean): Boolean =
         effectiveFormat(requested, nativeAvailable, motionPhoto = false) == StillFormat.AVIF
-
-    /**
-     * True when an AVIF-bound plain still must not divert to Motion Photo:
-     * a Motion Photo is a JPEG with an MP4 trailer, so honouring the AVIF
-     * selection means taking the plain still (and its AVIF encode) instead.
-     * JPEG-selected shots keep the Motion Photo diversion unchanged.
-     */
-    fun avifPrecludesMotionPhoto(requested: StillFormat, nativeAvailable: Boolean): Boolean =
-        plainSingleNeedsInMemory(requested, nativeAvailable)
 
     /** How one pre-encoded still (HAL JPEG, ring encode, extension JPEG) must land. */
     enum class StillSaveRoute {

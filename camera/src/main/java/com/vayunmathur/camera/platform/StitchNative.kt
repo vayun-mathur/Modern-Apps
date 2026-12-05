@@ -106,6 +106,15 @@ object StitchNative {
      */
     external fun muxAvifExif(avif: ByteArray, exif: ByteArray): ByteArray?
 
+    /**
+     * Muxes a Motion Photo into an AVIF still: [xmp] (the GCamera packet
+     * from `MotionPhotoWriter.buildMotionPhotoXmp`, whose offset must
+     * equal [mp4]'s length) becomes the file's XMP item and [mp4] is
+     * appended as a trailer. Null on any failure — the caller then saves
+     * the plain AVIF still rather than a malformed motion photo.
+     */
+    external fun muxAvifMotionPhoto(avif: ByteArray, xmp: ByteArray, mp4: ByteArray): ByteArray?
+
     // --- Zero-copy luma on-ramp (Camera2 migration Phase 3) ---
 
     /**

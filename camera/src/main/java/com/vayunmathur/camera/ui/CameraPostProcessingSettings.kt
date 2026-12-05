@@ -30,19 +30,14 @@ import com.vayunmathur.library.ui.Text
  * Post-processing settings rows owned by [SettingsPage]: the noise-reduction and
  * edge-sharpening toggles (issue #662) plus the single Motion Photo dropdown
  * (Off or a clip length, issue #712). Stateless: the caller passes values plus
- * change callbacks.
- *
- * [motionPhotoBlockedByAvif] is an effective AVIF selection: a Motion Photo is
- * a JPEG with an MP4 trailer, so the dropdown renders disabled showing the
- * forced Off state with that reason (its stored value is kept) and captures
- * stay plain stills.
+ * change callbacks. The Motion Photo dropdown is available under every
+ * still format: AVIF motion photos mux the clip into the AVIF file.
  */
 @Composable
 fun CameraPostProcessingSettings(
     noiseReductionEnabled: Boolean,
     edgeSharpeningEnabled: Boolean,
     motionPhotoDuration: MotionPhotoDuration,
-    motionPhotoBlockedByAvif: Boolean,
     onNoiseReductionChange: (Boolean) -> Unit,
     onEdgeSharpeningChange: (Boolean) -> Unit,
     onMotionDurationChange: (MotionPhotoDuration) -> Unit,
@@ -69,13 +64,7 @@ fun CameraPostProcessingSettings(
             // Built from [OutlinedButton] + [DropdownMenu] like the codec/audio pickers
             // in SettingsPage, rather than the library's `ExposedDropdownMenu` wrapper,
             // which currently recurses into itself.
-            // AVIF forces Off honestly: the button shows Off while blocked
-            // (the stored choice is kept and returns when JPEG is selected).
-            val displayed = if (motionPhotoBlockedByAvif) {
-                MotionPhotoDuration.OFF
-            } else {
-                motionPhotoDuration
-            }
+            val displayed = motionPhotoDuration
             var motionExpanded by remember { mutableStateOf(false) }
             Box(
                 modifier = Modifier
@@ -84,7 +73,6 @@ fun CameraPostProcessingSettings(
             ) {
                 OutlinedButton(
                     onClick = { motionExpanded = true },
-                    enabled = !motionPhotoBlockedByAvif,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -114,12 +102,6 @@ fun CameraPostProcessingSettings(
                         )
                     }
                 }
-            }
-            if (motionPhotoBlockedByAvif) {
-                Text(
-                    stringResource(R.string.settings_motion_photo_requires_jpeg),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
             }
         }
     }

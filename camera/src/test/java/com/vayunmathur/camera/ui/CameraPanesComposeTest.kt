@@ -180,7 +180,6 @@ class CameraPanesComposeTest {
             CameraPostProcessingSettings(
                 noiseReductionEnabled = true, edgeSharpeningEnabled = false,
                 motionPhotoDuration = MotionPhotoDuration.THREE,
-                motionPhotoBlockedByAvif = false,
                 onNoiseReductionChange = { noise = it },
                 onEdgeSharpeningChange = {},
                 onMotionDurationChange = {},

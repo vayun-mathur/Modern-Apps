@@ -152,7 +152,6 @@ class MetadataPreviews {
                         noiseReductionEnabled = true,
                         edgeSharpeningEnabled = true,
                         motionPhotoDuration = MotionPhotoDuration.THREE,
-                        motionPhotoBlockedByAvif = false,
                         locationEnabled = true,
                         onChooseFolder = {},
                         onResetSaveLocation = {},

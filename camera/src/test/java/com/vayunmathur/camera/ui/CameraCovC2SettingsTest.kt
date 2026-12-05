@@ -113,7 +113,6 @@ class CameraCovC2SettingsTest {
             CameraPostProcessingSettings(
                 noiseReductionEnabled = noise, edgeSharpeningEnabled = edge,
                 motionPhotoDuration = duration,
-                motionPhotoBlockedByAvif = false,
                 onNoiseReductionChange = { noise = it },
                 onEdgeSharpeningChange = { edge = it },
                 onMotionDurationChange = { duration = it },
@@ -137,7 +136,6 @@ class CameraCovC2SettingsTest {
             CameraPostProcessingSettings(
                 noiseReductionEnabled = true, edgeSharpeningEnabled = true,
                 motionPhotoDuration = duration,
-                motionPhotoBlockedByAvif = false,
                 onNoiseReductionChange = {}, onEdgeSharpeningChange = {},
                 onMotionDurationChange = { duration = it },
             )
@@ -152,23 +150,19 @@ class CameraCovC2SettingsTest {
         assertEquals(MotionPhotoDuration.OFF, duration)
     }
 
-    @Test fun motionPhotoDropdownDisabledShowingOffWhenAvifBlocks() {
+    @Test fun motionPhotoDropdownStaysEnabledUnderAvif() {
+        // AVIF motion photos mux the clip in-file, so the dropdown is
+        // never blocked by the format: it shows the stored duration.
         var duration = MotionPhotoDuration.THREE
         rule.setContent {
             CameraPostProcessingSettings(
                 noiseReductionEnabled = true, edgeSharpeningEnabled = true,
                 motionPhotoDuration = duration,
-                motionPhotoBlockedByAvif = true,
                 onNoiseReductionChange = {}, onEdgeSharpeningChange = {},
                 onMotionDurationChange = { duration = it },
             )
         }
-        rule.onNodeWithText(
-            str(com.vayunmathur.camera.R.string.settings_motion_photo_requires_jpeg)
-        ).assertIsDisplayed()
-        // Honest forced Off: the disabled button shows Off, stored value kept.
-        rule.onNodeWithText(str(com.vayunmathur.camera.R.string.settings_motion_photo_off))
-            .assertIsNotEnabled()
-        assertEquals(MotionPhotoDuration.THREE, duration, "AVIF block must not rewrite the stored setting")
+        rule.onNodeWithText("3 seconds", substring = true).assertIsDisplayed()
+        assertEquals(MotionPhotoDuration.THREE, duration)
     }
 }

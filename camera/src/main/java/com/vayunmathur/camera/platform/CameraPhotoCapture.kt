@@ -175,23 +175,19 @@ internal fun CameraViewModel.stillCaptureIsZsl(): Boolean =
  * Ultra HDR gain map + motion trailer), which can't carry CameraX's crop. For other ratios the
  * single-shot path saves a cropped JPEG.
  *
- * The user's on/off setting gates first (off = plain stills always), and an
- * effective AVIF selection precludes the diversion (a Motion Photo is a JPEG
- * with an MP4 trailer): without that check a plain shot silently landed as
- * .jpg whatever the format setting said. Both this router and the Camera2
- * route in [tryCaptureCamera2Still] call this, so the decision is read once,
+ * The user's on/off setting gates first (off = plain stills always).
+ * Every still format can carry the clip (JPEG trailer, AVIF XMP item +
+ * trailer, JPEG fallback when AVIF has no native encoder), so the format
+ * never precludes the diversion. Both this router and the Camera2 route
+ * in [tryCaptureCamera2Still] call this, so the decision is read once,
  * at capture time, on every route.
  */
 internal fun CameraViewModel.motionPhotoEligible(): Boolean {
-    val avifPrecludes = com.vayunmathur.camera.domain.StillFormatRouting.avifPrecludesMotionPhoto(
-        requestedStillFormat(), StitchNative.isAvailable,
-    )
     return com.vayunmathur.camera.domain.MotionPhotoEligibility.isEligible(
         com.vayunmathur.camera.domain.MotionPhotoInputs(
             enabled = motionPhotoDurationMutable.value.isEnabled,
             plainPhoto = cameraModeMutable.value == CameraMode.PHOTO && !captureForResult,
             noBake = warmthMutable.value == 0f && shadowsMutable.value == 0f,
-            avifPrecludes = avifPrecludes,
             nativeFourThree = aspectRatioMutable.value == AspectRatioOption.RATIO_4_3,
         )
     )
@@ -340,7 +336,13 @@ internal fun CameraViewModel.captureMotionPhoto() {
     }
     isCapturingMutable.value = true
     // Name, mirroring and orientation are fixed at the shutter press, not when the save runs.
-    val displayName = "IMG_${MediaStoreSaver.timestamp()}.jpg"
+    // The extension follows the effective motion format (AVIF stays AVIF).
+    val displayName = com.vayunmathur.camera.domain.StillFormatRouting.displayName(
+        MediaStoreSaver.timestamp(),
+        com.vayunmathur.camera.domain.StillFormatRouting.effectiveFormat(
+            requestedStillFormat(), StitchNative.isAvailable, motionPhoto = true,
+        ),
+    )
     val mirrored = mirrorCaptures
     session.capture(
         mirrored = mirrored,
@@ -403,7 +405,7 @@ internal fun CameraViewModel.assembleAndSaveMotionPhoto(request: MotionSaveReque
         list.filter { it.bitmap.width == w && it.bitmap.height == h }
     }.orEmpty()
 
-    val bytes = if (sized.size >= 2) {
+    val mp4 = if (sized.size >= 2) {
         val tmp = java.io.File(app.cacheDir, "motion_${System.currentTimeMillis()}.mp4")
         val spanNs = (sized.last().timestampNanos - sized.first().timestampNanos).coerceAtLeast(1)
         val fps = (sized.size * 1_000_000_000.0 / spanNs).roundToInt().coerceIn(5, 30)
@@ -414,17 +416,76 @@ internal fun CameraViewModel.assembleAndSaveMotionPhoto(request: MotionSaveReque
             sized.map { it.bitmap }, tmp, request.rotationDegrees, fps
         )
         if (ok && tmp.exists()) {
-            val mp4 = tmp.readBytes()
-            tmp.delete()
-            MotionPhotoWriter.assemble(stillBytes, mp4)
+            tmp.readBytes().also { tmp.delete() }
         } else {
             tmp.delete()
-            stillBytes
+            null
         }
     } else {
-        stillBytes
+        null
     }
-    return saveStillBytes(request.displayName, bytes)
+
+    // AVIF motion: encode the still as AVIF (rotation baked, EXIF as its
+    // Exif item), then mux the clip in as the XMP item + MP4 trailer.
+    // Any failure lands the plain AVIF still (or the JPEG below), never
+    // a malformed motion file. The name's stem is capture-time; the
+    // extension follows the container actually written.
+    val stem = request.displayName.substringBeforeLast('.')
+    val effective = com.vayunmathur.camera.domain.StillFormatRouting.effectiveFormat(
+        requestedStillFormat(), StitchNative.isAvailable, motionPhoto = true,
+    )
+    if (effective == com.vayunmathur.camera.domain.StillFormat.AVIF && StitchNative.isAvailable) {
+        val bitmap = android.graphics.BitmapFactory.decodeByteArray(stillBytes, 0, stillBytes.size)
+        if (bitmap != null) {
+            try {
+                val carrier = java.io.ByteArrayOutputStream().use { out ->
+                    bitmap.compress(
+                        android.graphics.Bitmap.CompressFormat.JPEG,
+                        com.vayunmathur.camera.domain.StillFormatRouting.JPEG_QUALITY, out,
+                    )
+                    out.toByteArray()
+                }
+                val exifTiff = buildAvifExifTiff(stillBytes, carrier)
+                if (exifTiff != null) {
+                    val encoded = with(StillEncoder) {
+                        encode(bitmap, request.rotationDegrees, exifTiff, request.mirrored)
+                    }
+                    if (encoded.format == com.vayunmathur.camera.domain.StillFormat.AVIF) {
+                        val bytes = if (mp4 != null) {
+                            try {
+                                StitchNative.muxAvifMotionPhoto(
+                                    encoded.bytes,
+                                    MotionPhotoWriter.buildAvifMotionPhotoXmp(mp4.size),
+                                    mp4,
+                                )
+                            } catch (e: UnsatisfiedLinkError) {
+                                Log.status("CameraViewModel", "AVIF motion mux unavailable", e)
+                                null
+                            } ?: encoded.bytes
+                        } else {
+                            encoded.bytes
+                        }
+                        return saveStillBytes(
+                            "$stem.avif", bytes,
+                            com.vayunmathur.camera.domain.StillFormatRouting.mimeType(
+                                com.vayunmathur.camera.domain.StillFormat.AVIF,
+                            ),
+                        )
+                    }
+                    // AVIF encode fell back to (baked) JPEG bytes: carry
+                    // the clip as a JPEG motion photo instead.
+                    val bytes = if (mp4 != null) MotionPhotoWriter.assemble(encoded.bytes, mp4)
+                    else encoded.bytes
+                    return saveStillBytes("$stem.jpg", bytes)
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
+
+    val bytes = if (mp4 != null) MotionPhotoWriter.assemble(stillBytes, mp4) else stillBytes
+    return saveStillBytes("$stem.jpg", bytes)
 }
 
 /**

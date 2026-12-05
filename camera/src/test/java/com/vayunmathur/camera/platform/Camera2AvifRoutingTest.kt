@@ -245,24 +245,25 @@ class Camera2AvifRoutingTest {
         return session
     }
 
-    @Test fun avifPlainShotTakesCamera2InsteadOfMotionDiversion() {
+    @Test fun avifPlainShotKeepsMotionDiversion() {
         val executor = Camera2Executor("AvifRouting-direct")
         try {
             val handle = FakeHandle()
             val session = streamingSession(executor, handle)
             val viewModel = vm()
             viewModel.registerCamera2Session(session)
-            // Default plain shot (PHOTO, 4:3, no bake): Motion-eligible.
-            // JPEG keeps the diversion; AVIF (set after bind) must not.
+            // Default plain shot (PHOTO, 4:3, no bake): Motion-eligible
+            // under both formats — AVIF muxes the clip in-file, so it
+            // keeps the diversion exactly like JPEG.
             viewModel.photoFormatMutable.value = PhotoFormat.JPEG
             assertFalse(viewModel.tryCaptureCamera2Still())
             executor.drain()
             assertEquals(0, handle.stillRequests.size)
 
             viewModel.photoFormatMutable.value = PhotoFormat.AVIF
-            assertTrue(viewModel.tryCaptureCamera2Still())
+            assertFalse(viewModel.tryCaptureCamera2Still())
             executor.drain()
-            assertEquals(1, handle.stillRequests.size)
+            assertEquals(0, handle.stillRequests.size)
             session.close()
             executor.drain()
         } finally {
