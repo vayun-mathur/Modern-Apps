@@ -72,7 +72,8 @@ _Install: ./install photos (dev by default)._
 - com/vayunmathur/photos/data/BitmapExtensions.kt
 ### domain/ — OCR, motion-photo and face-grouping logic (pure)
 - com/vayunmathur/photos/domain/PhotoOcr.kt
-- com/vayunmathur/photos/domain/MotionPhotoXmp.kt
+- com/vayunmathur/photos/domain/MotionPhotoXmp.kt — GCamera MicroVideo XMP parsing (clip length from EOF) for JPEG and AVIF motion photos
+- com/vayunmathur/photos/domain/AvifMotionPhoto.kt — ISOBMFF XMP-item parsing + trailer extraction for AVIF motion photos
 - com/vayunmathur/photos/domain/FaceAlignment.kt — five-point ArcFace alignment
 - com/vayunmathur/photos/domain/FaceQuality.kt — which faces may form people
 - com/vayunmathur/photos/domain/FaceClustering.kt — batch average-linkage grouping

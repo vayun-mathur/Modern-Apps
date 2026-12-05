@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
+import com.vayunmathur.photos.domain.AvifMotionPhoto
 import com.vayunmathur.photos.domain.MotionPhotoXmp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,33 +13,41 @@ import java.io.File
 import java.io.InputStream
 
 /**
- * Extracts the embedded MicroVideo clip from a Google motion photo into the
+ * Extracts the embedded MicroVideo clip from a motion photo into the
  * app cache, so the viewer can play it with the shared video player.
  *
- * The still JPEG and the MP4 live in one file back to back; [MotionPhotoXmp]
- * reads the XMP-declared byte offset where the video starts, and this copies
- * everything from there to end-of-file. Results are cached per photo id under
- * `cacheDir/motion/` (skipped when already extracted); nothing here touches
- * the database or the sync pipeline. Returns null on any failure — callers
- * stay on the still and report it.
+ * Both containers carry the still first and the MP4 as a trailer, with
+ * the GCamera XMP declaring the clip length counted back from EOF:
+ * JPEG keeps that XMP in its Exif APP1, AVIF in its ISOBMFF XMP item
+ * (parsed by [AvifMotionPhoto]). Results are cached per photo id under
+ * `cacheDir/motion/` (skipped when already extracted); nothing here
+ * touches the database or the sync pipeline. Returns null on any
+ * failure — callers stay on the still and report it.
  */
 object MotionPhotoVideo {
 
     /**
-     * True when the photo's XMP declares an embedded MicroVideo clip. Opens
-     * only the original bytes' EXIF header (mirrors SyncWorker.setExifData);
-     * any failure reads as not-motion so the viewer just shows the still.
+     * True when the photo declares an embedded MicroVideo clip. Opens
+     * only the original bytes (mirrors SyncWorker.setExifData); any
+     * failure reads as not-motion so the viewer just shows the still.
      */
     suspend fun isMotionPhoto(context: Context, photoUri: String): Boolean =
         withContext(Dispatchers.IO) {
             runCatching {
-                context.contentResolver.openInputStream(
-                    MediaStore.setRequireOriginal(photoUri.toUri())
-                )?.use { stream ->
-                    MotionPhotoXmp.parseMicroVideoOffset(
-                        ExifInterface(stream).getAttribute(ExifInterface.TAG_XMP)
-                    ) != null
-                } ?: false
+                val uri = MediaStore.setRequireOriginal(photoUri.toUri())
+                val head = context.contentResolver.openInputStream(uri)?.use { readHead(it) } ?: return@runCatching false
+                if (AvifMotionPhoto.isAvif(head)) {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use {
+                        it.readBytes()
+                    } ?: return@runCatching false
+                    AvifMotionPhoto.parse(bytes) != null
+                } else {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        MotionPhotoXmp.parseMicroVideoOffset(
+                            ExifInterface(stream).getAttribute(ExifInterface.TAG_XMP)
+                        ) != null
+                    } ?: false
+                }
             }.getOrDefault(false)
         }
 
@@ -47,35 +56,59 @@ object MotionPhotoVideo {
             runCatching {
                 val uri = photoUri.toUri()
                 val original = MediaStore.setRequireOriginal(uri)
-                val offset = context.contentResolver.openInputStream(original)?.use { stream ->
-                    MotionPhotoXmp.parseMicroVideoOffset(
-                        ExifInterface(stream).getAttribute(ExifInterface.TAG_XMP)
-                    )
-                } ?: return@runCatching null
-
                 val dir = File(context.cacheDir, "motion").apply { mkdirs() }
                 val out = File(dir, "$photoId.mp4")
                 if (out.exists() && out.length() > 0) return@runCatching out
 
-                // Sanity-check the offset against the file length when known;
-                // an unknown length (-1) just means the check is skipped.
-                val total = contentLength(context, uri)
-                if (total >= 0 && offset >= total) return@runCatching null
+                val head = context.contentResolver.openInputStream(original)?.use { readHead(it) } ?: return@runCatching null
 
                 // Copy to a temp file first so a cancelled run can't leave a
                 // truncated .mp4 that the cache check above would trust.
                 val tmp = File(dir, "$photoId.tmp")
-                context.contentResolver.openInputStream(original)?.use { stream ->
-                    if (!skipFully(stream, offset)) return@runCatching null
-                    tmp.outputStream().use { outStream -> stream.copyTo(outStream) }
-                } ?: return@runCatching null
-                if (tmp.length() == 0L || !tmp.renameTo(out)) {
+                val written = if (AvifMotionPhoto.isAvif(head)) {
+                    val bytes = context.contentResolver.openInputStream(original)?.use {
+                        it.readBytes()
+                    } ?: return@runCatching null
+                    val video = AvifMotionPhoto.extractVideo(bytes)
+                        ?: return@runCatching null
+                    tmp.outputStream().use { it.write(video) }
+                    true
+                } else {
+                    val offset = context.contentResolver.openInputStream(original)?.use { stream ->
+                        MotionPhotoXmp.parseMicroVideoOffset(
+                            ExifInterface(stream).getAttribute(ExifInterface.TAG_XMP)
+                        )
+                    } ?: return@runCatching null
+                    // The declared value is the clip length from EOF; the
+                    // file length converts it to an absolute start.
+                    val total = contentLength(context, uri)
+                    val start = MotionPhotoXmp.motionVideoStart(total, offset)
+                        ?: return@runCatching null
+                    context.contentResolver.openInputStream(original)?.use { stream ->
+                        if (!skipFully(stream, start)) return@runCatching null
+                        tmp.outputStream().use { outStream -> stream.copyTo(outStream) }
+                    } ?: return@runCatching null
+                    true
+                }
+                if (!written || tmp.length() == 0L || !tmp.renameTo(out)) {
                     tmp.delete()
                     return@runCatching null
                 }
                 out
             }.getOrNull()
         }
+
+    /** Up to 16 header bytes, read without newer-API helpers. */
+    private fun readHead(stream: InputStream): ByteArray {
+        val buf = ByteArray(16)
+        var read = 0
+        while (read < buf.size) {
+            val n = stream.read(buf, read, buf.size - read)
+            if (n < 0) break
+            read += n
+        }
+        return buf.copyOf(read)
+    }
 
     private fun contentLength(context: Context, uri: Uri): Long {
         context.contentResolver.query(
