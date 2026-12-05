@@ -3,9 +3,13 @@
 
     <style name="Theme.General" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowSoftInputMode">stateUnchanged</item>
-        <!-- No system splash (API 31+ forces the surface, so make it invisible): no icon
-             (empty animated icon, no disc behind it), no animation, and the background is
-             the window background so the splash is indistinguishable from the first frame. -->
+        <!-- No visible splash: windowDisablePreview stops the system drawing any
+             starting window/splash surface before the first app frame, so the app UI
+             is the first thing shown. The splash attrs below stay as the fallback for
+             launches where the system ignores disablePreview (HOME/system-surface
+             launches on some Android versions): empty icon, no disc, no animation,
+             background matched to the window background. -->
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
@@ -17,6 +21,7 @@
          window must not paint an opaque background over the calling app. -->
     <style name="Theme.General.Translucent" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>

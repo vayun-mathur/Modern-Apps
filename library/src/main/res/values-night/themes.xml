@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Night twin of Theme.General: same style, dark Material parent, so the pre-first-frame
-         window is dark in dark mode instead of flashing white. Splash attrs mirror day: no
-         icon, background is the dark window background. -->
+    <!-- Night twin of Theme.General: same style, dark Material parent. No visible
+         splash (see day twin): disablePreview first, invisible splash as fallback. -->
     <style name="Theme.General" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowSoftInputMode">stateUnchanged</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
@@ -17,6 +17,7 @@
          window must not paint an opaque background over the calling app. -->
     <style name="Theme.General.Translucent" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>

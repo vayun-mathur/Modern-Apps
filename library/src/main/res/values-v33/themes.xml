@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- API 33+ twin of Theme.General: identical no-splash attrs (empty icon, window
-         background). Nothing here re-enables the icon the base file removes. -->
+    <!-- API 33+ twin of Theme.General: identical no-visible-splash attrs
+         (disablePreview, empty icon, window background). -->
     <style name="Theme.General" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowSoftInputMode">stateUnchanged</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
@@ -16,6 +17,7 @@
          window must not paint an opaque background over the calling app. -->
     <style name="Theme.General.Translucent" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>
