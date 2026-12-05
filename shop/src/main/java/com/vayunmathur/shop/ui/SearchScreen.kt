@@ -38,6 +38,7 @@ import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
@@ -129,15 +130,19 @@ internal fun SearchContent(
         ),
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            linkPrompt?.let { LinkPromptCard(it) }
-            scopeName?.let { name ->
-                InputChip(
+            ExpandVisibility(visible = linkPrompt != null) {
+                linkPrompt?.let { LinkPromptCard(it) }
+            }
+            ExpandVisibility(visible = scopeName != null) {
+                scopeName?.let { name ->
+                    InputChip(
                     selected = true,
                     onClick = onClearScope,
                     label = { Text(stringResource(R.string.results_from_store, name)) },
                     trailingIcon = { IconClose() },
                     modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                    )
+                }
             }
             ProductResults(
                 results = results,
