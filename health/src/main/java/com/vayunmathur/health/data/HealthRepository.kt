@@ -206,6 +206,15 @@ class HealthRepository private constructor(context: Context) :
     suspend fun getLabResult(id: String): LabResultEntry? = medicalDao.getLabResult(id)
     suspend fun findLabResult(dataSourceId: String, fhirResourceId: String): LabResultEntry? =
         medicalDao.findLabResult(dataSourceId, fhirResourceId)
+    suspend fun getLabResultsForDocument(documentId: String): List<LabResultEntry> =
+        medicalDao.getLabResultsForDocument(documentId)
+    suspend fun upsertLabDocument(document: LabDocument) = medicalDao.upsertLabDocument(document)
+    suspend fun deleteLabDocument(document: LabDocument) = medicalDao.deleteLabDocument(document)
+    fun getLabDocumentsFlow(): Flow<List<LabDocument>> = medicalDao.getLabDocumentsFlow()
+    suspend fun getLabDocument(id: String): LabDocument? = medicalDao.getLabDocument(id)
+    suspend fun upsertLabCatalogEntry(entry: LabTestCatalogEntry) = medicalDao.upsertLabCatalogEntry(entry)
+    fun getLabCatalogFlow(): Flow<List<LabTestCatalogEntry>> = medicalDao.getLabCatalogFlow()
+    suspend fun getLabCatalogEntries(): List<LabTestCatalogEntry> = medicalDao.getLabCatalogEntries()
 
     suspend fun upsertProfile(profile: HealthProfile) = medicalDao.upsertProfile(profile)
     fun getProfileFlow(): Flow<HealthProfile?> = medicalDao.getProfileFlow()

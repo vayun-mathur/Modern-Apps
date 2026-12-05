@@ -119,6 +119,32 @@ class MedicalViewModel(
     val doseEvents: StateFlow<List<DoseEvent>> = repository.getDoseEventsFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val labDocuments: StateFlow<List<com.vayunmathur.health.data.LabDocument>> =
+        repository.getLabDocumentsFlow()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val labCatalogEntries: StateFlow<List<com.vayunmathur.health.data.LabTestCatalogEntry>> =
+        repository.getLabCatalogFlow()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** PDF lab import state machine (see MedicalLabImportOps). */
+    enum class LabImportPhase { Idle, Working, Review, Failed }
+
+    data class LabImportState(
+        val phase: LabImportPhase = LabImportPhase.Idle,
+        val documentId: String = "",
+        val fileName: String = "",
+        val displayName: String = "",
+        val pageCount: Int = 0,
+        val results: List<com.vayunmathur.health.domain.ExtractedLabResult> = emptyList(),
+        val matchedNames: Set<String> = emptySet(),
+        val failures: List<String> = emptyList(),
+        val error: String? = null,
+    )
+
+    internal val labImportStateFlow = MutableStateFlow(LabImportState())
+    val labImportState: StateFlow<LabImportState> = labImportStateFlow.asStateFlow()
+
     internal val syncingState = MutableStateFlow(false)
     val syncing: StateFlow<Boolean> = syncingState.asStateFlow()
 
@@ -247,6 +273,9 @@ class MedicalViewModel(
         val referenceHigh: String = "",
         val takenOn: LocalDate = today(),
         val note: String = "",
+        val sourceDocumentId: String? = null,
+        val sourcePage: Int? = null,
+        val panel: String? = null,
     )
 
     internal val allergyDraftState = MutableStateFlow(AllergyDraft())
@@ -316,6 +345,9 @@ class MedicalViewModel(
                 referenceHigh = entry.referenceHigh?.let { formatNumber(it) }.orEmpty(),
                 takenOn = entry.takenAt.toLocalDate(),
                 note = entry.note.orEmpty(),
+                sourceDocumentId = entry.sourceDocumentId,
+                sourcePage = entry.sourcePage,
+                panel = entry.panel,
             )
         }
     }

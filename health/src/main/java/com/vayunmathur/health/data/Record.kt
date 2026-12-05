@@ -399,11 +399,9 @@ interface HealthDao {
 
 /** On-disk name of the [HealthDatabase] file (the [com.vayunmathur.library.room.RoomRepository] default). */
 const val DB_NAME = "passwords-db"
-
 /** Backup config shared by [com.vayunmathur.health.platform.AppBackupAgent]. */
 fun healthDbConfigs(context: Context): List<Pair<String, String>> =
     listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
-
 @Database(
     entities = [
         Record::class, Ingredient::class, Recipe::class, ServingUnit::class, RecipeIngredient::class,
@@ -411,8 +409,9 @@ fun healthDbConfigs(context: Context): List<Pair<String, String>> =
         AllergyEntry::class, ConditionEntry::class,
         LabResultEntry::class, HealthProfile::class, ProfileAnswer::class, DoseEvent::class,
         DeletedMedicalResource::class, PendingMirror::class,
+        LabDocument::class, LabTestCatalogEntry::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 /** Health Database: a room database implementation for health database. */
@@ -420,7 +419,6 @@ fun healthDbConfigs(context: Context): List<Pair<String, String>> =
 abstract class HealthDatabase : RoomDatabase() {
     abstract fun healthDao(): HealthDao
     abstract fun medicalDao(): MedicalDao
-
     /** Shared constants and helpers for HealthDatabase. */
     companion object : com.vayunmathur.library.util.DatabaseMigrations {
         override val migrations = listOf(
@@ -764,13 +762,7 @@ abstract class HealthDatabase : RoomDatabase() {
                     )
                 }
             },
-            // v12 -> v13: dosage timing and the planned end date move onto
-            // MedicationEntry itself; reminders become just the
-            // remindersEnabled toggle on that record. Copy every existing
-            // schedule's timing into its medication (and its endDate into
-            // plannedEndDate, so existing reminders keep firing on the same
-            // days and stop on the same date), then drop the schedule table.
-            // Medications with no schedule keep the column defaults.
+            // v12 -> v13: dosage timing/planned end move onto MedicationEntry.
             Migration(12, 13) {
                 it.execSQL("ALTER TABLE MedicationEntry ADD COLUMN plannedEndDate INTEGER")
                 it.execSQL("ALTER TABLE MedicationEntry ADD COLUMN doseTimes TEXT NOT NULL DEFAULT ''")
@@ -790,8 +782,17 @@ abstract class HealthDatabase : RoomDatabase() {
                         "plannedEndDate = (SELECT endDate FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id) " +
                         "WHERE EXISTS (SELECT 1 FROM MedicationSchedule WHERE MedicationSchedule.medicationId = MedicationEntry.id)"
                 )
-                it.execSQL("DROP INDEX IF EXISTS index_MedicationSchedule_medicationId")
-                it.execSQL("DROP TABLE IF EXISTS MedicationSchedule")
+                it.execSQL("DROP INDEX IF EXISTS index_MedicationSchedule_medicationId"); it.execSQL("DROP TABLE IF EXISTS MedicationSchedule")
+            },
+            // v13 -> v14: lab PDF linkage + lab-test catalogue.
+            Migration(13, 14) {
+                it.execSQL("ALTER TABLE LabResultEntry ADD COLUMN sourceDocumentId TEXT")
+                it.execSQL("ALTER TABLE LabResultEntry ADD COLUMN sourcePage INTEGER")
+                it.execSQL("ALTER TABLE LabResultEntry ADD COLUMN panel TEXT")
+                it.execSQL("CREATE TABLE IF NOT EXISTS LabDocument (id TEXT NOT NULL PRIMARY KEY, fileName TEXT NOT NULL, displayName TEXT NOT NULL, mimeType TEXT NOT NULL, sizeBytes INTEGER NOT NULL, pageCount INTEGER NOT NULL, importedAt INTEGER NOT NULL)")
+                it.execSQL("CREATE INDEX IF NOT EXISTS index_LabDocument_importedAt ON LabDocument (importedAt)")
+                it.execSQL("CREATE TABLE IF NOT EXISTS LabTestCatalogEntry (id TEXT NOT NULL PRIMARY KEY, loincCode TEXT, displayName TEXT NOT NULL, unit TEXT, referenceLow REAL, referenceHigh REAL, panel TEXT)")
+                it.execSQL("CREATE INDEX IF NOT EXISTS index_LabTestCatalogEntry_displayName ON LabTestCatalogEntry (displayName)")
             }
         )
     }

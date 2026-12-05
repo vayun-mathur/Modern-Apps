@@ -347,6 +347,27 @@ object ReferenceCatalog {
         }
     }
 
+    /** Common LOINC tests for an empty picker query, ranked as in [searchLabs]. */
+    suspend fun browseLabs(limit: Int = 100): List<LabTest> = withContext(Dispatchers.IO) {
+        val db = openHandle() ?: return@withContext emptyList()
+        try {
+            db.rawQuery(
+                "SELECT code, name, unit FROM labs ORDER BY (rank = 0), rank ASC, LENGTH(name) ASC LIMIT ?",
+                arrayOf(limit.toString()),
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(LabTest(cursor.getString(0), cursor.getString(1),
+                            if (cursor.isNull(2)) null else cursor.getString(2)))
+                    }
+                }
+            }
+        } catch (e: android.database.sqlite.SQLiteException) {
+            Log.error(TAG, "Lab browse failed", e)
+            emptyList()
+        }
+    }
+
     // --- Conditions --------------------------------------------------------
 
     /**

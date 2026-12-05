@@ -169,6 +169,30 @@ enum class SmokingStatus { Unknown, Never, Former, Current }
  * detected" — so [value] and [valueText] are alternatives rather than both being filled. FHIR models
  * that the same way, as `valueQuantity` against `valueString`.
  */
+/** A lab-report PDF stored by the app; imported results link back to it. */
+@Entity(indices = [Index(value = ["importedAt"])])
+data class LabDocument(
+    @PrimaryKey val id: String,
+    val fileName: String,
+    val displayName: String,
+    val mimeType: String = "application/pdf",
+    val sizeBytes: Long,
+    val pageCount: Int,
+    val importedAt: Instant,
+)
+
+/** A user-created / PDF-proposed lab test catalogue entry (no invented ranges). */
+@Entity(indices = [Index(value = ["displayName"])])
+data class LabTestCatalogEntry(
+    @PrimaryKey val id: String,
+    val loincCode: String? = null,
+    val displayName: String,
+    val unit: String? = null,
+    val referenceLow: Double? = null,
+    val referenceHigh: Double? = null,
+    val panel: String? = null,
+)
+
 @Entity(indices = [Index(value = ["takenAt"])])
 data class LabResultEntry(
     @PrimaryKey val id: String,
@@ -186,6 +210,12 @@ data class LabResultEntry(
     val note: String? = null,
     val fhirResourceId: String? = null,
     val dataSourceId: String? = null,
+    /** Source PDF document id for PDF imports; null for manual/Health Connect rows. */
+    val sourceDocumentId: String? = null,
+    /** 1-based page in [sourceDocumentId] this result was extracted from. */
+    val sourcePage: Int? = null,
+    /** Panel/group heading the test appeared under, when known. */
+    val panel: String? = null,
 ) {
     /** Whether a numeric result sits outside its own reference range, when it has one. */
     val isOutOfRange: Boolean
@@ -417,6 +447,32 @@ interface MedicalDao {
             "WHERE dataSourceId = :dataSourceId AND fhirResourceId = :fhirResourceId LIMIT 1"
     )
     suspend fun findLabResult(dataSourceId: String, fhirResourceId: String): LabResultEntry?
+
+    @Query("SELECT * FROM LabResultEntry WHERE sourceDocumentId = :documentId ORDER BY takenAt DESC")
+    suspend fun getLabResultsForDocument(documentId: String): List<LabResultEntry>
+
+    // --- Lab documents + catalogue ----------------------------------------
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLabDocument(document: LabDocument)
+
+    @Delete
+    suspend fun deleteLabDocument(document: LabDocument)
+
+    @Query("SELECT * FROM LabDocument ORDER BY importedAt DESC")
+    fun getLabDocumentsFlow(): Flow<List<LabDocument>>
+
+    @Query("SELECT * FROM LabDocument WHERE id = :id")
+    suspend fun getLabDocument(id: String): LabDocument?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLabCatalogEntry(entry: LabTestCatalogEntry)
+
+    @Query("SELECT * FROM LabTestCatalogEntry ORDER BY displayName ASC")
+    fun getLabCatalogFlow(): Flow<List<LabTestCatalogEntry>>
+
+    @Query("SELECT * FROM LabTestCatalogEntry")
+    suspend fun getLabCatalogEntries(): List<LabTestCatalogEntry>
 
     // --- Profile -----------------------------------------------------------
 

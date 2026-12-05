@@ -84,7 +84,7 @@ class HealthBackupAgentTest {
         )
         assertEquals("passwords-db", DB_NAME)
         assertEquals(
-            listOf("medical_attachments"),
+            listOf("medical_attachments", "lab_documents"),
             agent.extraFiles.map { it.name },
         )
     }

@@ -102,18 +102,18 @@ class MigrationsTest {
     }
 
     @Test
-    fun `migration chain spans version 1 to 13 without gaps`() {
+    fun `migration chain spans version 1 to 14 without gaps`() {
         val migrations = HealthDatabase.migrations
         val sorted = migrations.sortedBy { it.startVersion }
         assertTrue(sorted.first().startVersion == 1)
-        assertTrue(sorted.last().endVersion == 13)
+        assertTrue(sorted.last().endVersion == 14)
         for (i in 0 until sorted.size - 1) {
             assertTrue(sorted[i].endVersion == sorted[i + 1].startVersion, "gap after version ${sorted[i].endVersion}")
         }
     }
 
     @Test
-    fun `v1 database upgrades to v13 shape and keeps its rows`() {
+    fun `v1 database upgrades to v14 shape and keeps its rows`() {
         val file = File(context.cacheDir, "migration-v1-probe.db")
         file.delete()
         val raw = SQLiteDatabase.openOrCreateDatabase(file, null)

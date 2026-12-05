@@ -4,4 +4,5 @@
     <!-- Vaccination card scans. Shared out read-only so an external viewer can open one;
          see com.vayunmathur.health.platform.AttachmentStore. -->
     <files-path name="medical_attachments" path="medical_attachments/" />
+    <files-path name="lab_documents" path="lab_documents/" />
 </paths>

@@ -33,6 +33,7 @@ dependencies {
     // room
     implementRoom(libs)
     implementation(project(":library:room"))
+    implementation(project(":sdk:openassistant"))
 
     // Decodes the brotli-compressed food database asset. This is the only
     // reason the app links a codec at all; it does not use the network.

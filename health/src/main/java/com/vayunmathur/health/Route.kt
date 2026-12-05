@@ -13,6 +13,7 @@ import kotlinx.serialization.Serializable
 // SCREENSHOT COVERAGE EXCEPTION: EditCondition: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib
 // SCREENSHOT COVERAGE EXCEPTION: EditLabResult: form edits a MedicalViewModel draft loaded from Room/Health Connect; no stateless slice for Layoutlib
 // SCREENSHOT COVERAGE EXCEPTION: CatalogPicker: picker searches MedicalViewModel catalog flows (CVX/RxNorm/LOINC) and writes the draft; no stateless slice for Layoutlib
+// SCREENSHOT COVERAGE EXCEPTION: LabImportReview: review reads MedicalViewModel PDF-import state; no stateless slice for Layoutlib
 // SCREENSHOT COVERAGE EXCEPTION: LogMealDialog: dialog lists ViewModel recipe/ingredient flows and logs through the ViewModel; no stateless slice for Layoutlib
 // SCREENSHOT COVERAGE EXCEPTION: AddIngredientDialog: dialog searches the bundled food database and remote API through the ViewModel; no stateless slice for Layoutlib
 /** Contract for route. */
@@ -77,6 +78,10 @@ sealed interface Route: NavKey {
     /** The lab result form. A null [id] adds a new record; otherwise it edits that one. */
     @Serializable
     data class EditLabResult(val id: String? = null): Route
+
+    /** Review of PDF-extracted lab results; nothing is written until confirmed there. */
+    @Serializable
+    data object LabImportReview: Route
 
     /**
      * The searchable reference-data picker. [ingredient] narrows

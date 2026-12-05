@@ -1,6 +1,7 @@
 package com.vayunmathur.health.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,6 +30,8 @@ import com.vayunmathur.health.data.MedicationEntry
 import com.vayunmathur.health.data.VaccinationEntry
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.health.platform.PersonalHealthRecords
+import com.vayunmathur.health.platform.startLabPdfImport
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.health.platform.importFromHealthConnect
 import com.vayunmathur.health.platform.recordDoseTaken
 import com.vayunmathur.health.ui.components.HealthRow
@@ -42,6 +45,7 @@ import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconMedication
 import com.vayunmathur.library.ui.IconMonitorHeart
 import com.vayunmathur.library.ui.IconScience
+import com.vayunmathur.library.ui.IconUpload
 import com.vayunmathur.library.ui.IconVaccine
 import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.LazyListScaffold
@@ -99,6 +103,20 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
     }
 
     LaunchedEffect(Unit) { viewModel.importFromHealthConnect() }
+
+    val labImportState by viewModel.labImportState.collectAsState()
+    var labImportNavigated by remember { mutableStateOf(false) }
+    LaunchedEffect(labImportState.phase) {
+        when (labImportState.phase) {
+            MedicalViewModel.LabImportPhase.Review -> if (!labImportNavigated) { labImportNavigated = true; backStack.add(Route.LabImportReview) }
+            MedicalViewModel.LabImportPhase.Failed -> { labImportState.error?.let { AppMessages.show(it) }; labImportNavigated = false }
+            MedicalViewModel.LabImportPhase.Idle -> labImportNavigated = false
+            MedicalViewModel.LabImportPhase.Working -> AppMessages.show("Reading PDF…")
+        }
+    }
+    val pickLabPdf = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) viewModel.startLabPdfImport(uri) }
 
     val expanded = remember { mutableStateListOf<String>() }
     var pastMedsExpanded by remember { mutableStateOf(false) }
@@ -177,6 +195,14 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                     },
                     text = { Text(stringResource(R.string.add_lab_result)) },
                     icon = { IconScience() },
+                )
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        fabExpanded = false
+                        pickLabPdf.launch(arrayOf("application/pdf"))
+                    },
+                    text = { Text(stringResource(R.string.import_lab_pdf)) },
+                    icon = { IconUpload() },
                 )
                 FloatingActionButtonMenuItem(
                     onClick = {

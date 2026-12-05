@@ -15,7 +15,11 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
 import com.vayunmathur.health.platform.MedicalViewModel
+import com.vayunmathur.health.platform.deleteLabDocument
+import com.vayunmathur.health.platform.openLabDocument
 import com.vayunmathur.health.platform.saveLabDraft
+import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.health.ui.components.PickerField
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -45,6 +49,8 @@ private const val TAKEN_KEY = "add-lab/taken"
 @Composable
 fun AddLabResultPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
     val draft by viewModel.labDraft.collectAsState()
+    val documents by viewModel.labDocuments.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     ResultEffect<LocalDate>(TAKEN_KEY) { picked ->
         viewModel.editLabDraft { it.copy(takenOn = picked) }
@@ -126,6 +132,33 @@ fun AddLabResultPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel
                 stringResource(R.string.field_note),
                 singleLine = false,
             )
+        }
+
+        draft.sourceDocumentId?.let { documentId ->
+            val document = documents.firstOrNull { it.id == documentId }
+            FormSection(title = stringResource(R.string.lab_import_source_pdf)) {
+                if (document == null) {
+                    Text(stringResource(R.string.lab_import_pdf_gone))
+                } else {
+                    Text(
+                        listOfNotNull(
+                            document.displayName,
+                            draft.sourcePage?.let {
+                                stringResource(R.string.lab_import_from_pdf, it)
+                            },
+                            draft.panel,
+                        ).joinToString(" · "),
+                    )
+                    Button(onClick = {
+                        if (!openLabDocument(context, document.fileName)) {
+                            AppMessages.show(context.getString(R.string.lab_import_pdf_gone))
+                        }
+                    }) { Text(stringResource(R.string.lab_import_view_pdf)) }
+                    TextButton(onClick = { viewModel.deleteLabDocument(document) }) {
+                        Text(stringResource(R.string.lab_import_delete_pdf))
+                    }
+                }
+            }
         }
     }
 }

@@ -21,5 +21,9 @@ class AppBackupAgent : BaseBackupAgent() {
         get() = healthDbConfigs(this)
 
     override val extraFiles: List<File>
-        get() = listOf(File(filesDir, "medical_attachments"))
+        get() = listOf(
+            File(filesDir, "medical_attachments"),
+            // Lab-report PDFs: irreplaceable source documents linked from imported results.
+            File(filesDir, "lab_documents"),
+        )
 }

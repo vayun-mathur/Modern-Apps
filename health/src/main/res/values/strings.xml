@@ -537,6 +537,17 @@
     <string name="field_reference_high">Normal to</string>
     <!-- AddLabResultPage: Date the sample was taken. Noun phrase -->
     <string name="field_taken_on">Taken on</string>
+    <string name="import_lab_pdf">Import lab PDF</string>
+    <string name="lab_import_review_title">Review lab results</string>
+    <string name="lab_import_confirm">Add results</string>
+    <string name="lab_import_new_test">New test</string>
+    <string name="lab_import_from_pdf">PDF import · page %1$d</string>
+    <string name="lab_import_source_pdf">Source PDF</string>
+    <string name="lab_import_view_pdf">View PDF</string>
+    <string name="lab_import_delete_pdf">Delete PDF</string>
+    <string name="lab_import_pdf_gone">Source document no longer available</string>
+    <string name="lab_import_working">Reading PDF…</string>
+    <string name="lab_import_remove">Remove</string>
     <!-- AboutYouPage: Screen of standing facts about the user. Noun phrase -->
     <string name="about_you">About you</string>
     <!-- AboutYouPage: Overline above the current-status summary. Noun phrase -->

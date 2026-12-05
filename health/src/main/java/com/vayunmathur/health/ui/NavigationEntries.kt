@@ -152,6 +152,9 @@ internal fun EntryProviderScope<Route>.medicalEntries(
     entry<Route.EditLabResult>(metadata = ListDetailPage()) {
         AddLabResultPage(backStack, medicalViewModel)
     }
+    entry<Route.LabImportReview>(metadata = ListDetailPage()) {
+        LabImportReviewPage(backStack, medicalViewModel)
+    }
     entry<Route.CatalogPicker>(metadata = ListDetailPage()) {
         CatalogPickerPage(backStack, medicalViewModel, it)
     }

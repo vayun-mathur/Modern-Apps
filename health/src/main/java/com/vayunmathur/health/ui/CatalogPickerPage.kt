@@ -24,7 +24,11 @@ import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
 import com.vayunmathur.health.data.ReferenceCatalog
 import com.vayunmathur.health.data.VaccineCatalog
+import com.vayunmathur.health.domain.LabCatalogEntry
+import com.vayunmathur.health.domain.LabCatalogSearch
 import com.vayunmathur.health.platform.MedicalViewModel
+import com.vayunmathur.health.platform.buildLabCatalog
+import com.vayunmathur.health.platform.ensureLabCatalogEntry
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -37,19 +41,15 @@ import kotlinx.serialization.Serializable
 
 /** How long to wait for typing to stop before searching. */
 private const val SEARCH_DEBOUNCE_MS = 180L
-
 /** Which catalogue [CatalogPickerPage] is searching, and therefore which draft field it fills in. */
 @Serializable
 enum class CatalogKind {
     /** CVX vaccine codes. */
     Vaccine,
-
     /** RxNorm ingredients — the first medication step. */
     MedicationIngredient,
-
     /** RxNorm products for one ingredient — the second step, giving strength and dose form. */
     MedicationProduct,
-
     /** RxNorm ingredients again, but recorded as an allergen rather than something taken. */
     Allergen,
 
@@ -67,9 +67,7 @@ enum class CatalogKind {
  * every dropdown component in `:library:ui` renders its options eagerly.
  *
  * It writes the choice straight into the ViewModel's draft rather than posting it back through
- * `LocalNavResultRegistry`. That registry only works for dialog destinations: `NavDisplay` composes
- * one destination at a time, so a full-screen picker disposes the form underneath it, and a result
- * posted to a `SharedFlow` with no replay would arrive at a collector that no longer exists.
+ * `LocalNavResultRegistry` (dialog-only; the form underneath is disposed while this is open).
  *
  * Free text is always available as the last row. The medication catalogue is a gitignored build
  * artefact, so a clean checkout has no medication list at all, and even with one a user may be
@@ -91,9 +89,7 @@ fun CatalogPickerPage(
         if (route.kind != CatalogKind.Vaccine) ReferenceCatalog.prepare()
     }
 
-    // Searching on every keystroke restarts the query and rebuilds the whole list between two
-    // frames of typing. The queries themselves are sub-millisecond, but the churn is visible, so
-    // wait for a pause. Clearing is exempt: emptying the field should feel instant.
+    // Debounced search: wait for a typing pause; clearing is instant.
     var settledQuery by remember { mutableStateOf("") }
     LaunchedEffect(query) {
         if (query.isEmpty()) {
@@ -109,7 +105,7 @@ fun CatalogPickerPage(
     var products by remember { mutableStateOf<List<ReferenceCatalog.Medication>>(emptyList()) }
     var allergens by remember { mutableStateOf<List<ReferenceCatalog.Ingredient>>(emptyList()) }
     var conditions by remember { mutableStateOf<List<ReferenceCatalog.Condition>>(emptyList()) }
-    var labs by remember { mutableStateOf<List<ReferenceCatalog.LabTest>>(emptyList()) }
+    var labs by remember { mutableStateOf<List<LabCatalogEntry>>(emptyList()) }
 
     LaunchedEffect(route.kind, route.ingredient, settledQuery, catalogStatus) {
         when (route.kind) {
@@ -130,8 +126,8 @@ fun CatalogPickerPage(
                 conditions = if (settledQuery.isBlank()) emptyList()
                 else ReferenceCatalog.searchConditions(settledQuery)
             CatalogKind.LabTest ->
-                labs = if (settledQuery.isBlank()) emptyList()
-                else ReferenceCatalog.searchLabs(settledQuery)
+                // Blank query lists the merged catalogue; a query filters it.
+                labs = LabCatalogSearch.filter(viewModel.buildLabCatalog(), settledQuery)
         }
     }
 
@@ -166,18 +162,27 @@ fun CatalogPickerPage(
         backStack.pop()
     }
 
-    // The unit LOINC suggests comes along with the test, which is right far more often than not and
-    // stays editable. It is only filled in when the field is still empty, so it cannot overwrite a
-    // unit the user typed before going to pick the test.
-    fun chooseLab(code: String?, name: String, unit: String?) {
+    // Pre-fills unit/range where known, only into still-empty fields.
+    fun chooseLab(entry: LabCatalogEntry) {
         viewModel.editLabDraft {
             it.copy(
-                loincCode = code,
-                displayName = name,
-                unit = if (it.unit.isBlank()) unit.orEmpty() else it.unit,
+                loincCode = entry.loincCode,
+                displayName = entry.name,
+                unit = if (it.unit.isBlank()) entry.unit.orEmpty() else it.unit,
+                referenceLow = if (it.referenceLow.isBlank()) {
+                    entry.referenceLow?.let { v -> formatLabNumber(v) }.orEmpty()
+                } else it.referenceLow,
+                referenceHigh = if (it.referenceHigh.isBlank()) {
+                    entry.referenceHigh?.let { v -> formatLabNumber(v) }.orEmpty()
+                } else it.referenceHigh,
             )
         }
         backStack.pop()
+    }
+
+    fun chooseLabTyped(name: String) {
+        viewModel.ensureLabCatalogEntry(name, null)
+        chooseLab(LabCatalogEntry(name = name.trim()))
     }
 
     // Back clears the search before leaving, matching ListPage. With the field in the
@@ -308,13 +313,11 @@ fun CatalogPickerPage(
                         )
                     }
 
-                    CatalogKind.LabTest -> items(labs, key = { it.code }) { lab ->
+                    CatalogKind.LabTest -> items(labs, key = { it.loincCode ?: it.name }) { lab ->
                         ListItem(
                             headlineContent = { Text(lab.name) },
                             supportingContent = lab.unit?.let { unit -> { Text(unit) } },
-                            modifier = Modifier.clickable {
-                                chooseLab(lab.code, lab.name, lab.unit)
-                            },
+                            modifier = Modifier.clickable { chooseLab(lab) },
                         )
                     }
                 }
@@ -331,7 +334,7 @@ fun CatalogPickerPage(
                                     CatalogKind.MedicationProduct -> chooseProduct(null, typed, null)
                                     CatalogKind.Allergen -> chooseAllergen(null, typed)
                                     CatalogKind.Condition -> chooseCondition(null, typed)
-                                    CatalogKind.LabTest -> chooseLab(null, typed, null)
+                                    CatalogKind.LabTest -> chooseLabTyped(typed)
                                 }
                             },
                         )
@@ -341,3 +344,6 @@ fun CatalogPickerPage(
         }
     }
 }
+
+private fun formatLabNumber(value: Double): String =
+    if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
