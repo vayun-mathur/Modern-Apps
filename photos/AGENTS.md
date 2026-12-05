@@ -78,6 +78,8 @@ _Install: ./install photos (dev by default)._
 - com/vayunmathur/photos/domain/FaceQuality.kt — which faces may form people
 - com/vayunmathur/photos/domain/FaceClustering.kt — batch average-linkage grouping
 - com/vayunmathur/photos/domain/FaceClusterIdentity.kt — keeps person ids/names across regroups
+- com/vayunmathur/photos/domain/AvifGainMap.kt — ISOBMFF `tmap` gain-map detection for AVIF Ultra HDR (box-level, works on a header prefix)
+- com/vayunmathur/photos/domain/GainMapPlayback.kt — HDR vs SDR viewer decision + linear-light gain-map reconstruction math
 ### intents/ — assistant IPC (metadata only)
 - com/vayunmathur/photos/intents/SearchPhotosIntent.kt — `photos_search_photos`: filtered (file-name/folder/date) metadata search over `PhotoDao.searchPhotoMetadata`; returns the matching count plus at most 10 hits (`library.intents.photos.PhotoHitData`: id, file name, taken date, dimensions, album, MIME). Never returns image bytes, thumbnails, URIs/paths, location, OCR text or embeddings; trashed items are excluded in SQL and the secure-folder vault is never opened. Guarded by the signature permission `com.vayunmathur.photos.permissions.ACCESS_PHOTOS`.
 - com/vayunmathur/photos/intents/PhotosSearchContract.kt — provider-side validation/clamping (limit 1–10, text/date-range normalisation) and row→hit mapping
@@ -85,6 +87,7 @@ _Install: ./install photos (dev by default)._
 - com/vayunmathur/photos/widget/PhotoGlanceWidget.kt — includes `PhotoGlanceWidgetReceiver` (one widget, one file)
 ### platform/ — motion-photo
 - com/vayunmathur/photos/platform/MotionPhotoVideo.kt
+- com/vayunmathur/photos/platform/UltraHdrPlayback.kt — viewer Ultra HDR state: AVIF `tmap` header detection, HDR-display check, HDR window colour mode while an HDR photo is shown (SDR fallback unchanged)
 ### service/ — live wallpaper
 - com/vayunmathur/photos/service/LiveWallpaperService.kt
 ### ui/ — gallery, albums, people, map

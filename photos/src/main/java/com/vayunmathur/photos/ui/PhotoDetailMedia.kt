@@ -2,10 +2,17 @@ package com.vayunmathur.photos.ui
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import androidx.core.net.toUri
@@ -14,6 +21,8 @@ import com.vayunmathur.library.image.compose.AnimatedImage
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.photos.data.Photo
+import com.vayunmathur.photos.domain.GainMapPlaybackMode
+import com.vayunmathur.photos.platform.rememberUltraHdrPlayback
 import java.io.File
 
 /**
@@ -38,6 +47,14 @@ fun PhotoDetailMedia(
     modifier: Modifier,
     onSizeChanged: (IntSize) -> Unit,
 ) {
+    // Ultra HDR: AVIF `tmap` gain-map photos request HDR colour mode
+    // on HDR displays (see rememberUltraHdrPlayback); SDR falls back
+    // to the base image exactly as before.
+    val ultraHdrMode = if (photo.videoData == null) {
+        rememberUltraHdrPlayback(photo)
+    } else {
+        GainMapPlaybackMode.SDR
+    }
     if (photo.videoData == null && !(motionPlaying && motionFile != null)) {
         val imageModifier =
             Modifier.fillMaxSize()
@@ -49,6 +66,7 @@ fun PhotoDetailMedia(
                     if (sharedKey == null) Modifier
                     else Modifier.sharedContainer("photo-image-$sharedKey")
                 )
+        Box(modifier = Modifier.fillMaxSize()) {
         if (photo.isGif) {
             AnimatedImage(
                 uri = photo.uri.toUri(),
@@ -78,6 +96,18 @@ fun PhotoDetailMedia(
                 modifier = imageModifier,
                 contentScale = ContentScale.Fit
             )
+        }
+            if (ultraHdrMode == GainMapPlaybackMode.HDR) {
+                Text(
+                    text = "HDR",
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
         }
     } else if (motionPlaying && motionFile != null) {
         // Motion-photo playback. The seek bar is the frame inspector:
