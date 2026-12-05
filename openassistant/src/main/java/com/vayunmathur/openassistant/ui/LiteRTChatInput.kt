@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconAdd
@@ -59,7 +60,7 @@ fun ChatInput(
 ) {
     val context = LocalContext.current
     Column(modifier.fillMaxWidth().padding(16.dp, 8.dp)) {
-        if (selectedImageUris.isNotEmpty() || isRecording) {
+        ExpandVisibility(visible = selectedImageUris.isNotEmpty() || isRecording) {
             Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
                 if (selectedImageUris.isNotEmpty()) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f, false)) {
