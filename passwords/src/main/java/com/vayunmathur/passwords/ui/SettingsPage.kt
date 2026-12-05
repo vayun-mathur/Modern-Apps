@@ -3,19 +3,7 @@ package com.vayunmathur.passwords.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.DetailScaffold
-import com.vayunmathur.library.ui.DropdownMenu
-import com.vayunmathur.library.ui.DropdownMenuItem
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.Text
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,8 +13,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.passwords.R
 import com.vayunmathur.library.ui.BackupButtons
+import com.vayunmathur.library.ui.DetailScaffold
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.SettingsDivider
+import com.vayunmathur.library.ui.SettingsFooter
+import com.vayunmathur.library.ui.SettingsMenuRow
+import com.vayunmathur.library.ui.SettingsSection
+import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.domain.ImportSource
 import com.vayunmathur.passwords.platform.PasswordsViewModel
 
@@ -59,56 +54,44 @@ fun SettingsPage(
             )
         },
     ) {
-            Text(stringResource(R.string.import_csv_warning))
-            Spacer(Modifier.height(16.dp))
-
-            var dropdownExpanded by remember { mutableStateOf(false) }
-            Box {
-                Button(
-                    onClick = { dropdownExpanded = true },
-                    enabled = !importing,
-                ) {
-                    Text(stringResource(R.string.import_passwords))
-                }
-                DropdownMenu(
-                    expanded = dropdownExpanded,
-                    onDismissRequest = { dropdownExpanded = false },
-                ) {
-                    ImportSource.entries.forEach { source ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(source.label)) },
-                            onClick = {
-                                dropdownExpanded = false
-                                selectedSource = source
-                                pickLauncher.launch(arrayOf("text/csv", "text/plain", "application/octet-stream", "text/comma-separated-values"))
-                            },
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            if (importing) {
-                Row(Modifier.fillMaxWidth(), Arrangement.Center) {
-                    Text("Loading\u2026")
-                }
-            }
-
-            message?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it)
-            }
-
-            KdbxSyncSection(
-                onOpenVaultPassword = {
-                    backStack.add(com.vayunmathur.passwords.Route.VaultPasswordDialog)
-                },
-                onOpenResolveQuarantine = { reason ->
-                    backStack.add(
-                        com.vayunmathur.passwords.Route.ResolveQuarantineDialog(reason),
+        SettingsSection {
+            val sourceLabels = ImportSource.entries.associateWith { stringResource(it.label) }
+            SettingsMenuRow(
+                title = stringResource(R.string.import_passwords),
+                items = ImportSource.entries,
+                itemLabel = { sourceLabels.getValue(it) },
+                onItemClick = { source ->
+                    selectedSource = source
+                    pickLauncher.launch(
+                        arrayOf("text/csv", "text/plain", "application/octet-stream", "text/comma-separated-values"),
                     )
                 },
+                supportingText = stringResource(R.string.import_csv_warning),
+                enabled = !importing,
             )
+            if (importing) {
+                SettingsFooter(
+                    text = "Loading\u2026",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            message?.let {
+                SettingsFooter(
+                    text = it,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
+        SettingsDivider()
+        KdbxSyncSection(
+            onOpenVaultPassword = {
+                backStack.add(com.vayunmathur.passwords.Route.VaultPasswordDialog)
+            },
+            onOpenResolveQuarantine = { reason ->
+                backStack.add(
+                    com.vayunmathur.passwords.Route.ResolveQuarantineDialog(reason),
+                )
+            },
+        )
     }
 }

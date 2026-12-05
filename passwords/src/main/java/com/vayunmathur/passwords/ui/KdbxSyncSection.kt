@@ -5,30 +5,19 @@ import android.net.Uri
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.DropdownMenu
-import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsDivider
+import com.vayunmathur.library.ui.SettingsMenuRow
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.sync.KdbxPasswordHelper
 import com.vayunmathur.passwords.sync.KdbxSyncScheduler
@@ -56,7 +45,8 @@ fun KdbxSyncSection(
     // Re-read on every recomposition: the vault-password route writes it, and the
     // settings page must show the saved state when that destination pops.
     val passwordSaved = KdbxPasswordHelper(context).isKeyGenerated()
-    var fileMenuExpanded by remember { mutableStateOf(false) }
+    val chooseFileLabel = stringResource(R.string.sync_choose_file)
+    val createFileLabel = stringResource(R.string.sync_create_file)
 
     fun persistPermission(uri: Uri) {
         runCatching {
@@ -74,8 +64,6 @@ fun KdbxSyncSection(
     val createLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri -> uri?.let(::persistPermission) }
-
-    Spacer(Modifier.height(24.dp))
 
     SettingsSection(title = stringResource(R.string.sync_section)) {
         SettingsSwitchRow(
@@ -96,32 +84,24 @@ fun KdbxSyncSection(
         )
         SettingsDivider()
 
-        Box {
-            SettingsRow(
-                title = stringResource(R.string.sync_file),
-                supportingText = documentUri.ifBlank { stringResource(R.string.sync_file_none) },
-                onClick = { fileMenuExpanded = true },
-            )
-            DropdownMenu(
-                expanded = fileMenuExpanded,
-                onDismissRequest = { fileMenuExpanded = false },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sync_choose_file)) },
-                    onClick = {
-                        fileMenuExpanded = false
+        SettingsMenuRow(
+            title = stringResource(R.string.sync_file),
+            supportingText = documentUri.ifBlank { stringResource(R.string.sync_file_none) },
+            items = listOf(FileAction.CHOOSE, FileAction.CREATE),
+            itemLabel = { action ->
+                when (action) {
+                    FileAction.CHOOSE -> chooseFileLabel
+                    FileAction.CREATE -> createFileLabel
+                }
+            },
+            onItemClick = { action ->
+                when (action) {
+                    FileAction.CHOOSE ->
                         openLauncher.launch(arrayOf("application/octet-stream", "application/x-keepass", "*/*"))
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sync_create_file)) },
-                    onClick = {
-                        fileMenuExpanded = false
-                        createLauncher.launch("passwords.kdbx")
-                    },
-                )
-            }
-        }
+                    FileAction.CREATE -> createLauncher.launch("passwords.kdbx")
+                }
+            },
+        )
         SettingsDivider()
 
         SettingsRow(
@@ -156,6 +136,8 @@ fun KdbxSyncSection(
     }
 
 }
+
+private enum class FileAction { CHOOSE, CREATE }
 
 @Composable
 private fun syncStatusText(lastSync: Long, status: String, error: String): String {
