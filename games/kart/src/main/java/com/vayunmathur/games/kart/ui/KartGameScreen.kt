@@ -33,6 +33,7 @@ import com.vayunmathur.games.kart.platform.RacePhase
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
@@ -191,20 +192,24 @@ private fun ColumnScope.RacingBody(phase: RacePhase.Racing, actions: KartGameAct
         color = MaterialTheme.colorScheme.primary,
     )
     val lastLap = phase.lastLapMs?.let(::formatLapTime)
-    if (lastLap != null) {
-        Text(
-            stringResource(R.string.race_last_lap, lastLap),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    ExpandVisibility(visible = lastLap != null) {
+        if (lastLap != null) {
+            Text(
+                stringResource(R.string.race_last_lap, lastLap),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     val bestLap = phase.bestLapMs?.let(::formatLapTime)
-    if (bestLap != null) {
-        Text(
-            stringResource(R.string.race_best_lap, bestLap),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    ExpandVisibility(visible = bestLap != null) {
+        if (bestLap != null) {
+            Text(
+                stringResource(R.string.race_best_lap, bestLap),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
     // One line per kart (name beside its progress bar, not above it): the race
     // layout never scrolls, so the whole HUD has to fit the window height —
