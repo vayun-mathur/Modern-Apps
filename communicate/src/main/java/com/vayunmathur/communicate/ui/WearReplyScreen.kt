@@ -88,13 +88,5 @@ internal fun WearReplyContent(initialDraft: String, onSend: (String) -> Unit, on
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
         }
-        item {
-            Chip(
-                onClick = onDone,
-                label = { Text(stringResource(R.string.wear_back), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
     }
 }

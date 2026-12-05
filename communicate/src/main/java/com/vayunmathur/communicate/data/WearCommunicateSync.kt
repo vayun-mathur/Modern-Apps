@@ -1,6 +1,7 @@
 package com.vayunmathur.communicate.data
 
 import android.content.Context
+import android.content.Intent
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceParser
@@ -164,6 +165,10 @@ class WearCommunicateSync private constructor(context: Context) {
         }
 
         override fun onMessage(path: String, body: ByteArray) {
+            if (path.endsWith("/open-on-phone")) {
+                runCatching { appContext.startActivity(Intent(appContext, com.vayunmathur.communicate.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                return
+            }
             when (path) {
                 WearCommunicateProtocol.REQUEST_SYNC_PATH -> scope.launch { publishSnapshot() }
                 WearCommunicateProtocol.REQUEST_THREAD_PATH -> {
