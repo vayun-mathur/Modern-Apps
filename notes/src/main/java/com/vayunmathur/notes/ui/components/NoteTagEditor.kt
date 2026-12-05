@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AssistChip
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.IconClear
 import com.vayunmathur.library.ui.IconTag
 import com.vayunmathur.library.ui.InputChip
@@ -109,7 +110,7 @@ fun NoteTagEditor(
             }
         }
         val suggestions = if (focused) suggestTags(knownTags, input, tags, MAX_SUGGESTIONS) else emptyList()
-        if (suggestions.isNotEmpty() && tags.size < MAX_TAGS_PER_NOTE) {
+        ExpandVisibility(visible = suggestions.isNotEmpty() && tags.size < MAX_TAGS_PER_NOTE) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
