@@ -109,6 +109,15 @@ data class WearCameraState(
     val lastCaptureAtMillis: Long = 0L,
     /** "PHOTO" or "VIDEO" for the last capture, empty when none. */
     val lastCaptureKind: String = "",
+    /**
+     * True while the phone Camera app is open (its MainActivity exists).
+     * The watch shows its single "Open in phone" button whenever this is
+     * false, and the viewfinder + capture button only while it is true.
+     * Defaults false so state published by an older phone (or the
+     * conduit's replay of a dead phone's last item) never fakes an open
+     * camera the watch could stream from.
+     */
+    val phoneOpen: Boolean = false,
 )
 
 /** Kind of a watch-originated camera control. */
@@ -125,6 +134,9 @@ enum class WearOpKind {
     SET_TIMER,
     PREVIEW_START,
     PREVIEW_STOP,
+
+    /** Ask the phone to open its Camera app (conduit handoff from the watch's "Open in phone" button). */
+    OPEN_ON_PHONE,
 }
 
 /** One watch-originated control, as [WearCameraProtocol.OP_PATH]. Unused fields keep defaults. */
@@ -155,7 +167,9 @@ sealed interface WearOpDecision {
  * an unsafe op — the mirrored state corrects the watch on the next publish.
  */
 fun planWearCameraOp(op: WearCameraOp, state: WearCameraState): WearOpDecision = when (op.kind) {
-    WearOpKind.SHUTTER, WearOpKind.RECORD_TOGGLE, WearOpKind.PREVIEW_START, WearOpKind.PREVIEW_STOP ->
+    WearOpKind.SHUTTER, WearOpKind.RECORD_TOGGLE, WearOpKind.PREVIEW_START, WearOpKind.PREVIEW_STOP,
+    WearOpKind.OPEN_ON_PHONE,
+    ->
         WearOpDecision.Apply
     WearOpKind.SET_TORCH -> WearOpDecision.Apply
     WearOpKind.SET_MODE -> when {
