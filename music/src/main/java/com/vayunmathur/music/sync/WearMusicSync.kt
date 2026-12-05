@@ -127,6 +127,19 @@ object WearMusicSync {
         }
     }
 
+    /**
+     * Push the latest playback state now, on request from outside this
+     * process's own triggers: the Watch app's scheduled sync-trigger
+     * intent (see [ConduitSyncTriggerReceiver]). The same publish path
+     * as the Connected trigger; library pages stay on-demand (the watch
+     * asks for the page it opens), so playback is the only unsolicited
+     * push. No-op on a watch ([start] gates the phone node there).
+     */
+    fun triggerPush(context: Context) {
+        start(context)
+        scope.launch { republishPlayback() }
+    }
+
     /** Republish the latest playback state when the conduit link (re)connects. */
     private suspend fun republishPlayback() {
         val state = lastPlayback ?: return
