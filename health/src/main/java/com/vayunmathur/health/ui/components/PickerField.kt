@@ -10,6 +10,7 @@ import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedCard
+import com.vayunmathur.library.ui.SwappedContent
 import com.vayunmathur.library.ui.Text
 
 /**
@@ -44,10 +45,12 @@ fun PickerField(
                 }
             },
             trailingContent = {
-                if (enabled && onClear != null && value.isNotBlank()) {
-                    IconButton(onClick = onClear) { IconClose() }
-                } else {
-                    IconChevronRight()
+                SwappedContent(state = enabled && onClear != null && value.isNotBlank()) { showClear ->
+                    if (showClear) {
+                        IconButton(onClick = onClear!!) { IconClose() }
+                    } else {
+                        IconChevronRight()
+                    }
                 }
             },
         )
