@@ -169,6 +169,19 @@ class WearTodoSync private constructor(context: Context) {
         node.start()
     }
 
+    /**
+     * Push the catalog and tracked pages now, on request from outside
+     * this process's own triggers: the Watch app's scheduled
+     * sync-trigger intent (see [ConduitSyncTriggerReceiver]). The same
+     * publish path as the Connected and todo/list-change triggers.
+     */
+    fun triggerPush() {
+        scope.launch {
+            publishCatalog()
+            publishTrackedOrDefault()
+        }
+    }
+
     private fun onTodosChanged() {
         if (!_state.value.companionPresent) return
         pendingPublish?.cancel()
