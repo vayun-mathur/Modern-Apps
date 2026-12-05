@@ -90,6 +90,10 @@
     <string name="play">Play</string>
     <!-- Shared across every app. Reset to defaults. Verb, keep short. -->
     <string name="reset">Reset</string>
+    <!-- SettingsPage import/export section heading. Noun. -->
+    <string name="settings_backup">Backup</string>
+    <!-- SettingsPage import/export section description. Full sentence. -->
+    <string name="settings_backup_description">Export or import this app\'s data as a backup file.</string>
     <!-- Shared across every app. ResetDefaultsRow confirmation body: every setting goes back to its default. -->
     <string name="reset_defaults_message">All settings will go back to their defaults.</string>
     <!-- Shared across every app. Apply pending changes. Verb, keep short. -->
