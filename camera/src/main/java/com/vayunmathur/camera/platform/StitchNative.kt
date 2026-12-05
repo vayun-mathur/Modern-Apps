@@ -115,6 +115,21 @@ object StitchNative {
      */
     external fun muxAvifMotionPhoto(avif: ByteArray, xmp: ByteArray, mp4: ByteArray): ByteArray?
 
+    /**
+     * Encodes an Ultra HDR AVIF: [rgba] base + [exif] TIFF (empty =
+     * none) + grayscale gain map ([gainGray], one byte per pixel at
+     * [gainWidth]x[gainHeight]) + ISO 21496-1 gain-map metadata,
+     * muxed as an AVIF `tmap` item. Null on any failure — callers
+     * fall back to JPEG_R so an HDR shot never lands SDR-only.
+     */
+    external fun encodeAvifUltraHdr(
+        rgba: ByteArray, width: Int, height: Int, quality: Float, speed: Int,
+        exif: ByteArray, gainGray: ByteArray, gainWidth: Int, gainHeight: Int,
+        gainMin: Float, gainMax: Float, gainGamma: Float,
+        offsetSdr: Float, offsetHdr: Float,
+        hdrCapacityMin: Float, hdrCapacityMax: Float,
+    ): ByteArray?
+
     // --- Zero-copy luma on-ramp (Camera2 migration Phase 3) ---
 
     /**

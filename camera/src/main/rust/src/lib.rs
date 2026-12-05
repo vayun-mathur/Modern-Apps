@@ -9,6 +9,8 @@
 pub use vision_core::{camera, features, geometry, imgbuf, linalg};
 
 mod avif;
+mod avif_gainmap;
+mod avif_gainmap_parse;
 mod avif_mux;
 mod blend;
 mod bundle;

@@ -112,11 +112,13 @@ class Camera2AvifRoutingTest {
         assertEquals("image/jpeg", savedMime(uri))
     }
 
-    @Test fun ultraHdrTaggedStillStaysJpegRUnderAvif() {
+    @Test fun ultraHdrTaggedStillFallsBackToJpegRWhenNoGainMapExtractable() {
         val viewModel = vm()
         viewModel.photoFormatMutable.value = PhotoFormat.AVIF
         // Plain header bytes: only the JPEG_R output tag marks this Ultra
-        // HDR, so a header-sniff-only check would wrongly encode it.
+        // HDR. Under AVIF it routes to the tmap gain-map encoder, but the
+        // host bitmap carries no platform gain map, so it must fall back
+        // to JPEG_R bytes rather than landing as an SDR-only AVIF.
         val uri = viewModel.saveCamera2Still(
             still(jpegBytes(), StillOutputTag.ULTRA_HDR_JPEG_R),
         )

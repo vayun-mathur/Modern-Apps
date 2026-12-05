@@ -6,6 +6,18 @@ import com.vayunmathur.camera.domain.StillFormatRouting
 import com.vayunmathur.library.log.Log
 import java.io.ByteArrayOutputStream
 
+/** One grayscale gain-map frame: one encoded gain byte per pixel. */
+internal data class GainMapFrame(
+    val gray: ByteArray,
+    val width: Int,
+    val height: Int,
+) {
+    override fun equals(other: Any?): Boolean =
+        other is GainMapFrame && width == other.width && height == other.height && gray.contentEquals(other.gray)
+
+    override fun hashCode(): Int = 31 * (31 * gray.contentHashCode() + width) + height
+}
+
 /** One encoded still plus the container it actually landed in. */
 internal data class EncodedStill(
     val bytes: ByteArray,
@@ -99,6 +111,55 @@ internal object StillEncoder {
             }
         }
         return EncodedStill(encodeJpeg(bitmap), StillFormat.JPEG)
+    }
+
+    /**
+     * Ultra HDR AVIF for [bitmap] + [gainMap]: base encode plus the
+     * Rust `tmap` gain-map mux in one native call. Null on any
+     * failure — the caller must fall back to JPEG_R, never to an
+     * SDR-only AVIF or JPEG, so the HDR rendition is not lost.
+     */
+    fun CameraViewModel.encodeGainMapStill(
+        bitmap: Bitmap,
+        rotationDegrees: Int = 0,
+        exifTiff: ByteArray,
+        mirrored: Boolean = false,
+        gainMap: GainMapFrame,
+    ): EncodedStill? {
+        if (!StitchNative.isAvailable) return null
+        val upright = uprightCopy(bitmap, rotationDegrees, 0, mirrored)
+        try {
+            val width = upright.width
+            val height = upright.height
+            if (width <= 0 || height <= 0) return null
+            val pixels = IntArray(width * height)
+            upright.getPixels(pixels, 0, width, 0, 0, width, height)
+            val rgba = ByteArray(pixels.size * 4)
+            for (i in pixels.indices) {
+                val px = pixels[i]
+                rgba[i * 4] = (px shr 16 and 0xFF).toByte()
+                rgba[i * 4 + 1] = (px shr 8 and 0xFF).toByte()
+                rgba[i * 4 + 2] = (px and 0xFF).toByte()
+                rgba[i * 4 + 3] = (px ushr 24 and 0xFF).toByte()
+            }
+            val params = com.vayunmathur.camera.domain.GainMapParams.DEFAULT
+            val encoded = try {
+                StitchNative.encodeAvifUltraHdr(
+                    rgba, width, height,
+                    StillFormatRouting.AVIF_QUALITY, StillFormatRouting.AVIF_SPEED,
+                    exifTiff, gainMap.gray, gainMap.width, gainMap.height,
+                    params.min, params.max, params.gamma,
+                    params.offsetSdr, params.offsetHdr,
+                    params.hdrCapacityMin, params.hdrCapacityMax,
+                )
+            } catch (e: UnsatisfiedLinkError) {
+                Log.status("StillEncoder", "AVIF Ultra HDR native call failed; JPEG_R fallback", e)
+                null
+            } ?: return null
+            return EncodedStill(encoded, StillFormat.AVIF, orientationBaked = true)
+        } finally {
+            if (upright !== bitmap) upright.recycle()
+        }
     }
 
     private fun encodeAvif(bitmap: Bitmap, exifTiff: ByteArray): ByteArray? {

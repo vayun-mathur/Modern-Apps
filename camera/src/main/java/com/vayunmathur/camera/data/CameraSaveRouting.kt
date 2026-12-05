@@ -11,7 +11,9 @@ import com.vayunmathur.camera.domain.StillFormat
 import com.vayunmathur.camera.domain.StillFormatRouting
 import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.camera.platform.EncodedStill
+import com.vayunmathur.camera.platform.GainMapFrame
 import com.vayunmathur.camera.platform.StillEncoder.encode
+import com.vayunmathur.camera.platform.StillEncoder.encodeGainMapStill
 import com.vayunmathur.camera.platform.buildAvifExifTiff
 
 /**
@@ -83,6 +85,12 @@ internal fun CameraViewModel.saveProcessedStill(
      * honour it; callers whose bitmap is already mirrored pass false.
      */
     mirrored: Boolean = false,
+    /**
+     * Ultra HDR gain map extracted from the source JPEG_R, when the
+     * still is an HDR capture under AVIF. Null on encode failure so
+     * the caller falls back to JPEG_R (HDR is never dropped silently).
+     */
+    gainMap: GainMapFrame? = null,
 ): SavedStill? {
     val started = android.os.SystemClock.elapsedRealtime()
     val exifTiff = if (photoFormatMutable.value == com.vayunmathur.camera.platform.PhotoFormat.AVIF) {
@@ -96,7 +104,12 @@ internal fun CameraViewModel.saveProcessedStill(
     }
     val exifMs = android.os.SystemClock.elapsedRealtime() - started
     val encodeStarted = android.os.SystemClock.elapsedRealtime()
-    val encoded: EncodedStill = encode(bitmap, rotationDegrees, exifTiff, mirrored)
+    val encoded: EncodedStill = if (gainMap != null) {
+        if (exifTiff == null) return null
+        encodeGainMapStill(bitmap, rotationDegrees, exifTiff, mirrored, gainMap) ?: return null
+    } else {
+        encode(bitmap, rotationDegrees, exifTiff, mirrored)
+    }
     // StillSave breadcrumb: the two segments a processed still spends
     // before MediaStore — EXIF TIFF build (full-res JPEG carrier encode
     // + tag copy) and the container encode itself (ravif segment is

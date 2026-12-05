@@ -86,14 +86,21 @@ object StillFormatRouting {
 
         /** Ultra HDR (JPEG_R) source: write the bytes unchanged, gain map intact. */
         ULTRA_HDR_JPEG_BYTES,
+
+        /** Ultra HDR source under AVIF: re-encode with an AVIF `tmap` gain map. */
+        AVIF_GAINMAP,
     }
 
     /**
-     * The landing for a pre-encoded still under [requested]. An Ultra HDR
-     * source always stays JPEG_R (the AVIF gain-map mux is not built);
-     * AVIF otherwise routes through the encoder; JPEG stays JPEG bytes.
+     * The landing for a pre-encoded still under [requested]. An Ultra
+     * HDR source under AVIF goes through the gain-map encoder (the
+     * caller falls back to [ULTRA_HDR_JPEG_BYTES] when no gain map can
+     * be extracted or the mux fails, so HDR is never silently lost);
+     * under JPEG it stays JPEG_R; AVIF otherwise routes through the
+     * encoder; JPEG stays JPEG bytes.
      */
     fun stillSaveRoute(requested: StillFormat, ultraHdrSource: Boolean): StillSaveRoute = when {
+        ultraHdrSource && requested == StillFormat.AVIF -> StillSaveRoute.AVIF_GAINMAP
         ultraHdrSource -> StillSaveRoute.ULTRA_HDR_JPEG_BYTES
         requested == StillFormat.AVIF -> StillSaveRoute.PROCESSED_ENCODER
         else -> StillSaveRoute.JPEG_BYTES
@@ -122,8 +129,8 @@ object StillFormatRouting {
      * advertise a gain map (Adobe `hdrgm` XMP / HDRGainMap, an ISO 21496-1
      * gain-map container item, or an MPF `MP Extension` second image).
      * Only header segments (before SOS) are scanned, so compressed image
-     * data can never false-positive. Such stills stay JPEG_R when AVIF is
-     * selected — decoding them would discard the gain map.
+     * data can never false-positive. Such stills route to the AVIF
+     * gain-map encoder when AVIF is selected (see [stillSaveRoute]).
      */
     fun isUltraHdrJpeg(jpeg: ByteArray): Boolean {
         if (jpeg.size < 4 || jpeg[0] != 0xFF.toByte() || jpeg[1] != 0xD8.toByte()) return false

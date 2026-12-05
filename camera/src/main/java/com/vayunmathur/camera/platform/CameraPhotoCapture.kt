@@ -344,8 +344,17 @@ internal fun CameraViewModel.captureMotionPhoto() {
         ),
     )
     val mirrored = mirrorCaptures
+    // Ask for the JPEG_R output exactly like the direct still path, so a
+    // Motion Photo shot can also be Ultra HDR: the gain map is extracted
+    // from these bytes in [assembleAndSaveMotionPhoto] (AVIF gain-map
+    // encode first, motion trailer appended last) and is never dropped
+    // for the clip.
+    val ultraHdrRequested = com.vayunmathur.camera.domain.UltraHdrIntentPolicy.wantsUltraHdr(
+        session.ultraHdrSupportedJpegR,
+    )
     session.capture(
         mirrored = mirrored,
+        ultraHdrRequested = ultraHdrRequested,
         callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
             override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
                 emitShutterFeedback()
@@ -447,8 +456,48 @@ internal fun CameraViewModel.assembleAndSaveMotionPhoto(request: MotionSaveReque
                 }
                 val exifTiff = buildAvifExifTiff(stillBytes, carrier)
                 if (exifTiff != null) {
-                    val encoded = with(StillEncoder) {
-                        encode(bitmap, request.rotationDegrees, exifTiff, request.mirrored)
+                    // Combined Motion Photo + Ultra HDR (priority order):
+                    // the gain map wins over the AVIF container, and the
+                    // clip wins over nothing — a still is both when the
+                    // pipeline produces both. Gain-map encode runs FIRST
+                    // (encodeGainMapStill), then muxAvifMotionPhoto
+                    // splices the XMP item and appends the MP4 as the
+                    // true EOF trailer; the reverse order would strand
+                    // the gain-map mdat after the trailer and break the
+                    // clip-length-from-EOF rule both Photos parsers use.
+                    // When no gain map can be extracted or encoded, the
+                    // shot stays a JPEG_R Motion Photo (HDR + clip in
+                    // JPEG), never an SDR-only AVIF.
+                    val ultraHdrSource =
+                        com.vayunmathur.camera.domain.StillFormatRouting.isUltraHdrJpeg(stillBytes)
+                    val gainFrame = if (ultraHdrSource) extractGainMapFrame(bitmap) else null
+                    if (ultraHdrSource && gainFrame == null) {
+                        val bytes = if (mp4 != null) {
+                            MotionPhotoWriter.assemble(stillBytes, mp4)
+                        } else {
+                            stillBytes
+                        }
+                        return saveStillBytes("$stem.jpg", bytes)
+                    }
+                    val encoded = if (gainFrame != null) {
+                        val gainEncoded = with(StillEncoder) {
+                            encodeGainMapStill(
+                                bitmap, request.rotationDegrees, exifTiff, request.mirrored, gainFrame,
+                            )
+                        }
+                        if (gainEncoded == null) {
+                            val bytes = if (mp4 != null) {
+                                MotionPhotoWriter.assemble(stillBytes, mp4)
+                            } else {
+                                stillBytes
+                            }
+                            return saveStillBytes("$stem.jpg", bytes)
+                        }
+                        gainEncoded
+                    } else {
+                        with(StillEncoder) {
+                            encode(bitmap, request.rotationDegrees, exifTiff, request.mirrored)
+                        }
                     }
                     if (encoded.format == com.vayunmathur.camera.domain.StillFormat.AVIF) {
                         val bytes = if (mp4 != null) {

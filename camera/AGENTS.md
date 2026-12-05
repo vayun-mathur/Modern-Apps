@@ -79,7 +79,8 @@ for a direct open-on-phone broadcast.
 - com/vayunmathur/camera/domain/AnalysisRotation.kt — analysis-frame rotation (same formula as CaptureRotation)
 - com/vayunmathur/camera/domain/PanoXmp.kt
 - com/vayunmathur/camera/domain/SphereWaypoints.kt — FOV-derived photo-sphere waypoint layout + fused-orientation yaw/pitch math
-- com/vayunmathur/camera/domain/MotionPhotoWriter.kt — GCamera XMP + assembly for both containers: JPEG (XMP injected, MP4 trailer) and AVIF (XMP item + MP4 trailer via the Rust mux)
+- com/vayunmathur/camera/domain/MotionPhotoWriter.kt — GCamera XMP + assembly for both containers: JPEG (XMP injected, MP4 trailer) and AVIF (XMP item + MP4 trailer via the Rust mux); an AVIF still carries both a `tmap` gain map and a motion clip (gain-map encode first, motion mux appends the MP4 as the EOF trailer; JPEG_R Motion Photo bytes on any gain-map failure)
+- com/vayunmathur/camera/domain/GainMapMath.kt — ISO 21496-1 gain-map params + encode/decode math for AVIF Ultra HDR; `StillFormatRouting.stillSaveRoute` sends Ultra HDR sources under AVIF to the `tmap` encoder (JPEG_R bytes on any gain-map failure)
 ### platform/ — capability queries
 - com/vayunmathur/camera/platform/CameraCapabilities.kt
 - com/vayunmathur/camera/platform/WearCameraSync.kt — phone conduit client node; mirrored state/thumbnail publish, op handling, preview streaming; wire protocol `com.vayunmathur.library.wearlink.camera.WearCameraProtocol` (WCF1 frames) in `:library:wearlink`; this module's `WearCameraProtocolTest` pins the golden JSON/frame bytes
@@ -134,6 +135,7 @@ for a direct open-on-phone broadcast.
 - com/vayunmathur/camera/platform/MotionPhotoEncoder.kt
 - com/vayunmathur/camera/platform/VideoProcessor.kt
 - com/vayunmathur/camera/platform/CodecSupport.kt
+- com/vayunmathur/camera/platform/GainMapExtractor.kt — extracts the HAL JPEG_R gain map (`Bitmap.gainmap`, API 34+) as a grayscale `GainMapFrame` for the AVIF `tmap` mux in Rust (`src/main/rust/src/avif_gainmap.rs` + `avif_gainmap_parse.rs`, via `StitchNative.encodeAvifUltraHdr`)
 ### platform/camera2/ — Camera2 driver
 - com/vayunmathur/camera/platform/camera2/Camera2Driver.kt
 - com/vayunmathur/camera/platform/camera2/Camera2Session.kt

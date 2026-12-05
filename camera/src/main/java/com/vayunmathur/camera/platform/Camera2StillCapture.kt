@@ -155,8 +155,9 @@ internal fun CameraViewModel.requestedStillFormat(): StillFormat =
  * reprocess and direct-encode fallbacks, and the night extension — so
  * this one decision covers them all: AVIF goes through the EXIF-carrying
  * `StillEncoder` via [saveProcessedStill]; an Ultra HDR source (the
- * JPEG_R output tag, or a gain map sniffed in the bytes) stays JPEG_R;
- * JPEG-selected shots keep the stamped-JPEG landing untouched.
+ * JPEG_R output tag, or a gain map sniffed in the bytes) under AVIF
+ * lands as an AVIF `tmap` Ultra HDR (JPEG_R bytes on any gain-map
+ * failure); JPEG-selected shots keep the stamped-JPEG landing untouched.
  */
 internal fun CameraViewModel.saveCamera2Still(still: CapturedStill): Uri? {
     // Aspect-ratio crop: the selected ratio must shape the saved still
@@ -219,8 +220,31 @@ internal fun CameraViewModel.saveCamera2Still(still: CapturedStill): Uri? {
         StillFormatRouting.isUltraHdrJpeg(still.jpegBytes)
     return when (StillFormatRouting.stillSaveRoute(requestedStillFormat(), ultraHdrSource)) {
         StillFormatRouting.StillSaveRoute.PROCESSED_ENCODER -> saveCamera2EncodedStill(still)
+        StillFormatRouting.StillSaveRoute.AVIF_GAINMAP -> saveCamera2GainMapStill(still)
         StillFormatRouting.StillSaveRoute.JPEG_BYTES,
         StillFormatRouting.StillSaveRoute.ULTRA_HDR_JPEG_BYTES -> saveJpegStill(still)
+    }
+}
+
+/**
+ * The Ultra HDR AVIF landing: decode the JPEG_R once, extract the
+ * gain map the HAL embedded, and encode base + gain map (`tmap`)
+ * through the Rust mux. Any step that cannot produce a gain map
+ * (older platform decode, mux failure) falls back to the JPEG_R
+ * bytes, so an HDR shot never lands as an SDR-only AVIF.
+ */
+private fun CameraViewModel.saveCamera2GainMapStill(still: CapturedStill): Uri? {
+    val bitmap = BitmapFactory.decodeByteArray(still.jpegBytes, 0, still.jpegBytes.size)
+        ?: return saveJpegStill(still)
+    try {
+        val gainMap = extractGainMapFrame(bitmap) ?: return saveJpegStill(still)
+        val saved = saveProcessedStill(
+            bitmap, still.metadata.rotationDegrees, still.jpegBytes,
+            mirrored = still.metadata.mirrored, gainMap = gainMap,
+        ) ?: return saveJpegStill(still)
+        return saved.uri
+    } finally {
+        bitmap.recycle()
     }
 }
 
@@ -243,9 +267,9 @@ internal fun CameraViewModel.onCamera2StillCaptured(
 ) {
     val ultraHdrSource = still.tag == StillOutputTag.ULTRA_HDR_JPEG_R ||
         StillFormatRouting.isUltraHdrJpeg(still.jpegBytes)
-    val avifEncode = StillFormatRouting.stillSaveRoute(
-        requestedStillFormat(), ultraHdrSource,
-    ) == StillFormatRouting.StillSaveRoute.PROCESSED_ENCODER
+    val avifRoute = StillFormatRouting.stillSaveRoute(requestedStillFormat(), ultraHdrSource)
+    val avifEncode = avifRoute == StillFormatRouting.StillSaveRoute.PROCESSED_ENCODER ||
+        avifRoute == StillFormatRouting.StillSaveRoute.AVIF_GAINMAP
     if (avifEncode && stillSaveQueue.tryReserve()) {
         finishCapture(null)
         stillSaveScope.launch(stillSaveDispatcher) {

@@ -114,9 +114,10 @@ class StillFormatRoutingTest {
             StillFormatRouting.StillSaveRoute.PROCESSED_ENCODER,
             StillFormatRouting.stillSaveRoute(StillFormat.AVIF, ultraHdrSource = false),
         )
-        // Ultra HDR sources stay JPEG_R under either selection.
+        // Ultra HDR sources under AVIF route to the tmap gain-map
+        // encoder; under JPEG they stay JPEG_R.
         assertEquals(
-            StillFormatRouting.StillSaveRoute.ULTRA_HDR_JPEG_BYTES,
+            StillFormatRouting.StillSaveRoute.AVIF_GAINMAP,
             StillFormatRouting.stillSaveRoute(StillFormat.AVIF, ultraHdrSource = true),
         )
         assertEquals(

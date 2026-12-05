@@ -150,14 +150,28 @@ private fun CameraViewModel.processSingleFrame(
     sourceJpeg: ByteArray,
     degrees: Int,
 ): Uri? {
-    // Plain AVIF single + Ultra HDR source: decoding would discard the
-    // gain map and AVIF `tmap` muxing is not implemented, so the shot
-    // stays JPEG_R — stamped (orientation/GPS, gain map preserved by
-    // ExifInterface) exactly like the Motion Photo still. Processed
-    // shots (bokeh/colour) trade HDR for the effect, as before.
+    // Plain AVIF single + Ultra HDR source: decode once, extract the
+    // gain map and land as AVIF `tmap` Ultra HDR; when no gain map can
+    // be extracted or the mux fails the shot stays JPEG_R — stamped
+    // (orientation/GPS, gain map preserved by ExifInterface) exactly
+    // like the Motion Photo still. Processed shots (bokeh/colour)
+    // trade HDR for the effect, as before.
     val plainAvif = !plan.bokeh && plan.warmth == 0f && plan.shadows == 0f &&
         photoFormatMutable.value == PhotoFormat.AVIF
     if (plainAvif && com.vayunmathur.camera.domain.StillFormatRouting.isUltraHdrJpeg(sourceJpeg)) {
+        val decodedHdr = BitmapFactory.decodeByteArray(sourceJpeg, 0, sourceJpeg.size)
+        val gainMap = decodedHdr?.let { extractGainMapFrame(it) }
+        if (decodedHdr != null && gainMap != null) {
+            try {
+                saveProcessedStill(
+                    decodedHdr, degrees, sourceJpeg, mirrored = plan.mirror, gainMap = gainMap,
+                )?.let { return it.uri }
+            } finally {
+                decodedHdr.recycle()
+            }
+        } else {
+            decodedHdr?.recycle()
+        }
         val stamped = stampStillBytes(sourceJpeg, degrees, plan.mirror)
         val name = com.vayunmathur.camera.domain.StillFormatRouting.displayName(
             MediaStoreSaver.timestamp(), com.vayunmathur.camera.domain.StillFormat.JPEG
