@@ -13,6 +13,8 @@ data class WearDeviceCapabilities(
     val hasSmsHandler: Boolean = false,
     val hasEmailHandler: Boolean = false,
     val phoneReachable: Boolean = false,
+    /** A Meet video-call handler is installed on the watch itself. */
+    val hasVideoHandler: Boolean = false,
 ) {
     /** WearActionPolicy input: a watch call needs telephony AND a dialer handler. */
     val canCallOnWatch: Boolean get() = hasTelephony && hasDialer
@@ -29,6 +31,13 @@ object WearDeviceCapabilitiesProbe {
             hasDialer = resolves(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:0"))),
             hasSmsHandler = resolves(context, Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:0"))),
             hasEmailHandler = resolves(context, Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:a@b.c"))),
+            hasVideoHandler = resolves(
+                context,
+                Intent("com.google.android.apps.tachyon.action.CALL").apply {
+                    data = Uri.parse("tel:0")
+                    setPackage(PackageUtils.GOOGLE_MEET_PACKAGE)
+                },
+            ),
         )
     }
 

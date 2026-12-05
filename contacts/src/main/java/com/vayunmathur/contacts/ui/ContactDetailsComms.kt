@@ -199,7 +199,11 @@ internal fun launchPlatformAction(context: android.content.Context, dataRowId: L
     @Suppress("TooGenericExceptionCaught")
     try {
         val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataRowId)
-        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+        val intent = Intent(Intent.ACTION_VIEW, uri)
+        // A watch handoff arrives on the application context (sync), which
+        // cannot start an activity without a new task.
+        if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
     } catch (e: android.content.ActivityNotFoundException) {
         Log.status("ContactDetailsComms", "Platform action handler missing", e)
     } catch (e: SecurityException) {
@@ -217,6 +221,7 @@ internal fun launchGoogleMeet(context: android.content.Context, number: String) 
         val intent = Intent("com.google.android.apps.tachyon.action.CALL").apply {
             data = "tel:$number".toUri()
             setPackage(PackageUtils.GOOGLE_MEET_PACKAGE)
+            if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
     } catch (e: android.content.ActivityNotFoundException) {

@@ -3,7 +3,16 @@ package com.vayunmathur.contacts.sync
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.vayunmathur.contacts.data.CommAction
+import com.vayunmathur.contacts.data.CommPrefResolver
 import com.vayunmathur.contacts.data.Contact
+import com.vayunmathur.contacts.data.WearContactPhoto
+import com.vayunmathur.contacts.platform.ContactPlatforms
+import com.vayunmathur.contacts.platform.PackageUtils
+import com.vayunmathur.contacts.ui.launchGoogleMeet
+import com.vayunmathur.contacts.ui.launchPlatformAction
+import com.vayunmathur.contacts.ui.placePlatformCall
+import com.vayunmathur.library.wearlink.contacts.WearContactPlatforms
 import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
 import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
 import com.vayunmathur.library.wearlink.contacts.WearHandoffRequest
@@ -25,8 +34,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 
-/** Maps the provider model onto the watch row: names/phones/emails only, no photos. */
-fun Contact.toWearContact(): WearContact = WearContact(
+/** Maps the provider model onto the watch row, with explicit platforms/photo. */
+fun Contact.toWearContact(
+    platforms: WearContactPlatforms = WearContactPlatforms(),
+    photoBase64: String? = null,
+): WearContact = WearContact(
     id = id,
     name = name.value.trim().ifBlank {
         details.phoneNumbers.firstOrNull()?.number ?: details.emails.firstOrNull()?.address ?: ""
@@ -34,7 +46,35 @@ fun Contact.toWearContact(): WearContact = WearContact(
     phones = details.phoneNumbers.map { it.number },
     emails = details.emails.map { it.address },
     isFavorite = isFavorite,
+    photoBase64 = photoBase64,
+    platforms = platforms,
 )
+
+/**
+ * Maps one contact with everything the phone resolves for it: the joined
+ * WhatsApp/Signal/Telegram/Meet platforms (same resolver the phone detail
+ * header uses) and the downscaled photo.
+ */
+fun Contact.toWearContact(context: Context, isGoogleMeetInstalled: Boolean): WearContact {
+    val providerPlatforms = runCatching {
+        PackageUtils.getContactPlatforms(context, id)
+    }.getOrDefault(ContactPlatforms())
+    val platforms = WearContactPlatforms(
+        call = CommPrefResolver.availablePlatformsFor(
+            CommAction.CALL, providerPlatforms, isGoogleMeetInstalled,
+        ).map { it.storageKey },
+        message = CommPrefResolver.availablePlatformsFor(
+            CommAction.MESSAGE, providerPlatforms, isGoogleMeetInstalled,
+        ).map { it.storageKey },
+        video = CommPrefResolver.availablePlatformsFor(
+            CommAction.VIDEO, providerPlatforms, isGoogleMeetInstalled,
+        ).map { it.storageKey },
+    )
+    return toWearContact(
+        platforms = platforms,
+        photoBase64 = WearContactPhoto.encode(photo?.photo),
+    )
+}
 
 /** Loads the full book (provider + SIM) for a republish, e.g. after a watch request. */
 fun loadWearContacts(context: Context): List<WearContact> {
@@ -43,7 +83,8 @@ fun loadWearContacts(context: Context): List<WearContact> {
         com.vayunmathur.contacts.data.SimContactsDataSource.simContactsAsContacts(context)
     }.getOrDefault(emptyList())
     val seen = device.map { it.id }.toMutableSet()
-    return (device + sim.filter { seen.add(it.id) }).map { it.toWearContact() }
+    val meet = PackageUtils.isGoogleMeetInstalled(context)
+    return (device + sim.filter { seen.add(it.id) }).map { it.toWearContact(context, meet) }
 }
 
 /**
@@ -124,9 +165,13 @@ class WearContactsSync(
     }
 
     /** Publish the current address book as a capped, chunked snapshot. */
-    fun publish(contacts: List<Contact>) = publishWearContacts(
-        com.vayunmathur.contacts.data.filterOutMessengerContacts(contacts).map { it.toWearContact() }
-    )
+    fun publish(contacts: List<Contact>) {
+        val meet = PackageUtils.isGoogleMeetInstalled(context)
+        publishWearContacts(
+            com.vayunmathur.contacts.data.filterOutMessengerContacts(contacts)
+                .map { it.toWearContact(context, meet) },
+        )
+    }
 
     /** Publish already-mapped watch rows (the watch-request republish path). */
     fun publishWearContacts(rows: List<WearContact>) {
@@ -186,16 +231,85 @@ class WearContactsSync(
         val request = runCatching {
             WearContactsProtocol.json.decodeFromString<WearHandoffRequest>(data.decodeToString())
         }.getOrNull() ?: return
-        val intent = when (request.kind) {
-            WearHandoffRequest.KIND_CALL ->
-                Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", request.value, null))
-            WearHandoffRequest.KIND_MESSAGE ->
-                Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", request.value, null))
+        runCatching { launchHandoff(request) }
+            .onFailure { Log.status(TAG, "handoff failed: ${it.message}") }
+    }
+
+    /**
+     * Starts the handed-off action on the phone, with the same semantics
+     * as the phone detail header: a messenger platform re-joins the
+     * contact's provider rows here (authoritative, not snapshot-trusting),
+     * Meet video goes to Meet, and system call/message/email open the
+     * system dialer/SMS/mail intents.
+     */
+    private fun launchHandoff(request: WearHandoffRequest) {
+        val platform = request.platform
+            ?.takeIf { it in WearContactsProtocol.PLATFORM_KEYS }
+            ?: WearContactsProtocol.PLATFORM_SIM
+        val providerPlatforms = if (request.contactId != 0L) {
+            runCatching {
+                PackageUtils.getContactPlatforms(context, request.contactId)
+            }.getOrDefault(ContactPlatforms())
+        } else {
+            ContactPlatforms()
+        }
+        when (request.kind) {
+            WearHandoffRequest.KIND_CALL -> when (platform) {
+                WearContactsProtocol.PLATFORM_SIGNAL -> placePlatformCall(
+                    context, request.value, PackageUtils.SIGNAL_PACKAGE,
+                    fallbackDataRowId = providerPlatforms.signalCallId,
+                )
+                WearContactsProtocol.PLATFORM_WHATSAPP -> placePlatformCall(
+                    context, request.value, PackageUtils.WHATSAPP_PACKAGE,
+                    fallbackDataRowId = providerPlatforms.whatsAppCallId,
+                )
+                WearContactsProtocol.PLATFORM_TELEGRAM -> placePlatformCall(
+                    context, request.value, PackageUtils.TELEGRAM_PACKAGE,
+                    fallbackDataRowId = providerPlatforms.telegramCallId,
+                )
+                else -> context.startActivity(
+                    Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", request.value, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            WearHandoffRequest.KIND_MESSAGE -> {
+                val rowId = when (platform) {
+                    WearContactsProtocol.PLATFORM_SIGNAL -> providerPlatforms.signalMessageId
+                    WearContactsProtocol.PLATFORM_WHATSAPP -> providerPlatforms.whatsAppMessageId
+                    WearContactsProtocol.PLATFORM_TELEGRAM -> providerPlatforms.telegramMessageId
+                    else -> null
+                }
+                if (rowId != null) {
+                    launchPlatformAction(context, rowId)
+                } else {
+                    context.startActivity(
+                        Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", request.value, null))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
+            WearHandoffRequest.KIND_VIDEO -> when (platform) {
+                WearContactsProtocol.PLATFORM_MEET -> launchGoogleMeet(context, request.value)
+                WearContactsProtocol.PLATFORM_SIGNAL -> placePlatformCall(
+                    context, request.value, PackageUtils.SIGNAL_PACKAGE, isVideo = true,
+                    fallbackDataRowId = providerPlatforms.signalVideoId,
+                )
+                WearContactsProtocol.PLATFORM_WHATSAPP -> placePlatformCall(
+                    context, request.value, PackageUtils.WHATSAPP_PACKAGE, isVideo = true,
+                    fallbackDataRowId = providerPlatforms.whatsAppVideoId,
+                )
+                WearContactsProtocol.PLATFORM_TELEGRAM -> placePlatformCall(
+                    context, request.value, PackageUtils.TELEGRAM_PACKAGE, isVideo = true,
+                    fallbackDataRowId = providerPlatforms.telegramVideoId,
+                )
+                else -> return
+            }
+            WearHandoffRequest.KIND_EMAIL -> context.startActivity(
+                Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", request.value, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
             else -> return
         }
-        runCatching {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure { Log.status(TAG, "handoff failed: ${it.message}") }
     }
 
     private fun refreshPresence() {

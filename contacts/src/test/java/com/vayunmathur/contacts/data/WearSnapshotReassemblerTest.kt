@@ -2,11 +2,14 @@ package com.vayunmathur.contacts.data
 
 
 import com.vayunmathur.library.wearlink.contacts.WearContact
+import com.vayunmathur.library.wearlink.contacts.WearContactPlatforms
 import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
 import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
+import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.serialization.encodeToString
 
 class WearSnapshotReassemblerTest {
 
@@ -54,6 +57,26 @@ class WearSnapshotReassemblerTest {
         assertNull(r.onManifest(manifest))
         val done = r.onChunk(c0)
         assertEquals(listOf("A", "B", "C"), done?.contacts?.map { it.name })
+    }
+
+    @Test
+    fun `photo and platforms survive reassembly and store persistence encoding`() {
+        // WearContactsStore persists exactly this encoding of the contact
+        // list (contacts_snapshot.json), so pinning it here pins persistence.
+        val contact = WearContact(
+            7L, "Ada", listOf("123"), listOf("a@x"), false,
+            photoBase64 = "QUJD",
+            platforms = WearContactPlatforms(video = listOf("whatsapp")),
+        )
+        val r = WearSnapshotReassembler()
+        r.onManifest(WearContactsManifest(9L, 1, 1, 1, false, 1L))
+        val done = r.onChunk(WearContactsChunk(9L, 0, listOf(contact)))
+        assertEquals(listOf(contact), done?.contacts)
+        val persisted = WearContactsProtocol.json.encodeToString(done!!.contacts)
+        assertEquals(
+            listOf(contact),
+            WearContactsProtocol.json.decodeFromString<List<WearContact>>(persisted),
+        )
     }
 
     @Test

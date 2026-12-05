@@ -1,9 +1,12 @@
 package com.vayunmathur.contacts.domain
 
 import com.vayunmathur.library.wearlink.contacts.WearAction
+import com.vayunmathur.library.wearlink.contacts.WearActionOption
 import com.vayunmathur.library.wearlink.contacts.WearActionPolicy
 import com.vayunmathur.library.wearlink.contacts.WearContact
+import com.vayunmathur.library.wearlink.contacts.WearContactPlatforms
 import com.vayunmathur.library.wearlink.contacts.WearContactSearch
+import com.vayunmathur.library.wearlink.contacts.WearHandoffRequest
 import com.vayunmathur.library.wearlink.contacts.WearContactsChunk
 import com.vayunmathur.library.wearlink.contacts.WearContactsManifest
 import com.vayunmathur.library.wearlink.contacts.WearContactsProtocol
@@ -35,6 +38,84 @@ class WearContactsProtocolTest {
         assertEquals("/contacts/snapshot/chunk/3", WearContactsProtocol.chunkPath(3))
         assertEquals(3, WearContactsProtocol.chunkIndexFromPath("/contacts/snapshot/chunk/3"))
         assertNull(WearContactsProtocol.chunkIndexFromPath(WearContactsProtocol.MANIFEST_PATH))
+    }
+
+    @Test
+    fun `photo and platforms are additive and old snapshots still decode`() {
+        val withPhoto = WearContact(
+            2L, "Bo", listOf("456"), emptyList(), false,
+            photoBase64 = "QUJD",
+            platforms = WearContactPlatforms(
+                call = listOf("whatsapp", "sim"),
+                video = listOf("whatsapp"),
+            ),
+        )
+        val chunk = WearContactsChunk(8L, 0, listOf(withPhoto))
+        assertEquals(
+            """{"generation":8,"index":0,"contacts":[{"id":2,"name":"Bo","phones":["456"],"photoBase64":"QUJD","platforms":{"call":["whatsapp","sim"],"video":["whatsapp"]}}]}""",
+            WearContactsProtocol.json.encodeToString(chunk),
+        )
+        // Round-trip, and a pre-photo snapshot decodes with empty defaults.
+        assertEquals(
+            withPhoto,
+            WearContactsProtocol.json.decodeFromString<WearContactsChunk>(
+                WearContactsProtocol.json.encodeToString(chunk),
+            ).contacts.single(),
+        )
+        val old = WearContactsProtocol.json.decodeFromString<WearContact>(
+            """{"id":1,"name":"Ada","phones":["123"],"isFavorite":true}""",
+        )
+        assertNull(old.photoBase64)
+        assertEquals(WearContactPlatforms(), old.platforms)
+    }
+
+    @Test
+    fun `oversized photos drop, snapshot photo budget drops later photos`() {
+        val oversized = "A".repeat(WearContactsProtocol.MAX_PHOTO_BASE64_CHARS + 4)
+        val dropped = WearSnapshotBuilder.select(
+            listOf(WearContact(1L, "Ada", listOf("1"), photoBase64 = oversized)),
+        ).single()
+        assertNull(dropped.photoBase64)
+
+        // Each photo decodes to ~6,000 bytes; the 512 KB budget keeps some.
+        val photo = "A".repeat(8_000)
+        val many = (1..200).map {
+            WearContact(it.toLong(), "Person %03d".format(it), listOf("$it"), photoBase64 = photo)
+        }
+        val selected = WearSnapshotBuilder.select(many)
+        val keptBytes = selected.sumOf {
+            it.photoBase64?.let { p -> (p.length * 3) / 4 } ?: 0
+        }
+        assertTrue(keptBytes <= WearContactsProtocol.MAX_SNAPSHOT_PHOTO_BYTES)
+        assertTrue(selected.any { it.photoBase64 != null })
+        assertTrue(selected.any { it.photoBase64 == null })
+        // Chunks still respect the byte cap with photos included.
+        for (chunk in WearSnapshotBuilder.chunk(3L, selected)) {
+            val bytes = WearContactsProtocol.json.encodeToString(chunk).encodeToByteArray().size
+            assertTrue(bytes <= WearContactsProtocol.MAX_CHUNK_BYTES, "chunk ${chunk.index} is $bytes")
+        }
+    }
+
+    @Test
+    fun `handoff carries platform video and email, old handoff decodes`() {
+        val request = WearHandoffRequest(
+            WearHandoffRequest.KIND_VIDEO, "123", WearContactsProtocol.PLATFORM_WHATSAPP, 42L,
+        )
+        assertEquals(
+            """{"kind":"video","value":"123","platform":"whatsapp","contactId":42}""",
+            WearContactsProtocol.json.encodeToString(request),
+        )
+        assertEquals(
+            request,
+            WearContactsProtocol.json.decodeFromString(
+                WearContactsProtocol.json.encodeToString(request),
+            ),
+        )
+        val old = WearContactsProtocol.json.decodeFromString<WearHandoffRequest>(
+            """{"kind":"call","value":"123"}""",
+        )
+        assertNull(old.platform)
+        assertEquals(0L, old.contactId)
     }
 
     @Test
@@ -118,15 +199,75 @@ class WearContactsProtocolTest {
             emptyList(),
             WearActionPolicy.actionsFor(contact, hasTelephony = false, hasSmsHandler = false, hasEmailHandler = false, phoneReachable = false),
         )
-        // Phone reachable only: handoffs, never a fake on-watch call.
+        // Phone reachable only: call/message/email hand off, in that order.
+        // No video: this contact has no video platform (phone parity).
         assertEquals(
-            listOf(WearAction.CALL_VIA_PHONE, WearAction.MESSAGE_VIA_PHONE),
+            listOf(
+                WearActionOption(WearAction.CALL_VIA_PHONE),
+                WearActionOption(WearAction.MESSAGE_VIA_PHONE),
+                WearActionOption(WearAction.EMAIL_VIA_PHONE),
+            ),
             WearActionPolicy.actionsFor(contact, hasTelephony = false, hasSmsHandler = false, hasEmailHandler = false, phoneReachable = true),
         )
-        // Telephony watch prefers its own call; email needs a handler.
+        // Telephony watch prefers its own call; email needs a handler
+        // or the phone, neither of which is present here.
         assertEquals(
-            listOf(WearAction.CALL_ON_WATCH),
+            listOf(WearActionOption(WearAction.CALL_ON_WATCH)),
             WearActionPolicy.actionsFor(contact, hasTelephony = true, hasSmsHandler = false, hasEmailHandler = false, phoneReachable = false),
+        )
+        // Everything local: on-watch call/message/email, still no video.
+        assertEquals(
+            listOf(
+                WearActionOption(WearAction.CALL_ON_WATCH),
+                WearActionOption(WearAction.MESSAGE_ON_WATCH),
+                WearActionOption(WearAction.EMAIL_ON_WATCH),
+            ),
+            WearActionPolicy.actionsFor(contact, hasTelephony = true, hasSmsHandler = true, hasEmailHandler = true, phoneReachable = false),
+        )
+    }
+
+    @Test
+    fun `messenger platforms and video reach the phone, meet can stay on watch`() {
+        val contact = WearContact(
+            1L, "Ada", listOf("123"), listOf("a@x"),
+            platforms = WearContactPlatforms(
+                call = listOf("signal", "whatsapp", "sim"),
+                message = listOf("whatsapp", "sim"),
+                video = listOf("meet", "whatsapp"),
+            ),
+        )
+        // Phone reachable, nothing local: every phone-parity action hands
+        // off with its platform; system call/message are in the mix too.
+        assertEquals(
+            listOf(
+                WearActionOption(WearAction.CALL_VIA_PHONE, "signal"),
+                WearActionOption(WearAction.CALL_VIA_PHONE, "whatsapp"),
+                WearActionOption(WearAction.CALL_VIA_PHONE, "sim"),
+                WearActionOption(WearAction.MESSAGE_VIA_PHONE, "whatsapp"),
+                WearActionOption(WearAction.MESSAGE_VIA_PHONE, "sim"),
+                WearActionOption(WearAction.VIDEO_VIA_PHONE, "meet"),
+                WearActionOption(WearAction.VIDEO_VIA_PHONE, "whatsapp"),
+                WearActionOption(WearAction.EMAIL_VIA_PHONE),
+            ),
+            WearActionPolicy.actionsFor(contact, hasTelephony = false, hasSmsHandler = false, hasEmailHandler = false, phoneReachable = true),
+        )
+        // No phone: messenger/video-via-phone vanish (never dead taps);
+        // only the local system call and a local Meet video remain.
+        assertEquals(
+            listOf(
+                WearActionOption(WearAction.CALL_ON_WATCH, "sim"),
+                WearActionOption(WearAction.VIDEO_ON_WATCH, "meet"),
+            ),
+            WearActionPolicy.actionsFor(
+                contact, hasTelephony = true, hasSmsHandler = false,
+                hasEmailHandler = false, phoneReachable = false, hasVideoHandler = true,
+            ),
+        )
+        // A contact with no phone number offers no call/message/video at all.
+        val emailOnly = WearContact(2L, "Bo", emails = listOf("b@x"))
+        assertEquals(
+            listOf(WearActionOption(WearAction.EMAIL_ON_WATCH)),
+            WearActionPolicy.actionsFor(emailOnly, hasTelephony = true, hasSmsHandler = true, hasEmailHandler = true, phoneReachable = true),
         )
     }
 }
