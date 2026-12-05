@@ -42,6 +42,18 @@ internal fun LandscapeDisplay(
             .replace("/", "÷")
             .replace("-", "−")
     Column(modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalAlignment = Alignment.End) {
+        if (state.variables.isNotEmpty()) {
+            Text(
+                state.variables.entries.joinToString("  ") { (name, value) -> "$name = $value" },
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.End,
+                fontSize = 14.sp,
+                maxLines = 1,
+                softWrap = false,
+                color = MaterialTheme.colorScheme.primary,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Text(
             equation,
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -81,8 +93,9 @@ internal fun LandscapeKeypad(
     second: Boolean,
     onToggleSecond: () -> Unit,
     modifier: Modifier = Modifier,
+    variables: Map<String, String> = emptyMap(),
 ) {
-    // Portrait order is [2nd/pi row, trig row, powers/parens row, memory row,
+    // Portrait order is [2nd/pi row, trig row, powers/parens row, variable row,
     // 7-8-9 row, 4-5-6 row, 1-2-3 row, ans-0 row]. Re-flowed as scientific
     // (first four rows) | basic (last four rows).
     val scientific = rows.take(4)
@@ -92,7 +105,7 @@ internal fun LandscapeKeypad(
             scientific.forEach { row ->
                 Row(Modifier.fillMaxWidth().weight(1f)) {
                     row.forEach { key ->
-                        LandscapeKeyButton(key, actions, second) { onToggleSecond() }
+                        LandscapeKeyButton(key, actions, second, variables) { onToggleSecond() }
                     }
                 }
             }
@@ -101,7 +114,7 @@ internal fun LandscapeKeypad(
             basic.forEach { row ->
                 Row(Modifier.fillMaxWidth().weight(1f)) {
                     row.forEach { key ->
-                        LandscapeKeyButton(key, actions, second) { onToggleSecond() }
+                        LandscapeKeyButton(key, actions, second, variables) { onToggleSecond() }
                     }
                 }
             }
@@ -114,8 +127,13 @@ private fun RowScope.LandscapeKeyButton(
     key: Key,
     actions: CalculatorActions,
     second: Boolean,
+    variables: Map<String, String>,
     onToggleSecond: () -> Unit,
 ) {
+    if (key.isVariablePicker) {
+        VariablePickerButton(key, actions, variables, Modifier.weight(key.weight).fillMaxHeight(), fillHeight = true)
+        return
+    }
     val showSecond = second && key.second != null
     val label = if (showSecond) key.second else key.label
     val secondActive = key.emphasis == KeyEmphasis.Toggle && second

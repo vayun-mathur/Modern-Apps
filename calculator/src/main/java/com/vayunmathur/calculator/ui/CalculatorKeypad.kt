@@ -1,6 +1,7 @@
 package com.vayunmathur.calculator.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,8 @@ internal class Key(
     val weight: Float = 1f,
     val second: String? = null,
     val secondPress: ((CalculatorActions) -> Unit)? = null,
+    /** True only for the `var` key: it opens the variable dropup instead of pressing. */
+    val isVariablePicker: Boolean = false,
     val onPress: (CalculatorActions) -> Unit,
 )
 
@@ -63,7 +66,12 @@ internal fun RowScope.KeyButton(
     actions: CalculatorActions,
     second: Boolean,
     onToggleSecond: () -> Unit,
+    variables: Map<String, String> = emptyMap(),
 ) {
+    if (key.isVariablePicker) {
+        VariablePickerButton(key, actions, variables, Modifier.weight(key.weight))
+        return
+    }
     val showSecond = second && key.second != null
     val label = if (showSecond) key.second else key.label
     val secondActive = key.emphasis == KeyEmphasis.Toggle && second
@@ -103,6 +111,11 @@ internal fun RowScope.KeyButton(
 /** Builds the 8-row keypad for the given angle mode. */
 internal fun buildCalculatorRows(angleMode: AngleMode): List<List<Key>> {
     fun ins(text: String): (CalculatorActions) -> Unit = { it.append(text) }
+    // The digits' 2nd layer spells variable names (a-k, skipping e = Euler's
+    // constant), so a line like `a=5` can be typed with the existing 2nd
+    // modifier — no new mode. The literal `=` in the top section only builds
+    // such a line; the accent Enter key (bottom-right, where `=` used to
+    // sit) is the one that submits it.
     return listOf(
         listOf(
             Key("2nd", KeyEmphasis.Toggle) {},
@@ -126,39 +139,37 @@ internal fun buildCalculatorRows(angleMode: AngleMode): List<List<Key>> {
             Key(",", KeyEmphasis.Function, second = "EE", onPress = ins(","), secondPress = ins("E")),
         ),
         listOf(
-            Key("MC", KeyEmphasis.Function) { it.memoryClear() },
-            Key("MR", KeyEmphasis.Function) { it.memoryRecall() },
-            Key("M+", KeyEmphasis.Function) { it.memoryAdd() },
-            Key("M-", KeyEmphasis.Function) { it.memorySubtract() },
+            Key("var", KeyEmphasis.Function, weight = 3f, isVariablePicker = true) {},
+            Key("=", KeyEmphasis.Function) { it.append("=") },
             Key(if (angleMode == AngleMode.DEGREES) "DEG" else "RAD", KeyEmphasis.Function) { it.toggleAngleMode() },
         ),
         listOf(
-            Key("7") { it.append("7") },
-            Key("8") { it.append("8") },
-            Key("9") { it.append("9") },
+            Key("7", second = "a", secondPress = ins("a")) { it.append("7") },
+            Key("8", second = "b", secondPress = ins("b")) { it.append("8") },
+            Key("9", second = "c", secondPress = ins("c")) { it.append("9") },
             Key("÷", KeyEmphasis.Operator) { it.append("/") },
             Key("⌫", KeyEmphasis.Operator) { it.backspace() },
         ),
         listOf(
-            Key("4") { it.append("4") },
-            Key("5") { it.append("5") },
-            Key("6") { it.append("6") },
+            Key("4", second = "d", secondPress = ins("d")) { it.append("4") },
+            Key("5", second = "f", secondPress = ins("f")) { it.append("5") },
+            Key("6", second = "g", secondPress = ins("g")) { it.append("6") },
             Key("×", KeyEmphasis.Operator) { it.append("*") },
             Key("%", KeyEmphasis.Operator) { it.append("%") },
         ),
         listOf(
-            Key("1") { it.append("1") },
-            Key("2") { it.append("2") },
-            Key("3") { it.append("3") },
+            Key("1", second = "h", secondPress = ins("h")) { it.append("1") },
+            Key("2", second = "i", secondPress = ins("i")) { it.append("2") },
+            Key("3", second = "j", secondPress = ins("j")) { it.append("3") },
             Key("−", KeyEmphasis.Operator) { it.append("-") },
             Key("nCr", KeyEmphasis.Function, second = "nPr", onPress = ins("nCr("), secondPress = ins("nPr(")),
         ),
         listOf(
             Key("ans", KeyEmphasis.Function) { it.append("ans") },
-            Key("0") { it.append("0") },
+            Key("0", second = "k", secondPress = ins("k")) { it.append("0") },
             Key(".") { it.append(".") },
             Key("+", KeyEmphasis.Operator) { it.append("+") },
-            Key("=", KeyEmphasis.Primary) { it.evaluate() },
+            Key("⏎", KeyEmphasis.Primary) { it.evaluate() },
         ),
     )
 }
@@ -180,8 +191,15 @@ internal fun DisplayColumn(
         verticalArrangement = Arrangement.Bottom,
         horizontalAlignment = Alignment.End,
     ) {
-        if (state.memory != 0.0) {
-            Text("M", color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
+        if (state.variables.isNotEmpty()) {
+            Text(
+                state.variables.entries.joinToString("  ") { (name, value) -> "$name = $value" },
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 14.sp,
+                maxLines = 2,
+                softWrap = true,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         if (state.history.isNotEmpty()) {
             // Stored newest-first; reversed iteration lands the newest entry
@@ -228,7 +246,11 @@ internal fun DisplayColumn(
     }
 }
 
-/** One past calculation in the inline history stack: tapping reuses its result. */
+/**
+ * One past calculation in the inline history stack: tapping reuses its result,
+ * long-pressing loads its expression for editing (evaluating replaces the line).
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HistoryRow(
     entry: HistoryEntry,
@@ -244,8 +266,11 @@ private fun HistoryRow(
     Column(
         modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = { actions.useHistory(entry) })
-            .semantics { contentDescription = historyDescription }
+            .combinedClickable(
+                role = Role.Button,
+                onClick = { actions.useHistory(entry) },
+                onLongClick = { actions.editHistory(entry) },
+            ).semantics { contentDescription = historyDescription }
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.End,
     ) {
@@ -306,11 +331,12 @@ internal fun KeypadColumn(
     second: Boolean,
     onToggleSecond: () -> Unit,
     modifier: Modifier = Modifier,
+    variables: Map<String, String> = emptyMap(),
 ) {
     Column(modifier.padding(4.dp)) {
         rows.forEach { row ->
             Row(Modifier.fillMaxWidth()) {
-                row.forEach { key -> KeyButton(key, actions, second) { onToggleSecond() } }
+                row.forEach { key -> KeyButton(key, actions, second, { onToggleSecond() }, variables) }
             }
         }
     }

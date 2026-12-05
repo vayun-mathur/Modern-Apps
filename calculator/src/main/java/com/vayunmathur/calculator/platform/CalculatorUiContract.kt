@@ -109,9 +109,10 @@ data class GraphViewport(
 data class CalculatorUiState(
     val input: String = "",
     val preview: String = "",
-    val memory: Double = 0.0,
     val angleMode: AngleMode = AngleMode.RADIANS,
     val history: List<HistoryEntry> = emptyList(),
+    /** Variables assigned by `name = expression` lines, name to formatted value; empty when none. */
+    val variables: Map<String, String> = emptyMap(),
     /** Units compatible with the current result's dimension; empty when it's dimensionless. */
     val unitOptions: List<UnitDef> = emptyList(),
     /** The unit the result is currently shown in, chosen from [unitOptions]. */
@@ -142,19 +143,27 @@ interface CalculatorActions {
 
     fun backspace() {}
 
+    /**
+     * Enter: submit the current line. A leading `<name>=<expr>` line assigns
+     * the variable (and dependent lines re-evaluate); any other line is
+     * evaluated as a plain expression. The literal `=` key only appends `=`
+     * (via [append]) — it never submits.
+     */
     fun evaluate() {}
 
     fun toggleAngleMode() {}
 
-    fun memoryClear() {}
-
-    fun memoryRecall() {}
-
-    fun memoryAdd() {}
-
-    fun memorySubtract() {}
+    /**
+     * Insert just the variable [name] at the end of the input (the variable
+     * dropup's only action): type/pick a name, then `=` + value + Enter to
+     * assign it, or Enter alone to read its current value.
+     */
+    fun insertVariable(name: String) {}
 
     fun useHistory(entry: HistoryEntry) {}
+
+    /** Load a history line's expression for editing; evaluating replaces that line in place. */
+    fun editHistory(entry: HistoryEntry) {}
 
     /** Show the result in the compatible unit identified by [token]. */
     fun selectOutputUnit(token: String) {}

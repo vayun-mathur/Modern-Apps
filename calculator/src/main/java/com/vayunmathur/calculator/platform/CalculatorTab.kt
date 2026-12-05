@@ -3,6 +3,7 @@ package com.vayunmathur.calculator.platform
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vayunmathur.calculator.domain.AngleMode
@@ -14,10 +15,9 @@ import com.vayunmathur.calculator.domain.UnitRegistry
 import com.vayunmathur.calculator.domain.formatInstant
 import com.vayunmathur.calculator.domain.formatQuantity
 import com.vayunmathur.calculator.domain.formatResult
-import com.vayunmathur.calculator.domain.formatResultToken
 
 /**
- * The keypad tab: input, live preview, history, memory and output-unit selection.
+ * The keypad tab: input, live preview, multi-line history, variables and output-unit selection.
  *
  * Extracted from [CalculatorViewModel] so the ViewModel stays under detekt's function cap;
  * the ViewModel delegates [CalculatorActions] to this and exposes [uiState].
@@ -37,10 +37,6 @@ class CalculatorTab {
     var lastAnswer by mutableDoubleStateOf(0.0)
         private set
 
-    /** The single memory register (M+ / M- / MR / MC). */
-    var memory by mutableDoubleStateOf(0.0)
-        private set
-
     /** Units the current result can be shown in; empty when the result is dimensionless. */
     var unitOptions by mutableStateOf<List<UnitDef>>(emptyList())
         private set
@@ -54,6 +50,12 @@ class CalculatorTab {
 
     val history = mutableStateListOf<HistoryEntry>()
 
+    /** Variables assigned by `name = expression` lines, by lowercase name. Kept across [clear]. */
+    val variables = mutableStateMapOf<String, Quantity>()
+
+    /** Newest-first history index loaded by [editHistory], replaced in place on [evaluate]. */
+    private var editingIndex: Int? = null
+
     /**
      * Snapshot of everything the keypad screen draws. Read during composition, so the
      * underlying `mutableStateOf` reads are tracked normally.
@@ -63,9 +65,20 @@ class CalculatorTab {
             CalculatorUiState(
                 input = input,
                 preview = preview,
-                memory = memory,
                 angleMode = angleMode,
                 history = history,
+                variables =
+                    variables.entries.sortedBy { it.key }.associate { (name, value) ->
+                        name to
+                            formatQuantity(
+                                value,
+                                if (value.isDimensionless || value.instant) {
+                                    null
+                                } else {
+                                    UnitRegistry.defaultUnitFor(value.dimension)
+                                },
+                            )
+                    },
                 unitOptions = unitOptions,
                 selectedUnit = selectedUnit,
                 unitCategories = UnitRegistry.categories,
@@ -84,40 +97,82 @@ class CalculatorTab {
         if (input.isNotEmpty()) updateInput(input.dropLast(1))
     }
 
-    fun clear() = updateInput("")
-
-    /** Evaluate the current input, push it to history, store `ans`, show the result. */
-    fun evaluate() {
-        if (input.isBlank()) return
-        val quantity =
-            try {
-                Expression.parse(input).evalQuantity(angle = angleMode, ans = lastAnswer)
-            } catch (ignored: ExpressionError) {
-                return // leave input untouched; the preview already flagged the problem
-            }
-        // Non-finite results (NaN, 1/0 = ∞) have no re-parsable token form:
-        // recording one would replace the input with "∞"/"Undefined" and
-        // strand it there. Like NaN, they stay a live preview only.
-        if (!quantity.baseValue.isFinite()) return
-        val isInstant = quantity.instant
-        val unit =
-            if (quantity.isDimensionless || isInstant) {
-                null
-            } else {
-                selectedUnit ?: UnitRegistry.defaultUnitFor(quantity.dimension)
-            }
-        val display = formatQuantity(quantity, unit)
-        // The token form re-parses, so the result can seed the next calculation.
-        val token = formatQuantity(quantity, unit, useToken = true)
-        history.add(0, HistoryEntry(input, display, token))
-        // baseValue, not value: for an absolute temperature value is only the
-        // degree-size, so `ans` after `212degF` was 117.77… instead of 373.15.
-        lastAnswer = quantity.baseValue
-        if (unit != null) selectedUnit = unit
-        updateInput(token)
+    fun clear() {
+        editingIndex = null
+        updateInput("")
     }
 
-    fun useHistory(entry: HistoryEntry) = updateInput(entry.resultToken)
+    /**
+     * Enter: submit the current input as one line of the multi-line history.
+     * Only a leading `<name>=<expr>` line assigns (see [assignmentTarget]);
+     * every other line — including a bare variable name, which reads its
+     * value — is evaluated as a plain expression. A plain new line is
+     * appended; a line loaded by [editHistory] is replaced in place. Either
+     * way every line is then re-evaluated in chronological order, so an
+     * assignment (`a=5`) feeds the lines after it and editing an early line
+     * updates the lines that depend on it. The result seeds the input in its
+     * re-parsable token form, as before.
+     */
+    fun evaluate() {
+        if (input.isBlank()) return
+        val lines = history.reversed().map { it.expression }.toMutableList()
+        val editPos = editingIndex?.let { history.size - 1 - it }?.takeIf { it in lines.indices }
+        if (editPos != null) lines[editPos] = input else lines.add(input)
+        val targetPos = editPos ?: lines.lastIndex
+
+        val rebuiltVars = mutableMapOf<String, Quantity>()
+        val entries = ArrayList<HistoryEntry>(lines.size)
+        var ans = 0.0
+        for ((index, line) in lines.withIndex()) {
+            val (quantity, assignTo) =
+                try {
+                    evalLine(line, rebuiltVars, ans)
+                } catch (ignored: ExpressionError) {
+                    return // leave input and history untouched; the preview already flagged the problem
+                }
+            // Non-finite results (NaN, 1/0 = ∞) have no re-parsable token form:
+            // recording one would replace the input with "∞"/"Undefined" and
+            // strand it there. Like NaN, they stay a live preview only.
+            if (!quantity.baseValue.isFinite()) return
+            val unit =
+                if (quantity.isDimensionless || quantity.instant) {
+                    null
+                } else if (index == targetPos) {
+                    selectedUnit ?: UnitRegistry.defaultUnitFor(quantity.dimension)
+                } else {
+                    UnitRegistry.defaultUnitFor(quantity.dimension)
+                }
+            if (index == targetPos && unit != null) selectedUnit = unit
+            entries.add(
+                HistoryEntry(line, formatQuantity(quantity, unit), formatQuantity(quantity, unit, useToken = true)),
+            )
+            assignTo?.let { rebuiltVars[it] = quantity }
+            // baseValue, not value: for an absolute temperature value is only the
+            // degree-size, so `ans` after `212degF` was 117.77… instead of 373.15.
+            ans = quantity.baseValue
+        }
+        history.clear()
+        history.addAll(entries.reversed())
+        variables.clear()
+        variables.putAll(rebuiltVars)
+        lastAnswer = ans
+        editingIndex = null
+        // The token form re-parses, so the result can seed the next calculation.
+        updateInput(entries[targetPos].resultToken)
+    }
+
+    fun useHistory(entry: HistoryEntry) {
+        editingIndex = null
+        updateInput(entry.resultToken)
+    }
+
+    /** Load a history line's expression into the input; [evaluate] replaces that line in place. */
+    fun editHistory(entry: HistoryEntry) {
+        val index = history.indexOf(entry)
+        if (index < 0) return
+        editingIndex = index
+        updateInput(entry.expression)
+    }
 
     fun selectOutputUnit(token: String) {
         val unit = unitOptions.firstOrNull { it.token == token } ?: return
@@ -125,33 +180,42 @@ class CalculatorTab {
         previewQuantity?.let { preview = formatQuantity(it, unit) }
     }
 
-    // Memory register operations. M+/M- fold the current preview (or input) into memory.
-    fun memoryClear() {
-        memory = 0.0
-    }
-
-    fun memoryRecall() = append(formatResultToken(memory))
-
-    fun memoryAdd() {
-        currentValue()?.let { memory += it }
-    }
-
-    fun memorySubtract() {
-        currentValue()?.let { memory -= it }
+    /**
+     * Insert just the variable [name] at the end of the input — the variable
+     * dropup's only action, and the same text the digits' 2nd layer types.
+     * Only the assignable single letters are accepted, so a reserved name
+     * (`x`, `e`, `pi`, a function or a unit) can never be inserted this way.
+     * Assignment itself is built with the literal `=` key and submitted with
+     * Enter ([evaluate]); this method never assigns.
+     */
+    fun insertVariable(name: String) {
+        val lower = name.lowercase()
+        if (lower !in Expression.assignableVariableNames) return
+        append(lower)
     }
 
     /** Re-derive [preview], [unitOptions] and [selectedUnit] from the current [input]. */
     fun refresh() = recomputePreview()
 
-    private fun currentValue(): Double? =
-        try {
-            Expression
-                .parse(input.ifBlank { "0" })
-                .eval(angle = angleMode, ans = lastAnswer)
-                .takeIf { !it.isNaN() }
-        } catch (ignored: ExpressionError) {
-            null
-        }
+    /** The lowercase variable a `name = …` line assigns to, or null for a plain expression line. */
+    private fun assignmentTarget(text: String): String? {
+        val match = ASSIGNMENT_REGEX.matchEntire(text.trim()) ?: return null
+        val name = match.groupValues[1]
+        if (!Expression.isVariableNameAvailable(name)) throw ExpressionError("Cannot assign to '$name'")
+        return name.lowercase()
+    }
+
+    /** Evaluate one history line, returning its value and the variable it assigns to, if any. */
+    private fun evalLine(
+        text: String,
+        vars: Map<String, Quantity>,
+        ans: Double,
+    ): Pair<Quantity, String?> {
+        val target = assignmentTarget(text)
+        val body = if (target == null) text else ASSIGNMENT_REGEX.matchEntire(text.trim())!!.groupValues[2]
+        val quantity = Expression.parse(body, vars.keys).evalQuantity(angle = angleMode, ans = ans, variables = vars)
+        return quantity to target
+    }
 
     /** Re-derive [preview], [unitOptions] and [selectedUnit] from the current [input]. */
     private fun recomputePreview() {
@@ -160,10 +224,7 @@ class CalculatorTab {
                 if (input.isBlank()) {
                     null
                 } else {
-                    Expression
-                        .parse(input)
-                        .evalQuantity(angle = angleMode, ans = lastAnswer)
-                        .takeIf { !it.value.isNaN() }
+                    evalLine(input, variables, lastAnswer).first.takeIf { !it.value.isNaN() }
                 }
             } catch (ignored: ExpressionError) {
                 null
@@ -187,6 +248,9 @@ class CalculatorTab {
     }
 }
 
+/** A `name = expression` assignment line, the only use of `=` (expressions have no comparison). */
+private val ASSIGNMENT_REGEX = Regex("""([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)""")
+
 /** Adapts [CalculatorTab] to the [CalculatorActions] interface for ViewModel delegation. */
 internal fun calculatorActionAdapter(tab: CalculatorTab): CalculatorActions =
     object : CalculatorActions {
@@ -200,15 +264,11 @@ internal fun calculatorActionAdapter(tab: CalculatorTab): CalculatorActions =
 
         override fun evaluate() = tab.evaluate()
 
-        override fun memoryClear() = tab.memoryClear()
-
-        override fun memoryRecall() = tab.memoryRecall()
-
-        override fun memoryAdd() = tab.memoryAdd()
-
-        override fun memorySubtract() = tab.memorySubtract()
+        override fun insertVariable(name: String) = tab.insertVariable(name)
 
         override fun useHistory(entry: HistoryEntry) = tab.useHistory(entry)
+
+        override fun editHistory(entry: HistoryEntry) = tab.editHistory(entry)
 
         override fun selectOutputUnit(token: String) = tab.selectOutputUnit(token)
     }

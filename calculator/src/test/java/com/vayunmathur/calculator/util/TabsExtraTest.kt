@@ -15,7 +15,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class TabsExtraTest {
-    // ---- CalculatorTab: units, memory, instants ----
+    // ---- CalculatorTab: units, variables, instants ----
 
     @Test fun unitBearingPreviewOffersOutputUnits() {
         val tab = CalculatorTab()
@@ -42,29 +42,6 @@ class TabsExtraTest {
         tab.evaluate()
         assertEquals(2000.0, tab.lastAnswer)
         assertTrue(tab.history.size == 1)
-    }
-
-    @Test fun memoryRegisterLifecycle() {
-        val tab = CalculatorTab()
-        tab.updateInput("5")
-        tab.memoryAdd()
-        assertEquals(5.0, tab.memory)
-        tab.memoryAdd()
-        assertEquals(10.0, tab.memory)
-        tab.memorySubtract()
-        assertEquals(5.0, tab.memory)
-        tab.clear()
-        tab.memoryRecall()
-        assertEquals("5", tab.input)
-        tab.memoryClear()
-        assertEquals(0.0, tab.memory)
-    }
-
-    @Test fun memoryOpsOnInvalidInputAreNoOps() {
-        val tab = CalculatorTab()
-        tab.updateInput("1+")
-        tab.memoryAdd()
-        assertEquals(0.0, tab.memory)
     }
 
     @Test fun insertInstantAndUseHistory() {
@@ -96,7 +73,6 @@ class TabsExtraTest {
         assertEquals("", tab.input)
         actions.insertInstant(10)
         assertEquals("#10", tab.input)
-        actions.memoryClear()
         actions.useHistory(HistoryEntry("e", "9"))
         assertEquals("9", tab.input)
     }

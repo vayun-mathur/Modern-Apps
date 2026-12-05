@@ -70,11 +70,12 @@ class ExpressionError(
     message: String,
 ) : Exception(message)
 
-/** Values supplied at evaluation time: the free variable, angle mode, and last answer. */
+/** Values supplied at evaluation time: the free variable, angle mode, last answer and named variables. */
 class EvalContext(
     val variable: Double,
     val angle: AngleMode,
     val ans: Double,
+    val variables: Map<String, Quantity> = emptyMap(),
 )
 
 /**
@@ -85,7 +86,8 @@ class EvalContext(
  * Supported: `+ - * / ^ %`, unary minus, postfix `!` (factorial, via the gamma
  * function), implicit multiplication (`2x`, `3(x+1)`, `2sin(x)`), `|x|` bars,
  * scientific notation (`1.5E3`), the constants `pi`/`π`/`e`/`tau`/`phi`, the free
- * variable (`x`/`t`/`θ`/`theta`), `ans` (previous answer), a large unary-function
+ * variable (`x`/`t`/`θ`/`theta`), `ans` (previous answer), named variables supplied
+ * at parse/eval time (see [Expression.parse]), a large unary-function
  * library, and multi-argument functions: `log(b,x)`, `root(n,x)`, `nCr(n,r)`,
  * `nPr(n,r)`, `mod(a,b)`, `gcd(a,b)`, `lcm(a,b)`, `atan2(y,x)`, `max(…)`, `min(…)`.
  */
@@ -102,18 +104,66 @@ class Expression private constructor(
         variable: Double = 0.0,
         angle: AngleMode = AngleMode.RADIANS,
         ans: Double = 0.0,
-    ): Double = evalQuantity(variable, angle, ans).baseValue
+        variables: Map<String, Quantity> = emptyMap(),
+    ): Double = evalQuantity(variable, angle, ans, variables).baseValue
 
     /** Evaluate to a full [Quantity], carrying units through the calculation. */
     fun evalQuantity(
         variable: Double = 0.0,
         angle: AngleMode = AngleMode.RADIANS,
         ans: Double = 0.0,
-    ): Quantity = root.eval(EvalContext(variable, angle, ans))
+        variables: Map<String, Quantity> = emptyMap(),
+    ): Quantity = root.eval(EvalContext(variable, angle, ans, variables))
 
     /** Parses expression text into an [Expression]. */
     companion object {
-        fun parse(input: String): Expression = Expression(Parser(input).parse())
+        /**
+         * Parses [input]. Identifiers in [knownVariables] (matched case-insensitively)
+         * become named-variable references resolved from the map passed at evaluation
+         * time; any other unknown identifier still fails, so graph expressions and
+         * other callers that pass no names keep their current error behaviour.
+         */
+        fun parse(
+            input: String,
+            knownVariables: Set<String> = emptySet(),
+        ): Expression = Expression(Parser(input, knownVariables.map { it.lowercase() }.toSet()).parse())
+
+        /**
+         * The single-letter variables the variable dropup offers: every
+         * letter `a`–`z` except `e` (Euler's constant). The picker is not
+         * limited by the keypad's 2nd-layer letters. Single letters that
+         * also spell something else — `x`/`t` (the graph free variable) or
+         * unit spellings such as `c`/`g`/`h`/`k`/`m`/`s` — are included:
+         * in the calculator tab a known variable wins in variable position
+         * (a line-leading assignment target, a picker insertion, and later
+         * references once assigned), while callers that pass no known
+         * variables (graph, widget, intents) keep the original meaning.
+         * Every entry passes [isVariableNameAvailable].
+         */
+        val assignableVariableNames: List<String> = ('a'..'z').map { it.toString() }.filter { it != "e" }
+
+        /**
+         * Whether [name] may be assigned as a calculator variable: a plain
+         * identifier that is not genuinely reserved — `e`, the multi-letter
+         * constants (`pi`/`tau`/`phi`/`theta`), `ans`, a function name, or a
+         * multi-letter unit token. Any single letter other than `e` is
+         * allowed, even one that spells a unit or the graph free variable:
+         * assignment is scoped to the calculator tab (callers pass the
+         * assigned names as known variables), so those meanings are
+         * shadowed only there, only once assigned.
+         */
+        fun isVariableNameAvailable(name: String): Boolean {
+            if (name.isEmpty() || !name.first().isLetter() && name.first() != '_') return false
+            if (!name.all { it.isLetterOrDigit() || it == '_' }) return false
+            val lower = name.lowercase()
+            if (lower == "e") return false
+            if (lower in setOf("theta", "ans", "pi", "tau", "phi")) return false
+            if (lower in TRIG_FUNCTIONS || lower in HYPERBOLIC_FUNCTIONS) return false
+            if (lower in SINGLE_ARG_FUNCTIONS || lower in PAIR_FUNCTIONS) return false
+            if (lower in setOf("abs", "log", "max", "min")) return false
+            if (name.length == 1) return true
+            return name !in UnitRegistry.parseTokens
+        }
     }
 
     // ---- AST ----
@@ -134,6 +184,14 @@ class Expression private constructor(
 
     private object Ans : Node {
         override fun eval(ctx: EvalContext) = Quantity.scalar(ctx.ans)
+    }
+
+    /** A user-assigned variable (e.g. `a` from a `a = 5` line), resolved at evaluation time. */
+    private class NamedVar(
+        val name: String,
+    ) : Node {
+        override fun eval(ctx: EvalContext): Quantity =
+            ctx.variables[name] ?: throw ExpressionError("Unknown symbol '$name'")
     }
 
     private class UnitNode(
@@ -300,6 +358,7 @@ class Expression private constructor(
      */
     private class Parser(
         input: String,
+        private val knownVariables: Set<String> = emptySet(),
     ) {
         private val src = input
         private var pos = 0
@@ -526,6 +585,15 @@ class Expression private constructor(
             while (pos < src.length && (src[pos].isLetterOrDigit() || src[pos] == '_')) pos++
             val raw = src.substring(start, pos)
             val name = raw.lowercase()
+            // A known variable wins over every other single-word meaning —
+            // the free variable (`x`/`t`), and unit spellings (`g`, `h`, …) —
+            // in variable position. Only the calculator tab ever passes
+            // known variables, and only names it has actually assigned, so
+            // graph/widget/intent parses (no known variables) are unchanged
+            // and an unassigned letter keeps its unit/free-variable meaning.
+            // Genuinely reserved words can never be known variables
+            // (assignment rejects them), so no exception list is needed here.
+            if (name in knownVariables && peek() != '(') return NamedVar(name)
             return when (name) {
                 "x", "t", "theta" -> Var
                 "ans" -> Ans
@@ -533,7 +601,7 @@ class Expression private constructor(
                 "tau" -> Num(TAU_FACTOR * PI)
                 "e" -> Num(E)
                 "phi" -> Num((1 + sqrt(PHI_RADICAND)) / 2)
-                else -> parseFunctionOrUnit(raw, name)
+                else -> if (name in knownVariables && peek() != '(') NamedVar(name) else parseFunctionOrUnit(raw, name)
             }
         }
 

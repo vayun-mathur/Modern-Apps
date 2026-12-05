@@ -78,7 +78,7 @@ class CalculatorGraphTest {
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
-        private const val EQUALS_KEY = "="
+        private const val EQUALS_KEY = "⏎"
         private const val GRAPH_TAB = "Graph"
         private const val ADD_FUNCTION = "Add function"
         private const val FUNCTION_PLACEHOLDER = "f(x)"

@@ -104,8 +104,8 @@ class Quantity(
      * The magnitude in coherent base units, as a single number: for an absolute
      * temperature that is the absolute kelvin (`value + tempOffsetK`), and for
      * everything else (including temperature deltas) it is just [value]. This is
-     * the only scalar a caller may store as "the result" (e.g. as `ans` or in the
-     * memory register): [value] alone for `212degF` is 117.77… — the degree-size
+     * the only scalar a caller may store as "the result" (e.g. as `ans` or in a
+     * variable): [value] alone for `212degF` is 117.77… — the degree-size
      * scaled by 5/9 with the offset dropped — which is neither 212 °F nor the
      * 373.15 K the same quantity displays as.
      */

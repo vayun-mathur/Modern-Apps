@@ -77,6 +77,7 @@ fun CalculatorScreen(
                         second,
                         { second = !second },
                         Modifier.fillMaxWidth().weight(1f),
+                        state.variables,
                     )
                 }
             }
@@ -90,6 +91,7 @@ fun CalculatorScreen(
                         second,
                         { second = !second },
                         Modifier.weight(1f).widthIn(max = 560.dp).fillMaxSize(),
+                        state.variables,
                     )
                 }
             }
@@ -97,7 +99,7 @@ fun CalculatorScreen(
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     DisplayColumn(state, actions, Modifier.fillMaxWidth().weight(1f))
                     HorizontalDivider()
-                    KeypadColumn(rows, actions, second, { second = !second }, Modifier.fillMaxWidth())
+                    KeypadColumn(rows, actions, second, { second = !second }, Modifier.fillMaxWidth(), state.variables)
                 }
             }
         }

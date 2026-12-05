@@ -136,7 +136,7 @@ private fun KeypadContent() {
             CalculatorUiState(
                 input = "sin(45) + 2^10",
                 preview = "1024.707",
-                memory = 12.5,
+                variables = mapOf("a" to "12.5"),
                 angleMode = AngleMode.DEGREES,
             ),
         actions = CalculatorActions.Noop,

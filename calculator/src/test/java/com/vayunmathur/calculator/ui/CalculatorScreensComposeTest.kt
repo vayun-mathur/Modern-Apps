@@ -36,10 +36,19 @@ class CalculatorScreensComposeTest {
     @Test fun keypadRowsShapeAndAngleLabel() {
         val rad = buildCalculatorRows(AngleMode.RADIANS)
         assertEquals(8, rad.size)
-        assertTrue(rad.all { it.size == 5 })
-        assertEquals("RAD", rad[3][4].label)
-        assertEquals("DEG", buildCalculatorRows(AngleMode.DEGREES)[3][4].label)
-        assertEquals("=", rad[7][4].label)
+        // Every row spans the same five columns; the variable row holds one
+        // wide `var` key (weight 4) plus the angle key instead of five keys.
+        assertTrue(rad.all { row -> row.sumOf { it.weight.toDouble() } == 5.0 })
+        assertEquals("var", rad[3][0].label)
+        assertTrue(rad[3][0].isVariablePicker)
+        // The literal `=` key (builds `a=5`) is separate from Enter.
+        assertEquals("=", rad[3][1].label)
+        assertEquals("RAD", rad[3][2].label)
+        assertEquals("DEG", buildCalculatorRows(AngleMode.DEGREES)[3][2].label)
+        assertEquals("⏎", rad[7][4].label)
+        // The M register keys are gone.
+        val labels = rad.flatten().map { it.label }
+        assertTrue(labels.none { it in listOf("MC", "MR", "M+", "M-") }, labels.toString())
     }
 
     @Test fun keyPressesDispatchToActions() {
@@ -62,9 +71,12 @@ class CalculatorScreensComposeTest {
             }
         val rows = buildCalculatorRows(AngleMode.RADIANS)
         rows[4][0].onPress(actions) // 7
-        rows[7][4].onPress(actions) // =
+        rows[3][1].onPress(actions) // literal `=` — builds an assignment, never submits
+        assertEquals(listOf("7", "="), appended)
+        assertTrue(!evaluated)
+        rows[7][4].onPress(actions) // Enter — evaluates/submits the line
         rows[0][4].onPress(actions) // AC
-        assertEquals(listOf("7"), appended)
+        assertEquals(listOf("7", "="), appended)
         assertTrue(evaluated)
         assertTrue(cleared)
         // Second-function presses.
@@ -110,7 +122,7 @@ class CalculatorScreensComposeTest {
         rule.onNodeWithText("7").assertIsDisplayed()
         rule.onNodeWithText("7").performClick()
         assertEquals(listOf("7"), actions.appended)
-        rule.onNodeWithText("=").performClick()
+        rule.onNodeWithText("⏎").performClick()
         assertEquals(1, actions.evaluated)
     }
 
@@ -125,7 +137,7 @@ class CalculatorScreensComposeTest {
         assertEquals(listOf("asin("), actions.appended)
     }
 
-    @Test fun calculatorScreenWithHistoryAndMemory() {
+    @Test fun calculatorScreenWithHistoryAndVariables() {
         val actions = RecordingActions()
         rule.setContent {
             CalculatorScreen(
@@ -133,13 +145,38 @@ class CalculatorScreensComposeTest {
                     CalculatorUiState(
                         input = "10",
                         preview = "10",
-                        memory = 5.0,
+                        variables = mapOf("a" to "5"),
                         history = listOf(HistoryEntry("2+3", "5")),
                     ),
                 actions = actions,
             )
         }
         rule.onAllNodesWithText("10")[0].assertIsDisplayed()
+        rule.onNodeWithText("a = 5").assertIsDisplayed()
+    }
+
+    @Test fun variableDropupNameTapInsertsJustTheName() {
+        var inserted: String? = null
+        val actions =
+            object : CalculatorActions {
+                override fun insertVariable(name: String) {
+                    inserted = name
+                }
+            }
+        rule.setContent {
+            CalculatorScreen(
+                state = CalculatorUiState(variables = mapOf("a" to "5")),
+                actions = actions,
+            )
+        }
+        rule.onNodeWithText("var").performClick()
+        // Assigned variables show their current value in the dropup (a
+        // second `a = 5` node beside the one in the display); the rest
+        // show the bare name.
+        assertTrue(rule.onAllNodesWithText("a = 5").fetchSemanticsNodes().isNotEmpty())
+        rule.onNodeWithText("b").assertIsDisplayed()
+        rule.onNodeWithText("b").performClick()
+        assertEquals("b", inserted)
     }
 
     @Test fun calculatorScreenUnitPickerSeededOpen() {

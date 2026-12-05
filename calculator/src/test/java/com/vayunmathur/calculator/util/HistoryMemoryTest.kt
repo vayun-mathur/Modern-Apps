@@ -90,18 +90,6 @@ class HistoryMemoryTest {
     }
 
     @Test
-    fun memoryAfterAnAbsoluteTemperatureIsItsKelvinValueWhateverUnitWasTyped() {
-        // Same stored-scalar bug through M+: the register folded the preview
-        // via eval(), so it too must see the kelvin magnitude.
-        for (src in listOf("100degC", "212degF", "373.15K")) {
-            val tab = CalculatorTab()
-            tab.updateInput(src)
-            tab.memoryAdd()
-            assertEquals(373.15, tab.memory, 1e-9, "memory after $src")
-        }
-    }
-
-    @Test
     fun fractionalPowerEvaluatesAndRecords() {
         val tab = CalculatorTab()
         tab.updateInput("4^0.5")
@@ -109,30 +97,6 @@ class HistoryMemoryTest {
         tab.evaluate()
         assertEquals(2.0, tab.lastAnswer, 0.0)
         assertEquals(HistoryEntry("4^0.5", "2"), tab.history[0])
-    }
-
-    @Test
-    fun memoryAddAndSubtractFoldPreview() {
-        val tab = CalculatorTab()
-        tab.updateInput("5")
-        tab.memoryAdd()
-        assertEquals(5.0, tab.memory)
-        tab.updateInput("2")
-        tab.memorySubtract()
-        assertEquals(3.0, tab.memory)
-        tab.memoryClear()
-        assertEquals(0.0, tab.memory)
-    }
-
-    @Test
-    fun memoryIgnoresInvalidInput() {
-        val tab = CalculatorTab()
-        tab.updateInput("1+")
-        tab.memoryAdd()
-        assertEquals(0.0, tab.memory)
-        tab.clear()
-        tab.memorySubtract()
-        assertEquals(0.0, tab.memory)
     }
 
     @Test
@@ -151,27 +115,6 @@ class HistoryMemoryTest {
         small.evaluate()
         assertEquals("1E-7", small.input)
         assertEquals("1e-7", small.preview)
-    }
-
-    @Test
-    fun memoryRecallOfScientificValueSeedsInputInReparsableForm() {
-        val tab = CalculatorTab()
-        tab.updateInput("10^12")
-        tab.memoryAdd()
-        tab.clear()
-        tab.memoryRecall()
-        assertEquals("1E+12", tab.input)
-        assertEquals("1e+12", tab.preview)
-    }
-
-    @Test
-    fun memoryRecallInsertsFormattedValue() {
-        val tab = CalculatorTab()
-        tab.updateInput("8")
-        tab.memoryAdd()
-        tab.clear()
-        tab.memoryRecall()
-        assertEquals("8", tab.input)
     }
 
     @Test
