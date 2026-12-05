@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -225,5 +226,41 @@ class ClockScreensUiTest {
         rule.setContent { StopwatchScreen(StopwatchUiState(), StopwatchActions.Noop) }
         rule.onNodeWithText("0:00", substring = true).assertExists()
         rule.onNodeWithText("Laps").assertIsDisplayed()
+    }
+
+    @Test
+    fun stopwatchNotStartedHasNoToolbarCardAbovePlay() {
+        rule.setContent { StopwatchScreen(StopwatchUiState(), StopwatchActions.Noop) }
+        // The lap/reset toolbar is a card above the play FAB; with nothing to
+        // put in it, it must not be composed at all. Play itself stays.
+        rule.onNodeWithTag(STOPWATCH_TOOLBAR_TAG).assertDoesNotExist()
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed()
+    }
+
+    @Test
+    fun stopwatchRunningShowsToolbarCardAbovePause() {
+        rule.setContent {
+            StopwatchScreen(
+                StopwatchUiState(isRunning = true, countingTime = 5.seconds),
+                StopwatchActions.Noop,
+            )
+        }
+        rule.onNodeWithTag(STOPWATCH_TOOLBAR_TAG).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Timer").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Restart").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun stopwatchPausedWithTimeShowsToolbarCard() {
+        rule.setContent {
+            StopwatchScreen(
+                StopwatchUiState(isRunning = false, countingTime = 12.seconds),
+                StopwatchActions.Noop,
+            )
+        }
+        rule.onNodeWithTag(STOPWATCH_TOOLBAR_TAG).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Restart").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Play").assertIsDisplayed()
     }
 }

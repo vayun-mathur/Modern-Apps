@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +45,9 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.VerticalFloatingToolbar
 import com.vayunmathur.library.ui.isExpandedWidth
 import kotlin.time.Duration.Companion.seconds
+
+/** Test tag for the stopwatch's lap/reset toolbar card above the play/pause FAB. */
+internal const val STOPWATCH_TOOLBAR_TAG = "stopwatchToolbar"
 
 /**
  * The stopwatch, with no dependency on the ViewModel so it can be rendered from a
@@ -72,19 +76,33 @@ fun StopwatchScreen(
         // stopwatch's one control surface rather than stacking as three loose FABs. A toolbar
         // rather than a FAB menu because lap is timed to whatever the user is measuring and
         // cannot afford an expand tap first.
-        VerticalFloatingToolbar(
-            floatingActionButton = {
-                FloatingActionButton({ actions.toggleStopwatch() }) {
-                    if(isRunning) IconPause() else IconPlay()
+        //
+        // The toolbar card is only composed when it has an action to hold. Before the
+        // stopwatch has started there is neither a lap nor a reset to offer, and an
+        // always-composed toolbar renders as an empty card floating above the play
+        // button. The play/pause FAB stands alone in that state: the scaffold anchors
+        // both shapes at the same bottom-end corner and the toolbar grows upward from
+        // the FAB, so the play button does not move when the card appears.
+        val hasToolbarActions = isRunning || countingTime > 0.seconds
+        val playPauseButton: @Composable () -> Unit = {
+            FloatingActionButton({ actions.toggleStopwatch() }) {
+                if (isRunning) IconPause() else IconPlay()
+            }
+        }
+        if (hasToolbarActions) {
+            VerticalFloatingToolbar(
+                modifier = Modifier.testTag(STOPWATCH_TOOLBAR_TAG),
+                floatingActionButton = playPauseButton,
+            ) {
+                if (isRunning) {
+                    IconButton({ actions.addLap() }) { IconTimer() }
                 }
-            },
-        ) {
-            if(isRunning) {
-                IconButton({ actions.addLap() }) { IconTimer() }
+                if (countingTime > 0.seconds) {
+                    IconButton({ actions.resetStopwatch() }) { IconRestartAlt() }
+                }
             }
-            if(countingTime > 0.seconds) {
-                IconButton({ actions.resetStopwatch() }) { IconRestartAlt() }
-            }
+        } else {
+            playPauseButton()
         }
     }, horizontalPadding = 16.dp) {
         // On expanded widths the dial and the laps sit side by side in fractional
