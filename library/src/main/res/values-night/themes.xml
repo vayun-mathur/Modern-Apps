@@ -1,20 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Night twin of Theme.General: same style, dark Material parent. No visible
-         splash (see day twin): disablePreview first, invisible splash as fallback. -->
-    <style name="Theme.General" parent="android:Theme.Material.NoActionBar">
+    <!-- Custom splash (Android 12+ SplashScreen API, installed by MaActivity):
+         the app's own launcher icon centred on the theme background, no text,
+         no spinner, removed the moment the first frame is ready. The icon is
+         referenced as @mipmap/ic_launcher, which resolves per app at link
+         time to the adaptive icon build-logic generates from that app's
+         launcherIcon symbol, so this one shared theme gives every app its
+         own icon: build-logic generates Theme.General per app as this style
+         plus windowSplashScreenAnimatedIcon=@mipmap/ic_launcher (a library
+         cannot reference an app's icon). windowDisablePreview is deliberately
+         absent: the splash surface is wanted now (it previously only
+         suppressed a blank/default splash, and it does not reliably
+         suppress anything on current Android). The background is the window background, so the
+         first app frame continues from the splash with no colour jump. -->
+    <style name="Theme.General.Base" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowSoftInputMode">stateUnchanged</item>
-        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
         <item name="android:windowSplashScreenAnimationDuration">0</item>
     </style>
 
     <!-- Transparent host for headless prompt activities (passwords' CableActivity):
          no content is ever set, only a system BiometricPrompt is shown, so the
-         window must not paint an opaque background over the calling app. -->
+         window must not paint an opaque background over the calling app. This
+         is not a launcher surface, so it keeps windowDisablePreview and the
+         empty splash icon: no splash may ever appear for it. -->
     <style name="Theme.General.Translucent" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowDisablePreview">true</item>

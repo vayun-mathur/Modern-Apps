@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Empty splash icon (copy of :library's): this module does not depend on :library, so it
-     carries its own. Theme.WatchWear points windowSplashScreenAnimatedIcon here so the
-     system splash draws no icon — just the window background until the first frame. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@android:color/transparent" />
-</shape>

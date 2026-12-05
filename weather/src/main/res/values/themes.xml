@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Weather" parent="Theme.General">
-        <item name="android:windowDisablePreview">true</item>
         <item name="android:windowBackground">@color/window_background</item>
         <!-- The splash must match this app's own window background, not the shared
-             Theme.General colour, or cold start flashes between the two. -->
+             Theme.General colour, or cold start flashes between the two. The
+             splash icon is inherited from Theme.General (@mipmap/ic_launcher,
+             resolved to this app's generated adaptive icon). -->
         <item name="android:windowSplashScreenBackground">@color/window_background</item>
     </style>
 </resources>
