@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,16 +46,7 @@ fun SettingsScreen(
             item {
                 Text(stringResource(R.string.data), style = MaterialTheme.typography.titleMedium)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    Text(stringResource(R.string.clear_hub_cache_removes_all_cached_game), style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = { showClearConfirm = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.clear_cache)) }
-                }
-            }
-            item { HorizontalDivider() }
-            item {
-                Text(stringResource(R.string.about_gamehub), style = MaterialTheme.typography.titleMedium)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    Text(stringResource(R.string.gamehub_aggregates_achievements_playtime), style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.package_com_vayunmathur_games_hub), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

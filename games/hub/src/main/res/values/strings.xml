@@ -73,15 +73,11 @@
     <!-- SettingsScreen: Section header for data management. Noun -->
     <string name="data">Data</string>
     <!-- SettingsScreen: Explanation for clear hub cache button. Sentence, warns cached data removed and games will re-sync -->
-    <string name="clear_hub_cache_removes_all_cached_game">Clear hub cache — removes all cached game data. Games will re-sync on next launch.</string>
     <!-- SettingsScreen: Button to clear cache. Verb phrase -->
     <string name="clear_cache">Clear cache</string>
     <!-- SettingsScreen: Section header for about GameHub description. Noun phrase -->
-    <string name="about_gamehub">About GameHub</string>
     <!-- SettingsScreen: Long description of GameHub purpose - aggregates achievements/playtime/activity via SDK mirrored cache, no leaderboards. Sentence -->
-    <string name="gamehub_aggregates_achievements_playtime">GameHub aggregates achievements, playtime, and activity across all registered games. Games remain source of truth — hub keeps a mirrored cache pushed via SDK. No leaderboards for now.</string>
     <!-- Settings: Package name. Noun -->
-    <string name="package_com_vayunmathur_games_hub">Package: com.vayunmathur.games.hub</string>
     <!-- SettingsScreen: Confirmation dialog title for clear cache action. Verb phrase question -->
     <string name="clear_cache_1">Clear cache?</string>
     <!-- SettingsScreen: Confirmation dialog body warning deletion of all cached games/achievements/sessions/activity. Sentence -->
