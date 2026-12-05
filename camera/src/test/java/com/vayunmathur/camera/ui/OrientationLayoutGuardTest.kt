@@ -62,33 +62,32 @@ class OrientationLayoutGuardTest {
     }
 
     @Test
-    fun previewDisplayRotationFollowsTheSamePhysicalQuadrant() {
-        // The live preview image rotates with the same OrientationEventListener
-        // quadrant as the icons (not the always-0 window rotation), and that
-        // quadrant is the exact inverse of CaptureRotation's physical display
-        // rotation, so preview and capture can never disagree about the holding
-        // and the display rotation is never applied twice to a capture.
+    fun viewfinderAddsNoRotationOnTopOfTheStreamTransform() {
+        // Owner report 2026-12-05: rotating the phone must not rotate
+        // the viewfinder again. The icons still follow the physical
+        // quadrant (and its inverse is the capture display rotation),
+        // but the preview applied rotation — the TextureView transform
+        // for the display rotation that physical quadrant implies — is
+        // 0 at every holding: the stream already carries the single
+        // sensor-vs-display rotation, so a view-layer turn would
+        // double-count it.
         for ((angle, icon) in listOf(0 to 0, 90 to 270, 180 to 180, 270 to 90)) {
-            assertEquals(icon, previewRotationForOrientation(angle), "preview rotation for angle $angle")
             assertEquals(
                 com.vayunmathur.camera.domain.CaptureRotation.displayRotationForOrientationAngle(angle),
                 com.vayunmathur.camera.domain.CaptureRotation.displayRotationDegrees(icon),
-                "capture display rotation must be the inverse of the preview/icon rotation at $angle",
+                "capture display rotation must be the inverse of the icon rotation at $angle",
             )
+            val display = com.vayunmathur.camera.domain.CaptureRotation
+                .displayRotationForOrientationAngle(angle)!!
+            for (facing in com.vayunmathur.camera.domain.LensFacing.entries) {
+                val applied = com.vayunmathur.camera.domain.PreviewTransform
+                    .computeTextureAffine(1600, 1200, 1200, 1600, 90, display, facing)
+                assertEquals(
+                    0, applied?.rotationDegrees,
+                    "viewfinder applied rotation at angle=$angle facing=$facing",
+                )
+            }
         }
-        assertNull(previewRotationForOrientation(-1))
-    }
-
-    @Test
-    fun previewCoverScaleKeepsRotatedPreviewCoveringItsBox() {
-        // Upright / upside-down in a portrait box: no scale needed at 180,
-        // and a quarter turn needs max(w/h, h/w) to keep covering.
-        assertEquals(1f, previewCoverScale(0f, 300f, 400f), 0.001f)
-        assertEquals(1f, previewCoverScale(180f, 300f, 400f), 0.001f)
-        assertEquals(400f / 300f, previewCoverScale(90f, 300f, 400f), 0.001f)
-        assertEquals(400f / 300f, previewCoverScale(270f, 300f, 400f), 0.001f)
-        assertEquals(1f, previewCoverScale(90f, 400f, 400f), 0.001f)
-        assertEquals(1f, previewCoverScale(45f, 0f, 400f), 0.001f)
     }
 
     @Test

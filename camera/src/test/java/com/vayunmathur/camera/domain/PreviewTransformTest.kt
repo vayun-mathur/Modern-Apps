@@ -224,6 +224,46 @@ class PreviewTransformTest {
         assertEquals(back.toMatrixValues().toList(), texture.toMatrixValues().toList())
     }
 
+    @Test fun previewAppliedRotationIsZeroForEveryDisplayAndSensor() {
+        // Single-source rule (owner report 2026-12-05): for every display
+        // rotation R and sensor orientation S, the rotation actually
+        // applied to the preview surface is 0 — the stream's texture
+        // transform already applied the one relative rotation
+        // CaptureRotation.rotationDegrees(S, R, facing), and any extra
+        // view-layer rotation (the removed graphicsLayer rotationZ fed
+        // from the physical quadrant) double-counts it. The geometry
+        // form still reports that single relative rotation, and only
+        // uses it to decide the displayed (swapped) size.
+        for (display in listOf(0, 90, 180, 270)) {
+            for (sensor in listOf(90, 270)) {
+                for (facing in LensFacing.entries) {
+                    val relative = CaptureRotation.rotationDegrees(sensor, display, facing)
+                    val placement = assertNotNull(
+                        compute(1600, 1200, 1200, 1600, sensor = sensor, display = display, facing = facing),
+                        "placement sensor=$sensor display=$display facing=$facing",
+                    )
+                    assertEquals(
+                        relative, placement.rotationDegrees,
+                        "geometry sensor=$sensor display=$display facing=$facing",
+                    )
+                    val applied = assertNotNull(
+                        texture(1600, 1200, 1200, 1600, sensor = sensor, display = display, facing = facing),
+                        "texture sensor=$sensor display=$display facing=$facing",
+                    )
+                    assertEquals(
+                        0, applied.rotationDegrees,
+                        "applied preview rotation must not double-count " +
+                            "sensor=$sensor display=$display facing=$facing relative=$relative",
+                    )
+                    // No rotation in the applied matrix at all: the
+                    // linear part is a pure per-axis cover scale.
+                    assertEquals(0f, applied.b, 0.001f)
+                    assertEquals(0f, applied.c, 0.001f)
+                }
+            }
+        }
+    }
+
     @Test fun textureFormCentreCropsForSixteenNineBox() {
         // 1440x1080 stream (displayed 1080x1440, 4:3) into a 9:16 box
         // (1080x1920): cover scales the base content by 4/3 in x about

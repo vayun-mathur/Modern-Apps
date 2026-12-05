@@ -176,16 +176,15 @@ internal fun BoxWithConstraintsScope.CameraPreviewBox(
                 )
             )
 
+    // The viewfinder surface itself is never rotated in the view layer:
+    // its stream transform is the single preview rotation. The animated
+    // rotation below only turns the chrome glyphs stacked over it, and
+    // CaptureRotation still decides EXIF/muxer output on its own.
     CameraPreviewSurface(
         state = state,
         viewModel = viewModel,
         previewModifier = previewModifier,
         screenshotFakePreview = screenshotFakePreview,
-        // Display-only preview rotation (physical orientation, same
-        // animated icon-rotation value the chrome uses): the live image
-        // turns with the device while the session/capture rotation is
-        // untouched (CaptureRotation still decides EXIF/muxer output).
-        previewRotation = animatedRotation,
     )
 
     CaptureFlashOverlay(viewModel.shutterFeedback, previewSize.clip(RoundedCornerShape(12.dp)))
