@@ -30,8 +30,10 @@ class KartGameScreenTest {
     private class RecordingActions : KartGameActions {
         var starts = 0
         var backs = 0
+        var touch: com.vayunmathur.games.kart.domain.TouchDriveState? = null
         override fun startRace() { starts++ }
         override fun backToLobby() { backs++ }
+        override fun onTouchDrive(state: com.vayunmathur.games.kart.domain.TouchDriveState) { touch = state }
     }
 
     @Test fun lobbyLoadingWhenCupMissing() {
@@ -129,8 +131,25 @@ class KartGameScreenTest {
         assertEquals(0, actions.starts)
     }
 
+    @Test fun racingShowsTouchControls() {
+        val phase = RacePhase.Racing(
+            order = listOf("p1"),
+            lapProgress = emptyMap(),
+            playerLap = 0,
+            totalLaps = 3,
+        )
+        rule.setContent { KartGameScreen(KartUiState(cup = CUPS[0]), phase, KartGameActions.Noop) }
+        rule.onNodeWithText(str(R.string.touch_left)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.touch_right)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.touch_gas)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.touch_brake)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.touch_drift)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.touch_item)).assertIsDisplayed()
+    }
+
     @Test fun noopActionsAreHarmless() {
         KartGameActions.Noop.startRace()
         KartGameActions.Noop.backToLobby()
+        KartGameActions.Noop.onTouchDrive(com.vayunmathur.games.kart.domain.TouchDriveState(gas = true))
     }
 }

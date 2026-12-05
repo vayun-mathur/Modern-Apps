@@ -10,6 +10,7 @@ import com.vayunmathur.games.kart.domain.KartRules
 import com.vayunmathur.games.kart.domain.LapTracker
 import com.vayunmathur.games.kart.domain.PlaceholderRace
 import com.vayunmathur.games.kart.domain.RumbleDecider
+import com.vayunmathur.games.kart.domain.TouchDriveState
 import com.vayunmathur.games.kart.util.KartNative
 import com.vayunmathur.library.util.AchievementsManager
 import com.vayunmathur.sdk.controller.RumbleFeedback
@@ -76,6 +77,16 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
     private var tickJob: Job? = null
     private var race: PlaceholderRace? = null
 
+    /**
+     * Latest input sample per seat driven from this device (touch, gamepad).
+     *
+     * Local input must not depend on the LAN host: a solo race against the
+     * bots has to drive even when the host is still starting or could not
+     * bind at all. The tick loops merge this over the host's fan-in; both
+     * carry the same [ControllerInput] shape.
+     */
+    private val localInputs = MutableStateFlow<Map<String, com.vayunmathur.sdk.controller.ControllerInput>>(emptyMap())
+
     /** This device's seat, so the HUD knows which kart is ours. Null until the race starts. */
     var localPlayerId: String? = null
         private set
@@ -83,14 +94,18 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
     init {
         achievementsManager.checkExistingAchievements()
 
-        // Load (or mint) the PQC identity off the main thread, then open the
-        // lobby. First run pays keygen; every later start reads persisted keys.
+        // Load (or mint) the PQC identity off the main thread. First run pays
+        // keygen; every later start reads persisted keys. The lobby opens in
+        // parallel: the host only reads the identity when a phone handshakes,
+        // and until it lands handshakes are refused cleanly.
         viewModelScope.launch {
             pqcIdentity = runCatching {
+                // The prefix is a persisted key name, not a surface label: changing
+                // it would mint a fresh identity and orphan every paired phone.
                 com.vayunmathur.e2ee.PqcIdentity.loadOrCreate(pairingStore, prefix = "kartTv")
             }.getOrNull()
-            kartHost.start()
         }
+        viewModelScope.launch { kartHost.start() }
 
         viewModelScope.launch {
             kartHost.lobby.collectLatest { lobby ->
@@ -133,10 +148,10 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
         // The garage button starts the lobby countdown; the tick loop banks the cup clear when
         // the race finishes.
         if (_racePhase.value !is RacePhase.Lobby) return
-        // Solo seat for the scaffold: this device drives kart one until phones join.
+        // This device drives kart one; phones that joined the lobby take the rest.
         localPlayerId = localPlayerId ?: "local-${System.currentTimeMillis()}"
         val seat = requireNotNull(localPlayerId)
-        kartHost.host?.addLocalPlayer(seat, "You")
+        ensureLocalSeat(seat)
         viewModelScope.launch {
             for (count in COUNTDOWN_SECONDS downTo 1) {
                 _racePhase.value = RacePhase.Countdown(count)
@@ -147,15 +162,59 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
     }
 
     /**
-     * Feed one raw stick sample for the local seat. Called by the placeholder touch controls below;
-     * gamepads and network phones arrive through the host instead.
+     * Seat this device with the host, waiting out host startup if a fast
+     * Start tap beat it. The seat is what the lobby shows and what
+     * [beginRace] snapshots; local inputs are recorded either way (see
+     * [feedLocalInput]), so registering late beats never.
+     */
+    private fun ensureLocalSeat(seat: String) {
+        if (kartHost.host != null) {
+            kartHost.host?.addLocalPlayer(seat, "You")
+            return
+        }
+        viewModelScope.launch {
+            while (kartHost.host == null && _racePhase.value !is RacePhase.Results) {
+                delay(HOST_WAIT_MS)
+            }
+            kartHost.host?.addLocalPlayer(seat, "You")
+        }
+    }
+
+    /**
+     * The held on-screen touch controls changed, for the local seat. This is
+     * the phone's primary input; gamepads and network phones arrive through
+     * the host instead.
+     *
+     * Encodes to the same [ControllerInput] shape every other source builds
+     * and routes it through the same session, so the tick loop has exactly
+     * one input path per seat to read.
+     */
+    override fun onTouchDrive(state: TouchDriveState) {
+        if (_racePhase.value !is RacePhase.Racing) return
+        val seat = localPlayerId ?: return
+        feedLocalInput(state.toControllerInput(seat))
+    }
+
+    /**
+     * Record one input sample from this device and mirror it into the host
+     * fan-in when the host is up, so lobby seats and rumble keep working.
+     * The race loop reads the merge, so a missing host never starves a
+     * local seat.
+     */
+    private fun feedLocalInput(input: com.vayunmathur.sdk.controller.ControllerInput) {
+        localInputs.value = localInputs.value + (input.playerId to input)
+        kartHost.host?.onLocalInput(input)
+    }
+
+    /**
+     * Feed one raw stick sample for the local seat.
      *
      * Builds the same [ControllerInput] shape every other source builds and routes it through the
      * same session, so the tick loop has exactly one input path per seat to read.
      */
     fun onLocalStick(playerId: String, x: Float, y: Float) {
         if (_racePhase.value !is RacePhase.Racing) return
-        kartHost.host?.onLocalInput(
+        feedLocalInput(
             com.vayunmathur.sdk.controller.ControllerInput(
                 playerId = playerId,
                 seq = 0L,
@@ -173,11 +232,11 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
     /** One gamepad sample, already shaped as a [ControllerInput] by [GamepadDirect]. */
     fun onGamepadInput(input: com.vayunmathur.sdk.controller.ControllerInput) {
         if (_racePhase.value !is RacePhase.Racing) return
-        kartHost.host?.onLocalInput(input)
+        feedLocalInput(input)
     }
 
     private fun beginRace(seat: String) {
-        val playerIds = kartHost.lobby.value.slots.map { it.playerId }
+        val playerIds = kartHost.latestLobby().slots.map { it.playerId }
         val seats = if (playerIds.isEmpty()) listOf(seat) else playerIds
         if (KartNative.isAvailable) {
             beginNativeRace(seat, seats)
@@ -203,7 +262,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
         tickJob = viewModelScope.launch {
             while (isActive) {
                 delay(TICK_MS)
-                val latest = kartHost.inputs.value
+                val latest = kartHost.latestInputs() + localInputs.value
                 for (id in seats) {
                     val sample = latest[id] ?: continue
                     val control = GameInputLoop.normalize(sample)
@@ -266,7 +325,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
                 val nowMs = android.os.SystemClock.uptimeMillis()
                 val dt = ((nowMs - lastMs).coerceAtMost(250L)) / 1_000f
                 lastMs = nowMs
-                val latest = kartHost.inputs.value
+                val latest = kartHost.latestInputs() + localInputs.value
                 for (id in seats) {
                     val sample = latest[id] ?: continue
                     val control = GameInputLoop.normalize(sample)
@@ -386,7 +445,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
 
     /** Every seat driven from this device: the touch seat plus any plugged-in gamepads. */
     private fun localPlayerIds(): Set<String> =
-        kartHost.lobby.value.slots.filter { !it.remote }.map { it.playerId }.toSet()
+        kartHost.latestLobby().slots.filter { !it.remote }.map { it.playerId }.toSet()
 
     /**
      * One native standings row. Parsed by hand (not kotlinx.serialization): the engine emits a
@@ -427,7 +486,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
 
     /** Back to the lobby from results. Seats stay; the next Start Race counts down again. */
     override fun backToLobby() {
-        _racePhase.value = RacePhase.Lobby(kartHost.lobby.value)
+        _racePhase.value = RacePhase.Lobby(kartHost.latestLobby())
     }
 
     override fun onCleared() {
@@ -454,5 +513,8 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
 
         /** One countdown tick: a single second. */
         private const val COUNTDOWN_STEP_MS = 1_000L
+
+        /** Poll step while waiting for the controller host to come up. */
+        private const val HOST_WAIT_MS = 50L
     }
 }

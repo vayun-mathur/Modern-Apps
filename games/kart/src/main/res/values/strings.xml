@@ -36,6 +36,18 @@
     <string name="race_last_lap">Last lap <xliff:g id="time" example="0:24.318">%1$s</xliff:g></string>
     <!-- KartGameScreen: Best lap this race. %1$s = formatted time, e.g. 0:23.904 -->
     <string name="race_best_lap">Best lap <xliff:g id="time" example="0:23.904">%1$s</xliff:g></string>
+    <!-- KartGameScreen: Touch steering, hold to steer left. Label -->
+    <string name="touch_left">Left</string>
+    <!-- KartGameScreen: Touch steering, hold to steer right. Label -->
+    <string name="touch_right">Right</string>
+    <!-- KartGameScreen: Touch pedal, hold to brake. Label -->
+    <string name="touch_brake">Brake</string>
+    <!-- KartGameScreen: Touch button, hold to drift. Label -->
+    <string name="touch_drift">Drift</string>
+    <!-- KartGameScreen: Touch button, tap to use the held item. Label -->
+    <string name="touch_item">Item</string>
+    <!-- KartGameScreen: Touch pedal, hold to accelerate. Label -->
+    <string name="touch_gas">Gas</string>
     <!-- KartGameScreen: Results header. Noun phrase -->
     <string name="results_title">Final Standings</string>
     <!-- KartGameScreen: Back to the lobby from results. Verb phrase -->

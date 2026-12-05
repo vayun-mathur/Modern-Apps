@@ -1,5 +1,7 @@
 package com.vayunmathur.games.kart.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,15 +11,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vayunmathur.games.kart.R
+import com.vayunmathur.games.kart.domain.TouchDriveState
 import com.vayunmathur.games.kart.platform.KartGameActions
 import com.vayunmathur.games.kart.platform.KartUiState
 import com.vayunmathur.games.kart.platform.RacePhase
@@ -63,7 +72,7 @@ fun KartGameScreen(
             when (val p = phase) {
                 is RacePhase.Lobby -> LobbyBody(state, p, actions)
                 is RacePhase.Countdown -> CountdownBody(p)
-                is RacePhase.Racing -> RacingBody(p)
+                is RacePhase.Racing -> RacingBody(p, actions)
                 is RacePhase.Results -> ResultsBody(p, actions)
             }
         }
@@ -141,7 +150,7 @@ private fun CountdownBody(phase: RacePhase.Countdown) {
 }
 
 @Composable
-private fun ColumnScope.RacingBody(phase: RacePhase.Racing) {
+private fun ColumnScope.RacingBody(phase: RacePhase.Racing, actions: KartGameActions) {
     // The native 3D viewport sits behind the standings HUD. With no
     // libkart_engine it is never composed and the HUD is the whole screen;
     // in a @Preview (Layoutlib) a SurfaceView is a blank rect, so listing
@@ -199,6 +208,78 @@ private fun ColumnScope.RacingBody(phase: RacePhase.Racing) {
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+    TouchControls(actions)
+}
+
+/**
+ * The on-screen driving controls: steering thumbs on the left, pedals and
+ * drift/item on the right. In-screen state only — each press or release
+ * reports the whole held state, and the race loop reads the latest sample.
+ */
+@Composable
+private fun TouchControls(actions: KartGameActions) {
+    var held by remember { mutableStateOf(TouchDriveState.RELEASED) }
+    fun report(next: TouchDriveState) {
+        held = next
+        actions.onTouchDrive(next)
+    }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            TouchButton(stringResource(R.string.touch_left), held.steerLeft) {
+                report(held.copy(steerLeft = it))
+            }
+            TouchButton(stringResource(R.string.touch_right), held.steerRight) {
+                report(held.copy(steerRight = it))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            TouchButton(stringResource(R.string.touch_brake), held.brake) {
+                report(held.copy(brake = it))
+            }
+            TouchButton(stringResource(R.string.touch_drift), held.drift) {
+                report(held.copy(drift = it))
+            }
+            TouchButton(stringResource(R.string.touch_item), held.item) {
+                report(held.copy(item = it))
+            }
+            TouchButton(stringResource(R.string.touch_gas), held.gas) {
+                report(held.copy(gas = it))
+            }
+        }
+    }
+}
+
+/** One hold-to-drive button: held from press until release, never a click. */
+@Composable
+private fun TouchButton(label: String, held: Boolean, onHold: (Boolean) -> Unit) {
+    Box(
+        Modifier
+            .background(
+                if (held) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant,
+                RoundedCornerShape(Spacing.sm),
+            )
+            .pointerInput(label) {
+                detectTapGestures(onPress = {
+                    onHold(true)
+                    tryAwaitRelease()
+                    onHold(false)
+                })
+            }
+            .padding(horizontal = Spacing.md, vertical = Spacing.md),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (held) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

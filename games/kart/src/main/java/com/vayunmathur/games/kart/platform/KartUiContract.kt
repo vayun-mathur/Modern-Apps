@@ -2,6 +2,7 @@ package com.vayunmathur.games.kart.platform
 
 import com.vayunmathur.games.kart.data.KartCup
 import com.vayunmathur.games.kart.data.KartProgress
+import com.vayunmathur.games.kart.domain.TouchDriveState
 
 /**
  * The UI contract between [KartViewModel] and the garage screen.
@@ -19,6 +20,12 @@ interface KartGameActions {
 
     /** Back to the lobby from the results screen. */
     fun backToLobby() {}
+
+    /**
+     * The held on-screen touch controls changed. Reported on every press and
+     * release while racing; the race loop reads the latest sample.
+     */
+    fun onTouchDrive(state: TouchDriveState) {}
 
     /** Shared constants and helpers for KartGameActions. */
     companion object { val Noop: KartGameActions = object : KartGameActions {} }

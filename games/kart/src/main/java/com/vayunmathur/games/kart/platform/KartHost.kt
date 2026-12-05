@@ -67,6 +67,12 @@ class KartHost(
     val host: ControllerHost?
         get() = inner
 
+    /** Latest lobby, read from the host itself once it exists: the mirror above lags a hop. */
+    fun latestLobby(): LobbyState = inner?.lobby?.value ?: _lobby.value
+
+    /** Latest inputs, read from the host itself once it exists: the mirror above lags a hop. */
+    fun latestInputs(): Map<String, ControllerInput> = inner?.inputs?.value ?: _inputs.value
+
     private val advertiser = ControllerAdvertiser(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var server: ServerSocket? = null

@@ -134,6 +134,31 @@ class KartViewModelTest {
         }
     }
 
+    @Test fun touchDriveMovesLocalKartInPlaceholderRace() {
+        val wasAvailable = KartNative.isAvailable
+        KartNative.isAvailable = false
+        try {
+            val vm = KartViewModel(app)
+            await("cup loads") { vm.uiState.value.cup != null }
+            // Touch input before a race is dropped quietly.
+            vm.onTouchDrive(com.vayunmathur.games.kart.domain.TouchDriveState(gas = true))
+            vm.startRace()
+            pump(4_000)
+            await("placeholder racing") { vm.racePhase.value is RacePhase.Racing }
+            val seat = requireNotNull(vm.localPlayerId)
+            vm.onTouchDrive(com.vayunmathur.games.kart.domain.TouchDriveState(gas = true))
+            pump(5_000)
+            val racing = vm.racePhase.value
+            assertTrue(racing is RacePhase.Racing, "phase=$racing")
+            val progress = (racing as RacePhase.Racing).lapProgress[seat] ?: 0f
+            assertTrue(progress > 0f, "local kart did not move under touch gas: $racing")
+            // Releasing everything coasts: no crash, race still running or done.
+            vm.onTouchDrive(com.vayunmathur.games.kart.domain.TouchDriveState.RELEASED)
+        } finally {
+            KartNative.isAvailable = wasAvailable
+        }
+    }
+
     @Test fun secondViewModelSeesPersistedCupState() {
         val vm = KartViewModel(app)
         await("cup loads") { vm.uiState.value.cup != null }
