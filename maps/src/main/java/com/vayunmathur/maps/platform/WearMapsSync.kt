@@ -126,6 +126,23 @@ object WearMapsSync {
         }
     }
 
+    /**
+     * Push the region and route now, on request from outside this
+     * process's own triggers: the Watch app's scheduled sync-trigger
+     * intent (see [com.vayunmathur.maps.sync.ConduitSyncTriggerReceiver]).
+     * The same publish path as the Connected trigger; before the first
+     * location fix the region publish is a no-op and the fix itself
+     * publishes on arrival. No-op on a watch ([start] gates there).
+     */
+    fun triggerPush(context: Context) {
+        val appContext = context.applicationContext
+        start(appContext)
+        scope.launch {
+            publishRegion(appContext, force = true)
+            publishRoute(appContext, force = true)
+        }
+    }
+
     private fun startLocation(appContext: Context) {
         val manager = FrameworkLocationManager(appContext)
         // Process-lifetime companion feed: deliberately never stopped while

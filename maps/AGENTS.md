@@ -35,8 +35,9 @@ phones and watches alike. `platform/FormFactor.kt` reads
 launcher entry) forwards watches to `ui/WearMainActivity` before any
 phone state loads; phones get the map UI. The phone sync
 (`platform/WearMapsSync`) gates on the same signal and never starts
-on a watch; the watch experience carries no manifest receivers, so no
-receiver gating is needed.
+on a watch; the one manifest receiver, the conduit sync-trigger
+receiver (`sync/ConduitSyncTriggerReceiver`), invokes only that
+phone-gated sync, so it is inert on a watch.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at
@@ -48,6 +49,7 @@ golden-JSON tests in this module pin the shared code's wire format.
 - Watch state: conduit data item (`/maps/watch-state`, watch -> phone)
 - Fresh region: conduit message (`/maps/request-region`), watch -> phone
 - **Transport: Watch conduit client** — phone side `platform/WearMapsSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `maps`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; region and route republish on conduit `Connected`. The phone supplies the region and is the position source (its location manager / navigation session); the watch runs no GPS of its own. The phone republishes the region when the user nears the snapshot edge (hysteresis, 65% of radius); with the link down the watch renders the last region with a stale/offline label — never as live data.
+- **Push triggers:** the publish also runs on the phone Watch app's scheduled sync-trigger intent (`sync/ConduitSyncTriggerReceiver`, exported only under the `CONDUIT` signature permission, invoking `WearMapsSync.triggerPush()` — no UI, no prompt). Data arriving while the receiving process is dead lands in the conduit host's persistent store and replays on registration.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, no launcher filter) routes `ui/WearRoute` over the rendered map home / route detail / saved-places glance.
