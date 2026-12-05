@@ -6,6 +6,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import com.vayunmathur.camera.domain.ArgbToI420Converter
+import com.vayunmathur.camera.domain.MotionClipTiming
 import com.vayunmathur.camera.domain.YuvPlane
 import com.vayunmathur.library.log.Log
 import java.io.File
@@ -25,17 +26,25 @@ object MotionPhotoEncoder {
     private const val TAG = "MotionPhotoEncoder"
     private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
     private const val TIMEOUT_US = 10_000L
-    /** Micros per second; YUV420 bytes per pixel (3/2). */
-    private const val MICROS_PER_SECOND = 1_000_000L
+    /** YUV420 bytes per pixel (3/2). */
     private const val YUV420_NUMERATOR = 3
     private const val YUV420_DENOMINATOR = 2
 
     /**
-     * Encodes [frames] to [outputFile] at [fps]. All frames must share dimensions (the first
-     * frame's are used). Returns true on success. The caller owns recycling the bitmaps.
+     * Encodes [frames] to [outputFile] with the per-frame presentation
+     * times in [timing] (from [MotionClipTiming.fromTimestamps], so the
+     * clip plays over the span the frames were captured in). All frames
+     * must share dimensions (the first frame's are used) and
+     * [MotionClipTiming.Timing.ptsUs] must carry one entry per frame.
+     * Returns true on success. The caller owns recycling the bitmaps.
      */
-    fun encode(frames: List<Bitmap>, outputFile: File, rotationDegrees: Int, fps: Int = DEFAULT_FPS): Boolean {
-        if (frames.isEmpty()) return false
+    fun encode(
+        frames: List<Bitmap>,
+        outputFile: File,
+        rotationDegrees: Int,
+        timing: MotionClipTiming.Timing,
+    ): Boolean {
+        if (frames.isEmpty() || timing.ptsUs.size != frames.size) return false
         // Encoders require even dimensions.
         val width = frames[0].width and 1.inv()
         val height = frames[0].height and 1.inv()
@@ -45,10 +54,10 @@ object MotionPhotoEncoder {
         var muxer: MediaMuxer? = null
         var muxerStarted = false
         try {
-            codec = startEncoder(width, height, fps)
+            codec = startEncoder(width, height, timing.frameRate)
             muxer = MediaMuxer(outputFile.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             muxer.setOrientationHint(rotationDegrees)
-            val pump = FramePump(codec, muxer, frames, width, height, fps)
+            val pump = FramePump(codec, muxer, frames, width, height, timing)
             pump.run()
             muxerStarted = pump.muxerStarted
             return true
@@ -69,9 +78,8 @@ object MotionPhotoEncoder {
         }
     }
 
-    /** Minimum (even) encode dimension; encoder timeout; default fps. */
+    /** Minimum (even) encode dimension; encoder timeout. */
     private const val MIN_ENCODE_SIDE = 2
-    private const val DEFAULT_FPS = 15
 
     /** Creates, configures and starts the AVC encoder for [width]x[height]@[fps]. */
     private fun startEncoder(width: Int, height: Int, fps: Int): MediaCodec {
@@ -97,7 +105,7 @@ object MotionPhotoEncoder {
         private val frames: List<Bitmap>,
         private val width: Int,
         private val height: Int,
-        private val fps: Int
+        private val timing: MotionClipTiming.Timing
     ) {
         var muxerStarted = false
             private set
@@ -129,7 +137,10 @@ object MotionPhotoEncoder {
         }
 
         private fun queueFrame(inIndex: Int, frameIndex: Int) {
-            val ptsUs = frameIndex * MICROS_PER_SECOND / fps
+            // The frame's captured offset, not its index over a uniform
+            // rate: gaps and bursts in analysis delivery stay gaps and
+            // bursts on screen, at natural speed.
+            val ptsUs = timing.ptsUs[frameIndex]
             val image = codec.getInputImage(inIndex)
             if (image != null) {
                 frames[frameIndex].getPixels(argb, 0, width, 0, 0, width, height)
@@ -146,8 +157,11 @@ object MotionPhotoEncoder {
         }
 
         private fun queueEndOfStream(inIndex: Int, frameIndex: Int) {
+            // End-of-stream PTS is the clip duration (last frame plus
+            // one interval), so the muxer's mvhd/tkhd durations cover
+            // the full captured span.
             codec.queueInputBuffer(
-                inIndex, 0, 0, frameIndex * MICROS_PER_SECOND / fps,
+                inIndex, 0, 0, timing.durationUs,
                 MediaCodec.BUFFER_FLAG_END_OF_STREAM
             )
         }

@@ -10,7 +10,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.roundToInt
 import com.vayunmathur.camera.data.MediaStoreSaver
 import com.vayunmathur.camera.domain.MotionPhotoWriter
 import com.vayunmathur.camera.data.saveProcessedStill
@@ -414,15 +413,23 @@ internal fun CameraViewModel.assembleAndSaveMotionPhoto(request: MotionSaveReque
         list.filter { it.bitmap.width == w && it.bitmap.height == h }
     }.orEmpty()
 
-    val mp4 = if (sized.size >= 2) {
+    // Per-frame timing from the frames' actual capture timestamps:
+    // the clip must play over the span it was captured in, at whatever
+    // (irregular) rate the analysis stream delivered the frames.
+    val timing = if (sized.size >= 2) {
+        com.vayunmathur.camera.domain.MotionClipTiming.fromTimestamps(
+            sized.map { it.timestampNanos }
+        )
+    } else {
+        null
+    }
+    val mp4 = if (timing != null) {
         val tmp = java.io.File(app.cacheDir, "motion_${System.currentTimeMillis()}.mp4")
-        val spanNs = (sized.last().timestampNanos - sized.first().timestampNanos).coerceAtLeast(1)
-        val fps = (sized.size * 1_000_000_000.0 / spanNs).roundToInt().coerceIn(5, 30)
         // The clip's hint must agree with the still it trails: use the
         // still's capture rotation, not an analysis frame's (the two
         // are the same decision now, but the still is the authority).
         val ok = MotionPhotoEncoder.encode(
-            sized.map { it.bitmap }, tmp, request.rotationDegrees, fps
+            sized.map { it.bitmap }, tmp, request.rotationDegrees, timing
         )
         if (ok && tmp.exists()) {
             tmp.readBytes().also { tmp.delete() }
