@@ -92,13 +92,34 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Watch conduit scheduled push sync + direct open-on-phone
+             handoff: both receivers are exported only under the Watch
+             conduit's signature permission and are inert on a watch (the
+             sync trigger starts a sync that publishes nothing without a
+             phone ViewModel; the open receiver launches MainActivity,
+             which forwards watches to WearMainActivity). -->
+        <receiver
+            android:name=".sync.ConduitSyncTriggerReceiver"
+            android:exported="true"
+            android:permission="com.vayunmathur.watch.permissions.CONDUIT">
+            <intent-filter>
+                <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".sync.OpenOnPhoneReceiver"
+            android:exported="true"
+            android:permission="com.vayunmathur.watch.permissions.CONDUIT">
+            <intent-filter>
+                <action android:name="com.vayunmathur.camera.action.OPEN_ON_PHONE" />
+            </intent-filter>
+        </receiver>
         <!-- Watch experience: entered only via MainActivity's watch routing
              (no launcher filter of its own). Inert on a phone: it is
              reached only from MainActivity's FEATURE_WATCH forward, its
              WearLinkBridge is created only by this activity, and the
              phone-side WearCameraSync starts only on the phone path of
-             MainActivity. This module declares no broadcast receivers, so
-             there is no wrong-form-factor receiver surface to gate. -->
+             MainActivity. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"

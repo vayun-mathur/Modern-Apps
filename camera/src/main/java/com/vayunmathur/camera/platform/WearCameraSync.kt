@@ -1,6 +1,7 @@
 package com.vayunmathur.camera.platform
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.hardware.camera2.CameraMetadata
 import com.vayunmathur.camera.data.setFlashMode
@@ -11,7 +12,9 @@ import com.vayunmathur.camera.domain.LatestOnlySlot
 import com.vayunmathur.camera.domain.PreviewFrameProcessor
 import com.vayunmathur.camera.domain.PreviewJpegEncoder
 import com.vayunmathur.camera.domain.Yuv420ToArgb
+import com.vayunmathur.camera.MainActivity
 import com.vayunmathur.camera.domain.previewDimensions
+import com.vayunmathur.camera.domain.wearOpenOnPhoneShouldLaunch
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
@@ -107,7 +110,7 @@ fun executeWearOp(op: WearCameraOp, state: WearCameraState, controls: WearCamera
         WearOpKind.SET_TORCH -> controls.setTorch(op.torch)
         WearOpKind.FLIP_LENS -> controls.flipLens()
         WearOpKind.SET_TIMER -> controls.setTimer(op.timerSeconds)
-        WearOpKind.PREVIEW_START, WearOpKind.PREVIEW_STOP -> Unit // handled by the sync, not the camera
+        WearOpKind.PREVIEW_START, WearOpKind.PREVIEW_STOP, WearOpKind.OPEN_ON_PHONE -> Unit // handled by the sync, not the camera
     }
     return decision
 }
@@ -117,6 +120,7 @@ fun CameraViewModel.wearCameraState(
     previewStreaming: Boolean,
     lastCaptureAtMillis: Long = 0L,
     lastCaptureKind: String = "",
+    phoneOpen: Boolean = false,
 ): WearCameraState {
     val (zoomMin, zoomMax) = currentZoomRange()
     return WearCameraState(
@@ -137,7 +141,24 @@ fun CameraViewModel.wearCameraState(
         previewStreaming = previewStreaming,
         lastCaptureAtMillis = lastCaptureAtMillis,
         lastCaptureKind = lastCaptureKind,
+        phoneOpen = phoneOpen,
     )
+}
+
+/** Seam for launching the phone Camera app; tests substitute a recording fake. */
+interface PhoneCameraLauncher {
+    fun launchCamera()
+}
+
+/** Launches [MainActivity] as a new task top; the only phone-side launcher for the watch handoff. */
+class AndroidPhoneCameraLauncher(private val context: Context) : PhoneCameraLauncher {
+    override fun launchCamera() {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        runCatching { context.startActivity(intent) }
+            .onFailure { Log.status("WearCameraSync", "open-on-phone launch failed: ${it.message}") }
+    }
 }
 
 /** Android JPEG encoder behind the pure pipeline seam (Bitmap.compress). */
@@ -174,7 +195,17 @@ private class RawPreviewFrame(val argb: IntArray, val width: Int, val height: In
  * tap never blocks, converts only while the slot is free, and drops
  * (counted) otherwise, so the phone's capture/analysis path cannot stall
  * behind the watch link. Captured media stays on the phone; only the
- * thumbnail crosses the link. Nothing here wakes a dead process.
+ * thumbnail crosses the link.
+ *
+ * Phone-open gate: [setPhoneOpen] (driven by MainActivity's lifecycle)
+ * publishes `phoneOpen` in the mirrored state. The watch shows its single
+ * "Open in phone" button while it is false; its OPEN_ON_PHONE handoff is
+ * handled here and actually launches [MainActivity] through
+ * [phoneCameraLauncher] unless the app is already open. A conduit sync
+ * trigger (see `sync/ConduitSyncTriggerReceiver`) or the open receiver
+ * (see `sync/OpenOnPhoneReceiver`) starts this sync in a dead process, so
+ * a queued handoff replays on registration and launches then; the sync
+ * alone does not wake a dead process.
  */
 class WearCameraSync private constructor(context: Context) {
 
@@ -199,6 +230,32 @@ class WearCameraSync private constructor(context: Context) {
     /** Set by MainActivity once the camera ViewModel exists. */
     @Volatile
     var viewModel: CameraViewModel? = null
+
+    /** True while the phone Camera app is open (MainActivity exists); published in the mirrored state. */
+    @Volatile
+    var phoneOpen: Boolean = false
+        private set
+
+    /** Launcher for the open-on-phone handoff; replaceable in tests. */
+    @Volatile
+    var phoneCameraLauncher: PhoneCameraLauncher = AndroidPhoneCameraLauncher(appContext)
+
+    /**
+     * Marks the phone Camera app open/closed and republishes immediately:
+     * opening is what lets the watch leave its open-on-phone button, and
+     * closing stops the preview and returns the watch to that button.
+     */
+    fun setPhoneOpen(open: Boolean) {
+        if (phoneOpen == open) return
+        phoneOpen = open
+        if (!open && previewWanted) stopPreview()
+        scope.launch { publishState() }
+    }
+
+    /** Handles one open-on-phone handoff; launches only when the app is not already open. */
+    fun handleOpenOnPhone(kind: WearOpKind) {
+        if (wearOpenOnPhoneShouldLaunch(phoneOpen, kind)) phoneCameraLauncher.launchCamera()
+    }
 
     private val _linkState = MutableStateFlow<WearLinkState>(WearLinkState.Stopped)
 
@@ -226,12 +283,13 @@ class WearCameraSync private constructor(context: Context) {
                 return
             }
             when (op.kind) {
+                WearOpKind.OPEN_ON_PHONE -> handleOpenOnPhone(op.kind)
                 WearOpKind.PREVIEW_START -> startPreview()
                 WearOpKind.PREVIEW_STOP -> stopPreview()
                 else -> {
                     val vm = viewModel ?: return
                     scope.launch {
-                        val state = withContext(Dispatchers.Main) { vm.wearCameraState(previewWanted, lastCaptureAtMillis, lastCaptureKind) }
+                        val state = withContext(Dispatchers.Main) { vm.wearCameraState(previewWanted, lastCaptureAtMillis, lastCaptureKind, phoneOpen) }
                         val decision = withContext(Dispatchers.Main) {
                             executeWearOp(op, state, ViewModelWearControls(vm))
                         }
@@ -293,7 +351,7 @@ class WearCameraSync private constructor(context: Context) {
     private suspend fun publishState() {
         val vm = viewModel ?: return
         if (node.state.value !is WearLinkState.Connected) return
-        val state = withContext(Dispatchers.Main) { vm.wearCameraState(previewWanted, lastCaptureAtMillis, lastCaptureKind) }
+        val state = withContext(Dispatchers.Main) { vm.wearCameraState(previewWanted, lastCaptureAtMillis, lastCaptureKind, phoneOpen) }
         node.putData(WearCameraProtocol.STATE_PATH, encodeWearCameraState(state))
     }
 
@@ -324,6 +382,7 @@ class WearCameraSync private constructor(context: Context) {
 
     private fun startPreview() {
         val vm = viewModel ?: return
+        if (!phoneOpen) return // No streaming while the phone app is closed; the watch asks again once it opens.
         if (previewWanted) return
         previewWanted = true
         previewRate.reset()

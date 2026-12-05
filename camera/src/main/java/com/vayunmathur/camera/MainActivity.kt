@@ -85,6 +85,16 @@ class MainActivity : MaActivity() {
         val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
         wearSync.viewModel = viewModel
         wearSync.start()
+        // The watch leaves its "Open in phone" button only while this is
+        // set; onDestroy clears it, returning the watch to that button.
+        wearSync.setPhoneOpen(true)
+    }
+
+    override fun onDestroy() {
+        if (!routedToWear) {
+            com.vayunmathur.camera.platform.WearCameraSync.get(this).setPhoneOpen(false)
+        }
+        super.onDestroy()
     }
 
     @Composable

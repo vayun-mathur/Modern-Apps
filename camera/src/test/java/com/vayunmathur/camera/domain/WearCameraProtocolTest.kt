@@ -40,12 +40,30 @@ class WearCameraProtocolTest {
             previewStreaming = true,
             lastCaptureAtMillis = 7L,
             lastCaptureKind = "PHOTO",
+            phoneOpen = true,
         )
         assertEquals(
             """{"mode":"VIDEO","frontLens":true,"zoomRatio":2.0,"zoomPresets":[1.0,2.0],"zoomMin":0.5,""" +
                 """"zoomMax":10.0,"flash":"AUTO","torch":true,"timerSeconds":3,"recording":true,""" +
-                """"recordingSeconds":65,"previewStreaming":true,"lastCaptureAtMillis":7,"lastCaptureKind":"PHOTO"}""",
+                """"recordingSeconds":65,"previewStreaming":true,"lastCaptureAtMillis":7,"lastCaptureKind":"PHOTO","phoneOpen":true}""",
             encodeWearCameraState(state).decodeToString(),
+        )
+        // State from an older phone (no phoneOpen on the wire) decodes as
+        // closed: the watch must show its open-on-phone button, never a
+        // viewfinder it cannot stream.
+        val legacy = """{"mode":"PHOTO"}"""
+        assertEquals(false, decodeWearCameraState(legacy.encodeToByteArray())?.phoneOpen)
+    }
+
+    @Test
+    fun goldenOpenOnPhoneOpJson() {
+        assertEquals(
+            """{"kind":"OPEN_ON_PHONE"}""",
+            encodeWearCameraOp(WearCameraOp(WearOpKind.OPEN_ON_PHONE)).decodeToString(),
+        )
+        assertEquals(
+            WearOpDecision.Apply,
+            planWearCameraOp(WearCameraOp(WearOpKind.OPEN_ON_PHONE), WearCameraState(phoneOpen = false)),
         )
     }
 

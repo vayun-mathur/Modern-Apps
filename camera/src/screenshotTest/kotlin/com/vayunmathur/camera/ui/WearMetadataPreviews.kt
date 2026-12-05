@@ -26,41 +26,50 @@ private val fixtureState = WearCameraState(
     torch = false,
     timerSeconds = 0,
     lastCaptureKind = "Photo",
+    phoneOpen = true,
 )
 
 /**
- * Store listing images for `:camera` (watch experience) — every top-level screen/route
- * (viewfinder, controls, last capture).
+ * Store listing images for `:camera` (watch experience) — the two watch
+ * screens (open-in-phone while the phone app is closed, viewfinder +
+ * capture while it is open).
  *
- * Exception (honest, not faked): the viewfinder's live frame is a JPEG streamed
- * from the phone camera and the last-capture thumbnail is phone media; Layoutlib
- * has no phone camera, so both captures render their real waiting/no-capture
- * states with all controls visible — no synthetic camera image is invented.
+ * Exception (honest, not faked): the viewfinder's live frame is a JPEG
+ * streamed from the phone camera; Layoutlib has no phone camera, so the
+ * viewfinder capture renders its real waiting state with the capture
+ * button visible — no synthetic camera image is invented.
  * `./gradlew :camera:metadata` copies renders into `metadata_data/photos/camera/wear/`.
  */
 class WearMetadataPreviews {
 
     @PreviewTest
-    @Preview(name = "1-viewfinder-round", device = ROUND, group = "wear")
+    @Preview(name = "1-open-in-phone-round", device = ROUND, group = "wear")
     @Composable
-    fun Preview1ViewfinderRound() {
+    fun Preview1OpenInPhoneRound() {
+        RoundPreview { WearOpenOnPhoneContent(onOpenOnPhone = {}) }
+    }
+
+    @PreviewTest
+    @Preview(name = "2-viewfinder-round", device = ROUND, group = "wear")
+    @Composable
+    fun Preview2ViewfinderRound() {
         RoundPreview {
-            WearViewfinderContent(connected = true, state = fixtureState, bitmap = null, rotation = 0, onOp = {}, onOpenControls = {}, onOpenLastCapture = {})
+            WearViewfinderContent(state = fixtureState, bitmap = null, rotation = 0, onCapture = {})
         }
     }
 
     @PreviewTest
-    @Preview(name = "2-controls-round", device = ROUND, group = "wear")
+    @Preview(name = "3-viewfinder-video-round", device = ROUND, group = "wear")
     @Composable
-    fun Preview2ControlsRound() {
-        RoundPreview { WearControlsContent(state = fixtureState, onOp = {}, onBack = {}) }
-    }
-
-    @PreviewTest
-    @Preview(name = "3-last-capture-round", device = ROUND, group = "wear")
-    @Composable
-    fun Preview3LastCaptureRound() {
-        RoundPreview { WearLastCaptureContent(bitmap = null, lastCaptureKind = "", onBack = {}) }
+    fun Preview3ViewfinderVideoRound() {
+        RoundPreview {
+            WearViewfinderContent(
+                state = fixtureState.copy(mode = "VIDEO"),
+                bitmap = null,
+                rotation = 0,
+                onCapture = {},
+            )
+        }
     }
 }
 

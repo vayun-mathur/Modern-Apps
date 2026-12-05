@@ -87,6 +87,10 @@ object WearLinkBridge {
         scope.launch { sendOp(context, op) }
     }
 
+    /** Sends the open-on-phone handoff: ask the phone to open its Camera app. */
+    fun openOnPhone(context: Context) =
+        sendOpAsync(context, com.vayunmathur.camera.domain.wearOpenOnPhoneOp())
+
     /** Asks the phone to start streaming the live viewfinder to this watch. */
     fun startPreview(context: Context) =
         sendOpAsync(context, WearCameraOp(WearOpKind.PREVIEW_START))

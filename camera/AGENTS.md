@@ -35,20 +35,25 @@ phones and watches alike. `platform/FormFactor.kt` reads
 `PackageManager.FEATURE_WATCH` at runtime: `MainActivity` (the sole
 launcher entry) forwards watches to `ui/WearMainActivity` before any
 phone state (CameraViewModel, phone wear sync, permission gate) is
-touched; phones get the camera UI. The module declares no broadcast
-receivers, so `MainActivity`'s forward is the only form-factor gate:
-the phone-side `platform/WearCameraSync` starts only on the phone
-path, and the watch-side `sync/WearLinkBridge` is created only by
-`ui/WearMainActivity` (`exported=false`, no launcher filter).
+touched; phones get the camera UI. `MainActivity`'s forward is the
+form-factor gate for activities: the phone-side
+`platform/WearCameraSync` starts only on the phone path, and the
+watch-side `sync/WearLinkBridge` is created only by
+`ui/WearMainActivity` (`exported=false`, no launcher filter). Two
+manifest broadcast receivers (both exported only under the Watch
+conduit's signature permission) serve the phone path:
+`sync/ConduitSyncTriggerReceiver` starts the sync so queued conduit
+ops replay, and `sync/OpenOnPhoneReceiver` launches `MainActivity`
+for a direct open-on-phone broadcast.
 
 ## Wear sync (Watch conduit client)
 **Protocol:** shared wire types live in `:library:wearlink` at `com.vayunmathur.library.wearlink.camera.WearCameraProtocol`; the golden-JSON tests in this module pin the shared code's wire format.
-- Mirrored state + thumbnail: conduit data items (`/camera/state`, `/camera/thumbnail`, phone -> watch)
-- Control ops + live viewfinder: conduit messages (`/camera/op` watch -> phone, `/camera/preview-frame` phone -> watch)
+- Mirrored state + thumbnail: conduit data items (`/camera/state`, `/camera/thumbnail`, phone -> watch); the state carries `phoneOpen` (MainActivity exists on the phone) and the phone's current mode
+- Control ops + live viewfinder: conduit messages (`/camera/op` watch -> phone, `/camera/preview-frame` phone -> watch); `OPEN_ON_PHONE` on `/camera/op` is the open-on-phone handoff (phone launches `MainActivity` unless already open), capture ops are executed by the phone in its current mode
 - **Transport: Watch conduit client** — phone side `platform/WearCameraSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `camera`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; state + thumbnail republish on conduit `Connected`.
 
 ## Watch experience (in this module)
-- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over viewfinder / controls / last capture; the watch camera remote never opens a local camera — with no phone nearby it says so, honestly. Mirrored truth is in-memory only in `data/WearCameraStore` (no offline copy: nothing is usable without the phone).
+- `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over exactly two screens, driven by the mirrored `phoneOpen` state via the pure `domain/WearWatchPresentation`: `OpenOnPhone` (one centred filled "Open in phone" button while the phone Camera app is not open) and `Viewfinder` (only the streamed viewfinder plus one small capture button, themed by the phone's mode via `wearCaptureButtonSpec`/`wearCaptureOp`; recording shows the stop theme). The watch camera remote never opens a local camera and offers no other controls. Mirrored truth is in-memory only in `data/WearCameraStore` (no offline copy: nothing is usable without the phone).
 - Wire protocol (`WearCameraProtocol`, WCF1 preview frames) lives in `:library:wearlink` at `com.vayunmathur.library.wearlink.camera`; this module's `WearCameraProtocolTest` pins the golden JSON/frame bytes (including the watch store's stale-frame rules). Live viewfinder frames travel as `/camera/preview-frame` messages (never the bounded STREAM primitive); phone drops frames latest-only, watch drops stale sequences and clears the live frame when the link drops or streaming stops — a frozen frame is never shown as live.
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:camera:metadata` into `metadata_data/photos/camera/wear/`; phone/tablet shots keep their buckets.
 **Gotchas:**
@@ -139,7 +144,9 @@ path, and the watch-side `sync/WearLinkBridge` is created only by
 - com/vayunmathur/camera/platform/camera2/StreamSelection.kt
 ### Watch experience (ui/ + data/ + sync/)
 - com/vayunmathur/camera/ui/WearMainActivity.kt — watch entry (WearShellActivity)
-- com/vayunmathur/camera/ui/WearRoute.kt, WearViewfinderScreen.kt, WearControlsScreen.kt, WearLastCaptureScreen.kt
+- com/vayunmathur/camera/ui/WearRoute.kt, WearOpenOnPhoneScreen.kt, WearViewfinderScreen.kt
+- com/vayunmathur/camera/domain/WearWatchPresentation.kt — pure two-screen state machine + capture-button theme/op mapping
+- com/vayunmathur/camera/sync/OpenOnPhoneReceiver.kt, ConduitSyncTriggerReceiver.kt — phone broadcast entries (open launch / sync wake)
 - com/vayunmathur/camera/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/camera/data/WearCameraStore.kt — mirrored phone state + newest preview frame/thumbnail (in-memory only)
 - com/vayunmathur/camera/sync/WearLinkBridge.kt — watch conduit client node; mirrored state/thumbnail receive, preview frames, op sends
