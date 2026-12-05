@@ -217,6 +217,9 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
         ) {
             symbol.set(launcherIcon.symbol)
             scale.set(launcherIcon.scale)
+            // Apps also get the generated Theme.General splash override (their own
+            // icon over :library's Theme.General.Base); wear modules must not.
+            splashTheme.set(true)
             ref.set(materialSymbolsRef)
             cacheDir.set(materialSymbolsCache)
         }

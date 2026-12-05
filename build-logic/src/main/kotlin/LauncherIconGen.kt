@@ -4,6 +4,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import java.net.URI
@@ -42,6 +43,16 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
     @get:Input
     abstract val scale: Property<Double>
 
+    /**
+     * True only for app modules (set by `common-conventions-app`): also emit the
+     * per-app `Theme.General` splash override (see [SPLASH_THEME]). Wear modules
+     * leave this unset — they do not depend on `:library`, so the parent style
+     * would not resolve there.
+     */
+    @get:Input
+    @get:Optional
+    abstract val splashTheme: Property<Boolean>
+
     @get:Internal
     abstract val cacheDir: DirectoryProperty
 
@@ -69,6 +80,17 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
         val mipmapDir = outputDir.get().asFile.resolve("mipmap-anydpi-v26").apply { mkdirs() }
         mipmapDir.resolve("ic_launcher.xml").writeText(ADAPTIVE_ICON)
         mipmapDir.resolve("ic_launcher_round.xml").writeText(ADAPTIVE_ICON)
+
+        // Per-app splash theme: :library's Theme.General.Base cannot name
+        // @mipmap/ic_launcher (a library link has no app icon), so the app
+        // module — where the generated icon above does resolve — defines
+        // Theme.General itself as Base plus its own splash icon. One values
+        // file is enough: Base resolves per configuration (night/v33) through
+        // the parent chain.
+        if (splashTheme.orNull == true) {
+            val valuesDir = outputDir.get().asFile.resolve("values").apply { mkdirs() }
+            valuesDir.resolve("generated_splash_theme.xml").writeText(SPLASH_THEME)
+        }
     }
 
     private fun fetchRawSymbol(sym: String, gitRef: String): String {
@@ -133,6 +155,17 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
             |    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
             |    <monochrome android:drawable="@drawable/ic_launcher_foreground"/>
             |</adaptive-icon>
+            |
+        """.trimMargin()
+        val SPLASH_THEME = """
+            |<?xml version="1.0" encoding="utf-8"?>
+            |<!-- Generated per app: this app's launcher icon as the Android 12+ splash
+            |     icon, over the shared splash background from Theme.General.Base. -->
+            |<resources>
+            |    <style name="Theme.General" parent="Theme.General.Base">
+            |        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+            |    </style>
+            |</resources>
             |
         """.trimMargin()
     }
