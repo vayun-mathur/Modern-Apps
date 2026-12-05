@@ -1,5 +1,6 @@
 package com.vayunmathur.weather.sync
 import android.content.Context
+import android.content.Intent
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
@@ -53,7 +54,7 @@ class WearWeatherSync private constructor(context:Context){
   override fun onData(path:String,body:ByteArray){ if(path!=WearWeatherProtocol.WATCH_STATE_PATH)return
    val ws=runCatching{WearWeatherProtocol.json.decodeFromString<WearWatchState>(body.decodeToString())}.getOrNull()?:return
    _state.update{it.copy(lastWatchAppliedAtMillis=ws.appliedGeneratedAtMillis.takeIf{a->a>0L})} }
-  override fun onMessage(path:String,body:ByteArray){ if(path==WearWeatherProtocol.REQUEST_SYNC_PATH) scope.launch{publishSnapshot()} }
+  override fun onMessage(path:String,body:ByteArray){ if(path.endsWith("/open-on-phone")){ runCatching{ appContext.startActivity(Intent(appContext, com.vayunmathur.weather.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }; return }; if(path==WearWeatherProtocol.REQUEST_SYNC_PATH) scope.launch{publishSnapshot()} }
  }
  // Conduit appId = first path segment of the weather paths (the
  // ConduitProtocol route key), not the RFCOMM handshake capability.

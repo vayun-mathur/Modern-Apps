@@ -25,8 +25,15 @@ import com.vayunmathur.weather.domain.wearTemp
 import com.vayunmathur.weather.domain.wearWind
 import com.vayunmathur.weather.platform.systemWearTemperatureUnit
 import com.vayunmathur.weather.platform.systemWearWindUnit
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.vayunmathur.weather.sync.WearLinkBridge
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import kotlinx.coroutines.launch
 @Composable fun WearLocationScreen(store:WearWeatherStore, locationId:Long, onBack:()->Unit){
  val s by store.snapshot.collectAsState(); val loc=s.locations.firstOrNull{it.locationId==locationId}?:s.locations.firstOrNull()
+ val ctx=LocalContext.current; val scope=rememberCoroutineScope()
  val tempUnit=remember{systemWearTemperatureUnit()}; val windUnit=remember{systemWearWindUnit()}
  val st=rememberScalingLazyListState()
  ScalingLazyColumn(state=st){
@@ -40,6 +47,6 @@ import com.vayunmathur.weather.platform.systemWearWindUnit
    if(loc.daily.isNotEmpty()){ item{ Text(stringResource(R.string.wear_daily),style=MaterialTheme.typography.caption1,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp)) }
     items(loc.daily){d-> Chip(onClick={}, enabled=false,label={Text("${wearDayLabel(d.dateIso)} ${wearTemp(d.temperatureMinC,tempUnit)}–${wearTemp(d.temperatureMaxC,tempUnit)}",maxLines=1)},secondaryLabel={Text("${wearConditionLabel(d.weatherCode)} ${d.precipitationProbabilityMaxPercent}%",maxLines=1)},colors=ChipDefaults.secondaryChipColors(),modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp))} }
   }
-  item{ Chip(onClick=onBack,label={Text(stringResource(R.string.wear_back),maxLines=1)},colors=ChipDefaults.secondaryChipColors(),modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp)) }
+  wearOpenOnPhoneItem(onClick={scope.launch{WearLinkBridge.get(ctx).sendMessage("/weather/open-on-phone",ByteArray(0))}},icon={IconMobileArrowRight(tint=androidx.compose.ui.graphics.Color.White)})
  }
 }
