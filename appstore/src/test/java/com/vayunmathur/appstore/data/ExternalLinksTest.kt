@@ -62,6 +62,30 @@ class ExternalLinksTest {
     }
 
     @Test
+    fun `accrescent url resolves the package`() {
+        assertEquals(
+            "dev.soupslurpr.appverifier",
+            ExternalLinks.parseExternalPackage("https://accrescent.app/app/dev.soupslurpr.appverifier"),
+        )
+    }
+
+    @Test
+    fun `accrescent url with trailing slash and query resolves the package`() {
+        assertEquals(
+            "dev.soupslurpr.appverifier",
+            ExternalLinks.parseExternalPackage(
+                "https://accrescent.app/app/dev.soupslurpr.appverifier/?ref=share",
+            ),
+        )
+    }
+
+    @Test
+    fun `accrescent bare app page resolves nothing`() {
+        assertNull(ExternalLinks.parseExternalPackage("https://accrescent.app/app/"))
+        assertNull(ExternalLinks.parseExternalPackage("https://accrescent.app/"))
+    }
+
+    @Test
     fun `unrelated url resolves nothing`() {
         assertNull(ExternalLinks.parseExternalPackage("https://example.com/some/page"))
         assertNull(ExternalLinks.parseExternalPackage(null))
