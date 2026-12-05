@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- TV lobby: TCP accept + mDNS advertise/register for the phone controllers. -->
+    <!-- LAN lobby: TCP accept + mDNS advertise/register so other phones can join a race. -->
     <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
     <!-- This app uses no motion/environment sensors; MAOS withholds the -->
     <!-- Sensors permission at install instead of auto-granting it. -->
@@ -13,16 +13,13 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- TV launcher presence: leanback declares this a TV app, touchscreen is
-        optional (D-pad + phones-as-controllers are the inputs). Mirrors cast/tv. -->
-    <uses-feature
-        android:name="android.software.leanback"
-        android:required="true" />
+    <!-- Phone target: the on-screen touch controls are the primary input, so a
+        touchscreen is required. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
-        android:required="false" />
-    <!-- Wifi is only inspected (ACCESS_WIFI_STATE), not required: Ethernet-only
-        TVs must stay installable. Mirrors cast/tv. -->
+        android:required="true" />
+    <!-- Wifi is only inspected (ACCESS_WIFI_STATE), not required: a phone on
+        mobile data or a local hotspot must stay installable. -->
     <uses-feature
         android:name="android.hardware.wifi"
         android:required="false" />
@@ -30,7 +27,6 @@
     <application
         android:allowBackup="true"
         android:backupAgent=".platform.AppBackupAgent"
-        android:banner="@drawable/banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -45,8 +41,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <!-- TV launcher row: without this the app is invisible on Google TV. -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
     </application>
