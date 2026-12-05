@@ -20,7 +20,6 @@
     <string name="settings_title">Settings</string>
     <!-- LocalLocationScreen / SettingsScreen setting -->
     <string name="local_location_title">Local news location</string>
-    <string name="local_location_note">Choose where Local news comes from. Local shows only sources from that place; other places are not mixed in. This is only a preference — the app never uses your device location.</string>
     <string name="local_location_search_placeholder">Search or type a place</string>
     <string name="local_location_unset">Not set — Local is empty until you choose a place</string>
     <string name="local_location_current">Current: %1$s</string>

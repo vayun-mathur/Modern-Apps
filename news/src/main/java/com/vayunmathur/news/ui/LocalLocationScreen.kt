@@ -84,12 +84,6 @@ internal fun LocalLocationContent(
     ) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            item {
-                Text(
-                    stringResource(R.string.local_location_note),
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
             if (current != null) {
                 item {
                     ListItem(
