@@ -344,13 +344,11 @@
     <!-- Section header: frequent flyer numbers saved. Noun phrase -->
     <string name="frequent_flyer_numbers">Frequent flyer numbers</string>
     <!-- Explanatory text: how saved FF numbers are used during search and booking -->
-    <string name="ff_numbers_explained">Saved numbers are sent when searching so member fares and perks are priced, and are pre-filled when booking.</string>
     <!-- Empty state when no FF numbers saved -->
     <string name="no_frequent_flyer_numbers_saved_yet">No frequent-flyer numbers saved yet.</string>
     <!-- Section header: booking profiles saved on this device -->
     <string name="booking_profiles">Booking profiles</string>
     <!-- Explanatory: profiles prefill passenger contact details -->
-    <string name="profiles_explained">Profiles live on this device only and prefill contact details on the passengers form.</string>
     <!-- Empty state when no profiles saved -->
     <string name="no_profiles_yet">No profiles yet.</string>
     <!-- Button: delete a profile. Verb -->

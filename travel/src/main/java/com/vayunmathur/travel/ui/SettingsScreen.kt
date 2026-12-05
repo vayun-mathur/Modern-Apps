@@ -29,7 +29,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedCard
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.SettingsFooter
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.travel.R
 import com.vayunmathur.travel.data.Customer
@@ -63,7 +62,6 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(stringResource(R.string.frequent_flyer_numbers), style = MaterialTheme.typography.titleMedium)
-            SettingsFooter(stringResource(R.string.ff_numbers_explained))
 
             if (frequentFlyers.isEmpty()) {
                 Text(
@@ -84,7 +82,6 @@ fun SettingsScreen(
             HorizontalDivider()
 
             Text(stringResource(R.string.booking_profiles), style = MaterialTheme.typography.titleMedium)
-            SettingsFooter(stringResource(R.string.profiles_explained))
 
             if (customers.isEmpty()) {
                 Text(
