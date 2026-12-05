@@ -98,7 +98,6 @@
     <!-- ProfileScreen: first-run gate headline above the profile form -->
     <string name="profile_add_details">Add your details to start shopping.</string>
     <!-- ProfileScreen: explainer under the headline describing checkout use -->
-    <string name="profile_explainer">Checkout uses these details and sends them to a merchant only when you create or update a session.</string>
     <!-- ProfileScreen: label for the first name field -->
     <string name="first_name">First name</string>
     <!-- ProfileScreen: label for the last name field -->

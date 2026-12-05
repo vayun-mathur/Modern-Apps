@@ -64,10 +64,6 @@ fun ProfileContent(profile: ShopProfile?, required: Boolean, onSave: (ShopProfil
                 if (required) {
                     Text(stringResource(R.string.profile_add_details), style = MaterialTheme.typography.titleMedium)
                 }
-                Text(
-                    stringResource(R.string.profile_explainer),
-                    style = MaterialTheme.typography.bodySmall,
-                )
             }
             item {
                 ProfileField(stringResource(R.string.first_name), draft.firstName) { draft = draft.copy(firstName = it) }
