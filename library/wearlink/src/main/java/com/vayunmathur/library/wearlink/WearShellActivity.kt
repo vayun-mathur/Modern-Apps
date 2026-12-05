@@ -8,7 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.wear.compose.material.MaterialTheme
+import androidx.activity.compose.BackHandler
+import androidx.wear.compose.material.Scaffold
 
 /**
  * Shared shell for every wear companion's main activity: create the
@@ -30,8 +36,28 @@ abstract class WearShellActivity<R, S : Any>(private val initialRoute: R) : Comp
         store = createStore()
         setContent {
             MaterialTheme {
-                var route by remember { mutableStateOf(initialRoute) }
-                Screen(route) { route = it }
+                // Themed host: Wear Scaffold + theme background fill.
+                // Without this the window's flat gray shows through
+                // screens that only draw a ScalingLazyColumn.
+                Scaffold {
+                    Box(
+                        modifier = Modifier.fillMaxSize()
+                            .background(MaterialTheme.colors.background),
+                    ) {
+                        // Real back stack: system back pops one watch
+                        // level at a time; only at the root does it
+                        // fall through and finish the activity.
+                        val backStack = remember { WearBackStack(initialRoute) }
+                        var route by remember { mutableStateOf(backStack.current) }
+                        BackHandler(enabled = backStack.depth > 1) {
+                            if (backStack.pop()) route = backStack.current
+                        }
+                        Screen(route) { next ->
+                            backStack.navigate(next)
+                            route = backStack.current
+                        }
+                    }
+                }
             }
         }
     }

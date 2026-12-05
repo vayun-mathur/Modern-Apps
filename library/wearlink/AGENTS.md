@@ -10,9 +10,16 @@
   except the Watch apps)
 - Wear entry shell: `WearShellActivity.kt` — every wear companion's main
   activity extends `WearShellActivity<route, store>` (`createStore()`
-  warm-up, Wear Material theme + route state held in the shell; no
-  permission request — the Watch conduit owns Bluetooth); each wear
-  module keeps its concrete activity name, route type and screen `when`.
+  warm-up, Wear Material theme + `Scaffold` host filling the theme
+  background, and a `WearBackStack` route stack held in the shell:
+  system back pops one watch level at a time and only finishes the
+  activity at the root; no permission request — the Watch conduit owns
+  Bluetooth); each wear module keeps its concrete activity name, route
+  type and screen `when`. Shared watch action buttons live in
+  `WearActionButtons.kt` (centered filled `WearFilledButton`, red
+  `WearDeleteButton`, and the `wearOpenOnPhoneItem`/`wearDeleteItem`
+  list helpers; the open-on-phone conduit path suffix is
+  `WEAR_OPEN_ON_PHONE_PATH_SUFFIX`).
 
 ## Purpose
 First-party replacement for the proprietary Play-services Wearable Data
