@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -32,9 +29,7 @@ import com.vayunmathur.launcher.data.WearLauncherStore
 import com.vayunmathur.launcher.domain.WatchApp
 import com.vayunmathur.launcher.domain.buildWearLauncherSections
 import com.vayunmathur.launcher.platform.InstalledApps
-import com.vayunmathur.launcher.sync.requestWearSync
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Round home: favorites, recents, our-apps shortcuts, then drawer/settings entries. */
@@ -45,12 +40,8 @@ fun WearLauncherScreen(
     onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val snapshot by store.snapshot.collectAsState()
     val recents by store.recents.collectAsState()
-    var syncNote by remember { mutableStateOf<String?>(null) }
-    val requestedText = stringResource(R.string.wear_sync_requested)
-    val noPhoneText = stringResource(R.string.wear_no_phone)
     val installed by produceState(initialValue = emptyList<WatchApp>(), context) {
         value = withContext(Dispatchers.IO) { InstalledApps.load(context) }
     }
@@ -67,7 +58,6 @@ fun WearLauncherScreen(
         },
         onOpenAllApps = onOpenAllApps,
         onOpenSettings = onOpenSettings,
-        onRequestSync = { requestWearSync(context) },
     )
 }
 
@@ -82,12 +72,7 @@ internal fun WearLauncherContent(
     onLaunch: (WatchApp) -> Unit,
     onOpenAllApps: () -> Unit,
     onOpenSettings: () -> Unit,
-    onRequestSync: suspend () -> Boolean,
 ) {
-    val scope = rememberCoroutineScope()
-    var syncNote by remember { mutableStateOf<String?>(null) }
-    val requestedText = stringResource(R.string.wear_sync_requested)
-    val noPhoneText = stringResource(R.string.wear_no_phone)
     val listState = rememberScalingLazyListState()
     fun launch(app: WatchApp) = onLaunch(app)
 
@@ -107,16 +92,6 @@ internal fun WearLauncherContent(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             )
-        }
-        syncNote?.let { note ->
-            item {
-                Text(
-                    note,
-                    style = MaterialTheme.typography.body2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                )
-            }
         }
         if (installedEmpty) {
             item {
@@ -178,18 +153,6 @@ internal fun WearLauncherContent(
             Chip(
                 onClick = onOpenSettings,
                 label = { Text(stringResource(R.string.wear_settings), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
-        item {
-            Chip(
-                onClick = {
-                    scope.launch {
-                        syncNote = if (onRequestSync()) requestedText else noPhoneText
-                    }
-                },
-                label = { Text(stringResource(R.string.wear_request_sync), maxLines = 1) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )

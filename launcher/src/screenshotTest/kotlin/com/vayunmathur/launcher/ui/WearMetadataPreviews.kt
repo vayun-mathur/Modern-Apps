@@ -40,7 +40,6 @@ class WearMetadataPreviews {
                 onLaunch = {},
                 onOpenAllApps = {},
                 onOpenSettings = {},
-                onRequestSync = { true },
             )
         }
     }

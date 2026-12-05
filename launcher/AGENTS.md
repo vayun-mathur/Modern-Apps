@@ -120,7 +120,6 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/domain/WearLauncherModel.kt
 - com/vayunmathur/launcher/sync/WearLauncherSync.kt — phone conduit client node; favorites publish, watch-state receive, request-sync handling
 - com/vayunmathur/launcher/sync/WearLinkBridge.kt — watch conduit client node; favorites receive into the store, watch-state publish
-- com/vayunmathur/launcher/sync/WearSyncRequest.kt — `requestWearSync` helper (watch asks phone for fresh favorites)
 
 ### tv/ — TV mode (UiMode-routed, DataStore order, no Room/widgets)
 - com/vayunmathur/launcher/tv/TvRoute.kt
