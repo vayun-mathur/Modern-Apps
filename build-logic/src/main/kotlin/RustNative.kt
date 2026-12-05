@@ -511,7 +511,20 @@ fun Project.rustNativeLib(
             } else {
                 null
             }
-            val isolatedSoOut = isolatedTargetDir?.let { File(it, "$triple/$profile/lib$crate.so") }
+            // Fast (dev) profile only: unify the remap prefix across crates
+            // (below) so rustc command lines for shared dependencies are
+            // identical in every crate, and route rustc through sccache when
+            // it is installed (~/.cargo/bin/sccache, shared cache dir across
+            // worktrees). Isolated per-crate target dirs stay, so cargo
+            // builds remain parallel; sccache, not a shared target dir,
+            // provides the sharing (a shared dir serialises every cargo on
+            // its file lock and measured slower cold). Release is untouched
+            // (per-crate remap, no wrapper) and stays byte-reproducible.
+            val devSharedTarget = profile == "fast"
+            val effectiveTargetDir = isolatedTargetDir
+            val effectiveSoOut = effectiveTargetDir?.let { File(it, "$triple/$profile/lib$crate.so") }
+            val effectiveRemapLabel = if (devSharedTarget) "ma-dev" else remapLabel
+            val sccacheExe = if (devSharedTarget && File("$cargoBin/sccache").isFile) "$cargoBin/sccache" else null
             val destSo = layout.buildDirectory.file("rustJniLibs/$abiDir/lib$crate.so").get().asFile
             val targetRustflags = "-C link-arg=-Wl,-z,max-page-size=16384"
 
@@ -596,7 +609,13 @@ fun Project.rustNativeLib(
             // setting below, and Exec environment is @Internal, so declare
             // both as inputs: switching fast/release must re-run the task.
             inputs.property("cargoProfile", profile)
-            inputs.property("cargoIncremental", profile == "fast")
+            inputs.property("cargoIncremental", profile == "fast" && sccacheExe == null)
+            inputs.property("rustRemapLabel", effectiveRemapLabel)
+            inputs.property("rustcWrapperSccache", sccacheExe != null)
+            // (cargoIncremental above already reflects this: sccache
+            // prohibits incremental compilation outright, so the wrapper
+            // replaces it — shared deps come from the sccache cache, and
+            // only the edited crate itself compiles in full.)
             outputs.file(destSo)
 
             val cargoHome = System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo"
@@ -627,13 +646,14 @@ fun Project.rustNativeLib(
             // environment("BINDGEN_EXTRA_CLANG_ARGS", "--target=$triple$androidApiLevel --sysroot=$ndkSysroot")
             // Reproducible builds: remap $HOME-specific paths (cargo registry + crate
             // dir) to fixed constants so different machines produce identical .so bytes.
+            val remapBase = if (devSharedTarget) rootProject.projectDir.absolutePath else rustSrc
             environment(
                 "RUSTFLAGS",
-                "--remap-path-prefix=$cargoHome=/cargo --remap-path-prefix=$rustSrc=/$remapLabel",
+                "--remap-path-prefix=$cargoHome=/cargo --remap-path-prefix=$remapBase=/$effectiveRemapLabel",
             )
-            environment("CFLAGS", "-ffile-prefix-map=$cargoHome=/cargo -ffile-prefix-map=$rustSrc=/$remapLabel -Wdate-time -Werror=date-time")
-            environment("CXXFLAGS", "-ffile-prefix-map=$cargoHome=/cargo -ffile-prefix-map=$rustSrc=/$remapLabel -Wdate-time -Werror=date-time")
-            environment("CPPFLAGS", "-ffile-prefix-map=$cargoHome=/cargo -ffile-prefix-map=$rustSrc=/$remapLabel -Wdate-time -Werror=date-time")
+            environment("CFLAGS", "-ffile-prefix-map=$cargoHome=/cargo -ffile-prefix-map=$remapBase=/$effectiveRemapLabel -Wdate-time -Werror=date-time")
+            environment("CXXFLAGS", "-ffile-prefix-map=$cargoHome=/cargo -ffile-prefix-map=$remapBase=/$effectiveRemapLabel -Wdate-time -Werror=date-time")
+            environment("CPPFLAGS", "-ffile-prefix-map=$cargoHome=/cargo -ffile-prefix-map=$remapBase=/$effectiveRemapLabel -Wdate-time -Werror=date-time")
             environment("ZERO_AR_DATE", "1")
             // Reproducible builds: respect SOURCE_DATE_EPOCH if set (exported by the release build)
             // https://reproducible-builds.org/docs/source-date-epoch/
@@ -643,8 +663,9 @@ fun Project.rustNativeLib(
             // Release .so files must stay byte-reproducible, so release
             // builds keep incremental off. The fast (dev) profile is never
             // shipped, so it reuses incremental artifacts across edits.
-            environment("CARGO_INCREMENTAL", if (profile == "fast") "1" else "0")
-            isolatedTargetDir?.let { environment("CARGO_TARGET_DIR", it.absolutePath) }
+            environment("CARGO_INCREMENTAL", if (profile == "fast" && sccacheExe == null) "1" else "0")
+            effectiveTargetDir?.let { environment("CARGO_TARGET_DIR", it.absolutePath) }
+            sccacheExe?.let { environment("RUSTC_WRAPPER", it) }
 
             commandLine(
                 "$cargoBin/cargo$exeExt",
@@ -660,8 +681,8 @@ fun Project.rustNativeLib(
             doLast {
                 destSo.parentFile.mkdirs()
                 val src = when {
-                    isolatedSoOut != null -> isolatedSoOut.takeIf { it.exists() }
-                        ?: error("cargo produced no ${isolatedSoOut.path} for $crate")
+                    effectiveSoOut != null -> effectiveSoOut.takeIf { it.exists() }
+                        ?: error("cargo produced no ${effectiveSoOut.path} for $crate")
                     perCrateSoOut.exists() -> perCrateSoOut
                     workspaceSoOut.exists() -> workspaceSoOut
                     else -> error("Neither per-crate ${perCrateSoOut.path} nor workspace ${workspaceSoOut.path} exists for $crate")
