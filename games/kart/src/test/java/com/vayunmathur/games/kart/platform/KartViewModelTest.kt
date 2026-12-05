@@ -159,11 +159,12 @@ class KartViewModelTest {
         }
     }
 
-    @Test fun pairingCodeIsQuietUntilSomeoneJoins() {
+    @Test fun lobbyStartsOpenWithNoPairingStep() {
         val vm = KartViewModel(app)
         await("cup loads") { vm.uiState.value.cup != null }
-        // Nobody is mid-handshake, so the lobby shows no code to type anywhere.
-        assertEquals(null, vm.pairingCode.value)
+        // The LAN lobby is an open broadcast from the start: it is a Lobby
+        // phase anyone nearby can join, with no code state anywhere.
+        assertTrue(vm.racePhase.value is RacePhase.Lobby)
     }
 
     @Test fun secondViewModelSeesPersistedCupState() {

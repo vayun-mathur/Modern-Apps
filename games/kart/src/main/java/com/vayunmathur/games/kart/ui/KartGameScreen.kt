@@ -48,7 +48,6 @@ fun KartGameScreen(
     state: KartUiState,
     phase: RacePhase,
     actions: KartGameActions,
-    pairingCode: String? = null,
 ) {
     AppScaffold(
         title = state.cup?.let { stringResource(R.string.cup_title, it.name) }
@@ -71,7 +70,7 @@ fun KartGameScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             when (val p = phase) {
-                is RacePhase.Lobby -> LobbyBody(state, p, actions, pairingCode)
+                is RacePhase.Lobby -> LobbyBody(state, p, actions)
                 is RacePhase.Countdown -> CountdownBody(p)
                 is RacePhase.Racing -> RacingBody(p, actions)
                 is RacePhase.Results -> ResultsBody(p, actions)
@@ -85,7 +84,6 @@ private fun LobbyBody(
     state: KartUiState,
     phase: RacePhase.Lobby,
     actions: KartGameActions,
-    pairingCode: String?,
 ) {
     val cup = state.cup
     if (cup == null) {
@@ -132,14 +130,14 @@ private fun LobbyBody(
                 textAlign = TextAlign.Center,
             )
         }
-        if (pairingCode != null) {
-            Text(
-                stringResource(R.string.lan_pairing_code, pairingCode),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-            )
-        }
+        // This lobby is an open LAN broadcast: anyone nearby can join from
+        // Games Hub with no code and no approval on this phone.
+        Text(
+            stringResource(R.string.lan_open_lobby),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+        )
         Button(
             onClick = { actions.startRace() },
             modifier = Modifier.fillMaxWidth(),

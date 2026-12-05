@@ -6,9 +6,11 @@ import android.util.Base64
 import androidx.core.content.edit
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.controller.ControllerAdvertiser
+import com.vayunmathur.sdk.controller.ControllerContract
 import com.vayunmathur.sdk.controller.ControllerHost
 import com.vayunmathur.sdk.controller.ControllerInput
 import com.vayunmathur.sdk.controller.ControllerSocket
+import com.vayunmathur.sdk.controller.LanGameBeacon
 import com.vayunmathur.sdk.controller.LobbyState
 import java.io.IOException
 import java.net.ServerSocket
@@ -26,19 +28,30 @@ private const val TAG = "KartHost"
 private const val PREFS = "kart_host"
 private const val KEY_HOST_ID = "host_id"
 
-/** How often the pairing code is mirrored from the host into [KartHost.pairingCodeFlow]. */
-private const val PAIRING_POLL_MS = 250L
+/** The one track the engine ships, named in the beacon when no cup label is loaded yet. */
+private const val DEFAULT_TRACK = "Sunset Oval"
 
 /**
- * The LAN lobby owner: advertises `_gamepad._tcp`, accepts phones, and exposes the
- * [ControllerHost] fan-in the race loop reads.
+ * The LAN lobby owner: broadcasts this phone as an open LAN game, accepts
+ * phones, and exposes the [ControllerHost] fan-in the race loop reads.
+ *
+ * The broadcast is the `_gamepad._tcp` NSD record the controller SDK
+ * already advertises, carrying a [LanGameBeacon] in its TXT attributes:
+ * host name, game, seated/capacity counts and the track. Anyone on the
+ * Wi-Fi who reads it can join unilaterally — the inner host runs with
+ * `openJoin = true`, so a connecting phone is paired on the spot with no
+ * pairing code shown anywhere and no approval step. While the race is
+ * running, or every seat is taken, the beacon turns `open` off, so the
+ * game stops looking joinable instead of refusing taps after the fact.
  *
  * Key material is injectable: [publicBundle] is the ML-KEM+ML-DSA bundle from `:library:e2ee-p2p`
  * (`PqcIdentity.publicBundle`), [unsealSecret] opens a sealed session secret with the KEM private
- * half. When [pairingStore] is present, device keys and the host id live in the same non-backed-up
- * file as the identity, so a restored backup can neither impersonate this phone nor silently
- * inherit its paired phones; without it (tests) they fall back to private prefs. Either way the host id
- * is a stable id minted once, so re-pairing survives restarts.
+ * half. The session channel stays sealed and encrypted exactly as the
+ * coded flow left it; only the human code ritual is gone. When
+ * [pairingStore] is present, the host id lives in the same non-backed-up
+ * file as the identity, so a restored backup cannot silently inherit this
+ * phone's identity; without it (tests) they fall back to private prefs.
+ * Either way the host id is a stable id minted once.
  *
  * PQC stays behind the lambdas deliberately: this module never touches the native library
  * directly, and tests construct a `KartHost` with fake keys.
@@ -52,6 +65,8 @@ class KartHost(
     private val publicBundle: () -> ByteArray?,
     private val unsealSecret: (ByteArray) -> ByteArray?,
     private val pairingStore: KartPairingStore? = null,
+    /** The track/mode label for the beacon, e.g. the loaded cup's name. Read at advertise time. */
+    private val trackName: () -> String = { DEFAULT_TRACK },
 ) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -81,17 +96,9 @@ class KartHost(
     private var server: ServerSocket? = null
     private var started = false
 
-    /** The pair code on screen, if a phone is mid-handshake. Null until [start]. */
-    val pairingCode: String? get() = inner?.pairingCode
-
-    private val _pairingCode = MutableStateFlow<String?>(null)
-
-    /**
-     * [pairingCode] as a flow, for the lobby UI. The inner host only exposes
-     * the code as a plain property, so it is polled while the host runs;
-     * a code that appears between polls shows within a quarter second.
-     */
-    val pairingCodeFlow: StateFlow<String?> = _pairingCode.asStateFlow()
+    /** Identity of the live broadcast, so [refreshBeacon] can rebuild it. Null until bound. */
+    private var broadcastHostId: String? = null
+    private var broadcastPort: Int = 0
 
     /**
      * Resolve the host id, build the [ControllerHost], and start advertising + accepting. Safe to
@@ -108,26 +115,60 @@ class KartHost(
             unsealSecret = unsealSecret,
             loadDeviceKey = ::loadDeviceKey,
             saveDeviceKey = ::saveDeviceKey,
+            openJoin = true,
         )
         inner = host
-        scope.launch { host.lobby.collect { _lobby.value = it } }
-        scope.launch { host.inputs.collect { _inputs.value = it } }
         scope.launch {
-            while (true) {
-                _pairingCode.value = host.pairingCode
-                kotlinx.coroutines.delay(PAIRING_POLL_MS)
+            host.lobby.collect {
+                _lobby.value = it
+                // The beacon carries the count and the joinability, so every
+                // lobby change re-broadcasts: join, leave, race start/end.
+                refreshBeacon()
             }
         }
+        scope.launch { host.inputs.collect { _inputs.value = it } }
         scope.launch { acceptLoop(hostId, host) }
     }
 
     fun stop() {
         runCatching { server?.close() }
         server = null
+        broadcastHostId = null
+        broadcastPort = 0
         advertiser.unadvertise()
         inner?.close()
         inner = null
         scope.cancel()
+    }
+
+    /**
+     * Re-broadcast the beacon for the current lobby. Called on every lobby
+     * change, and by the ViewModel when the track label lands after start.
+     * No-ops until the socket is bound.
+     */
+    fun refreshBeacon() {
+        val hostId = broadcastHostId ?: return
+        val port = broadcastPort.takeIf { it > 0 } ?: return
+        val lobby = latestLobby()
+        advertiser.advertise(
+            friendlyName = android.os.Build.MODEL ?: "Phone",
+            deviceId = hostId,
+            port = port,
+            gameId = "kart",
+            beacon = LanGameBeacon(
+                hostId = hostId,
+                hostName = android.os.Build.MODEL ?: "Phone",
+                gameId = "kart",
+                // NSD supplies the endpoint on resolve; the TXT side of the
+                // beacon never carries an address.
+                hostAddress = "",
+                port = port,
+                playerCount = lobby.slots.size,
+                capacity = ControllerContract.MAX_PLAYERS,
+                track = trackName(),
+                open = !lobby.racing && lobby.slots.size < ControllerContract.MAX_PLAYERS,
+            ),
+        )
     }
 
     private fun acceptLoop(hostId: String, host: ControllerHost) {
@@ -137,12 +178,9 @@ class KartHost(
             Log.status(TAG, "cannot bind a lobby port", e)
             return
         }
-        advertiser.advertise(
-            friendlyName = android.os.Build.MODEL ?: "Phone",
-            deviceId = hostId,
-            port = server.localPort,
-            gameId = "kart",
-        )
+        broadcastHostId = hostId
+        broadcastPort = server.localPort
+        refreshBeacon()
         Log.status(TAG, "lobby open on port ${server.localPort}")
         while (true) {
             val accepted = try {

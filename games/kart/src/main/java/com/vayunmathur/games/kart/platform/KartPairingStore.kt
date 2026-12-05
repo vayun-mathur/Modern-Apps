@@ -12,7 +12,10 @@ import kotlinx.coroutines.flow.map
 private val Context.kartIdentityStore by preferencesDataStore(name = "kart_identity")
 
 /**
- * The phone's long-term secrets: its own ML-KEM identity, and one device key per paired phone.
+ * The phone's long-term identity store: its own ML-KEM identity and stable
+ * host id, plus the remembered device keys the coded controller flow used.
+ * LAN play is open now (no pairing), so the device keys are only ever read
+ * back by the generic coded path, never written by a Kart join.
  *
  * Follows the cast/tv `PairingStore` shape (an [E2eeKeyStore] for
  * `PqcIdentity.loadOrCreate`, plus remembered device keys), with one deliberate

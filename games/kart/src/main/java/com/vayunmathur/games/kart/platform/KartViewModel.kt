@@ -49,9 +49,10 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
      * The identity loads off the main thread (keygen on first run touches the
      * native PQC library): until it lands, [KartHost] refuses handshakes
      * cleanly — the same posture the `{ null }` scaffold had, but only for
-     * the cold-start window rather than forever. The device-key persistence
-     * lives in [KartPairingStore] alongside the identity, outside the backup
-     * set, so a remembered phone re-pairs silently across restarts.
+     * the cold-start window rather than forever. The identity lives in
+     * [KartPairingStore] outside the backup set. LAN joins are open — no
+     * pairing code is ever shown — but each session's channel is still
+     * sealed to this identity, so the broadcast stays the only public part.
      */
     private val pairingStore = KartPairingStore(application)
 
@@ -68,10 +69,9 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
                 ?.takeIf { it.size == com.vayunmathur.sdk.controller.ControllerKeys.SECRET_BYTES }
         },
         pairingStore = pairingStore,
+        // The beacon names the cup on offer once it has loaded.
+        trackName = { _uiState.value.cup?.name ?: "Sunset Oval" },
     )
-
-    /** LAN pair code to show while another phone is joining; null when nobody is pairing. */
-    val pairingCode: StateFlow<String?> = kartHost.pairingCodeFlow
 
     private val _racePhase = MutableStateFlow<RacePhase>(RacePhase.Lobby(kartHost.lobby.value))
     /** Lobby → countdown → race → results. The garage reads this alongside [uiState]. */
@@ -145,6 +145,8 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
                 bestLapMs = session.bestLap,
             ),
         )
+        // The cup name is the beacon's track label; refresh it now it exists.
+        kartHost.refreshBeacon()
     }
 
     override fun startRace() {

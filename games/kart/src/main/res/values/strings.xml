@@ -23,8 +23,8 @@
     <string name="how_to_play">Drive with the touch controls or a gamepad. Friends on the same Wi-Fi can join this lobby from the Games Hub app.</string>
     <!-- KartGameScreen: Drivers currently seated in the LAN lobby. %1$s = comma-joined names -->
     <string name="lobby_drivers">In the lobby: <xliff:g id="names" example="You, Pixel 9">%1$s</xliff:g></string>
-    <!-- KartGameScreen: Pair code a joining phone must type, shown while it pairs. %1$s = six digits -->
-    <string name="lan_pairing_code">LAN pairing code: <xliff:g id="code" example="482916">%1$s</xliff:g> — type it on the joining phone</string>
+    <!-- KartGameScreen: This lobby is broadcast openly on the LAN; anyone nearby can join, no code. Sentence -->
+    <string name="lan_open_lobby">Open LAN game — anyone on this Wi-Fi can join from Games Hub. No code needed.</string>
     <!-- KartGameScreen: Seats taken in the lobby. %1$d = seat count, e.g. 2 -->
     <plurals name="lobby_seats">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> driver in the lobby</item>

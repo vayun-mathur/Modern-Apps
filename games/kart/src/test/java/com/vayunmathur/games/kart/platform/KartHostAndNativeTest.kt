@@ -24,8 +24,6 @@ class KartHostAndNativeTest {
         assertTrue(host.lobby.value.slots.isEmpty())
         assertTrue(host.inputs.value.isEmpty())
         assertNull(host.host)
-        assertNull(host.pairingCode)
-        assertNull(host.pairingCodeFlow.value)
         host.start()
         // Idempotent: a second start is a no-op, not a second lobby.
         host.start()
