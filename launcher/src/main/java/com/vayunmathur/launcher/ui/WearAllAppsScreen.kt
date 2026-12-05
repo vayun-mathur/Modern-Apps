@@ -109,13 +109,5 @@ internal fun WearAllAppsContent(
                 WearAppChip(app) { onLaunch(app) }
             }
         }
-        item {
-            Chip(
-                onClick = onBack,
-                label = { Text(stringResource(R.string.wear_back), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
     }
 }

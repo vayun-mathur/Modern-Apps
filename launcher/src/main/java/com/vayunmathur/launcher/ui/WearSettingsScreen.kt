@@ -1,4 +1,11 @@
 package com.vayunmathur.launcher.ui
+import com.vayunmathur.launcher.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,6 +53,8 @@ internal fun WearSettingsContent(
     onBack: () -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     ScalingLazyColumn(state = listState) {
         item {
@@ -75,13 +84,6 @@ internal fun WearSettingsContent(
                 )
             }
         }
-        item {
-            Chip(
-                onClick = onBack,
-                label = { Text(stringResource(R.string.wear_back), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/launcher/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
     }
 }

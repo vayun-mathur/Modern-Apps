@@ -1,6 +1,7 @@
 package com.vayunmathur.launcher.sync
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import com.vayunmathur.launcher.data.LauncherRepository
 import com.vayunmathur.launcher.domain.ContainerRef
@@ -81,6 +82,10 @@ class WearLauncherSync private constructor(context: Context) {
         }
 
         override fun onMessage(path: String, body: ByteArray) {
+            if (path.endsWith("/open-on-phone")) {
+                runCatching { appContext.startActivity(Intent(appContext, com.vayunmathur.launcher.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                return
+            }
             if (path != WearLauncherProtocol.REQUEST_SYNC_PATH) return
             scope.launch { publishFavorites() }
         }
