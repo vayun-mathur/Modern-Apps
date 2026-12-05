@@ -17,7 +17,6 @@
     <string name="object_not_found">未找到天体：<xliff:g id="object_name" example="Polaris">%1$s</xliff:g></string>
     <string name="off">已关闭</string>
     <string name="planet_mercury">水星</string>
-    <string name="catalog_stars_constellations_dso">星表：<xliff:g id="star_count" example="5000">%1$s</xliff:g> 颗恒星，<xliff:g id="constellation_count" example="88">%2$s</xliff:g> 个星座，<xliff:g id="dso_count" example="110">%3$s</xliff:g> 个深空天体。</string>
     <string name="planet_sun">太阳</string>
     <string name="mag">星等：<xliff:g id="magnitude" example="1.5">%1$s</xliff:g></string>
     <string name="planet_neptune">海王星</string>
@@ -40,7 +39,6 @@
     <string name="search_result_constellation">星座 <xliff:g id="constellation" example="Orion">%1$s</xliff:g></string>
     <string name="planet_moon">月球</string>
     <string name="location">位置</string>
-    <string name="notes_true_north_correction_via_geomagne">注：通过地磁偏角进行真北校正。AR 使用 CameraX + 旋转向量融合。</string>
     <string name="use_current_location">使用当前位置</string>
     <string name="search_result_planet">行星</string>
     <string name="lines_art">显示星座线和艺术形象</string>

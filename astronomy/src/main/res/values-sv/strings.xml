@@ -23,11 +23,9 @@
     <string name="magnitude_limit">Magnitudgräns: <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
     <string name="longitude_deg">Longitudgrader</string>
     <string name="save_location">Spara plats</string>
-    <string name="catalog_stars_constellations_dso">Katalog: <xliff:g id="star_count" example="5000">%1$s</xliff:g> stjärnor, <xliff:g id="constellation_count" example="88">%2$s</xliff:g> stjärnbilder, <xliff:g id="dso_count" example="110">%3$s</xliff:g> djuprymdsobjekt.</string>
     <string name="off">Av</string>
     <string name="constellations">Stjärnbilder</string>
     <string name="lines_only">Endast linjer</string>
-    <string name="notes_true_north_correction_via_geomagne">Obs: Korrigering för geografisk nord via geomagnetisk deklination. AR använder CameraX och sammanslagning av rotationsvektorer.</string>
     <string name="lines_art">Linjer och illustrationer</string>
     <string name="location">Plats</string>
     <string name="coordinate_grid_whole_sphere">Koordinatnät (hela sfären)</string>

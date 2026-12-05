@@ -21,12 +21,10 @@
     <string name="magnitude_limit">Maqnituda həddi: <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
     <string name="longitude_deg">Uzunluq (dərəcə)</string>
     <string name="save_location">Məkanı yadda saxla</string>
-    <string name="catalog_stars_constellations_dso">Kataloq: <xliff:g id="star_count" example="5000">%1$s</xliff:g> ulduz, <xliff:g id="constellation_count" example="88">%2$s</xliff:g> bürc, <xliff:g id="dso_count" example="110">%3$s</xliff:g> Dərin Kosmos Obyekti.</string>
     <string name="off">Söndürülüb</string>
     <string name="display">Ekran</string>
     <string name="constellations">Bürclər</string>
     <string name="lines_only">Yalnız xətlər</string>
-    <string name="notes_true_north_correction_via_geomagne">Qeydlər: Geomaqnit meyli vasitəsilə əsl şimala düzəliş. AR, CameraX və fırlanma vektoru sintezindən istifadə edir.</string>
     <string name="lines_art">Xətlər və incəsənət</string>
     <string name="location">Yerləşmə</string>
     <string name="coordinate_grid_whole_sphere">Koordinat şəbəkəsi (bütün kürə)</string>

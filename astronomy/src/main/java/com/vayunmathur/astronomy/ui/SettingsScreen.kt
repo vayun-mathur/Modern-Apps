@@ -200,26 +200,6 @@ fun SettingsScreen(
                     }
                 }
 
-                SettingsDivider()
-
-                Column(
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.notes_true_north_correction_via_geomagne),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                    Text(
-                        stringResource(
-                            R.string.catalog_stars_constellations_dso,
-                            state.starCount,
-                            state.constellationCount,
-                            state.deepSkyCount,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
             }
         }
     }

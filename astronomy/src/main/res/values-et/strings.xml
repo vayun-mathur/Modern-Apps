@@ -40,8 +40,6 @@
     <string name="off">Pole kasutusel</string>
     <string name="lines_only">Vaid jooned</string>
     <string name="lines_art">Jooned + graafika</string>
-    <string name="notes_true_north_correction_via_geomagne">Märkus: Tegeliku põhjasuuna korrigeerimine geomagneetilise deklinatsiooni abil. AR kasutab CameraX-i ja pöördevektori ühendamist.</string>
-    <string name="catalog_stars_constellations_dso">Kataloog: <xliff:g id="star_count" example="5000">%1$s</xliff:g> tähte, <xliff:g id="constellation_count" example="88">%2$s</xliff:g> tähekogu, <xliff:g id="dso_count" example="110">%3$s</xliff:g> Messier\' kataloogi objekti.</string>
     <string name="rise_transit_set">Tõus / Kulminatsioon / Loojang</string>
     <string name="transit_1">Kulminatsioon: <xliff:g id="time" example="21:30">%1$s</xliff:g> ?:</string>
     <string name="ra_h_h">Otsetõus tundides: <xliff:g id="hours" example="5.5">%1$s</xliff:g> t</string>

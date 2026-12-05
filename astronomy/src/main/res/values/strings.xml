@@ -60,7 +60,6 @@
     <!-- SettingsPage: button to save manually entered location. Verb. -->
     <string name="save_location">Save location</string>
     <!-- SettingsPage: footer showing catalog stats. %1$s = star count, %2$s = constellation count, %3$s = DSO count -->
-    <string name="catalog_stars_constellations_dso">Catalog: <xliff:g id="star_count" example="5000">%1$s</xliff:g> stars, <xliff:g id="constellation_count" example="88">%2$s</xliff:g> constellations, <xliff:g id="dso_count" example="110">%3$s</xliff:g> DSO.</string>
     <!-- SettingsPage: option in dropdown meaning disabled -->
     <string name="off">Off</string>
     <!-- SettingsPage: section header for display options -->
@@ -71,7 +70,6 @@
     <string name="lines_only">Lines only</string>
     <!-- SettingsPage: toggle to show sky below horizon (full sphere) -->
     <!-- SettingsPage: footer note explaining true north correction and AR implementation -->
-    <string name="notes_true_north_correction_via_geomagne">Notes: True north correction via geomagnetic declination. AR uses CameraX + rotation vector fusion.</string>
     <!-- SettingsPage: dropdown option to show constellation lines plus artwork -->
     <string name="lines_art">Lines + art</string>
     <!-- SettingsPage: section header for location settings -->

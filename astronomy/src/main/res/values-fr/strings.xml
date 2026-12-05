@@ -22,10 +22,8 @@
     <string name="magnitude_limit">Magnitude limite : <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
     <string name="longitude_deg">Longitude (°)</string>
     <string name="save_location">Enregistrer la position</string>
-    <string name="catalog_stars_constellations_dso">Catalogue : <xliff:g id="star_count" example="5000">%1$s</xliff:g> étoiles, <xliff:g id="constellation_count" example="88">%2$s</xliff:g> constellations, <xliff:g id="dso_count" example="110">%3$s</xliff:g> objets du ciel profond.</string>
     <string name="constellations">Constellations</string>
     <string name="lines_only">Lignes uniquement</string>
-    <string name="notes_true_north_correction_via_geomagne">Remarques : correction du nord vrai via la déclinaison géomagnétique. La RA utilise CameraX et la fusion du vecteur de rotation.</string>
     <string name="lines_art">Lignes + illustrations</string>
     <string name="location">Position</string>
     <string name="coordinate_grid_whole_sphere">Grille de coordonnées (sphère entière)</string>
