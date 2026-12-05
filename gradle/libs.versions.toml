@@ -36,6 +36,7 @@ kotlinxDatetime = "0.8.0"
 
 # AndroidX – core & lifecycle
 coreKtx = "1.19.1"
+coreSplashscreen = "1.2.0"
 fragmentKtx = "1.9.1"
 lifecycle = "2.11.0"
 savedstate = "1.5.0"
@@ -218,6 +219,7 @@ kotlin-parcelize-runtime = { group = "org.jetbrains.kotlin", name = "kotlin-parc
 
 # AndroidX – core & lifecycle
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-fragment-ktx = { group = "androidx.fragment", name = "fragment-ktx", version.ref = "fragmentKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }

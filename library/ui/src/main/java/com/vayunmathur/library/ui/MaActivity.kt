@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 
 /**
@@ -21,6 +22,11 @@ import androidx.fragment.app.FragmentActivity
  * notification channels, intent capture). `onNewIntent` / `onStart` /
  * `onStop` / `onDestroy` overrides stay in the app untouched.
  *
+ * Cold start shows the shared custom splash (the app's launcher icon on the
+ * theme background, from `Theme.General` in `:library`) via
+ * [installCustomSplash]: it is never held and has no exit animation, so the
+ * first frame replaces it the moment that frame is ready.
+ *
  * Apps with their own theme (a game theme, office's dark chrome, the TV
  * receiver theme) override [AppTheme]; the one TV activity without
  * edge-to-edge sets [edgeToEdge] to false.
@@ -32,6 +38,7 @@ abstract class MaActivity : ComponentActivity() {
     private val firstFrameGate = FirstFrameGate()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installCustomSplash()
         StartupTiming.mark(StartupMarks.ACTIVITY_CREATE)
         super.onCreate(savedInstanceState)
         if (edgeToEdge) applyEdgeToEdge()
@@ -102,6 +109,7 @@ abstract class MaFragmentActivity : FragmentActivity() {
     private val firstFrameGate = FirstFrameGate()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installCustomSplash()
         StartupTiming.mark(StartupMarks.ACTIVITY_CREATE)
         super.onCreate(savedInstanceState)
         if (edgeToEdge) applyEdgeToEdge()
@@ -140,4 +148,18 @@ abstract class MaFragmentActivity : FragmentActivity() {
         StartupTiming.mark(StartupMarks.CONTENT_SET)
         firstFrameGate.attach(this, window.decorView)
     }
+}
+
+/**
+ * Installs the Android 12+ splash for a shared-shell activity. Must run
+ * before `super.onCreate`. The splash is never kept on screen (the first
+ * frame dismisses it as soon as it is ready — no artificial hold), and the
+ * exit listener removes the splash view immediately instead of playing the
+ * system exit animation: the splash background is the window background, so
+ * an instant removal is invisible, while any fade would only linger.
+ */
+private fun ComponentActivity.installCustomSplash() {
+    val splash = installSplashScreen()
+    splash.setKeepOnScreenCondition { false }
+    splash.setOnExitAnimationListener { provider -> provider.remove() }
 }

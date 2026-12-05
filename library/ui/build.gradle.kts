@@ -35,6 +35,10 @@ dependencies {
     // on every app's compile classpath. R8 strips them from APKs whose app never touches
     // a fragment (only passwords/photos keep them, and they already ship fragment anyway).
     api(libs.androidx.fragment.ktx)
+    // MaActivity/MaFragmentActivity install the Android 12+ splash (see library
+    // Theme.General for its icon/background). Apps never name this type, but the
+    // splash view is created against the activity, so it ships as implementation.
+    implementation(libs.androidx.core.splashscreen)
     // NavigationSuiteScaffold / currentWindowAdaptiveInfo used (via the facade) by openassistant.
     api(libs.androidx.compose.material3.adaptive.navigation.suite)
     // V2 adaptive info (currentWindowAdaptiveInfoV2) used by the facade in MaterialFunctions.kt.
