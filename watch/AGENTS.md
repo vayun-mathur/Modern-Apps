@@ -24,6 +24,14 @@ the peer. `platform/BootReceiver` restarts it on boot/replacement.
 The single status screen renders `ConduitRuntime.state` (link state,
 registered apps, per-app counters) and offers the Bluetooth
 permission grant.
+**Scheduled push sync:** `service/ConduitSyncScheduler` (started by
+`ConduitService`) maintains the persisted registry of sync-capable
+apps (`ConduitSyncRegistry`: every appId that has registered with
+the conduit, with its package — new apps opt in by registering) and
+fires the `ConduitSync.ACTION` intent at each registered app on
+three triggers: the RFCOMM link connecting, a phone app registering,
+and `service/ConduitSyncWorker`'s 15-minute WorkManager period.
+Absent apps are tolerated; the intent carries only the appId.
 **Entry points + reading order:** `Route` (`Status`) → `MainActivity.kt`
 → `Navigation.kt` → `ui/WatchStatusScreen.kt`; service side:
 `service/ConduitService.kt` → `:library:wearlink` conduit package.

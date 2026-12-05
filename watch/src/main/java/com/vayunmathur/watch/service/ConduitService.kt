@@ -11,6 +11,9 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.vayunmathur.library.wearlink.conduit.ConduitHost
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Foreground host for the one WearLink conduit on this device.
@@ -25,10 +28,13 @@ import com.vayunmathur.library.wearlink.conduit.ConduitHost
 class ConduitService : Service() {
     private lateinit var host: ConduitHost
     private var foregroundStarted = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private lateinit var syncScheduler: ConduitSyncScheduler
 
     override fun onCreate() {
         super.onCreate()
         host = ConduitHost(applicationContext)
+        syncScheduler = ConduitSyncScheduler(applicationContext, scope)
         createChannel()
     }
 
@@ -40,6 +46,7 @@ class ConduitService : Service() {
         startForegroundNow()
         if (!foregroundStarted) return START_NOT_STICKY
         host.start()
+        syncScheduler.start()
         return START_STICKY
     }
 
