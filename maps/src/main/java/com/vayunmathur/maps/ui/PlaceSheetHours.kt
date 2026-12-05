@@ -17,6 +17,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.util.DateNameStyle
 import com.vayunmathur.library.ui.IconSchedule
 import com.vayunmathur.library.ui.ListItem
@@ -65,7 +66,7 @@ internal fun OsmHours(openingHours: OpeningHours, todayOverride: Pair<DayOfWeek,
         ) {
             showDetails = !showDetails
         }
-        if (showDetails) {
+        ExpandVisibility(visible = showDetails) {
             Spacer(Modifier.padding(2.dp))
             Card(shape = verticalShape(1, 2)) {
                 for ((day, hours) in openingHours.openingHours()) {
