@@ -63,7 +63,7 @@ pub struct LayerMesh {
 ///
 /// Kept apart from [`LayerMesh`] because it is neither a flat 2D layer nor drawn through the fill
 /// pipeline: its vertices carry a height, a normal and a per-vertex colour, and it draws through
-/// the building pipeline WS-A added with depth on. Empty on every tile below z14 and on any tile
+/// the building pipeline WS-A added with depth on. Empty on every tile below z13 and on any tile
 /// with no `buildings` layer.
 #[derive(Default)]
 pub struct BuildingMesh {
@@ -232,7 +232,7 @@ pub struct TileMesh {
     pub x: u32,
     pub y: u32,
     pub meshes: Vec<LayerMesh>,
-    /// The tile's extruded 3D buildings, or an empty mesh below z14 / where the tile has none.
+    /// The tile's extruded 3D buildings, or an empty mesh below z13 / where the tile has none.
     /// Drawn depth-tested through the building pipeline, not in the flat layer loop.
     pub buildings: BuildingMesh,
     /// The tile's DEM-displaced ground grid (WS-G), or an empty mesh where the tile carries no

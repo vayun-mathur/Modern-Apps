@@ -33,7 +33,7 @@ pub struct Pipelines {
     /// The 3D building pipeline (WS-A): the extruded walls and roof caps of the `buildings` layer.
     /// Its own vertex format — position + height + normal + per-vertex ARGB colour — and its own
     /// `building.vert`/`building.frag`, depth-tested ([`Depth::TestWrite`]) so buildings occlude
-    /// one another and the basemap at z14+. Takes the push-only [`layout`](Self::layout): it samples
+    /// one another and the basemap at z13+. Takes the push-only [`layout`](Self::layout): it samples
     /// no atlas, its colour is per-vertex. At pitch 0 its vertex shader collapses to the footprint,
     /// so the flat map is unchanged.
     pub building: vk::Pipeline,

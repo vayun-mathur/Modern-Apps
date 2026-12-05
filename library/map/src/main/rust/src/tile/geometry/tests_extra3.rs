@@ -270,7 +270,7 @@ fn a_building_with_no_side_table_still_extrudes_a_default_box() {
 #[test]
 fn buildings_are_not_extruded_far_below_their_zoom() {
     use tilecodec::mamaps::body::BuildingAttrs;
-    // A coarse tile outside the z14 ancestor window carries no buildings at all, the same gate
+    // A coarse tile outside the z13 ancestor window carries no buildings at all, the same gate
     // every zoomed-in layer uses.
     let coarse = build(
         &building_body(Some(BuildingAttrs { height: 300, ..Default::default() })),
@@ -281,4 +281,20 @@ fn buildings_are_not_extruded_far_below_their_zoom() {
         false,
     );
     assert!(coarse.buildings.indices.is_empty(), "a z5 tile is far below the buildings zoom");
+}
+
+#[test]
+fn buildings_enter_the_ancestor_window_exactly_at_the_style_floor() {
+    use tilecodec::mamaps::body::BuildingAttrs;
+    // deepest = z + ANCESTOR_DEPTH(4): a z9 tile stands in for zooms up to z13, so it must
+    // carry buildings for the z13 floor; a z8 tile tops out at z12 and must not.
+    let body = building_body(Some(BuildingAttrs { height: 300, ..Default::default() }));
+    let layers = style::layers();
+    let at_edge = build(&body, layers, 9, 0, 256, false);
+    assert!(!at_edge.buildings.indices.is_empty(), "a z9 ancestor of a z13 view carries buildings");
+    let below = build(&body, layers, 8, 0, 128, false);
+    assert!(
+        below.buildings.indices.is_empty(),
+        "a z8 tile never stands in at z13, so carries none"
+    );
 }
