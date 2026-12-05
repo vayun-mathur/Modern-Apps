@@ -84,10 +84,13 @@ class MainActivity : MaActivity() {
         // the Watch app owns the conduit link and its permission.
         val wearSync = com.vayunmathur.camera.platform.WearCameraSync.get(this)
         wearSync.viewModel = viewModel
-        wearSync.start()
-        // The watch leaves its "Open in phone" button only while this is
-        // set; onDestroy clears it, returning the watch to that button.
-        wearSync.setPhoneOpen(true)
+        // The viewfinder is the first frame; the watch companion link is
+        // not. Start it (and the phone-open flag the watch reads) once
+        // the first frame is drawn; onDestroy still clears the flag.
+        deferAfterFirstFrame {
+            wearSync.start()
+            wearSync.setPhoneOpen(true)
+        }
     }
 
     override fun onDestroy() {
