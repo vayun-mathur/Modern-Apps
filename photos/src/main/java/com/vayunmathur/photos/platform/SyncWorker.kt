@@ -459,7 +459,12 @@ private class CursorScope(
     val favoriteChanges: MutableMap<Long, Boolean> = mutableMapOf(),
 )
 
-private fun processCursor(cursor: android.database.Cursor, isVideo: Boolean, scope: CursorScope) {
+private fun processCursor(
+    cursor: android.database.Cursor,
+    isVideo: Boolean,
+    scope: CursorScope,
+    resolver: ContentResolver? = null,
+) {
     val cols = CursorColumns(cursor, isVideo)
     val baseUri = if (isVideo) {
         MediaStore.Video.Media.EXTERNAL_CONTENT_URI
@@ -468,7 +473,7 @@ private fun processCursor(cursor: android.database.Cursor, isVideo: Boolean, sco
     }
     while (cursor.moveToNext()) {
         try {
-            readCursorRow(cursor, cols, isVideo, baseUri, scope)
+            readCursorRow(cursor, cols, isVideo, baseUri, scope, resolver)
         } catch (e: CursorIndexOutOfBoundsException) {
             Log.error("SyncWorker", "Error processing photo/video from cursor", e)
         } catch (e: IllegalStateException) {
@@ -483,6 +488,7 @@ private fun readCursorRow(
     isVideo: Boolean,
     baseUri: Uri,
     scope: CursorScope,
+    resolver: ContentResolver? = null,
 ) {
     val id = cursor.getLong(cols.id)
     val name = cursor.getString(cols.name)
@@ -493,8 +499,24 @@ private fun readCursorRow(
         cursor.getLong(cols.dateAdded) * MILLIS_PER_SECOND
     }
     val dateModified = cursor.getLong(cols.dateModified)
-    val width = cursor.getInt(cols.width)
-    val height = cursor.getInt(cols.height)
+    var width = cursor.getInt(cols.width)
+    var height = cursor.getInt(cols.height)
+    // MediaStore can carry 0x0 for a still whose file metadata is fine (row
+    // scanned before dimensions landed, or an unsizable container): derive
+    // the size from the file header rather than persisting/displaying 0x0.
+    if (!isVideo && (width <= 0 || height <= 0) && resolver != null) {
+        val derived = runCatching {
+            resolver.openInputStream(ContentUris.withAppendedId(baseUri, id))?.use { input ->
+                com.vayunmathur.photos.domain.ImageDimensionParser.forBytes(
+                    com.vayunmathur.photos.domain.ImageDimensionParser.readHeader(input)
+                )
+            }
+        }.getOrNull()
+        if (derived?.isValid == true) {
+            width = derived.width
+            height = derived.height
+        }
+    }
     val isTrashed = cursor.getInt(cols.isTrashed) == 1
     val mimeType = cursor.getString(cols.mimeType)
     val album = cursor.getString(cols.album)
@@ -535,7 +557,8 @@ private fun queryMediaStore(
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
             putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
         }
-        context.contentResolver.query(uri, projection, bundle, null)?.use { processCursor(it, isVideo, scope) }
+        context.contentResolver.query(uri, projection, bundle, null)
+            ?.use { processCursor(it, isVideo, scope, context.contentResolver) }
     } catch (e: SecurityException) {
         Log.error("SyncWorker", "Error querying MediaStore for $kind", e)
     } catch (e: IllegalArgumentException) {
