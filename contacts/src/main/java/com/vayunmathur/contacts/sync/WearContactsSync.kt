@@ -162,6 +162,17 @@ class WearContactsSync(
         }
     }
 
+    /**
+     * Push the current snapshot now, on request from outside this
+     * process's own triggers: the Watch app's scheduled sync-trigger
+     * intent (see [ConduitSyncTriggerReceiver]) and the watch's own
+     * snapshot request both land here, on the same publish path as the
+     * Connected/book-change triggers. Safe when idle: an undelivered
+     * publish is retried by the Connected trigger once the conduit
+     * link is up.
+     */
+    fun triggerPush() = republish()
+
     private fun republish() {
         scope.launch(Dispatchers.IO) {
             runCatching { publishWearContacts(loadWearContacts(context)) }
