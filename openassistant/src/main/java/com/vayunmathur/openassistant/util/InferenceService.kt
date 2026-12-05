@@ -240,15 +240,45 @@ class InferenceService : Service() {
         if (intent == null) return START_STICKY
         intent.setExtrasClassLoader(SecureResultReceiver::class.java.classLoader)
 
-        val conversationId = intent.getLongExtra("conversation_id", -1L)
-        val userMessageId = intent.getLongExtra("user_message_id", -1L)
-        val userText = intent.getStringExtra("user_text") ?: ""
-        val audioPath = intent.getStringExtra("audio_path")
-        val schema = intent.getStringExtra("schema")
-        val receiver = IntentCompat.getParcelableExtra(intent, "RECEIVER", ResultReceiver::class.java)
+        // Extras arrive from other apps' processes, so unmarshalling can
+        // throw BadParcelableException (e.g. a ResultReceiver subclass the
+        // sender shipped but this app does not: the sdk:openassistant
+        // SecureResultReceiver crashed this service that way) or a plain
+        // ClassCastException for a mistyped extra. Uncaught, that kills the
+        // process ("Unable to start service") instead of failing one call.
+        // Read the receiver first so a later bad extra can still be answered
+        // with an error; a bad receiver itself leaves no channel to answer
+        // on, so that request is only logged and dropped.
+        val receiver = try {
+            IntentCompat.getParcelableExtra(intent, "RECEIVER", ResultReceiver::class.java)
+        } catch (expected: RuntimeException) {
+            Log.error("InferenceService", "Unreadable RECEIVER extra; dropping request", expected)
+            return START_STICKY
+        }
 
-        val imageUris = IntentCompat.getParcelableArrayListExtra(intent, "image_uris", Uri::class.java)
-        val staticImagePaths = intent.getStringArrayExtra("image_paths") ?: emptyArray()
+        val conversationId: Long
+        val userMessageId: Long
+        val userText: String
+        val audioPath: String?
+        val schema: String?
+        val imageUris: ArrayList<Uri>?
+        val staticImagePaths: Array<String>
+        try {
+            conversationId = intent.getLongExtra("conversation_id", -1L)
+            userMessageId = intent.getLongExtra("user_message_id", -1L)
+            userText = intent.getStringExtra("user_text") ?: ""
+            audioPath = intent.getStringExtra("audio_path")
+            schema = intent.getStringExtra("schema")
+            imageUris = IntentCompat.getParcelableArrayListExtra(intent, "image_uris", Uri::class.java)
+            staticImagePaths = intent.getStringArrayExtra("image_paths") ?: emptyArray()
+        } catch (expected: RuntimeException) {
+            Log.error("InferenceService", "Unreadable intent extras; dropping request", expected)
+            receiver?.send(
+                RESULT_ERROR_CODE,
+                Bundle().apply { putString("error", "Unreadable request extras") },
+            )
+            return START_STICKY
+        }
 
         serviceScope.launch {
             val imagePathsFromUris = imageUris?.mapNotNull { uri ->
@@ -736,64 +766,3 @@ class InferenceService : Service() {
     }
 }
 
-/** Message persistence for [InferenceService], split out of the service class. */
-internal class MessageStore(
-    private val messageDao: MessageDao,
-    private val conversationDao: ConversationDao,
-) {
-    /** Conversation history, oldest first. */
-    suspend fun history(id: Long): List<DbMessage> = messageDao.getByConversation(id)
-
-    /** Stores a finished reply: the prose as its text, any A2UI block beside it. */
-    suspend fun storeReply(id: Long, reply: String) {
-        val split = splitA2ui(reply, streaming = false)
-        val shown = if (split.visible.isBlank() && split.json == null) reply else split.visible
-        updateMessage(id, shown, split.json)
-    }
-
-    /** Inserts a message and returns its row id. */
-    suspend fun upsert(msg: DbMessage): Long = messageDao.upsert(msg)
-
-    /** Replaces a message's text and A2UI payload. */
-    suspend fun updateMessage(id: Long, text: String, a2ui: String? = null) {
-        val existing = messageDao.getById(id) ?: return
-        upsert(existing.copy(text = text, a2ui = a2ui))
-    }
-
-    /** Converts a persisted pending tool call back to its domain form. */
-    fun pendingToDomain(entity: PendingToolCallEntity): PendingToolCall = PendingToolCall(
-        id = entity.id,
-        name = entity.toolName,
-        args = runCatching {
-            Json.parseToJsonElement(entity.argsJson).jsonObject
-                .mapValues { it.value.jsonPrimitive.content }
-        }.getOrDefault(emptyMap()),
-        summary = entity.summary,
-        createdAtMillis = entity.createdAt,
-        expiresAtMillis = entity.expiresAt,
-        consumed = entity.consumed,
-    )
-
-    /** Converts a domain pending tool call to its persisted form. */
-    fun pendingToEntity(
-        pending: PendingToolCall,
-        conversationId: Long,
-    ): PendingToolCallEntity = PendingToolCallEntity(
-        id = pending.id,
-        conversationId = conversationId,
-        toolName = pending.name,
-        argsJson = JsonObject(pending.args.mapValues { JsonPrimitive(it.value) }).toString(),
-        summary = pending.summary,
-        createdAt = pending.createdAtMillis,
-        expiresAt = pending.expiresAtMillis,
-        consumed = pending.consumed,
-    )
-
-    /** Sets the conversation title. */
-    suspend fun updateTitle(id: Long, title: String) {
-        val oldConversation = conversationDao.getById(id)
-        if (oldConversation != null) {
-            conversationDao.upsert(oldConversation.copy(title = title))
-        }
-    }
-}

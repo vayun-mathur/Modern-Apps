@@ -300,6 +300,44 @@ class InferenceServiceFakeEngineTest {
         assertEquals(0, code); assertEquals("""{"name":"Ada"}""", data?.getString("json_result"))
     }
 
+    @Test fun badReceiverExtraDoesNotCrashService() {
+        // Regression: a foreign/mistyped RECEIVER extra (the sdk:openassistant
+        // SecureResultReceiver subclass the OA app cannot unmarshal arrived
+        // this way and killed the process in onStartCommand) must be dropped,
+        // not crash the service. A mistyped extra stands in for the
+        // ClassNotFound parcel failure, which Robolectric cannot reproduce
+        // with every class on one classpath.
+        val service = startService(FakeEngine())
+        val intent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "extract")
+            putExtra("schema", "{}")
+            putExtra("RECEIVER", "not-a-receiver")
+        }
+        assertEquals(android.app.Service.START_STICKY, service.onStartCommand(intent, 0, 1))
+    }
+
+    @Test fun badExtraWithGoodReceiverGetsErrorResult() {
+        val receiver = CapturingReceiver()
+        val service = startService(FakeEngine())
+        val intent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "extract")
+            putExtra("schema", "{}")
+            putExtra("RECEIVER", receiver)
+            // A mistyped extra (a String where a Uri list belongs): reading
+            // it must fail in the service, which then answers on the good
+            // receiver instead of crashing.
+            putExtra("image_uris", "not-a-uri-list")
+        }
+        assertEquals(android.app.Service.START_STICKY, service.onStartCommand(intent, 0, 1))
+        assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "receiver should get an error result")
+        val (code, data) = synchronized(receiver.results) { receiver.results.first() }
+        assertEquals(-1, code)
+        // Robolectric's Bundle returns null for a mistyped extra instead of
+        // throwing, so the request may fail downstream rather than at read
+        // time; either way it must end in an error result, never a crash.
+        assertTrue(data?.getString("error")!!.isNotBlank())
+    }
+
     @Test fun intentInferenceRejectsWronglyTypedFields() {
         // The schema says "name" is a string; a numeric name must not be
         // delivered to the caller as a successful extraction.

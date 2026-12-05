@@ -27,7 +27,7 @@ _Install: ./install openassistant (dev by default)._
 - Tool names are snake_case (`get_notes`, `add_to_memory`, `translate_text`), matching what LiteRT-LM exposed; the system prompt references them. Add a tool in `domain/AssistantToolSpecs.kt` AND `platform/AssistantTools.kt` (an init check fails if they disagree)
 - Model files live in `getExternalFilesDir(null)/gemma4/` (text, embed, head, vision, audio, tokenizer); the vision/audio towers load lazily and unload after 3 idle minutes
 - Photo attachments: Send in `ui/LiteRTChatUi` awaits the picker copy jobs before dispatching, so the photos shown in the composer are the files bound to the sent `Message.imagePaths` and the inference request. Stored image paths ride `HistoryTurn.imagePaths` through `domain/HistoryFit` (oldest turns drop whole when the history no longer fits) and are re-encoded by the vision tower on each turn, so a photo stays visible to the model on later turns
-- `util/` is NOT a closed package root — don't add more files there (it holds only `InferenceService`); assistant surfaces are in `service/`
+- `util/` is NOT a closed package root — don't add more files there (it holds only `InferenceService` + its `MessageStore`); assistant surfaces are in `service/`
 - A2UI: the model writes only ```` ```a2ui {"components":[...],"data":{...}} ```` and `domain/A2uiEnvelope` adds the protocol envelope. Surface id is `m<messageId>`; the block is stored in `Message.a2ui` (DB v4) and replayed by `platform/A2uiController.sync`. androidx.a2ui ships no renderer — `ui/A2uiSurfaceView` is ours. Add a component in `platform/AssistantCatalog` (schema + prompt line together) AND the `when` in `A2uiSurfaceView`
 - `AssistantCatalog.PROMPT_SECTION` is appended to every system prompt, so changing it (or the catalog) invalidates the baked `gemma4_prefix.kv`: still correct, but first turns prefill until it is rebaked with `bake_gemma4_prefix`
 - The system header (default prompt + A2UI section + all tool declarations) is prefilled on every cold turn; `domain/PromptBudgetTest` pins its total size — keep prompt/tool-description edits within that budget
@@ -87,7 +87,8 @@ _Install: ./install openassistant (dev by default)._
 - com/vayunmathur/openassistant/platform/A2uiController.kt — owns the A2UI engine; events → user turns
 - com/vayunmathur/openassistant/platform/A2uiComposeState.kt — snapshot-state registry + data model
 ### util/ — inference service
-- com/vayunmathur/openassistant/util/InferenceService.kt
+- com/vayunmathur/openassistant/util/InferenceService.kt — `onStartCommand` reads cross-app extras defensively: an unmarshallable/mistyped extra is logged and dropped (with an error result when the receiver itself read cleanly), never a process crash
+- com/vayunmathur/openassistant/util/MessageStore.kt — message/pending-call persistence for InferenceService
 
 ## Verify (this module only)
 ```
