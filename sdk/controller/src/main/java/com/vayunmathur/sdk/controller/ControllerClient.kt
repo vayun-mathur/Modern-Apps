@@ -132,6 +132,8 @@ class ControllerClient(
     private var pendingTranscript: ControllerTranscript? = null
     private var pendingHostId: String? = null
     private var pendingWantsCode = false
+    /** True when the tapped beacon advertised an open lobby: pair without any code. */
+    private var pendingOpenJoin = false
 
     private fun runHandshake(host: ControllerHostInfo) {
         _state.value = ClientState.CONNECTING
@@ -147,13 +149,27 @@ class ControllerClient(
         val transcript = ControllerTranscript()
         pendingTranscript = transcript
         pendingHostId = host.id
+        pendingOpenJoin = host.openJoin
         val remembered = loadDeviceKey(host.id)
         val keys = negotiateSecret(socket, transcript, remembered) ?: return
         pendingKeys = keys
-        if (!pendingWantsCode && remembered != null) {
-            proveRemembered(socket, keys, transcript, remembered)
+        when {
+            // Open LAN beacon: the host pairs on connect, so the next frame
+            // is PAIR_OK and there is never a code to type.
+            pendingOpenJoin -> proveOpen(socket)
+            !pendingWantsCode && remembered != null ->
+                proveRemembered(socket, keys, transcript, remembered)
+            else -> _state.value = ClientState.AWAITING_CODE
+        }
+    }
+
+    /** Read the open host's immediate PAIR_OK. No proof is sent and no key is persisted. */
+    private fun proveOpen(socket: ControllerSocket) {
+        val answer = socket.receive() ?: return failed(socket)
+        if (answer.message is ControllerPairOk) {
+            _state.value = ClientState.PAIRED
         } else {
-            _state.value = ClientState.AWAITING_CODE
+            failed(socket)
         }
     }
 

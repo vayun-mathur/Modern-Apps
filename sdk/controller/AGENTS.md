@@ -30,9 +30,10 @@ baked in so only `ControllerSocket` changes underneath.
 - com/vayunmathur/sdk/controller/ControllerSocket.kt — TCP socket, both ends
 - com/vayunmathur/sdk/controller/ControllerDiscovery.kt — mDNS browse (phone side)
 - com/vayunmathur/sdk/controller/ControllerAdvertiser.kt — mDNS register (TV side)
-- com/vayunmathur/sdk/controller/ControllerHost.kt — N player slots, replay window, rate limit
+- com/vayunmathur/sdk/controller/LanBeacon.kt — open-LAN beacon (TXT encode/decode) + last-seen expiry tracker
+- com/vayunmathur/sdk/controller/ControllerHost.kt — N player slots, replay window, rate limit; `openJoin` hosts pair on connect with no code
 - com/vayunmathur/sdk/controller/ControllerInputGate.kt — per-player replay + rate-limit policy (JVM-testable)
-- com/vayunmathur/sdk/controller/ControllerClient.kt — connect/pair/join/input emit
+- com/vayunmathur/sdk/controller/ControllerClient.kt — connect/pair/join/input emit; open beacons skip the code state
 
 ## Verify (this module only)
 ```

@@ -57,6 +57,14 @@ class ControllerHost(
     private val unsealSecret: (sealed: ByteArray) -> ByteArray?,
     private val loadDeviceKey: (senderId: String) -> ByteArray?,
     private val saveDeviceKey: (senderId: String, key: ByteArray) -> Unit,
+    /**
+     * True for an open LAN lobby: any phone that connects is paired
+     * immediately — no code on screen, no proof, no approval step. The
+     * session secret is still sealed and the channel still encrypted; only
+     * the human ritual is gone. Full and racing lobbies still refuse joins
+     * in [admitPlayer]. Defaults to the coded flow every existing host uses.
+     */
+    private val openJoin: Boolean = false,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -217,6 +225,18 @@ class ControllerHost(
         keys: ControllerKeys,
         transcript: ControllerTranscript,
     ) {
+        if (openJoin) {
+            // Open LAN: tell the phone no code is coming, then pair it on the
+            // spot. The phone's next message is its JOIN — see runJoined.
+            if (socket.send(ControllerPairRequired(code = false)) == null ||
+                socket.send(ControllerPairOk(deviceKey = null)) == null
+            ) {
+                socket.close()
+                return
+            }
+            runJoined(socket, hello, keys, deviceKey = null)
+            return
+        }
         val remembered = loadDeviceKey(hello.senderId)
         var wantsCode = remembered == null || !hello.paired
         val gate = ControllerPairingGate()

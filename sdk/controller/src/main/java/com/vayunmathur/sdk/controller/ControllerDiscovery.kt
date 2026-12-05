@@ -11,20 +11,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 private const val TAG = "ControllerDiscovery"
 
-/** Friendly name, e.g. "Living Room TV". */
-private const val TXT_FRIENDLY_NAME = "fn"
-
-/** The protocol version the host speaks. */
+/** The protocol version the host speaks. The remaining TXT keys live on [LanGameBeacon]. */
 private const val TXT_PROTOCOL_VERSION = "pv"
 
-/** The host's own stable id. Stable across renames, unlike the instance name. */
-private const val TXT_ID = "id"
-
-/** The game this lobby is for, e.g. "kart" - informational, so a phone can label what it found. */
-private const val TXT_GAME_ID = "gameId"
+/** How often the browse prunes games whose beacons have stopped. */
+private const val PRUNE_INTERVAL_MS = 5_000L
 
 /** One TV hosting a controller lobby, as resolved from mDNS. */
 data class ControllerHostInfo(
@@ -35,7 +30,36 @@ data class ControllerHostInfo(
     val port: Int,
     val protocolVersion: Int,
     val gameId: String,
-)
+    /** Drivers already seated, from the host's beacon. 0 when the host does not broadcast it. */
+    val playerCount: Int = 0,
+    /** Seats the host offers, from the host's beacon. 0 when the host does not broadcast it. */
+    val capacity: Int = 0,
+    /** Track/mode being played, from the host's beacon, when the game labels it. */
+    val track: String = "",
+    /**
+     * True when this host takes unilateral joins: tapping it connects and
+     * seats the phone with no pairing code and no host approval. Only hosts
+     * that broadcast `open = 1` (open LAN games) set it; coded hosts keep
+     * the pairing flow.
+     */
+    val openJoin: Boolean = false,
+) {
+    /** True when every seat is taken. An unknown capacity (0) is never "full". */
+    val isFull: Boolean get() = capacity > 0 && playerCount >= capacity
+
+    /** This host as the [LanGameBeacon] its advertisement decodes to. */
+    fun toBeacon(): LanGameBeacon = LanGameBeacon(
+        hostId = id,
+        hostName = friendlyName,
+        gameId = gameId,
+        hostAddress = host,
+        port = port,
+        playerCount = playerCount,
+        capacity = capacity,
+        track = track,
+        open = openJoin,
+    )
+}
 
 /**
  * mDNS discovery of controller hosts on the LAN.
@@ -56,6 +80,22 @@ class ControllerDiscovery(context: Context) {
 
     private val _hosts = MutableStateFlow<List<ControllerHostInfo>>(emptyList())
     val hosts: StateFlow<List<ControllerHostInfo>> = _hosts.asStateFlow()
+
+    /**
+     * Last-seen bookkeeping behind [hosts]. NSD's service-lost only fires
+     * for a clean unregistration; a host that leaves Wi-Fi range just goes
+     * silent, so sightings feed the tracker and a prune tick drops games
+     * whose beacons stopped (see [LanBeaconTracker]).
+     */
+    private val tracker = LanBeaconTracker()
+
+    private fun nowMs(): Long = android.os.SystemClock.uptimeMillis()
+
+    /** Drop hosts the tracker has aged out. Called on the browse's prune tick. */
+    private fun pruneExpired() {
+        val liveIds = tracker.live(nowMs()).map { it.hostId }.toSet()
+        _hosts.update { hosts -> hosts.filter { it.id in liveIds } }
+    }
 
     /** True when the platform refused the browse, not when the network is simply empty. */
     private val _localNetworkBlocked = MutableStateFlow(false)
@@ -87,6 +127,7 @@ class ControllerDiscovery(context: Context) {
 
                         override fun onServiceResolved(info: NsdServiceInfo) {
                             val host = toHostInfo(info) ?: return
+                            tracker.observe(host.toBeacon(), nowMs())
                             trySend(host)
                             // update, not value =: resolve callbacks arrive on several threads
                             // and a read-modify-write would drop hosts found at once.
@@ -104,6 +145,8 @@ class ControllerDiscovery(context: Context) {
                 // Only the instance name is available here, so match on it rather than on the
                 // UUID; the two are one-to-one for the lifetime of a registration.
                 val name = service.serviceName ?: return
+                val lostIds = _hosts.value.filter { it.instanceName == name }.map { it.id }
+                lostIds.forEach { tracker.forget(it) }
                 _hosts.update { hosts -> hosts.filterNot { it.instanceName == name } }
             }
 
@@ -144,6 +187,15 @@ class ControllerDiscovery(context: Context) {
             close(e)
             return@callbackFlow
         }
+        // Games whose beacons stopped age out even when nothing else happens
+        // on the browse: without this tick a dead host would only be pruned
+        // when the next unrelated sighting arrived.
+        launch {
+            while (true) {
+                kotlinx.coroutines.delay(PRUNE_INTERVAL_MS)
+                pruneExpired()
+            }
+        }
         awaitClose {
             try {
                 discoveryListener?.let { manager.stopServiceDiscovery(it) }
@@ -155,6 +207,7 @@ class ControllerDiscovery(context: Context) {
     }
 
     fun clear() {
+        tracker.clear()
         _hosts.value = emptyList()
     }
 
@@ -174,14 +227,29 @@ class ControllerDiscovery(context: Context) {
         val host = info.host?.hostAddress ?: return null
         val instance = info.serviceName ?: return null
         val port = info.port.takeIf { it > 0 } ?: return null
-        return ControllerHostInfo(
-            id = textAttribute(info, TXT_ID) ?: instance,
+        val beacon = LanGameBeacon.fromTxtAttributes(
+            attributes = LanGameBeacon.run {
+                listOf(
+                    TXT_FRIENDLY_NAME, TXT_PROTOCOL_VERSION, TXT_ID, TXT_GAME_ID,
+                    TXT_PLAYERS, TXT_CAPACITY, TXT_TRACK, TXT_OPEN,
+                ).associateWith { textAttribute(info, it) }
+            },
+            hostAddress = host,
+            port = port,
             instanceName = instance,
-            friendlyName = textAttribute(info, TXT_FRIENDLY_NAME) ?: instance,
+        ) ?: return null
+        return ControllerHostInfo(
+            id = beacon.hostId,
+            instanceName = instance,
+            friendlyName = beacon.hostName,
             host = host,
             port = port,
             protocolVersion = textAttribute(info, TXT_PROTOCOL_VERSION)?.toIntOrNull() ?: 0,
-            gameId = textAttribute(info, TXT_GAME_ID).orEmpty(),
+            gameId = beacon.gameId,
+            playerCount = beacon.playerCount,
+            capacity = beacon.capacity,
+            track = beacon.track,
+            openJoin = beacon.open,
         )
     }
 

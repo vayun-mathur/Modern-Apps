@@ -75,14 +75,25 @@ class ControllerAdvertiser(context: Context) {
     /**
      * Advertise [friendlyName] on [port]. Safe to call repeatedly; re-advertising replaces the prior
      * registration rather than stacking a second one.
+     *
+     * [beacon], when present, is the open-LAN broadcast: its TXT attributes
+     * ride along so browsers see the game's name, how full the lobby is and
+     * whether it takes unilateral joins. Calling again with a fresh beacon
+     * (a driver joined, the race started) is how the broadcast stays true.
      */
-    fun advertise(friendlyName: String, deviceId: String, port: Int, gameId: String) {
+    fun advertise(
+        friendlyName: String,
+        deviceId: String,
+        port: Int,
+        gameId: String,
+        beacon: LanGameBeacon? = null,
+    ) {
         val manager = nsdManager ?: run {
             Log.status(TAG, "NsdManager unavailable - this TV cannot announce itself")
             return
         }
         unadvertise()
-        register(manager, friendlyName, deviceId, port, gameId, attempt = 1)
+        register(manager, friendlyName, deviceId, port, gameId, attempt = 1, beacon = beacon)
     }
 
     /**
@@ -97,6 +108,7 @@ class ControllerAdvertiser(context: Context) {
         port: Int,
         gameId: String,
         attempt: Int,
+        beacon: LanGameBeacon? = null,
     ) {
         val issuedAt = generation
         val instanceName = instanceLabel(friendlyName, attempt)
@@ -108,6 +120,14 @@ class ControllerAdvertiser(context: Context) {
             setAttribute(TXT_PROTOCOL_VERSION, ControllerContract.CONTROLLER_PROTOCOL_VERSION.toString())
             setAttribute(TXT_ID, deviceId)
             setAttribute(TXT_GAME_ID, gameId)
+            // The open-LAN beacon rides the same record: browsers read the
+            // lobby's fullness and joinability before connecting to anything.
+            beacon?.let {
+                setAttribute(LanGameBeacon.TXT_PLAYERS, it.playerCount.toString())
+                setAttribute(LanGameBeacon.TXT_CAPACITY, it.capacity.toString())
+                setAttribute(LanGameBeacon.TXT_TRACK, it.track)
+                setAttribute(LanGameBeacon.TXT_OPEN, if (it.open) "1" else "0")
+            }
         }
         val registration = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {
@@ -134,7 +154,7 @@ class ControllerAdvertiser(context: Context) {
                 }
                 val next = instanceLabel(friendlyName, attempt + 1)
                 Log.status(TAG, "registration failed: $errorCode for '$instanceName', retrying as '$next'")
-                register(manager, friendlyName, deviceId, port, gameId, attempt + 1)
+                register(manager, friendlyName, deviceId, port, gameId, attempt + 1, beacon = beacon)
             }
 
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
