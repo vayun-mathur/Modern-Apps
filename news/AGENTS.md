@@ -28,6 +28,14 @@ story grouping over the Room cache runs off the main thread. Every source is alw
 corpus (no per-source toggle); category + search are the filters, and
 `domain/FeedRanking` orders the story feed client-side by descending
 source count, then newest first (search keeps its relevance order).
+The server feed enters Room through `domain/StoryFeedCap` at the
+feed's full 2,500 size (whole stories in feed-rank order, newest
+fill) — never a flat newest-first cap, which cut popular stories'
+older members; the on-device crawl keeps its 500-article cache cap.
+Science/Technology filing uses the source tag OR the server's
+headline `topics` classification (`FeedArticle.topics`, Room v3);
+geographic tabs (World/US) follow the story representative's
+source, while Local keeps any-member region matching.
 Every feed item is a story (`domain/Story`, mechanical grouping by
 exact server `storyId` only — singletons included), shown as a card
 labelled only with its source count ("1 source" / "N sources", no

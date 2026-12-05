@@ -31,6 +31,8 @@ data class CachedArticle(
     val storyOneLiner: String? = null,
     /** Server canonical story headline, if any. */
     val storyTitle: String? = null,
+    /** Server headline topics, comma-joined (`science,technology`); empty when none. */
+    val topics: String = "",
 )
 
 /** Cached extracted body (blocks as JSON), so read articles open offline. */
@@ -104,7 +106,7 @@ interface NewsDao {
     suspend fun pruneArticles(keep: Int)
 }
 
-@Database(entities = [CachedArticle::class, CachedBody::class], version = 2, exportSchema = true)
+@Database(entities = [CachedArticle::class, CachedBody::class], version = 3, exportSchema = true)
 abstract class NewsDatabase : RoomDatabase() {
     abstract fun newsDao(): NewsDao
 
@@ -115,6 +117,10 @@ abstract class NewsDatabase : RoomDatabase() {
                 it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyId` TEXT")
                 it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyOneLiner` TEXT")
                 it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyTitle` TEXT")
+            },
+            // v3: server headline topics for Science/Technology filing.
+            Migration(2, 3) {
+                it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `topics` TEXT NOT NULL DEFAULT ''")
             },
         )
     }

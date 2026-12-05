@@ -102,6 +102,9 @@ object ServerFeedParser {
             imageUrl = obj.string("image_url"),
             metered = (obj["metered"] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() ?: false,
             language = obj.string("language") ?: source?.language,
+            topics = (obj["topics"] as? JsonArray)?.mapNotNull {
+                (it as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { t -> t.isNotEmpty() }
+            } ?: emptyList(),
             serverStoryId = obj.string("story_id"),
             storyOneLiner = obj.string("story_one_liner") ?: obj.string("story_oneliner")
                 ?: obj.string("story_summary"),

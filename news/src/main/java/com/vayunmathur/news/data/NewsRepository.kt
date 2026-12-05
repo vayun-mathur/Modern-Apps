@@ -13,6 +13,7 @@ import com.vayunmathur.news.domain.NewsSource
 import com.vayunmathur.news.domain.ServerFeedParser
 import com.vayunmathur.news.domain.SitemapParser
 import com.vayunmathur.news.domain.SourceCatalog
+import com.vayunmathur.news.domain.StoryFeedCap
 import com.vayunmathur.news.network.Networking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -94,10 +95,13 @@ class NewsRepository internal constructor(
                 Log.dev(TAG, "refresh server feed unchanged stamp=${serverFeed.stamp}; skipping merge")
                 return emptyList()
             }
-            val capped = FeedMerger.merge(listOf(serverFeed.articles), limit = MAX_CACHED_ARTICLES)
+            // Story-aware cap at the server feed's own size: a flat
+            // newest-first cap cut popular stories' older members
+            // (see StoryFeedCap). The crawl path keeps the 500 cap.
+            val capped = StoryFeedCap.cap(serverFeed.articles, limit = MAX_SERVER_FEED_ARTICLES)
             if (capped.isNotEmpty()) {
                 publish(capped)
-                dao.pruneArticles(keep = MAX_CACHED_ARTICLES)
+                dao.pruneArticles(keep = MAX_SERVER_FEED_ARTICLES)
             }
             if (capped.isNotEmpty()) rememberFeedStamp(serverFeed.stamp)
             Log.dev(TAG, "refresh server feed landed articles=${capped.size}")
@@ -247,6 +251,7 @@ class NewsRepository internal constructor(
                 fetchedAtMillis = now, bookmarked = article.url in bookmarked,
                 storyId = article.serverStoryId, storyOneLiner = article.storyOneLiner,
                 storyTitle = article.serverStoryTitle,
+                topics = article.topics.joinToString(","),
             )
         }
         val existingByUrl = dao.allArticles().associateBy { it.url }
@@ -301,6 +306,9 @@ class NewsRepository internal constructor(
         private const val MAX_ARTICLES_PER_SOURCE = 200
         private const val MAX_CACHED_ARTICLES = 500
 
+        /** Server-feed cache size: the published feed's full 2,500, story-capped. */
+        private const val MAX_SERVER_FEED_ARTICLES = 2500
+
         @Volatile
         private var instance: NewsRepository? = null
 
@@ -317,6 +325,7 @@ internal fun CachedArticle.toFeedArticle(): FeedArticle = FeedArticle(
     keywords = keywords.split(",").map { it.trim() }.filter { it.isNotEmpty() },
     language = SourceCatalog.byId(sourceId)?.language,
     serverStoryId = storyId, storyOneLiner = storyOneLiner, serverStoryTitle = storyTitle,
+    topics = topics.split(",").map { it.trim() }.filter { it.isNotEmpty() },
 )
 
 internal fun ExtractedArticle.toCached(json: Json): CachedBody = CachedBody(

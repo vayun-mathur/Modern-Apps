@@ -12,7 +12,7 @@ class LocalNewsTest {
         val locals = SourceCatalog.sources.filter { NewsCategory.LOCAL in it.categories }
         // 36 curated + 319 generated (curate.py + curate_r2.py provenance;
         // 9 Georgian-country / Cuban rows reclassified to World, below).
-        assertEquals(355, locals.size)
+        assertEquals(354, locals.size)
         for (source in locals) {
             assertTrue(!source.region.isNullOrBlank(), "${source.id} has no region")
         }

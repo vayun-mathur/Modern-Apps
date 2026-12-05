@@ -85,7 +85,16 @@ class NewsViewModel(
     val searchResults: StateFlow<List<CachedArticle>> = combine(
         _searchResults, _categoryFilter, localLocation,
     ) { results, category, location ->
-        results.filter { SourceCatalog.matchesFeedFilter(it.sourceId, category, location) }
+        results.filter { article ->
+            // Topic tabs also accept the server's headline topics, as in Story.matchesFeedFilter.
+            if ((category == NewsCategory.SCIENCE || category == NewsCategory.TECHNOLOGY) &&
+                category.name.lowercase() in article.topics.split(",").map { it.trim() }
+            ) {
+                true
+            } else {
+                SourceCatalog.matchesFeedFilter(article.sourceId, category, location)
+            }
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Search hits expanded to their whole stories, relevance order kept. */

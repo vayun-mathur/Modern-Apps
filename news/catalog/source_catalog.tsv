@@ -120,7 +120,7 @@ aif	AIF	https://aif.ru/sitemap.xml	S	ru	W ;; oaoa	AIM Media Texas	http://www.oao
 aip	AIP	https://www.aip.ci/sitemap.xml	S		W ;; airforcetimes	Air Force Times	http://www.airforcetimes.com/sitemap.xml	S		U ;; airelibre	Aire Libre FM	https://www.airelibre.com.ar/sitemap.xml	S	es	W
 ajkerpatrika	Ajkerpatrika	https://www.ajkerpatrika.com/news-sitemap.xml	S		W ;; ajwnews	Ajwnews	http://ajwnews.com/sitemap.xml	S		W
 ak-chin-nsn	AK Chin Nsn	http://www.ak-chin.nsn.us/sitemap.xml	S		W ;; akersbergakanalen	Akersbergakanalen	https://www.akersbergakanalen.se/sitemap.xml	S	sv	W
-juancole	Akhbar Al Khaleej	http://www.juancole.com/sitemap.xml	S		W ;; akhbar-elbadil	Akhbar Elbadil	https://akhbar.elbadil.com/news-sitemap.xml	S		U
+juancole	Akhbar Al Khaleej	http://www.juancole.com/sitemap.xml	S		W ;; akhbar-elbadil	Akhbar Elbadil	https://akhbar.elbadil.com/news-sitemap.xml	S		W
 akhbarelyoum	Akhbarelyoum	https://www.akhbarelyoum.dz/sitemap.xml	S		W ;; akhbarlibya24	Akhbarlibya24	http://www.akhbarlibya24.net/sitemap_index.xml	S		W
 esefarad	Aki Yerushalayim	https://esefarad.com/sitemap.xml	S		W ;; aksam-com	Aksam	https://www.aksam.com.tr/sitemap.xml	S	tr	W ;; aksiyon-com	Aksiyon	https://www.aksiyon.com.tr/sitemap.xml	S	tr	W
 luno	Aktuality	https://www.luno.hu/index.php?format=feed&type=rss	R	sk	W ;; aktuality-3	Aktuality.sk - aktuálne spravodajstvo	https://www.aktuality.sk/rss/	R	sk	W
@@ -215,7 +215,7 @@ asere	Asere	https://www.asere.com/sitemap-news.xml	S		W
 ashevilledailyplanet	Asheville Daily Planet	https://www.ashevilledailyplanet.com/index.php?format=feed&type=rss	R		L		North Carolina, United States
 infoshop	Asheville Global Report	http://www.infoshop.org/sitemap.xml	S		U ;; asiestamaulipas	Asi es Tamaulipas	https://www.asiestamaulipas.com/feed/	R		W
 asianpacificpost	Asian Pacific Post	https://asianpacificpost.com/rss.xml	R		W ;; asianmirror	Asianmirror	https://www.asianmirror.lk/news-sitemap.xml	S		W
-asiaone	Asiaone	https://www.asiaone.com/sitemap.xml	S		W ;; asiaplus	Asiaplus	https://asiaplus.news/news-sitemap.xml	S		U ;; asiasentinel	Asiasentinel	https://www.asiasentinel.com/sitemap.xml	S		W
+asiaone	Asiaone	https://www.asiaone.com/sitemap.xml	S		W ;; asiaplus	Asiaplus	https://asiaplus.news/news-sitemap.xml	S		W ;; asiasentinel	Asiasentinel	https://www.asiasentinel.com/sitemap.xml	S		W
 asiatoday-co	Asiatoday	https://www.asiatoday.co.kr/sitemap.xml	S	ko	W ;; asiesmargarita	Asiesmargarita	https://asiesmargarita.com/sitemap.xml	S		W
 asportsnews	Asportsnews	https://asportsnews.com/sitemap.xml	S		W ;; middleeastexplorer	Asr-e Maa	http://www.middleeastexplorer.com/sitemap.xml	S		W
 assabahnews	Assabahnews	https://www.assabahnews.tn/sitemap.xml	S		W ;; en-assahifa	Assahifa English	https://en.assahifa.com/sitemap.xml	S		W
@@ -408,7 +408,7 @@ chacosintesis	Chaco Sintesis	https://chacosintesis.com.ar/index.php/feed/	R		W ;
 chaconoticias	Chaconoticias	http://www.chaconoticias.net/sitemap.xml	S		W ;; chacoprensa	Chacoprensa	http://www.chacoprensa.com/sitemap.xml	S		W ;; chad	Chad	http://www.chad.co.uk/sitemap.xml	S		W
 chale	Chale	https://chale.news/sitemap.xml	S		W ;; champion-com	Champion	https://champion.com.ua/ukr/rss/	R	uk	W ;; championnews-com	Champion (EN)	http://www.championnews.com.ng/sitemap_index.xml	S		W
 channelstv	Channels Television	https://www.channelstv.com/news-sitemap.xml	S		W ;; chapintv	Chapintv	http://www.chapintv.com/sitemap-news.xml	S		W
-charata	Charata	http://www.charata.com/sitemap.xml	S		W ;; charentelibre	Charentelibre	https://www.charentelibre.fr:443/sitemap-news.xml	S		U
+charata	Charata	http://www.charata.com/sitemap.xml	S		W ;; charentelibre	Charentelibre	https://www.charentelibre.fr:443/sitemap-news.xml	S		W
 charitonleader	Charitonleader	https://www.charitonleader.com/sitemap.xml	S		U ;; charkoosta	Charkoosta	https://www.charkoosta.com/sitemap.xml	S		W
 charlottejewishnews	Charlotte Jewish News	https://charlottejewishnews.org/feed/	R		L		North Carolina, United States
 thecharlotteweekly	Charlotte Weekly	https://thecharlotteweekly.com/sitemap.xml	S		L		North Carolina, United States
@@ -621,7 +621,7 @@ diarioleiria	Diarioleiria	https://www.diarioleiria.pt/news-sitemap.xml	S	pt	W ;;
 diariomardeajo	Diariomardeajo	http://www.diariomardeajo.com.ar/sitemap.xml	S	es	W ;; diarionecochea	Diarionecochea	https://diarionecochea.com/sitemap.xml	S		W
 diarionorte	Diarionorte	https://www.diarionorte.com/sitemap-news.xml	S		W ;; diarioonline	Diarioonline	https://www.diarioonline.com.br/news-sitemap.xml	S	pt	W
 diariopalentino	Diariopalentino	https://www.diariopalentino.es/sitemap-news.xml	S	es	W ;; diariopopular	Diariopopular	https://www.diariopopular.com.ar/sitemap-news.xml	S	es	W
-diariopyme	Diariopyme	http://www.diariopyme.cl/sitemap.xml	S	es	W ;; diarioriouruguay	Diarioriouruguay	http://diarioriouruguay.com/sitemap-news.xml	S		U
+diariopyme	Diariopyme	http://www.diariopyme.cl/sitemap.xml	S	es	W ;; diarioriouruguay	Diarioriouruguay	http://diarioriouruguay.com/sitemap-news.xml	S		W
 dib	Diarios Bonaerenses	https://dib.com.ar/sitemap-news.xml	S	es	W ;; diariosanrafael	Diariosanrafael	http://www.diariosanrafael.com.ar/sitemap.xml	S	es	W
 diariosigloxxi	Diariosigloxxi	http://www.diariosigloxxi.com/sitemap.xml	S		W ;; diariosomos	Diariosomos	http://diariosomos.com.ar/sitemap.xml	S	es	W
 diariosur	Diariosur	https://www.diariosur.es/sitemap.xml	S	es	W ;; diariotamaulipas	Diariotamaulipas	https://diariotamaulipas.com.mx/sitemap.xml	S	es	W
@@ -650,7 +650,7 @@ doisongphapluat-com	Doisongphapluat Com	https://doisongphapluat.com.vn/news-site
 dominica-weekly	Dominica Weekly — The Nature Island, Every Week	https://www.dominica-weekly.com/feed/	R		C ;; dominicanodigital	Dominicanodigital	https://dominicanodigital.com/news-sitemap.xml/	S		W
 dominicanrepublicpost	Dominicanrepublicpost	http://www.dominicanrepublicpost.com/sitemap.xml	S		W ;; donegallive	Donegallive	https://www.donegallive.ie/sitemap.xml	S		W
 donegalnews	Donegalnews	https://donegalnews.com/sitemap.xml	S		W ;; dynews-co	Dongyang Ilbo	http://www.dynews.co.kr/sitemap.xml	S	ko	W
-dooralroundup	Dooralroundup	https://dooralroundup.com.au/news-sitemap.xml	S		W ;; dordognelibre	Dordognelibre	https://www.dordognelibre.fr:443/sitemap-news.xml	S		U
+dooralroundup	Dooralroundup	https://dooralroundup.com.au/news-sitemap.xml	S		W ;; dordognelibre	Dordognelibre	https://www.dordognelibre.fr:443/sitemap-news.xml	S		W
 dorgio	Dorgio	https://dorgio.mn/rss	R		W ;; dorsetecho	Dorsetecho	https://www.dorsetecho.co.uk/news-sitemap.xml/	S		W ;; dosflorines	Dosflorines	http://dosflorines.com.ar/news-sitemap.xml	S	es	W
 drd	DRD	https://drd.com.br/sitemap.xml	S	pt	W ;; droghedaleader	Drogheda Leader Newspaper	http://droghedaleader.ie/?feed=rss2	R		W ;; droni	Droni	https://droni.al/sitemap-news.xml	S		W
 druzina	Družina	https://www.druzina.si/news-sitemap.xml	S		W ;; dsnews	Dsnews	https://www.dsnews.ua/news-sitemap.xml	S	uk	W ;; dubaieye1038	Dubaieye1038	https://www.dubaieye1038.com/sitemap.xml	S		W
@@ -684,13 +684,13 @@ ecosfueguinos	Ecosfueguinos	http://ecosfueguinos.com/sitemap.xml	S		W ;; ecuador
 edgenews	Edge	http://www.edgenews.co.za/sitemap.xml	S		W ;; edinburghnews-scotsman	Edinburgh Evening News	http://edinburghnews.scotsman.com/sitemap.xml	S		W
 marmiton	Edito content Marmiton	https://www.marmiton.org/feed	R	fr	W ;; prensalatina	Edição Portuguesa Prensa Latina	https://www.prensalatina.com.br/feed/	R	pt	W
 edmontonjournal	Edmontonjournal	https://edmontonjournal.com/sitemap-news.xml	S		W	M ;; edmontonsun	Edmontonsun	https://edmontonsun.com/sitemap-news.xml	S		W	M
-edp24	Edp24	https://www.edp24.co.uk/news-sitemap.xml/	S		W ;; puri	Eesti Purjetamise Liit	https://puri.ee/feed/	R		W ;; efe	EFE	https://efe.com/news-sitemap.xml	S		U
+edp24	Edp24	https://www.edp24.co.uk/news-sitemap.xml/	S		W ;; puri	Eesti Purjetamise Liit	https://puri.ee/feed/	R		W ;; efe	EFE	https://efe.com/news-sitemap.xml	S		W
 effinghamdailynews	Effinghamdailynews	http://www.effinghamdailynews.com/sitemap.xml	S		W ;; eftekharnews	Eftekharnews	https://www.eftekharnews.com/sitemap.xml	S		W
 egemen	Egemen	https://egemen.kz/news-sitemap.xml	S		W ;; aboutkazakhstan	Egemen Qazaqstan	https://aboutkazakhstan.com/sitemap.xml	S		W
 egyptdailynews	Egypt Daily News – Egypt News	https://egyptdailynews.com/feed/	R		W ;; egyptian-gazette	Egyptian Gazette	https://egyptian-gazette.com/feed/	R		W
 egyptianstreets	Egyptian Streets	https://egyptianstreets.com/feed/	R		W ;; eikernytt	Eikernytt	http://www.eikernytt.no/sitemap.xml	S	nb	W
 torsdagsavisen	Ejby Tordagsavisen	http://www.torsdagsavisen.dk/sitemap.xml	S	da	W ;; ejc	EJC	http://ejc.net/sitemap.xml	S		W ;; eju	EJU	https://eju.tv/feed/	R	es	W
-el1digital	El 1	http://www.el1digital.com.ar/sitemap.xml	S	es	T ;; diarioelargentino	El Argentino	https://diarioelargentino.com/sitemap-news.xml	S		U
+el1digital	El 1	http://www.el1digital.com.ar/sitemap.xml	S	es	T ;; diarioelargentino	El Argentino	https://diarioelargentino.com/sitemap-news.xml	S		W
 elboletin	El Boletin	https://www.elboletin.com/feed/	R	es	W ;; elcactus	El Cactus	https://elcactus.com.ar/feed/	R	es	W
 elcensordeloeste	El Censor del Oeste Bonaerense	http://elcensordeloeste.com/sitemap.xml	S		W ;; diarioelcentinela	El Centinela	http://diarioelcentinela.com/sitemap.xml	S		W
 noticieroelcirco	El Circo	https://www.noticieroelcirco.mx/sitemap.xml	S	es	W ;; elciudadano-2	El Ciudadano	https://www.elciudadano.com/feed/	R	es	W
@@ -769,7 +769,7 @@ eljadidaexpress	Eljadidaexpress	https://www.eljadidaexpress.ma/sitemap.xml	S		W 
 ellatinodehoy	Ellatinodehoy	http://www.ellatinodehoy.com/sitemap.xml	S		U ;; elmarplatense	Elmarplatense	https://www.elmarplatense.com/sitemap-news.xml	S		W
 elmercurio-com	Elmercurio	https://elmercurio.com.ec/news-sitemap.xml	S		W ;; elmon	Elmon	https://www.elmon.cat/sitemap-news.xml	S		W
 elmonterizo	Elmonterizo	https://elmonterizo.com/sitemap-news.xml	S		W ;; elmostrador	Elmostrador	https://www.elmostrador.cl/sitemap.xml	S	es	W
-elmundo-com	Elmundo	https://elmundo.com.bo/sitemap.xml	S		W ;; elnacional	Elnacional	https://www.elnacional.com/news-sitemap.xml	S		U
+elmundo-com	Elmundo	https://elmundo.com.bo/sitemap.xml	S		W ;; elnacional	Elnacional	https://www.elnacional.com/news-sitemap.xml	S		W
 elnacionaldematanza	Elnacionaldematanza	http://elnacionaldematanza.com.ar/sitemap.xml	S	es	W ;; elnortedecastilla	Elnortedecastilla	https://www.elnortedecastilla.es/sitemap.xml	S	es	W
 elnuevodia-com	Elnuevodia	https://www.elnuevodia.com.co/googlenews.xml	S	es	W ;; elnuevodiario-com	Elnuevodiario	https://elnuevodiario.com.do/news-sitemap.xml	S		W
 elobservador-com	Elobservador	https://www.elobservador.com.uy/sitemap-news.xml	S		W ;; elobservadordelsur	Elobservadordelsur	https://elobservadordelsur.com/sitemap.xml	S		W
@@ -783,7 +783,7 @@ elsol	Elsol	https://www.elsol.com.ar/news-sitemap.xml	S	es	W ;; elsoldenayarit	E
 elsoldesanjuan	Elsoldesanjuan	https://elsoldesanjuan.com.ar/sitemap-news.xml	S	es	W ;; elsoldesantelmo	Elsoldesantelmo	http://www.elsoldesantelmo.com.ar/sitemap.xml	S	es	W
 elsuplente	Elsuplente	http://www.elsuplente.com/sitemap.xml	S		W ;; eltemps	Eltemps	https://www.eltemps.cat/sitemap-news.xml	S		W
 elterritorio	Elterritorio	http://www.elterritorio.com.ar/sitemap-news.xml	S	es	W ;; eltiempo-com	Eltiempo	http://www.eltiempo.com.ve/feed/	R	es	W
-eltribuno	Eltribuno	https://www.eltribuno.com/sitemap-news.xml	S		U ;; eltucumano	Eltucumano	https://www.eltucumano.com/sitemap.xml	S		W
+eltribuno	Eltribuno	https://www.eltribuno.com/sitemap-news.xml	S		W ;; eltucumano	Eltucumano	https://www.eltucumano.com/sitemap.xml	S		W
 eluniversal	Eluniversal	https://www.eluniversal.com/sitemap.xml	S		W ;; elvigia	Elvigia	http://www.elvigia.com.mx/news-sitemap.xml	S	es	W ;; elvocero	Elvocero	https://www.elvocero.com/sitemap.xml	S		W
 elvocerodigital	Elvocerodigital	http://www.elvocerodigital.com/sitemap.xml	S		W ;; em	EM	https://www.em.com.br/sitemap-news.xml	S	pt	W
 emaratalyoum	Emaratalyoum	https://emaratalyoum.com/news-sitemap.xml	S		W ;; emisorasunidas	Emisorasunidas	https://emisorasunidas.com/sitemap.xml	S		W
@@ -970,7 +970,7 @@ guatemala	Guatemala	https://www.guatemala.com/sitemap-news.xml	S		W ;; guelphmer
 guerrillero	Guerrillero	http://www.guerrillero.cu/sitemap_index.xml	S		W ;; guineainfomarket	Guineainfomarket	https://www.guineainfomarket.com/sitemap.xml	S		W
 guinee24	Guinee24	https://guinee24.com/sitemap.xml	S		W ;; guinee7	Guinee7	https://www.guinee7.com/news-sitemap.xml	S		W ;; guineeconakry	Guineeconakry	https://www.guineeconakry.info/sitemap.xml	S		W
 guineenews	Guineenews	https://guineenews.org/sitemap.xml	S		W ;; guineetime	Guineetime	https://www.guineetime.com/sitemap-news.xml	S		W
-gujaratmitra	Gujaratmitra	http://www.gujaratmitra.in/sitemap.xml	S	hi	W ;; gujaratsamachar	Gujaratsamachar	https://www.gujaratsamachar.com/news-sitemap.xml	S		U
+gujaratmitra	Gujaratmitra	http://www.gujaratmitra.in/sitemap.xml	S	hi	W ;; gujaratsamachar	Gujaratsamachar	https://www.gujaratsamachar.com/news-sitemap.xml	S		W
 gulfnews	Gulfnews	https://gulfnews.com/sitemap.xml	S		W ;; gulfweekly	Gulfweekly	https://www.gulfweekly.com:443/sitemap.xml	S		U
 gundemkibris	Gundemkibris	https://www.gundemkibris.com/sitemap-news.xml	S		W ;; guneyege	Guneyege	https://www.guneyege.net/sitemap-news.xml	S		W
 guruguay	Guruguay	https://www.guruguay.com/sitemap.xml	S		W ;; guyanainquirer	Guyanainquirer	https://guyanainquirer.com/sitemap.xml	S		W ;; gyonlineng	GY Online	https://gyonlineng.com/sitemap.xml	S		W
@@ -994,7 +994,7 @@ harlemcommunitynews	Harlemcommunitynews	https://harlemcommunitynews.com/news-sit
 hartfordcitynewstimes	Hartfordcitynewstimes	http://www.hartfordcitynewstimes.com/sitemap.xml	S		W ;; hartlepool-mail	Hartlepool Mail	http://www.hartlepool-mail.co.uk/sitemap.xml	S		W
 hartvannederland	Hartvannederland	https://www.hartvannederland.nl/sitemap-news.xml	S	nl	W ;; hlrecord	Harvard Law Record	https://www.hlrecord.org/sitemap.xml	S		L		Massachusetts, United States
 haschcon	Haschcon	http://www.haschcon.com/sitemap_index.xml	S		W ;; 8am	Hasht-e Subh / 8AM Media	https://8am.media/sitemap.xml	S		W ;; haskovo	Haskovo	https://www.haskovo.net/sitemap-news.xml	S		W
-hatawtabloid	Hataw	http://www.hatawtabloid.com/sitemap_index.xml	S		W ;; sondakikahatay	Hatay Gazetesi	https://www.sondakikahatay.com/news-sitemap.xml	S		U
+hatawtabloid	Hataw	http://www.hatawtabloid.com/sitemap_index.xml	S		W ;; sondakikahatay	Hatay Gazetesi	https://www.sondakikahatay.com/news-sitemap.xml	S		W
 havanatimes	Havanatimes	https://havanatimes.org/sitemap.xml	S		W ;; hazyviewherald	Hazyviewherald	https://hazyviewherald.co.za/sitemap_index.xml	S		W
 haiti-observateur	Haïti Observateur	http://haiti-observateur.net/sitemap.xml	S		U ;; hbl	HBL	https://www.hbl.fi/sitemap-news.xml	S	fi	W
 hcpress	Hcpress	http://www.hcpress.com/sitemap.xml	S		L		North Carolina, United States ;; hd	HD	https://www.hd.se/sitemap-news.xml	S	sv	W
@@ -1037,7 +1037,7 @@ hpd	hpd - Humanistischer Pressedienst - Der säkulare Blick auf die Welt	https:/
 hromadske	Hromadske	https://hromadske.tv/sitemap.xml	S		W ;; hrvatskarijec	Hrvatskarijec	http://www.hrvatskarijec.rs/sitemap.xml	S		W ;; baohatinh	HTTV	https://baohatinh.vn/tv/sitemap-news.xml	S	vi	W
 huastecahoy	Huastecahoy	http://www.huastecahoy.com.mx/sitemap.xml	S	es	W ;; hubcityspokes	Hubcityspokes	https://www.hubcityspokes.com/rss.xml	R		U
 huellas	Huellas de Mexico	https://huellas.mx/sitemap.xml	S	es	W ;; huelvainformacion	Huelva Información	https://www.huelvainformacion.es/rss/	R	es	W
-huffingtonpost-2	Huffingtonpost	https://www.huffingtonpost.kr:443/sitemap.xml	S		U ;; huhuonline	Huhuonline	https://huhuonline.com/index.php?format=feed&type=rss	R		W
+huffingtonpost-2	Huffingtonpost	https://www.huffingtonpost.kr:443/sitemap.xml	S		W ;; huhuonline	Huhuonline	https://huhuonline.com/index.php?format=feed&type=rss	R		W
 humortimes	Humortimes	https://www.humortimes.com/sitemap.xml	S		U ;; hungarianconservative	Hungarianconservative	https://www.hungarianconservative.com/sitemap.xml	S		W
 huntnewsnu	Huntnewsnu	https://huntnewsnu.com/sitemap.xml	S		U ;; hvg	HVG	https://hvg.hu/rss	R	hu	W ;; hameensanomat	Hämeen Sanomat	https://www.hameensanomat.fi/sitemap.xml	S	fi	W
 iafrica	Iafrica	https://iafrica.com/sitemap.xml	S		W ;; iamexpat	Iamexpat	https://www.iamexpat.nl/sitemap-news.xml	S	nl	W ;; ibtimes-3	IBTimes India : Top News	https://www.ibtimes.co.in/rss/feed	R		W
@@ -1141,7 +1141,7 @@ jamaicainquirer	Jamaicainquirer	http://www.jamaicainquirer.com/sitemap.xml	S		W 
 davidpietrusza	James M. Cox	http://www.davidpietrusza.com/sitemap_index.xml	S		W ;; jrsinclair	James Sinclair	https://jrsinclair.com/index.rss	R		U
 jameshfisher	Jameshfisher	https://jameshfisher.com/feed.xml	R		U
 yesweekly	Jamestown News	https://www.yesweekly.com/search/?f=rss&t=article&c=news/jamestown_news&l=50&s=start_time&sd=desc	R		L		North Carolina, United States
-jamhurimedia-co	Jamhuri	http://www.jamhurimedia.co.tz/sitemap.xml	S		W ;; jansatta	Jansatta	https://www.jansatta.com/news-sitemap.xml	S		U
+jamhurimedia-co	Jamhuri	http://www.jamhurimedia.co.tz/sitemap.xml	S		W ;; jansatta	Jansatta	https://www.jansatta.com/news-sitemap.xml	S		W
 japanmediareview	Japan Media Review	https://www.japanmediareview.com/feed/	R		W ;; japanindustrynews	Japanindustrynews	https://www.japanindustrynews.com/sitemap.xml	S		W
 javanews	Javanews	https://javanews.al/sitemap.xml	S		W ;; javascriptweekly	JavaScript Weekly	https://javascriptweekly.com/rss	R		U ;; javeanews	Javeanews	http://www.javeanews.co.uk/sitemap.xml	S		W
 jawapos	Jawapos	https://www.jawapos.com/sitemap-news.xml	S		W ;; jb	JB	https://www.jb.com.br/sitemap-news.xml	S	pt	W
@@ -1157,7 +1157,7 @@ jp	Jnytt	https://www.jp.se/sitemap-news.xml	S	sv	W ;; jobstoday-com	Jobstoday	ht
 joburgeastexpress	Joburgeastexpress	https://joburgeastexpress.co.za/sitemap_index.xml	S		W ;; thenational	John Pring	https://www.thenational.scot/news-sitemap.xml/	S		W
 join	Join	http://www.join.ua/sitemap.xml	S	uk	W ;; jonesborosun	Jonesborosun	https://www.jonesborosun.com/search/?f=rss&t=article&c=newport&l=50&s=start_time&sd=desc	R		U
 destroytoday	Jonnie Hallman (@destroytoday)	https://destroytoday.com/feeds/all	R		U ;; koreajoongangdaily	Joongang Ilbo	https://www.koreajoongangdaily.com/sitemap.xml	S		W
-jbnews	Joongbu Ilbo	http://www.jbnews.com/sitemap.xml	S		W ;; diariojornada-com	Jornada	https://www.diariojornada.com.ar:443/sitemap.xml	S		U ;; jornal	Jornal	https://www.jornal.cat/sindica	R	ca	W
+jbnews	Joongbu Ilbo	http://www.jbnews.com/sitemap.xml	S		W ;; diariojornada-com	Jornada	https://www.diariojornada.com.ar:443/sitemap.xml	S		W ;; jornal	Jornal	https://www.jornal.cat/sindica	R	ca	W
 jornaldascaldas	Jornal das Caldas	https://jornaldascaldas.pt/feed/	R	pt	W ;; jornaldebrasilia	Jornal de Brasília	https://jornaldebrasilia.com.br/feed/	R	pt-BR	W
 jornaldenegocios	Jornal de Negocios	https://www.jornaldenegocios.pt/rss	R	pt	W ;; jtm-com	Jornal Tribuna de Macau	https://jtm.com.mo/feed/	R		W
 jornalcruzeiro	Jornalcruzeiro	https://www.jornalcruzeiro.com.br/sitemap-news.xml	S	pt	W ;; jornalggn	Jornalggn	https://jornalggn.com.br/sitemap-news.xml	S	pt	W
@@ -1229,7 +1229,7 @@ kristinehamnsaktuellt	Kristinehamnsaktuellt	http://www.kristinehamnsaktuellt.se/
 krone	Krone	http://www.krone.at/sitemap.xml	S	de	W ;; kruger2canyon	Kruger2canyon	https://kruger2canyon.co.za/sitemap.xml	S		W
 krugersdorpnews	Krugersdorpnews	https://krugersdorpnews.co.za/sitemap_index.xml	S		W ;; time4news	Krymskoe Vremya	http://www.time4news.org/sitemap.xml	S		W
 ksml	Ksml	https://www.ksml.fi/sitemap.xml	S	fi	W ;; ksnmedia	Ksnmedia	https://ksnmedia.com/sitemap_index.xml	S		W ;; kstati	Kstati	https://kstati.net/sitemap.xml	S		U
-ktpress	Ktpress	https://ktpress.rw/sitemap_index.xml	S		W ;; kul-alarab	Kul Alarab	https://www.kul-alarab.com/sitemap-news.xml	S		U
+ktpress	Ktpress	https://ktpress.rw/sitemap_index.xml	S		W ;; kul-alarab	Kul Alarab	https://www.kul-alarab.com/sitemap-news.xml	S		W
 kultura-portal	Kultura	https://kultura-portal.ru/sitemap.xml	S	ru	W ;; kun	KUN	https://kun.uz/news-sitemap.xml	S		W ;; kurier	Kurier	https://kurier.at/xml/rss	R	de	W
 kurierlubelski	Kurier Lubelski	https://kurierlubelski.pl/rss	R	pl	W ;; poranny	Kurier Poranny	https://poranny.pl/rss	R	pl	W
 kurierwilenski	Kurier Wileński	https://www.kurierwilenski.lt/news-sitemap.xml	S		W ;; kvirispalitra	Kvirispalitra	https://kvirispalitra.ge/sitemap.xml	S		W	
@@ -1315,7 +1315,7 @@ lapresse	LaPresse.ca - Actualités	https://www.lapresse.ca/actualites/rss	R	fr	W
 laprovinciadicomo	Laprovinciadicomo	https://www.laprovinciadicomo.it/sitemap-news.xml	S	it	W ;; larazon	Larazon	https://www.larazon.es/sitemaps/news.xml	S	es	W
 larazon-2	Larazon (es)	https://larazon.pe/news-sitemap.xml	S	es	W ;; lared	Lared	https://www.lared.am/sitemap.xml	S		W ;; larednoticias	Larednoticias	http://www.larednoticias.info/sitemap.xml	S		W
 laregion-2	Laregion	https://laregion.cr/sitemap.xml	S		W ;; larepublica	Larepublica	https://larepublica.pe/sitemap/noticias.xml	S	es	W
-larepublica-3	Larepublica (EN)	https://www.larepublica.net/sitemap.xml	S		W ;; larepubliquedespyrenees	Larepubliquedespyrenees	https://www.larepubliquedespyrenees.fr:443/sitemap-news.xml	S		U
+larepublica-3	Larepublica (EN)	https://www.larepublica.net/sitemap.xml	S		W ;; larepubliquedespyrenees	Larepubliquedespyrenees	https://www.larepubliquedespyrenees.fr:443/sitemap-news.xml	S		W
 larioja	Larioja	https://www.larioja.com/sitemap.xml	S		W ;; lariojaesnoticia	Lariojaesnoticia	http://lariojaesnoticia.com.ar/sitemap.xml	S	es	W
 larvik24	Larvik24	http://www.larvik24.no/sitemap.xml	S	nb	W ;; reviewjournal	Las Vegas Review-Journal	http://www.reviewjournal.com/sitemap.xml	S		U
 las2orillas	Las2orillas	https://www.las2orillas.co/news-sitemap.xml	S	es	W ;; lasamericasnews	Lasamericasnews	https://www.lasamericasnews.com/sitemap.xml	S		U
@@ -1403,7 +1403,7 @@ lmneuquen	Lmneuquen	https://www.lmneuquen.com/news-sitemap.xml	S		W ;; lankanews
 lobosnews	Lobosnews	http://lobosnews.com.ar/sitemap.xml	S	es	W ;; localnewspapers-co	Localnewspapers	https://localnewspapers.co.nz/sitemap.xml	S		W
 lockportjournal	Lockport Union-Sun & Journal	http://www.lockportjournal.com/sitemap.xml	S		L		New York, United States ;; lodzpost	Lodzpost	http://lodzpost.com/sitemap.xml	S		W
 logos-pres	Logos Press	https://logos-pres.md/news-sitemap.xml	S		W ;; loimaanlehti	Loimaanlehti	https://www.loimaanlehti.fi/sitemap.xml	S	fi	W ;; lokalno	Lokalno	https://lokalno.mk/sitemap.xml	S		W
-lokmat	Lokmat	https://www.lokmat.com/sitemap.xml	S		W ;; loksatta	Loksatta	https://www.loksatta.com/news-sitemap.xml	S		U
+lokmat	Lokmat	https://www.lokmat.com/sitemap.xml	S		W ;; loksatta	Loksatta	https://www.loksatta.com/news-sitemap.xml	S		W
 lompocrecord	Lompocrecord	http://www.lompocrecord.com/sitemap.xml	S		L		California, United States
 lonestaricon	Lone Star Iconoclast	http://www.lonestaricon.com/sitemap.xml	S		L		Texas, United States ;; lonepeaklookout	Lonepeaklookout	http://www.lonepeaklookout.com/sitemap_index.xml	S		U
 longfordleader	Longford Live	https://www.longfordleader.ie/sitemap.xml	S		W ;; lookleft	Lookleft	https://www.lookleft.ie/sitemap.xml	S		W ;; lopinion	Lopinion	http://www.lopinion.ma/sitemap.xml	S		W
@@ -1648,7 +1648,7 @@ nogoyatimes	Nogoyatimes	http://nogoyatimes.com/sitemap.xml	S		W ;; noiseatunsw	N
 noizz-2	Noizz (EN)	https://noizz.rs?rss	R		W ;; noklapja	Noklapja	https://www.noklapja.hu/news-sitemap.xml	S	hu	W
 nolangroupmedia	Nolangroupmedia	https://www.nolangroupmedia.com/sitemap.xml	S		L		Kentucky, United States ;; oragark	Nor Hayastan	http://www.oragark.com/sitemap.xml	S		U
 nordrenett	Nordre	http://www.nordrenett.no/sitemap.xml	S	nb	W ;; idag	Norge Idag	http://www.idag.no/sitemap.xml	S	nb	W
-norrteljetidning	Norrteljetidning	https://www.norrteljetidning.se/sitemap-news.xml	S	sv	W ;; ntb	Norsk Telegrambyra	https://www.ntb.no:443/sitemap.xml	S		U
+norrteljetidning	Norrteljetidning	https://www.norrteljetidning.se/sitemap-news.xml	S	sv	W ;; ntb	Norsk Telegrambyra	https://www.ntb.no:443/sitemap.xml	S		W
 nortedigital	Norte de Ciudad Juarez	http://nortedigital.mx/sitemap_index.xml	S	es	W ;; nortecorrientes	Norte de Corrientes	https://www.nortecorrientes.com/sitemap-news.xml	S		W
 nortemisionero	Nortemisionero	http://www.nortemisionero.com.ar/sitemap_index.xml	S	es	W ;; hothamhistory-org	North Melbourne Advertiser	http://www.hothamhistory.org.au/sitemap.xml	S		W
 dailypost-2	North Wales Live	https://www.dailypost.co.uk/?service=rss	R		W ;; northamptonchron	Northampton Chronicle & Echo	http://www.northamptonchron.co.uk/sitemap.xml	S		W
@@ -1792,7 +1792,7 @@ parismatch	Parismatch	https://parismatch.com/sitemap.xml	S		W ;; parkcitiesnews	
 parlamentario	Parlamentario	http://www.parlamentario.com/sitemap.xml	S		W ;; parlamentnilisty	Parlamentnilisty	http://www.parlamentnilisty.cz/export/rss.aspx	R	cs	W
 paron	Paron	https://www.paron.gr/news-sitemap.xml	S	el	W ;; parstoday	Parstoday	http://parstoday.com/sitemap.xml	S		W ;; parysgazette	Parysgazette	https://parysgazette.co.za/sitemap_index.xml	S		W
 patagonia-news	Patagonia News	http://patagonia-news.com.ar/sitio/feed/	R	es	W ;; patient	Patient.info FeatureArticle	https://patient.info/rss	R		U	M
-patrika	Patrika	https://www.patrika.com/sitemap.xml	S		U ;; patriotpost	Patriotpost	http://patriotpost.us/sitemap.xml	S		U
+patrika	Patrika	https://www.patrika.com/sitemap.xml	S		W ;; patriotpost	Patriotpost	http://patriotpost.us/sitemap.xml	S		U
 patrisnews	PatrisNews – Εφημερίδα Πατρίς Ηλείας	https://www.patrisnews.com/feed/	R	el	W ;; patzcuaronoticias	Patzcuaronoticias	https://patzcuaronoticias.com/sitemap.xml	S		W
 pbs	PBS News Hour	https://www.pbs.org/sitemap.xml	S		U ;; pcgamesn	Pcgamesn	https://www.pcgamesn.com/mainrss.xml	R		U ;; pelop	Pelop	https://pelop.gr/news-sitemap.xml	S	el	W
 penangstory-net	Penangstory Net	http://penangstory.net.my/sitemap.xml	S	ms	W ;; penarthtimes	Penarthtimes	https://www.penarthtimes.co.uk/news-sitemap.xml/	S		W
@@ -1898,7 +1898,7 @@ pueblaonline	Pueblaonline	https://www.pueblaonline.com.mx/news-sitemap.xml	S	es	
 pulse	Pulse	https://www.pulse.ng/sitemap-news.xml	S		W ;; pulse-co	Pulse (EN)	https://www.pulse.co.ke/sitemap-news.xml	S		W ;; pulse-com	Pulse Ghana	https://www.pulse.com.gh/sitemap-news.xml	S		W
 pulsetasmania	Pulsetasmania	https://pulsetasmania.com.au/sitemap.xml	S		W ;; pulzo	Pulzo	https://www.pulzo.com/sitemap.xml	S		W
 punchng	Punch Newspapers	https://rss.punchng.com/v1/category/latest_news	R		U ;; punjabexpress	Punjabexpress	http://www.punjabexpress.com.au/sitemap_index.xml	S		W
-punjabinfoline	Punjabinfoline	http://www.punjabinfoline.com/sitemap.xml	S		W ;; punjabitribuneonline	Punjabitribuneonline	https://www.punjabitribuneonline.com:443/sitemap-news.xml	S		U
+punjabinfoline	Punjabinfoline	http://www.punjabinfoline.com/sitemap.xml	S		W ;; punjabitribuneonline	Punjabitribuneonline	https://www.punjabitribuneonline.com:443/sitemap-news.xml	S		W
 punjabmailusa	Punjabmailusa	http://www.punjabmailusa.com/sitemap_index.xml	S		W ;; punjabnewstimes	Punjabnewstimes	https://www.punjabnewstimes.com/news-sitemap.xml	S		W
 puntal	Puntal	https://www.puntal.com.ar/news-sitemap.xml	S	es	W ;; puntlandpost	PuntlandPost	http://www.puntlandpost.com/sitemap.xml	S		W
 puntlandpost-2	Puntlandpost (EN)	https://www.puntlandpost.net/sitemap.xml	S		W ;; diariopuntual	Puntual	https://diariopuntual.com/news-sitemap.xml	S		W
@@ -2274,7 +2274,7 @@ easthamptonstar	The East Hampton Star - East Hampton Town's Newspaper of Record 
 easternecho	The Eastern Echo	http://www.easternecho.com/sitemap.xml	S		L		Michigan, United States ;; echolive	The Echo	https://www.echolive.ie/feed/395-EE_Top_news.xml	R		W
 pghistory	The Enquirer-Gazette	http://pghistory.org/sitemap.xml	S		U ;; theexaminer	The Examiner	https://www.theexaminer.com:443/rss.xml	R		U
 express	The Express News	https://www.express.pk/feed/	R		W ;; nassauguardian	The Freeport News	https://nassauguardian.net/sitemap.xml	S		U
-gq	The Fresno Bee	https://www.gq.com/sitemap.xml	S		L	M	California, United States ;; gaffneyledger	The Gaffney Ledger	http://www.gaffneyledger.com/sitemap.xml	S		U
+gq	GQ	https://www.gq.com/sitemap.xml	S		U	M ;; gaffneyledger	The Gaffney Ledger	http://www.gaffneyledger.com/sitemap.xml	S		U
 younoodle	The Gateway	http://younoodle.com/sitemap.xml	S		W ;; gaudie	The Gaudie	https://www.gaudie.co.uk/wpress/index.php/feed/	R		W ;; gazette	The Gazette	https://gazette.com/news-sitemap.xml	S		W
 gettysburgtimes	The Gettysburg Times	http://www.gettysburgtimes.com/sitemap.xml	S		L		Pennsylvania, United States
 pointparkglobe	The Globe	https://www.pointparkglobe.com/sitemap.xml	S		L		Pennsylvania, United States
@@ -2500,7 +2500,7 @@ tvn	TVN Tucuman Vivo Noticias	https://tvn.com.ar/sitemap-news.xml	S	es	W ;; tvve
 twincitiesarts	Twincitiesarts	https://twincitiesarts.com/sitemap.xml	S		L		Minnesota, United States ;; twocircles	Twocircles	https://twocircles.net/feed	R		W
 24tp	Tygodnik Podhalanski	https://24tp.pl/news-sitemap.xml	S	pl	W ;; tylerpaper	Tyler Morning Telegraph	https://www.tylerpaper.com/sitemap-news.xml	S		L		Texas, United States
 tynpanama	Tynpanama	https://tynpanama.com/news-sitemap.xml	S		W ;; typologies	Typologies	https://www.typologies.gr/news-sitemap.xml	S	el	W ;; typos-com	Typos	https://typos.com.cy/sitemap-news.xml	S		W
-tyronecourier	Tyronecourier	https://www.tyronecourier.co.uk/sitemap.xml	S		W ;; booksfromfinland	Työmies	http://www.booksfromfinland.fi/sitemap.xml	S	fi	U ;; tz	tz	http://www.tz.de/rssfeed.rdf	R	de	W
+tyronecourier	Tyronecourier	https://www.tyronecourier.co.uk/sitemap.xml	S		W ;; booksfromfinland	Työmies	http://www.booksfromfinland.fi/sitemap.xml	S	fi	W ;; tz	tz	http://www.tz.de/rssfeed.rdf	R	de	W
 taarnbybladet	Tårnby Bladet	http://www.taarnbybladet.dk/feed/	R	da	W ;; turkiyegazetesi	Türkiye - Türkiye Gazetesi son dakika internet haberleri	http://www.turkiyegazetesi.com/sitemap.xml	S		W
 tyzden	týždeň - iný pohľad na spoločnosť	https://www.tyzden.sk/feed/	R	sk	W ;; u71news	U71news	https://www.u71news.com/sitemap.xml	S		W ;; uai	UAI	https://www.uai.com.br/sitemap-news.xml	S	pt	W
 ubedadigital	Ubedadigital	http://www.ubedadigital.es/sitemap_index.xml	S	es	W ;; knowledgecenter-ubt-uni	UBT Knowledge Center	https://knowledgecenter.ubt-uni.net/recent.rss	R		W
@@ -2824,8 +2824,8 @@ ecoute-de	Écoute	https://www.ecoute.de/sitemaps/news.xml	S	fr	W
 hbrarabic-co	هارفارد بزنس ريفيو	https://hbrarabic.com/feed	R	ar	U		
 cleveland-co	cleveland.com	https://www.cleveland.com/arc/outboundfeeds/rss/?outputType=xml	R	en	U		
 i-d-co	i-d.co	https://i-d.co/feed/	R	en	W		
-businessinsider-es	Business Insider - Lo último	https://www.businessinsider.es/rss/	R	en	U		
-businessinsider-com-pl	businessinsider.com.pl businessinsider.com.pl	https://businessinsider.com.pl/.feed	R	en	U		
+businessinsider-es	Business Insider - Lo último	https://www.businessinsider.es/rss/	R	en	W		
+businessinsider-com-pl	businessinsider.com.pl businessinsider.com.pl	https://businessinsider.com.pl/.feed	R	en	W		
 de-gegenstandpunkt-co	Aktuelle frei lesbare Artikel	https://de.gegenstandpunkt.com/rss.xml	R	de	W		
 magcomi-co	マグコミ｜マッグガーデン発のWEBマンガサイト	https://magcomi.com/atom	R	ja	W		
 ananweb-jp	anan	https://ananweb.jp/feed	R	ja	W		
@@ -2836,7 +2836,7 @@ bisweb-jp	bis［ビス］| bisweb.jp	https://bisweb.jp/feed	R	ja	W
 nonno-hpplus-jp	Non-no	https://nonno.hpplus.jp/news-sitemap.xml	S	ja	W		
 gq-magazine-co-uk	GQ UK	https://www.gq-magazine.co.uk/feed/rss	R	en	U		
 pcworld-co	PCWorld	https://www.pcworld.com/feed	R	en	U		
-gamez-nl	Gamez	https://gamez.nl/feed/	R	nl	U		
+gamez-nl	Gamez	https://gamez.nl/feed/	R	nl	W		
 lejdd-fr	Toute l'actualité du Journal du dimanche	https://www.lejdd.fr/rss.xml	R	fr	W		
 loudersound-co	Latest from Louder	https://www.loudersound.com/feeds.xml	R	en	W		
 commonwealmagazine-or	Commonweal Magazine	https://www.commonwealmagazine.org/rss.xml	R	en	U		
@@ -3687,7 +3687,7 @@ api-apu-fi	Frontpage	https://api.apu.fi/rss	R	fi	W
 online-le-ee	Lääne Elu	https://online.le.ee/feed/	R	et	W		
 focus-it	Focus.it -	https://www.focus.it/rss	R	it	W		
 focusjunior-it	FocusJunior.it	https://www.focusjunior.it/feed/	R	it	W		
-stuff-co-za	Stuff South Africa	https://stuff.co.za/feed/	R	en	U		
+stuff-co-za	Stuff South Africa	https://stuff.co.za/feed/	R	en	W		
 elinformadorve-co	El Informador Venezuela	https://elinformadorve.com/feed/	R	es	W		
 elmanana-com-mx	El Mañana	https://elmanana.com.mx/sitemaps/news.xml	S	es	W		
 elnuevocojo-co	El Nuevo Cojo Ilustrado	https://www.elnuevocojo.com/feed/	R	es	W		
@@ -4724,7 +4724,7 @@ uphere-ca	Up Here Publishing - The Voice of Canada's Far North	https://uphere.ca
 urbanacitizen-co	Urbana Daily Citizen	https://www.urbanacitizen.com/feed/	R	en	U		
 vabaeestisona-co	Free Estonian Word	https://www.vabaeestisona.com/feed/	R	en	U		
 vaildaily-co	Vail Daily	https://www.vaildaily.com/feed	R	en	U		
-pcppl-in	123bet	https://pcppl.in/feed/	R	vi	U		
+pcppl-in	123bet	https://pcppl.in/feed/	R	vi	W		
 labiblioteka-lt	LAB	https://labiblioteka.lt/feed/	R	lt	W		
 vanmag-co	Vancouver Magazine	https://vanmag.com/feed/	R	en	W		
 vanidades-co	Vanidades	https://www.vanidades.com/index.atom	R	es	U		
@@ -5045,7 +5045,7 @@ ratusha-lviv-ua	Газета Ратуша	https://ratusha.lviv.ua/feed/	R	uk	W
 commons-com-ua	Спільне Commons	https://commons.com.ua/uk/feed/	R	uk	W		
 uc-kr-ua	"Україна-Центр"	https://uc.kr.ua/feed/	R	uk	W		
 litgazeta-com-ua	Litgazeta.com.ua	https://litgazeta.com.ua/feed/	R	uk	W		
-diasporiana-org-ua	Diasporiana Електронна бібліотека	https://diasporiana.org.ua/feed	R	uk	U		
+diasporiana-org-ua	Diasporiana Електронна бібліотека	https://diasporiana.org.ua/feed	R	uk	W		
 chasipodii-ne	chasipodii.net	https://chasipodii.net/feed/	R	en	W		
 shepvisnyk-com-ua	Редакції газети "Шепетівський вісник"	https://shepvisnyk.com.ua/feed/	R	uk	W		
 up-mk-ua	Південна правда	https://up.mk.ua/ru/articles.rss	R	ru	W		
@@ -5383,7 +5383,7 @@ mediazona-ca	Медиазона Центральная Азия	https://mediazon
 sodrasidan-se	sodrasidan.se	https://sodrasidan.se/feed/	R	sv	W		
 telanganatoday-co	Telangana Today	https://telanganatoday.com/news-sitemap.xml	S	en	W		
 natcommag-substack-co	National Communications Magazine	https://natcommag.substack.com/feed	R	en	U		
-valitutpalat-fi	Valitut Palat	https://www.valitutpalat.fi/feed	R	fi	U		
+valitutpalat-fi	Valitut Palat	https://www.valitutpalat.fi/feed	R	fi	W		
 grani-lv	������� ����������� � ������. ����� ������� ��� �� �����.LV	https://www.grani.lv/rss.xml	R	ru	W		
 classicpopmag-co	Classic Pop Magazine	https://www.classicpopmag.com/feed/	R	en	W		
 fifetoday-co-uk	Fife Today	https://www.fifetoday.co.uk/rss	R	en	W		

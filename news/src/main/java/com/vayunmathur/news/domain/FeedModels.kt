@@ -34,6 +34,14 @@ data class FeedArticle(
     val storyOneLiner: String? = null,
     /** Server canonical story headline (`story_title`), if it differs. */
     val serverStoryTitle: String? = null,
+    /**
+     * Server headline-classified topics (`topics` in news.json:
+     * `science` / `technology`). Lets a generalist source's science
+     * or tech story file under Science/Technology, which source-tag
+     * inheritance alone starves (21 Science sources in the catalog).
+     * Persisted in Room (CachedArticle.topics).
+     */
+    val topics: List<String> = emptyList(),
 )
 
 /** One block of an extracted article body, in reading order. */

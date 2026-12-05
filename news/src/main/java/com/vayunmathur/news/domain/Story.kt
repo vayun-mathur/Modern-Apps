@@ -76,8 +76,26 @@ data class Story(
      * location set, no story is Local.
      */
     fun matchesFeedFilter(category: NewsCategory?, location: String?): Boolean =
-        category == null ||
-            articles.any { SourceCatalog.matchesFeedFilter(it.sourceId, category, location) }
+        when (category) {
+            null -> true
+            // Local semantics unchanged: any member from the user's
+            // set location (never device location, never substituted).
+            NewsCategory.LOCAL ->
+                articles.any { SourceCatalog.matchesFeedFilter(it.sourceId, category, location) }
+            // Topic tabs: a member files by its source tag OR by the
+            // server's headline topic classification, so a generalist's
+            // science/tech story is not invisible to these tabs.
+            NewsCategory.SCIENCE, NewsCategory.TECHNOLOGY ->
+                articles.any {
+                    SourceCatalog.matchesCategory(it.sourceId, category) ||
+                        category.name.lowercase() in it.topics
+                }
+            // Geographic tabs follow the representative (lead)
+            // article's source: any-member union filed a Spanish
+            // World-source Chelsea-Liverpool live blog under US
+            // because one later member was a US-tagged outlet.
+            else -> SourceCatalog.matchesFeedFilter(representative.sourceId, category, location)
+        }
 }
 
 /**
