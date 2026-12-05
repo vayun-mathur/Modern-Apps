@@ -29,11 +29,25 @@ abstract class MaActivity : ComponentActivity() {
     /** False for the one TV activity that never drew edge-to-edge. */
     protected open val edgeToEdge: Boolean = true
 
+    private val firstFrameGate = FirstFrameGate()
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        StartupTiming.mark(StartupMarks.ACTIVITY_CREATE)
         super.onCreate(savedInstanceState)
         if (edgeToEdge) applyEdgeToEdge()
         onCreateBeforeContent()
+        StartupTiming.mark(StartupMarks.BEFORE_CONTENT)
         showContent()
+    }
+
+    /**
+     * Queues [block] to run right after the first frame is drawn, so
+     * non-essential startup work (companion sync, warm-ups) never delays
+     * the frame the user first sees. Use instead of doing that work
+     * synchronously in [onCreateBeforeContent].
+     */
+    protected fun deferAfterFirstFrame(block: () -> Unit) {
+        firstFrameGate.defer(window.decorView, block)
     }
 
     /**
@@ -66,6 +80,8 @@ abstract class MaActivity : ComponentActivity() {
                 Content()
             }
         }
+        StartupTiming.mark(StartupMarks.CONTENT_SET)
+        firstFrameGate.attach(this, window.decorView)
     }
 }
 
@@ -83,11 +99,20 @@ abstract class MaFragmentActivity : FragmentActivity() {
     /** False when the app calls [showContent] itself once it is ready. */
     protected open val autoSetContent: Boolean = true
 
+    private val firstFrameGate = FirstFrameGate()
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        StartupTiming.mark(StartupMarks.ACTIVITY_CREATE)
         super.onCreate(savedInstanceState)
         if (edgeToEdge) applyEdgeToEdge()
         onCreateBeforeContent()
+        StartupTiming.mark(StartupMarks.BEFORE_CONTENT)
         if (autoSetContent) showContent()
+    }
+
+    /** See [MaActivity.deferAfterFirstFrame]. */
+    protected fun deferAfterFirstFrame(block: () -> Unit) {
+        firstFrameGate.defer(window.decorView, block)
     }
 
     /** Applies edge-to-edge; override for a custom style. See [MaActivity.applyEdgeToEdge]. */
@@ -112,5 +137,7 @@ abstract class MaFragmentActivity : FragmentActivity() {
                 Content()
             }
         }
+        StartupTiming.mark(StartupMarks.CONTENT_SET)
+        firstFrameGate.attach(this, window.decorView)
     }
 }

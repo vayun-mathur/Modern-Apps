@@ -27,7 +27,8 @@
 
 ## Key files
 ### Shell + scaffolds — start here
-- com/vayunmathur/library/ui/MaActivity.kt — shared activity shell (incl. `MaFragmentActivity`)
+- com/vayunmathur/library/ui/MaActivity.kt — shared activity shell (incl. `MaFragmentActivity`); `deferAfterFirstFrame` queues non-essential startup work past the first drawn frame
+- com/vayunmathur/library/ui/StartupTiming.kt — permanent cold-start marks (activityCreate→firstFrame, logged via `Log`) + `FirstFrameGate`/`StartupMarks`
 - com/vayunmathur/library/ui/AppScaffold.kt
 - com/vayunmathur/library/ui/DetailScaffold.kt
 - com/vayunmathur/library/ui/LazyListScaffold.kt
