@@ -167,18 +167,24 @@ internal fun CameraViewModel.saveCamera2Still(still: CapturedStill): Uri? {
     // selection keeps the byte-preserving routes below untouched. An
     // Ultra HDR (JPEG_R) still that needs cropping trades its gain map
     // for the crop, the same trade processed (bokeh/colour) stills make.
+    // Guard: a ring/direct still whose reported size is unknown/zero
+    // derives its dimensions from the actual JPEG buffer, never 0.
+    val stillDims = com.vayunmathur.camera.domain.StillDimensions.firstValid(
+        com.vayunmathur.camera.domain.StillDimensions(still.jpegWidth, still.jpegHeight),
+        com.vayunmathur.camera.domain.StillDimensionParser.jpeg(still.jpegBytes),
+    )
     val needsCrop = run {
         if (cameraModeMutable.value != CameraMode.PHOTO &&
-            cameraModeMutable.value != CameraMode.PORTRAIT
+            cameraModeMutable.value != CameraMode.PORTRAIT || stillDims == null
         ) {
             false
         } else {
             val ratio = currentCropAspectRatio()
             val rect = com.vayunmathur.camera.domain.AspectCrop.centerCropRect(
-                still.jpegWidth, still.jpegHeight,
+                stillDims.width, stillDims.height,
                 still.metadata.rotationDegrees, ratio.numerator, ratio.denominator,
             )
-            rect != null && !rect.isFullFrame(still.jpegWidth, still.jpegHeight)
+            rect != null && !rect.isFullFrame(stillDims.width, stillDims.height)
         }
     }
     val decoded = if (needsCrop) {

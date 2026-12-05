@@ -454,7 +454,12 @@ internal fun CameraViewModel.assembleAndSaveMotionPhoto(request: MotionSaveReque
                     )
                     out.toByteArray()
                 }
-                val exifTiff = buildAvifExifTiff(stillBytes, carrier)
+                val exifTiff = buildAvifExifTiff(
+                    stillBytes, carrier,
+                    com.vayunmathur.camera.domain.StillDimensions.upright(
+                        bitmap.width, bitmap.height, request.rotationDegrees,
+                    ),
+                )
                 if (exifTiff != null) {
                     // Combined Motion Photo + Ultra HDR (priority order):
                     // the gain map wins over the AVIF container, and the

@@ -186,7 +186,11 @@ internal fun CameraViewModel.writeRawCaptureExif(
  * failure: the caller then falls back to JPEG instead of shipping an
  * EXIF-less AVIF. Blocking (file I/O): call off the main thread.
  */
-internal fun CameraViewModel.buildAvifExifTiff(sourceJpeg: ByteArray?, carrierJpeg: ByteArray): ByteArray? {
+internal fun CameraViewModel.buildAvifExifTiff(
+    sourceJpeg: ByteArray?,
+    carrierJpeg: ByteArray,
+    dimensions: com.vayunmathur.camera.domain.StillDimensions? = null,
+): ByteArray? {
     updateLocation()
     var tmp: java.io.File? = null
     return try {
@@ -194,6 +198,21 @@ internal fun CameraViewModel.buildAvifExifTiff(sourceJpeg: ByteArray?, carrierJp
         tmp.writeBytes(carrierJpeg)
         val dest = ExifInterface(tmp.absolutePath)
         copyExifTags(sourceJpeg?.let { ExifInterface(ByteArrayInputStream(it)) }, dest)
+        // Dimension tags must describe the AVIF pixels being saved (the
+        // upright bitmap), never the sensor-oriented source: derive them
+        // from the caller's upright size, falling back to the carrier's
+        // own SOF. Without this the Exif item carries no dimensions at
+        // all and EXIF readers report 0x0.
+        val dims = com.vayunmathur.camera.domain.StillDimensions.firstValid(
+            dimensions,
+            com.vayunmathur.camera.domain.StillDimensionParser.jpeg(carrierJpeg),
+        )
+        if (dims?.isValid == true) {
+            dest.setAttribute(ExifInterface.TAG_IMAGE_WIDTH, dims.width.toString())
+            dest.setAttribute(ExifInterface.TAG_IMAGE_LENGTH, dims.height.toString())
+            dest.setAttribute(ExifInterface.TAG_PIXEL_X_DIMENSION, dims.width.toString())
+            dest.setAttribute(ExifInterface.TAG_PIXEL_Y_DIMENSION, dims.height.toString())
+        }
         dest.setAttribute(
             ExifInterface.TAG_ORIENTATION,
             ExifInterface.ORIENTATION_NORMAL.toString()
@@ -219,9 +238,27 @@ private fun CameraViewModel.writeExifAttributes(
     orientation: String
 ) {
     val source = sourceJpeg?.let { ExifInterface(ByteArrayInputStream(it)) }
+    // Dimensions come from the saved file's own buffer (its SOF), so a
+    // cropped/processed still records its cropped size, not the source
+    // frame's. Never write a dimension that could not be derived.
+    val savedDims = try {
+        app.contentResolver.openInputStream(uri)?.use { input ->
+            com.vayunmathur.camera.domain.StillDimensionParser.forBytes(input.readBytes())
+        }
+    } catch (e: java.io.IOException) {
+        null
+    } catch (e: SecurityException) {
+        null
+    }
     app.contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
         val dest = ExifInterface(pfd.fileDescriptor)
         copyExifTags(source, dest)
+        if (savedDims?.isValid == true) {
+            dest.setAttribute(ExifInterface.TAG_IMAGE_WIDTH, savedDims.width.toString())
+            dest.setAttribute(ExifInterface.TAG_IMAGE_LENGTH, savedDims.height.toString())
+            dest.setAttribute(ExifInterface.TAG_PIXEL_X_DIMENSION, savedDims.width.toString())
+            dest.setAttribute(ExifInterface.TAG_PIXEL_Y_DIMENSION, savedDims.height.toString())
+        }
         dest.setAttribute(ExifInterface.TAG_ORIENTATION, orientation)
         if (locationEnabledMutable.value) lastLocation?.let { dest.setGpsInfo(it) }
         dest.saveAttributes()
@@ -309,6 +346,20 @@ internal fun CameraViewModel.stampStillBytes(
 /** Stamps [orientation] (+GPS when [loc] is non-null) into the temp JPEG file. */
 private fun stampTempFile(tmp: java.io.File, orientation: String, loc: android.location.Location?) {
     val exif = ExifInterface(tmp.absolutePath)
+    // Guard the file metadata too: a HAL JPEG whose EXIF lacks dimension
+    // tags (or carries 0) gets them from its own SOF before any Motion
+    // Photo trailer is appended, so the still never records 0x0.
+    val dims = com.vayunmathur.camera.domain.StillDimensionParser.jpeg(tmp.readBytes())
+    if (dims?.isValid == true) {
+        val existingW = exif.getAttributeInt(ExifInterface.TAG_PIXEL_X_DIMENSION, 0)
+        val existingH = exif.getAttributeInt(ExifInterface.TAG_PIXEL_Y_DIMENSION, 0)
+        if (existingW <= 0 || existingH <= 0) {
+            exif.setAttribute(ExifInterface.TAG_IMAGE_WIDTH, dims.width.toString())
+            exif.setAttribute(ExifInterface.TAG_IMAGE_LENGTH, dims.height.toString())
+            exif.setAttribute(ExifInterface.TAG_PIXEL_X_DIMENSION, dims.width.toString())
+            exif.setAttribute(ExifInterface.TAG_PIXEL_Y_DIMENSION, dims.height.toString())
+        }
+    }
     exif.setAttribute(ExifInterface.TAG_ORIENTATION, orientation)
     // GPS only when the user opted in; orientation is always stamped above. Skipping
     // setGpsInfo with no location keeps the bytes bit-for-bit (Ultra HDR gain map intact).

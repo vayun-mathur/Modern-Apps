@@ -15,6 +15,8 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import com.vayunmathur.camera.domain.StillDimensionParser
+import com.vayunmathur.camera.domain.StillDimensions
 import java.io.File
 
 /** Centralizes the DCIM/Camera MediaStore writes shared by photo, video and panorama capture. */
@@ -39,6 +41,20 @@ object MediaStoreSaver {
     fun imageValues(displayName: String, mimeType: String): ContentValues =
         contentValues(displayName, mimeType)
 
+    /**
+     * Image values carrying the still's true [dimensions]. A dimension
+     * is written only when known-valid: an unknown/zero dimension stays
+     * absent so MediaStore (and gallery readers trusting it) can never
+     * record a 0x0 still from this insert.
+     */
+    fun imageValues(displayName: String, mimeType: String, dimensions: StillDimensions?): ContentValues =
+        contentValues(displayName, mimeType).apply {
+            if (dimensions?.isValid == true) {
+                put(MediaStore.MediaColumns.WIDTH, dimensions.width)
+                put(MediaStore.MediaColumns.HEIGHT, dimensions.height)
+            }
+        }
+
     fun videoValues(displayName: String): ContentValues = contentValues(displayName, "video/mp4")
 
     private fun contentValues(displayName: String, mimeType: String) = ContentValues().apply {
@@ -53,6 +69,12 @@ object MediaStoreSaver {
         bitmap: Bitmap,
         quality: Int = 95,
     ): Uri? {
+        // The bitmap is the actual image buffer: its dimensions are the
+        // still's dimensions, recorded at insert (never 0).
+        if (bitmap.width > 0 && bitmap.height > 0) {
+            values.put(MediaStore.MediaColumns.WIDTH, bitmap.width)
+            values.put(MediaStore.MediaColumns.HEIGHT, bitmap.height)
+        }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         val ok = try {
             resolver.openOutputStream(uri)?.use { os ->
@@ -82,6 +104,24 @@ object MediaStoreSaver {
         values: ContentValues,
         bytes: ByteArray,
     ): Uri? {
+        // Derive dimensions from the actual encoded buffer (JPEG SOF /
+        // AVIF ispe) before insert. Without this the row lands with no
+        // WIDTH/HEIGHT and a scanner that cannot extract them from the
+        // file (AVIF, or a Motion Photo's MP4 trailer) leaves it 0x0.
+        // Unknown dimensions stay absent — 0 is never written.
+        val dimensions = StillDimensions.firstValid(
+            StillDimensionParser.forBytes(bytes),
+            values.getAsInteger(MediaStore.MediaColumns.WIDTH)?.let { w ->
+                values.getAsInteger(MediaStore.MediaColumns.HEIGHT)?.let { h ->
+                    StillDimensions(w, h)
+                }
+            },
+        )
+        if (dimensions?.isValid == true) {
+            values.put(MediaStore.MediaColumns.WIDTH, dimensions.width)
+            values.put(MediaStore.MediaColumns.HEIGHT, dimensions.height)
+        }
+        values.put(MediaStore.MediaColumns.SIZE, bytes.size.toLong())
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         val ok = try {
             resolver.openOutputStream(uri)?.use { os ->

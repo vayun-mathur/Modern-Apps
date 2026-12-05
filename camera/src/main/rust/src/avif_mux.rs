@@ -298,7 +298,13 @@ fn mux_avif_item(avif: &[u8], payload: &[u8], kind: ItemKind) -> Option<Vec<u8>>
     let iloc_old = children.iter().find(|b| &b.typ == b"iloc")?;
     let iloc_items = parse_iloc(avif, iloc_old)?;
     // New iloc: version 1, offset/length 4 bytes, no base offset/index.
-    let iloc_payload_len = 8 + (iloc_items.len() + 1) * (2 + 2 + 2 + 2 + 2 * 4);
+    // Each item costs 8 bytes of fields plus 8 per extent — an item with
+    // two extents (ravif splits some items that way) must be counted in
+    // full, or the rebuilt meta size, and with it every shifted extent
+    // offset, lands short and the file's items point into wrong bytes.
+    let iloc_payload_len = 8usize
+        + iloc_items.iter().map(|item| 8 + item.extents.len() * 8).sum::<usize>()
+        + (8 + 8); // the new item, one extent
     let iloc_box_len = iloc_payload_len + 8;
 
     let mut meta_len = 4usize; // version/flags

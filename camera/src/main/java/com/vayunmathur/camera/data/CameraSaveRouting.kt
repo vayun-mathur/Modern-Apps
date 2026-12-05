@@ -98,7 +98,12 @@ internal fun CameraViewModel.saveProcessedStill(
             bitmap.compress(Bitmap.CompressFormat.JPEG, StillFormatRouting.JPEG_QUALITY, out)
             out.toByteArray()
         }
-        buildAvifExifTiff(sourceJpeg, carrier)
+        buildAvifExifTiff(
+            sourceJpeg, carrier,
+            com.vayunmathur.camera.domain.StillDimensions.upright(
+                bitmap.width, bitmap.height, rotationDegrees,
+            ),
+        )
     } else {
         null
     }
