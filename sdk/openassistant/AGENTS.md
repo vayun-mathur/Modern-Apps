@@ -16,7 +16,7 @@
 **Gotchas:** Tool schemas are a compatibility surface on both ends — changes need assistant + provider updated together.
 
 ## Key files
-- com/vayunmathur/sdk/openassistant/OpenAssistant.kt
+- com/vayunmathur/sdk/openassistant/OpenAssistant.kt — `generate`/`generateJson` text, `generateJsonWithImages(prompt, schema, imagePaths)` for vision structured extraction (sends `image_paths` to InferenceService)
 - com/vayunmathur/sdk/openassistant/Exceptions.kt
 
 ## Verify (this module only)

@@ -37,6 +37,20 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
         }
     }
 
+    /**
+     * Structured extraction from on-device images. [imagePaths] are absolute
+     * paths readable by this app; InferenceService re-encodes them through
+     * its vision tower (budget fallback is provider-side). Fails with
+     * [AssistantException] when the model is not downloaded/available — the
+     * caller must surface that and write nothing.
+     */
+    suspend fun generateJsonWithImages(prompt: String, schema: String, imagePaths: List<String>): String {
+        if (!isAvailable()) throw AssistantNotInstalledException()
+        return withTimeout(timeoutMs) {
+            dispatchInference(prompt, schema, imagePaths)
+        }
+    }
+
     fun isAvailable(): Boolean {
         return try {
             context.packageManager.getPackageInfo(OA_PACKAGE, 0)
@@ -50,7 +64,11 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
         // No persistent connection to clean up; reserved for future use.
     }
 
-    private suspend fun dispatchInference(prompt: String, schema: String?): String =
+    private suspend fun dispatchInference(
+        prompt: String,
+        schema: String?,
+        imagePaths: List<String> = emptyList(),
+    ): String =
         suspendCancellableCoroutine { cont ->
             val receiver = SecureResultReceiver(Handler(Looper.getMainLooper())) { code, data ->
                 if (code == 0) {
@@ -66,6 +84,7 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
                 component = ComponentName(OA_PACKAGE, OA_SERVICE)
                 putExtra("user_text", prompt)
                 putExtra("schema", schema ?: DEFAULT_SCHEMA)
+                if (imagePaths.isNotEmpty()) putExtra("image_paths", imagePaths.toTypedArray())
                 putExtra("RECEIVER", receiver as ResultReceiver)
             }
 

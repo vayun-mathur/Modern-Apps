@@ -184,6 +184,24 @@ class OpenAssistantTest {
         assertTrue(e2.message!!.contains("bg start"), e2.message)
     }
 
+    @Test fun generateJsonWithImagesSendsImagePaths() = runBlocking {
+        installAssistant()
+        val oa = OpenAssistant(app, timeoutMs = 10_000)
+        val deferred = async(Dispatchers.Default) {
+            oa.generateJsonWithImages("extract", "{}", listOf("/tmp/page-1.png"))
+        }
+        var intent: Intent? = null
+        var guard = 0
+        while (intent == null && guard++ < 100) {
+            idleMain(); intent = nextStartedService(); if (intent == null) Thread.sleep(10)
+        }
+        val started = assertNotNull(intent)
+        assertEquals(listOf("/tmp/page-1.png"), started.getStringArrayExtra("image_paths")!!.toList())
+        receiverOf(started).send(0, Bundle().apply { putString("json_result", "{}") })
+        idleMain()
+        assertEquals("{}", withTimeoutOrNull(5_000) { deferred.await() })
+    }
+
     @Test fun closeIsNoOp() = runBlocking {
         OpenAssistant(app).close()
         OpenAssistant(app).close()
