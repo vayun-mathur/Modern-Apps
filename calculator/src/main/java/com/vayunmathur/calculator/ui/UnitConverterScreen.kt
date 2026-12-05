@@ -24,6 +24,7 @@ import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.FilledTonalIconButton
 import com.vayunmathur.library.ui.IconSwapLanguages
 import com.vayunmathur.library.ui.MaterialTheme
@@ -60,14 +61,18 @@ fun UnitConverterScreen(
                     onSelect = actions::selectCategory,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                 )
-                if (category != null) {
-                    if (state.isCurrencyCategory && category.units.isEmpty()) {
-                        CurrencyStatus(
-                            loading = state.currencyLoading,
-                            error = state.currencyError,
-                            onRetry = actions::retryCurrency,
-                        )
-                    } else {
+                if (category != null && state.isCurrencyCategory && category.units.isEmpty()) {
+                    CurrencyStatus(
+                        loading = state.currencyLoading,
+                        error = state.currencyError,
+                        onRetry = actions::retryCurrency,
+                    )
+                }
+                ExpandVisibility(
+                    visible = category != null &&
+                        !(state.isCurrencyCategory && category.units.isEmpty()),
+                ) {
+                    if (category != null) {
                         Column(
                             Modifier.fillMaxWidth().padding(Spacing.lg),
                             verticalArrangement = Arrangement.spacedBy(Spacing.md),
