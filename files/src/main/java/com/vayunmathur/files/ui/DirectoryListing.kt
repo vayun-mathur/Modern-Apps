@@ -25,6 +25,7 @@ import com.vayunmathur.files.platform.searchMatches
 import com.vayunmathur.files.ui.components.DirectoryItem
 import com.vayunmathur.files.ui.components.GridItem
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
@@ -102,7 +103,9 @@ internal fun DirectoryListing(
 
     Column(modifier) {
             // Paste bar: shown when the clipboard has files and we can write here.
-            if (clipboardCount > 0 && canModifyHere && selectedPaths.isEmpty() && !isSearchActive) {
+            ExpandVisibility(
+                visible = clipboardCount > 0 && canModifyHere && selectedPaths.isEmpty() && !isSearchActive,
+            ) {
                 Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
                     Row(
                         modifier = Modifier
