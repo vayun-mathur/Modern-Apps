@@ -26,6 +26,7 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Spacing
@@ -58,7 +59,7 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            if (viewModel.hasActiveGame()) {
+            ExpandVisibility(visible = viewModel.hasActiveGame()) {
                 Button(
                     onClick = { backStack.add(Route.Game(uiState.config)) },
                     modifier = Modifier.fillMaxWidth(),
