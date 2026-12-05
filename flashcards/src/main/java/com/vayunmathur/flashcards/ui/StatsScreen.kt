@@ -34,6 +34,7 @@ import com.vayunmathur.flashcards.ui.StatsUiState
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SecondaryTabRow
 import com.vayunmathur.library.ui.Tab
@@ -61,7 +62,7 @@ fun StatsScreen(state: StatsUiState, actions: StatsActions) {
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState()),
         ) {
-            if (state.deckOptions.size > 1) {
+            ExpandVisibility(visible = state.deckOptions.size > 1) {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -104,7 +105,7 @@ fun StatsScreen(state: StatsUiState, actions: StatsActions) {
                 )
             }
 
-            if (state.forecast.any { it.count > 0 }) {
+            ExpandVisibility(visible = state.forecast.any { it.count > 0 }) {
                 ChartSection(stringResource(R.string.stat_forecast)) {
                     ReviewBarChart(
                         data = state.forecast.map {
@@ -115,7 +116,7 @@ fun StatsScreen(state: StatsUiState, actions: StatsActions) {
                 }
             }
 
-            if (state.retentionBuckets.any { it.second > 0f }) {
+            ExpandVisibility(visible = state.retentionBuckets.any { it.second > 0f }) {
                 ChartSection(stringResource(R.string.stat_retention_by_interval)) {
                     ReviewBarChart(
                         data = state.retentionBuckets.map { it.first to (it.second * 100).toDouble() },
