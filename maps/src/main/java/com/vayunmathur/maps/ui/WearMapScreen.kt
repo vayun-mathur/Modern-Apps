@@ -9,13 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -26,8 +22,6 @@ import androidx.wear.compose.material.Text
 import com.vayunmathur.maps.R
 import com.vayunmathur.maps.data.WearMapsStore
 import com.vayunmathur.maps.domain.wearIsStale
-import com.vayunmathur.maps.sync.WearLinkBridge
-import kotlinx.coroutines.launch
 
 /**
  * Map home page: the rendered region with the user (and route, when the
@@ -45,8 +39,7 @@ fun WearMapScreen(
     val route by store.route.collectAsState()
     val position by store.position.collectAsState()
     val connected by store.connected.collectAsState()
-    val context = LocalContext.current
-    WearMapContent(snapshot = snapshot, route = route, position = position, connected = connected, nowMillis = System.currentTimeMillis(), onOpenRoute = onOpenRoute, onOpenSaved = onOpenSaved, onRequestRegion = { WearLinkBridge.requestRegion(context) })
+    WearMapContent(snapshot = snapshot, route = route, position = position, connected = connected, nowMillis = System.currentTimeMillis(), onOpenRoute = onOpenRoute, onOpenSaved = onOpenSaved)
 }
 
 /** Stateless map behind [WearMapScreen]: snapshot/route/position are parameters for previews. */
@@ -59,12 +52,7 @@ internal fun WearMapContent(
     nowMillis: Long,
     onOpenRoute: () -> Unit,
     onOpenSaved: () -> Unit,
-    onRequestRegion: suspend () -> Boolean,
 ) {
-    val scope = rememberCoroutineScope()
-    var note by remember { mutableStateOf<String?>(null) }
-    val requestedText = stringResource(R.string.wear_requested)
-    val noPhoneText = stringResource(R.string.wear_no_phone)
 
     Box(Modifier.fillMaxSize()) {
         val current = snapshot
@@ -131,14 +119,6 @@ internal fun WearMapContent(
                     )
                 }
             }
-            note?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.caption2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
             LazyRow {
                 item {
                     Chip(
@@ -152,17 +132,6 @@ internal fun WearMapContent(
                         onClick = onOpenSaved,
                         label = { Text(stringResource(R.string.wear_saved), maxLines = 1) },
                         colors = ChipDefaults.secondaryChipColors(),
-                    )
-                }
-                item {
-                    Chip(
-                        onClick = {
-                            scope.launch {
-                                note = if (onRequestRegion()) requestedText else noPhoneText
-                            }
-                        },
-                        label = { Text(stringResource(R.string.wear_request_region), maxLines = 1) },
-                        colors = ChipDefaults.primaryChipColors(),
                     )
                 }
             }

@@ -67,7 +67,7 @@ class WearMetadataPreviews {
     @Composable
     fun Preview1MapRound() {
         RoundPreview {
-            WearMapContent(snapshot = fixtureSnapshot, route = fixtureRoute, position = WearPosition(latE7 = 525200000, lonE7 = 134050000, bearingDeg = 90), connected = true, nowMillis = FIXED_NOW_MILLIS, onOpenRoute = {}, onOpenSaved = {}, onRequestRegion = { true })
+            WearMapContent(snapshot = fixtureSnapshot, route = fixtureRoute, position = WearPosition(latE7 = 525200000, lonE7 = 134050000, bearingDeg = 90), connected = true, nowMillis = FIXED_NOW_MILLIS, onOpenRoute = {}, onOpenSaved = {})
         }
     }
 

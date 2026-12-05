@@ -4,9 +4,6 @@
     <string name="wear_stale">Stale · last map from your phone</string>
     <string name="wear_offline">Offline · showing the last map</string>
     <string name="wear_limited_detail">Road detail stays on your phone</string>
-    <string name="wear_request_region">Update map</string>
-    <string name="wear_requested">Asked your phone for a fresh map</string>
-    <string name="wear_no_phone">Phone not reachable — showing the last map</string>
     <string name="wear_route">Route</string>
     <string name="wear_saved">Saved</string>
     <string name="wear_back">Back</string>
