@@ -116,8 +116,6 @@ private fun OutlookOAuthForm(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.sign_in_with, preset.displayName), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 preset.instructions.forEach { line -> Text("• $line", style = MaterialTheme.typography.bodySmall) }
-                Spacer(Modifier.height(4.dp))
-                Text("Client: ${com.vayunmathur.email.BuildConfig.OUTLOOK_OAUTH_CLIENT_ID.take(12)}… Redirect: com.vayunmathur.email://oauth", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
