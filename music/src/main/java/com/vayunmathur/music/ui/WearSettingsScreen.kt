@@ -1,4 +1,7 @@
 package com.vayunmathur.music.ui
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import com.vayunmathur.music.sync.WearLinkBridge
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -20,6 +23,8 @@ fun WearSettingsScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) {
 /** Stateless settings body behind [WearSettingsScreen]: counts are parameters for previews. */
 @Composable
 internal fun WearSettingsContent(cachedPages: Int, pendingCount: Int, onRoute: (WearRoute) -> Unit) {
+val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(stringResource(R.string.wear_settings)) }
         item { WearNote("Music and playback stay on your phone.") }
@@ -28,6 +33,6 @@ internal fun WearSettingsContent(cachedPages: Int, pendingCount: Int, onRoute: (
         if (pendingCount > 0) {
             item { WearNote(stringResource(R.string.wear_no_phone)) }
         }
-        wearBackItem { onRoute(WearRoute.Home) }
+        wearBackItem { scope.launch { WearLinkBridge.get(context).sendMessage("/music/open-on-phone", ByteArray(0)) } }
     }
 }

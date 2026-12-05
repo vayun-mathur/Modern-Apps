@@ -5,6 +5,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.vayunmathur.music.sync.WearLinkBridge
+import kotlinx.coroutines.launch
 import com.vayunmathur.music.data.WearMusicStore
 import com.vayunmathur.library.wearlink.music.WearPageId
 
@@ -34,9 +38,11 @@ internal fun WearTrackListContent(
     onRoute: (WearRoute) -> Unit,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(title) }
         wearTrackItems(onEnqueueOp, page, snapshot, playback, onRoute)
-        wearBackItem(onBack)
+        wearBackItem { scope.launch { WearLinkBridge.get(context).sendMessage("/music/open-on-phone", ByteArray(0)) } }
     }
 }

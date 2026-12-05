@@ -1,4 +1,7 @@
 package com.vayunmathur.music.ui
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import com.vayunmathur.music.sync.WearLinkBridge
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,6 +34,8 @@ fun WearPlaylistListScreen(store: WearMusicStore, onRoute: (WearRoute) -> Unit) 
 /** Stateless playlists body behind [WearPlaylistListScreen]: snapshot is a parameter for previews. */
 @Composable
 internal fun WearPlaylistListContent(snapshot: com.vayunmathur.library.wearlink.music.WearPageSnapshot?, onRoute: (WearRoute) -> Unit) {
+val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(stringResource(R.string.wear_playlists)) }
         if (snapshot == null) {
@@ -47,6 +52,6 @@ internal fun WearPlaylistListContent(snapshot: com.vayunmathur.library.wearlink.
                 )
             }
         }
-        wearBackItem { onRoute(WearRoute.Home) }
+        wearBackItem { scope.launch { WearLinkBridge.get(context).sendMessage("/music/open-on-phone", ByteArray(0)) } }
     }
 }

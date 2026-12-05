@@ -1,4 +1,5 @@
 package com.vayunmathur.music.ui
+import kotlinx.coroutines.launch
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -57,6 +58,10 @@ internal fun WearSearchContent(
 ) {
     var query by remember { mutableStateOf(initialQuery) }
     val page = WearPageId(WearPageKey.SEARCH, query = query)
+    val context = LocalContext.current
+
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(stringResource(R.string.wear_search)) }
         item {
@@ -76,6 +81,6 @@ internal fun WearSearchContent(
         } else {
             wearTrackItems(onEnqueueOp, page, snapshots[page], playback, onRoute)
         }
-        wearBackItem { onRoute(WearRoute.Home) }
+        wearBackItem { scope.launch { WearLinkBridge.get(context).sendMessage("/music/open-on-phone", ByteArray(0)) } }
     }
 }
