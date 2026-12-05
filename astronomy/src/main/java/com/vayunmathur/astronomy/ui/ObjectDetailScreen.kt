@@ -23,6 +23,7 @@ import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.SwappedContent
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.datetime.TimeZone
@@ -98,32 +99,35 @@ fun ObjectDetailScreen(
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.rise_transit_set), style = MaterialTheme.typography.titleSmall)
-                            val rs = riseSet
-                            if (rs == null) {
-                                Text(stringResource(R.string.calculating))
-                            } else if (rs.isNeverUp) {
-                                Text(stringResource(R.string.never_rises_at_this_location))
-                            } else if (rs.isCircumpolar) {
-                                Text(stringResource(R.string.circumpolar_never_sets))
-                            } else {
-                                Text(
-                                    stringResource(
-                                        R.string.rise_1,
-                                        rs.riseJd?.let { formatJdInZone(it, timeZone) } ?: "—",
-                                    ),
-                                )
-                                Text(
-                                    stringResource(
-                                        R.string.transit_1,
-                                        rs.transitJd?.let { formatJdInZone(it, timeZone) } ?: "—",
-                                    ),
-                                )
-                                Text(
-                                    stringResource(
-                                        R.string.set_1,
-                                        rs.setJd?.let { formatJdInZone(it, timeZone) } ?: "—",
-                                    ),
-                                )
+                            SwappedContent(state = riseSet) { rs ->
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    if (rs == null) {
+                                        Text(stringResource(R.string.calculating))
+                                    } else if (rs.isNeverUp) {
+                                        Text(stringResource(R.string.never_rises_at_this_location))
+                                    } else if (rs.isCircumpolar) {
+                                        Text(stringResource(R.string.circumpolar_never_sets))
+                                    } else {
+                                        Text(
+                                            stringResource(
+                                                R.string.rise_1,
+                                                rs.riseJd?.let { formatJdInZone(it, timeZone) } ?: "—",
+                                            ),
+                                        )
+                                        Text(
+                                            stringResource(
+                                                R.string.transit_1,
+                                                rs.transitJd?.let { formatJdInZone(it, timeZone) } ?: "—",
+                                            ),
+                                        )
+                                        Text(
+                                            stringResource(
+                                                R.string.set_1,
+                                                rs.setJd?.let { formatJdInZone(it, timeZone) } ?: "—",
+                                            ),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
