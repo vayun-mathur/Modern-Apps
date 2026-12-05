@@ -21,6 +21,7 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.LazyListScaffold
+import com.vayunmathur.library.ui.PopVisibility
 import com.vayunmathur.library.ui.isExpandedWidth
 
 /**
@@ -42,7 +43,7 @@ fun TimerScreen(
     val expanded = isExpandedWidth()
     LazyListScaffold(
         floatingActionButton = {
-            if (!showKeypad) {
+            PopVisibility(visible = !showKeypad) {
                 FloatingActionButton({ isAddingTimer = true }) { IconAdd() }
             }
         },
