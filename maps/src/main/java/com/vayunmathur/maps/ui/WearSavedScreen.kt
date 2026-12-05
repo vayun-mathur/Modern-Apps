@@ -1,4 +1,12 @@
 package com.vayunmathur.maps.ui
+import com.vayunmathur.maps.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,6 +47,10 @@ fun WearSavedScreen(
 @Composable
 internal fun WearSavedContent(snapshot: com.vayunmathur.library.wearlink.maps.WearMapSnapshot?, position: com.vayunmathur.library.wearlink.maps.WearPosition?, onBack: () -> Unit) {
     val listState = rememberScalingLazyListState()
+    val context = LocalContext.current
+
+    val scope = rememberCoroutineScope()
+
     ScalingLazyColumn(state = listState) {
         item {
             Text(
@@ -77,13 +89,6 @@ internal fun WearSavedContent(snapshot: com.vayunmathur.library.wearlink.maps.We
                 )
             }
         }
-        item {
-            Chip(
-                onClick = onBack,
-                label = { Text(stringResource(R.string.wear_back), maxLines = 1) },
-                colors = ChipDefaults.primaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/maps/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
     }
 }

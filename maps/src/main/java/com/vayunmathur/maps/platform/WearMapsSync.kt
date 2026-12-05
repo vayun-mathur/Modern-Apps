@@ -1,6 +1,7 @@
 package com.vayunmathur.maps.platform
 
 import android.content.Context
+import android.content.Intent
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.map.GeoBounds
 import com.vayunmathur.library.map.GeoPoint
@@ -96,6 +97,10 @@ object WearMapsSync {
             if (node != null) return
             val listener = object : WearLinkListener {
                 override fun onMessage(path: String, body: ByteArray) {
+            if (path.endsWith("/open-on-phone")) {
+                runCatching { appContext.startActivity(Intent(appContext, com.vayunmathur.maps.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                return
+            }
                     if (path == WearMapsProtocol.REQUEST_REGION_PATH) {
                         scope.launch { publishRegion(appContext, force = true) }
                     }
