@@ -84,7 +84,6 @@ fun TvAddonsTab(
 
     TvScreenHeader(
         title = stringResource(R.string.stream_addons),
-        subtitle = stringResource(R.string.addons_explainer),
         actions = {
             TvIconButton(onClick = { vm.refreshAll() }, icon = { IconRefresh() })
             TvIconButton(onClick = importJs, icon = { IconUpload() })

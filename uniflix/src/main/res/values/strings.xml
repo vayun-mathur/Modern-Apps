@@ -33,7 +33,6 @@
     <string name="no_addons_title">No stream addons installed</string>
     <string name="no_addons_body">Add one to watch this title.</string>
     <string name="open_addon_manager">Open addon manager</string>
-    <string name="addons_explainer">Addons supply streams. Uniflix ships none — paste an addon URL or import a .js plugin to watch.</string>
     <string name="no_addons_yet">No stream addons yet. Add one to enable playback.</string>
     <string name="add_addon">Add addon</string>
     <string name="import_js">Import .js</string>

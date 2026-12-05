@@ -58,10 +58,6 @@ fun AddonsContent(
                 modifier = Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    "Addons supply streams. Uniflix ships none — paste an addon URL or import a .js plugin to watch.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
                 if (rows.isEmpty()) {
                     Text(
                         "No stream addons yet. Add one to enable playback.",
