@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.captionBarPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.contentColorFor
@@ -466,6 +469,8 @@ fun <T : NavKey> MainNavigation(
     backStack: NavBackStack<T>,
     bottomBar: @Composable () -> Unit = {},
     containerColor: Color = Color.Unspecified,
+    /** True when [bottomBar] itself claims IME/navigation insets (e.g. [BottomNavBar]). */
+    bottomBarOwnsInsets: Boolean = false,
     entryProvider: EntryProviderScope<T>.() -> Unit,
 ) {
     val sceneStrategy: ListDetailSceneStrategy<T> = rememberListDetailSceneStrategy()
@@ -512,7 +517,8 @@ fun <T : NavKey> MainNavigation(
         sceneStrategy = sceneStrategy,
         transitions = transitions,
         entryProvider = entryProvider,
-        bottomBar = bottomBar
+        bottomBar = bottomBar,
+        bottomBarOwnsInsets = bottomBarOwnsInsets,
     )
 }
 
@@ -562,6 +568,7 @@ private fun <T : NavKey> NavHostChrome(
     transitions: NavTransitions,
     entryProvider: EntryProviderScope<T>.() -> Unit,
     bottomBar: @Composable () -> Unit,
+    bottomBarOwnsInsets: Boolean = false,
 ) {
     Box(
         Modifier
@@ -588,8 +595,26 @@ private fun <T : NavKey> NavHostChrome(
                     LocalNavMotion provides topMotion,
                 ) {
                     Column(Modifier.fillMaxSize()) {
+                        // The host bottom bar (below, a sibling) owns the
+                        // IME + navigation-bar insets once via its own
+                        // windowInsets. Consuming them for the NavDisplay
+                        // area stops every hosted screen's inner Scaffold
+                        // from padding its content bottom by the same IME
+                        // again — that duplicate was a keyboard-height blank
+                        // above the bar that clipped picker/search content
+                        // (health CatalogPickerPage and every sibling
+                        // chooser). Dialog windows are separate windows and
+                        // keep their own insets.
                         NavDisplay(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).then(
+                                if (bottomBarOwnsInsets) {
+                                    Modifier.consumeWindowInsets(
+                                        WindowInsets.navigationBars.union(WindowInsets.ime),
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ),
                             sceneStrategies = listOf(DialogSceneStrategy(), sceneStrategy),
                             // The destination decides: the motion is read off the entry the user is
                             // arriving at when pushing, and off the one they are leaving when popping,

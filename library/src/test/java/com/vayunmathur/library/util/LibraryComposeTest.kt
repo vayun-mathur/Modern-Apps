@@ -3,6 +3,7 @@ package com.vayunmathur.library.util
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,6 +64,33 @@ class LibraryComposeTest {
         rule.runOnIdle { stack.pop() }
         rule.waitForIdle()
         rule.onNodeWithText("Screen home").assertIsDisplayed()
+    }
+
+    @Test fun mainNavigationWithOwningBottomBarConsumesInsetsForContent() {
+        // Robolectric cannot raise a real IME, so this pins the hosting
+        // contract (content + owning bottom bar compose together); the
+        // single-consumption itself is in NavHostChrome's consume modifier.
+        var imeBottom = -1
+        val stack = NavBackStack(arrayOf(Screen("picker")))
+        rule.setContent {
+            MaterialTheme {
+                MainNavigation(
+                    backStack = stack,
+                    bottomBar = { Text("OwningBar") },
+                    bottomBarOwnsInsets = true,
+                ) {
+                    entry<Screen> {
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        imeBottom = androidx.compose.foundation.layout.WindowInsets.ime
+                            .getBottom(density)
+                        Text("PickerContent")
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("PickerContent").assertIsDisplayed()
+        rule.onNodeWithText("OwningBar").assertIsDisplayed()
+        assertEquals(0, imeBottom)
     }
 
     @Test fun mainNavigationTransparentContainer() {
