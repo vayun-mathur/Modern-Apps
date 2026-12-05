@@ -87,9 +87,10 @@ class FirstFrameGate {
     fun attach(activity: Activity, view: View) {
         view.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
             override fun onDraw() {
-                view.viewTreeObserver.removeOnDrawListener(this)
                 if (fired) return
                 fired = true
+                // removeOnDrawListener is illegal inside onDraw; detach next frame.
+                view.post { view.viewTreeObserver.removeOnDrawListener(this) }
                 StartupTiming.onFirstFrame(activity)
                 runCatching { activity.reportFullyDrawn() }
                 val blocks = pending.toList()
