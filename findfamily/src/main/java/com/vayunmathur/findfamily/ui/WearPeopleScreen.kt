@@ -48,7 +48,7 @@ fun WearPeopleScreen(
     val snapshot by store.snapshot.collectAsState()
     val connected by store.connected.collectAsState()
     val context = LocalContext.current
-    WearPeopleContent(snapshot = snapshot, connected = connected, nowMillis = System.currentTimeMillis(), onOpenPerson = onOpenPerson, onOpenMap = onOpenMap, onRequestRefresh = { WearLinkBridge.requestRefresh(context) }, onStopSharing = { WearLinkBridge.stopSharingNow(context) })
+    WearPeopleContent(snapshot = snapshot, connected = connected, nowMillis = System.currentTimeMillis(), onOpenPerson = onOpenPerson, onOpenMap = onOpenMap, onStopSharing = { WearLinkBridge.stopSharingNow(context) })
 }
 
 /** Stateless people home behind [WearPeopleScreen]: snapshot/connection/instant are parameters for previews. */
@@ -59,7 +59,6 @@ internal fun WearPeopleContent(
     nowMillis: Long,
     onOpenPerson: (Long) -> Unit,
     onOpenMap: () -> Unit,
-    onRequestRefresh: suspend () -> Boolean,
     onStopSharing: suspend () -> Boolean,
 ) {
     val scope = rememberCoroutineScope()
@@ -198,18 +197,6 @@ internal fun WearPeopleContent(
                 onClick = onOpenMap,
                 label = { Text(stringResource(R.string.wear_map), maxLines = 1) },
                 colors = ChipDefaults.primaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
-        item {
-            Chip(
-                onClick = {
-                    scope.launch {
-                        note = if (onRequestRefresh()) requestedText else noPhoneText
-                    }
-                },
-                label = { Text(stringResource(R.string.wear_refresh), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
         }

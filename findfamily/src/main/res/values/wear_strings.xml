@@ -3,7 +3,6 @@
     <string name="wear_empty">No people synced yet. Open FindFamily on your phone to sync this watch.</string>
     <string name="wear_people">People</string>
     <string name="wear_map">Map</string>
-    <string name="wear_refresh">Refresh</string>
     <string name="wear_stop_sharing">Stop sharing now</string>
     <string name="wear_sharing_on">Sharing on</string>
     <string name="wear_sharing_off">Sharing stopped</string>

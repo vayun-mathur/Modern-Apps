@@ -48,7 +48,7 @@ class WearMetadataPreviews {
     @Composable
     fun Preview1PeopleRound() {
         RoundPreview {
-            WearPeopleContent(snapshot = fixtureSnapshot, connected = true, nowMillis = FIXED_NOW_MILLIS, onOpenPerson = {}, onOpenMap = {}, onRequestRefresh = { true }, onStopSharing = { true })
+            WearPeopleContent(snapshot = fixtureSnapshot, connected = true, nowMillis = FIXED_NOW_MILLIS, onOpenPerson = {}, onOpenMap = {}, onStopSharing = { true })
         }
     }
 
