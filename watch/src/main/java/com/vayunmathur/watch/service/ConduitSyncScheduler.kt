@@ -12,11 +12,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
- * Persistent registry of sync-capable apps: every appId that has ever
- * registered with the conduit, with the package it registered from.
- * Fed from [ConduitRuntime] registrations (an app opts in simply by
- * registering its conduit client) and kept across process death so the
- * periodic trigger can still address apps that are not running.
+ * Persisted supplement to package-manager discovery: every appId that
+ * has ever registered with the conduit, with the package it registered
+ * from. Fed from [ConduitRuntime] registrations and kept across
+ * process death. Discovery (see [ConduitSyncScheduler]) is the source
+ * of truth for sync-capable apps; this registry only names the appId
+ * for a package discovery cannot derive one for, and covers apps that
+ * registered before ever declaring a sync-trigger receiver.
  */
 object ConduitSyncRegistry {
     private const val PREFS = "conduit_sync_registry"
@@ -49,10 +51,15 @@ object ConduitSyncRegistry {
  * (a) the RFCOMM link to the watch connects,
  * (b) periodically (WorkManager, see [ConduitSyncWorker]),
  * (c) a phone app registers with the conduit.
- * Each fires the [ConduitSync.ACTION] intent at every registered app;
- * absent apps are tolerated. Change-triggered pushes (an app's own
- * data changing, in either direction) ride the same conduit publish
- * paths and need no scheduler involvement.
+ * Each fires the [ConduitSync.ACTION] intent at every sync-capable
+ * app; absent apps are tolerated. Sync-capable apps are discovered
+ * from the package manager (broadcast receivers answering
+ * [ConduitSync.ACTION] under the [ConduitSync.PERMISSION] signature
+ * permission), merged with the registration registry, so a phone app
+ * that has not run since install/reboot is still woken through its
+ * manifest receiver. Change-triggered pushes (an app's own data
+ * changing, in either direction) ride the same conduit publish paths
+ * and need no scheduler involvement.
  */
 class ConduitSyncScheduler(
     private val context: Context,
@@ -61,7 +68,10 @@ class ConduitSyncScheduler(
     private val appContext = context.applicationContext
 
     private val dispatcher =
-        ConduitSyncDispatcher { appId, packageName -> sendTrigger(appId, packageName) }
+        ConduitSyncDispatcher(
+            send = { appId, packageName -> sendTrigger(appId, packageName) },
+            discover = { discoverSyncPackages() },
+        )
 
     private var started = false
 
@@ -87,16 +97,34 @@ class ConduitSyncScheduler(
         }
     }
 
-    /** Trigger every app in the persisted registry (the periodic worker's entry). */
+    /** Trigger every sync-capable app (the periodic worker's entry). */
     fun dispatchAll() {
         val delivered = dispatcher.dispatchAll(ConduitSyncRegistry.load(appContext))
         Log.status(TAG, "sync trigger delivered to $delivered")
     }
 
+    /**
+     * Packages declaring a broadcast receiver for [ConduitSync.ACTION]
+     * under the [ConduitSync.PERMISSION] signature permission — the
+     * sync-capable phone apps, including ones that have never run (and
+     * so never registered) since install/reboot. Their manifest
+     * receivers wake them when the package-addressed trigger arrives.
+     */
+    private fun discoverSyncPackages(): List<String> =
+        runCatching {
+            val intent = Intent(ConduitSync.ACTION)
+            appContext.packageManager
+                .queryBroadcastReceivers(intent, 0)
+                .filter { it.activityInfo?.permission == ConduitSync.PERMISSION }
+                .mapNotNull { it.activityInfo?.packageName }
+                .distinct()
+        }.getOrDefault(emptyList())
+
     private fun sendTrigger(
         appId: String,
         packageName: String,
     ): Boolean {
+        // Tolerates an app uninstalled between discovery and this send.
         val installed =
             runCatching {
                 appContext.packageManager.getPackageInfo(packageName, 0)

@@ -25,8 +25,16 @@ package com.vayunmathur.library.wearlink.conduit
  * Protection follows the conduit's existing surface: the receiver is
  * `exported` only under the signature permission [PERMISSION] (declared
  * by both Watch apps, auto-granted to same-signed apps), and the sender
- * addresses the intent to the registered package explicitly
+ * addresses the intent to the target package explicitly
  * (`setPackage`), so no other app can trigger or receive it.
+ *
+ * Sync-capable apps are discovered, not merely remembered: the sender
+ * queries the package manager for broadcast receivers answering
+ * [ACTION] (a manifest receiver wakes a phone app that has never run
+ * since install or reboot) and merges those packages with the live
+ * registration registry, deduped by package. The persisted registry
+ * stays as a supplement for apps a package-manager query cannot name
+ * an appId for, never the source of truth.
  */
 object ConduitSync {
     /** Action the phone Watch app sends to a phone app: push your snapshot now. */
@@ -44,6 +52,44 @@ object ConduitSync {
     /** Fallback package for an appId whose registration carried none. */
     fun defaultPackage(appId: String): String = "com.vayunmathur.$appId"
 
+    /**
+     * Conduit appId for a package found by package-manager discovery:
+     * the inverse of [defaultPackage]. Packages outside the
+     * `com.vayunmathur.<appId>` convention carry no derivable appId and
+     * return null; only a registration can name their appId.
+     */
+    fun appIdForPackage(packageName: String): String? {
+        val appId = packageName.removePrefix(PACKAGE_PREFIX)
+        if (appId == packageName || appId.isEmpty() || '.' in appId || '/' in appId) return null
+        return appId
+    }
+
+    /**
+     * Merge sync targets from [registered] (appId -> package, from live
+     * registrations / the persisted supplement) with packages found by
+     * package-manager discovery, deduped by package. A registration
+     * names the appId for its package authoritatively; a discovered
+     * package with no registration gets its derived appId. The sender
+     * itself and packages with no derivable appId are skipped.
+     */
+    fun mergeTargets(
+        registered: Map<String, String>,
+        discoveredPackages: Collection<String>,
+    ): Map<String, String> {
+        val appIdByPackage = LinkedHashMap<String, String>()
+        for (packageName in discoveredPackages) {
+            if (packageName == SENDER_PACKAGE) continue
+            val appId = appIdForPackage(packageName) ?: continue
+            appIdByPackage.putIfAbsent(packageName, appId)
+        }
+        for ((appId, packageName) in registered) appIdByPackage[packageName] = appId
+        val targets = LinkedHashMap<String, String>()
+        for ((packageName, appId) in appIdByPackage) targets.putIfAbsent(appId, packageName)
+        return targets
+    }
+
+    private const val PACKAGE_PREFIX = "com.vayunmathur."
+
     /** True when [action]/[appId] ask [expectedAppId] to push. Pure: unit-tested. */
     fun isTrigger(
         action: String?,
@@ -59,19 +105,28 @@ object ConduitSync {
 }
 
 /**
- * Fans a sync trigger out to a registry of appId -> package. The
- * [send] lambda performs the platform intent send for one app and
- * returns whether it was delivered; an app that is absent (or whose
- * send throws) is tolerated and simply not reported as delivered, so
- * one missing app never blocks the rest. Pure: unit-tested with a
- * fake sender.
+ * Fans a sync trigger out to every sync-capable app. Targets are the
+ * merge (see [ConduitSync.mergeTargets]) of the registration registry
+ * with the packages [discover] finds — on the phone, a package-manager
+ * query for broadcast receivers answering [ConduitSync.ACTION], so an
+ * app that has never registered (never run since install/reboot) is
+ * still reached through its manifest receiver. The [send] lambda
+ * performs the platform intent send for one app and returns whether it
+ * was delivered; an app that is absent (or whose send throws — e.g.
+ * uninstalled between discovery and send) is tolerated and simply not
+ * reported as delivered, so one missing app never blocks the rest.
+ * Pure: unit-tested with a fake sender and fake discovery.
  */
 class ConduitSyncDispatcher(
+    private val discover: () -> Collection<String> = { emptyList() },
     private val send: (appId: String, packageName: String) -> Boolean,
 ) {
-    /** Trigger every registered app; returns the appIds delivered to. */
-    fun dispatchAll(registry: Map<String, String>): List<String> =
-        registry.entries.mapNotNull { (appId, pkg) -> if (dispatch(appId, pkg)) appId else null }
+    /** Trigger every sync-capable app; returns the appIds delivered to. */
+    fun dispatchAll(registry: Map<String, String>): List<String> {
+        val discovered = runCatching { discover() }.getOrDefault(emptyList())
+        val targets = ConduitSync.mergeTargets(registry, discovered)
+        return targets.entries.mapNotNull { (appId, pkg) -> if (dispatch(appId, pkg)) appId else null }
+    }
 
     /** Trigger one app; false when absent or the send failed. */
     fun dispatch(appId: String, packageName: String): Boolean = runCatching { send(appId, packageName) }.getOrDefault(false)

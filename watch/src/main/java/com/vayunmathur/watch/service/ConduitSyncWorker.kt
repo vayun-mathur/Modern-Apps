@@ -15,7 +15,8 @@ import java.util.concurrent.TimeUnit
  * Periodic sync trigger (15 minutes, WorkManager's minimum period;
  * battery-friendly by construction, no user setting). Fires the
  * [com.vayunmathur.library.wearlink.conduit.ConduitSync.ACTION] intent
- * at every app in the persisted conduit registry.
+ * at every sync-capable app (package-manager discovery merged with
+ * the persisted conduit registry).
  */
 class ConduitSyncWorker(
     context: Context,

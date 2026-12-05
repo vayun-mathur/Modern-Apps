@@ -46,8 +46,10 @@ scheduled intent — `ConduitSync` is the contract (action
 `com.vayunmathur.watch.action.SYNC_TRIGGER`, `appId` extra, no data;
 receivers are exported only under the `CONDUIT` signature permission
 and the sender package-addresses the intent; `ConduitSyncDispatcher`
-fans it out to the registered appId->package registry, tolerating
-absent apps); (2) a phone app's own data changing (immediate publish
+fans it out to the merge of package-manager-discovered receivers for
+the action with the registered appId->package registry — deduped by
+package, the persisted registry a supplement, not the source of
+truth — tolerating absent apps); (2) a phone app's own data changing (immediate publish
 by that app); (3) a watch app's own data changing (immediate publish
 over its conduit client, watch->phone). `ConduitDataStore` is the
 persistent latest-wins, size-capped mirror of the router data cache

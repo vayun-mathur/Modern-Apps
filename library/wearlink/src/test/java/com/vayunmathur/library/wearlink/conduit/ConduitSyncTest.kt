@@ -43,6 +43,87 @@ class ConduitSyncTest {
     }
 
     @Test
+    fun `package manager discovered app receives trigger without prior registration`() {
+        val sent = mutableListOf<Pair<String, String>>()
+        val dispatcher =
+            ConduitSyncDispatcher(
+                send = { appId, pkg ->
+                    sent.add(appId to pkg)
+                    true
+                },
+                discover = { listOf("com.vayunmathur.contacts") },
+            )
+        val delivered = dispatcher.dispatchAll(emptyMap())
+        assertEquals(listOf("contacts" to "com.vayunmathur.contacts"), sent)
+        assertEquals(listOf("contacts"), delivered)
+    }
+
+    @Test
+    fun `registered and discovered app dedupes to one send`() {
+        val sent = mutableListOf<Pair<String, String>>()
+        val dispatcher =
+            ConduitSyncDispatcher(
+                send = { appId, pkg ->
+                    sent.add(appId to pkg)
+                    true
+                },
+                discover = { listOf("com.vayunmathur.contacts", "com.vayunmathur.notes") },
+            )
+        val delivered =
+            dispatcher.dispatchAll(mapOf("contacts" to "com.vayunmathur.contacts"))
+        assertEquals(
+            listOf(
+                "contacts" to "com.vayunmathur.contacts",
+                "notes" to "com.vayunmathur.notes",
+            ),
+            sent,
+        )
+        assertEquals(listOf("contacts", "notes"), delivered)
+    }
+
+    @Test
+    fun `app uninstalled between discovery and send is tolerated`() {
+        val sent = mutableListOf<Pair<String, String>>()
+        val dispatcher =
+            ConduitSyncDispatcher(
+                send = { appId, pkg ->
+                    if (pkg == "com.vayunmathur.contacts") throw RuntimeException("uninstalled")
+                    sent.add(appId to pkg)
+                    true
+                },
+                discover = { listOf("com.vayunmathur.contacts", "com.vayunmathur.notes") },
+            )
+        val delivered = dispatcher.dispatchAll(emptyMap())
+        assertEquals(listOf("notes" to "com.vayunmathur.notes"), sent)
+        assertEquals(listOf("notes"), delivered)
+    }
+
+    @Test
+    fun `merge targets dedupes by package and lets registration name the appId`() {
+        val merged =
+            ConduitSync.mergeTargets(
+                registered = mapOf("contacts" to "com.vayunmathur.contacts"),
+                discoveredPackages =
+                    listOf(
+                        "com.vayunmathur.contacts",
+                        "com.vayunmathur.notes",
+                        "com.vayunmathur.watch",
+                        "org.example.other",
+                    ),
+            )
+        assertEquals(
+            mapOf(
+                "contacts" to "com.vayunmathur.contacts",
+                "notes" to "com.vayunmathur.notes",
+            ),
+            merged,
+        )
+        assertEquals("contacts", ConduitSync.appIdForPackage("com.vayunmathur.contacts"))
+        assertEquals("watch", ConduitSync.appIdForPackage("com.vayunmathur.watch"))
+        assertEquals(null, ConduitSync.appIdForPackage("org.example.other"))
+    }
+
+    @Test
     fun `newly registered computes the diff against the previous set`() {
         assertEquals(setOf("notes"), ConduitSync.newlyRegistered(setOf("contacts"), setOf("contacts", "notes")))
         assertEquals(emptySet(), ConduitSync.newlyRegistered(setOf("contacts"), setOf("contacts")))

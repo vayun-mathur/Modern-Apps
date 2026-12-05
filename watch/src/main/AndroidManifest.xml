@@ -18,6 +18,14 @@
         android:name="com.vayunmathur.watch.permissions.CONDUIT"
         android:protectionLevel="signature" />
 
+    <!-- Package-manager discovery of sync-capable phone apps: receivers
+         answering the conduit sync-trigger action (see ConduitSync). -->
+    <queries>
+        <intent>
+            <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
