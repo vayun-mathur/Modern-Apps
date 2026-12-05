@@ -1,4 +1,12 @@
 -dontwarn java.beans.**
+# DEBT (perf score): -dontobfuscate disables name obfuscation repo-wide, so R8
+# shrinking/optimization runs but renaming does not. Removing it is NOT done
+# here: JNI/Rust literal-name lookups, Room/serialization reflection and
+# Glance reflective instantiation are only partly covered by the keeps below,
+# and no device verification is in scope for this change. Follow-up: remove
+# this line per-app behind release smoke tests, starting with an app with no
+# Rust/JNI and no reflective instantiation, and narrow the broad keeps below
+# (io.grpc/okhttp in :appstore, RoomDatabase { *; }) as coverage allows.
 -dontobfuscate
 
 # Annotation metadata is read reflectively by Room, kotlinx.serialization and
@@ -57,34 +65,11 @@
     public static byte[] transmitApdu(byte[]);
 }
 
-# gRPC + okhttp + protobuf-lite (:appstore Accrescent source). grpc-okhttp is the first
-# okhttp in the repo. grpc looks up its transport/name-resolver providers via reflection and
-# META-INF/services; okhttp/okio and grpc reference optional compile-time deps (Conscrypp,
-# error-prone, javax.annotation, animal-sniffer) that are absent at runtime on Android.
--keep class io.grpc.** { *; }
--dontwarn io.grpc.**
--keep class okhttp3.** { *; }
--keep interface okhttp3.** { *; }
--dontwarn okhttp3.**
--keep class okio.** { *; }
--dontwarn okio.**
--dontwarn com.google.errorprone.annotations.**
--dontwarn javax.annotation.**
--dontwarn org.codehaus.mojo.animal_sniffer.**
--dontwarn org.conscrypt.**
-# Accrescent's generated protobuf-lite messages (app.accrescent.appstore.v1, com.android.bundle)
-# are covered by the GeneratedMessageLite keep above; grpc service descriptors are under io.grpc.
-
-# JGit (org.eclipse.jgit, used by :code) is a desktop/server Java library. It references JVM
-# APIs absent on Android — JMX (java.lang.management / javax.management), GSS-API/Kerberos
-# (org.ietf.jgss), java.lang.ProcessHandle, and the SLF4J static binder — only on code paths
-# Android never hits (MBean monitoring, Negotiate HTTP auth, PID-file locks). With
-# android.enableR8.fullMode=true these dangling refs fail the build, so suppress them.
--dontwarn java.lang.ProcessHandle
--dontwarn java.lang.management.**
--dontwarn javax.management.**
--dontwarn org.ietf.jgss.**
--dontwarn org.slf4j.impl.**
+# App-specific keeps live beside the app (auto-included by
+# common-conventions-app when <app>/proguard-rules.pro exists): gRPC/OkHttp
+# keeps are in appstore/proguard-rules.pro and JGit dontwarns in
+# code/proguard-rules.pro. They were previously in this shared file, where
+# every app carried rules for libraries it does not ship.
 
 # --- Room migrations — keep reflective Companion access (see SqlCipher.kt:93, FFDatabase.kt:160) ---
 -keep class * extends androidx.room3.RoomDatabase { *; }
