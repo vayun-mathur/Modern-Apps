@@ -97,7 +97,7 @@ Variants: apps and libraries both define only `dev` and `release` build types (t
 ## 4. Tools — use these, not raw gradle/adb
 Work in repo dir. Experiments/logs go in `analysis/` (gitignored).
 
-`./install` — build + session-install (handles `.idsig`/fs-verity + `versionCodeOverride` automatically):
+`./install` — build + session-install (handles `.idsig`/fs-verity + `versionCodeOverride` automatically; skips apps whose built APK is byte-identical to the installed one, `INSTALL_SKIP_UNCHANGED=0` disables):
 ```
 ./install <device> <module> [...]     # release by default; device (8|9|--device=watch) is required
 ./install [dev|release] <device> <module> [...]
