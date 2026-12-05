@@ -1,6 +1,7 @@
 package com.vayunmathur.calendar.sync
 
 import android.content.Context
+import android.content.Intent
 import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
@@ -92,6 +93,10 @@ class WearCalendarSync private constructor(context: Context) {
         }
 
         override fun onMessage(path: String, body: ByteArray) {
+            if (path.endsWith("/open-on-phone")) {
+                runCatching { appContext.startActivity(Intent(appContext, com.vayunmathur.calendar.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                return
+            }
             if (path != WearCalendarProtocol.REQUEST_SYNC_PATH) return
             scope.launch { publishSnapshot() }
         }

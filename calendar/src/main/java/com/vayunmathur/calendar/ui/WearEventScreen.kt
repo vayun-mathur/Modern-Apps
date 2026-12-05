@@ -1,4 +1,12 @@
 package com.vayunmathur.calendar.ui
+import com.vayunmathur.calendar.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,6 +54,10 @@ fun WearEventScreen(
 internal fun WearEventContent(event: WearCalendarEvent?, onBack: () -> Unit) {
     val zone = remember { TimeZone.currentSystemDefault() }
     val listState = rememberScalingLazyListState()
+
+    val context = LocalContext.current
+
+    val scope = rememberCoroutineScope()
 
     ScalingLazyColumn(state = listState) {
         if (event == null) {
@@ -112,13 +124,6 @@ internal fun WearEventContent(event: WearCalendarEvent?, onBack: () -> Unit) {
                 }
             }
         }
-        item {
-            Chip(
-                onClick = onBack,
-                label = { Text(stringResource(R.string.wear_back), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/calendar/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
     }
 }
