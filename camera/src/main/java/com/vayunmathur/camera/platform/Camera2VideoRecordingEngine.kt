@@ -351,6 +351,10 @@ class Camera2VideoRecordingEngine(
             override fun onDisconnected(device: CameraDevice) {
                 device.close()
                 cameraDevice = null
+                // A disconnect is an engine failure like onError: without
+                // surfacing it the ViewModel stayed in "recording" with
+                // a dead device and a frozen recording preview forever.
+                onError(IllegalStateException("Custom recorder camera disconnected"))
             }
 
             override fun onError(device: CameraDevice, error: Int) {
@@ -441,6 +445,13 @@ class Camera2VideoRecordingEngine(
     }
 
     private fun releaseAll() {
+        // Close the session/device here too, not only in stop(): the
+        // start-failure and engine-error paths reach releaseAll without
+        // a clean stop, and a leaked device is the classic cause of
+        // the NEXT open failing with camera-in-use.
+        try { captureSession?.close() } catch (_: Exception) {}
+        try { cameraDevice?.close() } catch (_: Exception) {}
+        cameraDevice = null
         try { analysisReader?.close() } catch (_: Exception) {}
         // The preview surface is owned by the recording viewfinder's
         // TextureView (via its bridge), never released here.

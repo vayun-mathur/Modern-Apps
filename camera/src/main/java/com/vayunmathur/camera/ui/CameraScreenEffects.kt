@@ -20,6 +20,7 @@ import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.camera.platform.PhotoAnalyzer
 import com.vayunmathur.camera.platform.addMotionFrame
 import com.vayunmathur.camera.platform.applyExposureCompensation
+import com.vayunmathur.camera.platform.clearBindFailuresOnResume
 import com.vayunmathur.camera.platform.clearCamera2Fallback
 import com.vayunmathur.camera.platform.clearCamera2NightFallback
 import com.vayunmathur.camera.platform.applyImageCaptureFlashMode
@@ -274,6 +275,20 @@ internal fun CameraScreenEffects(
     // backgrounded and rebound on resume. Without this the ManualLifecycleOwner stays RESUMED,
     // the OS reclaims the camera while we're away, and the preview comes back frozen.
     val lifecycleOwner = LocalLifecycleOwner.current
+    // Resume re-arms bind failures, independently of which preview
+    // branch is currently selected: a latched failure flips
+    // useCamera2Preview off, so clearing the latch inside that
+    // branch's own lifecycle block could never run again and the
+    // error stuck across pause/resume until a mode/lens change or
+    // process restart. Each STARTED entry is a fresh bind attempt;
+    // clearing here flips the preview branch back on, which rebuilds
+    // its session holder and reopens on the live surface.
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.clearBindFailuresOnResume()
+            try { awaitCancellation() } finally { }
+        }
+    }
     // Codec/audio-device/mirror are fixed at bind time (Recorder mime, preferred device, MirrorMode), so
     // they join the effect keys: changing them in Settings rebinds instead of silently waiting
     // for the next mode switch. The keys are the APPLIED snapshot (bindTimeSettings), not the

@@ -156,6 +156,7 @@ internal fun Camera2Session.createCaptureSessionWithAnalysisFallback(opened: Dev
         } else {
             dispatch(gen, SessionEvent.CONFIGURE_FAILED)
             reportError("createCaptureSession failed: ${it.message}")
+            teardownNow()
         }
     }
 }

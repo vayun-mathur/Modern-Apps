@@ -74,6 +74,7 @@ class Camera2HighSpeedSession(
 
     /** The [open] body; must run on the executor thread (or a device callback on it). */
     private fun openOnExecutor(cameraId: String, encoderSurface: Surface, previewSurface: Surface) {
+            if (stateMachine.state == SessionState.ERROR) teardownNow()
             if (stateMachine.state != SessionState.CLOSED) return
             val selected = HighSpeedPlanner.select(snapshot)
             if (selected == null) {
@@ -91,6 +92,7 @@ class Camera2HighSpeedSession(
             }.onFailure {
                 dispatch(gen, SessionEvent.ERROR_OCCURRED)
                 reportError("openCamera failed for $cameraId: ${it.message}")
+                teardownNow()
             }
     }
 
@@ -121,27 +123,30 @@ class Camera2HighSpeedSession(
      * and are not released here.
      */
     fun close() {
-        executor.execute {
-            pendingOpen = null
-            if (stateMachine.state == SessionState.CLOSED) return@execute
-            val gen = stateMachine.beginTeardown()
-            runCatching { captureSession?.close() }
-            captureSession = null
-            val closingDevice = device
-            if (closingDevice != null) {
-                awaitingDeviceClosedGeneration =
-                    deviceCallbackGeneration?.takeIf { it != deviceClosedGeneration }
-                runCatching { closingDevice.close() }
-                    .onFailure { awaitingDeviceClosedGeneration = null }
-            }
-            device = null
-            dispatch(gen, SessionEvent.DEVICE_CLOSED)
-            if (stateMachine.state == SessionState.CLOSING) {
-                stateMachine.completeTeardown()
-            }
-            notifyState()
-        }
+        executor.execute { teardownNow() }
     }
+
+    /** Synchronous executor-thread teardown; also the failure-recovery path. */
+    internal fun teardownNow() {
+        pendingOpen = null
+        if (stateMachine.state == SessionState.CLOSED) return
+        val gen = stateMachine.beginTeardown()
+        runCatching { captureSession?.close() }
+        captureSession = null
+        val closingDevice = device
+        if (closingDevice != null) {
+            awaitingDeviceClosedGeneration =
+                deviceCallbackGeneration?.takeIf { it != deviceClosedGeneration }
+            runCatching { closingDevice.close() }
+                .onFailure { awaitingDeviceClosedGeneration = null }
+        }
+        device = null
+        dispatch(gen, SessionEvent.DEVICE_CLOSED)
+        if (stateMachine.state == SessionState.CLOSING) {
+            stateMachine.completeTeardown()
+        }
+        notifyState()
+}
 
     // -- internals (executor thread only) ------------------------------------
 
@@ -160,6 +165,7 @@ class Camera2HighSpeedSession(
         }.onFailure {
             dispatch(gen, SessionEvent.CONFIGURE_FAILED)
             reportError("createConstrainedHighSpeedCaptureSession failed: ${it.message}")
+            teardownNow()
         }
     }
 
@@ -229,12 +235,14 @@ class Camera2HighSpeedSession(
             if (!stateMachine.isCurrent(gen)) return
             dispatch(gen, SessionEvent.ERROR_OCCURRED)
             reportError("camera disconnected")
+            teardownNow()
         }
 
         override fun onError(errorCode: Int) {
             if (!stateMachine.isCurrent(gen)) return
             dispatch(gen, SessionEvent.ERROR_OCCURRED)
             reportError("camera open error $errorCode")
+            teardownNow()
         }
     }
 
@@ -261,6 +269,7 @@ class Camera2HighSpeedSession(
             if (!stateMachine.isCurrent(gen)) return
             dispatch(gen, SessionEvent.CONFIGURE_FAILED)
             reportError("constrained high-speed session configure failed")
+            teardownNow()
         }
 
         override fun onClosed() {

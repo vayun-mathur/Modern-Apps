@@ -231,7 +231,7 @@ class Camera2ExtensionSessionTest {
             val session = Camera2ExtensionSession(driver, executor, snapshot(), listener = listener)
             session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
             executor.drain()
-            assertEquals(SessionState.OPEN, session.state)
+            assertEquals(SessionState.CLOSED, session.state)
             assertTrue(listener.errors.any { it.contains("configure failed") })
             assertTrue(listener.streaming.isEmpty())
         } finally {
@@ -249,7 +249,7 @@ class Camera2ExtensionSessionTest {
             session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
             executor.drain()
             assertTrue(!device.regularSessionRequested)
-            assertEquals(SessionState.OPEN, session.state)
+            assertEquals(SessionState.CLOSED, session.state)
             assertTrue(listener.errors.any { it.contains("configure failed") })
         } finally {
             executor.shutdown()

@@ -112,12 +112,14 @@ class SessionStateMachine {
             }
             SessionState.OPENING -> when (event) {
                 SessionEvent.DEVICE_OPENED -> SessionState.OPEN
+                SessionEvent.DEVICE_CLOSED -> SessionState.CLOSED
                 SessionEvent.CLOSE_REQUESTED -> SessionState.CLOSING
                 SessionEvent.ERROR_OCCURRED -> SessionState.ERROR
                 else -> null
             }
             SessionState.OPEN -> when (event) {
                 SessionEvent.CONFIGURE_REQUESTED -> SessionState.CONFIGURING
+                SessionEvent.DEVICE_CLOSED -> SessionState.CLOSED
                 SessionEvent.CLOSE_REQUESTED -> SessionState.CLOSING
                 SessionEvent.ERROR_OCCURRED -> SessionState.ERROR
                 else -> null
@@ -125,12 +127,14 @@ class SessionStateMachine {
             SessionState.CONFIGURING -> when (event) {
                 SessionEvent.SESSION_CONFIGURED -> SessionState.STREAMING
                 SessionEvent.CONFIGURE_FAILED -> SessionState.OPEN
+                SessionEvent.DEVICE_CLOSED -> SessionState.CLOSED
                 SessionEvent.CLOSE_REQUESTED -> SessionState.CLOSING
                 SessionEvent.ERROR_OCCURRED -> SessionState.ERROR
                 else -> null
             }
             SessionState.STREAMING -> when (event) {
                 SessionEvent.CONFIGURE_REQUESTED -> SessionState.CONFIGURING
+                SessionEvent.DEVICE_CLOSED -> SessionState.CLOSED
                 SessionEvent.CLOSE_REQUESTED -> SessionState.CLOSING
                 SessionEvent.ERROR_OCCURRED -> SessionState.ERROR
                 else -> null
@@ -141,6 +145,12 @@ class SessionStateMachine {
                 else -> null
             }
             SessionState.ERROR -> when (event) {
+                // ERROR is recoverable, not terminal: the owning session
+                // releases its device/outputs when it reports the error,
+                // so the next open attempt (surface re-available, resume,
+                // holder retry) may re-enter OPENING instead of being
+                // silently dropped until an explicit close() happens.
+                SessionEvent.OPEN_REQUESTED -> SessionState.OPENING
                 SessionEvent.CLOSE_REQUESTED -> SessionState.CLOSING
                 SessionEvent.DEVICE_CLOSED -> SessionState.CLOSED
                 else -> null

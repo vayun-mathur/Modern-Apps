@@ -61,6 +61,24 @@ fun CameraViewModel.clearCamera2SloMoFallback() {
     camera2SloMoFallbackBindKeyMutable.value = null
 }
 
+/**
+ * Clears every bind-failure latch and the bind-failed flag. Used when
+ * the lifecycle returns to STARTED: leaving and returning is a fresh
+ * bind attempt, so a transient failure (camera briefly held by
+ * another app, HAL still tearing down at first bind) must not stick
+ * as a permanent "couldn't start" across pause/resume. Clearing them
+ * inside the Camera2 branch of the session effect was unreachable
+ * exactly when it mattered — a latched failure flips
+ * `useCamera2Preview` off, that branch is never entered again, and
+ * its `repeatOnLifecycle` block never re-runs to clear the latch.
+ */
+fun CameraViewModel.clearBindFailuresOnResume() {
+    sessionBindFailedMutable.value = false
+    clearCamera2Fallback()
+    clearCamera2SloMoFallback()
+    clearCamera2NightFallback()
+}
+
 /** Registers the live slo-mo high-speed session (null when it leaves composition). */
 internal fun CameraViewModel.registerCamera2HighSpeedSession(
     session: com.vayunmathur.camera.platform.camera2.Camera2HighSpeedSession?,

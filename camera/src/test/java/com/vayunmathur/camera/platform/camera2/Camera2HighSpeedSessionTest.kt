@@ -186,7 +186,7 @@ class Camera2HighSpeedSessionTest {
         }
     }
 
-    @Test fun configureFailureReportsErrorAndStaysOpen() {
+    @Test fun configureFailureReportsErrorAndReturnsToClosed() {
         val executor = Camera2Executor("HighSpeedSessionTest-cfgfail")
         try {
             val driver = FakeDriver(FakeDeviceHandle(failConfigure = true))
@@ -194,7 +194,7 @@ class Camera2HighSpeedSessionTest {
             val session = Camera2HighSpeedSession(driver, executor, snapshot(), listener = listener)
             session.open("0", mock(Surface::class.java), mock(Surface::class.java))
             executor.drain()
-            assertEquals(SessionState.OPEN, session.state)
+            assertEquals(SessionState.CLOSED, session.state)
             assertTrue(listener.errors.any { it.contains("configure failed") })
             assertTrue(listener.streaming.isEmpty())
         } finally {

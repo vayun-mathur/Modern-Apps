@@ -212,7 +212,7 @@ class Camera2SessionTest {
         }
     }
 
-    @Test fun configureFailureFallsBackToOpenWithError() {
+    @Test fun configureFailureReturnsToClosedWithError() {
         val executor = Camera2Executor("Camera2SessionTest-cfgfail")
         try {
             val driver = FakeDriver(failConfigure = true)
@@ -221,7 +221,7 @@ class Camera2SessionTest {
             session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
             executor.drain()
 
-            assertEquals(SessionState.OPEN, session.state)
+            assertEquals(SessionState.CLOSED, session.state)
             assertTrue(listener.errors.any { it.contains("configure failed") })
             assertTrue(listener.streamingSizes.isEmpty())
         } finally {
@@ -320,6 +320,109 @@ class Camera2SessionTest {
             driver.deviceCallback!!.onClosed()
             executor.drain()
             assertEquals(2, driver.openCount)
+            assertEquals(SessionState.STREAMING, session.state)
+        } finally {
+            executor.shutdown()
+        }
+    }
+
+    /**
+     * Transient configure failure: the session must release the device
+     * and its capture session and return to CLOSED, so the next open
+     * (surface re-available / resume / holder retry) can succeed on the
+     * same session object instead of being silently dropped because the
+     * machine is stuck in OPEN after CONFIGURE_FAILED.
+     */
+    @Test fun configureFailureReleasesDeviceAndReopenSucceeds() {
+        val executor = Camera2Executor("Camera2SessionTest-cfg-retry")
+        try {
+            var failConfigure = true
+            var openCount = 0
+            val devices = mutableListOf<FakeDeviceHandle>()
+            var lastCallback: DeviceCallback? = null
+            val driver = object : Camera2Driver {
+                override fun openCamera(cameraId: String, callback: DeviceCallback) {
+                    openCount++
+                    lastCallback = callback
+                    val handed = FakeDeviceHandle(cameraId, failConfigure = failConfigure)
+                    devices += handed
+                    handed.onClosedHook = { callback.onClosed() }
+                    callback.onOpened(handed)
+                }
+                override fun createStillOutput(size: FrameSize): StillOutput? = null
+            }
+            val listener = RecordingListener()
+            val session = newSession(driver, executor, listener)
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            assertTrue(listener.errors.any { it.contains("configure failed") })
+            assertEquals(SessionState.CLOSED, session.state)
+            assertTrue(devices.single().closed, "failed configure must close the device")
+
+            failConfigure = false
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            assertEquals(2, openCount)
+            assertEquals(SessionState.STREAMING, session.state)
+        } finally {
+            executor.shutdown()
+        }
+    }
+
+    /**
+     * Device error mid-stream (camera in use / disconnect): the session
+     * closes its capture session and device instead of leaking them in
+     * ERROR, returns to CLOSED, and a later surface open streams again
+     * without the owner having to call close() first.
+     */
+    @Test fun deviceErrorReleasesSessionAndReopenSucceeds() {
+        val executor = Camera2Executor("Camera2SessionTest-dev-err")
+        try {
+            val driver = FakeDriver()
+            val listener = RecordingListener()
+            val session = newSession(driver, executor, listener)
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            assertEquals(SessionState.STREAMING, session.state)
+
+            driver.deviceCallback!!.onError(4)
+            executor.drain()
+            assertEquals(SessionState.CLOSED, session.state)
+            assertTrue(driver.device.sessionHandleRef.closed)
+            assertTrue(driver.device.closed)
+
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            assertEquals(SessionState.STREAMING, session.state)
+            assertEquals(2, driver.openCount)
+        } finally {
+            executor.shutdown()
+        }
+    }
+
+    /** A synchronous openCamera throw leaves the session reopenable, not stuck in ERROR. */
+    @Test fun syncOpenFailureReopenSucceeds() {
+        val executor = Camera2Executor("Camera2SessionTest-open-throw")
+        try {
+            var throwOnOpen = true
+            val delegate = FakeDriver()
+            val driver = object : Camera2Driver {
+                override fun openCamera(cameraId: String, callback: DeviceCallback) {
+                    if (throwOnOpen) throw IllegalStateException("camera in use")
+                    delegate.openCamera(cameraId, callback)
+                }
+                override fun createStillOutput(size: FrameSize): StillOutput? = null
+            }
+            val listener = RecordingListener()
+            val session = newSession(driver, executor, listener)
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            assertEquals(SessionState.CLOSED, session.state)
+            assertTrue(listener.errors.isNotEmpty())
+
+            throwOnOpen = false
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
             assertEquals(SessionState.STREAMING, session.state)
         } finally {
             executor.shutdown()

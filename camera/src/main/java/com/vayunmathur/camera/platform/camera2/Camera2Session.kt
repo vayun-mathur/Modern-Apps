@@ -188,6 +188,13 @@ class Camera2Session(
 
     /** The [open] body; must run on the executor thread (or a device callback on it). */
     private fun openOnExecutor(cameraId: String, surface: Surface, requestedSize: FrameSize) {
+            if (stateMachine.state == SessionState.ERROR) {
+                // A previous transient failure left the session in ERROR:
+                // release whatever it still holds and reopen from clean
+                // CLOSED instead of silently dropping this open (the
+                // stuck "couldn't start" until process restart).
+                teardownNow()
+            }
             if (stateMachine.state != SessionState.CLOSED) return
             // LIMITED guaranteed combinations cap the preview target at
             // 1080p alongside JPEG(MAX)+YUV: never select a larger preview
@@ -216,6 +223,7 @@ class Camera2Session(
             }.onFailure {
                 dispatch(gen, SessionEvent.ERROR_OCCURRED)
                 reportError("openCamera failed for $cameraId: ${it.message}")
+                teardownNow()
             }
     }
 
@@ -525,61 +533,72 @@ class Camera2Session(
      * device. Idempotent.
      */
     fun close() {
-        executor.execute {
-            // A parked reopen is cancelled by any later teardown (the
-            // surface went away again before the old device finished
-            // closing); it must not resurrect the camera afterwards.
-            pendingOpen = null
-            if (stateMachine.state == SessionState.CLOSED) return@execute
-            val gen = stateMachine.beginTeardown()
-            pendingStill?.let { pending ->
-                pendingStill = null
-                runCatching { pending.callback.onStillFailed("session closed during capture") }
-            }
-            runCatching { captureSession?.close() }
-            captureSession = null
-            runCatching { stillOutput?.close() }
-            stillOutput = null
-            stillSize = null
-            runCatching { ultraHdrOutput?.close() }
-            ultraHdrOutput = null
-            ultraHdrSize = null
-            runCatching { ringOutput?.close() }
-            ringOutput = null
-            ringSize = null
-            ring.drainAll().forEach { runCatching { it.close() } }
-            runCatching { analysisOutput?.close() }
-            analysisOutput = null
-            analysisSize = null
-            runCatching { rawRingOutput?.close() }
-            rawRingOutput = null
-            rawRingSize = null
-            rawRingFormat = null
-            rawRing.drainAll().forEach { runCatching { it.close() } }
-            previewMetas.clear()
-            // The session reports CLOSED below so its own bookkeeping can
-            // proceed, but the HAL device is only closing: record which
-            // generation's real onClosed completes the teardown so a
-            // following open waits for it (see pendingOpen).
-            val closingDevice = device
-            if (closingDevice != null) {
-                // Only await a close that has not already been signalled
-                // (a device that errored/disconnected may have delivered
-                // its onClosed before this teardown ran).
-                awaitingDeviceClosedGeneration =
-                    deviceCallbackGeneration?.takeIf { it != deviceClosedGeneration }
-                runCatching { closingDevice.close() }
-                    .onFailure { awaitingDeviceClosedGeneration = null }
-            }
-            device = null
-            previewSurface = null
-            dispatch(gen, SessionEvent.DEVICE_CLOSED)
-            if (stateMachine.state == SessionState.CLOSING) {
-                stateMachine.completeTeardown()
-            }
-            notifyState()
-        }
+        executor.execute { teardownNow() }
     }
+
+    /**
+     * Synchronous teardown on the executor thread (see [close]). Also
+     * the recovery path for device/configure failures: an errored
+     * session must release its capture session, every reader/output and
+     * the device and return to CLOSED, otherwise the leaked readers and
+     * the non-CLOSED state make the next open fail or be dropped — the
+     * transient failure becomes permanent until process restart.
+     */
+    internal fun teardownNow() {
+        // A parked reopen is cancelled by any later teardown (the
+        // surface went away again before the old device finished
+        // closing); it must not resurrect the camera afterwards.
+        pendingOpen = null
+        if (stateMachine.state == SessionState.CLOSED) return
+        val gen = stateMachine.beginTeardown()
+        pendingStill?.let { pending ->
+            pendingStill = null
+            runCatching { pending.callback.onStillFailed("session closed during capture") }
+        }
+        runCatching { captureSession?.close() }
+        captureSession = null
+        runCatching { stillOutput?.close() }
+        stillOutput = null
+        stillSize = null
+        runCatching { ultraHdrOutput?.close() }
+        ultraHdrOutput = null
+        ultraHdrSize = null
+        runCatching { ringOutput?.close() }
+        ringOutput = null
+        ringSize = null
+        ring.drainAll().forEach { runCatching { it.close() } }
+        runCatching { analysisOutput?.close() }
+        analysisOutput = null
+        analysisSize = null
+        analysisComboDropped = false
+        runCatching { rawRingOutput?.close() }
+        rawRingOutput = null
+        rawRingSize = null
+        rawRingFormat = null
+        rawRing.drainAll().forEach { runCatching { it.close() } }
+        previewMetas.clear()
+        // The session reports CLOSED below so its own bookkeeping can
+        // proceed, but the HAL device is only closing: record which
+        // generation's real onClosed completes the teardown so a
+        // following open waits for it (see pendingOpen).
+        val closingDevice = device
+        if (closingDevice != null) {
+            // Only await a close that has not already been signalled
+            // (a device that errored/disconnected may have delivered
+            // its onClosed before this teardown ran).
+            awaitingDeviceClosedGeneration =
+                deviceCallbackGeneration?.takeIf { it != deviceClosedGeneration }
+            runCatching { closingDevice.close() }
+                .onFailure { awaitingDeviceClosedGeneration = null }
+        }
+        device = null
+        previewSurface = null
+        dispatch(gen, SessionEvent.DEVICE_CLOSED)
+        if (stateMachine.state == SessionState.CLOSING) {
+            stateMachine.completeTeardown()
+        }
+        notifyState()
+}
 
     // -- internals (executor thread only) ------------------------------------
 
@@ -668,12 +687,14 @@ class Camera2Session(
             if (!stateMachine.isCurrent(gen)) return
             dispatch(gen, SessionEvent.ERROR_OCCURRED)
             reportError("camera disconnected")
+            teardownNow()
         }
 
         override fun onError(errorCode: Int) {
             if (!stateMachine.isCurrent(gen)) return
             dispatch(gen, SessionEvent.ERROR_OCCURRED)
             reportError("camera open error $errorCode")
+            teardownNow()
         }
     }
 
@@ -709,6 +730,10 @@ class Camera2Session(
             }
             dispatch(gen, SessionEvent.CONFIGURE_FAILED)
             reportError("capture session configure failed")
+            // Release device + outputs and land in CLOSED: leaving the
+            // session in OPEN with a live device made the next open a
+            // silent no-op and leaked the readers for the next attempt.
+            teardownNow()
         }
 
         override fun onClosed() {

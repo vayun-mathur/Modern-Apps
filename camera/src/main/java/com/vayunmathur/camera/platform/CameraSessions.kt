@@ -37,9 +37,11 @@ internal suspend fun runSessionBindWithRetry(
  * effect is keyed on, which cancels the parked effect and rebinds.
  */
 fun CameraViewModel.retrySessionBind() {
-    sessionBindFailedMutable.value = false
-    // A manual retry is a fresh bind attempt: Camera2 may be tried once again.
-    clearCamera2Fallback()
+    // A manual retry is a fresh bind attempt for whichever engine
+    // actually failed: clearing only the regular-preview latch left a
+    // slo-mo/night failure latched, so Retry fell back to a black box
+    // instead of rebinding the failed preview.
+    clearBindFailuresOnResume()
     sessionBindRetryMutable.value += 1
 }
 

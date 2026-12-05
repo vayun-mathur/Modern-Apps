@@ -109,6 +109,40 @@ class SessionStateMachineTest {
         assertIs<TransitionResult.Rejected>(m.completeTeardown())
     }
 
+    @Test fun errorStateCanReopenWithoutExplicitClose() {
+        // Transient open/configure failures (camera briefly in use,
+        // disconnect during configure) must not be a terminal stuck
+        // state: the next open attempt — surface re-available, resume,
+        // lifecycle retry — re-enters OPENING from ERROR.
+        val m = streamingMachine()
+        m.transition(SessionEvent.ERROR_OCCURRED)
+        assertEquals(SessionState.ERROR, m.state)
+        assertIs<TransitionResult.Applied>(m.transition(SessionEvent.OPEN_REQUESTED))
+        assertEquals(SessionState.OPENING, m.state)
+        assertIs<TransitionResult.Applied>(m.transition(SessionEvent.DEVICE_OPENED))
+        assertEquals(SessionState.OPEN, m.state)
+    }
+
+    @Test fun deviceClosedWhileActiveReturnsToClosed() {
+        // A device that closes underneath an active session (HAL
+        // teardown completing after an error, or a disconnect racing
+        // the open) lands the machine in CLOSED from any live state,
+        // so a following open is legal instead of silently dropped.
+        for (target in listOf(
+            SessionState.OPENING, SessionState.OPEN, SessionState.CONFIGURING,
+            SessionState.STREAMING,
+        )) {
+            val m = SessionStateMachine()
+            driveTo(m, target)
+            assertIs<TransitionResult.Applied>(
+                m.transition(SessionEvent.DEVICE_CLOSED),
+                "DEVICE_CLOSED from $target",
+            )
+            assertEquals(SessionState.CLOSED, m.state)
+            assertIs<TransitionResult.Applied>(m.transition(SessionEvent.OPEN_REQUESTED))
+        }
+    }
+
     @Test fun legalTableAgreesWithMachine() {
         for (from in SessionState.entries) {
             for (event in SessionEvent.entries) {
