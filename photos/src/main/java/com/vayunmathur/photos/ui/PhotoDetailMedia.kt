@@ -22,6 +22,8 @@ import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.domain.GainMapPlaybackMode
+import com.vayunmathur.photos.domain.MotionPhotoViewer
+import com.vayunmathur.photos.domain.ViewerMedia
 import com.vayunmathur.photos.platform.rememberUltraHdrPlayback
 import java.io.File
 
@@ -55,7 +57,15 @@ fun PhotoDetailMedia(
     } else {
         GainMapPlaybackMode.SDR
     }
-    if (photo.videoData == null && !(motionPlaying && motionFile != null)) {
+    // A motion photo shows its still until the clip is actually
+    // playing (see MotionPhotoViewer); only a real video photo or an
+    // actively-playing extracted clip takes a video surface.
+    val media = MotionPhotoViewer.media(
+        hasVideoData = photo.videoData != null,
+        motionPlaying = motionPlaying,
+        hasMotionFile = motionFile != null,
+    )
+    if (media == ViewerMedia.STILL) {
         val imageModifier =
             Modifier.fillMaxSize()
                 .onGloballyPositioned { layoutCoordinates ->
@@ -109,7 +119,7 @@ fun PhotoDetailMedia(
                 )
             }
         }
-    } else if (motionPlaying && motionFile != null) {
+    } else if (media == ViewerMedia.MOTION_CLIP) {
         // Motion-photo playback. The seek bar is the frame inspector:
         // scrubbing pauses polling and seeks on release, like videos.
         // Autoplay is gated on the settled page, mirroring plain videos.
