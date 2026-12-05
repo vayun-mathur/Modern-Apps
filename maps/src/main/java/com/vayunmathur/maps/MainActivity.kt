@@ -114,7 +114,9 @@ class MainActivity : MaActivity() {
         // app's job; see platform/WearMapsSync). With the Watch app
         // absent the client reports NotInstalled/Unavailable and the
         // sync stays idle; delivery is app-lifecycle-bound.
-        com.vayunmathur.maps.platform.WearMapsSync.start(this)
+        // Companion sync is not first-frame content (it stays idle with
+        // the Watch app absent); start it once the first frame is drawn.
+        deferAfterFirstFrame { com.vayunmathur.maps.platform.WearMapsSync.start(this) }
         intentLauncher = IntentLauncher(this)
         // Deferred off the startup path: neither the legacy-file delete nor
         // the overlay-schedule check gates the first frame (the theme reads
