@@ -46,7 +46,6 @@
     <string name="sync_error_relay_unavailable">Sünkroonimisserver pole saadaval. Mitte midagi ei muutunud - proovin automaatselt varsti uuesti.</string>
     <string name="sync_error_hint">Sünkroonimine on ohutul viisil peatatud: mitte mingeid andmeid pole kustutatud. Töö jätkub järgmisel sünkroonimisel.</string>
     <string name="snapshots_title">Hetktõmmised taastamiseks</string>
-    <string name="snapshots_description">Üks 30 päeva hoitav krüptitud hetktõmmis iga päeva kohta. Taastamine toimuks ka sünkroonimisel ja kui andmetes on vastuolu, siis kehtima jäävad uuemad andmed.</string>
     <plurals name="snapshot_row">
         <item quantity="one">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> kirje</item>
         <item quantity="other">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> kirjet</item>

@@ -42,7 +42,6 @@
     <string name="sync_error_relay_unavailable">Synkroniseringsservern är otillgänglig. Inga ändringar gjordes. Försöker automatiskt igen.</string>
     <string name="sync_error_hint">Synkroniseringen har pausats säkert: inga data raderades. Den återupptas vid nästa synkronisering.</string>
     <string name="snapshots_title">Återställningskopior</string>
-    <string name="snapshots_description">En krypterad säkerhetskopia per dag sparas i 30 dagar. Vid återställning spelas en dags ändringar upp via synkroniseringen. Nyare ändringar får företräde vid konflikter.</string>
     <plurals name="snapshot_row">
         <item quantity="one">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> post</item>
         <item quantity="other">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> poster</item>

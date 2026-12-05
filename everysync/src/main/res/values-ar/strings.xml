@@ -38,7 +38,6 @@
     <string name="sync_error_relay_unavailable">خادم المزامنة غير متاح. لا شيء تم تغييره — ستتم إعادة المحاولة تلقائيًا.</string>
     <string name="sync_error_hint">تم إيقاف المزامنة مؤقتًا بأمان: لا بيانات تم حذفها. ستتم استئنافه في المزامنة التالية.</string>
     <string name="snapshots_title">لقطات الاسترداد</string>
-    <string name="snapshots_description">لقطة واحدة مشفرة في اليوم، تُحتفظ لـ ٣٠ يومًا. تؤدي الاستعادة لإعادة تشغيل يوم من خلال المزامنة — لا تزال التعديلات الأحدث هي السائدة في حالة التعارض.</string>
     <plurals name="snapshot_row">
         <item quantity="zero">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> تسجيلات</item>
         <item quantity="one">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> تسجيل</item>

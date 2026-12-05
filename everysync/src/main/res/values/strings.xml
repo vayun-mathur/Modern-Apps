@@ -88,7 +88,6 @@
 
     <!-- SnapshotSection: header + description for daily encrypted recovery snapshots -->
     <string name="snapshots_title">Recovery snapshots</string>
-    <string name="snapshots_description">One encrypted snapshot per day, kept for 30 days. Restoring replays a day through sync — newer edits still win where they conflict.</string>
     <!-- SnapshotSection row: %1$s = vault type, %2$d = record count -->
     <plurals name="snapshot_row">
         <item quantity="one">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> record</item>

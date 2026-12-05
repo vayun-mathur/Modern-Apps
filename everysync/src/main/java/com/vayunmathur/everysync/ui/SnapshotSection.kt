@@ -36,8 +36,6 @@ fun SnapshotSection(
     val context = LocalContext.current
 
     SettingsSection(title = stringResource(R.string.snapshots_title)) {
-        Text(stringResource(R.string.snapshots_description))
-        Spacer(Modifier.height(8.dp))
         OutlinedButton(
             onClick = onSnapshotNow,
             enabled = !restoring,
