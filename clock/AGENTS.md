@@ -40,6 +40,7 @@ same way — `platform/BootReceiver` (phone) and
 - Snapshot + watch-state sync: conduit data items (`/clock/snapshot` phone -> watch, `/clock/watch-state` watch -> phone)
 - Sync request: conduit message (`/clock/request-sync`), watch -> phone only
 - **Transport: Watch conduit client** — phone side `sync/WearClockSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `clock`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected` and on alarm/world-clock changes.
+- **Push triggers:** the publish also runs on the phone Watch app's scheduled sync-trigger intent (`sync/ConduitSyncTriggerReceiver`, exported only under the `CONDUIT` signature permission, invoking `WearClockSync.syncNow()` — no UI, no prompt). Data arriving while the receiving process is dead lands in the conduit host's persistent store and replays on registration.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`) routes `ui/WearRoute` over home / world clocks (synced, display-only) / alarms (synced; armed on the watch by `platform/WatchAlarmScheduler`, with armed proof in `domain/WearAlarmState.kt`) / timers + stopwatch (watch-native: `platform/WatchTimerScheduler`, `domain/WatchTimerState.kt`).
