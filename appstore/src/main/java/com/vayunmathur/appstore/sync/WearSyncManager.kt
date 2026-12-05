@@ -1,6 +1,7 @@
 package com.vayunmathur.appstore.sync
 
 import android.content.Context
+import android.content.Intent
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.library.wearlink.appstore.ApkHash
 import com.vayunmathur.library.wearlink.appstore.ApkOffer
@@ -60,6 +61,10 @@ class WearSyncManager(
 
     private val listener = object : WearLinkListener {
         override fun onMessage(path: String, body: ByteArray) {
+            if (path.endsWith("/open-on-phone")) {
+                runCatching { context.startActivity(Intent(context, com.vayunmathur.appstore.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                return
+            }
             if (path != WearSyncProtocol.INSTALL_RESULT_PATH) return
             val result = runCatching {
                 WearSyncProtocol.json.decodeFromString<InstallResult>(body.decodeToString())

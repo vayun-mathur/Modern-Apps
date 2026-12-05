@@ -21,6 +21,11 @@ import com.vayunmathur.appstore.data.WearStore
 import com.vayunmathur.library.wearlink.appstore.WatchAppPhase
 import com.vayunmathur.appstore.platform.WearInstaller
 import com.vayunmathur.library.wearlink.WearShellActivity
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import kotlinx.coroutines.launch
 
 /**
  * The whole watch store: what the phone offered, what is already downloaded
@@ -83,6 +88,8 @@ internal fun WearStoreContent(
     onInstall: (com.vayunmathur.appstore.data.WearRow) -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     ScalingLazyColumn(state = listState) {
         item {
@@ -107,6 +114,7 @@ internal fun WearStoreContent(
         items(rows, key = { it.app.packageName }) { row ->
             WearRowChip(row.app.name, row.phase, row.installRequested) { onInstall(row) }
         }
+        wearOpenOnPhoneItem(onClick = { scope.launch { com.vayunmathur.appstore.sync.WearLinkBridge.get(context).sendMessage("/appstore/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
     }
 }
 
