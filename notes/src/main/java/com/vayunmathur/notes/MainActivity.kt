@@ -6,10 +6,8 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.ui.MaActivity
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.IntentHelper
 import com.vayunmathur.library.util.onFileDrop
 import com.vayunmathur.notes.data.NotesRepository
@@ -21,9 +19,6 @@ import com.vayunmathur.notes.ui.WearMainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 /**
@@ -51,17 +46,21 @@ class MainActivity : MaActivity() {
     private val notesViewModel: NotesViewModel by viewModels {
         NotesViewModelFactory(application, notesRepository)
     }
-    private var ready by mutableStateOf(false)
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
+        // Repository construction is cheap (the Room database itself opens
+        // lazily on first query), so assign it synchronously: the list can
+        // compose on the first frame and populate from the notes Flow as
+        // soon as the database opens, instead of waiting behind a
+        // "Loading…" gate for the one-time migrations below.
+        notesRepository = NotesRepository.get(applicationContext)
         // Wear companion sync over the Watch conduit client (no Play
         // services, no Bluetooth prompt here — prompting is the Watch
         // app's job) lives and dies with this process (the conduit has
         // no system wakeup); it publishes once the repository is ready below.
         com.vayunmathur.notes.sync.WearNotesSync.get(this)
         lifecycleScope.launch(Dispatchers.IO) {
-            notesRepository = NotesRepository.get(applicationContext)
             val legacyNotes = notesRepository.readAndClearLegacyNotes()
             // Legacy rows carry primary keys from the old database file; writing
             // them verbatim would overwrite any current note with the same id.
@@ -82,7 +81,6 @@ class MainActivity : MaActivity() {
             withContext(Dispatchers.Main) {
                 handleIntent(intent)
                 com.vayunmathur.notes.sync.WearNotesSync.get(applicationContext).start()
-                ready = true
             }
         }
     }
@@ -95,13 +93,14 @@ class MainActivity : MaActivity() {
         Box(Modifier.fillMaxSize().onFileDrop { uris ->
             notesViewModel.importFiles(uris)
         }) {
-            // Migration (legacy-notes clear + content-addressed image rewrite)
-            // must finish before Navigation: show the shared loading indicator
-            // instead of a blank screen while it runs on Dispatchers.IO.
-            if (ready) Navigation(notesViewModel)
-            else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Loading…")
-            }
+            // The one-time migrations (legacy-notes clear + content-addressed
+            // image rewrite + tombstone GC) run on Dispatchers.IO without
+            // gating this frame: the list renders from the notes Flow, which
+            // re-emits as migrated rows land. A note opened in the brief
+            // window before the image-reference rewrite lands may briefly
+            // miss an image; the rewrite updates the row (and the open note)
+            // as soon as it completes.
+            Navigation(notesViewModel)
         }
     }
 
