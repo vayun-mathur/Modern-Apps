@@ -15,6 +15,7 @@ _Install: ./install contacts (dev by default)._
 **Key features:**
 - List/detail/edit with groups, favorites, photo crop, birthdays/dates, per-account storage via `platform/Authenticator`
 - vCard import/export + SIM import; quick actions into WhatsApp/Telegram; assistant read/add via `intents/`
+- WhatsApp/Signal/Telegram provider accounts (`data/MessengerAccounts`) never appear in Settings or as contacts; their data rows only join a visible contact through the provider aggregate for call/message actions
 - Optional calendar birthday sync (`CalendarSyncHelper` + `CalendarWorker`); everysync is the sync story, not this app
 **Architecture / data-flow:** `ui/` list/detail/edit pages (+ `ui/dialogs/`) → `util/ContactViewModel` (+ split `Accounts`/`Draft` helpers, `ContactsUiContract`) → `data/` models over the system contacts provider (`Contact`/`ContactGroup`, `ContactPrefill`, `SimContacts`); persistence is the provider, not Room — there is no database here.
 **Entry points + reading order:** `MainActivity.kt` → `ui/ContactListScreen.kt` → `ui/ContactDetailsPage.kt` → `ui/EditContactPage.kt` → `util/ContactViewModel.kt` → `data/Contact.kt`.
@@ -62,6 +63,7 @@ are no watch receivers in this module.
 - com/vayunmathur/contacts/platform/WearDeviceCapabilities.kt — watch telephony/handler/reachability probe
 ### data/ — provider-backed models (no Room)
 - com/vayunmathur/contacts/data/Contact.kt
+- com/vayunmathur/contacts/data/MessengerAccounts.kt — messenger account types hidden from UI, kept only for aggregate joins
 - com/vayunmathur/contacts/data/ContactGroup.kt
 - com/vayunmathur/contacts/data/ContactPrefill.kt
 - com/vayunmathur/contacts/data/SimContacts.kt

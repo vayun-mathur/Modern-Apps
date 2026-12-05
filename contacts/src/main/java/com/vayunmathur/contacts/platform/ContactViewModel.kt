@@ -155,6 +155,9 @@ class ContactViewModel internal constructor(
         hiddenAccounts
     ) { indexed, query, hidden ->
         val visible = indexed.filter { (c, _) ->
+            // Messenger-only contacts never appear (list, search, pickers,
+            // groups); their rows join via the provider aggregate instead.
+            if (com.vayunmathur.contacts.data.isMessengerAccountType(c.accountType)) return@filter false
             val key = accountKey(c.accountType, c.accountName)
             val encodedKey = encodedAccountKey(c.accountType, c.accountName)
             // Support legacy hidden entries that stored only accountName, raw "type|name"

@@ -124,7 +124,9 @@ class WearContactsSync(
     }
 
     /** Publish the current address book as a capped, chunked snapshot. */
-    fun publish(contacts: List<Contact>) = publishWearContacts(contacts.map { it.toWearContact() })
+    fun publish(contacts: List<Contact>) = publishWearContacts(
+        com.vayunmathur.contacts.data.filterOutMessengerContacts(contacts).map { it.toWearContact() }
+    )
 
     /** Publish already-mapped watch rows (the watch-request republish path). */
     fun publishWearContacts(rows: List<WearContact>) {

@@ -737,7 +737,8 @@ data class Contact(
             if (rawContacts.isEmpty()) return emptyList()
 
             val allDetails = getDetailsInternal(context, contactId)
-            return rawContacts.mapNotNull { raw ->
+            // Messenger-only raw contacts never surface; their rows join via the provider aggregate.
+            return filterOutMessengerContacts(rawContacts.mapNotNull { raw ->
                 // SIM-account email rows are decoded like ADN rows (#935, see
                 // normalizeSimEmailsForAccount); other rows are read as stored.
                 val decoded = normalizeSimEmailsForAccount(
@@ -754,7 +755,7 @@ data class Contact(
                     details,
                     raw.customRingtone
                 )
-            }
+            })
         }
 
         fun getContact(context: Context, contactId: Long): Contact? = getContacts(context, contactId).firstOrNull()

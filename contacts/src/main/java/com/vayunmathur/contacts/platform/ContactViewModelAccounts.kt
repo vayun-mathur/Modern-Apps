@@ -15,6 +15,7 @@ import com.vayunmathur.contacts.data.SIM_ACCOUNT_TYPE
 import com.vayunmathur.contacts.data.SimContactsDataSource
 import com.vayunmathur.contacts.data.isDefaultLocalAccount
 import com.vayunmathur.contacts.data.isLocalAccountType
+import com.vayunmathur.contacts.data.isMessengerAccountType
 import com.vayunmathur.contacts.data.isSimAccountType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -158,6 +159,8 @@ internal suspend fun ContactViewModel.cloudDefaultRejectionMessage(): String {
  */
 internal fun ContactViewModel.newContactDefaultAccount(): ContactAccount {
     val last = lastSelectedAccountState.value ?: ContactAccount("", "")
+    // A messenger account is never a save target; fall back to on-device.
+    if (isMessengerAccountType(last.type)) return ContactAccount("", "")
     val restriction = newContactRestrictionState.value ?: return last
     if (!restriction.blocks(last.name, last.type)) return last
     return ContactAccount(restriction.cloudAccount.name, restriction.cloudAccount.type)
@@ -216,10 +219,18 @@ private fun simAccountsOf(
     ContactAccount(SimContactsDataSource.accountNameFor(info), SIM_ACCOUNT_TYPE)
 }
 
+/**
+ * Accounts offered to the user (settings list and account pickers):
+ * messenger accounts are absent entirely, whether or not the messenger
+ * apps are installed; every other account is unchanged.
+ */
+internal fun visibleAccounts(accounts: List<ContactAccount>): List<ContactAccount> =
+    accounts.filterNot { isMessengerAccountType(it.type) }
+
 private fun ContactViewModel.sortAccountsIntoState(all: List<ContactAccount>) {
     // Sort: SIM accounts by display label, others by name
     val collator = ContactSorting.collator()
-    accountsState.value = all.sortedWith(
+    accountsState.value = visibleAccounts(all).sortedWith(
         compareBy(collator) { acc -> sortKeyFor(acc) }
     )
 }
