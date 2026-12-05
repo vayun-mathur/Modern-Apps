@@ -47,7 +47,7 @@ class NavigationTest {
     @Test fun `navigation without an initial route lands on onboarding`() {
         rule.setContent { Navigation(viewModel(FakeMailStore())) }
         rule.onNodeWithText("Set up SecureMail").assertExists()
-        rule.onNodeWithText("Claim an @maemail.org address.", substring = true).assertExists()
+        rule.onNodeWithText("Your address").assertExists()
     }
 
     @Test fun `navigation inbox route renders folder messages from the view model store`() {

@@ -124,7 +124,6 @@
     <!-- OnboardingScreen: app-bar title. Verb phrase. -->
     <string name="onboarding_title">Set up SecureMail</string>
     <!-- OnboardingScreen: explainer for claiming an address and generating a PGP key. Sentences. -->
-    <string name="onboarding_claim_explainer">Claim an @maemail.org address. A PGP key (Ed25519 + X25519) is generated on this device — the private key never leaves it.</string>
     <!-- OnboardingScreen: address section heading. Noun phrase. -->
     <string name="onboarding_your_address">Your address</string>
     <!-- OnboardingScreen: address field label showing the resulting address format. -->
@@ -184,7 +183,6 @@
     <!-- SettingsScreen: Addresses section heading. Noun, plural. -->
     <string name="settings_addresses">Addresses</string>
     <!-- SettingsScreen: explainer under Addresses. Sentence. -->
-    <string name="settings_addresses_explainer">Mail to any address lands in this inbox, and you can send from any of them.</string>
     <!-- SettingsScreen: label for the optional new-alias label field. Noun phrase. -->
     <string name="settings_alias_label">Label for new alias (optional)</string>
     <!-- SettingsScreen: new-alias button label while creating. Verb, progressive. -->

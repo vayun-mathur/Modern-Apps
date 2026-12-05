@@ -87,10 +87,9 @@ class MailScreensTest {
         assertEquals(0, unlocks)
     }
 
-    @Test fun `onboarding explains claim flow`() {
+    @Test fun `onboarding shows the claim form`() {
         rule.setContent { OnboardingScreen(state = MailUiState(), onClaim = { _, _ -> }, onDismissMessages = {}) }
         rule.onNodeWithText("Set up SecureMail").assertExists()
-        rule.onNodeWithText("Claim an @maemail.org address.", substring = true).assertExists()
         rule.onNodeWithText("Your address").assertExists()
     }
 

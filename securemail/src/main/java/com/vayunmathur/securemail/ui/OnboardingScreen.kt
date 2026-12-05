@@ -47,10 +47,6 @@ fun OnboardingScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Text(
-stringResource(R.string.onboarding_claim_explainer),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
                 ClaimCard(
                     busy = state.busy,
                     onClaim = { local, pass -> onDismissMessages(); onClaim(local, pass) },

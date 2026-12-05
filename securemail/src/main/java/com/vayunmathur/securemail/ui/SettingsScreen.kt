@@ -65,11 +65,6 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(stringResource(R.string.settings_addresses), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(R.string.settings_addresses_explainer),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                        )
                         identities.forEach { identity ->
                             AddressRow(
                                 identity = identity,
