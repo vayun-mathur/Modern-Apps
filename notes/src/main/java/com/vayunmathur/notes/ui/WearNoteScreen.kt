@@ -1,4 +1,12 @@
 package com.vayunmathur.notes.ui
+import com.vayunmathur.notes.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,6 +55,10 @@ internal fun WearNoteContent(
     onBack: () -> Unit,
 ) {
     val listState = rememberScalingLazyListState()
+
+    val context = LocalContext.current
+
+    val scope = rememberCoroutineScope()
 
     ScalingLazyColumn(state = listState) {
         if (note == null) {
@@ -105,22 +117,10 @@ internal fun WearNoteContent(
                     )
                 }
             }
-            item {
-                Chip(
-                    onClick = { onDelete(note.syncId) },
-                    label = { Text(stringResource(R.string.wear_delete), maxLines = 1) },
-                    colors = ChipDefaults.secondaryChipColors(),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                )
-            }
         }
-        item {
-            Chip(
-                onClick = onBack,
-                label = { Text(stringResource(R.string.wear_back), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/notes/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
+        if (note != null) {
+            wearDeleteItem(label = "Delete note", onClick = { onDelete(note.syncId) }, icon = { IconDelete(tint = androidx.compose.ui.graphics.Color.White) })
         }
     }
 }

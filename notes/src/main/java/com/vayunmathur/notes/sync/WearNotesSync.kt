@@ -1,6 +1,7 @@
 package com.vayunmathur.notes.sync
 
 import android.content.Context
+import android.content.Intent
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
@@ -99,6 +100,10 @@ class WearNotesSync private constructor(context: Context) {
         }
 
         override fun onMessage(path: String, body: ByteArray) {
+            if (path.endsWith("/open-on-phone")) {
+                runCatching { appContext.startActivity(Intent(appContext, com.vayunmathur.notes.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                return
+            }
             when (path) {
                 WearNotesProtocol.REQUEST_SYNC_PATH -> scope.launch { publishSnapshot() }
                 WearNotesProtocol.OP_PATH -> {
