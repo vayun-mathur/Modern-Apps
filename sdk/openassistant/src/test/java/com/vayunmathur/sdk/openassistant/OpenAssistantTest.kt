@@ -14,13 +14,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.runner.RunWith
 import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowLooper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -42,6 +42,20 @@ class OpenAssistantTest {
         @Suppress("DEPRECATION")
         val receiver = intent.getParcelableExtra<ResultReceiver>("RECEIVER")
         return assertNotNull(receiver)
+    }
+
+    // Regression for the OpenAssistant process crash on SDK calls: the
+    // receiver on the wire must be the plain framework ResultReceiver, not
+    // this SDK's SecureResultReceiver subclass, which the OpenAssistant app
+    // does not ship and died unmarshalling (ClassNotFoundException in
+    // InferenceService.onStartCommand). Robolectric's parcel shadow drops
+    // the ResultReceiver binder, so a simulated service can never answer
+    // through it; the dispatch tests assert the launch side here and the
+    // result mapping is covered directly in decodeInferenceResult tests.
+    private fun assertPlainFrameworkReceiver(intent: Intent) {
+        val receiver = receiverOf(intent)
+        assertEquals(ResultReceiver::class.java, receiver.javaClass)
+        assertEquals("android.os.ResultReceiver", receiver.javaClass.name)
     }
 
     private fun idleMain() {
@@ -67,7 +81,7 @@ class OpenAssistantTest {
         assertTrue(OpenAssistant(app).isAvailable())
     }
 
-    @Test fun generateReturnsJsonResultAndSendsIntent() = runBlocking {
+    @Test fun generateSendsIntentWithPlainFrameworkReceiver() = runBlocking {
         installAssistant()
         val oa = OpenAssistant(app, timeoutMs = 10_000)
         val deferred = async(Dispatchers.Default) { oa.generate("hello") }
@@ -87,9 +101,9 @@ class OpenAssistantTest {
         assertEquals("hello", started.getStringExtra("user_text"))
         // generate() without a schema must send the default response schema.
         assertTrue(started.getStringExtra("schema")!!.contains("\"response\""))
-        receiverOf(started).send(0, Bundle().apply { putString("json_result", "{\"a\":1}") })
-        idleMain()
-        assertEquals("{\"a\":1}", withTimeoutOrNull(5_000) { deferred.await() })
+        assertPlainFrameworkReceiver(started)
+        assertFalse(deferred.isCompleted)
+        deferred.cancel()
     }
 
     @Test fun generateJsonSendsCustomSchema() = runBlocking {
@@ -107,56 +121,29 @@ class OpenAssistantTest {
         val started = assertNotNull(intent)
         assertEquals(schema, started.getStringExtra("schema"))
         assertEquals("count", started.getStringExtra("user_text"))
-        receiverOf(started).send(0, Bundle().apply { putString("json_result", "{\"x\":2}") })
-        idleMain()
-        assertEquals("{\"x\":2}", withTimeoutOrNull(5_000) { deferred.await() })
+        assertPlainFrameworkReceiver(started)
+        assertFalse(deferred.isCompleted)
+        deferred.cancel()
     }
 
-    @Test fun successWithNullDataReturnsEmpty() = runBlocking {
-        installAssistant()
-        val oa = OpenAssistant(app, timeoutMs = 10_000)
-        val deferred = async(Dispatchers.Default) { oa.generate("hi") }
-        var intent: Intent? = null
-        var guard = 0
-        while (intent == null && guard++ < 100) {
-            idleMain(); intent = nextStartedService(); if (intent == null) Thread.sleep(10)
-        }
-        receiverOf(assertNotNull(intent)).send(0, null)
-        idleMain()
-        assertEquals("", withTimeoutOrNull(5_000) { deferred.await() })
+    @Test fun successResultDecodesJsonAndNullDataReturnsEmpty() {
+        assertEquals("{\"a\":1}", decodeInferenceResult(0, Bundle().apply { putString("json_result", "{\"a\":1}") }))
+        assertEquals("", decodeInferenceResult(0, null))
+        assertEquals("", decodeInferenceResult(0, Bundle()))
     }
 
-    @Test fun errorResultThrowsAssistantException() = runBlocking {
-        installAssistant()
-        val oa = OpenAssistant(app, timeoutMs = 10_000)
-        val deferred = async(Dispatchers.Default) { runCatching { oa.generate("hi") } }
-        var intent: Intent? = null
-        var guard = 0
-        while (intent == null && guard++ < 100) {
-            idleMain(); intent = nextStartedService(); if (intent == null) Thread.sleep(10)
+    @Test fun errorResultThrowsAssistantException() {
+        val e = assertFailsWith<AssistantException> {
+            decodeInferenceResult(1, Bundle().apply { putString("error", "model exploded") })
         }
-        receiverOf(assertNotNull(intent)).send(1, Bundle().apply { putString("error", "model exploded") })
-        idleMain()
-        val result = withTimeoutOrNull(5_000) { deferred.await() }
-        val e = assertNotNull(result).exceptionOrNull()
-        assertTrue(e is AssistantException, "got $e")
-        assertEquals("model exploded", e!!.message)
+        assertEquals("model exploded", e.message)
     }
 
-    @Test fun errorResultWithoutMessageUsesFallback() = runBlocking {
-        installAssistant()
-        val oa = OpenAssistant(app, timeoutMs = 10_000)
-        val deferred = async(Dispatchers.Default) { runCatching { oa.generate("hi") } }
-        var intent: Intent? = null
-        var guard = 0
-        while (intent == null && guard++ < 100) {
-            idleMain(); intent = nextStartedService(); if (intent == null) Thread.sleep(10)
-        }
-        receiverOf(assertNotNull(intent)).send(7, null)
-        idleMain()
-        val e = assertNotNull(withTimeoutOrNull(5_000) { deferred.await() }).exceptionOrNull()
-        assertTrue(e is AssistantException, "got $e")
-        assertEquals("Inference failed", e!!.message)
+    @Test fun errorResultWithoutMessageUsesFallback() {
+        val e = assertFailsWith<AssistantException> { decodeInferenceResult(7, null) }
+        assertEquals("Inference failed", e.message)
+        val e2 = assertFailsWith<AssistantException> { decodeInferenceResult(-1, Bundle()) }
+        assertEquals("Inference failed", e2.message)
     }
 
     @Test fun generateTimesOutWhenServiceNeverResponds() = runBlocking {
@@ -184,7 +171,7 @@ class OpenAssistantTest {
         assertTrue(e2.message!!.contains("bg start"), e2.message)
     }
 
-    @Test fun generateJsonWithImagesSendsImagePaths() = runBlocking {
+    @Test fun generateJsonWithImagesSendsImagePathsWithPlainFrameworkReceiver() = runBlocking {
         installAssistant()
         val oa = OpenAssistant(app, timeoutMs = 10_000)
         val deferred = async(Dispatchers.Default) {
@@ -197,9 +184,12 @@ class OpenAssistantTest {
         }
         val started = assertNotNull(intent)
         assertEquals(listOf("/tmp/page-1.png"), started.getStringArrayExtra("image_paths")!!.toList())
-        receiverOf(started).send(0, Bundle().apply { putString("json_result", "{}") })
-        idleMain()
-        assertEquals("{}", withTimeoutOrNull(5_000) { deferred.await() })
+        // The image path is the input shape that crashed OpenAssistant:
+        // many-page PDFs arrive as page images through this same extra,
+        // with the receiver that must be the plain framework class.
+        assertPlainFrameworkReceiver(started)
+        assertFalse(deferred.isCompleted)
+        deferred.cancel()
     }
 
     @Test fun closeIsNoOp() = runBlocking {

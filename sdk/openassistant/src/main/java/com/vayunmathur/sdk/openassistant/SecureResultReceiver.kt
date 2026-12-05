@@ -9,6 +9,11 @@ import android.os.ResultReceiver
  *
  * Lives in this SDK (rather than `:library`) so the SDK does not depend on
  * the whole base library for one 14-line class (#884).
+ *
+ * Never put this class itself into a cross-app intent: the receiving app
+ * does not ship it, so unmarshalling dies with ClassNotFoundException.
+ * [OpenAssistant] sends only the plain framework [ResultReceiver] produced
+ * by a parcel round-trip, whose binder forwards back to an instance here.
  */
 class SecureResultReceiver(
     handler: Handler?,

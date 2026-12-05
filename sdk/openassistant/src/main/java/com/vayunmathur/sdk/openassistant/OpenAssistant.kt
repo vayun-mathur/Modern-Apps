@@ -4,8 +4,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Parcel
 import android.os.ResultReceiver
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
@@ -71,12 +73,10 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
     ): String =
         suspendCancellableCoroutine { cont ->
             val receiver = SecureResultReceiver(Handler(Looper.getMainLooper())) { code, data ->
-                if (code == 0) {
-                    val result = data?.getString("json_result") ?: ""
-                    cont.resume(result)
-                } else {
-                    val error = data?.getString("error") ?: "Inference failed"
-                    cont.resumeWithException(AssistantException(error))
+                try {
+                    cont.resume(decodeInferenceResult(code, data))
+                } catch (e: AssistantException) {
+                    cont.resumeWithException(e)
                 }
             }
 
@@ -85,7 +85,7 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
                 putExtra("user_text", prompt)
                 putExtra("schema", schema ?: DEFAULT_SCHEMA)
                 if (imagePaths.isNotEmpty()) putExtra("image_paths", imagePaths.toTypedArray())
-                putExtra("RECEIVER", receiver as ResultReceiver)
+                putExtra("RECEIVER", receiver.forIpc())
             }
 
             try {
@@ -98,4 +98,39 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
                 cont.resumeWithException(AssistantException(message))
             }
         }
+
+    // Strips the subclass name from the parcel so the OpenAssistant app
+    // (which does not ship this SDK's SecureResultReceiver, and must never
+    // need to) can unmarshal it. Putting the SecureResultReceiver itself in
+    // the intent wrote `com.vayunmathur.sdk.openassistant.SecureResultReceiver`
+    // into the parcel; InferenceService.onStartCommand then died with
+    // BadParcelableException: ClassNotFoundException when unmarshalling,
+    // crashing the OpenAssistant process on every SDK call (health lab-PDF
+    // import was the first caller to hit it). The parcel round-trip below
+    // re-creates the receiver through ResultReceiver.CREATOR, so the wire
+    // class is the framework's android.os.ResultReceiver while the binder
+    // still forwards send() to this process's SecureResultReceiver callback.
+    // Same pattern as library's IntentLauncher.forIpc.
+    private fun ResultReceiver.forIpc(): ResultReceiver {
+        val parcel = Parcel.obtain()
+        try {
+            writeToParcel(parcel, 0)
+            parcel.setDataPosition(0)
+            return ResultReceiver.CREATOR.createFromParcel(parcel)
+        } finally {
+            parcel.recycle()
+        }
+    }
+}
+
+/**
+ * Maps an InferenceService result to the value the awaiting caller resumes
+ * with: the `json_result` string on success (empty when the reply carries
+ * no data), otherwise an [AssistantException] with the service's `error`
+ * or the generic fallback. Split out so the mapping is unit-testable
+ * without a live binder (Robolectric's parcel shadow drops it).
+ */
+internal fun decodeInferenceResult(resultCode: Int, resultData: Bundle?): String {
+    if (resultCode == 0) return resultData?.getString("json_result") ?: ""
+    throw AssistantException(resultData?.getString("error") ?: "Inference failed")
 }
