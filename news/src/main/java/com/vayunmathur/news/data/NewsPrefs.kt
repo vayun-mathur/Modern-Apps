@@ -5,7 +5,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -28,10 +27,11 @@ private val Context.newsFeedCacheDataStore by preferencesDataStore(name = "news_
  * catch in [safeData].
  *
  * There is no per-source enable/disable any more: every source is
- * always in the corpus, and categories + search are the filters. The
- * legacy `disabled_sources` key (and the stale `reader_web_view` value)
- * is never read; [clearLegacySourcePrefs] removes it when present so
- * stale values cannot linger or crash anything.
+ * always in the corpus, and categories + search are the filters.
+ * Retired keys (see [NewsLegacyPrefs]) are never read;
+ * [clearLegacySourcePrefs] removes them when present so stale values
+ * cannot linger or crash anything. Only current preferences are
+ * declared here; retired keys live with their cleanup owner.
  */
 class NewsPrefs(context: Context) {
     private val appContext = context.applicationContext
@@ -78,8 +78,10 @@ class NewsPrefs(context: Context) {
     /** Drops retired preference state, if an old install left any. */
     suspend fun clearLegacySourcePrefs() {
         appContext.newsDataStore.edit { prefs ->
-            if (prefs.contains(LEGACY_DISABLED_SOURCES)) prefs.remove(LEGACY_DISABLED_SOURCES)
-            if (prefs.contains(LEGACY_FEED_SORT)) prefs.remove(LEGACY_FEED_SORT)
+            if (prefs.contains(NewsLegacyPrefs.DISABLED_SOURCES)) {
+                prefs.remove(NewsLegacyPrefs.DISABLED_SOURCES)
+            }
+            if (prefs.contains(NewsLegacyPrefs.FEED_SORT)) prefs.remove(NewsLegacyPrefs.FEED_SORT)
         }
     }
 
@@ -103,8 +105,6 @@ class NewsPrefs(context: Context) {
         const val DEFAULT_TEXT_SP = 17
         const val MIN_TEXT_SP = 13
         const val MAX_TEXT_SP = 24
-        private val LEGACY_DISABLED_SOURCES = stringSetPreferencesKey("disabled_sources")
-        private val LEGACY_FEED_SORT = stringPreferencesKey("feed_sort")
         private val LOCAL_LOCATION = stringPreferencesKey("local_location")
         private val SERVER_FEED_STAMP = stringPreferencesKey("server_feed_stamp")
         private val TEXT_SP = intPreferencesKey("reader_text_sp")
