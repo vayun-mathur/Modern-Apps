@@ -2,13 +2,14 @@
 <resources>
 
     <!-- Night twin of Theme.General: same style, dark Material parent, so the pre-first-frame
-         window is dark in dark mode instead of flashing white. Splash attrs mirror day so the
-         icon is forced on with a dark background and the white launcher disc behind it. -->
+         window is dark in dark mode instead of flashing white. Splash attrs mirror day: no
+         icon, background is the dark window background. -->
     <style name="Theme.General" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowSoftInputMode">stateUnchanged</item>
         <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
-        <!-- windowSplashScreenBehavior is API 33+; it lives in values-night-v33/themes.xml. -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
     </style>
 
     <!-- Transparent host for headless prompt activities (passwords' CableActivity):
@@ -16,6 +17,7 @@
          window must not paint an opaque background over the calling app. -->
     <style name="Theme.General.Translucent" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowNoTitle">true</item>

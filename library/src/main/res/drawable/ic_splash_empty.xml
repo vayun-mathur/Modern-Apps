@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Empty splash icon: Theme.General points windowSplashScreenAnimatedIcon here so the
+     Android 12+ system splash draws no icon at all — just the theme background colour until
+     the app's first frame replaces it. Fully transparent, so nothing is ever visible. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+</shape>

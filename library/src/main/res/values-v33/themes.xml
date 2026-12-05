@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- API 33+ twin of Theme.General: the base values/themes.xml plus icon_preferred, so the
-         system always draws the launcher glyph instead of following the OEM's default (which
-         on some devices is an empty splash). Background and icon disc mirror the base file. -->
+    <!-- API 33+ twin of Theme.General: identical no-splash attrs (empty icon, window
+         background). Nothing here re-enables the icon the base file removes. -->
     <style name="Theme.General" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowSoftInputMode">stateUnchanged</item>
         <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
-        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
     </style>
 
     <!-- Transparent host for headless prompt activities (passwords' CableActivity):
@@ -16,6 +16,7 @@
          window must not paint an opaque background over the calling app. -->
     <style name="Theme.General.Translucent" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_empty</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowNoTitle">true</item>
