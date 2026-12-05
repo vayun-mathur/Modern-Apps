@@ -2,7 +2,7 @@
 
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `games/kart/` + allowed shared modules. Do not root-scan.
 
-_Install: ./install games/kart (dev by default)._
+_Install: ./install games/kart (release by default)._
 - Gradle: :games:kart / dir: games/kart/
 - Package roots present: data, domain, platform, ui
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
@@ -11,13 +11,13 @@ _Install: ./install games/kart (dev by default)._
 - Rust: yes / screenshotTest: yes
 
 ## Overview
-**Purpose:** 3D kart racer (Sunset Oval) — native Rust engine (Vulkan, with a GLES fallback for 32-bit TV hardware), kart physics, chase cam, items and AI; phones join as controllers.
-**Game shape:** `Route` (`Lobby` / `Race` / `Results`) → `platform/KartViewModel` → `domain/` race/input rules + `platform/KartHost` (`:sdk:controller` lobby fan-in) → `platform/KartNative` → `src/main/rust/` engine; achievements → `:sdk:games` → hub.
+**Purpose:** 3D kart racer (Sunset Oval) for phones — native Rust engine (Vulkan, with a GLES fallback for devices without Vulkan), kart physics, chase cam, items and AI. Played solo against AI drivers or over LAN: this phone hosts the race, other phones join as extra drivers from the Games Hub app.
+**Game shape:** `Route` (`Lobby` / `Race` / `Results`) → `platform/KartViewModel` → `domain/` race/input rules + `platform/KartHost` (`:sdk:controller` lobby fan-in) → `platform/KartNative` → `src/main/rust/` engine; achievements → `:sdk:games` → hub. Local input (touch + gamepad) is recorded by the ViewModel itself and merged over the host fan-in, so solo races drive even when the LAN host is down.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/KartGameScreen.kt` → `platform/KartViewModel.kt` → `platform/KartNative.kt` / `domain/PlaceholderRace.kt`.
 **Gotchas:**
-- Native Rust: crate `kart_engine` in `src/main/rust/` (engine/physics/track/mesh/items + `vulkan/` and `gles/` renderers, GLSL `kart.vert`/`kart.frag` compiled at runtime by the GLES path). `rustNativeLib` also opts into `armeabi-v7a` for the ONN 4K box (32-bit, Mali-G31, no Vulkan) — the only such game; don't drop the armv7 ABI.
+- Native Rust: crate `kart_engine` in `src/main/rust/` (engine/physics/track/mesh/items + `vulkan/` and `gles/` renderers, GLSL `kart.vert`/`kart.frag` compiled at runtime by the GLES path). Phone-only: arm64 like every other app; the GLES renderer is the non-Vulkan fallback.
 - `platform/KartNative` is the sole `kart_engine` wrapper: every call is gated on `KartNative.isAvailable`; without the `.so` the game runs `domain/PlaceholderRace` — never call native entry points unguarded.
-- Controller dep IS present (`:sdk:controller`): `platform/KartHost` advertises `_gamepad._tcp`, accepts phones and fans `ControllerInput` into the race loop (`domain/GameInputLoop`); `platform/GamepadDirect` handles a locally attached gamepad in `MainActivity`. PQC identity stays behind lambdas in `KartHost` — this module never touches the `:library:e2ee-p2p` native library directly.
+- Controller dep IS present (`:sdk:controller`): `platform/KartHost` advertises `_gamepad._tcp`, accepts phones and fans `ControllerInput` into the race loop (`domain/GameInputLoop`); `platform/GamepadDirect` handles a locally attached gamepad in `MainActivity`. PQC identity stays behind lambdas in `KartHost` — this module never touches the `:library:e2ee-p2p` native library directly. The host's pairing code is mirrored into `KartHost.pairingCodeFlow` and shown in the lobby while a phone pairs — without it, first-time LAN joins cannot complete.
 - Listing images are hand-captured — Layoutlib can't render the Vulkan surface; `src/screenshotTest` previews cover only the non-surface UI.
 - `KartDataStore` (`data/`) is the sole prefs owner (cup pointer + lifetime counters); countdown is in-screen state of `Route.Race`, not a destination.
 
@@ -35,6 +35,7 @@ _Install: ./install games/kart (dev by default)._
 - com/vayunmathur/games/kart/domain/GameInputLoop.kt
 - com/vayunmathur/games/kart/domain/PlaceholderRace.kt
 - com/vayunmathur/games/kart/domain/RumbleDecider.kt
+- com/vayunmathur/games/kart/domain/TouchControls.kt — held touch state → `KartControl` / `ControllerInput` encoding
 ### platform/ — ViewModel, native wrapper, controller host
 - com/vayunmathur/games/kart/platform/KartViewModel.kt
 - com/vayunmathur/games/kart/platform/KartNative.kt — sole guarded `kart_engine` wrapper
