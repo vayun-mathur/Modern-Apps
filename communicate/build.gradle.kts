@@ -169,15 +169,16 @@ dependencies {
     // public SDK; the framework provides them at runtime, so they must NOT be
     // packaged. See :library:aosp-stubs.
     compileOnly(project(":library:aosp-stubs"))
-    // Persist the Google Voice / WhatsApp session (cookies, API key, auth, number).
-    implementation(libs.androidx.datastore.preferences)
+    // Google Voice / WhatsApp session persistence goes through :library's DataStoreUtils.
     // Document-start JS injection to hook fetch/XHR before the GV web app captures them.
     implementation(libs.androidx.webkit)
 
-    // Room runtime for any host-side Room usage in tests; the three line
-    // databases themselves live in :communicate-dev.
-    implementRoom(libs)
-    implementation(project(":library:room"))
+    // Room runtime only for host-side unit tests, which open in-memory
+    // instances of :communicate-dev's line databases; the three line
+    // databases themselves (and their SQLCipher runtime) live in
+    // :communicate-dev, which is devImplementation-only.
+    compileOnly(libs.androidx.room3.runtime)
+    testImplementation(libs.androidx.room3.runtime)
 
     // kotlinx.serialization — session/auth data persistence + serviceData blob.
     implementation(libs.kotlinx.serialization.json)

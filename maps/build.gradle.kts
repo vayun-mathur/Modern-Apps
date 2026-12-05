@@ -134,7 +134,7 @@ dependencies {
     implementation(project(":library:downloadservice"))
 
     // WorkManager: the map-overlay check worker outlives the settings screen.
-    implementation(project(":library:work"))
+    implementation(libs.androidx.work.runtime.ktx)
 
     // Both sides of the Wear OS sync live in this one APK (same
     // applicationId and signing, as the WearLink handshake requires):

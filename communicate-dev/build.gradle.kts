@@ -220,7 +220,6 @@ dependencies {
     implementation(libs.protobuf.java)
     implementation(libs.libphonenumber)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)

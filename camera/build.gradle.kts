@@ -165,7 +165,6 @@ dependencies {
     // Watch experience (ui/Wear*): Wear Compose + the repo log facade the
     // watch sync code writes through.
     implementation(libs.androidx.wear.compose.material)
-    implementation(libs.androidx.wear.compose.foundation)
     implementation(project(":library:log"))
     implementation(libs.kotlinx.coroutines.android)
     // Mockito is already a cataloged test dep used the same way by

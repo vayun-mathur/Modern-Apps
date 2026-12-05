@@ -6,7 +6,7 @@ _Install: ./install communicate (dev by default)._
 - Gradle: :communicate / dir: communicate/
 - Package roots present: ui, data, domain, intents, service, telephony, notifications, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
-- Deps: :library:network, :library:image, :library:room, :library:aosp-stubs (compileOnly), :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:network, :library:image, :library:aosp-stubs (compileOnly), :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/communicate.md (present)
 - Rust: no (both crates live in `:communicate-dev`) / screenshotTest: yes
 

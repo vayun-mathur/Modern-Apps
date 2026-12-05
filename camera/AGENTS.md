@@ -6,7 +6,7 @@ _Install: ./install camera (dev by default)._
 - Gradle: :camera / dir: camera/
 - Package roots present: ui, domain, platform, data, sync
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt (`Route.Camera` / `Route.Settings`), ui/WearMainActivity.kt
-- Deps: :library:ml, :library:wearlink, :library:log, Wear Compose (material + foundation)
+- Deps: :library:ml, :library:wearlink, :library:log, Wear Compose material
 - Metadata: metadata_data/camera.md (present)
 - Rust: yes / screenshotTest: yes (phone + large-tablet preview-rendered over a screenshot-only fake viewfinder scene)
 
