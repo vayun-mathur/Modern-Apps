@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.library.ui.FadeVisibility
 import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconFlashOff
@@ -179,12 +180,14 @@ internal fun CameraOverlay(
                 onClick = { onOpenLanguagePicker(true) },
                 modifier = Modifier.width(120.dp),
             )
-            if (showCaptureControls) {
-                IconButton(onClick = onTogglePaused) {
-                    if (paused) IconPlay(tint = Color.White) else IconPause(tint = Color.White)
-                }
-                IconButton(onClick = onToggleTorch) {
-                    if (torchOn) IconFlashOn(tint = Color.White) else IconFlashOff(tint = Color.White)
+            FadeVisibility(visible = showCaptureControls) {
+                Row {
+                    IconButton(onClick = onTogglePaused) {
+                        if (paused) IconPlay(tint = Color.White) else IconPause(tint = Color.White)
+                    }
+                    IconButton(onClick = onToggleTorch) {
+                        if (torchOn) IconFlashOn(tint = Color.White) else IconFlashOff(tint = Color.White)
+                    }
                 }
             }
             LanguageFieldButton(
