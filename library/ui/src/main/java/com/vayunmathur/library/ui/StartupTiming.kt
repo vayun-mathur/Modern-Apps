@@ -41,6 +41,7 @@ class StartupMarks(private val clock: () -> Long) {
         const val BEFORE_CONTENT = "beforeContent"
         const val CONTENT_SET = "contentSet"
         const val FIRST_FRAME = "firstFrame"
+        const val FULLY_DRAWN = "fullyDrawn"
     }
 }
 
@@ -61,6 +62,44 @@ object StartupTiming {
         val total = marks.elapsed(StartupMarks.ACTIVITY_CREATE, StartupMarks.FIRST_FRAME)
         Log.status(TAG, "${activity.javaClass.simpleName} first frame in ${total}ms marks=${marks.snapshot()}")
     }
+
+    /**
+     * Time-to-fully-drawn: call only when primary content is on screen and
+     * the app is interactive. This is the sole caller of
+     * [Activity.reportFullyDrawn] in the repo; the first-frame path
+     * deliberately does not call it, so TTFD never equals TTID by default.
+     * One-shot: later calls are ignored.
+     */
+    fun onFullyDrawn(activity: Activity) {
+        if (marks.snapshot().containsKey(StartupMarks.FULLY_DRAWN)) return
+        marks.mark(StartupMarks.FULLY_DRAWN)
+        val total = marks.elapsed(StartupMarks.ACTIVITY_CREATE, StartupMarks.FULLY_DRAWN)
+        Log.status(TAG, "${activity.javaClass.simpleName} fully drawn in ${total}ms marks=${marks.snapshot()}")
+        runCatching { activity.reportFullyDrawn() }
+    }
+
+    /** Fully-drawn elapsed ms for tests and callers; null until signalled. */
+    fun fullyDrawnElapsed(from: String = StartupMarks.ACTIVITY_CREATE): Long? =
+        marks.elapsed(from, StartupMarks.FULLY_DRAWN)
+}
+
+/**
+ * One-shot gate for the fully-drawn signal: the first [signal] wins, later
+ * signals (recompositions, list re-emissions) are no-ops. Pure and
+ * clock-free so the one-shot contract is unit-testable on the host; the
+ * Android side effect lives in [StartupTiming.onFullyDrawn].
+ */
+class FullyDrawnGate {
+    private var fired = false
+
+    /** Returns true exactly once, on the first call. */
+    fun signal(): Boolean {
+        if (fired) return false
+        fired = true
+        return true
+    }
+
+    val hasFired: Boolean get() = fired
 }
 
 /**
@@ -92,7 +131,9 @@ class FirstFrameGate {
                 // removeOnDrawListener is illegal inside onDraw; detach next frame.
                 view.post { view.viewTreeObserver.removeOnDrawListener(this) }
                 StartupTiming.onFirstFrame(activity)
-                runCatching { activity.reportFullyDrawn() }
+                // No reportFullyDrawn here: first frame is TTID, not TTFD.
+                // Apps signal fully-drawn via FullyDrawnWhen/SignalFullyDrawn
+                // once primary content is interactive.
                 val blocks = pending.toList()
                 pending.clear()
                 view.post { blocks.forEach { it() } }

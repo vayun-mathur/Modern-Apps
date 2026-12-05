@@ -52,6 +52,7 @@ import com.vayunmathur.notes.data.noteDbConfigs
 import com.vayunmathur.notes.platform.NotesListActions
 import com.vayunmathur.notes.platform.NotesListUiState
 import com.vayunmathur.notes.platform.NotesViewModel
+import com.vayunmathur.library.ui.FullyDrawnWhen
 import com.vayunmathur.library.ui.ReorderableItem
 import com.vayunmathur.library.ui.rememberReorderableLazyListState
 import com.vayunmathur.library.ui.reorderDragHandle
@@ -65,6 +66,9 @@ fun NotesListPage(backStack: NavBackStack<Route>, viewModel: NotesViewModel) {
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedTag by viewModel.selectedTag.collectAsStateWithLifecycle()
     val hasLoaded by viewModel.hasLoadedNotes.collectAsStateWithLifecycle()
+    // TTFD: hasLoaded flips on the first DAO emission, i.e. the list (or its
+    // loaded-empty state) is on screen and interactive — not first frame.
+    FullyDrawnWhen(ready = hasLoaded)
 
     val actions = remember(backStack, viewModel) {
         object : NotesListActions {

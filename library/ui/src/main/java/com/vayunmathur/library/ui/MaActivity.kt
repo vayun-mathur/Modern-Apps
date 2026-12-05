@@ -58,6 +58,15 @@ abstract class MaActivity : ComponentActivity() {
     }
 
     /**
+     * Signals time-to-fully-drawn for non-Compose readiness (e.g. a view
+     * callback). Compose screens should prefer `FullyDrawnWhen(ready)`.
+     * Call only once primary content is interactive; never at first frame.
+     */
+    protected fun signalFullyDrawn() {
+        StartupTiming.onFullyDrawn(this)
+    }
+
+    /**
      * Applies edge-to-edge. Override for a custom style — the camera forces a
      * black navigation bar because its UI is always dark.
      */
@@ -121,6 +130,11 @@ abstract class MaFragmentActivity : FragmentActivity() {
     /** See [MaActivity.deferAfterFirstFrame]. */
     protected fun deferAfterFirstFrame(block: () -> Unit) {
         firstFrameGate.defer(window.decorView, block)
+    }
+
+    /** See [MaActivity.signalFullyDrawn]. */
+    protected fun signalFullyDrawn() {
+        StartupTiming.onFullyDrawn(this)
     }
 
     /** Applies edge-to-edge; override for a custom style. See [MaActivity.applyEdgeToEdge]. */
