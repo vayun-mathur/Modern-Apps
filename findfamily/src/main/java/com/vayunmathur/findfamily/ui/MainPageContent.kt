@@ -42,6 +42,8 @@ fun MainPageContent(
     familyActions: FamilyListActions,
     actions: MainPageActions,
     map: @Composable () -> Unit,
+    personContent: @Composable () -> Unit = {},
+    waypointContent: @Composable () -> Unit = {},
 ) {
     val scaffoldState = rememberBottomSheetScaffoldState()
 
@@ -53,9 +55,7 @@ fun MainPageContent(
     val expanded = isExpandedWidth() && !inPreview
 
     // The peek stays NON-ZERO: a peek of 0.dp crashes (Material3 keeps only
-    // the Expanded anchor while the state targets PartiallyExpanded). This
-    // page always shows the family list — person/waypoint sheets are
-    // separate destinations — so the peek never collapses for history mode.
+    // the Expanded anchor while the state targets PartiallyExpanded).
     val peekHeight = SheetPeekHeight
 
     // The FAB sits on top of the always-light map, so color it from a light dynamic
@@ -96,9 +96,16 @@ fun MainPageContent(
                 }
             },
             panel = { modifier ->
-                // Always the family list: person/waypoint sheets are
-                // separate destinations over the map, on every form factor.
-                FamilyListSheet(state.familyList, familyActions)
+                // Same bottom-panel swap as the phone sheet, in the side
+                // panel: selection routes replace the family list here too.
+                Box(modifier) {
+                    MainSheetContent(
+                        state = state,
+                        familyActions = familyActions,
+                        personContent = personContent,
+                        waypointContent = waypointContent,
+                    )
+                }
             },
         )
         return
@@ -116,6 +123,8 @@ fun MainPageContent(
             MainSheetContent(
                 state = state,
                 familyActions = familyActions,
+                personContent = personContent,
+                waypointContent = waypointContent,
             )
         }
     ) { _ ->

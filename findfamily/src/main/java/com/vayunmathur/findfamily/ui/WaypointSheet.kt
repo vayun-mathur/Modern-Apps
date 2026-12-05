@@ -13,12 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
@@ -26,15 +24,16 @@ import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
 
 /**
- * Sheet destination for one waypoint (`Route.WaypointSheet`), shown over
- * the map. The route argument is the selection (0 = create a new place);
- * the editable form state itself (name / range / coordinate) lives in
- * `MapPageState` and is prefilled by `beginCreateWaypoint` /
- * `beginEditWaypoint` before this destination is pushed.
+ * Bottom-panel content for one waypoint (`Route.WaypointSheet`). The route
+ * argument is the selection (0 = create a new place); the editable form
+ * state itself (name / range / coordinate) lives in `MapPageState` and is
+ * prefilled by `beginCreateWaypoint` / `beginEditWaypoint` before this
+ * route is pushed. It is hosted in the map page's bottom panel, not a
+ * dialog, and back returns the panel to the family list.
  *
- * The coordinate follows the map centre while the sheet is open (the map
- * underneath keeps reporting its dragged centre for the selected
- * waypoint), matching the previous in-page editor.
+ * The coordinate follows the map centre while the panel is open (the map
+ * behind the panel keeps reporting its dragged centre for the selected
+ * waypoint), so a saved place can be moved by dragging the map.
  */
 @Composable
 fun WaypointSheet(
@@ -57,8 +56,7 @@ fun WaypointSheet(
         messenger.show(notificationsDeniedMessage)
     }
 
-    Dialog(onDismissRequest = { backStack.pop() }) {
-        WaypointSheetContent(
+    WaypointSheetContent(
             name = waypointName,
             range = waypointRange,
             showDelete = waypointId != 0L && existing != null,
@@ -79,10 +77,9 @@ fun WaypointSheet(
                 }
             },
         )
-    }
 }
 
-/** Stateless waypoint form: the route entry supplies the form values and callbacks. */
+/** Stateless waypoint form: the bottom-panel host supplies the form values and callbacks. */
 @Composable
 internal fun WaypointSheetContent(
     name: String,
@@ -94,11 +91,10 @@ internal fun WaypointSheetContent(
     onSave: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card {
-        Column(
-            Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    Column(
+        Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
             OutlinedTextField(
                 name,
                 onNameChange,
@@ -138,6 +134,5 @@ internal fun WaypointSheetContent(
                     Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.delete_place_content_description)) }
             }
-        }
     }
-    }
+}

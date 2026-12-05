@@ -108,9 +108,10 @@ interface PersonActions {
  * the family sheet, the top-bar contents and the floating action button. It carries plain
  * data only — no ViewModel — so both the real app and the store-listing previews can build it.
  *
- * Selection is deliberately absent: `MainPage` always shows the family list.
  * The selected person/place lives in the back stack (`Route.PersonSheet` /
- * `Route.WaypointSheet`) and its UI is hosted by those destinations.
+ * `Route.WaypointSheet`); those routes render in the map page's bottom panel
+ * (see `MainSheetContent`), so this state carries the selected ids to let the
+ * panel swap between the family list and the person/waypoint content.
  *
  * The map itself is passed to `MainPageContent` as a slot, so this state deliberately says
  * nothing about map tiles or the camera.
@@ -118,14 +119,22 @@ interface PersonActions {
 data class MainPageUiState(
     val usingGpsFallback: Boolean = false,
     val familyList: FamilyListUiState = FamilyListUiState(),
-)
+    /** Person selected via `Route.PersonSheet`, or null for the family list. */
+    val selectedUserId: Long? = null,
+    /** Waypoint selected via `Route.WaypointSheet` (0 = new place), or null. */
+    val selectedWaypointId: Long? = null,
+) {
+    /** True when the bottom panel shows the family list. */
+    val nothingSelected: Boolean
+        get() = selectedUserId == null && selectedWaypointId == null
+}
 
 /**
  * Map-overlay and FAB callbacks for the map page. Same no-op-default arrangement as the sheet
  * action interfaces so [Noop] is all a preview needs. The stateful `MainPage` wires these to
  * the ViewModel and nav back stack. Selection-scoped actions (delete, UWB,
- * history, waypoint save) live on the `PersonSheet` / `WaypointSheet`
- * destinations, not here.
+ * history, waypoint save) live in the `PersonSheet` / `WaypointSheet`
+ * bottom-panel content, not here.
  */
 interface MainPageActions {
     fun onGpsWarningClick() {}

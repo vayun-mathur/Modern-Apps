@@ -8,9 +8,7 @@ import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.Platform
 import com.vayunmathur.findfamily.ui.FirstRunSheet
 import com.vayunmathur.findfamily.ui.MainPage
-import com.vayunmathur.findfamily.ui.PersonSheet
 import com.vayunmathur.findfamily.ui.UwbRangingScreen
-import com.vayunmathur.findfamily.ui.WaypointSheet
 import com.vayunmathur.findfamily.ui.dialogs.AddLinkDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddPersonDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddTrackerDialog
@@ -27,6 +25,7 @@ import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.dialog.DatePickerDialog
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
+import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.rememberNavBackStack
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -99,11 +98,17 @@ fun Navigation(
         entry<Route.MainPage> {
             MainPage(platform, backStack, ffViewModel)
         }
-        entry<Route.PersonSheet>(metadata = DialogPage()) {
-            PersonSheet(backStack, ffViewModel, platform, it.userId)
+        // Person/waypoint routes are not dialogs: they render the map page
+        // itself, whose bottom panel swaps from the family list to that
+        // route's content (PersonSheet / WaypointSheet hosted by MainPage).
+        // SiblingPage crossfades instead of sliding, since the map stays put
+        // and only the panel content changes. Back pops to MainPage, which
+        // returns the panel to the family list.
+        entry<Route.PersonSheet>(metadata = SiblingPage()) {
+            MainPage(platform, backStack, ffViewModel)
         }
-        entry<Route.WaypointSheet>(metadata = DialogPage()) {
-            WaypointSheet(backStack, ffViewModel, it.waypointId)
+        entry<Route.WaypointSheet>(metadata = SiblingPage()) {
+            MainPage(platform, backStack, ffViewModel)
         }
         entry<Route.UserPageHistoryDatePicker>(metadata = DialogPage()) {
             DatePickerDialog(

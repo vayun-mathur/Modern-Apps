@@ -4,6 +4,7 @@ package com.vayunmathur.findfamily.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.findfamily.data.RequestStatus
@@ -17,10 +18,10 @@ import org.junit.runner.RunWith
 import kotlin.test.Test
 
 /**
- * Robolectric Compose tests for the in-page sheet ([MainSheetContent]):
- * it always renders the family list now — person/waypoint sheets are the
- * `Route.PersonSheet` / `Route.WaypointSheet` destinations, covered by
- * navigation-level tests.
+ * Robolectric Compose tests for the in-page bottom panel
+ * ([MainSheetContent]): the `Route.PersonSheet` / `Route.WaypointSheet`
+ * routes render their content in this panel instead of a dialog, and
+ * with no selection the panel shows the family list.
  */
 @RunWith(AndroidJUnit4::class)
 class W5MainPageContentTest {
@@ -43,6 +44,8 @@ class W5MainPageContentTest {
             MainSheetContent(
                 state = state,
                 familyActions = FamilyListActions.Noop,
+                personContent = { androidx.compose.material3.Text("PERSON-PANEL") },
+                waypointContent = { androidx.compose.material3.Text("WAYPOINT-PANEL") },
             )
         }
     }
@@ -61,5 +64,36 @@ class W5MainPageContentTest {
             ),
         )
         rule.onNodeWithText("Alice").assertIsDisplayed()
+    }
+
+    @Test
+    fun personSelectionSwapsBottomPanelToPersonContent() {
+        content(
+            MainPageUiState(
+                selectedUserId = 1L,
+                familyList = FamilyListUiState(connectedUsers = listOf(user(1L))),
+            ),
+        )
+        rule.onNodeWithText("PERSON-PANEL").assertIsDisplayed()
+        // The family list is replaced, not overlaid: its row is gone.
+        kotlin.test.assertEquals(
+            0,
+            rule.onAllNodesWithText("Alice").fetchSemanticsNodes().size,
+        )
+    }
+
+    @Test
+    fun waypointSelectionSwapsBottomPanelToWaypointContent() {
+        content(
+            MainPageUiState(
+                selectedWaypointId = 5L,
+                familyList = FamilyListUiState(connectedUsers = listOf(user(1L))),
+            ),
+        )
+        rule.onNodeWithText("WAYPOINT-PANEL").assertIsDisplayed()
+        kotlin.test.assertEquals(
+            0,
+            rule.onAllNodesWithText("Alice").fetchSemanticsNodes().size,
+        )
     }
 }

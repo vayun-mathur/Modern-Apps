@@ -170,9 +170,8 @@ internal fun BoxScope.MainFabOverlay(
             .offset { IntOffset(0, sheetLiftPx()) }
     ) {
         MaterialTheme(colorScheme = lightScheme) {
-            // MainPage always shows the family list (selection lives in the
-            // PersonSheet/WaypointSheet destinations, which carry their own
-            // actions), so the FAB is always the add menu.
+            // Selection lives in the bottom panel's person/waypoint content,
+            // which carries its own actions, so the FAB is always the add menu.
             run {
                 if (inPreview) {
                     // The expressive FloatingActionButtonMenu is animation-driven and

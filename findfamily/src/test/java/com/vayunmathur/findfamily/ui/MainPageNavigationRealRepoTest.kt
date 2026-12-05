@@ -9,6 +9,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.onRoot
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.LaunchedEffect
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.findfamily.Navigation
@@ -50,6 +57,7 @@ import kotlin.time.Clock
 class MainPageNavigationRealRepoTest {
 
     @get:Rule val rule = createComposeRule()
+    private var backDispatcher: OnBackPressedDispatcher? = null
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private lateinit var repo: FindFamilyRepository
     private lateinit var vm: FindFamilyViewModel
@@ -92,6 +100,8 @@ class MainPageNavigationRealRepoTest {
         noShowTarget: Pair<Long, Long?>? = null,
     ) {
         rule.setContent {
+            val backOwner = LocalOnBackPressedDispatcherOwner.current
+            LaunchedEffect(backOwner) { backDispatcher = backOwner?.onBackPressedDispatcher }
             DynamicTheme {
                 Navigation(
                     Platform(app), vm,
@@ -147,6 +157,52 @@ class MainPageNavigationRealRepoTest {
         assertTrue(rule.onAllNodesWithText("Alice", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 
+    @Test fun tappingPersonSwapsBottomPanelNotDialog() = runBlocking {
+        seedFamily()
+        composeNavigation()
+        // Family list is the bottom panel: no person detail is in it yet.
+        kotlin.test.assertEquals(
+            0,
+            rule.onAllNodesWithText("Change connected contact", substring = true).fetchSemanticsNodes().size,
+        )
+        rule.onNodeWithText("Alice", substring = true).performClick()
+        rule.waitForIdle()
+        // Bottom panel swapped to the person: its detail actions now
+        // occupy the panel that showed the family list.
+        assertTrue(rule.onAllNodesWithText("Change connected contact", substring = true).fetchSemanticsNodes().isNotEmpty(), allTexts())
+        // Back returns the bottom panel to the family list.
+        rule.runOnUiThread { backDispatcher?.onBackPressed() }
+        rule.waitForIdle()
+        kotlin.test.assertEquals(
+            0,
+            rule.onAllNodesWithText("Change connected contact", substring = true).fetchSemanticsNodes().size,
+        )
+        assertTrue(rule.onAllNodesWithText("Alice", substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun tappingWaypointSwapsBottomPanelNotDialog() = runBlocking {
+        seedFamily()
+        composeNavigation()
+        // Scroll the family list to the saved-places section, then tap the
+        // waypoint whose name is exactly "Home" (user cards only mention
+        // Home inside a longer status line).
+        rule.onNodeWithText("Alice", substring = true)
+            .performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Alice", substring = true)
+            .performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Home", substring = false).performClick()
+        rule.waitForIdle()
+        // Saved-place editor (with delete) replaces the family list in the
+        // bottom panel, so the map stays reachable to move the place.
+        assertTrue(rule.onAllNodesWithText("Delete saved place", substring = true).fetchSemanticsNodes().isNotEmpty(), allTexts())
+        kotlin.test.assertEquals(
+            0,
+            rule.onAllNodesWithText("Change connected contact", substring = true).fetchSemanticsNodes().size,
+        )
+    }
+
     @Test fun personSheetShowsPersonDetail() { runBlocking {
         seedFamily()
         val alice = repo.getAllUsers().first { it.name == "Alice" }
@@ -174,6 +230,17 @@ class MainPageNavigationRealRepoTest {
         vm.mapState.setShowingPresent(false)
         rule.waitForIdle()
         assertTrue(rule.onAllNodesWithText("Alice", substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    private fun allTexts(): String {
+        val texts = mutableListOf<String>()
+        fun walk(node: androidx.compose.ui.semantics.SemanticsNode) {
+            node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }
+                ?.forEach { texts += it.text }
+            node.children.forEach(::walk)
+        }
+        walk(rule.onRoot().fetchSemanticsNode())
+        return texts.joinToString(" | ")
     }
 
     private fun stack() = com.vayunmathur.library.util.NavBackStack<com.vayunmathur.findfamily.Route>(

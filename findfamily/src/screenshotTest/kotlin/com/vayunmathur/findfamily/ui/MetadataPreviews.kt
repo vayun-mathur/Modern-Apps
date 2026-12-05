@@ -217,15 +217,23 @@ class MetadataPreviews {
     @Composable
     fun Preview2Person() {
         DynamicTheme(darkTheme = true) {
-            // Person UI is now the Route.PersonSheet destination; preview
-            // its sheet content directly over the static map backdrop.
-            Box(Modifier.fillMaxSize()) {
-                StaticMapBackdrop()
-                PersonDetailSheet(
-                    PersonUiState(user = maya, location = mayaLocation, waypoints = sampleWaypoints),
-                    PersonActions.Noop,
-                )
-            }
+            // Route.PersonSheet renders in the map page's bottom panel:
+            // preview the real panel host with the person content swapped in.
+            MainPageContent(
+                state = MainPageUiState(
+                    familyList = sampleFamilyList(),
+                    selectedUserId = maya.id,
+                ),
+                familyActions = FamilyListActions.Noop,
+                actions = MainPageActions.Noop,
+                map = { StaticMapBackdrop() },
+                personContent = {
+                    PersonDetailSheet(
+                        PersonUiState(user = maya, location = mayaLocation, waypoints = sampleWaypoints),
+                        PersonActions.Noop,
+                    )
+                },
+            )
         }
     }
 
@@ -283,15 +291,27 @@ class MetadataPreviews {
     @Composable
     fun Preview6WaypointSheet() {
         DynamicTheme(darkTheme = true) {
-            WaypointSheetContent(
-                name = "Home",
-                range = "150",
-                showDelete = true,
-                onNameChange = {},
-                onRangeChange = {},
-                onCancel = {},
-                onSave = {},
-                onDelete = {},
+            // Route.WaypointSheet renders in the bottom panel, same host.
+            MainPageContent(
+                state = MainPageUiState(
+                    familyList = sampleFamilyList(),
+                    selectedWaypointId = 1L,
+                ),
+                familyActions = FamilyListActions.Noop,
+                actions = MainPageActions.Noop,
+                map = { StaticMapBackdrop() },
+                waypointContent = {
+                    WaypointSheetContent(
+                        name = "Home",
+                        range = "150",
+                        showDelete = true,
+                        onNameChange = {},
+                        onRangeChange = {},
+                        onCancel = {},
+                        onSave = {},
+                        onDelete = {},
+                    )
+                },
             )
         }
     }

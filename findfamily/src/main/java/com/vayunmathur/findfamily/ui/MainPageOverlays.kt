@@ -17,8 +17,8 @@ internal fun MapOverlayBar(
 ) {
     val gpsWarningDescription = stringResource(R.string.gps_fallback_warning_content_description)
 
-    // Selection-scoped actions (Find Nearby / verify) live on the
-    // PersonSheet / WaypointSheet destinations. The map's own overlay only
+    // Selection-scoped actions (Find Nearby / verify) live in the bottom
+    // panel's person/waypoint content. The map's own overlay only
     // carries the GPS warning; there is no overflow/menu icon on this page.
     val overlayActions: List<OverlayAction> = listOfNotNull(
         if (state.usingGpsFallback) {

@@ -170,9 +170,9 @@ fun MainPage(
     ffViewModel: FindFamilyViewModel,
 ) {
     // Selection lives in the back stack: the top destination (if it is a
-    // sheet) supplies the ids the map/camera react to. This page itself
-    // always shows the family list; the sheet destinations host the
-    // person/waypoint UI.
+    // person/waypoint route) supplies the ids the map/camera react to, and
+    // this page's bottom panel swaps from the family list to that route's
+    // content. The routes are hosted here, not as dialogs.
     val topRoute = backStack.backStack.lastOrNull()
     val selectedUserId = (topRoute as? Route.PersonSheet)?.userId
     val selectedWaypointId = (topRoute as? Route.WaypointSheet)?.waypointId
@@ -219,6 +219,8 @@ fun MainPage(
 
     val state = MainPageUiState(
         usingGpsFallback = usingGpsFallback,
+        selectedUserId = selectedUserId,
+        selectedWaypointId = selectedWaypointId,
         familyList = FamilyListUiState(
             connectedUsers = connectedUsers,
             awaitingRequestUsers = awaitingRequestUsers,
@@ -249,6 +251,16 @@ fun MainPage(
         state = state,
         familyActions = familyActions,
         actions = mainActions,
+        personContent = {
+            if (selectedUserId != null) {
+                PersonSheet(backStack, ffViewModel, platform, selectedUserId)
+            }
+        },
+        waypointContent = {
+            if (selectedWaypointId != null) {
+                WaypointSheet(backStack, ffViewModel, selectedWaypointId)
+            }
+        },
         map = {
             MainMapSlot(
                 ffViewModel = ffViewModel,
@@ -261,11 +273,13 @@ fun MainPage(
                 waypointRange = waypointRange,
                 onUserClick = { userId ->
                     ffViewModel.mapState.onPersonOpened()
-                    backStack.add(Route.PersonSheet(userId))
+                    backStack.pushOrReplace(Route.PersonSheet(userId)) {
+                        it is Route.PersonSheet || it is Route.WaypointSheet
+                    }
                 },
                 onMapClick = {
-                    // Tapping the map away from any marker dismisses an open
-                    // sheet (normally unreachable under the sheet's scrim).
+                    // Tapping the map away from any marker returns the bottom
+                    // panel to the family list.
                     if (topRoute is Route.PersonSheet || topRoute is Route.WaypointSheet) {
                         backStack.pop()
                     }

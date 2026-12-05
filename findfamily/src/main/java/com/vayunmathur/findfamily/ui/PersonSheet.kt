@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
@@ -24,7 +23,6 @@ import com.vayunmathur.findfamily.platform.PersonActions
 import com.vayunmathur.findfamily.platform.PersonUiState
 import com.vayunmathur.findfamily.platform.Platform
 import com.vayunmathur.findfamily.platform.UwbSessionManager
-import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.IconRestore
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
@@ -32,14 +30,14 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 
 /**
- * Sheet destination for one person (`Route.PersonSheet`), shown over the
- * map. The route argument is the selection: this entry exists only while a
- * person is selected, and dismissing it (back / scrim) pops back to the map.
+ * Bottom-panel content for one person (`Route.PersonSheet`). The route
+ * argument is the selection: this content is hosted in the map page's
+ * bottom panel (see `MainSheetContent`) while a person is selected, and
+ * back returns the panel to the family list. It is not a dialog.
  *
- * Hosts the person detail sheet plus the actions that used to branch on the
- * selected user in the map overlay/FAB: Find Nearby, verify, and
- * entering history mode (the scrubber renders here; the map underneath
- * keeps showing the historical pin for [userId]).
+ * Hosts the person detail sheet plus the selection actions: Find Nearby,
+ * verify, and entering history mode (the scrubber renders here; the map
+ * behind the panel keeps showing the historical pin for [userId]).
  */
 @Composable
 fun PersonSheet(
@@ -104,12 +102,10 @@ fun PersonSheet(
         }
     }
 
-    Dialog(onDismissRequest = { backStack.pop() }) {
-        Card {
-            Column(
-                Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+    Column(
+        Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
                 if (user == null) {
                     // Row deleted (or not yet loaded): nothing to show.
                     Text(stringResource(R.string.delete_person_content_description))
@@ -170,8 +166,5 @@ fun PersonSheet(
                         }
                     }
                 }
-            }
-        }
     }
-
 }

@@ -166,12 +166,16 @@ internal fun rememberMainPageActions(
         object : FamilyListActions by ffViewModel {
             override fun selectUser(userId: Long) {
                 ffViewModel.mapState.onPersonOpened()
-                backStack.add(Route.PersonSheet(userId))
+                backStack.pushOrReplace(Route.PersonSheet(userId)) {
+                    it is Route.PersonSheet || it is Route.WaypointSheet
+                }
             }
 
             override fun beginEditWaypoint(waypoint: Waypoint) {
                 ffViewModel.beginEditWaypoint(waypoint)
-                backStack.add(Route.WaypointSheet(waypoint.id))
+                backStack.pushOrReplace(Route.WaypointSheet(waypoint.id)) {
+                    it is Route.PersonSheet || it is Route.WaypointSheet
+                }
             }
 
             override fun acceptRequest(userId: Long) {
@@ -196,7 +200,9 @@ internal fun rememberMainPageActions(
         override fun addPerson() { backStack.add(Route.AddPersonDialog()) }
         override fun beginCreateWaypoint() {
             ffViewModel.mapState.beginCreateWaypoint()
-            backStack.add(Route.WaypointSheet(0L))
+            backStack.pushOrReplace(Route.WaypointSheet(0L)) {
+                it is Route.PersonSheet || it is Route.WaypointSheet
+            }
         }
         override fun addLink() { backStack.add(Route.AddLinkDialog) }
         override fun addTracker() { backStack.add(Route.AddTrackerDialog) }

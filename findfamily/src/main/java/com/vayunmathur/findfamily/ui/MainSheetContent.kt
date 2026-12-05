@@ -154,6 +154,8 @@ import kotlin.time.Instant
 internal fun MainSheetContent(
     state: MainPageUiState,
     familyActions: FamilyListActions,
+    personContent: @Composable () -> Unit = {},
+    waypointContent: @Composable () -> Unit = {},
 ) {
     // The sheet's own content MUST be taller than the peek, or Material3 emits a single
     // anchor and the scaffold crashes.
@@ -165,10 +167,16 @@ internal fun MainSheetContent(
     // measure pass. That is a hard FATAL, and it is reached by an ordinary route: a fresh
     // install has no family members, so FamilyListSheet is close to empty.
     //
-    // Person/waypoint sheets are separate destinations (Route.PersonSheet /
-    // Route.WaypointSheet) over the map; this in-page sheet always shows the
-    // family list.
+    // Bottom-panel host for the selection routes: Route.PersonSheet /
+    // Route.WaypointSheet swap this panel to the person/waypoint content
+    // (v2.6.11b behaviour) instead of opening a dialog over the map, so the
+    // map stays reachable — in particular to drag a saved place to a new
+    // centre. With no selection the panel shows the family list.
     Box(Modifier.heightIn(min = SheetPeekHeight + SheetMinContentMargin)) {
-        FamilyListSheet(state.familyList, familyActions)
+        when {
+            state.selectedUserId != null -> personContent()
+            state.selectedWaypointId != null -> waypointContent()
+            else -> FamilyListSheet(state.familyList, familyActions)
+        }
     }
 }
