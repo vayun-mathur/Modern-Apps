@@ -1,4 +1,12 @@
 package com.vayunmathur.findfamily.ui
+import com.vayunmathur.findfamily.sync.WearLinkBridge
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,6 +61,10 @@ internal fun WearAllMapContent(
     val now = nowMillis
     val listState = rememberScalingLazyListState()
     val located = snapshot.people.filter { it.latE7 != null && it.lonE7 != null }
+
+    val context = LocalContext.current
+
+    val scope = rememberCoroutineScope()
 
     ScalingLazyColumn(state = listState) {
         item {
@@ -115,13 +127,6 @@ internal fun WearAllMapContent(
                 )
             }
         }
-        item {
-            Chip(
-                onClick = onBack,
-                label = { Text(stringResource(R.string.wear_back), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/findfamily/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
     }
 }

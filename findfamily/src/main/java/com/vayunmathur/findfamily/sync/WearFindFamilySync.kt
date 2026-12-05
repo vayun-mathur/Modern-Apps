@@ -1,6 +1,7 @@
 package com.vayunmathur.findfamily.sync
 
 import android.content.Context
+import android.content.Intent
 import com.vayunmathur.findfamily.data.LocationSource
 import com.vayunmathur.findfamily.data.FindFamilyRepository
 import com.vayunmathur.findfamily.data.RequestStatus
@@ -94,6 +95,10 @@ class WearFindFamilySync private constructor(context: Context) {
         }
 
         override fun onMessage(path: String, body: ByteArray) {
+            if (path.endsWith("/open-on-phone")) {
+                runCatching { appContext.startActivity(Intent(appContext, com.vayunmathur.findfamily.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
+                return
+            }
             when (path) {
                 WearFindFamilyProtocol.REQUEST_SYNC_PATH -> scope.launch { publishSnapshot() }
                 WearFindFamilyProtocol.OP_PATH -> {
