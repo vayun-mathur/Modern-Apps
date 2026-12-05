@@ -6,13 +6,13 @@ _Install: ./install games/chess (dev by default)._
 - Gradle: :games:chess / dir: games/chess/
 - Package roots present: data, network, platform
 - Entry files: MainActivity.kt, Route.kt (screens live at module root, not ui/)
-- Deps: :sdk:games, :library:ml
+- Deps: :library:ml
 - Metadata: metadata_data/games-chess.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** Offline chess — local 2-player, human-like Maia AI (4 levels, `:library:ml`), ~50k Lichess puzzles by rating, staged Learn mode. 20 languages.
-**Game shape:** Root-level screens (`ChessGameScreens`, `ChessPuzzleScreens`, `ChessLearnScreens`) → `util/*ViewModel` → `data/` models/lessons/puzzles; achievements → `:sdk:games` → hub.
+**Game shape:** Root-level screens (`ChessGameScreens`, `ChessPuzzleScreens`, `ChessLearnScreens`) → `util/*ViewModel` → `data/` models/lessons/puzzles; achievements via :library's AchievementsManager → `:sdk:games` → hub.
 **Entry points:** `Route` → `MainActivity.kt` → `ChessGameScreens.kt` → `util/ChessViewModel.kt` → `data/ChessModel.kt` → `util/MaiaEngine.kt`.
 **Gotchas:**
 - `util/` is NOT a closed package root — don't add more files there

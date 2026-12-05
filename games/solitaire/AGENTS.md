@@ -6,13 +6,13 @@ _Install: ./install games/solitaire (dev by default)._
 - Gradle: :games:solitaire / dir: games/solitaire/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :sdk:games
+- Deps: (none direct; achievements via :library)
 - Metadata: metadata_data/games-solitaire.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** Multi-variant solitaire — Klondike, FreeCell, Spider (+ Pyramid ops present), on-device deals, undo, win overlay. 100% offline.
-**Game shape:** Per-variant boards (`KlondikeBoard`, `FreeCellBoard`, `SpiderBoard`, `PyramidBoard`) over shared card/drag components → `platform/SolitaireViewModel` + per-variant `*Ops` → `data/` game state + stats; achievements → `:sdk:games` → hub.
+**Game shape:** Per-variant boards (`KlondikeBoard`, `FreeCellBoard`, `SpiderBoard`, `PyramidBoard`) over shared card/drag components → `platform/SolitaireViewModel` + per-variant `*Ops` → `data/` game state + stats; achievements via :library's AchievementsManager → `:sdk:games` → hub.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/GameBoardScreen.kt` → `platform/SolitaireViewModel.kt` → `data/GameState.kt`.
 **Gotchas:** Variant rules live in `platform/Solitaire*Ops` — shared board components must stay variant-agnostic. Every new deal comes from a table of solver-proven seeds, so **any rule change in the `*Ops` files means regenerating the tables** (see "Solvable deals").
 

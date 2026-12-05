@@ -30,7 +30,6 @@ androidComponents {
 rustNativeLib("voxels_engine", "voxels", shaders = listOf("*.vert", "*.frag"))
 
 dependencies {
-    implementation(project(":sdk:games"))
     implementation(project(":library:network"))
     implementation(project(":library:e2ee-p2p"))
 }

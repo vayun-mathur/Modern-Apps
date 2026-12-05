@@ -6,13 +6,13 @@ _Install: ./install games/sudoku (dev by default)._
 - Gradle: :games:sudoku / dir: games/sudoku/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :sdk:games
+- Deps: (none direct; achievements via :library)
 - Metadata: metadata_data/games-sudoku.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** Classic sudoku — 6×6/9×9/12×12 generated boards, exactly one solution each; pencil marks, hints, undo; illegal digits rejected. 100% offline.
-**Game shape:** `ui/` board + home → `platform/SudokuViewModel` → `domain/` generator + solver → `data/` models + stats; achievements → `:sdk:games` → hub.
+**Game shape:** `ui/` board + home → `platform/SudokuViewModel` → `domain/` generator + solver → `data/` models + stats; achievements via :library's AchievementsManager → `:sdk:games` → hub.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/GameBoardScreen.kt` → `platform/SudokuViewModel.kt` → `domain/SudokuGenerator.kt`.
 **Gotchas:** Unique-solution guarantee is the product — generator changes must pass the solver's uniqueness check.
 

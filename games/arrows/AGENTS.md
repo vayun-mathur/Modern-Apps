@@ -6,13 +6,13 @@ _Install: ./install games/arrows (dev by default)._
 - Gradle: :games:arrows / dir: games/arrows/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :sdk:games, :library:work
+- Deps: :library:work
 - Metadata: metadata_data/games-arrows.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** Order-clearing arrow puzzle — every arrow must fly off unblocked; redirectors from level 11; daily board + 3-hearts escape overlay. 100% offline.
-**Game shape (shared across MA games):** `ui/` board + screens → `platform/*ViewModel` (+ `UiContract`) → `domain/` pure rules/generator (+ solver where present) → `data/` progress store; achievements via `platform/*AchievementsManager` → `:sdk:games` → hub; daily boards via `:library:work`.
+**Game shape (shared across MA games):** `ui/` board + screens → `platform/*ViewModel` (+ `UiContract`) → `domain/` pure rules/generator (+ solver where present) → `data/` progress store; achievements via `platform/*AchievementsManager` (:library) → `:sdk:games` → hub; daily boards via `:library:work`.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `platform/ArrowsViewModel.kt` → `domain/ArrowsRules.kt`.
 **Gotchas:** Every generated board must be clearable — generator changes need solvability checks.
 

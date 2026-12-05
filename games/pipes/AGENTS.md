@@ -6,13 +6,13 @@ _Install: ./install games/pipes (dev by default)._
 - Gradle: :games:pipes / dir: games/pipes/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :sdk:games, :library:work
+- Deps: :library:work
 - Metadata: metadata_data/games-pipes.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** Numberlink-style pipe connection — connect colors to fill the board; packs + levels + shared daily board. 100% offline.
-**Game shape:** `ui/` board + pack/level screens + daily → `platform/PipesViewModel` → `domain/` generator + solver → `data/` completed-levels + models; dailies via `:library:work`; achievements → `:sdk:games` → hub.
+**Game shape:** `ui/` board + pack/level screens + daily → `platform/PipesViewModel` → `domain/` generator + solver → `data/` completed-levels + models; dailies via `:library:work`; achievements via :library's AchievementsManager → `:sdk:games` → hub.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/GameBoardScreen.kt` → `platform/PipesViewModel.kt` → `domain/LevelGenerator.kt`.
 **Gotchas:** Daily boards derive from the date — same date must yield the same board on every device.
 

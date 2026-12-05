@@ -6,13 +6,13 @@ _Install: ./install games/nonogram (dev by default)._
 - Gradle: :games:nonogram / dir: games/nonogram/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :sdk:games, :library:work
+- Deps: :library:work
 - Metadata: metadata_data/games-nonogram.md (present)
 - Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** Picture-logic puzzles — fill from number clues to reveal the picture; gated levels + shared daily board; every puzzle solvable by reasoning alone. 100% offline.
-**Game shape:** `ui/` board + settings → `platform/NonogramViewModel` → `domain/` generator + solver → `data/` store; dailies via `:library:work`; achievements → `:sdk:games` → hub.
+**Game shape:** `ui/` board + settings → `platform/NonogramViewModel` → `domain/` generator + solver → `data/` store; dailies via `:library:work`; achievements via :library's AchievementsManager → `:sdk:games` → hub.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/NonogramGameScreen.kt` → `platform/NonogramViewModel.kt` → `domain/NonogramGenerator.kt`.
 **Clue greying:** `domain/NonogramClues.kt` derives per-clue greyed state from the placed fills (display-only, recomputed by `ui/components/BoardClues.kt`, never persisted). A clue greys only as part of an exact prefix/suffix run match.
 **Auto-crosses:** When a row/column's placed fills equal its clue sum, `NonogramClues.withAutoCrosses` (applied by the ViewModel on every commit and on load) fills its remaining blank cells into `NonogramGameState.autoCrossed` — real persisted cell state, kept apart from the player's own `crossed` so re-derivation never removes a manual cross. Noting an auto-crossed cell promotes it to a manual cross.

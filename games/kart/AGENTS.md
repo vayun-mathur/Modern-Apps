@@ -6,13 +6,13 @@ _Install: ./install games/kart (release by default)._
 - Gradle: :games:kart / dir: games/kart/
 - Package roots present: data, domain, platform, ui
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :sdk:games, :sdk:controller, :library:e2ee-p2p
+- Deps: :sdk:controller, :library:e2ee-p2p
 - Metadata: metadata_data/games-kart.md (present)
 - Rust: yes / screenshotTest: yes
 
 ## Overview
 **Purpose:** 3D kart racer (Sunset Oval) for phones — native Rust engine (Vulkan, with a GLES fallback for devices without Vulkan), kart physics, chase cam, items and AI. Played solo against AI drivers or over LAN: this phone hosts the race and broadcasts it openly on the Wi-Fi, and other phones join as extra drivers from the Games Hub app with no pairing code.
-**Game shape:** `Route` (`Lobby` / `Race` / `Results`) → `platform/KartViewModel` → `domain/` race/input rules + `platform/KartHost` (`:sdk:controller` lobby fan-in) → `platform/KartNative` → `src/main/rust/` engine; achievements → `:sdk:games` → hub. Local input (touch + gamepad) is recorded by the ViewModel itself and merged over the host fan-in, so solo races drive even when the LAN host is down.
+**Game shape:** `Route` (`Lobby` / `Race` / `Results`) → `platform/KartViewModel` → `domain/` race/input rules + `platform/KartHost` (`:sdk:controller` lobby fan-in) → `platform/KartNative` → `src/main/rust/` engine; achievements via :library's AchievementsManager → `:sdk:games` → hub. Local input (touch + gamepad) is recorded by the ViewModel itself and merged over the host fan-in, so solo races drive even when the LAN host is down.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/KartGameScreen.kt` → `platform/KartViewModel.kt` → `platform/KartNative.kt` / `domain/PlaceholderRace.kt`.
 **Gotchas:**
 - Native Rust: crate `kart_engine` in `src/main/rust/` (engine/physics/track/mesh/items + `vulkan/` and `gles/` renderers, GLSL `kart.vert`/`kart.frag` compiled at runtime by the GLES path). Phone-only: arm64 like every other app; the GLES renderer is the non-Vulkan fallback.

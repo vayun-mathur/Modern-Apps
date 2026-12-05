@@ -6,7 +6,7 @@ _Install: ./install games/logicgate (dev by default)._
 - Gradle: :games:logicgate / dir: games/logicgate/
 - Package roots present: domain, data, platform, ui
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :sdk:games
+- Deps: (none direct; achievements via :library)
 - Metadata: metadata_data/games-logicgate.md (present)
 - Rust: no / screenshotTest: yes
 

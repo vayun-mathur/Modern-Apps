@@ -44,7 +44,6 @@ afterEvaluate {
 }
 
 dependencies {
-    implementation(project(":sdk:games"))
     implementation(project(":library:work"))
     implementation(libs.androidx.datastore.preferences)
 }

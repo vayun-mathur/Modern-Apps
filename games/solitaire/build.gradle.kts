@@ -18,7 +18,6 @@ android {
 }
 
 dependencies {
-    implementation(project(":sdk:games"))
 }
 
 // Offline generator for src/main/assets/solvable_deals.bin (AGENTS.md, "Solvable deals").

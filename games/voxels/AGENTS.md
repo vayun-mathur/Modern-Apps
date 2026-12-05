@@ -6,7 +6,7 @@ _Install: ./install games/voxels (dev by default)._
 - Gradle: :games:voxels / dir: games/voxels/
 - Package roots present: ui, data, platform, network
 - Entry files: MainActivity.kt + platform/MenuActivity.kt (menu/world select) + Route.kt (menu: Route.Worlds / CreateWorld; game: Route.Game(worldId) + Inventory/Furnace/Chest/Stonecutter/Trade/Settings overlays)
-- Deps: :sdk:games, :library:network, :library:e2ee-p2p
+- Deps: :library:network, :library:e2ee-p2p
 - Metadata: metadata_data/games-voxels.md (present)
 - Rust: yes / screenshotTest: hand-committed
 
