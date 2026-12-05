@@ -77,14 +77,10 @@ private fun tile(top: Long, bottom: Long): Drawable =
  *    JUnit tests and needs a real class to attach them to — top-level functions land in a
  *    synthetic `…Kt` facade and are silently skipped.
  *
- * The last slot goes to the "how apps are checked" page, because comparing what each
- * source actually guarantees is the thing that distinguishes this store from any other
- * F-Droid or Play client.
- *
  * Home, Search, Updates and Library render inside [ChromePreview] — the real
  * [TabbedPagerScaffold] with the app's real tabs — so the bottom bar users see is
- * in the shot. Detail and Trust are pushed routes with no tab bar on device, so
- * they render bare, exactly as shipped. Only the selected tab is literal.
+ * in the shot. Detail is a pushed route with no tab bar on device, so
+ * it renders bare, exactly as shipped. Only the selected tab is literal.
  */
 class MetadataPreviews {
 
@@ -144,21 +140,6 @@ class MetadataPreviews {
     @Composable
     fun Preview3Search() {
         ChromePreview(selectedTab = 1)
-    }
-
-    @PreviewTest
-    @Preview(name = "4-trust", device = PHONE, group = "phone", showSystemUi = true)
-    @Composable
-    fun Preview4Trust() {
-        DynamicTheme(darkTheme = true) {
-            TrustPage(
-                ownSigningCertificates = setOf(SAMPLE_FINGERPRINT),
-                onBack = {},
-                // Items 0 and 1 are the intro and the shared-guarantees card; 2 is the
-                // first per-source card, which is what the listing should show.
-                initialFirstVisibleItem = 2,
-            )
-        }
     }
 
     @PreviewTest
@@ -352,14 +333,6 @@ private fun ChromePreview(selectedTab: Int) {
         )
     }
 }
-
-/**
- * Only ever passed to [com.vayunmathur.appstore.data.security.ApkCertificates.abbreviate],
- * which shows the first eight bytes, so this is a plausible-looking constant rather than
- * anyone's real signing certificate.
- */
-private const val SAMPLE_FINGERPRINT =
-    "7a3f19c4d8025be6104fbb27a9c31d5e08f7462a1c9d3b80e5fa62471d0c98b3"
 
 private val AEGIS = UnifiedApp(
     packageName = "com.beemdevelopment.aegis",

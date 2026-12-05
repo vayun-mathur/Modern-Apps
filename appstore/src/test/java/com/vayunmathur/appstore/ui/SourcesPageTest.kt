@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -14,15 +13,13 @@ import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.platform.AppStoreViewModel
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
  * Sources screen against the real ViewModel: every source card renders
- * with its repo URL, the auto-install row is present, and the trust entry
- * point fires its callback.
+ * with its repo URL, and the auto-install row is present.
  */
 @RunWith(RobolectricTestRunner::class)
 class SourcesPageTest {
@@ -70,13 +67,4 @@ class SourcesPageTest {
         rule.onNodeWithText("play.google.com", substring = true).assertExists()
     }
 
-    @Test
-    fun `trust button opens the trust page`() {
-        var opened = 0
-        rule.setContent { SourcesPage(viewModel = vm, onOpenTrust = { opened++ }) }
-        // The trust entry point is the first button on the page.
-        rule.onNodeWithText("How apps are checked", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("How apps are checked", substring = true).performClick()
-        assertEquals(1, opened)
-    }
 }

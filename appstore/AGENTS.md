@@ -5,7 +5,7 @@
 _Install: ./install appstore (dev by default)._
 - Gradle: :appstore / dir: appstore/
 - Package roots present: ui, data, domain, platform, intents, sync
-- Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (home/library/search/sources/trust/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
+- Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (home/library/search/sources/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
 - Deps: :library:room, :library:network, :library:work, :library:image, :library:tv, :library:wearlink, :library:log, Wear Compose (material + foundation)
 - Metadata: metadata_data/appstore.md (present)
 - Rust: yes / screenshotTest: yes
@@ -18,7 +18,7 @@ _Install: ./install appstore (dev by default)._
 - Install pipeline: `InstallCoordinator` → `SessionInstaller` → `InstallStatusReceiver`, verified by `InstallVerifier` (APK certs, signed-jar index, source stamps) before the system installer sees anything
 - `UpdateCheckWorker` background checks; outdated-target-API apps refused, not hidden
 - OpenAssistant tools (read-only, in `intents/` behind the signature `ACCESS_APPSTORE` permission): `appstore_search_apps` searches the local catalogue (query, limit clamped to 10, summary capped at 120 chars) and `appstore_get_updates` returns an update count plus at most 10 app names; no install/update/uninstall action is exposed
-**Architecture / data-flow:** `ui/` home/search/detail/library/updates/sources/trust (+ `ui/dialogs/` stateless dialog contents for the `Route.UninstallDialog` / TV `UninstallDialog` routes) → `platform/AppStoreViewModel` (+ per-area `*Ops`, `AppStoreUiContract`) → `data/` providers per source (`*Repository`, Play/F-Droid/Accrescent clients) + `data/installer/` + `data/security/`; `domain/SearchRanking` is pure ranking. The F-Droid provider additionally downloads the same repo's signed `index-v1.jar` (`FDroidAllowedSigners` in `data/FDroidVerification.kt`, verified against the descriptor's pinned fingerprint and streamed, not loaded whole) and drops every F-Droid app whose advertised version signer is not one of that package's `allowedAPKSigningKeys` before any row is written — index-v2 alone cannot tell a developer key from an F-Droid-generated per-app key. That gate is F-Droid-only; the other F-Droid-format repos keep their own trust rules.
+**Architecture / data-flow:** `ui/` home/search/detail/library/updates/sources (+ `ui/dialogs/` stateless dialog contents for the `Route.UninstallDialog` / TV `UninstallDialog` routes) → `platform/AppStoreViewModel` (+ per-area `*Ops`, `AppStoreUiContract`) → `data/` providers per source (`*Repository`, Play/F-Droid/Accrescent clients) + `data/installer/` + `data/security/`; `domain/SearchRanking` is pure ranking. The F-Droid provider additionally downloads the same repo's signed `index-v1.jar` (`FDroidAllowedSigners` in `data/FDroidVerification.kt`, verified against the descriptor's pinned fingerprint and streamed, not loaded whole) and drops every F-Droid app whose advertised version signer is not one of that package's `allowedAPKSigningKeys` before any row is written — index-v2 alone cannot tell a developer key from an F-Droid-generated per-app key. That gate is F-Droid-only; the other F-Droid-format repos keep their own trust rules.
 **Repo addresses:** our own F-Droid-format repos are consumed from the static R2 bucket — `DefaultRepos.MODERN_APPS` = `https://static.maproj.org/fdroid/repo`, `DefaultRepos.PROPRIETARY` = `https://static.maproj.org/proprietary/repo` (same signed indexes/APKs the server publishes on every build; signing fingerprint pinned as before). The legacy origin addresses (`maproj.org/fdroid/repo`, `maproj.org/proprietary/repo`) keep serving external F-Droid clients and are named only as `LEGACY_*_ORIGIN_URL` constants: stored repo records and cached rows are keyed by URL, so `CatalogRepository.ensureDefaultRepos` prunes rows written under the old addresses and the next sync re-imports under the static ones (no double-added repos).
 **Entry points + reading order:** `MainActivity.kt` → `Route.kt` → `ui/AppRoot.kt` → `ui/HomePage.kt` → `platform/AppStoreViewModel.kt` → `data/CatalogRepository.kt` → `data/installer/InstallCoordinator.kt` → `data/security/InstallVerifier.kt`.
 ## One APK, three form factors (phone + TV + watch)
@@ -133,7 +133,6 @@ form factor.
 - com/vayunmathur/appstore/ui/UpdatesPage.kt
 - com/vayunmathur/appstore/ui/SourcesPage.kt
 - com/vayunmathur/appstore/ui/SourcesScreen.kt — stateless sources screen (previews/tests)
-- com/vayunmathur/appstore/ui/TrustPage.kt
 - com/vayunmathur/appstore/ui/dialogs/UninstallDialog.kt — `Route.UninstallDialog` content
 - com/vayunmathur/appstore/ui/dialogs/TvUninstallDialog.kt — TV `UninstallDialog` content
 ### Watch experience (ui/ + platform/ + data/)

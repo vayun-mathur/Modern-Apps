@@ -205,16 +205,7 @@ private fun TvStoreDetailStats(app: UnifiedApp, modifier: Modifier = Modifier) {
 /** What the last install proved, in the verifier's own words — or the neutral line. */
 @Composable
 private fun TvStoreVerificationLine(state: TvDetailUiState, modifier: Modifier = Modifier) {
-    val message = state.verification.toTvMessage()
-    if (message == null) {
-        Text(
-            text = stringResource(R.string.detail_tap_for_trust),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier,
-        )
-        return
-    }
+    val message = state.verification.toTvMessage() ?: return
     Text(
         text = message,
         style = MaterialTheme.typography.bodyMedium,

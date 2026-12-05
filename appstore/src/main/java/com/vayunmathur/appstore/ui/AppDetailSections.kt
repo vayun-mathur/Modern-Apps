@@ -187,11 +187,9 @@ internal fun AppWearSection(
 internal fun AppTrustCard(
     source: AppSource,
     verification: VerificationResult?,
-    onOpenTrust: () -> Unit,
 ) {
     val profile = TrustProfile.of(source)
     Card(
-        onClick = onOpenTrust,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -200,7 +198,6 @@ internal fun AppTrustCard(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(stringResource(profile.summary), style = MaterialTheme.typography.bodySmall)
             when (verification) {
                 is VerificationResult.Rejected -> Text(
                     stringResource(R.string.detail_install_blocked, verification.reason),
@@ -217,11 +214,7 @@ internal fun AppTrustCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                 )
-                null -> Text(
-                    stringResource(R.string.detail_tap_for_trust),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                null -> {}
             }
         }
     }

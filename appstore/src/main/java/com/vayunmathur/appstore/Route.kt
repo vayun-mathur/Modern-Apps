@@ -16,8 +16,6 @@ sealed interface Route : NavKey {
     @Serializable data object Library : Route
     /** Tab destination showing store sources. */
     @Serializable data object Sources : Route
-    /** Destination showing source trust information. */
-    @Serializable data object Trust : Route
     /** Destination showing one app's detail page, named by its package. */
     @Serializable data class Detail(val packageName: String) : Route
     /** Destination browsing one home-page section by its ID. */

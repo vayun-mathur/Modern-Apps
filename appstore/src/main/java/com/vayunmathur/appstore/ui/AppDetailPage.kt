@@ -37,7 +37,6 @@ fun AppDetailPage(
     viewModel: AppStoreViewModel,
     packageName: String,
     onBack: () -> Unit,
-    onOpenTrust: () -> Unit = {},
     onOpenScreenshot: (Int) -> Unit = {},
     onOpenUninstallDialog: () -> Unit = {},
 ) {
@@ -47,7 +46,6 @@ fun AppDetailPage(
         state = state,
         actions = viewModel,
         onBack = onBack,
-        onOpenTrust = onOpenTrust,
         onOpenScreenshot = onOpenScreenshot,
         onOpenUninstallDialog = onOpenUninstallDialog,
     )

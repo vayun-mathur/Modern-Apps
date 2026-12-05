@@ -127,7 +127,6 @@ class AppDetailSectionsRichTest {
             AppTrustCard(
                 source = AppSource.FDROID,
                 verification = VerificationResult.Verified("hash ok"),
-                onOpenTrust = {},
             )
         }
         assertTrue(exists("hash ok"))

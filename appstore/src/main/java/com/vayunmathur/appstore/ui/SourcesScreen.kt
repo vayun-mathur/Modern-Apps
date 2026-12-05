@@ -38,7 +38,6 @@ fun SourcesScreen(
     autoInstallUpdates: Boolean = false,
     enabledSources: Set<AppSource> = emptySet(),
     updateCheckStatus: UpdateCheckStatus = UpdateCheckStatus(),
-    onOpenTrust: () -> Unit = {},
     onAutoInstallUpdatesChange: (Boolean) -> Unit = {},
     onSourceEnabledChange: (AppSource, Boolean) -> Unit = { _, _ -> },
 ) {
@@ -53,9 +52,6 @@ fun SourcesScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedButton(onClick = onOpenTrust, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.trust_page_title))
-            }
             if (noneEnabled) {
                 Text(
                     stringResource(R.string.sources_all_disabled),

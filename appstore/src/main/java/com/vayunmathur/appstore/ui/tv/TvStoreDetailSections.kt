@@ -173,23 +173,18 @@ private fun TvStoreTrustCard(state: TvDetailUiState, modifier: Modifier = Modifi
             fontWeight = FontWeight.SemiBold,
             color = scheme.onSurface,
         )
-        Text(
-            text = stringResource(profile.summary),
-            style = MaterialTheme.typography.bodyMedium,
-            color = scheme.onSurfaceVariant,
-        )
         val message = state.verification.toTvCardMessage()
-        Text(
-            text = message ?: stringResource(R.string.detail_tap_for_trust),
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (message == null) {
-                scheme.onSurfaceVariant
-            } else if (state.verification is com.vayunmathur.appstore.data.security.VerificationResult.Verified) {
-                scheme.primary
-            } else {
-                scheme.error
-            },
-        )
+        if (message != null) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state.verification is com.vayunmathur.appstore.data.security.VerificationResult.Verified) {
+                    scheme.primary
+                } else {
+                    scheme.error
+                },
+            )
+        }
     }
 }
 

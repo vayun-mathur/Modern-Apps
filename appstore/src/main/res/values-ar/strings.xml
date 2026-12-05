@@ -123,21 +123,4 @@
     <string name="detail_install_blocked">التثبيت محظور: %1$s</string>
     <string name="detail_checked_on_install">تم التحقق عند التثبيت: %1$s</string>
     <string name="detail_installed_unverified">تم التثبيت بدون التحقق: %1$s</string>
-    <string name="detail_tap_for_trust">انقر لمعرفة كيف هذا المصدر تم التحقق منه</string>
-    <string name="store_rule_modern_android_title">أندوريد الحديث فقط</string>
-    <string name="store_rule_modern_android_detail">التطبيقات المصممة لأي شيء أقدم من API %1$d غير مدرجة، ويتم رفضها عند التثبيت حتى لو كان الإدراج ينص على خلاف ذلك. تتخطى التطبيقات القديمة قواعد وضع الحماية والأذونات التي يفرضها نظام أندوريد الأحدث.</string>
-    <string name="store_rule_signed_title">التطبيقات الموقعة فقط</string>
-    <string name="store_rule_signed_detail">يتم التحقق من توقيع كل تنزيل. لا يتم تثبيت ملف بدون توقيع صالح أبدًا.</string>
-    <string name="store_rule_identity_title">يجب أن يكون التطبيق هو الذي طلبته</string>
-    <string name="store_rule_identity_detail">يجب أن يتطابق الاسم الموجود داخل الملف الذي تم تنزيله مع التطبيق الذي نقرت على تثبيته.</string>
-    <string name="store_rule_same_key_title">تحتفظ التحديثات بالمفتاح نفسه</string>
-    <string name="store_rule_same_key_detail">يجب توقيع التحديث بنفس المفتاح مثل النسخة التي لديك بالفعل، أو مفتاح تم التناوب عليه. يتم رفض أي شيء آخر.</string>
-    <string name="store_rule_split_key_title">تتشارك التطبيقات متعددة الأجزاء مفتاحًا واحدًا</string>
-    <string name="store_rule_split_key_detail">تصل بعض التطبيقات في شكل عدة ملفات. يجب توقيعها جميعًا بالمفتاح نفسه، بحيث لا يمكن لجزء تم تبديله أن يتسلل مع الأجزاء الحقيقية.</string>
-    <string name="store_rule_precheck_title">التحقق قبل أن يراها أندرويد</string>
-    <string name="store_rule_precheck_detail">يتم التحقق من كل شيء قبل وصول التنزيل إلى مثبت النظام. يتم حذف الملفات المرفوضة.</string>
-    <string name="store_rule_fail_blocks_title">الفحص الفاشل يحظر، والفحص المفقود يحذر</string>
-    <string name="store_rule_fail_blocks_detail">إذا فشل التحقق، يتوقف التثبيت. إذا لم ينشر المصدر أي شيء للتحقق منه، فسيتم تثبيت التطبيق ولكن سيتم وضع علامة عليه على أنه غير متحقق منه.</string>
-    <string name="store_rule_updates_stay_title">تبقى التحديثات مع هذا المتجر</string>
-    <string name="store_rule_updates_stay_detail">لا يوجد أي شيء آخر على هاتفك يمكنه أن يحل بهدوء محل تطبيق قمت بتثبيته هنا.</string>
 </resources>

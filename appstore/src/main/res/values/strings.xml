@@ -196,98 +196,15 @@
     <string name="screenshot_open_full_screen">View full screen</string>
     <string name="screenshot_counter">%1$d / %2$d</string>
     <string name="screenshot_load_failed">Couldn\'t load this screenshot</string>
-    <string name="detail_tap_for_trust">Tap to see how this source is checked</string>
 
     <!-- Store guarantees: true of every install, from every source. -->
-    <string name="store_rule_modern_android_title">Modern Android only</string>
-    <string name="store_rule_modern_android_detail" tools:ignore="PluralsCandidate">Apps built for anything older than API %1$d are not listed, and are turned away at install even if the listing said otherwise. Old apps skip the sandbox and permission rules newer Android enforces.</string>
-    <string name="store_rule_signed_title">Signed apps only</string>
-    <string name="store_rule_signed_detail">Every download has its signature checked. A file with no valid signature never gets installed.</string>
-    <string name="store_rule_identity_title">The app has to be the one you asked for</string>
-    <string name="store_rule_identity_detail">The name inside the downloaded file must match the app you tapped install on.</string>
-    <string name="store_rule_same_key_title">Updates keep the same key</string>
-    <string name="store_rule_same_key_detail">An update has to be signed by the same key as the copy you already have, or a key that one was rotated to. Anything else is refused.</string>
-    <string name="store_rule_split_key_title">Multi-part apps share one key</string>
-    <string name="store_rule_split_key_detail">Some apps arrive as several files. All of them must be signed by the same key, so a swapped part cannot slip in with the real ones.</string>
-    <string name="store_rule_precheck_title">Checked before Android sees it</string>
-    <string name="store_rule_precheck_detail">Everything is checked before the download reaches the system installer. Rejected files are deleted.</string>
-    <string name="store_rule_fail_blocks_title">A failed check blocks, a missing one warns</string>
-    <string name="store_rule_fail_blocks_detail">If a check fails, the install stops. If a source publishes nothing to check against, the app installs but is marked unverified.</string>
-    <string name="store_rule_updates_stay_title">Updates stay with this store</string>
-    <string name="store_rule_updates_stay_detail">Nothing else on your phone can quietly replace an app you installed here.</string>
-    <string name="store_rule_fixed_sources_title">Sources are fixed</string>
-    <string name="store_rule_fixed_sources_detail">The sources below are built in and you cannot add more. Nothing above could be promised for a repo you added yourself.</string>
 
     <!-- How each source is checked. Deliberately not a ranking. -->
-    <string name="trust_page_title">How apps are checked</string>
-    <string name="trust_intro">The sources here protect you in different ways, and none of them is simply the safest. Each card says what the source does itself, what this app checks on the download, and where that source is weaker than the others.</string>
-    <string name="trust_every_app">True of every app here</string>
-    <string name="trust_every_app_detail">These hold wherever the app came from. Each source adds its own on top.</string>
-    <string name="trust_heading_source_does">What the source does</string>
-    <string name="trust_heading_we_check">What this app checks</string>
-    <string name="trust_heading_weaker">Where it is weaker</string>
-    <string name="trust_bullet">•  %1$s</string>
-    <string name="trust_own_key_title">This store\'s signing key</string>
-    <string name="trust_own_key_detail">Modern Apps downloads have to be signed by this key. It is read off your phone at install time, so it is always the key this copy of the store was really signed with.</string>
-    <string name="trust_own_key_unreadable">Couldn\'t read this app\'s signing key.</string>
 
     <!-- Shared clause factored out of the per-source limits strings below. -->
-    <string name="trust_no_takedown">There is no way to pull a bad release off phones that already took it.</string>
 
     <string name="trust_modern_apps_title" translatable="false">Modern Apps</string>
-    <string name="trust_modern_apps_summary">Built in the same repo as this store and signed with the same key, which your phone can check against the copy of the store you are holding.</string>
-    <string name="trust_modern_apps_practice_open">All of it is open source, in one public repository</string>
-    <string name="trust_modern_apps_practice_one_key">Every app ships from one tagged release, signed with one key</string>
-    <string name="trust_modern_apps_check_index_signed">The repository index is signed and checked against this store\'s own pinned key</string>
-    <string name="trust_modern_apps_check_key">Signed by this app\'s own key, read straight from your phone at install time</string>
-    <string name="trust_modern_apps_check_hash">The file matches the hash in the repository\'s signed index</string>
-    <string name="trust_modern_apps_limits">One developer, one key, no independent review and nobody rebuilding the source to confirm the app matches it. There is no scanning.</string>
-
-    <string name="trust_fdroid_summary">Only apps signed by their own developer are listed: F-Droid rebuilt the app from public source to an identical file before publishing the developer\'s copy. Versions a second machine independently rebuilt are badged as reproducible.</string>
-    <string name="trust_fdroid_practice_source">Only developer-signed apps are listed — apps F-Droid signed itself are not offered here</string>
-    <string name="trust_fdroid_practice_rebuild">A second build server rebuilds many apps and compares the result byte for byte</string>
-    <string name="trust_fdroid_practice_antifeatures">Tracking, ads and non-free dependencies are labelled on the listing</string>
-    <string name="trust_fdroid_check_index_signed">F-Droid\'s app list is signed, and checked against a key built into this store</string>
-    <string name="trust_fdroid_check_chained">Every entry in that list is chained back to the signature</string>
-    <string name="trust_fdroid_check_rebuilt">An app is listed only when its signing key is one of the developer keys in the signed list, and its file signer matches it</string>
-    <string name="trust_fdroid_check_hash_and_key">The hash and the signing key both come from the signed list</string>
-    <string name="trust_fdroid_limits">Only developer-signed apps are listed, so many F-Droid apps are not offered here at all. Nobody checks what an app does, only that it matches its source. Updates wait to be rebuilt and reproduced, which can take days or weeks, security fixes included.</string>
-    <string name="trust_izzy_summary">Developer-built apps, listed only when an independent builder reproduced the exact version bit-for-bit from published source.</string>
-    <string name="trust_izzy_practice_binaries">Apps are the developers\' own signed builds, taken from their release pages</string>
-    <string name="trust_izzy_practice_reproduced">Independent verification builders rebuild each covered version from its published source tag and compare the result byte for byte</string>
-    <string name="trust_izzy_practice_screened">Listings are screened and badged with the result, visible in this store as a reproducible badge</string>
-    <string name="trust_izzy_check_index_signed">IzzyOnDroid\'s app list is signed, and checked against a key built into this store</string>
-    <string name="trust_izzy_check_chained">Every entry in that list is chained back to the signature</string>
-    <string name="trust_izzy_check_reproduced">Only versions an independent builder reproduced bit-for-bit are listed at all</string>
-    <string name="trust_izzy_check_hash_and_key">The hash and the signing key both come from the signed list</string>
-    <string name="trust_izzy_limits">The signing key belongs to the developer, so a reproduced build still trusts that developer\'s release pipeline — the rebuild only proves the binary matches the published source. Versions no builder has covered are not offered here. Nobody scans what an app does.</string>
     <string name="trust_play_title">Google Play</string>
-    <string name="trust_play_summary">Reviewed, scanned and signed by Google, who verify who the developer is and can pull an app from every phone at once.</string>
-    <string name="trust_play_practice_identity">Developers have to prove who they are, with a real name and address on file</string>
-    <string name="trust_play_practice_scanning">Every upload is scanned, and Play Protect keeps scanning apps on the phone afterwards</string>
-    <string name="trust_play_practice_hsm">Signing keys are held in hardware security modules rather than on a build server</string>
-    <string name="trust_play_practice_takedown">A malicious app can be removed from the store and disabled on phones within hours</string>
-    <string name="trust_play_check_hash">Each downloaded file matches the hash Google sent with it</string>
-    <string name="trust_play_check_key">Signed by the key Google lists for this app</string>
-    <string name="trust_play_check_stamp">The app\'s publisher stamp is saved the first time you install it, and has to stay the same afterwards</string>
-    <string name="trust_play_limits">No source code and no second build, so nothing proves the app matches any source. Google supplies both the file and the expectation, catching a tampered download but not a bad update Google signs itself. This store\'s anonymous account sees less than the Play app.</string>
-
-    <string name="trust_accrescent_summary">Apps signed by their own developers, listed on Accrescent\'s ed25519-signed allowlist which pins each app\'s signing key and lowest allowed version.</string>
-    <string name="trust_accrescent_practice_developer_key">Each app is signed by its developer\'s own key, not by Accrescent</string>
-    <string name="trust_accrescent_practice_signed_list">Which apps are legitimate, and each one\'s expected key, come from a single ed25519-signed list</string>
-    <string name="trust_accrescent_practice_min_version">The list records a minimum version per app, so an old build can\'t be pushed back onto you</string>
-    <string name="trust_accrescent_check_list_signed">The app list is signed and checked against a key built into this store, with a timestamp that can never go backwards</string>
-    <string name="trust_accrescent_check_key">The download is signed by exactly the key the signed list names for this app</string>
-    <string name="trust_accrescent_check_min_version">The download\'s version is at or above the minimum the signed list allows</string>
-    <string name="trust_accrescent_limits">Accrescent publishes no per-file hashes and no reproducible builds, so the guarantee is the signature and minimum version, not source. Listings come from an ordinary server over gRPC; a bad response can only produce a file that fails these checks. Nobody scans the apps.</string>
-
-    <string name="trust_proprietary_summary">Curated free-but-proprietary apps fetched from Google Play by this store\'s own server and published in a signed index naming each version\'s hash and signing key.</string>
-    <string name="trust_proprietary_practice_curated">Only an explicit allowlist is mirrored, chosen by the store operator</string>
-    <string name="trust_proprietary_practice_signed_index">Versions, file hashes and expected signing keys are published in an index signed with this store\'s release key</string>
-    <string name="trust_proprietary_practice_play_origin">The files are the developers\' own Play builds, fetched unchanged rather than rebuilt</string>
-    <string name="trust_proprietary_check_index_signed">That signed index is checked against a key built into this store</string>
-    <string name="trust_proprietary_check_hash_and_key">Every downloaded file matches the hash and the signing key that index names for it</string>
-    <string name="trust_proprietary_limits">These are closed-source apps fetched by the operator, so you trust the operator to have fetched the genuine file, and there is no source to audit and no reproducible build. Nobody scans the apps.</string>
 
     <!-- Sources page. -->
     <string name="source_modern_apps" translatable="false">Modern Apps</string>

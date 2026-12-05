@@ -23,22 +23,9 @@ class TrustProfileTest {
     }
 
     @Test
-    fun `every profile has a title summary practice check and limit`() {
+    fun `every profile has a title`() {
         for (profile in TrustProfile.entries) {
             assertTrue(profile.title != 0, profile.name)
-            assertTrue(profile.summary != 0, profile.name)
-            assertTrue(profile.sourcePractices.isNotEmpty(), profile.name)
-            assertTrue(profile.ourChecks.isNotEmpty(), profile.name)
-            assertTrue(profile.limits != 0, profile.name)
-        }
-    }
-
-    @Test
-    fun `the store-wide guarantees are non-empty`() {
-        assertTrue(StoreGuarantees.rules.isNotEmpty())
-        for (rule in StoreGuarantees.rules) {
-            assertTrue(rule.title != 0)
-            assertTrue(rule.detail != 0)
         }
     }
 

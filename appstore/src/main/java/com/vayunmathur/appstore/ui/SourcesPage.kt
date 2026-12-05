@@ -10,7 +10,6 @@ import com.vayunmathur.appstore.platform.AppStoreViewModel
 @Composable
 fun SourcesPage(
     viewModel: AppStoreViewModel,
-    onOpenTrust: () -> Unit = {},
 ) {
     val home by viewModel.home.collectAsState()
     val autoInstallUpdates by viewModel.autoInstallUpdates.collectAsState()
@@ -26,7 +25,6 @@ fun SourcesPage(
         autoInstallUpdates = autoInstallUpdates,
         enabledSources = enabledSources,
         updateCheckStatus = updateCheckStatus,
-        onOpenTrust = onOpenTrust,
         onAutoInstallUpdatesChange = { viewModel.setAutoInstallUpdates(it) },
         onSourceEnabledChange = { source, enabled -> viewModel.setSourceEnabled(source, enabled) },
     )

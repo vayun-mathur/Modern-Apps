@@ -39,7 +39,6 @@ fun AppDetailScreen(
     state: AppDetailUiState,
     actions: AppDetailActions,
     onBack: () -> Unit = {},
-    onOpenTrust: () -> Unit = {},
     /** Opens the full-screen viewer at this index into `app.screenshots` (#918). */
     onOpenScreenshot: (Int) -> Unit = {},
     /** Pushes the uninstall confirmation dialog route for the shown app. */
@@ -74,7 +73,7 @@ fun AppDetailScreen(
             AppDetailDescription(app)
             AppDetailWhatsNew(app)
             AppDetailChips(app)
-            AppTrustCard(app.source, state.verification, onOpenTrust)
+            AppTrustCard(app.source, state.verification)
             AppDetailLinks(app, actions)
             AppDetailDetails(app)
         }

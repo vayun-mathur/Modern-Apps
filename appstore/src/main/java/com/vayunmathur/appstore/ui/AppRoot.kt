@@ -15,7 +15,6 @@ import com.vayunmathur.appstore.ui.LibraryPage
 import com.vayunmathur.appstore.ui.ScreenshotViewerScreen
 import com.vayunmathur.appstore.ui.SearchPage
 import com.vayunmathur.appstore.ui.SourcesPage
-import com.vayunmathur.appstore.ui.TrustPage
 import com.vayunmathur.appstore.ui.UpdatesPage
 import com.vayunmathur.appstore.ui.dialogs.UninstallDialog
 import com.vayunmathur.appstore.platform.AppStoreViewModel
@@ -75,7 +74,7 @@ fun AppRoot(
  * route-backed overload). Selecting a tab resets the stack to that tab, so
  * tab state is the back stack itself — visible to back, deep links and
  * process restore — and each tab entry below is registered [SiblingPage]
- * so switches crossfade instead of sliding like a push. Browse, Trust,
+ * so switches crossfade instead of sliding like a push. Browse,
  * Detail and Screenshots are pushed over the tab host as ordinary routes;
  * while one is on top no tab is selected. Per-tab screen state stays in
  * the shared ViewModel (and each entry's saveable state), as with the pager.
@@ -124,7 +123,6 @@ private fun AppTabs(
             entry<Route.Sources>(metadata = SiblingPage()) {
                 SourcesPage(
                     viewModel = viewModel,
-                    onOpenTrust = { backStack.add(Route.Trust) },
                 )
             }
             entry<Route.Browse> { route ->
@@ -135,18 +133,11 @@ private fun AppTabs(
                     onBack = { backStack.pop() },
                 )
             }
-            entry<Route.Trust> {
-                TrustPage(
-                    ownSigningCertificates = viewModel.ownSigningCertificates,
-                    onBack = { backStack.pop() },
-                )
-            }
             entry<Route.Detail>(metadata = MorphPage()) { route ->
                 AppDetailPage(
                     viewModel = viewModel,
                     packageName = route.packageName,
                     onBack = { backStack.pop() },
-                    onOpenTrust = { backStack.add(Route.Trust) },
                     onOpenScreenshot = { index ->
                         val app = viewModel.detail.value.app
                         if (app != null && app.screenshots.isNotEmpty()) {
