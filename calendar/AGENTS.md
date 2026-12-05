@@ -43,7 +43,7 @@ any phone state loads; phones get the month/agenda UI. The phone
 - **Transport: Watch conduit client** — phone side `sync/WearCalendarSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `calendar`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle; snapshots republish on conduit `Connected` and on calendar changes. `FormFactor` picks the side at runtime, so only one of the two nodes runs on a given device.
 - **Push triggers:** the publish also runs on the phone Watch app's scheduled sync-trigger intent (`sync/ConduitSyncTriggerReceiver`, exported only under the `CONDUIT` signature permission, invoking `WearCalendarSync.syncNow()` — no UI, no prompt). Data arriving while the receiving process is dead lands in the conduit host's persistent store and replays on registration.
 **Watch experience:**
-- `ui/WearMainActivity` routes `ui/WearRoute` over the agenda (`ui/WearAgendaScreen`) and read-only event detail (`ui/WearEventScreen`), rendered from `data/WearCalendarStore` (`wear-calendar-snapshot.json`); sectioning is `domain/wearAgenda`. The watch has no event editing or RSVP; its one write is `sync/requestWearSync` asking the phone for a fresh snapshot.
+- `ui/WearMainActivity` routes `ui/WearRoute` over the agenda (`ui/WearAgendaScreen`) and read-only event detail (`ui/WearEventScreen`), rendered from `data/WearCalendarStore` (`wear-calendar-snapshot.json`); sectioning is `domain/wearAgenda`. The watch has no event editing or RSVP and no manual sync action; snapshots arrive automatically over the conduit.
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:calendar:metadata` into `metadata_data/photos/calendar/wear/`; phone shots use the `phone` bucket.
 **Gotchas:**
 - `util/` is NOT a closed package root — don't add more files there
@@ -107,7 +107,6 @@ any phone state loads; phones get the month/agenda UI. The phone
 ### sync/ — wear companion sync (both sides, one APK)
 - com/vayunmathur/calendar/sync/WearCalendarSync.kt — phone conduit client node; snapshot publish, watch-state receive, request-sync handling
 - com/vayunmathur/calendar/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into the store, watch-state publish
-- com/vayunmathur/calendar/sync/WearSyncRequest.kt — `requestWearSync` helper (watch asks phone for a fresh snapshot)
 ### Watch experience (ui/ + data/ + domain/ + platform/)
 - com/vayunmathur/calendar/ui/WearMainActivity.kt — watch entry (agenda + event detail from the synced store)
 - com/vayunmathur/calendar/ui/WearRoute.kt, WearAgendaScreen.kt, WearEventScreen.kt

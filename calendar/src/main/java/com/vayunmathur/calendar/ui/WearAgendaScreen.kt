@@ -15,14 +15,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,8 +37,6 @@ import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
 import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
 import com.vayunmathur.calendar.domain.wearAgenda
 import com.vayunmathur.calendar.domain.wearEventDay
-import com.vayunmathur.calendar.sync.requestWearSync
-import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
@@ -57,12 +51,10 @@ import kotlinx.datetime.toLocalDateTime
 @Composable
 fun WearAgendaScreen(store: WearCalendarStore, onOpenEvent: (WearCalendarEvent) -> Unit) {
     val snapshot by store.snapshot.collectAsState()
-    val context = LocalContext.current
     WearAgendaContent(
         snapshot = snapshot,
         nowMillis = System.currentTimeMillis(),
         onOpenEvent = onOpenEvent,
-        onRequestSync = { requestWearSync(context) },
     )
 }
 
@@ -83,12 +75,7 @@ internal fun WearAgendaContent(
     snapshot: WearCalendarSnapshot,
     nowMillis: Long,
     onOpenEvent: (WearCalendarEvent) -> Unit,
-    onRequestSync: suspend () -> Boolean,
 ) {
-    val scope = rememberCoroutineScope()
-    var syncNote by remember { mutableStateOf<String?>(null) }
-    val requestedText = stringResource(R.string.wear_sync_requested)
-    val noPhoneText = stringResource(R.string.wear_no_phone)
     val zone = remember { TimeZone.currentSystemDefault() }
     val agenda = remember(snapshot, nowMillis) {
         wearAgenda(snapshot, nowMillis, zone)
@@ -106,16 +93,6 @@ internal fun WearAgendaContent(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
-        }
-        syncNote?.let { note ->
-            item {
-                Text(
-                    note,
-                    style = MaterialTheme.typography.body2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                )
-            }
         }
         if (snapshot.events.isEmpty()) {
             item {
@@ -149,18 +126,6 @@ internal fun WearAgendaContent(
                     )
                 }
             }
-        }
-        item {
-            Chip(
-                onClick = {
-                    scope.launch {
-                        syncNote = if (onRequestSync()) requestedText else noPhoneText
-                    }
-                },
-                label = { Text(stringResource(R.string.wear_request_sync), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
         }
     }
 }

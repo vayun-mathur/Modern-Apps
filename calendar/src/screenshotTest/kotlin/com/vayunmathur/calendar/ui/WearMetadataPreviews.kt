@@ -41,7 +41,6 @@ class WearMetadataPreviews {
                 snapshot = WearCalendarSnapshot(generatedAtMillis = FIXED_NOW_MILLIS, events = fixtureEvents),
                 nowMillis = FIXED_NOW_MILLIS,
                 onOpenEvent = {},
-                onRequestSync = { true },
             )
         }
     }
@@ -62,7 +61,6 @@ class WearMetadataPreviews {
                 snapshot = WearCalendarSnapshot(generatedAtMillis = FIXED_NOW_MILLIS, events = emptyList()),
                 nowMillis = FIXED_NOW_MILLIS,
                 onOpenEvent = {},
-                onRequestSync = { true },
             )
         }
     }
