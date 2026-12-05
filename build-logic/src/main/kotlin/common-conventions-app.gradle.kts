@@ -560,6 +560,21 @@ dependencies {
     // Kotlin Serialization
     implementation(libs.kotlinx.serialization.json)
 
+    // Baseline + Startup Profiles (Android App Performance Score): every app
+    // ships the ProfileInstaller runtime. An app opts into profiles by
+    // dropping human-readable rule files at src/main/baseline-prof.txt
+    // (methods/classes ART should AOT-compile) and src/main/startup-prof.txt
+    // (startup classes AGP orders into the primary DEX); AGP compiles them
+    // into assets/dexopt/baseline.prof / startup.prof in release APKs with
+    // no per-app build wiring. Automated generation: add a Macrobenchmark
+    // :baselineprofile module (androidx.baselineprofile plugin) that drives
+    // cold start + critical journeys on a device and regenerates those files;
+    // generation needs a device, authoring the HRF files does not. Reference
+    // profile: notes/src/main/baseline-prof.txt + startup-prof.txt (cold-start
+    // path). Verify a shipped profile with:
+    //   apkanalyzer dex packages <apk> / unzip -l <apk> | grep dexopt
+    implementation(libs.androidx.profileinstaller)
+
     implementation(project(":library"))
     implementation(project(":library:ui"))
     // Repo-wide logging facade (com.vayunmathur.library.log.Log). Direct

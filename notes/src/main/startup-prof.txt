@@ -1,0 +1,17 @@
+# Startup profile for :notes (DEX layout optimization).
+# Classes needed between process start and the notes list being interactive,
+# in dependency order as far as it is known. AGP places these in the primary
+# DEX so cold start avoids secondary-DEX class loading. Keep this a subset of
+# baseline-prof.txt: only the cold-start path, no editor/sync classes.
+Lcom/vayunmathur/notes/MainActivity;
+Lcom/vayunmathur/library/ui/MaActivity;
+Lcom/vayunmathur/library/ui/StartupTiming;
+Lcom/vayunmathur/library/ui/StartupMarks;
+Lcom/vayunmathur/library/ui/FirstFrameGate;
+Lcom/vayunmathur/library/ui/DynamicThemeKt;
+Lcom/vayunmathur/notes/NavigationKt;
+Lcom/vayunmathur/notes/ui/NotesListPageKt;
+Lcom/vayunmathur/notes/ui/NotesListScreenKt;
+Lcom/vayunmathur/notes/platform/NotesViewModel;
+Lcom/vayunmathur/notes/data/NotesRepository;
+Lcom/vayunmathur/library/ui/FullyDrawnKt;

@@ -58,6 +58,7 @@ routing, so every entry point is inert on the wrong form factor.
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/notes/MainActivity.kt
+- src/main/baseline-prof.txt + src/main/startup-prof.txt — cold-start Baseline/Startup Profiles (HRF, hand-authored from the startup classpath; AGP compiles them into the release APK, ProfileInstaller ships via common-conventions-app)
 - com/vayunmathur/notes/Navigation.kt
 - com/vayunmathur/notes/Route.kt
 ### data/ — Room entities + repository
