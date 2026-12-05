@@ -14,6 +14,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.vayunmathur.health.data.FoodDatabase
 import com.vayunmathur.health.data.HealthAPI
 import com.vayunmathur.health.data.HealthRepository
@@ -72,11 +74,17 @@ class MainActivity : MaActivity() {
         // Room, the food database and the reference catalog work without it, and the composable
         // below shows the install screen instead of the app until it is usable.
         ensureHealthConnect()
-        FoodDatabase.init(this)
-        ReferenceCatalog.init(this)
-        // Unpacking is half a second of decompression and disk write. Do it now, in the background,
-        // rather than the first time the user opens a picker and waits for it.
-        ReferenceCatalog.warmUp(lifecycleScope)
+        // Food/reference catalog init is disk work (SQLCipher native load,
+        // scratch-file deletes, unpacked-meta reads) that no first-frame
+        // screen needs: the Today page renders from Room/Health Connect,
+        // and the catalogs only serve food/medication pickers. Keep it off
+        // the main thread; warmUp's half-second unpack follows in the
+        // same background block rather than at the first picker open.
+        lifecycleScope.launch(Dispatchers.IO) {
+            FoodDatabase.init(this@MainActivity)
+            ReferenceCatalog.init(this@MainActivity)
+            ReferenceCatalog.warmUp(lifecycleScope)
+        }
     }
 
     @Composable
