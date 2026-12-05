@@ -311,6 +311,26 @@ class Slice2FormSettingsTest {
         assertEquals("B", selected)
     }
 
+    // --- SettingsMenuRow ------------------------------------------------------------
+
+    @Test
+    fun `menu row opens its actions and fires the picked one`() {
+        var picked: String? = null
+        rule.setContent {
+            SettingsMenuRow(
+                title = "Slice2 Action",
+                supportingText = "slice2 action hint",
+                items = listOf("One", "Two"),
+                itemLabel = { "Action $it" },
+                onItemClick = { picked = it },
+            )
+        }
+        rule.onNodeWithText("slice2 action hint").assertIsDisplayed()
+        rule.onNodeWithText("Slice2 Action").performClick()
+        rule.onNodeWithText("Action Two").performClick()
+        assertEquals("Two", picked)
+    }
+
     // --- SettingsDivider ------------------------------------------------------------
 
     @Test

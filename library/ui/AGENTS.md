@@ -89,6 +89,7 @@
 - com/vayunmathur/library/ui/FormComponents.kt
 - com/vayunmathur/library/ui/FormSection.kt
 - com/vayunmathur/library/ui/SettingsComponents.kt
+- com/vayunmathur/library/ui/SettingsMenuRow.kt — settings row that opens a menu of actions (no persistent selection; use `SettingsSelectRow` in `SettingsComponents.kt` for picking a value)
 - com/vayunmathur/library/ui/SettingsSliderRow.kt
 - com/vayunmathur/library/ui/SettingsRadioRow.kt
 - com/vayunmathur/library/ui/SettingsFooter.kt
