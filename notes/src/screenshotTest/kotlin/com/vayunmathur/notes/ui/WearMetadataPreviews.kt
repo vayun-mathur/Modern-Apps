@@ -33,7 +33,7 @@ class WearMetadataPreviews {
     @Composable
     fun Preview1ListRound() {
         RoundPreview {
-            WearNotesListContent(notes = fixtureNotes, pendingCount = 0, onOpenNote = {}, onCreateNote = {}, onRequestSync = { true })
+            WearNotesListContent(notes = fixtureNotes, pendingCount = 0, onOpenNote = {}, onCreateNote = {})
         }
     }
 

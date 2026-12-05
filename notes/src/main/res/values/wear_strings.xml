@@ -2,9 +2,6 @@
 <resources>
     <string name="wear_empty">No notes synced yet. Open Notes on your phone to sync this watch.</string>
     <string name="wear_new_note">New note</string>
-    <string name="wear_request_sync">Sync now</string>
-    <string name="wear_sync_requested">Asked your phone for a fresh copy</string>
-    <string name="wear_no_phone">Phone not reachable — showing the last synced copy</string>
     <string name="wear_truncated">Showing your most recent notes; the rest stays on your phone</string>
     <string name="wear_body_truncated">… (full text on your phone)</string>
     <string name="wear_read_only_rich">Contains drawings or images from your phone — view only here. You can still delete it.</string>

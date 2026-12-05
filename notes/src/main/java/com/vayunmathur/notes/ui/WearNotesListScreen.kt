@@ -5,12 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -23,8 +19,6 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.WearNotesStore
-import com.vayunmathur.notes.sync.WearLinkBridge
-import kotlinx.coroutines.launch
 
 /** Round-screen recent-notes list: most recently updated first, from the local store (offline-safe). */
 @Composable
@@ -35,8 +29,7 @@ fun WearNotesListScreen(
 ) {
     val notes by store.notes.collectAsState()
     val pending by store.pendingOps.collectAsState()
-    val context = LocalContext.current
-    WearNotesListContent(notes = notes, pendingCount = pending.size, onOpenNote = onOpenNote, onCreateNote = onCreateNote, onRequestSync = { WearLinkBridge.requestSync(context) })
+    WearNotesListContent(notes = notes, pendingCount = pending.size, onOpenNote = onOpenNote, onCreateNote = onCreateNote)
 }
 
 /**
@@ -49,12 +42,7 @@ internal fun WearNotesListContent(
     pendingCount: Int,
     onOpenNote: (String) -> Unit,
     onCreateNote: () -> Unit,
-    onRequestSync: suspend () -> Boolean,
 ) {
-    val scope = rememberCoroutineScope()
-    var syncNote by remember { mutableStateOf<String?>(null) }
-    val requestedText = stringResource(R.string.wear_sync_requested)
-    val noPhoneText = stringResource(R.string.wear_no_phone)
     val listState = rememberScalingLazyListState()
 
     ScalingLazyColumn(state = listState) {
@@ -70,16 +58,6 @@ internal fun WearNotesListContent(
             item {
                 Text(
                     stringResource(R.string.wear_pending, pendingCount),
-                    style = MaterialTheme.typography.body2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                )
-            }
-        }
-        syncNote?.let { note ->
-            item {
-                Text(
-                    note,
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -115,18 +93,6 @@ internal fun WearNotesListContent(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
             }
-        }
-        item {
-            Chip(
-                onClick = {
-                    scope.launch {
-                        syncNote = if (onRequestSync()) requestedText else noPhoneText
-                    }
-                },
-                label = { Text(stringResource(R.string.wear_request_sync), maxLines = 1) },
-                colors = ChipDefaults.secondaryChipColors(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
         }
     }
 }
