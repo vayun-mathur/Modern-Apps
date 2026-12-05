@@ -40,6 +40,8 @@ data class SkyMapUiState(
     val nightMode: Boolean = false,
     val trajectory: List<TrajectoryPoint> = emptyList(),
     val selectedObjectId: String? = null,
+    /** True while the center follows the device orientation; pinch zoom stays zoom-only there. */
+    val followsDeviceOrientation: Boolean = false,
     /** Magnetometer accuracy from the device sensors; drives the calibration banner. */
     val accuracy: Int = SensorManager.SENSOR_STATUS_ACCURACY_HIGH,
 )
@@ -47,9 +49,10 @@ data class SkyMapUiState(
 /** Sky map callbacks. */
 @OptIn(ExperimentalTime::class)
 interface SkyMapActions {
+    /** Zoom-only: sets the field of view; never changes who owns the center. */
     fun setFov(v: Float) {}
 
-    /** Applies a pan/pinch gesture's absolute center and field of view. */
+    /** Applies a pan gesture's absolute center and field of view; takes manual control. */
     fun setView(
         centerAzRad: Double,
         centerAltRad: Double,

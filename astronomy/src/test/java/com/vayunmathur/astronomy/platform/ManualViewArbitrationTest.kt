@@ -7,9 +7,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Manual-view arbitration: exploring by pan/pinch hands the view to the user,
- * and only a large phone rotation (>= 45 degrees from the orientation at
- * takeover) hands it back to the sensors. Small rotations must not.
+ * Manual-view arbitration: exploring by pan (beyond the touch slop) hands
+ * the view to the user — zoom alone never does — and only a large phone
+ * rotation (>= 45 degrees from the orientation at takeover) hands it back
+ * to the sensors. Small rotations must not.
  */
 class ManualViewArbitrationTest {
     private fun orientation(

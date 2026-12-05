@@ -3,6 +3,7 @@ package com.vayunmathur.astronomy.platform
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.astronomy.domain.engine.RaDec
+import com.vayunmathur.library.sensor.DeviceOrientation
 import com.vayunmathur.testsupport.awaitWithMainIdle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,13 +86,84 @@ class AstronomyViewModelTest {
         assertTrue(vm.isArMode.value)
     }
 
-    @Test fun `manual pan and pinch take the view off sensor tracking`() {
+    private fun orientation(
+        pointingAzDeg: Double = 90.0,
+        pointingAltDeg: Double = 30.0,
+        viewRotationDeg: Double = 0.0,
+    ) = DeviceOrientation(
+        azimuthTrueDeg = pointingAzDeg,
+        azimuthMagDeg = pointingAzDeg,
+        pitchDeg = 0.0,
+        rollDeg = 0.0,
+        accuracy = 3,
+        pointingAzTrueDeg = pointingAzDeg,
+        pointingAltDeg = pointingAltDeg,
+        viewRotationDeg = viewRotationDeg,
+    )
+
+    @Test fun `zoom only while device pointing keeps tracking and changes fov`() {
+        val vm = AstronomyViewModel(app)
+        assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
+        // The zoom entry point (pinch while tracking, Settings slider):
+        // field of view changes, the center keeps following the device.
+        vm.setFov(35f)
+        assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
+        assertEquals(35f, vm.fovDeg.value)
+        vm.setFov(30f)
+        assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
+        assertEquals(30f, vm.fovDeg.value)
+        // Zoom clamps like every other path, still without swapping mode.
+        vm.setFov(500f)
+        assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
+        assertEquals(120f, vm.fovDeg.value)
+    }
+
+    @Test fun `zoom in manual mode keeps the manual center and changes fov`() {
+        val vm = AstronomyViewModel(app)
+        vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 70f)
+        assertTrue(vm.viewCenter.value is CenterOption.Manual)
+        vm.setFov(25f)
+        val manual = vm.viewCenter.value as CenterOption.Manual
+        assertEquals(1.0, manual.azRad)
+        assertEquals(0.5, manual.altRad)
+        assertEquals(25f, vm.fovDeg.value)
+        // A later pan/pinch view update in manual mode is unchanged:
+        // both center and fov apply, still manual.
+        vm.setView(centerAzRad = 1.2, centerAltRad = 0.4, fovDeg = 20f)
+        val moved = vm.viewCenter.value as CenterOption.Manual
+        assertEquals(1.2, moved.azRad)
+        assertEquals(20f, vm.fovDeg.value)
+    }
+
+    @Test fun `reengagement after pan takeover survives zoom before and after`() {
+        val vm = AstronomyViewModel(app)
+        val anchor = orientation()
+        vm.onOrientationSample(anchor)
+        // Zoom before the takeover: still tracking, no anchor taken.
+        vm.setFov(35f)
+        assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
+        // Pan takes manual control at the anchor orientation.
+        vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 35f)
+        assertTrue(vm.viewCenter.value is CenterOption.Manual)
+        // Zoom after the takeover: manual view and center unchanged.
+        vm.setFov(50f)
+        assertTrue(vm.viewCenter.value is CenterOption.Manual)
+        assertEquals(50f, vm.fovDeg.value)
+        // A small rotation from the anchor leaves the manual view alone.
+        vm.onOrientationSample(orientation(pointingAzDeg = 90.0 + 44.0))
+        assertTrue(vm.viewCenter.value is CenterOption.Manual)
+        // At 45 degrees or more tracking re-engages; the zoom is kept.
+        vm.onOrientationSample(orientation(pointingAzDeg = 90.0 + 50.0))
+        assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
+        assertEquals(50f, vm.fovDeg.value)
+    }
+
+    @Test fun `manual pan takes the view off sensor tracking`() {
         val vm = AstronomyViewModel(app)
         assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
         vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 25f)
-        val manual = vm.viewCenter.value
-        assertTrue(manual is CenterOption.Manual)
-        assertEquals(1.0, (manual as CenterOption.Manual).azRad)
+        val manual = vm.viewCenter.value as CenterOption.Manual
+        assertEquals(1.0, manual.azRad)
         assertEquals(0.5, manual.altRad)
         assertEquals(25f, vm.fovDeg.value)
         // The gesture path clamps the field of view like every other path.

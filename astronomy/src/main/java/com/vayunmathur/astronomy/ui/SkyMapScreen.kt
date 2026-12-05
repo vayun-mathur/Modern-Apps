@@ -79,8 +79,13 @@ fun SkyMapScreen(
             transparentBackground = cameraOn,
             trajectory = state.trajectory,
             selectedId = state.selectedObjectId,
-            // Pan/pinch explores manually: the gesture's absolute view
-            // takes manual control until the phone turns well away.
+            followsDeviceOrientation = state.followsDeviceOrientation,
+            // Zoom-only (pinch while tracking, like the Settings slider):
+            // changes the field of view and never takes manual control.
+            onFovChange = { actions.setFov(it) },
+            // A pan beyond the touch slop explores manually: the gesture's
+            // absolute view takes manual control until the phone turns
+            // well away.
             onViewChange = { actions.setView(it.centerAzRad, it.centerAltRad, it.fovDeg) },
             onTap = { _ -> },
             onObjectTap = { id -> actions.selectObject(id) },

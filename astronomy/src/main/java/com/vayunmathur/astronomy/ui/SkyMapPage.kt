@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.platform.AstronomyViewModel
+import com.vayunmathur.astronomy.platform.CenterOption
 import com.vayunmathur.astronomy.platform.SkyMapActions
 import com.vayunmathur.astronomy.platform.SkyMapUiState
 import com.vayunmathur.astronomy.platform.resolveViewCenter
@@ -82,6 +83,7 @@ fun SkyMapPage(
                 nightMode = nightMode,
                 trajectory = trajectory,
                 selectedObjectId = selectedId,
+                followsDeviceOrientation = viewCenter is CenterOption.DevicePointing,
                 accuracy = deviceOrient?.accuracy ?: SensorManager.SENSOR_STATUS_ACCURACY_HIGH,
             ),
         actions = viewModel,

@@ -376,19 +376,7 @@ class AstronomyViewModel(
             updateRiseSetForSelected()
         }
         viewModelScope.launch {
-            orientationMgr.orientation.collect {
-                _deviceOrientation.value = it
-                // While the user is exploring manually the sensors must not
-                // fight the pan, but a deliberate large turn of the phone
-                // means "look here now": drop the manual center and follow
-                // the phone again. Small rotations leave the manual view be.
-                if (_viewCenter.value is CenterOption.Manual &&
-                    shouldReengageTracking(manualAnchorOrientation, it)
-                ) {
-                    manualAnchorOrientation = null
-                    _viewCenter.value = CenterOption.DevicePointing
-                }
-            }
+            orientationMgr.orientation.collect { onOrientationSample(it) }
         }
         orientationMgr.start()
         _viewCenter.value = CenterOption.DevicePointing
@@ -471,26 +459,54 @@ class AstronomyViewModel(
         prefs.saveDouble("astro_mag_limit", v.toDouble())
     }
 
+    /**
+     * Zoom-only entry point (Settings slider and pinch-zoom while the
+     * device orientation drives the center): changes the field of view and
+     * nothing else. It never takes manual control and never drops it, so
+     * the view keeps following the device at the new zoom, and a zoom
+     * applied while manual survives the later re-engagement.
+     */
     override fun setFov(v: Float) {
         _fovDeg.value = ViewState.clampFov(v)
         prefs.saveDouble("astro_fov", _fovDeg.value.toDouble())
     }
 
+    /**
+     * Handles one device-orientation sample: while the user is exploring
+     * manually the sensors must not fight the pan, but a deliberate large
+     * turn of the phone means "look here now": drop the manual center and
+     * follow the phone again. Small rotations leave the manual view be.
+     * The field of view is never touched here, so zoom applied before or
+     * after a manual takeover survives re-engagement.
+     */
+    internal fun onOrientationSample(orientation: DeviceOrientation?) {
+        _deviceOrientation.value = orientation
+        if (_viewCenter.value is CenterOption.Manual &&
+            shouldReengageTracking(manualAnchorOrientation, orientation)
+        ) {
+            manualAnchorOrientation = null
+            _viewCenter.value = CenterOption.DevicePointing
+        }
+    }
+
     // The device orientation captured when the user took manual control of
-    // the view by panning or pinching; null while the sensors (or an
-    // explicit non-gesture mode change) own the view. A phone rotation of
+    // the view by panning; null while the sensors (or an explicit
+    // non-gesture mode change) own the view. A phone rotation of
     // REENGAGE_ROTATION_DEG or more from this sample hands the view back to
     // the sensors, however far the user had panned.
     private var manualAnchorOrientation: DeviceOrientation? = null
 
     /**
-     * Applies a manual pan/pinch result from the sky canvas: the absolute
-     * view center and field of view the gesture computed through the
-     * projection. The first gesture while the phone is tracking takes
-     * manual control (the current orientation becomes the re-engagement
-     * anchor and the sensors stop driving the center); later gestures just
-     * move the manual view. The field of view itself is kept when tracking
-     * later re-engages — only the panned center is dropped.
+     * Applies a manual pan result from the sky canvas: the absolute view
+     * center and field of view the gesture computed through the projection
+     * (a pan that crossed the touch slop, with any pinch zoom from the same
+     * gesture already folded in). The first pan while the phone is tracking
+     * takes manual control (the current orientation becomes the
+     * re-engagement anchor and the sensors stop driving the center); later
+     * pans just move the manual view. Zoom alone never goes through here —
+     * it goes through [setFov] and leaves the center mode alone. The field
+     * of view itself is kept when tracking later re-engages — only the
+     * panned center is dropped.
      */
     override fun setView(
         centerAzRad: Double,
@@ -583,7 +599,8 @@ class AstronomyViewModel(
         _isLive.value = true
     }
 
-    // No still mode per request: always tracks phone. Pan disabled in device mode (only zoom allowed)
+    // No still mode per request: the view tracks the phone until a pan
+    // beyond the touch slop takes manual control; zoom never swaps mode.
 
     private fun updateTrajectoryForSelected() {
         val id = _selectedObjectId.value ?: return

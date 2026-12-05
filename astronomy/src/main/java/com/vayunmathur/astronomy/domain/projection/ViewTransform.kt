@@ -74,6 +74,53 @@ fun ViewState.pannedBy(drag: Offset): ViewState {
     return copy(centerAzRad = newCenter.azRad, centerAltRad = newCenter.altRad)
 }
 
+/**
+ * Accumulates the pan component of one transform gesture until it is a
+ * deliberate pan rather than centroid drift.
+ *
+ * Pinch gestures report pan and zoom together: spreading or closing the
+ * fingers also moves their centroid a little, and that drift must not count
+ * as panning (in device-pointing mode a pan takes manual control of the
+ * view, while zoom alone must not). Feed each event's pan delta through
+ * [consumePan]: deltas are withheld while the accumulated movement stays
+ * within [slopPx]; the event that crosses the slop releases the full
+ * accumulated pan at once, so the view does not jump when the pan channel
+ * opens, and every later delta passes straight through. [beginGesture]
+ * resets the accumulation for the next gesture.
+ */
+class GesturePanGate(
+    private val slopPx: Float,
+) {
+    private var accumulatedPan = Offset.Zero
+
+    /** True once the accumulated pan has crossed the slop for this gesture. */
+    var isPanActive: Boolean = false
+        private set
+
+    /** Starts a new gesture: pan is withheld again until it crosses the slop. */
+    fun beginGesture() {
+        accumulatedPan = Offset.Zero
+        isPanActive = false
+    }
+
+    /**
+     * Feeds one event's pan delta and returns the pan to apply for that
+     * event: [Offset.Zero] while the gesture has not yet panned beyond the
+     * slop, the accumulated pan on the crossing event, and the delta itself
+     * once the pan channel is open.
+     */
+    fun consumePan(pan: Offset): Offset {
+        if (pan == Offset.Zero) return Offset.Zero
+        if (isPanActive) return pan
+        accumulatedPan += pan
+        if (accumulatedPan.getDistance() <= slopPx) return Offset.Zero
+        isPanActive = true
+        val released = accumulatedPan
+        accumulatedPan = Offset.Zero
+        return released
+    }
+}
+
 private const val ZOOM_REFINE_PASSES = 24
 private const val ZOOM_STEP_FRACTION = 0.5f
 private const val ZOOM_TOLERANCE_PX = 0.5f

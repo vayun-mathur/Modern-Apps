@@ -1,7 +1,6 @@
 package com.vayunmathur.astronomy.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,15 +13,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.astronomy.domain.projection.GesturePanGate
 import com.vayunmathur.astronomy.domain.projection.StereographicProjection
 import com.vayunmathur.astronomy.domain.projection.ViewState
-import com.vayunmathur.astronomy.domain.projection.pannedBy
 import com.vayunmathur.astronomy.domain.projection.projectAll
-import com.vayunmathur.astronomy.domain.projection.zoomedAbout
 import com.vayunmathur.astronomy.platform.TrajectoryPoint
 import com.vayunmathur.astronomy.platform.VisibleSky
 import kotlin.math.sqrt
@@ -40,7 +39,11 @@ fun SkyCanvas(
     transparentBackground: Boolean = false,
     trajectory: List<TrajectoryPoint> = emptyList(),
     selectedId: String? = null,
-    /** Reports the absolute view a pan/pinch gesture computed through the projection. */
+    /** True while the center follows device orientation: zoom stays zoom-only, pan takes manual control. */
+    followsDeviceOrientation: Boolean = false,
+    /** Reports a zoom-only field-of-view change; never takes manual control. */
+    onFovChange: ((Float) -> Unit)? = null,
+    /** Reports the absolute view a pan gesture computed through the projection. */
     onViewChange: (ViewState) -> Unit,
     onTap: (Offset) -> Unit,
     onObjectTap: (String) -> Unit,
@@ -53,8 +56,7 @@ fun SkyCanvas(
     val artCache = remember { mutableMapOf<String, android.graphics.Bitmap?>() }
     val artPaint =
         remember {
-            // Stellarium figure art is on a black background; additive blend makes the
-            // black vanish and only the artwork glows over the sky.
+            // Stellarium art is on black; additive blend makes black vanish.
             android.graphics.Paint().apply {
                 isFilterBitmap = true
                 isAntiAlias = true
@@ -70,7 +72,6 @@ fun SkyCanvas(
             }.getOrNull()
         }
 
-    // Kept fresh so the pointer handlers always see the latest selection + callbacks.
     val currentSelectedId by rememberUpdatedState(selectedId)
     val currentShowPlanets by rememberUpdatedState(showPlanets)
     val currentOnObjectTap by rememberUpdatedState(onObjectTap)
@@ -78,11 +79,15 @@ fun SkyCanvas(
     val currentOnTap by rememberUpdatedState(onTap)
     val currentViewState by rememberUpdatedState(viewState)
     val currentOnViewChange by rememberUpdatedState(onViewChange)
+    val currentOnFovChange by rememberUpdatedState(onFovChange)
+    val currentFollowsDeviceOrientation by rememberUpdatedState(followsDeviceOrientation)
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val panGate = remember(touchSlop) { GesturePanGate(touchSlop) }
+    val currentPanGate by rememberUpdatedState(panGate)
 
     val projectedStars =
         remember(visibleSky.stars, projection) {
-            // Stars are the largest list; batch-project them (native fast path when
-            // available) and zip results back positionally, dropping culled points.
+            // Stars are the largest list; batch-project them and zip back positionally.
             val projected = projectAll(viewState, visibleSky.stars.map { it.altAz })
             visibleSky.stars.mapIndexedNotNull { i, vs ->
                 projected[i]?.let { Triple(vs, it, vs.star.mag) }
@@ -107,17 +112,13 @@ fun SkyCanvas(
         modifier =
             modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
-                    // One transform handler for pan and pinch (never both a drag and a pinch): pinch
-                    // zooms about the centroid, pan moves the zoomed view, both through the projection.
-                    detectTransformGestures { centroid, pan, zoom, _ ->
-                        val start = currentViewState
-                        var transformed = start
-                        if (zoom != 1f) transformed = transformed.zoomedAbout(centroid, zoom)
-                        if (pan != Offset.Zero) transformed = transformed.pannedBy(pan)
-                        if (transformed != start) currentOnViewChange(transformed)
-                    }
-                }.pointerInput(
+                .skyViewGestures(
+                    panGate = currentPanGate,
+                    viewState = { currentViewState },
+                    followsDeviceOrientation = { currentFollowsDeviceOrientation },
+                    onFovChange = currentOnFovChange,
+                    onViewChange = currentOnViewChange,
+                ).pointerInput(
                     visibleSky,
                     projection,
                     projectedStars,
@@ -277,9 +278,7 @@ fun SkyCanvas(
             if (mag < 1.0) drawCircle(col.copy(alpha = 0.2f), r * 2.2f, off)
         }
 
-        // The Settings toggle is labelled "Planets / Sun / Moon", so the
-        // Sun and Moon hide with the planets; they used to be drawn (and
-        // tap-targetable) even with the toggle off.
+        // The "Planets / Sun / Moon" toggle hides the Sun and Moon with the planets.
         if (showPlanets) {
             sunProj?.let { (_, off) ->
                 if (off != null) {

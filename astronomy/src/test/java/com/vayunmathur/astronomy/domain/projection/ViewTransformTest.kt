@@ -7,6 +7,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -107,6 +108,40 @@ class ViewTransformTest {
             narrowShift < wideShift / 2,
             "narrow shift $narrowShift should be far below wide $wideShift",
         )
+    }
+
+    @Test
+    fun pan_gate_withholds_centroid_drift_below_the_slop() {
+        val gate = GesturePanGate(slopPx = 24f)
+        gate.beginGesture()
+        // Pinch centroid drift: several small deltas that never add up to a pan.
+        assertEquals(Offset.Zero, gate.consumePan(Offset(10f, 0f)))
+        assertEquals(Offset.Zero, gate.consumePan(Offset(0f, 10f)))
+        assertFalse(gate.isPanActive)
+    }
+
+    @Test
+    fun pan_gate_releases_the_accumulated_pan_once_the_slop_is_crossed() {
+        val gate = GesturePanGate(slopPx = 24f)
+        gate.beginGesture()
+        assertEquals(Offset.Zero, gate.consumePan(Offset(20f, 0f)))
+        // Crossing event releases everything withheld so far, not just this delta.
+        assertEquals(Offset(30f, 0f), gate.consumePan(Offset(10f, 0f)))
+        assertTrue(gate.isPanActive)
+        // Once open, each delta passes straight through.
+        assertEquals(Offset(5f, -3f), gate.consumePan(Offset(5f, -3f)))
+        assertEquals(Offset.Zero, gate.consumePan(Offset.Zero))
+    }
+
+    @Test
+    fun pan_gate_resets_between_gestures() {
+        val gate = GesturePanGate(slopPx = 24f)
+        gate.beginGesture()
+        gate.consumePan(Offset(30f, 0f))
+        assertTrue(gate.isPanActive)
+        gate.beginGesture()
+        assertFalse(gate.isPanActive)
+        assertEquals(Offset.Zero, gate.consumePan(Offset(10f, 0f)))
     }
 
     @Test
