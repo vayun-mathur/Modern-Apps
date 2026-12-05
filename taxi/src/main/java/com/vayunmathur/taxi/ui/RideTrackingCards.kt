@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.LinearProgressIndicator
@@ -77,8 +78,7 @@ internal fun StatusHeader(ride: ActiveRide, ended: Boolean) {
 internal fun DriverCard(ride: ActiveRide, onCall: (String) -> Unit) {
     val driver = ride.driver
     val vehicle = ride.vehicle
-    if (driver == null && vehicle == null) return
-
+    ExpandVisibility(visible = driver != null || vehicle != null) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -161,6 +161,7 @@ internal fun DriverCard(ride: ActiveRide, onCall: (String) -> Unit) {
                 }
             }
         }
+    }
     }
 }
 
