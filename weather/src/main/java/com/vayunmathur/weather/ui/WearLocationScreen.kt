@@ -4,12 +4,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,13 +25,10 @@ import com.vayunmathur.weather.domain.wearTemp
 import com.vayunmathur.weather.domain.wearWind
 import com.vayunmathur.weather.platform.systemWearTemperatureUnit
 import com.vayunmathur.weather.platform.systemWearWindUnit
-import com.vayunmathur.weather.sync.requestWearSync
-import kotlinx.coroutines.launch
 @Composable fun WearLocationScreen(store:WearWeatherStore, locationId:Long, onBack:()->Unit){
  val s by store.snapshot.collectAsState(); val loc=s.locations.firstOrNull{it.locationId==locationId}?:s.locations.firstOrNull()
- val ctx=LocalContext.current; val scope=rememberCoroutineScope(); var note by remember{mutableStateOf<String?>(null)}
  val tempUnit=remember{systemWearTemperatureUnit()}; val windUnit=remember{systemWearWindUnit()}
- val req=stringResource(R.string.wear_sync_requested); val no=stringResource(R.string.wear_no_phone); val st=rememberScalingLazyListState()
+ val st=rememberScalingLazyListState()
  ScalingLazyColumn(state=st){
   if(loc==null){ item{ Text(stringResource(R.string.wear_empty),textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp)) } }
   else{
@@ -47,8 +40,6 @@ import kotlinx.coroutines.launch
    if(loc.daily.isNotEmpty()){ item{ Text(stringResource(R.string.wear_daily),style=MaterialTheme.typography.caption1,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp)) }
     items(loc.daily){d-> Chip(onClick={}, enabled=false,label={Text("${wearDayLabel(d.dateIso)} ${wearTemp(d.temperatureMinC,tempUnit)}–${wearTemp(d.temperatureMaxC,tempUnit)}",maxLines=1)},secondaryLabel={Text("${wearConditionLabel(d.weatherCode)} ${d.precipitationProbabilityMaxPercent}%",maxLines=1)},colors=ChipDefaults.secondaryChipColors(),modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp))} }
   }
-  note?.let{n-> item{ Text(n,style=MaterialTheme.typography.body2,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp)) } }
-  item{ Chip(onClick={scope.launch{note=if(requestWearSync(ctx))req else no}},label={Text(stringResource(R.string.wear_request_sync),maxLines=1)},colors=ChipDefaults.secondaryChipColors(),modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp)) }
   item{ Chip(onClick=onBack,label={Text(stringResource(R.string.wear_back),maxLines=1)},colors=ChipDefaults.secondaryChipColors(),modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp)) }
  }
 }

@@ -42,10 +42,3 @@ object WearLinkBridge {
     fun publishWatchState(c:Context,s:WearWeatherSnapshot){ scope.launch{ get(c).putData(WearWeatherProtocol.WATCH_STATE_PATH, WearWeatherProtocol.json.encodeToString(WearWatchState(s.generatedAtMillis,s.locations.size)).encodeToByteArray()) } }
     suspend fun requestSync(c:Context):Boolean=get(c).sendMessage(WearWeatherProtocol.REQUEST_SYNC_PATH,ByteArray(0))
 }
-/**
- * Asks the phone for a fresh snapshot over the conduit. Returns false when
- * the conduit link is not connected — the watch keeps rendering its last
- * synced copy, and the UI says exactly that instead of pretending a sync
- * happened.
- */
-suspend fun requestWearSync(c:Context):Boolean=WearLinkBridge.requestSync(c)
