@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Web" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowSoftInputMode">stateUnchanged</item>
+    <!-- Parent is Theme.General (its night twin is the same dark Material parent) so Web
+         inherits the shared no-splash attrs instead of the platform default icon splash. -->
+    <style name="Theme.Web" parent="Theme.General">
         <item name="android:isLightTheme">false</item>
     </style>
 
