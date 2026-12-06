@@ -60,7 +60,8 @@ feature-flags endpoint (`POST /labs/api/v1/sessions/feature-flags/decisions`),
 signs `POST /login` with that key (pure-JS SHA-256/HMAC), exchanges the
 returned GI token at `GET /v2_token?realm=bolt` for a Bolt JWT pair,
 then searches the CMS and plays via
-`POST /playback-orchestrator/v1/playbackInfo` (DASH manifest + Widevine
+`POST /playback-orchestrator/any/playback-orchestrator/v1/playbackInfo`
+(DASH manifest + Widevine
 licence URL, with the access token as a stream `Authorization` header).
 If Max flags the sign-in with an Arkose security challenge
 (`arkoseRequired`), the plugin surfaces that error — it cannot complete
@@ -84,7 +85,7 @@ surfaced from the server's error text.
 
 Session keys returned by `login()`: `accessToken`, `refreshToken`,
 `deviceId`, `deviceAssertion`, `apiKey`, `configJson`, `expiresAt`
-(seconds-scale expiry stored as a string, like every login value).
+(millisecond epoch, stored as a string, like every login value).
 
 ## netflix.js — Netflix (version 0.1.0, experimental)
 
@@ -138,6 +139,8 @@ Reverse-engineered from the official Android app (`com.cbs.app` 17.5.0):
    request also carries the session cookie). A failed session surfaces
    the server reply — status, `success`/`invalidIp`/`isInVPN`/
    `rulesMatched` flags and body excerpt.
+
+Session keys returned by `login()`: `cookie`, `deviceId`.
 
 Optional config keys (internal defaults otherwise): `deviceType`
 (default `androidphone`), `deviceId`, `appVersion` (default `17.5.0`)
