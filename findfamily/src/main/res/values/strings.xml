@@ -27,10 +27,6 @@
     <string name="notification_channel_noshow_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · No-show alerts</string>
     <!-- Per-person no-show channel description. %1$s = person name -->
     <string name="notification_channel_noshow_desc">Notifications when <xliff:g id="person_name" example="Alice">%1$s</xliff:g> doesn\'t arrive at an expected place</string>
-    <!-- PersonDetailSheet: button opening system settings for this person's arrival notifications -->
-    <string name="notification_settings_arrival">Arrival alerts</string>
-    <!-- PersonDetailSheet: button opening system settings for this person's departure notifications -->
-    <string name="notification_settings_departure">Departure alerts</string>
 
     <!-- LocationTrackingService: Foreground service notification title when tracking is active. Noun phrase -->
     <string name="notification_tracking_title">FindFamily is active</string>

@@ -10,8 +10,6 @@
     <string name="notification_channel_arrival_desc">Aviseringar när <xliff:g id="person_name" example="Alice">%1$s</xliff:g> anländer till en plats</string>
     <string name="notification_channel_departure_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Avresor</string>
     <string name="notification_channel_departure_desc">Aviseringar när <xliff:g id="person_name" example="Alice">%1$s</xliff:g> lämnar en plats</string>
-    <string name="notification_settings_arrival">Ankomstvarningar</string>
-    <string name="notification_settings_departure">Avresevarningar</string>
     <string name="notification_tracking_title">Find Family är aktiv</string>
     <string name="notification_tracking_text">Delar plats med dina valda kontakter</string>
     <string name="notification_low_battery"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> har låg batterinivå</string>

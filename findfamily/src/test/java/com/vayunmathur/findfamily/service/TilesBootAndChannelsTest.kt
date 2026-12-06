@@ -129,14 +129,6 @@ class TilesBootAndChannelsTest {
         assertEquals("no_show_42", FindFamilyNotificationChannels.noShowChannelId(42L))
         assertEquals("entry_exit_42_arrival", FindFamilyNotificationChannels.entryExitChannelId(42L, true))
         assertEquals("entry_exit_42_departure", FindFamilyNotificationChannels.entryExitChannelId(42L, false))
-        FindFamilyNotificationChannels.openNoShowChannelSettings(ctx, 42L, "Ann")
-        FindFamilyNotificationChannels.openChannelSettings(ctx, 42L, "Ann", arrival = true)
-        val started = Shadows.shadowOf(app).nextStartedActivity
-        assertNotNull(started)
-        assertEquals(
-            android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS,
-            started.action,
-        )
     }
 
     @Test fun manifestDeclaresSanitizingBackupAgentAndExtractionRules() {

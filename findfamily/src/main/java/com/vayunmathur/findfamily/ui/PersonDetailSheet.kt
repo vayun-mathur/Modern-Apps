@@ -35,35 +35,6 @@ fun PersonDetailSheet(
         // hidden or removed from here. Use the Quick Settings tile to pause
         // sharing globally.
         if (user.id != Networking.userid) {
-            // Per-person arrival/departure notification settings (issue #618). Each opens the
-            // system channel settings so sound/vibration/DND can be tuned independently.
-            val context = LocalContext.current
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    {
-                        FindFamilyNotificationChannels.openChannelSettings(
-                            context, user.id, user.name, arrival = true
-                        )
-                    },
-                    Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.notification_settings_arrival))
-                }
-                OutlinedButton(
-                    {
-                        FindFamilyNotificationChannels.openChannelSettings(
-                            context, user.id, user.name, arrival = false
-                        )
-                    },
-                    Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.notification_settings_departure))
-                }
-            }
-            Spacer(Modifier.height(4.dp))
             // No-show watch (issue 702): expected arrival that never happens.
             OutlinedButton(
                 onShowNoShowAlert,

@@ -120,8 +120,6 @@
     <string name="notification_channel_arrival_desc">Notifiche quando <xliff:g id="person_name" example="Alice">%1$s</xliff:g> arriva in un luogo</string>
     <string name="notification_channel_departure_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Partenze</string>
     <string name="notification_channel_departure_desc">Notifiche quando <xliff:g id="person_name" example="Alice">%1$s</xliff:g> lascia un luogo</string>
-    <string name="notification_settings_arrival">Avvisi di arrivo</string>
-    <string name="notification_settings_departure">Avvisi di partenza</string>
     <string name="add_tracker_title">Aggiungi tracker</string>
     <string name="add_tracker_name_label">Nome tracker</string>
     <string name="add_tracker_scanning">Scansione di tracker…</string>

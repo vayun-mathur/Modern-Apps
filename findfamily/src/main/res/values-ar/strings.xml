@@ -102,8 +102,6 @@
     <string name="notification_channel_departure_desc">الإشعارات عندما <xliff:g id="person_name" example="Alice">%1$s</xliff:g> يغادر مكان</string>
     <string name="notification_channel_noshow_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · تنبيهات عدم الحضور</string>
     <string name="notification_channel_noshow_desc">الإشعارات عندما <xliff:g id="person_name" example="Alice">%1$s</xliff:g> لم يصل إلى المكان المتوقع</string>
-    <string name="notification_settings_arrival">تنبيهات الوصول</string>
-    <string name="notification_settings_departure">تنبيهات المغادرة</string>
     <string name="change_connected_contact">تغيير جهة الاتصال المتصلة</string>
     <string name="disable_after">تعطيل بعد</string>
     <string name="enable_after">تفعيل بعد</string>

@@ -4,8 +4,6 @@ import android.app.NotificationChannel
 import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.content.Context
-import android.content.Intent
-import android.provider.Settings
 import com.vayunmathur.findfamily.R
 
 /**
@@ -13,10 +11,9 @@ import com.vayunmathur.findfamily.R
  * (issue #618).
  *
  * Each tracked person gets their own channel group containing an "Arrivals", a "Departures"
- * and a "No-show alerts" channel. Because Android exposes sound, vibration, importance and
- * Do-Not-Disturb override as per-channel settings, giving every person/event its own channel
- * lets the user tune each one independently from the system notification settings — no custom
- * pickers required.
+ * and a "No-show alerts" channel. Android exposes sound, vibration, importance and
+ * Do-Not-Disturb override as per-channel settings; the app offers no button
+ * into those system settings.
  *
  * Channel creation is idempotent: re-creating a channel refreshes its name/description/group but
  * leaves any sound/vibration/DND choices the user has made intact.
@@ -72,25 +69,4 @@ object FindFamilyNotificationChannels {
         manager.createNotificationChannels(listOf(arrival, departure))
     }
 
-    /** Open the system settings screen for this person's no-show channel. */
-    fun openNoShowChannelSettings(context: Context, userId: Long, userName: String) {
-        ensureNoShowChannel(context, userId, userName)
-        val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            putExtra(Settings.EXTRA_CHANNEL_ID, noShowChannelId(userId))
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    }
-
-    /** Open the system settings screen for this person's arrival or departure channel. */
-    fun openChannelSettings(context: Context, userId: Long, userName: String, arrival: Boolean) {
-        ensureEntryExitChannels(context, userId, userName)
-        val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            putExtra(Settings.EXTRA_CHANNEL_ID, entryExitChannelId(userId, arrival))
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    }
 }
