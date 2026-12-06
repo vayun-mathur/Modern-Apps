@@ -13,6 +13,8 @@ import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.wearlink.conduit.ConduitCounters
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSnapshot
+import com.vayunmathur.library.wearlink.watchfaces.WatchFaceItem
+import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
 
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"
 
@@ -40,6 +42,36 @@ class MetadataPreviews {
                         ),
                         cachedDataItems = 1,
                     ),
+                )
+            }
+        }
+    }
+    @PreviewTest
+    @Preview(name = "2-faces-round", device = ROUND, group = "wear")
+    @Composable
+    fun Preview2FacesRound() {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(MaterialTheme.colors.background),
+        ) {
+            MaterialTheme {
+                WatchFacesContent(
+                    state = WatchFacesState(
+                        faces = listOf(
+                            WatchFaceItem(
+                                component = "com.vayunmathur.watch/.AnalogWatchFaceService",
+                                packageName = "com.vayunmathur.watch",
+                                className = "com.vayunmathur.watch.wear.service.AnalogWatchFaceService",
+                                label = "Watch Analog",
+                                isOwn = true,
+                            ),
+                        ),
+                        selectedComponent = "com.vayunmathur.watch/.AnalogWatchFaceService",
+                    ),
+                    onSelectFace = {},
+                    onOpenPicker = {},
                 )
             }
         }

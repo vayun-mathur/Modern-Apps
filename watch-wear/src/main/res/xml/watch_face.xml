@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Minimal wallpaper descriptor required by the watch-face picker.
-     No settings activity: these faces have no user style yet. -->
-<wallpaper xmlns:android="http://schemas.android.com/apk/res/android" />
+     No settings activity: these faces have no user style yet. The
+     description gives the picker a non-empty descriptor to parse for
+     every face instead of an attribute-less element. -->
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/face_description" />

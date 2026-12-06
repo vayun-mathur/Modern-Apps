@@ -72,9 +72,38 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
 - No complication slots or user styles yet; faces render clock-only
   (Modular's and Bold Utility's rows are weekday/date/seconds from
   the clock itself).
+- Face selection: `service/WatchFacesBridge` enumerates installed
+  faces from public PackageManager metadata (disabled packages are
+  not enumerated, so a disabled provider contributes no faces and is
+  never waited on), matches the current face only from an
+  opportunistic secure/global hint, publishes the catalogue to the
+  phone (appId `watchfaces`), and validates select requests against
+  that catalogue. `platform/FacePickerOpener` opens the system picker
+  for a requested face with the documented live-wallpaper change
+  action carrying the flattened component, falling back to the plain
+  live-wallpaper chooser and then to the in-app face list
+  (`ui/WatchFacesContent`, `WearRoute.Faces`, via
+  `ui/FacePickerActivity`); the user confirms the switch in system UI.
+  No third-party app can set the current face directly, and no
+  candidate ever targets a specific third-party editor component.
+  The system picker's "Add new" entry is a system surface outside
+  this app: it opens the stock Create Watch Face editor flow, so with
+  that app disabled it can stall in the system UI; the Watch app's
+  own face list and picker path do not use that entry.
+- Picker safety: every face service keeps `BIND_WALLPAPER`, the
+  wallpaper action/category, a non-blank label, a resolving
+  `@xml/watch_face` descriptor, and matching square previews with
+  positive intrinsic/viewport sizes.
+  `WatchFaceCatalogueCheck` (in `:library:wearlink` `watchfaces/`)
+  is the pure validator; its file-level test reads the real manifest,
+  strings and preview vectors.
 
 ## Verify (this module only)
 ```
 ./gradlew :watch:wear:assembleDev
-./gradlew :watch:wear:testDebugUnitTest
+./gradlew :watch:wear:lintVitalRelease
 ```
+Unit tests for the catalogue validator run in `:library:wearlink`
+(`WatchFaceCatalogueFilesTest`); this module's `testDebugUnitTest`
+does not resolve its `debug` variant against the repo's dev/release
+libraries.

@@ -7,7 +7,7 @@ import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 
 /** Status screen: link state, registered apps and per-app traffic on the watch. */
 @Composable
-fun WatchWearStatusScreen() {
+fun WatchWearStatusScreen(onOpenFaces: () -> Unit = {}) {
     val snapshot by ConduitRuntime.state.collectAsState()
-    WatchWearStatusContent(snapshot = snapshot)
+    WatchWearStatusContent(snapshot = snapshot, onOpenFaces = onOpenFaces)
 }

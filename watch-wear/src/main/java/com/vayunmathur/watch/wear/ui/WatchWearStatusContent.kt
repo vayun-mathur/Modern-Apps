@@ -9,6 +9,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ListHeader
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
@@ -17,7 +18,7 @@ import com.vayunmathur.watch.wear.R
 
 /** Pure rendering of a conduit snapshot (also the screenshot fixture surface). */
 @Composable
-fun WatchWearStatusContent(snapshot: ConduitSnapshot) {
+fun WatchWearStatusContent(snapshot: ConduitSnapshot, onOpenFaces: () -> Unit = {}) {
     Scaffold {
         ScalingLazyColumn(
             state = rememberScalingLazyListState(),
@@ -32,6 +33,13 @@ fun WatchWearStatusContent(snapshot: ConduitSnapshot) {
                 Text(
                     stringResource(R.string.link_state, snapshot.linkState),
                     modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            item {
+                Chip(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenFaces,
+                    label = { Text(stringResource(R.string.watch_faces)) },
                 )
             }
             item {

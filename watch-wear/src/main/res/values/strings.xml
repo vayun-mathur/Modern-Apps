@@ -51,4 +51,9 @@
     <string name="face_ink">Watch Ink</string>
     <string name="face_weave">Watch Weave</string>
     <string name="face_curry">Watch Stephen Curry</string>
+    <string name="watch_faces">Watch faces</string>
+    <string name="faces_none">No watch faces found</string>
+    <string name="face_current">%1$s (current)</string>
+    <string name="face_open_picker">Open face picker</string>
+    <string name="face_description">Watch app watch face</string>
 </resources>

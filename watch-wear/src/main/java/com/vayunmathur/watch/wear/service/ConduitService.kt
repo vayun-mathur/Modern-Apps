@@ -32,6 +32,7 @@ class ConduitService : Service() {
         super.onCreate()
         host = ConduitHost(applicationContext, WearLinkRole.WATCH)
         MediaControlsBridge.start(applicationContext)
+        WatchFacesBridge.start(applicationContext)
         createChannel()
         // Start the accept loop on creation, not only on a start command:
         // without the RFCOMM listener there is no SDP record for the

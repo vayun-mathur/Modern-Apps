@@ -49,6 +49,11 @@
         </activity>
 
         <activity
+            android:name=".ui.FacePickerActivity"
+            android:exported="false"
+            android:taskAffinity="" />
+
+        <activity
             android:name=".ui.MediaControlsActivity"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_media_controls"
