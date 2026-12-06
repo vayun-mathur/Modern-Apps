@@ -452,6 +452,7 @@ function episodeId(c, show, season, episode) {
     } catch (e) { /* collection ids from the tile may suffice */ }
     addId(show.id);
     for (var ci=0; ci<collections.length; ci++) {
+      try {
         var seen = {};
         for (var page=1; page<=20; page++) {
             var res = boltGet(c, "/cms/collections/" + collections[ci] + "?include=default&page[items.number]=" + page + "&page[items.size]=50&decorators=" + DECORATORS);
@@ -472,6 +473,7 @@ function episodeId(c, show, season, episode) {
             if (!items.length || !fresh) break;
             if (!isNaN(cur) && !isNaN(tot) && cur >= tot) break;
         }
+      } catch (e) { /* a discovered id that is not a readable collection must not abort the others */ }
     }
     throw new Error("Max has no match for S" + season + "E" + episode);
 }
