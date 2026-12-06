@@ -40,11 +40,10 @@ bridge (`sync/WearLinkBridge`) starts only from `ui/WearMainActivity`, so
 neither runs on the wrong form factor.
 
 ## Watch experience (in this module)
-- `ui/WearMainActivity` (`exported=false`, no
-  launcher/HOME filter of its own) routes `ui/WearRoute` over home
-  (synced favorites, watch-local recents, companion shortcuts,
-  quick actions) / all-apps drawer with local filter and long-press
-  app-info. The watch drawer replicates the stock Pixel Watch
+- `ui/WearMainActivity` (`exported=false`, no launcher/HOME filter
+  of its own) is the single watch drawer surface — stock has one
+  drawer (sysui AllAppsLauncherActivity), swipe-right/back dismisses
+  it — rendering installed apps with long-press app-info. The watch drawer replicates the stock Pixel Watch
   global launcher in `domain/WearLauncherSpec` (3-column grid,
   circular icon cells at the stock 48/52/54/58dp smallest-width
   buckets, 6dp margins, no text labels, "Apps" header with 12dp
@@ -141,7 +140,7 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/platform/InstalledApps.kt — watch installed-app enumeration + settings targets
 ### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
 - com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (exported=false)
-- com/vayunmathur/launcher/ui/WearRoute.kt, WearLauncherScreen.kt, WearAllAppsScreen.kt
+- com/vayunmathur/launcher/ui/WearLauncherScreen.kt (the single drawer surface)
 - com/vayunmathur/launcher/ui/WearFlashlightActivity.kt + WearFlashlightScreen.kt — our own watch flashlight (drawer hardcoded cell target)
 - com/vayunmathur/launcher/data/WearLauncherStore.kt
 - com/vayunmathur/launcher/domain/WearLauncherModel.kt + WearLauncherSpec.kt (stock drawer geometry/cells) + WearFlashlight.kt (flashlight modes)

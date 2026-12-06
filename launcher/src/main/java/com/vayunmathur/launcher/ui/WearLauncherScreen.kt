@@ -76,7 +76,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun WearLauncherScreen(
     store: WearLauncherStore,
-    onOpenAllApps: () -> Unit,
 ) {
     val context = LocalContext.current
     val snapshot by store.snapshot.collectAsState()
@@ -117,7 +116,10 @@ internal fun WearLauncherContent(
     val margin = WearLauncherSpec.GRID_ITEM_MARGIN_DP.dp
     val cells = remember(apps) { buildWearDrawerCells(apps) }
     val rows = remember(cells) { chunkWearDrawerRows(cells) }
-    val listState = rememberScalingLazyListState()
+    // Stock reopens the drawer scrolled to the top (its scroll-to-top
+    // resources: 20% screen-height threshold, 400ms); a fresh composition
+    // anchored at item 0 is exactly that state on every entry.
+    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
     val focusRequester = remember { FocusRequester() }
     val flashlightLabel = stringResource(R.string.wear_flashlight)
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }

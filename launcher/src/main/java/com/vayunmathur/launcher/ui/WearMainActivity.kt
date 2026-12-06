@@ -3,17 +3,18 @@ package com.vayunmathur.launcher.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.SwipeToDismissBox
+import androidx.wear.compose.foundation.rememberSwipeToDismissBoxState
 import com.vayunmathur.launcher.data.WearLauncherStore
 
 /**
- * Watch launcher entry. This is a launcher-style app drawer, not the system
- * home: stock Wear OS reserves home for the system launcher (see manifest).
- * It renders from installed apps + the last synced favorites, fully offline.
+ * Watch launcher entry. Stock Wear OS has exactly one drawer surface
+ * (sysui's AllAppsLauncherActivity); this activity is that single surface.
+ * Swipe right (or stem/back, the activity's default back) dismisses it,
+ * returning to whatever was underneath — the watch face on stock, the
+ * previous task here. It renders from installed apps + the last synced
+ * favorites, fully offline.
  */
 class WearMainActivity : ComponentActivity() {
 
@@ -27,16 +28,14 @@ class WearMainActivity : ComponentActivity() {
         store.publishWatchState()
         setContent {
             MaterialTheme {
-                var route by remember { mutableStateOf<WearRoute>(WearRoute.Home) }
-                when (route) {
-                    WearRoute.Home -> WearLauncherScreen(
-                        store = store,
-                        onOpenAllApps = { route = WearRoute.AllApps },
-                    )
-                    WearRoute.AllApps -> WearAllAppsScreen(
-                        store = store,
-                        onBack = { route = WearRoute.Home },
-                    )
+                val swipeState = rememberSwipeToDismissBoxState()
+                SwipeToDismissBox(
+                    state = swipeState,
+                    onDismissed = { finish() },
+                ) { isBackground ->
+                    if (!isBackground) {
+                        WearLauncherScreen(store = store)
+                    }
                 }
             }
         }
