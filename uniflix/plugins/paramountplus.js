@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.0.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.0.1
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -17,8 +17,9 @@
 // Flow (reverse-engineered from com.cbs.app 17.5.0 and verified live):
 //   every request: ?at=<AES-256-CBC(millis|appSecret)> (see atToken below)
 //   TMDB id -> app-supplied title
-//   -> GET /apps-api/v3.0/{deviceType}/vod/search.json?term=&start=0&rows=40
-//      -> terms[] with contentId + season/episode numbers
+//   -> GET /apps-api/v3.0/{deviceType}/contentsearch/search.json?term=
+//      -> show_id / movie_content_id; episodes via the show's Episodes
+//         section (menu -> videos/config -> videos/section?seasonNum=)
 //   -> POST /apps-api/v3.4/{deviceType}/irdeto-control/session-token.json
 //      (TopazSessionRequest) -> streamingUrl for the player.
 
@@ -219,54 +220,89 @@ function tmdbTitle(c, args) {
 }
 
 function searchParamount(c, title) {
-    // The app's VOD search takes `term` (not `query`) plus start/rows.
+    // The app's content search (verified live): returns shows and movies,
+    // NOT episodes. Keys are snake_case on the wire.
+    // -> {"terms":[{term_type:"show", show_id, title} |
+    //               {term_type:"movie", movie_content_id, title}]}
     var url = PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
-        "/vod/search.json?term=" + encodeURIComponent(title) + "&start=0&rows=40";
+        "/contentsearch/search.json?term=" + encodeURIComponent(title);
     return fetchJson(url, pplusHeaders(c));
 }
 
-// Verified live shape: {"terms":[{title, parentSeriesName, contentId,
-// seasonNumber, episodeNumber, ...}]}. Older/other keys are accepted too.
-function candidates(searchJson) {
-    var out = [];
-    var lists = [searchJson.terms, searchJson.episodes, searchJson.movies,
-        searchJson.shows, searchJson.results, searchJson.items];
-    for (var i = 0; i < lists.length; i++) {
-        var list = lists[i];
-        if (!list) continue;
-        for (var k = 0; k < list.length; k++) {
-            var it = list[k] || {};
-            var cid = it.contentId || it.movieContentId || it.episodeContentId || "";
-            if (cid) out.push(it);
+// Best title match among content-search terms of the wanted kind
+// ("show" for series, "movie" for movies).
+function pickTerm(terms, title, kind) {
+    var want = normTitle(title);
+    var best = null;
+    for (var i = 0; i < terms.length; i++) {
+        var it = terms[i] || {};
+        if ((it.term_type || it.termType || "") !== kind) continue;
+        var name = normTitle(it.title || "");
+        if (name === want) return it;
+        if (!best && (name.indexOf(want) >= 0 || want.indexOf(name) >= 0)) best = it;
+    }
+    return best;
+}
+
+// Episode contentId for showId/season/episode via the show's Episodes
+// section: menu -> videoConfigUniqueName -> section ids -> section items.
+function episodeContentId(c, showId, season, episode) {
+    var menu = fetchJson(PPLUS_BASE + "/apps-api/v3.0/" + c.deviceType +
+        "/shows/" + showId + "/menu.json", pplusHeaders(c));
+    var uniqueName = "SHOW_LANDING_EPISODES";
+    var menus = menu.showMenu || [];
+    for (var i = 0; i < menus.length; i++) {
+        var links = (menus[i] || {}).links || [];
+        for (var k = 0; k < links.length; k++) {
+            if (links[k].videoConfigUniqueName) {
+                uniqueName = links[k].videoConfigUniqueName;
+                if (links[k].title === "Episodes") break;
+            }
         }
     }
-    return out;
+    var config = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
+        "/shows/" + showId + "/videos/config/" + uniqueName + ".json", pplusHeaders(c));
+    var sectionIds = config.sectionIds || [];
+    if (!sectionIds.length && config.results && config.results[0]) {
+        sectionIds = [config.results[0].id];
+    }
+    for (var s = 0; s < sectionIds.length; s++) {
+        var section = fetchJson(PPLUS_BASE + "/apps-api/v2.0/" + c.deviceType +
+            "/videos/section/" + sectionIds[s] + ".json?seasonNum=" + season +
+            "&rows=100", pplusHeaders(c));
+        var items = (section.sectionItems || {}).itemList || [];
+        for (var m = 0; m < items.length; m++) {
+            var it = items[m] || {};
+            if (parseInt(it.seasonNum, 10) === season &&
+                parseInt(it.episodeNum, 10) === episode && it.contentId) {
+                return { contentId: it.contentId, title: it.title || "" };
+            }
+        }
+    }
+    return null;
 }
 
 function pickContent(c, args, title) {
-    var found = candidates(searchParamount(c, title));
-    var want = normTitle(title);
-    for (var i = 0; i < found.length; i++) {
-        var it = found[i];
-        var series = normTitle(it.parentSeriesName || it.seriesTitle || it.showTitle || it.title || "");
-        if (args.type === "series") {
-            if (it.seasonNumber === args.season && it.episodeNumber === args.episode &&
-                (series === want || series.indexOf(want) >= 0 || want.indexOf(series) >= 0)) {
-                return it;
-            }
-        } else if (series === want) {
-            return it;
-        }
-    }
-    // Series fallback: exact season/episode even if the title spelling differs.
+    var search = searchParamount(c, title);
+    var terms = search.terms || [];
     if (args.type === "series") {
-        for (var m = 0; m < found.length; m++) {
-            if (found[m].seasonNumber === args.season &&
-                found[m].episodeNumber === args.episode) return found[m];
+        var show = pickTerm(terms, title, "show");
+        if (!show || !(show.show_id || show.showId)) {
+            throw new Error("Paramount+ has no show match for '" + title + "'");
         }
+        var ep = episodeContentId(c, show.show_id || show.showId, args.season, args.episode);
+        if (!ep) {
+            throw new Error("Paramount+ has no match for '" + title + "'" +
+                " S" + args.season + "E" + args.episode);
+        }
+        return ep;
     }
-    throw new Error("Paramount+ has no match for '" + title + "'" +
-        (args.type === "series" ? " S" + args.season + "E" + args.episode : ""));
+    var movie = pickTerm(terms, title, "movie");
+    var movieId = movie && (movie.movie_content_id || movie.movieContentId);
+    if (!movieId) {
+        throw new Error("Paramount+ has no match for '" + title + "'");
+    }
+    return { contentId: movieId, title: movie.title || title };
 }
 
 function firstStreamUrl(j) {

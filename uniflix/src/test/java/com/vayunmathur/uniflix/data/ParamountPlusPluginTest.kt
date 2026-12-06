@@ -40,11 +40,23 @@ class ParamountPlusPluginTest {
             }
             val payload = when {
                 "api.themoviedb.org" in url -> """{"name":"Space Show"}"""
-                "vod/search.json" in url -> """
+                "contentsearch/search.json" in url -> """
                     {"terms":[
-                      {"contentId":"ep-s1e1","parentSeriesName":"Space Show","seasonNumber":1,"episodeNumber":1,"title":"Pilot"},
-                      {"contentId":"ep-s2e3","parentSeriesName":"Space Show","seasonNumber":2,"episodeNumber":3,"title":"The Turn"}
+                      {"term_type":"show","show_id":42,"title":"Space Show"},
+                      {"term_type":"movie","movie_content_id":"mv-space","title":"Space Show: The Movie"}
                     ]}
+                """.trimIndent()
+                "menu.json" in url -> """
+                    {"showMenu":[{"links":[
+                      {"title":"Episodes","videoConfigUniqueName":"SHOW_LANDING_EPISODES"}
+                    ]}]}
+                """.trimIndent()
+                "videos/config/" in url -> """{"sectionIds":[7]}"""
+                "videos/section/" in url -> """
+                    {"sectionItems":{"itemList":[
+                      {"contentId":"ep-s1e1","seasonNum":"1","episodeNum":"1","title":"Pilot"},
+                      {"contentId":"ep-s2e3","seasonNum":"2","episodeNum":"3","title":"The Turn"}
+                    ]}}
                 """.trimIndent()
                 "irdeto-control/session-token.json" in url ->
                     """{"success":true,"streamingUrl":"https://cdn.example/space-show.mpd","url":"https://lic.example/wv"}"""
