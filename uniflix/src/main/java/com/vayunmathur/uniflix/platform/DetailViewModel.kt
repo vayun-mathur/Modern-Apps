@@ -79,6 +79,7 @@ fun interface RegistryFactory {
                         priority = it.priority,
                         kind = it.kind,
                         jsSource = it.jsSource,
+                        configJson = it.configJson,
                     )
                 },
                 defaultDbId = defaultId,
@@ -86,7 +87,21 @@ fun interface RegistryFactory {
                     if (installed.kind == AddonKind.JS) {
                         runCatching {
                             val manifest = JsPluginManifest.parse(installed.jsSource)
-                            JsStreamProvider(manifest = manifest, displayName = installed.name)
+                            JsStreamProvider(
+                                manifest = manifest,
+                                displayName = installed.name,
+                                configJson = installed.configJson,
+                                // Keyless catalog: the TMDB key stays on the
+                                // server proxy; plugins only ever see titles.
+                                titleFor = { tmdbId, mediaType ->
+                                    val api = TmdbApi()
+                                    val detail = when (mediaType) {
+                                        MediaType.MOVIE -> api.movieDetail(tmdbId)
+                                        MediaType.TV -> api.tvDetail(tmdbId)
+                                    }
+                                    detail.title to detail.year
+                                },
+                            )
                         }.getOrNull()
                     } else {
                         AddonStreamProvider(baseUrl = installed.baseUrl, displayName = installed.name)

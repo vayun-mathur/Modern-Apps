@@ -114,6 +114,8 @@ data class InstalledAddon(
     val kind: String = AddonKind.HTTP,
     /** Full plugin file source; only set when [kind] is [AddonKind.JS]. */
     val jsSource: String = "",
+    /** Per-addon settings JSON, passed to JS plugins as their resolve config. */
+    val configJson: String = "{}",
 )
 
 /** Addon kinds: URL (Stremio HTTP) vs installable JavaScript plugin. */

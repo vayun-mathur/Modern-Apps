@@ -10,14 +10,12 @@
 // licence details the login returns) back into the config. Playback then
 // uses the saved cookie, re-signing-in automatically when none is stored.
 //
+// That is the only input: username + password. The app passes the catalog
+// title to resolve() itself, fetched through its keyless TMDB proxy (the
+// TMDB key stays on the server), and device/license defaults are internal.
+//
 // Manual config (per-addon config JSON) still works:
-//   {
-//     "tmdbApiKey": "<your TMDB api key>",
-//     "username": "<Paramount+ email>", "password": "<password>",
-//     "cookie": "", "deviceType": "androidphone", "licenseUrl": ""
-//   }
-// - tmdbApiKey is required: the plugin only receives a TMDB id, so it looks
-//   the title up on TMDB before searching Paramount+.
+//   { "username": "<Paramount+ email>", "password": "<password>" }
 // - username/password (or a cookie) are required for subscription (locked)
 //   content. Without them only free/unlocked items can resolve.
 // - licenseUrl is optional: set it when a title's stream is a Widevine DASH
@@ -156,16 +154,20 @@ function normTitle(s) {
 }
 
 function tmdbTitle(c, args) {
-    if (!c.tmdbApiKey) {
-        throw new Error("Set tmdbApiKey in the Paramount+ plugin settings");
+    // Preferred: the app passes the catalog title itself, fetched through
+    // its keyless TMDB proxy (the TMDB key stays on the server and never
+    // reaches this plugin or the device config).
+    if (args.title) return args.title;
+    // Legacy fallback for a manually configured key.
+    if (c.tmdbApiKey) {
+        var kind = args.type === "series" ? "tv" : "movie";
+        var url = TMDB_BASE + "/" + kind + "/" + args.tmdb +
+            "?api_key=" + encodeURIComponent(c.tmdbApiKey);
+        var j = fetchJson(url, {});
+        var title = j.title || j.name || "";
+        if (title) return title;
     }
-    var kind = args.type === "series" ? "tv" : "movie";
-    var url = TMDB_BASE + "/" + kind + "/" + args.tmdb +
-        "?api_key=" + encodeURIComponent(c.tmdbApiKey);
-    var j = fetchJson(url, {});
-    var title = j.title || j.name || "";
-    if (!title) throw new Error("TMDB has no title for id " + args.tmdb);
-    return title;
+    throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
 }
 
 function searchParamount(c, title) {

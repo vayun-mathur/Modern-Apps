@@ -14,22 +14,13 @@ cookie (and any licence details) into the addon config, and playback uses
 it — re-signing-in automatically when no cookie is stored. Credentials and
 session are stored only in the app's encrypted on-device database.
 
-You can still set the config JSON by hand instead:
-
-```json
-{
-  "tmdbApiKey": "<your TMDB api key>",
-  "username": "<Paramount+ email>",
-  "password": "<password>",
-  "deviceType": "androidphone",
-  "licenseUrl": ""
-}
-```
-
-- `tmdbApiKey` (required): the plugin receives only a TMDB id, so it looks
-  the title up on TMDB, then searches Paramount+ by title.
-- `username`/`password` (or a manually captured `cookie`) are required for
-  locked/subscription titles.
+Username and password are the only input. UniFlix passes the catalog
+title into the plugin itself, fetched through its keyless TMDB proxy —
+the TMDB key stays on the server and never appears in the app, the
+plugin, or any on-device config. You can still set the config JSON by
+hand instead (`{"username": "…", "password": "…"}`); every other value
+(device type, licence endpoint) has an internal default or comes back
+from the sign-in response.
 - `licenseUrl` (optional): licence endpoint for Widevine DASH titles.
   Clear streams need none. UniFlix passes this to the platform Widevine
   CDM, which still acquires the licence from Paramount's server — DRM is

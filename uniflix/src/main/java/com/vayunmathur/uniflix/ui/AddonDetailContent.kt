@@ -123,7 +123,14 @@ fun AddonDetailContent(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                Text("Addon settings (JSON)", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (entity.kind == AddonKind.JS) {
+                        "Advanced settings (JSON, optional)"
+                    } else {
+                        "Addon settings (JSON)"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 OutlinedTextField(
                     value = configDraft,
                     onValueChange = { configDraft = it },

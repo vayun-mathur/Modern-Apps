@@ -17,6 +17,9 @@ private data class JsResolveArgs(
     val episode: Int = 0,
     val server: String? = null,
     val config: String = "{}",
+    /** Catalog title from the app's keyless TMDB proxy, so plugins need no TMDB key of their own. */
+    val title: String = "",
+    val year: Int? = null,
 )
 
 @Serializable
@@ -80,20 +83,28 @@ class JsStreamProvider(
     private val displayName: String,
     private val configJson: String = "{}",
     private val network: NetworkBridge = NetworkClientBridge,
+    /**
+     * Catalog title/year for a TMDB id from the app's keyless TMDB proxy
+     * (the server holds the TMDB key), so plugins never need a key of
+     * their own. Null when the catalog page cannot be loaded.
+     */
+    private val titleFor: suspend (tmdbId: Int, mediaType: MediaType) -> Pair<String, Int?>? =
+        { _, _ -> null },
 ) : StreamProvider() {
     override val name: String get() = displayName
     override val supports4k: Boolean = false
 
     private fun engine() = JsPluginEngine(manifest, network)
 
-    override suspend fun resolve(
+    private suspend fun argsJson(
         tmdbId: Int,
         mediaType: MediaType,
         season: Int,
         episode: Int,
         server: String?,
-    ): VideoSource {
-        val args = pluginJson.encodeToString(
+    ): String {
+        val catalog = runCatching { titleFor(tmdbId, mediaType) }.getOrNull()
+        return pluginJson.encodeToString(
             JsResolveArgs.serializer(),
             JsResolveArgs(
                 tmdb = tmdbId,
@@ -102,8 +113,20 @@ class JsStreamProvider(
                 episode = episode,
                 server = server,
                 config = configJson,
+                title = catalog?.first ?: "",
+                year = catalog?.second,
             ),
         )
+    }
+
+    override suspend fun resolve(
+        tmdbId: Int,
+        mediaType: MediaType,
+        season: Int,
+        episode: Int,
+        server: String?,
+    ): VideoSource {
+        val args = argsJson(tmdbId, mediaType, season, episode, server)
         val raw = runCatching { engine().resolve(args) }.getOrElse { failResolve(wrap(it)) }
         val result = runCatching {
             pluginJson.decodeFromString(JsResolveResult.serializer(), raw)
@@ -118,16 +141,7 @@ class JsStreamProvider(
         season: Int,
         episode: Int,
     ): List<VideoSource> {
-        val args = pluginJson.encodeToString(
-            JsResolveArgs.serializer(),
-            JsResolveArgs(
-                tmdb = tmdbId,
-                type = if (mediaType == MediaType.TV) "series" else "movie",
-                season = season,
-                episode = episode,
-                config = configJson,
-            ),
-        )
+        val args = argsJson(tmdbId, mediaType, season, episode, server = null)
         val raw = runCatching { engine().alternates(args) }.getOrElse { return emptyList() }
         if (raw.isBlank()) return emptyList()
         val list = runCatching {

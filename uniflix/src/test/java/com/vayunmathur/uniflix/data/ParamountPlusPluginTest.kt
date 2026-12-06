@@ -58,6 +58,9 @@ class ParamountPlusPluginTest {
         displayName = "Paramount+",
         configJson = config,
         network = bridge(),
+        // The app supplies the catalog title via its keyless TMDB proxy;
+        // the plugin never sees a TMDB key.
+        titleFor = { _, _ -> "Space Show" to 2024 },
     )
 
     @Test
@@ -90,12 +93,12 @@ class ParamountPlusPluginTest {
     }
 
     @Test
-    fun missing_tmdb_key_is_a_clear_settings_error() { runBlocking {
-        val failure = assertFailsWith<IllegalStateException> {
-            provider("""{"cookie":"sess=1"}""")
-                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
-        }
-        assertTrue(failure.message!!.contains("tmdbApiKey"), failure.message)
+    fun resolve_needs_no_tmdb_key_only_credentials() { runBlocking {
+        // No tmdbApiKey anywhere: the host-passed title is enough, and the
+        // stored session cookie is used for the stream request.
+        val source = provider("""{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
     }
     }
 
