@@ -112,6 +112,54 @@ internal fun configString(configJson: String, key: String): String? =
             ?.let { (it as? JsonPrimitive)?.content }
     }.getOrNull()
 
+/**
+ * Config keys a maintained plugin returns from `login()` (or a refreshed
+ * resolve) — as opposed to credentials (`username`/`password`) or user-set
+ * options (`viewableId`, `appKey`, …). Presence of any non-blank one means
+ * the addon holds a saved session. Union of the four maintained plugins'
+ * session tables in `plugins/README.md`.
+ */
+internal val ADDON_SESSION_KEYS: Set<String> = setOf(
+    "cookie", "accessToken", "refreshToken", "masterToken", "userIdToken",
+    "esn", "securityLevel", "applicationSessionId", "keyId", "hmacKey",
+    "deviceAssertion", "apiKey", "configJson", "expiresAt", "profileId",
+)
+
+/** Non-blank string keys present in a config JSON object string. */
+internal fun configKeys(configJson: String): Set<String> = runCatching {
+    configJsonFormat.parseToJsonElement(configJson).jsonObject.entries
+        .filter { (it.value as? JsonPrimitive)?.content?.isNotBlank() == true }
+        .map { it.key }.toSet()
+}.getOrDefault(emptySet())
+
+/** True when the config holds any saved session key (see [ADDON_SESSION_KEYS]). */
+internal fun isAddonSignedIn(configJson: String): Boolean =
+    configKeys(configJson).any { it in ADDON_SESSION_KEYS }
+
+/** Returns [configJson] with [keys] removed; other keys (credentials, options) are kept. */
+internal fun removeConfigKeys(configJson: String, keys: Set<String>): String {
+    val base = runCatching {
+        configJsonFormat.parseToJsonElement(configJson).jsonObject
+    }.getOrDefault(JsonObject(emptyMap()))
+    return JsonObject(base.filterKeys { it !in keys }).toString()
+}
+
+/**
+ * The plugin's own error text for the UI/badge, verbatim except [secrets]
+ * redacted and a 280-char cap. JS plugins deliberately surface the server's
+ * reply (status + body excerpt); mapping that through `friendlyError` would
+ * replace it with a generic string and hide why sign-in failed, so JS-addon
+ * failures use this instead. URL-addon failures keep `friendlyError`.
+ */
+internal fun pluginErrorText(error: Throwable?, vararg secrets: String): String {
+    var text = error?.message?.trim().orEmpty()
+    if (text.isBlank()) text = "The addon failed without an error message."
+    for (secret in secrets) {
+        if (secret.isNotBlank()) text = text.replace(secret, "•••")
+    }
+    return if (text.length > 280) text.take(277).trimEnd() + "…" else text
+}
+
 /** One addon row in the manager: entity plus whether it is the default. */
 data class AddonRow(
     val entity: AddonEntity,
@@ -128,6 +176,9 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
     var adding by mutableStateOf(false)
         private set
     var refreshing by mutableStateOf(false)
+        private set
+    /** dbId of the addon whose `login()` is currently running, or null. */
+    var signingInDbId by mutableStateOf<Long?>(null)
         private set
 
     val addons = combine(repository.addons, prefs.defaultAddonDbId) { entities, defaultId ->
@@ -196,7 +247,19 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                         updatedAt = System.currentTimeMillis(),
                     ),
                 )
-                AppMessages.show("Added ${manifest.name}")
+                // Re-importing the same plugin id replaces its source in
+                // place (config, enabled, priority and dbId are preserved
+                // by the copy above), so say so instead of "Added".
+                val versionSuffix = manifest.version.ifBlank { "" }.let { v ->
+                    if (v.isBlank()) "" else " v$v"
+                }
+                AppMessages.show(
+                    if (existing != null) {
+                        "Updated ${manifest.name}$versionSuffix"
+                    } else {
+                        "Added ${manifest.name}$versionSuffix"
+                    },
+                )
             }.onFailure {
                 Log.error(TAG, "Add plugin failed: ${it.message}", it)
                 AppMessages.show(getApplication<Application>().friendlyError(it))
@@ -350,7 +413,9 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 val detail = if (servers.isEmpty()) "no servers listed" else "${servers.size} server(s)"
                 AppMessages.show("${row.entity.name} works ($detail)")
             }.onFailure {
-                val message = getApplication<Application>().friendlyError(it)
+                val message = pluginErrorText(
+                    it, configString(row.entity.configJson, "password") ?: "",
+                )
                 repository.setAddonError(row.entity.dbId, message)
                 Log.error(TAG, "Test plugin failed: ${it.message}", it)
                 AppMessages.show(message)
@@ -369,8 +434,25 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
      * runs the plugin's `login()`, and merges the returned session details
      * (cookie, licence info) back into the config for playback.
      */
+    /**
+     * Signs a JS addon out locally: clears only the session keys [login]
+     * returned (see [ADDON_SESSION_KEYS]), keeping the saved username /
+     * password and any user-set options (e.g. Netflix `viewableId`) so the
+     * next Sign in or lazy resolve can re-login without re-typing. There is
+     * no server-side logout call in the plugin contract.
+     */
+    fun signOutAddon(dbId: Long) {
+        viewModelScope.launch {
+            val entity = repository.addonById(dbId) ?: return@launch
+            repository.setAddonConfig(dbId, removeConfigKeys(entity.configJson, ADDON_SESSION_KEYS))
+            repository.setAddonError(dbId, null)
+            AppMessages.show("Signed out of ${entity.name}")
+        }
+    }
+
     fun signInAddon(dbId: Long, username: String, password: String) {
         viewModelScope.launch {
+            signingInDbId = dbId
             runCatching {
                 val entity = repository.addonById(dbId) ?: error("Addon not found")
                 val withCredentials = mergeConfigJson(
@@ -398,11 +480,14 @@ class AddonsViewModel(app: Application) : AndroidViewModel(app) {
                 repository.setAddonError(dbId, null)
                 AppMessages.show("Signed in to ${entity.name}")
             }.onFailure {
-                val message = getApplication<Application>().friendlyError(it)
+                // Verbatim plugin/server text, persisted on the row badge
+                // (lastError) as well as shown, so it survives the message.
+                val message = pluginErrorText(it, username, password)
                 repository.setAddonError(dbId, message)
                 Log.error(TAG, "Addon sign-in failed: ${it.message}", it)
                 AppMessages.show(message)
             }
+            signingInDbId = null
         }
     }
 }
