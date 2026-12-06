@@ -148,6 +148,42 @@ class JsPluginEngineTest {
     }
 
     @Test
+    fun infinite_js_loop_hits_evaluation_timeout() { runBlocking {
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ while (true) {} }"),
+            stubBridge,
+            timeoutMs = 500,
+        )
+        val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+        assertTrue(failure.message!!.contains("imed out"), failure.message)
+    }
+    }
+
+    @Test
+    fun ufetch_rejects_non_https_and_non_public_hosts() { runBlocking {
+        for (bad in listOf(
+            "http://example.com/", "https://127.0.0.1/admin", "https://192.168.1.1/",
+            "https://169.254.169.254/latest/meta-data/", "https://10.0.0.5/",
+            "https://172.16.0.9/", "https://[::1]/", "https://localhost:8443/",
+            "https://router.local/", "https://100.64.1.1/",
+        )) {
+            val engine = JsPluginEngine(
+                manifest("function resolve(a){ __ufetch('$bad', 'GET', '{}', null); return '{}'; }"),
+                stubBridge,
+            )
+            val failure = assertFailsWith<IllegalStateException> { engine.resolve("{}") }
+            assertTrue(failure.message!!.contains("__ufetch"), "$bad -> ${failure.message}")
+        }
+        // Public HTTPS passes the guard (stub bridge answers).
+        val ok = JsPluginEngine(
+            manifest("function resolve(a){ var r = JSON.parse(__ufetch('https://8.8.8.8/', 'GET', '{}', null)); return JSON.stringify({s: r.status}); }"),
+            stubBridge,
+        )
+        assertEquals("""{"s":200}""", ok.resolve("{}"))
+    }
+    }
+
+    @Test
     fun network_hang_hits_wall_clock_timeout() { runBlocking {
         val hanging = object : NetworkBridge {
             override suspend fun fetch(

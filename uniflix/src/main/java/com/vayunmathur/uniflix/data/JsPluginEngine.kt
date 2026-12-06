@@ -82,6 +82,57 @@ object NetworkClientBridge : NetworkBridge {
 
 private val bridgeJson = Json { ignoreUnknownKeys = true }
 
+private const val MAX_WASM_INSTANCES = 8
+private const val MAX_WASM_BYTES = 8 * 1024 * 1024
+private const val MAX_WASM_ALLOC_BYTES = 8 * 1024 * 1024
+
+/**
+ * SSRF guard for plugin fetches: HTTPS only, and no loopback, private,
+ * link-local, CGNAT, or local-name hosts. An installed plugin is trusted
+ * code chosen by the user, but a buggy or malicious one must not turn the
+ * phone into a probe of the LAN, router admin pages, or cloud metadata
+ * endpoints. Hostname-to-private DNS rebinding cannot be fully excluded
+ * here (the bridge resolves at connect time); see the security notes in
+ * `uniflix/AGENTS.md`.
+ */
+internal fun validatePluginFetchUrl(url: String) {
+    val uri = runCatching { java.net.URI(url) }.getOrElse {
+        error("__ufetch: invalid URL")
+    }
+    if (!uri.scheme.equals("https", ignoreCase = true)) {
+        error("__ufetch: only https URLs are allowed")
+    }
+    val host = uri.host?.lowercase()?.trimEnd('.')
+        ?: error("__ufetch: URL must have a host")
+    if (host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+        host.endsWith(".internal") || host.endsWith(".home.arpa")
+    ) {
+        error("__ufetch: local hosts are not allowed")
+    }
+    if (isNonPublicIpLiteral(host)) {
+        error("__ufetch: non-public IP hosts are not allowed")
+    }
+}
+
+private fun isNonPublicIpLiteral(host: String): Boolean {
+    val h = host.removeSurrounding("[", "]")
+    if (':' in h) {
+        val lower = h.lowercase()
+        return lower == "::1" || lower == "::" ||
+            lower.startsWith("fe8") || lower.startsWith("fe9") ||
+            lower.startsWith("fea") || lower.startsWith("feb") ||
+            lower.startsWith("fc") || lower.startsWith("fd") ||
+            lower.startsWith("::ffff:127.") || lower.startsWith("::ffff:10.") ||
+            lower.startsWith("::ffff:192.168.") || lower.startsWith("::ffff:169.254.")
+    }
+    val parts = h.split('.')
+    if (parts.size != 4 || parts.any { it.toIntOrNull() == null }) return false
+    val a = parts[0].toInt(); val b = parts[1].toInt()
+    return a == 0 || a == 10 || a == 127 || a >= 224 ||
+        (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
+        (a == 169 && b == 254) || (a == 100 && b in 64..127)
+}
+
 /**
  * Joins multi-value response headers with newlines, merging names that
  * differ only by case under the first-seen name (HTTP field names are
@@ -120,6 +171,8 @@ private class WasmTable {
     private val instances = mutableMapOf<Int, Instance>()
 
     fun add(bytes: ByteArray): Int {
+        if (bytes.size > MAX_WASM_BYTES) error("__uwasm: module too large (${bytes.size} bytes, max $MAX_WASM_BYTES)")
+        if (instances.size >= MAX_WASM_INSTANCES) error("__uwasm: too many live instances (max $MAX_WASM_INSTANCES)")
         // Zero-import modules take the empty-imports path; the default memory
         // factory is ByteBufferMemory, the Android-preferred implementation.
         // Never select ByteArrayMemory (VarHandle/MethodHandles).
@@ -297,6 +350,7 @@ class JsPluginEngine(
         qjs.function("__ufetch") { args ->
             val url = args.getOrNull(0) as? String ?: error("__ufetch: url must be a string")
             if (url.isBlank()) error("__ufetch: url must not be blank")
+            validatePluginFetchUrl(url)
             val method = (args.getOrNull(1) as? String ?: "GET").ifBlank { "GET" }
             val headersJson = args.getOrNull(2) as? String ?: "{}"
             val body = args.bytesOrNull(3)
@@ -372,6 +426,7 @@ class JsPluginEngine(
         qjs.function("__uwasm_alloc") { args ->
             val handle = args.int(0, "__uwasm_alloc")
             val size = args.int(1, "__uwasm_alloc")
+            if (size < 0 || size > MAX_WASM_ALLOC_BYTES) error("__uwasm_alloc: size out of range")
             table.get(handle).export("alloc").apply(size.toLong())[0].toInt()
         }
         qjs.function("__uwasm_write") { args ->
