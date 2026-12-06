@@ -15,11 +15,12 @@ import kotlinx.serialization.json.Json
  * - Data items carry the snapshot: [SNAPSHOT_PATH] phone -> watch
  *   and [WATCH_STATE_PATH] watch -> phone. Delivery needs a live session;
  *   each side persists what it receives and republishes on reconnect.
- * - Messages carry one ephemeral command, [REQUEST_SYNC_PATH]
- *   watch -> phone: the watch asks for a fresh snapshot. That is the only
- *   watch-originated write. There is no event editing or RSVP: the phone's
- *   calendar model has no attendee/self-status for its local calendars, so
- *   inventing an RSVP write would fake a change the provider never made.
+ * - Messages carry ephemeral commands, watch -> phone: [REQUEST_SYNC_PATH]
+ *   asks for a fresh snapshot, and [OP_PATH] asks the phone to delete one
+ *   event (the provider delete the phone UI performs). There is no event
+ *   editing or RSVP: the phone's calendar model has no attendee/self-status
+ *   for its local calendars, so inventing an RSVP write would fake a change
+ *   the provider never made.
  */
 object WearCalendarProtocol {
     /** WearLink appId the phone requires in the peer handshake. */
@@ -33,6 +34,9 @@ object WearCalendarProtocol {
 
     /** Message path (watch -> phone): ask the phone to publish a fresh snapshot. */
     const val REQUEST_SYNC_PATH = "/calendar/request-sync"
+
+    /** Message path (watch -> phone): one [WearCalendarOp] for the phone to apply. */
+    const val OP_PATH = "/calendar/op"
 
     /** Days ahead of the window start included in a snapshot. */
     const val WINDOW_DAYS = 30
@@ -73,6 +77,19 @@ data class WearCalendarEvent(
     val allDay: Boolean = false,
     val timezone: String = "UTC",
 )
+
+/** One watch-originated operation ([WearCalendarProtocol.OP_PATH]). */
+@Serializable
+data class WearCalendarOp(
+    /** Only [OP_DELETE_EVENT] exists; anything else is ignored by the phone. */
+    val kind: String = OP_DELETE_EVENT,
+    /** Phone provider event id to delete (the whole event, as the phone UI's series delete). */
+    val eventId: Long = 0L,
+) {
+    companion object {
+        const val OP_DELETE_EVENT = "delete_event"
+    }
+}
 
 /** The phone's bounded calendar snapshot for the watch ([WearCalendarProtocol.SNAPSHOT_PATH]). */
 @Serializable

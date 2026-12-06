@@ -5,7 +5,9 @@ import android.content.Intent
 import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
+import android.provider.CalendarContract
 import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
+import com.vayunmathur.library.wearlink.calendar.WearCalendarOp
 import com.vayunmathur.library.wearlink.calendar.WearCalendarProtocol
 import com.vayunmathur.library.wearlink.calendar.WearCalendarSnapshot
 import com.vayunmathur.library.wearlink.calendar.WearWatchState
@@ -97,6 +99,15 @@ class WearCalendarSync private constructor(context: Context) {
                 runCatching { appContext.startActivity(Intent(appContext, com.vayunmathur.calendar.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("wear_open_id", body.decodeToString())) }
                 return
             }
+            if (path == WearCalendarProtocol.OP_PATH) {
+                val op = runCatching {
+                    WearCalendarProtocol.json.decodeFromString<WearCalendarOp>(body.decodeToString())
+                }.getOrNull() ?: return
+                if (op.kind == WearCalendarOp.OP_DELETE_EVENT && op.eventId != 0L) {
+                    scope.launch { deleteEvent(op.eventId) }
+                }
+                return
+            }
             if (path != WearCalendarProtocol.REQUEST_SYNC_PATH) return
             scope.launch { publishSnapshot() }
         }
@@ -159,6 +170,31 @@ class WearCalendarSync private constructor(context: Context) {
         } else {
             Log.status(TAG, "publish snapshot not delivered (conduit link not connected)")
         }
+    }
+
+    /** Delete one event exactly as the phone UI does, then republish so the watch converges. */
+    private suspend fun deleteEvent(eventId: Long) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val deleted = appContext.contentResolver.delete(
+                    CalendarContract.Events.CONTENT_URI,
+                    "${CalendarContract.Events._ID} = ?",
+                    arrayOf(eventId.toString()),
+                )
+                if (deleted == 0) {
+                    // Provider refused (read-only calendar): flag it, as the phone UI does.
+                    appContext.contentResolver.update(
+                        CalendarContract.Events.CONTENT_URI,
+                        android.content.ContentValues().apply {
+                            put(CalendarContract.Events.DELETED, 1)
+                        },
+                        "${CalendarContract.Events._ID} = ?",
+                        arrayOf(eventId.toString()),
+                    )
+                }
+            }.onFailure { Log.status(TAG, "watch delete failed: ${it.message}") }
+        }
+        publishSnapshot()
     }
 
     private fun buildSnapshot(): WearCalendarSnapshot? =
