@@ -37,9 +37,19 @@ class WatchFaceGeometryTest {
     }
 
     @Test
-    fun `catalogue has five faces with distinct labels`() {
-        assertEquals(5, WatchFaceSpec.entries.size)
-        assertEquals(5, WatchFaceSpec.entries.map { it.labelRes }.distinct().size)
-        assertEquals(2, WatchFaceSpec.entries.count { it.isDigital })
+    fun `catalogue has thirty four faces with distinct labels`() {
+        assertEquals(34, WatchFaceSpec.entries.size)
+        assertEquals(34, WatchFaceSpec.entries.map { it.labelRes }.distinct().size)
+        assertEquals(34, WatchFaceSpec.entries.map { it.style }.distinct().size)
+    }
+
+    @Test
+    fun `word time and date line come from the clock`() {
+        val time = ZonedDateTime.of(2026, 1, 5, 6, 30, 0, 0, zone)
+        assertEquals("SIX 30", WatchFaceGeometry.wordTime(time))
+        assertEquals("06:30", WatchFaceGeometry.digitalTimePadded(time))
+        assertTrue(WatchFaceGeometry.dateLine(time).startsWith("MON"))
+        assertEquals(180f, WatchFaceGeometry.arcSweepDegrees(0.5f))
+        assertTrue(WatchFaceGeometry.dayFraction(time) in 0f..1f)
     }
 }

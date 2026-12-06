@@ -51,6 +51,34 @@ object WatchFaceGeometry {
         return "%d:%02d".format(hour12, time.minute)
     }
 
+    /** Fraction of the day elapsed, 0.0-1.0. */
+    fun dayFraction(time: ZonedDateTime): Float =
+        (time.hour * 3600f + time.minute * 60f + time.second) / 86400f
+
+    /** "H:MM" padded hour, e.g. "09:05". */
+    fun digitalTimePadded(time: ZonedDateTime): String {
+        val hour12 = when (val h = time.hour % 12) { 0 -> 12; else -> h }
+        return "%02d:%02d".format(hour12, time.minute)
+    }
+
+    /** Sweep in degrees for a 0.0-1.0 fraction of a full circle. */
+    fun arcSweepDegrees(fraction: Float): Float = 360f * fraction.coerceIn(0f, 1f)
+
+    /** Index of the current hour segment among [segments] equal segments of 12h. */
+    fun hourSegment(time: ZonedDateTime, segments: Int): Int =
+        ((time.hour % 12) * segments / 12).coerceIn(0, segments - 1)
+
+    /** Word-clock phrase in words, e.g. "SIX THIRTY" (5-minute rounding omitted). */
+    fun wordTime(time: ZonedDateTime): String {
+        val hours = listOf("TWELVE","ONE","TWO","THREE","FOUR","FIVE","SIX","SEVEN","EIGHT","NINE","TEN","ELEVEN")
+        val hourWord = hours[time.hour % 12]
+        return if (time.minute == 0) "$hourWord O'CLOCK" else "$hourWord ${"%02d".format(time.minute)}"
+    }
+
+    /** "MON 06" style short date line from the clock itself. */
+    fun dateLine(time: ZonedDateTime): String =
+        "%s %02d".format(time.dayOfWeek.name.take(3), time.dayOfMonth)
+
     /** Whole-second hand angle snapped down (ambient-friendly). */
     fun steppedSecondAngleDegrees(time: ZonedDateTime): Float =
         floor(secondAngleDegrees(time).toDouble()).toFloat()

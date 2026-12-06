@@ -9,11 +9,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.SurfaceHolder
 import androidx.wear.watchface.CanvasType
-import androidx.wear.watchface.ComplicationSlotsManager
 import androidx.wear.watchface.Renderer
-import androidx.wear.watchface.WatchFace
-import androidx.wear.watchface.WatchFaceService
-import androidx.wear.watchface.WatchFaceType
 import androidx.wear.watchface.WatchState
 import androidx.wear.watchface.style.CurrentUserStyleRepository
 import com.vayunmathur.watch.wear.domain.WatchFaceGeometry
@@ -58,12 +54,13 @@ class WatchFaceRenderer(
         sharedAssets: NoAssets,
     ) {
         canvas.drawColor(Color.BLACK)
-        when (spec) {
-            WatchFaceSpec.ANALOG -> drawAnalog(canvas, bounds, zonedDateTime, pilot = false)
-            WatchFaceSpec.PILOT -> drawAnalog(canvas, bounds, zonedDateTime, pilot = true)
-            WatchFaceSpec.CONCENTRIC -> drawConcentric(canvas, bounds, zonedDateTime)
-            WatchFaceSpec.DIGITAL_BOLD -> drawDigitalBold(canvas, bounds, zonedDateTime)
-            WatchFaceSpec.MODULAR -> drawModular(canvas, bounds, zonedDateTime)
+        when (spec.style) {
+            WatchFaceStyle.ANALOG -> drawAnalog(canvas, bounds, zonedDateTime, pilot = false)
+            WatchFaceStyle.PILOT -> drawAnalog(canvas, bounds, zonedDateTime, pilot = true)
+            WatchFaceStyle.CONCENTRIC -> drawConcentric(canvas, bounds, zonedDateTime)
+            WatchFaceStyle.DIGITAL_BOLD -> drawDigitalBold(canvas, bounds, zonedDateTime)
+            WatchFaceStyle.MODULAR -> drawModular(canvas, bounds, zonedDateTime)
+            else -> WatchFaceExtraRenderer.draw(this, spec, canvas, bounds, zonedDateTime)
         }
     }
 
@@ -187,7 +184,7 @@ class WatchFaceRenderer(
         }
     }
 
-    private fun drawHand(
+    internal fun drawHand(
         canvas: Canvas,
         cx: Float,
         cy: Float,
@@ -207,18 +204,18 @@ class WatchFaceRenderer(
         )
     }
 
-    private fun drawCenteredText(canvas: Canvas, text: String, x: Float, y: Float, paint: Paint) {
+    internal fun drawCenteredText(canvas: Canvas, text: String, x: Float, y: Float, paint: Paint) {
         val textBounds = Rect()
         paint.getTextBounds(text, 0, text.length, textBounds)
         canvas.drawText(text, x - textBounds.exactCenterX(), y - textBounds.exactCenterY(), paint)
     }
 
-    private fun paint(color: Int, style: Paint.Style): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    internal fun paint(color: Int, style: Paint.Style): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
         this.style = style
     }
 
-    private fun textPaint(color: Int, size: Float, bold: Boolean): Paint =
+    internal fun textPaint(color: Int, size: Float, bold: Boolean): Paint =
         paint(color, Paint.Style.FILL).apply {
             textSize = size
             typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -230,32 +227,3 @@ class WatchFaceRenderer(
         const val ACCENT = 0xFF8AB4F8.toInt()
     }
 }
-
-/** Base service wiring one [WatchFaceSpec] to a system watch face. */
-abstract class WatchWatchFaceService(
-    private val spec: WatchFaceSpec,
-) : WatchFaceService() {
-
-    override suspend fun createWatchFace(
-        surfaceHolder: SurfaceHolder,
-        watchState: WatchState,
-        complicationSlotsManager: ComplicationSlotsManager,
-        currentUserStyleRepository: CurrentUserStyleRepository,
-    ): WatchFace {
-        val renderer = WatchFaceRenderer(spec, surfaceHolder, currentUserStyleRepository, watchState)
-        return WatchFace(
-            if (spec.isDigital) WatchFaceType.DIGITAL else WatchFaceType.ANALOG,
-            renderer,
-        )
-    }
-}
-
-class AnalogWatchFaceService : WatchWatchFaceService(WatchFaceSpec.ANALOG)
-
-class PilotWatchFaceService : WatchWatchFaceService(WatchFaceSpec.PILOT)
-
-class ConcentricWatchFaceService : WatchWatchFaceService(WatchFaceSpec.CONCENTRIC)
-
-class DigitalBoldWatchFaceService : WatchWatchFaceService(WatchFaceSpec.DIGITAL_BOLD)
-
-class ModularWatchFaceService : WatchWatchFaceService(WatchFaceSpec.MODULAR)
