@@ -403,6 +403,63 @@ class JsPluginEngineTest {
     }
 
     @Test
+    fun widevine_session_is_closed_at_call_end_when_plugin_forgets() { runBlocking {
+        val closed = mutableListOf<String>()
+        val fakeCrypto = object : WidevineCrypto {
+            override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) {}
+            override fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray) = plain
+            override fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray) = cipher
+            override fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray) = data
+            override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray) = true
+            override fun closeSession(sessionId: ByteArray) { closed += sessionId.decodeToString() }
+        }
+        val sid = java.util.Base64.getEncoder().encodeToString("sess-1".toByteArray())
+        val engine = JsPluginEngine(
+            manifest("function resolve(a){ __udrm_widevine_keyrequest(); return '{}'; }"),
+            stubBridge,
+            widevineKeyRequest = {
+                """{"keyRequest":"","provisionRequest":"","duid":"","sessionId":"$sid","securityLevel":"L3"}"""
+            },
+            widevineCrypto = fakeCrypto,
+        )
+        engine.resolve("{}")
+        assertEquals(listOf("sess-1"), closed)
+    }
+    }
+
+    @Test
+    fun widevine_session_closed_by_plugin_is_not_closed_twice() { runBlocking {
+        val closed = mutableListOf<String>()
+        val fakeCrypto = object : WidevineCrypto {
+            override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) {}
+            override fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray) = plain
+            override fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray) = cipher
+            override fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray) = data
+            override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray) = true
+            override fun closeSession(sessionId: ByteArray) { closed += sessionId.decodeToString() }
+        }
+        val sidBytes = "sess-2".toByteArray()
+        val sid = java.util.Base64.getEncoder().encodeToString(sidBytes)
+        val engine = JsPluginEngine(
+            manifest(
+                "function resolve(a){ var w = JSON.parse(__udrm_widevine_keyrequest());" +
+                    " function b64d(s){ var B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';" +
+                    " var o=[]; var acc=0,n=0; for(var i=0;i<s.length;i++){ var v=B.indexOf(s[i]); if(v<0) continue;" +
+                    " acc=(acc<<6)|v; n+=6; if(n>=8){ n-=8; o.push((acc>>n)&255); } } return new Uint8Array(o); }" +
+                    " __uwv_close(b64d(w.sessionId)); return '{}'; }",
+            ),
+            stubBridge,
+            widevineKeyRequest = {
+                """{"keyRequest":"","provisionRequest":"","duid":"","sessionId":"$sid","securityLevel":"L3"}"""
+            },
+            widevineCrypto = fakeCrypto,
+        )
+        engine.resolve("{}")
+        assertEquals(listOf("sess-2"), closed)
+    }
+    }
+
+    @Test
     fun wasm_new_without_bytes_errors() { runBlocking {
         val engine = JsPluginEngine(
             manifest("function resolve(a){ __uwasm_new(new Uint8Array(0)); return '{}'; }"),

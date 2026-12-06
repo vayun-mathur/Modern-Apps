@@ -31,6 +31,9 @@ private const val BRIDGE_CONNECT_TIMEOUT_MS = 10_000L
 private const val BRIDGE_READ_TIMEOUT_MS = 15_000L
 private const val GCM_TAG_BITS = 128
 
+/** Max CDM sessions one plugin call may hold open at once (prevents CDM exhaustion). */
+private const val MAX_WIDEVINE_SESSIONS_PER_CALL = 4
+
 /** One bridged HTTP response, mirroring NetworkClient's RawResponse. */
 data class FetchResult(
     val status: Int,
@@ -150,8 +153,7 @@ private class WasmTable {
  *   securityLevel} from the platform Widevine CDM (streaming key request and provisioning
  *   request are distinct byte strings; `duid` is the device unique id, `sessionId` the
  *   opened CDM session — they are not interchangeable). The CDM session stays open in
- *   the host so a key response can be loaded into it; any session a plugin
- *   leaves open is closed by the host when the call ends.
+ *   the host so a key response can be loaded into it.
  * - `__uwv_provide(sessionId, keyResponse)` / `__uwv_encrypt(sessionId, keyId, iv, plain)` /
  *   `__uwv_decrypt(sessionId, keyId, iv, cipher)` / `__uwv_sign(sessionId, keyId, data)` /
  *   `__uwv_verify(sessionId, keyId, data, signature)` / `__uwv_close(sessionId)` ->
@@ -201,17 +203,17 @@ class JsPluginEngine(
         val qjs = runCatching { QuickJs.create(Dispatchers.Default) }.getOrElse {
             error("'${manifest.name}' could not start JS runtime: ${it.message}")
         }
-        // CDM sessions opened via __udrm_widevine_keyrequest during this
-        // call (sessionId base64). The plugin should __uwv_close them, but
-        // a plugin that throws or forgets must not leak a CDM session per
-        // call on device, so any still tracked at call end are closed here.
-        val openCdmSessions = mutableSetOf<String>()
+        // CDM sessions this call opened and has not yet closed via
+        // __uwv_close; the finally below closes any remainder so a plugin
+        // that forgets, throws, or times out cannot leak CDM sessions
+        // (WidevineBridge keeps them in a global map across calls).
+        val openWidevineSessions = mutableListOf<ByteArray>()
         try {
             qjs.evaluationTimeoutMillis = timeoutMs
             val wasm = WasmTable()
             defineFetch(qjs)
             defineWasm(qjs, wasm)
-            defineCrypto(qjs, openCdmSessions)
+            defineCrypto(qjs, openWidevineSessions)
             defineSaveConfig(qjs)
             return withTimeout(timeoutMs) {
                 runCatching {
@@ -252,12 +254,10 @@ class JsPluginEngine(
             qjs.interruptEvaluation()
             throw IllegalStateException("'${manifest.name}' timed out after ${timeoutMs}ms", e)
         } finally {
-            for (sessionIdB64 in openCdmSessions.toList()) {
-                runCatching {
-                    widevineCrypto.closeSession(java.util.Base64.getDecoder().decode(sessionIdB64))
-                }
+            for (sessionId in openWidevineSessions) {
+                runCatching { widevineCrypto.closeSession(sessionId) }
             }
-            openCdmSessions.clear()
+            openWidevineSessions.clear()
             runCatching { qjs.close() }
         }
     }
@@ -386,7 +386,7 @@ class JsPluginEngine(
         }
     }
 
-    private fun defineCrypto(qjs: QuickJs, openCdmSessions: MutableSet<String>) {
+    private fun defineCrypto(qjs: QuickJs, openWidevineSessions: MutableList<ByteArray>) {
         // AES-CBC seal (encrypt) for provider access-token schemes that sign
         // requests by encrypting a timestamped token (PKCS5 padding).
         qjs.function("__uaescbc_seal") { args ->
@@ -431,16 +431,19 @@ class JsPluginEngine(
         // securityLevel} (base64 fields); throws where the platform CDM is
         // unavailable (e.g. unit tests without an injected fixture).
         qjs.function("__udrm_widevine_keyrequest") {
-            val jsonText = widevineKeyRequest()
-            runCatching {
-                val sessionId = bridgeJson.parseToJsonElement(jsonText)
-                    .let { it as? kotlinx.serialization.json.JsonObject }
-                    ?.get("sessionId")
-                    ?.let { it as? kotlinx.serialization.json.JsonPrimitive }
-                    ?.content
-                if (!sessionId.isNullOrBlank()) openCdmSessions += sessionId
+            if (openWidevineSessions.size >= MAX_WIDEVINE_SESSIONS_PER_CALL) {
+                error("__udrm_widevine_keyrequest: too many open CDM sessions (max $MAX_WIDEVINE_SESSIONS_PER_CALL per call)")
             }
-            jsonText
+            val json = widevineKeyRequest()
+            // Track the opened session so call() can close it at call end
+            // even when the plugin never calls __uwv_close.
+            runCatching {
+                val parsed = bridgeJson.decodeFromString(WidevineResponse.serializer(), json)
+                if (parsed.sessionId.isNotBlank()) {
+                    openWidevineSessions += java.util.Base64.getDecoder().decode(parsed.sessionId)
+                }
+            }
+            json
         }
         qjs.function("__uwv_provide") { args ->
             widevineCrypto.provideKeyResponse(
@@ -475,7 +478,7 @@ class JsPluginEngine(
         qjs.function("__uwv_close") { args ->
             val sessionId = args.bytes(0, "__uwv_close")
             widevineCrypto.closeSession(sessionId)
-            openCdmSessions -= java.util.Base64.getEncoder().encodeToString(sessionId)
+            openWidevineSessions.removeAll { it.contentEquals(sessionId) }
             true
         }
     }
@@ -600,7 +603,8 @@ object WidevineBridge {
             }
             // Keep the session open: a following __uwv_provide loads the
             // key response into this session and __uwv_* crypto runs on
-            // it. The plugin closes it with __uwv_close.
+            // it. The plugin closes it with __uwv_close, or the engine
+            // closes any session still open when the call returns.
             sessions[sessionKey(sessionId)] = Session(drm, sessionId)
             val b64 = android.util.Base64.NO_WRAP
             bridgeJson.encodeToString(
