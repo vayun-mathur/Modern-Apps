@@ -68,7 +68,7 @@ class DisneyPlusPluginTest {
                 "/season-by-number/" in url ->
                     """{"seasonId":"season-2"}"""
                 "/episodes/" in url ->
-                    """{"items":[{"id":"ep-21","title":"Second Season Opener","seasonNumber":2,"episodeNumber":1},{"id":"ep-22","mediaId":"ep-22","visuals":{"title":"Second","seasonNumber":2,"episodeNumber":2}}]}"""
+                    """{"items":[{"id":"ep-21","title":"Second Season Opener","seasonNumber":2,"episodeNumber":1},{"id":"ep-22","mediaId":"ep-22","visuals":{"title":{"default":"Second"},"seasonNumber":"2","episodeNumber":"2"}}]}"""
                 "media.example" in url ->
                     """{"stream":{"sources":[{"complete":{"url":"https://cdn.example/disney.mpd"}}]}}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))

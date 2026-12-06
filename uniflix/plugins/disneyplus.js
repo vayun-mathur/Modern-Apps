@@ -423,11 +423,15 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
     // Pinned from the app/bootstrap: getDmcSeasonByNumber takes
     // encodedSeriesId + seasonNumber directly, and explore item visuals
     // carry seasonNumber/episodeNumber/episodeTitle/title (PageSetItem
-    // visuals) with seasonId on download/focus actions. The DMC REST
-    // responses themselves return 404 with an anonymous device token
-    // (probed live with a real series id), so their exact envelope is
-    // credential-only; the walk below accepts both the flat fields and
-    // the visuals-nested forms, and mediaId remains the playable id.
+    // visuals) with seasonId on download/focus actions. No Moshi adapter
+    // for the DmcSeasons/DmcEpisodes REST envelopes exists in the app
+    // (proven by adapter scan: seasonNumber/episodeNumber appear only
+    // flat in PageSetItemVisuals and SeriesDownloadMetadata, never
+    // nested under ratings/images), and the DMC REST responses return
+    // 404 with an anonymous device token (probed live with a real
+    // series id), so the walk accepts the flat and visuals-nested
+    // forms, coerces numeric strings, and mediaId remains the
+    // playable id.
     var seasonId = "";
     try {
         var byNum = contentGet(doc, c, "getDmcSeasonByNumber", { encodedSeriesId: series.id, seasonNumber: String(seasonNum) });
@@ -446,9 +450,10 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
             if (!o || d > 8) return;
             if (typeof o === "object") {
                 var sid = o.seasonId || o.id || "";
-                var num = o.seasonNumber !== undefined ? o.seasonNumber : (o.number !== undefined ? o.number :
+                var rawNum = o.seasonNumber !== undefined ? o.seasonNumber : (o.number !== undefined ? o.number :
                     ((o.visuals || {}).seasonNumber !== undefined ? o.visuals.seasonNumber : undefined));
-                if (sid && num !== undefined) seasonIds.push({ id: String(sid), num: num });
+                var num = rawNum === undefined ? undefined : Number(rawNum);
+                if (sid && num !== undefined && !isNaN(num)) seasonIds.push({ id: String(sid), num: num });
                 for (var k in o) walk(o[k], d + 1);
             }
         })(seasonsRes, 0);
@@ -462,9 +467,11 @@ function pickEpisode(doc, c, series, seasonNum, episodeNum) {
         if (typeof o === "object") {
             var v = o.visuals || {};
             var id = o.id || o.contentId || o.mediaId || ((o.contentIdentifier || {}).id) || "";
-            var nm = o.title || o.name || v.title || v.episodeTitle || v.fullEpisodeTitle || "";
-            var epNum = o.episodeNumber !== undefined ? o.episodeNumber : (o.number !== undefined ? o.number : v.episodeNumber);
-            var snNum = o.seasonNumber !== undefined ? o.seasonNumber : v.seasonNumber;
+            var nm = visualText(o.title) || o.name || visualText(v.title) || visualText(v.episodeTitle) || visualText(v.fullEpisodeTitle) || "";
+            var epRaw = o.episodeNumber !== undefined ? o.episodeNumber : (o.number !== undefined ? o.number : v.episodeNumber);
+            var snRaw = o.seasonNumber !== undefined ? o.seasonNumber : v.seasonNumber;
+            var epNum = epRaw === undefined ? undefined : Number(epRaw);
+            var snNum = snRaw === undefined ? undefined : Number(snRaw);
             if (id && nm) {
                 var entry = { id: String(id), playbackId: String(o.mediaId || o.contentId || id), title: String(nm) };
                 if (!first) first = entry;
