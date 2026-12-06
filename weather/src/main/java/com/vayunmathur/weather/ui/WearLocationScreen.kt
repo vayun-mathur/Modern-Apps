@@ -47,6 +47,6 @@ import kotlinx.coroutines.launch
    if(loc.daily.isNotEmpty()){ item{ Text(stringResource(R.string.wear_daily),style=MaterialTheme.typography.caption1,textAlign=TextAlign.Center,modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp)) }
     items(loc.daily){d-> Chip(onClick={}, enabled=false,label={Text("${wearDayLabel(d.dateIso)} ${wearTemp(d.temperatureMinC,tempUnit)}–${wearTemp(d.temperatureMaxC,tempUnit)}",maxLines=1)},secondaryLabel={Text("${wearConditionLabel(d.weatherCode)} ${d.precipitationProbabilityMaxPercent}%",maxLines=1)},colors=ChipDefaults.secondaryChipColors(),modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp))} }
   }
-  wearOpenOnPhoneItem(onClick={scope.launch{WearLinkBridge.get(ctx).sendMessage("/weather/open-on-phone",ByteArray(0))}},icon={IconMobileArrowRight(tint=androidx.compose.ui.graphics.Color.White)})
+  wearOpenOnPhoneItem(onClick={scope.launch{WearLinkBridge.get(ctx).sendMessage("/weather/open-on-phone",ByteArray(0))}},icon={IconMobileArrowRight(tint=androidx.wear.compose.material.LocalContentColor.current)})
  }
 }
