@@ -57,6 +57,35 @@ class WearMetadataPreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "3-list-view-round", device = ROUND, group = "wear")
+    @Composable
+    fun Preview3ListViewRound() {
+        RoundPreview {
+            WearLauncherContent(
+                apps = fixtureApps,
+                mode = com.vayunmathur.launcher.domain.WearAppViewMode.LIST,
+                installedEmpty = false,
+                onOpenFlashlight = {},
+                onLaunch = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "5-app-view-round", device = ROUND, group = "wear")
+    @Composable
+    fun Preview5AppViewRound() {
+        RoundPreview {
+            WearAppViewScreen(
+                mode = com.vayunmathur.launcher.domain.WearAppViewMode.GRID,
+                themedIcons = false,
+                onModeChange = {},
+                onThemedIconsChange = {},
+            )
+        }
+    }
+
 }
 
 /** Round-watch framing: clip Layoutlib's rectangular canvas to the watch shape. */

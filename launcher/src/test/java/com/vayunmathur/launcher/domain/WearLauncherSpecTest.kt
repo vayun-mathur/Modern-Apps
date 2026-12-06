@@ -38,6 +38,40 @@ class WearLauncherSpecTest {
     }
 
     @Test
+    fun appViewModeResolution() {
+        assertEquals(WearAppViewMode.LIST, resolveWearAppViewMode(null, "0"))
+        assertEquals(WearAppViewMode.GRID, resolveWearAppViewMode(null, "1"))
+        assertEquals(WearAppViewMode.GRID, resolveWearAppViewMode(null, null))
+        assertEquals(WearAppViewMode.LIST, resolveWearAppViewMode(WearAppViewMode.LIST, "1"))
+        assertEquals(WearAppViewMode.GRID, WearAppViewMode.fromValue("grid"))
+        assertEquals(null, WearAppViewMode.fromValue("bogus"))
+    }
+
+    @Test
+    fun promiseConstantsAndAmbientShift() {
+        assertEquals(0.54f, WearLauncherSpec.PROMISE_ICON_ALPHA, 0.001f)
+        assertEquals(28, WearLauncherSpec.PROMISE_ICON_INNER_SIZE_DP)
+        assertEquals(2, WearLauncherSpec.LIST_SEPARATOR_DP)
+        assertEquals(listOf(0, 1, 2, 0), (0..3).map { WearLauncherSpec.ambientShiftDp(it) })
+        assertTrue(shouldRenderMonochrome(themedEnabled = true, hasMonochromeLayer = true, hasIcon = true))
+        assertTrue(!shouldRenderMonochrome(themedEnabled = false, hasMonochromeLayer = true, hasIcon = true))
+    }
+
+    @Test
+    fun promiseCellsSortInAndSkipInstalled() {
+        val apps = listOf(WatchApp("a", ".A", "Calendar"), WatchApp("b", ".B", "Weather"))
+        val cells = buildWearDrawerCells(
+            apps,
+            installing = listOf(
+                InstallingApp("a", "Calendar", 0.5f), // already installed: skipped
+                InstallingApp("c", "Maps", 0.2f),
+            ),
+        )
+        assertTrue(cells.any { it is WearDrawerCell.PromiseCell && it.app.packageName == "c" })
+        assertEquals(1, cells.count { it is WearDrawerCell.PromiseCell })
+    }
+
+    @Test
     fun topPaddingIsThirteenPercent() {
         assertEquals(27.69f, WearLauncherSpec.topPaddingDp(213), 0.01f)
     }

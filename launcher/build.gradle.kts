@@ -37,6 +37,8 @@ dependencies {
     // watch platform/sync code writes through.
     implementation(libs.androidx.wear.compose.material)
     implementation(libs.androidx.wear.compose.foundation)
+    // AmbientModeSupport: ambient dim/burn-in callbacks for the watch drawer.
+    implementation(libs.androidx.wear)
     implementation(project(":library:log"))
     implementation(libs.androidx.datastore.preferences)
     // Declared rather than relied on transitively: a launcher is mostly motion, so `Animatable`,
