@@ -483,22 +483,42 @@ function streamingUrl(c, args, contentId, canRelogin) {
     };
 }
 
+function saveSession(c, originalCookie) {
+    if (!c.cookie || c.cookie === originalCookie) return null;
+    var session = { cookie: c.cookie };
+    if (c.deviceId) session.deviceId = c.deviceId;
+    // Host supports this (JsStreamProvider.onSaveConfig -> JsPluginEngine
+    // __usaveconfig, and the resolve result's session field); the detail
+    // screen's provider does not wire onSaveConfig yet, so this is a
+    // no-op there until it does — the session field below is the same map.
+    try {
+        if (typeof __usaveconfig === "function") {
+            __usaveconfig(JSON.stringify(session));
+        }
+    } catch (e) { /* persistence must never break playback */ }
+    return session;
+}
+
 function resolve(args) {
     var c = cfg(args);
+    var originalCookie = c.cookie;
     var freshSession = ensureSession(c, args);
     var title = catalogTitle(args);
     var item = pickContent(c, args, title);
     var contentId = item.contentId || item.movieContentId || item.episodeContentId;
     var playback = streamingUrl(c, args, contentId, !freshSession);
     var label = item.title || item.videoTitle || item.episodeTitle || title;
-    return JSON.stringify({
+    var result = {
         streamUrl: playback.streamUrl,
         title: label,
         licenseUrl: playback.licenseUrl,
         drmScheme: "widevine",
         licenseHeaders: playback.licenseHeaders || {},
         headers: playback.headers || {},
-    });
+    };
+    var session = saveSession(c, originalCookie);
+    if (session) result.session = session;
+    return JSON.stringify(result);
 }
 
 function servers() {

@@ -232,6 +232,19 @@ class ParamountPlusPluginTest {
         titleFor = { _, _ -> "Space Show" to 2024 },
     )
 
+    private fun providerWith(
+        network: NetworkBridge,
+        config: String,
+        onSaveConfig: (Map<String, String>) -> Unit,
+    ) = JsStreamProvider(
+        manifest = JsPluginManifest.parse(pluginSource()),
+        displayName = "Paramount+",
+        configJson = config,
+        network = network,
+        titleFor = { _, _ -> "Space Show" to 2024 },
+        onSaveConfig = onSaveConfig,
+    )
+
     @Test
     fun geo_failure_surfaces_message_verbatim_without_relogin() { runBlocking {
         val (net, cap) = capturing { call ->
@@ -335,6 +348,36 @@ class ParamountPlusPluginTest {
         providerWith(merged, """{"cookie":"sess=1"}""")
             .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
         assertTrue("ipAddress" !in cap.topazBodies.single(), cap.topazBodies.single())
+    }
+    }
+
+    @Test
+    fun topaz_post_uses_v34_and_sends_live_ip_region() { runBlocking {
+        val (net, cap) = capturing { null }
+        providerWith(net, """{"cookie":"sess=1"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertTrue(cap.topazUrls.single().contains("/apps-api/v3.4/"), cap.topazUrls.toString())
+        assertTrue(cap.topazBodies.single().contains(""""clientRegion":"US""""), cap.topazBodies.single())
+        assertTrue(cap.topazBodies.single().contains(""""ipAddress":"203.0.113.9""""), cap.topazBodies.single())
+    }
+    }
+
+    @Test
+    fun refreshed_cookie_is_reported_for_config_persistence() { runBlocking {
+        val (net, cap) = capturing { call ->
+            if (call == 1) FetchResult(
+                status = 200,
+                bytes = """{"success":false,"isLoggedIn":false,"errors":"User is not logged in please log in."}"""
+                    .toByteArray(),
+            ) else null
+        }
+        val saved = mutableListOf<Map<String, String>>()
+        val source = providerWith(
+            net,
+            """{"cookie":"sess=stale","deviceId":"dev-fixed","username":"viewer@example.com","password":"secret"}""",
+        ) { saved += it }.resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        assertEquals("https://cdn.example/space-show.mpd", source.streamUrl)
+        assertTrue(saved.any { it["cookie"] == "sess=abc123; uid=7" }, saved.toString())
     }
     }
 
