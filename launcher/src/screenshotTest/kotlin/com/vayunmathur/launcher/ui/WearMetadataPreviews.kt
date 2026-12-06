@@ -32,11 +32,13 @@ class WearMetadataPreviews {
     @Composable
     fun Preview1HomeRound() {
         RoundPreview {
-            WearLauncherContent(
-                apps = fixtureApps,
-                installedEmpty = false,
-                onOpenFlashlight = {},
-                onLaunch = {},
+            WearWatchFaceContent(
+                nowMillis = 1_796_583_762_000L,
+                zoneId = "America/Los_Angeles",
+                is24Hour = false,
+                faceLabel = "Analog",
+                preview = null,
+                onOpenDrawer = {},
             )
         }
     }

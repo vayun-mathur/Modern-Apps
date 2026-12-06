@@ -41,9 +41,17 @@ neither runs on the wrong form factor.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (`exported=false`, no launcher/HOME filter
-  of its own) is the single watch drawer surface — stock has one
-  drawer (sysui AllAppsLauncherActivity), swipe-right/back dismisses
-  it — rendering installed apps with long-press app-info. The watch drawer replicates the stock Pixel Watch
+  of its own) opens on the watch-face home (`ui/WearWatchFaceScreen`,
+  `WearRoute.Home`): our clock over the selected face's declared
+  preview art when `platform/WearWatchFaceReader` can identify that
+  face from a system hint (no public API names the selection, and a
+  third party cannot host the live system face — previews are read
+  from installed watch-face services' public meta-data, unidentified
+  faces fall back to the plain clock, never a guess), following
+  hint/package changes live. Swipe up (or tap) opens the single watch
+  drawer surface — stock has one drawer (sysui
+  AllAppsLauncherActivity), swipe-right/back dismisses it — rendering
+  installed apps with long-press app-info. The watch drawer replicates the stock Pixel Watch
   global launcher in `domain/WearLauncherSpec` (3-column grid,
   circular icon cells at the stock 48/52/54/58dp smallest-width
   buckets, 6dp margins, no text labels, "Apps" header with 12dp
@@ -161,7 +169,8 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/platform/InstalledApps.kt — watch installed-app enumeration + settings targets
 ### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
 - com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (exported=false)
-- com/vayunmathur/launcher/ui/WearLauncherScreen.kt (the single drawer surface) + WearListRows.kt (list/promise rows) + WearIcon.kt (icon pipeline, mono transform) + WearRoute.kt + WearAppViewScreen.kt (App view settings)
+- com/vayunmathur/launcher/ui/WearWatchFaceScreen.kt (watch-face home, first surface) + WearLauncherScreen.kt (the single drawer surface) + WearListRows.kt (list/promise rows) + WearIcon.kt (icon pipeline, mono transform) + WearRoute.kt (Home/Drawer/AppView) + WearAppViewScreen.kt (App view settings)
+- com/vayunmathur/launcher/platform/WearWatchFaceReader.kt — installed watch-face enumeration + selected-face hint matching + preview decoding; com/vayunmathur/launcher/domain/WearWatchFace.kt — pure face model/selection/clock formatting
 - com/vayunmathur/launcher/platform/WearPackageMonitor.kt — LauncherApps promise/change monitor + stock App-view global reader
 - com/vayunmathur/launcher/ui/WearFlashlightActivity.kt + WearFlashlightScreen.kt — our own watch flashlight (drawer hardcoded cell target)
 - com/vayunmathur/launcher/data/WearLauncherStore.kt

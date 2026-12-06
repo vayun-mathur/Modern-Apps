@@ -16,13 +16,16 @@ import com.vayunmathur.launcher.data.WearLauncherStore
 import com.vayunmathur.library.util.NavBackStack
 
 /**
- * Watch launcher entry. Stock Wear OS has exactly one drawer surface
- * (sysui's AllAppsLauncherActivity); this activity is that single surface,
- * plus our launcher-owned App view route (stock's equivalent lives in the
- * system Settings app). Swipe right (or stem/back, the activity's default
- * back) dismisses it, returning to whatever was underneath — the watch
- * face on stock, the previous task here. It renders from installed apps +
- * the last synced favorites, fully offline.
+ * Watch launcher entry. The first surface is the watch-face home
+ * ([WearRoute.Home]: our clock over the selected face's preview art when
+ * identifiable), mirroring stock where the face is home; swipe up (or
+ * tap) opens the app drawer ([WearRoute.Drawer], stock sysui's
+ * AllAppsLauncherActivity equivalent), plus our launcher-owned App view
+ * route (stock's equivalent lives in the system Settings app). Back
+ * pops AppView -> Drawer -> Home, then dismisses; swipe right
+ * dismisses from any route, returning to whatever was underneath —
+ * the watch face on stock, the previous task here. It
+ * renders from installed apps + the last synced favorites, fully offline.
  *
  * Ambient: the activity attaches [AmbientModeSupport] (the public Wear
  * ambient API) and dims/shifts the drawer while the device is ambient.
@@ -63,10 +66,10 @@ class WearMainActivity :
         val store = WearLauncherStore.get(this)
         com.vayunmathur.launcher.sync.WearLinkBridge.get(this)
         store.publishWatchState()
-        val backStack = NavBackStack<WearRoute>(arrayOf(WearRoute.Drawer))
+        val backStack = NavBackStack<WearRoute>(arrayOf(WearRoute.Home))
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (backStack.last() == WearRoute.AppView) backStack.pop() else finish()
+                if (backStack.last() == WearRoute.Home) finish() else backStack.pop()
             }
         })
         setContent {
@@ -79,6 +82,11 @@ class WearMainActivity :
                 ) { isBackground ->
                     if (!isBackground) {
                         when (route) {
+                            WearRoute.Home -> WearWatchFaceScreen(
+                                ambient = isAmbient,
+                                ambientTick = ambientTick,
+                                onOpenDrawer = { backStack.add(WearRoute.Drawer) },
+                            )
                             WearRoute.Drawer -> WearLauncherScreen(
                                 store = store,
                                 ambient = isAmbient,

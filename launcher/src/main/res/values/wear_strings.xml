@@ -23,4 +23,7 @@
     <string name="wear_themed_icons_summary">Monochrome drawer icons, as in stock themed mode</string>
     <string name="wear_installing">Installing</string>
     <string name="wear_app_view_hint">Long-press the Apps header for App view</string>
+    <string name="wear_face_swipe_up">Swipe up for apps</string>
+    <string name="wear_face_default">Watch face</string>
+    <string name="wear_face_selected">Watch face: %1$s</string>
 </resources>
