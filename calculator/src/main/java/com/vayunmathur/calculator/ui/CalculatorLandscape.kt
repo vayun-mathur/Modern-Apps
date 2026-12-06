@@ -21,6 +21,7 @@ import com.vayunmathur.calculator.platform.CalculatorActions
 import com.vayunmathur.calculator.platform.CalculatorUiState
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ButtonDefaults
+import com.vayunmathur.library.ui.IconReturn
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberHaptics
@@ -165,6 +166,10 @@ private fun RowScope.LandscapeKeyButton(
         colors = colors,
         contentPadding = PaddingValues(0.dp),
     ) {
-        Text(label, fontSize = if (label.length >= 4) 13.sp else 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (key.isEnterKey) {
+            IconReturn()
+        } else {
+            Text(label, fontSize = if (label.length >= 4) 13.sp else 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

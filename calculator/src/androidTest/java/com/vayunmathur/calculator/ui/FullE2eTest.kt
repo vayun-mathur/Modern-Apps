@@ -53,7 +53,7 @@ class FullE2eTest {
         // Main content is actually visible: the keypad equals key plus a tab label.
         assertNotNull(
             "calculator keypad never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.desc(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
         )
         assertNotNull(
             "calculator tabs never appeared",
@@ -100,7 +100,7 @@ class FullE2eTest {
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
         private const val BOTTOM_TAB_LABEL = "Calculator"
-        private const val EQUALS_KEY = "⏎"
+        private const val EQUALS_KEY = "Return"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
         /**

@@ -37,7 +37,7 @@ class CalculatorGraphTest {
         )
         assertNotNull(
             "calculator keypad never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.desc(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
         )
         val graphTab = device.wait(Until.findObject(By.text(GRAPH_TAB)), CONTENT_TIMEOUT_MS)
         assertNotNull("Graph tab never appeared", graphTab)
@@ -78,7 +78,7 @@ class CalculatorGraphTest {
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
-        private const val EQUALS_KEY = "⏎"
+        private const val EQUALS_KEY = "Return"
         private const val GRAPH_TAB = "Graph"
         private const val ADD_FUNCTION = "Add function"
         private const val FUNCTION_PLACEHOLDER = "f(x)"

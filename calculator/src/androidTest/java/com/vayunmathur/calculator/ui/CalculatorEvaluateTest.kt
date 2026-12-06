@@ -47,7 +47,7 @@ class CalculatorEvaluateTest {
         // Main content is actually visible: the keypad equals key plus a tab label.
         assertNotNull(
             "calculator keypad never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.desc(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
         )
         assertNotNull(
             "calculator tabs never appeared",
@@ -57,7 +57,11 @@ class CalculatorEvaluateTest {
         // Standard precedence: 2 + 3 x 4 evaluates to 14. The keypad
         // labels multiply as the proper sign (U+00D7), not ASCII x.
         for (key in arrayOf("2", "+", "3", "×", "4", EQUALS_KEY)) {
-            val button = device.wait(Until.findObject(By.text(key)), SHORT_TIMEOUT_MS)
+            val button =
+                device.wait(
+                    Until.findObject(if (key == EQUALS_KEY) By.desc(key) else By.text(key)),
+                    SHORT_TIMEOUT_MS,
+                )
             assertNotNull("keypad key $key never appeared", button)
             button!!.click()
         }
@@ -97,7 +101,7 @@ class CalculatorEvaluateTest {
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
         private const val BOTTOM_TAB_LABEL = "Calculator"
-        private const val EQUALS_KEY = "⏎"
+        private const val EQUALS_KEY = "Return"
         private const val EXPECTED_RESULT = "14"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 

@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -45,7 +46,11 @@ class CalculatorScreensComposeTest {
         assertEquals("=", rad[3][1].label)
         assertEquals("RAD", rad[3][2].label)
         assertEquals("DEG", buildCalculatorRows(AngleMode.DEGREES)[3][2].label)
-        assertEquals("⏎", rad[7][4].label)
+        assertEquals("", rad[7][4].label)
+        assertTrue(rad[7][4].isEnterKey)
+        // Digit keys have no 2nd-layer letters: digits stay digits in both layers.
+        val digitKeys = rad.flatten().filter { it.label in listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9") }
+        assertTrue(digitKeys.all { it.second == null && it.secondPress == null }, digitKeys.map { it.label }.toString())
         // The M register keys are gone.
         val labels = rad.flatten().map { it.label }
         assertTrue(labels.none { it in listOf("MC", "MR", "M+", "M-") }, labels.toString())
@@ -122,7 +127,31 @@ class CalculatorScreensComposeTest {
         rule.onNodeWithText("7").assertIsDisplayed()
         rule.onNodeWithText("7").performClick()
         assertEquals(listOf("7"), actions.appended)
-        rule.onNodeWithText("⏎").performClick()
+        rule.onNodeWithContentDescription("Return").performClick()
+        assertEquals(1, actions.evaluated)
+    }
+
+    @Test fun calculatorScreenSecondKeyKeepsDigitsAsDigits() {
+        val actions = RecordingActions()
+        rule.setContent {
+            CalculatorScreen(state = CalculatorUiState(), actions = actions)
+        }
+        rule.onNodeWithText("2nd").performClick()
+        // Function keys shift, digit keys do not relabel to letters.
+        rule.onNodeWithText("7").assertIsDisplayed()
+        rule.onNodeWithText("7").performClick()
+        assertEquals(listOf("7"), actions.appended)
+    }
+
+    @Test fun enterKeyUsesFilledReturnIcon() {
+        val actions = RecordingActions()
+        rule.setContent {
+            CalculatorScreen(state = CalculatorUiState(), actions = actions)
+        }
+        // The filled IconReturn wrapper (AutoMirrored.Filled.KeyboardReturn
+        // in icons.tsv) carries the "Return" content description.
+        rule.onNodeWithContentDescription("Return").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Return").performClick()
         assertEquals(1, actions.evaluated)
     }
 
@@ -145,14 +174,14 @@ class CalculatorScreensComposeTest {
                     CalculatorUiState(
                         input = "10",
                         preview = "10",
-                        variables = mapOf("a" to "5"),
+                        variables = mapOf("d" to "5"),
                         history = listOf(HistoryEntry("2+3", "5")),
                     ),
                 actions = actions,
             )
         }
         rule.onAllNodesWithText("10")[0].assertIsDisplayed()
-        rule.onNodeWithText("a = 5").assertIsDisplayed()
+        rule.onNodeWithText("d = 5").assertIsDisplayed()
     }
 
     @Test fun variableDropupNameTapInsertsJustTheName() {
@@ -165,7 +194,7 @@ class CalculatorScreensComposeTest {
             }
         rule.setContent {
             CalculatorScreen(
-                state = CalculatorUiState(variables = mapOf("a" to "5")),
+                state = CalculatorUiState(variables = mapOf("d" to "5")),
                 actions = actions,
             )
         }
@@ -173,10 +202,10 @@ class CalculatorScreensComposeTest {
         // Assigned variables show their current value in the dropup (a
         // second `a = 5` node beside the one in the display); the rest
         // show the bare name.
-        assertTrue(rule.onAllNodesWithText("a = 5").fetchSemanticsNodes().isNotEmpty())
-        rule.onNodeWithText("b").assertIsDisplayed()
-        rule.onNodeWithText("b").performClick()
-        assertEquals("b", inserted)
+        assertTrue(rule.onAllNodesWithText("d = 5").fetchSemanticsNodes().isNotEmpty())
+        rule.onNodeWithText("p").assertIsDisplayed()
+        rule.onNodeWithText("p").performClick()
+        assertEquals("p", inserted)
     }
 
     @Test fun calculatorScreenUnitPickerSeededOpen() {

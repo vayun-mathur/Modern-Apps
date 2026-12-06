@@ -37,7 +37,7 @@ class CalculatorUnitsTest {
         )
         assertNotNull(
             "calculator keypad never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.desc(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
         )
         val unitsTab = device.wait(Until.findObject(By.text(UNITS_TAB)), CONTENT_TIMEOUT_MS)
         assertNotNull("Units tab never appeared", unitsTab)
@@ -96,7 +96,7 @@ class CalculatorUnitsTest {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val EQUALS_KEY = "⏎"
+        private const val EQUALS_KEY = "Return"
         private const val UNITS_TAB = "Units"
 
         // Candidate categories observed on device; the converter opens on
