@@ -83,15 +83,7 @@
     <!-- PersonSheet / WaypointSheet: messenger message when the notification request is denied. Sentence -->
     <string name="notifications_denied">Notifications are needed for that alert, so it wasn\'t set.</string>
 
-    <!-- MainPage FAB menu: Option to add a person/contact. Noun -->
-    <string name="fab_person">Person</string>
-    <!-- MainPage FAB menu: Option to add a saved place/waypoint. Noun -->
-    <string name="fab_location">Location</string>
-    <!-- MainPage FAB menu: Option to create temporary share link. Noun -->
-    <string name="fab_link">Link</string>
 
-    <!-- MainPage FAB menu (dev builds only): bind a custom UWB tracker. Noun -->
-    <string name="fab_tracker">Tracker</string>
     <!-- Add Tracker dialog title -->
     <string name="add_tracker_title">Add tracker</string>
     <!-- Add Tracker dialog: label for the tracker name text field -->

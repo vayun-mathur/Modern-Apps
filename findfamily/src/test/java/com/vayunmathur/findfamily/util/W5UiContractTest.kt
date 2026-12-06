@@ -61,10 +61,9 @@ class W5UiContractTest {
         person.setUserArrivalToggle(u, null)
         person.setCrowdFinding(true)
         val main = MainPageActions.Noop
-        main.beginCreateWaypoint()
-        main.addPerson()
-        main.addLink()
-        main.addTracker()
+        main.onNavigateBack()
+        main.findNearby()
+        main.showHistory()
         main.onGpsWarningClick()
     }
 

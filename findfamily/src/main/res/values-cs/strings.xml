@@ -2,9 +2,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="notification_channel_entry_exit_name">Příjezdy &amp; Odjezdy</string>
     <string name="notification_tracking_title">Najit rodinu je aktivní</string>
-    <string name="fab_person">Osoba</string>
-    <string name="fab_location">Poloha</string>
-    <string name="fab_link">Odkaz</string>
     <string name="section_location_sharing_requests">Žádosti o sdílení polohy</string>
     <string name="section_temporary_links">Dočasné odkazy</string>
     <string name="section_saved_places">Uložená místa</string>

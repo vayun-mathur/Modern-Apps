@@ -35,9 +35,10 @@ import com.vayunmathur.library.util.NavBackStack
  * bottom panel (see `MainSheetContent`) while a person is selected, and
  * back returns the panel to the family list. It is not a dialog.
  *
- * Hosts the person detail sheet plus the selection actions: Find Nearby
- * and entering history mode (the scrubber renders here; the map
- * behind the panel keeps showing the historical pin for [userId]).
+ * Hosts the person detail sheet. Find Nearby lives in the map's
+ * transparent top bar and entering history on the history FAB; the
+ * scrubber renders here in history mode (the map behind the panel
+ * keeps showing the historical pin for [userId]).
  */
 @Composable
 fun PersonSheet(
@@ -139,28 +140,6 @@ fun PersonSheet(
                         personActions,
                         onShowNoShowAlert = { backStack.add(Route.NoShowAlertDialog(userId)) },
                     )
-                    val context = LocalContext.current
-                    val isSelf = userId == Networking.userid
-                    if (!isSelf) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (UwbSessionManager.isAvailable(context)) {
-                                OutlinedButton(
-                                    { backStack.add(Route.UwbRangingPage(userId)) },
-                                    Modifier.weight(1f),
-                                ) { Text(stringResource(R.string.find_nearby_content_description)) }
-                            }
-                        }
-                        OutlinedButton(
-                            { ffViewModel.mapState.setShowingPresent(false) },
-                            Modifier.fillMaxWidth(),
-                        ) {
-                            IconRestore()
-                            Text(stringResource(R.string.history_title, user.name))
-                        }
-                    }
                 }
     }
 }

@@ -17,10 +17,6 @@
     <string name="permission_upgrade_dialog_message">يحتاج FindFamily إلى موقع دقيق (تفصيلي) لمشاركة موقعك الدقيق. يُرجى السماح بتحديد الموقع الدقيق.</string>
     <string name="permission_upgrade_dialog_confirm">السماح بالموقع الدقيق</string>
     <string name="permission_upgrade_dialog_dismiss">ليس الآن</string>
-    <string name="fab_person">الشخص</string>
-    <string name="fab_location">الموقع</string>
-    <string name="fab_link">الرابط</string>
-    <string name="fab_tracker">المتتبع</string>
     <string name="add_tracker_title">إضافة متتبع</string>
     <string name="add_tracker_name_label">اسم المتتبع</string>
     <string name="add_tracker_scan_hint">ضع المتتبع في وضع الاقتران، ثم اختره أدناه.</string>

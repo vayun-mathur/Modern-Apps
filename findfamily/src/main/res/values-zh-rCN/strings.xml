@@ -12,9 +12,6 @@
     <string name="notification_entered_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> 已进入 <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
     <string name="notification_exited_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> 已离开 <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
     <string name="permission_grant_fine_location">1. 授予精确位置权限</string>
-    <string name="fab_person">人员</string>
-    <string name="fab_location">位置</string>
-    <string name="fab_link">链接</string>
     <string name="section_location_sharing_requests">位置共享请求</string>
     <string name="section_temporary_links">临时链接</string>
     <string name="section_saved_places">已保存地点</string>

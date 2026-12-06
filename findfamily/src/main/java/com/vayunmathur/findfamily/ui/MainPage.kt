@@ -220,6 +220,9 @@ fun MainPage(
         usingGpsFallback = usingGpsFallback,
         selectedUserId = selectedUserId,
         selectedWaypointId = selectedWaypointId,
+        canFindNearby = selectedUserId != null && selectedUserId != Networking.userid &&
+            UwbSessionManager.isAvailable(context),
+        isShowingPresent = isShowingPresent,
         familyList = FamilyListUiState(
             connectedUsers = connectedUsers,
             awaitingRequestUsers = awaitingRequestUsers,

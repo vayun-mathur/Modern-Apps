@@ -35,10 +35,8 @@ class MainPageContentTest {
         sendingEnabled = true, requestStatus = RequestStatus.MUTUAL_CONNECTION, id = id)
 
     private class RecordingActions : MainPageActions {
-        var addPerson = 0
-        var addLink = 0
-        override fun addPerson() { addPerson++ }
-        override fun addLink() { addLink++ }
+        var findNearby = 0
+        override fun findNearby() { findNearby++ }
     }
 
     private fun content(state: MainPageUiState, actions: MainPageActions) {

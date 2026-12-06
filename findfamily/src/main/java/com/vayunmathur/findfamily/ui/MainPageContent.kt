@@ -65,7 +65,6 @@ fun MainPageContent(
     val context = LocalContext.current
     val lightScheme = remember(context) { dynamicLightColorScheme(context) }
     val fabContainerColor = lightScheme.primaryContainer
-    val fabExpandedColor = lightScheme.primary
     val fabContentColor = lightScheme.onPrimaryContainer
 
     // The sheet's offset when settled at its peek, captured ONCE. Overlays then sit
@@ -93,6 +92,21 @@ fun MainPageContent(
             map = {
                 Box(Modifier.fillMaxSize()) {
                     map()
+                    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                        MaterialTheme(colorScheme = lightScheme) {
+                            MapOverlayBar(state, actions)
+                        }
+                    }
+                    MainFabOverlay(
+                        state = state,
+                        actions = actions,
+                        peekHeight = 0.dp,
+                        sheetLiftPx = { 0 },
+                        fabContainerColor = fabContainerColor,
+                        fabContentColor = fabContentColor,
+                        lightScheme = lightScheme,
+                        inPreview = inPreview,
+                    )
                 }
             },
             panel = { modifier ->
@@ -152,11 +166,11 @@ fun MainPageContent(
             }
 
             MainFabOverlay(
+                state = state,
                 actions = actions,
                 peekHeight = peekHeight,
                 sheetLiftPx = sheetLiftPx,
                 fabContainerColor = fabContainerColor,
-                fabExpandedColor = fabExpandedColor,
                 fabContentColor = fabContentColor,
                 lightScheme = lightScheme,
                 inPreview = inPreview,

@@ -22,10 +22,6 @@
     <string name="permission_upgrade_dialog_message">Find Family behöver exakt plats för att dela din exakta position. Tillåt exakt plats.</string>
     <string name="permission_upgrade_dialog_confirm">Tillåt exakt plats</string>
     <string name="permission_upgrade_dialog_dismiss">Inte nu</string>
-    <string name="fab_person">Person</string>
-    <string name="fab_location">Plats</string>
-    <string name="fab_link">Länk</string>
-    <string name="fab_tracker">Spårare</string>
     <string name="add_tracker_title">Lägg till spårare</string>
     <string name="add_tracker_name_label">Spårarens namn</string>
     <string name="add_tracker_scan_hint">Sätt spåraren i parkopplingsläge och välj den sedan nedan.</string>

@@ -222,6 +222,8 @@ class MetadataPreviews {
                 state = MainPageUiState(
                     familyList = sampleFamilyList(),
                     selectedUserId = maya.id,
+                    canFindNearby = true,
+                    isShowingPresent = true,
                 ),
                 familyActions = FamilyListActions.Noop,
                 actions = MainPageActions.Noop,

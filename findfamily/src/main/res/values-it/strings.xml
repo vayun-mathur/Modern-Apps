@@ -10,9 +10,6 @@
     <string name="notification_entered_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> è entrato in <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
     <string name="notification_exited_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> è uscito da <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
     <string name="permission_grant_fine_location">1. Concedi la posizione precisa</string>
-    <string name="fab_person">Persona</string>
-    <string name="fab_location">Posizione</string>
-    <string name="fab_link">Collegamento</string>
     <string name="section_location_sharing_requests">Richieste di condivisione della posizione</string>
     <string name="section_temporary_links">Link temporanei</string>
     <string name="request_from">Richiesta da <xliff:g id="sender_id" example="ABC123">%1$s</xliff:g></string>
@@ -125,7 +122,6 @@
     <string name="notification_channel_departure_desc">Notifiche quando <xliff:g id="person_name" example="Alice">%1$s</xliff:g> lascia un luogo</string>
     <string name="notification_settings_arrival">Avvisi di arrivo</string>
     <string name="notification_settings_departure">Avvisi di partenza</string>
-    <string name="fab_tracker">Tracker</string>
     <string name="add_tracker_title">Aggiungi tracker</string>
     <string name="add_tracker_name_label">Nome tracker</string>
     <string name="add_tracker_scanning">Scansione di tracker…</string>

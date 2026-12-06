@@ -23,9 +23,7 @@
     <string name="section_saved_places">Lieux Enregistrés</string>
     <string name="expiry_1_day">1 jour</string>
     <string name="permission_upgrade_dialog_confirm">Autoriser la localisation précise</string>
-    <string name="fab_person">Personne</string>
     <string name="users_are_here">%1$s sont actuellement ici</string>
-    <string name="fab_link">Lien</string>
     <string name="permission_upgrade_dialog_message">Trouver sa famille a besoin d\'une localisation précise (de haute précision) pour partager votre position exacte. Veuillez autoriser la localisation précise.</string>
     <string name="permission_upgrade_dialog_title">Localisation précise requise</string>
     <string name="expiry_15_minutes">15 minutes</string>
@@ -66,7 +64,6 @@
     <string name="section_location_sharing_requests">Demandes de partage de position</string>
     <string name="waypoint_name_blank_error">Le champ « Nom » ne peut pas être laissé vide</string>
     <string name="your_findfamily_id">Votre identifiant Trouver sa famille</string>
-    <string name="fab_location">Localisation</string>
     <string name="time_just_now">il y a un instant</string>
     <string name="expiry_1_hour">1 heure</string>
     <string name="status_awaiting_request">Cette personne vous a demandé de lui indiquer où vous vous trouvez</string>

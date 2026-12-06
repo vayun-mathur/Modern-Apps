@@ -13,9 +13,6 @@
     <string name="permission_upgrade_dialog_message">FindFamily необходимо знать точное местоположение, чтобы сообщить где вы. Пожалуйста, разрешите точное местоположение.</string>
     <string name="permission_upgrade_dialog_confirm">Позволить точное местоположение</string>
     <string name="permission_upgrade_dialog_dismiss">Не сейчас</string>
-    <string name="fab_person">Особа</string>
-    <string name="fab_location">Расположение</string>
-    <string name="fab_link">Ссылка</string>
     <string name="section_location_sharing_requests">Запросы на обмен местоположением</string>
     <string name="section_temporary_links">Временные ссылки</string>
     <string name="section_saved_places">Сохранённые места</string>

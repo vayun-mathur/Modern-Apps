@@ -12,9 +12,6 @@
     <string name="notification_entered_waypoint">%1$s dotarł do %2$s</string>
     <string name="notification_exited_waypoint">%1$s opuścił %2$s</string>
     <string name="permission_grant_fine_location">1. Zezwól na dostęp do dokładnej lokalizacji</string>
-    <string name="fab_person">Osoba</string>
-    <string name="fab_location">Lokalizacja</string>
-    <string name="fab_link">Link</string>
     <string name="section_location_sharing_requests">Prośby o udostępnienie lokalizacji</string>
     <string name="section_temporary_links">Linki tymczasowe</string>
     <string name="section_saved_places">Zapisane miejsca</string>

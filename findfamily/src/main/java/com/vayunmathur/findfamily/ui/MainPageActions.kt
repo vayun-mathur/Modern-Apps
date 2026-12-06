@@ -196,15 +196,12 @@ internal fun rememberMainPageActions(
 
     val mainActions = object : MainPageActions {
         override fun onGpsWarningClick() { onShowGpsWarning(true) }
-        override fun addPerson() { backStack.add(Route.AddPersonDialog()) }
-        override fun beginCreateWaypoint() {
-            ffViewModel.mapState.beginCreateWaypoint()
-            backStack.pushOrReplace(Route.WaypointSheet(0L)) {
-                it is Route.PersonSheet || it is Route.WaypointSheet
-            }
+        override fun onNavigateBack() { backStack.pop() }
+        override fun findNearby() {
+            val userId = (backStack.backStack.lastOrNull() as? Route.PersonSheet)?.userId ?: return
+            backStack.add(Route.UwbRangingPage(userId))
         }
-        override fun addLink() { backStack.add(Route.AddLinkDialog) }
-        override fun addTracker() { backStack.add(Route.AddTrackerDialog) }
+        override fun showHistory() { ffViewModel.mapState.setShowingPresent(false) }
     }
     return Pair(familyActions, mainActions)
 }

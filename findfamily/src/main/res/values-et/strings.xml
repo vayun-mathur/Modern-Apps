@@ -60,9 +60,6 @@
     <string name="notification_entered_waypoint"><xliff:g id="person_name" example="Kadri">%1$s</xliff:g> on sisenenud asukohta <xliff:g id="waypoint_name" example="Koduaed">%2$s</xliff:g></string>
     <string name="notification_exited_waypoint"><xliff:g id="person_name" example="Kadri">%1$s</xliff:g> on väljunud asukohast <xliff:g id="waypoint_name" example="Koduaed">%2$s</xliff:g></string>
     <string name="battery_percentage"><xliff:g id="battery_level" example="85">%1$d</xliff:g>%%</string>
-    <string name="fab_person">Isik</string>
-    <string name="fab_location">Asukoht</string>
-    <string name="fab_link">Link</string>
     <string name="section_location_sharing_requests">Asukoha jagamise päringud</string>
     <string name="section_temporary_links">Ajutised lingid</string>
     <string name="section_saved_places">Salvestatud asukohad</string>
@@ -132,7 +129,6 @@
     <string name="tile_subtitle_on">Sees</string>
     <string name="tile_subtitle_off">Väljas</string>
     <string name="tile_subtitle_no_permission">Seadistamiseks klõpsa</string>
-    <string name="fab_tracker">Nutimärgis</string>
     <string name="add_tracker_title">Lisa nutimärgis</string>
     <string name="add_tracker_name_label">Nutimärgise nimi</string>
     <string name="add_tracker_scan_hint">Lülita nutimärgis paardumisrežiimi ja vali ta alljärgnevast.</string>

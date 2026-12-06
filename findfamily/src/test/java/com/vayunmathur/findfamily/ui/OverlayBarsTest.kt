@@ -41,18 +41,18 @@ class OverlayBarsTest {
     @Test fun fabOverlayNothingSelected() {
         rule.setContent {
             Box(Modifier.fillMaxSize()) {
-                MainFabOverlay(MainPageActions.Noop, 80.dp, { 0 },
-                    MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary,
+                MainFabOverlay(MainPageUiState(), MainPageActions.Noop, 80.dp, { 0 },
+                    MaterialTheme.colorScheme.primaryContainer,
                     MaterialTheme.colorScheme.onPrimaryContainer, lightColorScheme(), inPreview = false)
             }
         }
         rule.waitForIdle()
     }
-    @Test fun fabOverlayInPreview() {
+    @Test fun fabOverlayPersonSelected() {
         rule.setContent {
             Box(Modifier.fillMaxSize()) {
-                MainFabOverlay(MainPageActions.Noop, 80.dp, { 0 },
-                    MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary,
+                MainFabOverlay(MainPageUiState(selectedUserId = 1L, isShowingPresent = true), MainPageActions.Noop, 80.dp, { 0 },
+                    MaterialTheme.colorScheme.primaryContainer,
                     MaterialTheme.colorScheme.onPrimaryContainer, lightColorScheme(), inPreview = true)
             }
         }
