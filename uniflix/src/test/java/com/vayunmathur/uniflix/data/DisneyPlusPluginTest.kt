@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -58,6 +58,7 @@ class DisneyPlusPluginTest {
                     """{"data":{"registerDevice":{"__typename":"RegisterDeviceResult"}},"extensions":{"sdk":{"grant":{"device":{"assertion":"dss-assert","grantType":"urn:ietf:params:oauth:grant-type:jwt-bearer"}}}}}"""
                 "\"operationName\":\"refreshToken\"" in text ->
                     """{"data":{"refreshToken":{"activeSession":{"sessionId":"s-1"}}},"extensions":{"sdk":{"token":{"accessToken":"refreshed-tok","expiresIn":3600}}}}"""
+                "mutation login" in text && loginPayload != null -> loginPayload!!
                 "mutation login" in text ->
                     """{"data":{"login":{"tokens":{"idToken":"id-tok"},"oneIDToken":{"access_token":"one-tok","refresh_token":"one-refresh","ttl":3600}}}}"""
                 "explore.example" in url && exploreMiss ->
@@ -117,6 +118,45 @@ class DisneyPlusPluginTest {
             bridge.headersSeen.toString(),
         )
         assertTrue(bridge.headersSeen.none { it["x-disney-identity-language-preference"] == "en_US" })
+    }
+    }
+
+    @Test
+    fun login_invalid_credentials_maps_to_named_error() { runBlocking {
+        val bridge = StubBridge(loginPayload = """{"errors":[{"message":"Invalid credentials","extensions":{"code":"INVALID_VALUE","inputName":"password"}}]}""")
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        }
+        assertTrue(failure.message!!.contains("email or password is incorrect"), failure.message)
+        assertTrue(!failure.message!!.contains("extensions"), failure.message)
+    }
+    }
+
+    @Test
+    fun login_blocked_account_maps_to_named_error() { runBlocking {
+        val bridge = StubBridge(loginPayload = """{"errors":[{"message":"Account blocked","extensions":{"code":"IDENTITY_BLOCKED"}}]}""")
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        }
+        assertTrue(failure.message!!.contains("blocked or locked"), failure.message)
+    }
+    }
+
+    @Test
+    fun login_pending_otp_partial_cannot_complete() { runBlocking {
+        val bridge = StubBridge(loginPayload = """{"data":{"login":{"user":{"keys":{"identityId":"i1"}},"pendingOIDCCompletion":{"interactionToken":"tok"}}}}""")
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        }
+        assertTrue(failure.message!!.contains("cannot complete"), failure.message)
+    }
+    }
+
+    @Test
+    fun login_partial_data_with_token_wins_over_errors() { runBlocking {
+        val bridge = StubBridge(loginPayload = """{"data":{"login":{"tokens":{"idToken":"id-tok"},"oneIDToken":{"access_token":"one-tok","refresh_token":"one-refresh","ttl":3600}}},"errors":[{"message":"nonfatal warning","extensions":{"code":"SOME_WARNING"}}]}""")
+        val session = provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        assertEquals("acct-tok", session["accessToken"])
     }
     }
 

@@ -213,6 +213,31 @@ function tokenServiceExchange(c, doc, subject, subjectType) {
     if (!r.ok) throw new Error("Disney+ token exchange failed (" + r.status + "): " + String(r.text || "").slice(0, 200));
     return JSON.parse(r.text);
 }
+// MyDisney GraphQL errors carry extensions{code, category,
+// underlyingServiceCode, inputName} (ErrorExtensions in the app) with
+// IdentitySDKErrorCode/ErrorCode names. Map known codes to named
+// user-facing text; only dump the raw error when no code/message exists.
+function loginErrorMessage(res) {
+    var errs = (res && res.errors) || [];
+    var e = errs[0] || {};
+    var ext = e.extensions || {};
+    var code = String(ext.code || ext.category || ext.underlyingServiceCode || "");
+    var msg = String(e.message || "");
+    var hay = (code + " " + msg + " " + String(ext.inputName || "")).toLowerCase();
+    var detail = msg || code;
+    if (/recaptcha|captcha/.test(hay)) return "Disney+ asked for a reCAPTCHA check — this plugin cannot complete that sign-in" + (detail ? ": " + detail : "");
+    if (/pendingoidc|interactiontoken|one-time|onetime|\botp\b|passcode|verification code/.test(hay)) return "Disney+ sign-in needs a one-time verification code — this plugin cannot complete that step" + (detail ? ": " + detail : "");
+    if (/identity_blocked|requestblocked|blocked|locked|low_trust|age_gated/.test(hay)) return "Disney+ account is blocked or locked; sign in on disneyplus.com to resolve it" + (detail ? ": " + detail : "");
+    if (/invalid credential|incorrect password|authorization_credentials|identity_not_found/.test(hay) ||
+        (/invalid_value/.test(hay) && /password/.test(hay))) return "Disney+ email or password is incorrect" + (msg && msg.toLowerCase().indexOf("incorrect") < 0 ? ": " + msg : "");
+    if (/invalid_email|email_mismatch/.test(hay)) return "Disney+ does not accept that email address" + (detail ? ": " + detail : "");
+    if (/throttl|slow_down|temporarilyblocked/.test(hay)) return "Disney+ sign-in is temporarily throttled; wait a few minutes and try again" + (detail ? ": " + detail : "");
+    if (/authenticationexpired/.test(hay)) return "Disney+ sign-in session expired; try signing in again";
+    if (/temporarilyunavailable|servicecapacity|service_failure/.test(hay)) return "Disney+ sign-in service is temporarily unavailable; try again later" + (detail ? ": " + detail : "");
+    if (msg) return "Disney+ sign-in failed: " + msg + (code ? " (" + code + ")" : "");
+    if (code) return "Disney+ sign-in failed: " + code;
+    return "Disney+ sign-in failed: " + JSON.stringify(errs).slice(0, 300);
+}
 function doLogin(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
     if (!c.username || !c.password) throw new Error("Enter your Disney+ email and password, then Sign in");
@@ -241,21 +266,23 @@ function doLogin(config) {
     var deviceId = (regData.identityDevice || {}).deviceId || guid();
     // Password login (verbatim mutation).
     var loginRes = identityGraphql(LOGIN_MUTATION, { input: { loginValue: c.username, password: c.password, metadata: null } });
-    if (loginRes.errors && loginRes.errors.length) {
-        var errText = JSON.stringify(loginRes.errors).slice(0, 300);
-        // Live site-config has reCAPTCHA enabled; a token cannot be minted in
-        // a plugin. The server checks credentials first (probed), so only
-        // surface this when the server itself names the challenge.
-        if (/recaptcha|captcha/i.test(errText)) {
-            throw new Error("Disney+ asked for a reCAPTCHA check — this plugin cannot complete that sign-in: " + errText);
-        }
-        throw new Error("Disney+ sign-in failed: " + errText);
-    }
     var loginData = ((loginRes.data || {}).login) || {};
     var oneId = loginData.oneIDToken || {};
     var idToken = (loginData.tokens || {}).idToken || oneId.id_token || "";
+    // Partial GraphQL result: usable token wins over non-fatal errors;
+    // errors with no token are mapped by code, never dumped raw.
+    if (loginRes.errors && loginRes.errors.length && !oneId.access_token && !idToken) {
+        throw new Error(loginErrorMessage(loginRes));
+    }
     if (!oneId.access_token && !idToken) {
-        throw new Error("Disney+ sign-in failed: " + JSON.stringify(loginRes).slice(0, 300));
+        // PendingOIDCCompletion-style partials (OTP / interaction token
+        // outstanding) carry no usable token and cannot finish here.
+        var loginKeys = JSON.stringify(loginData);
+        if (/pending|interactionToken|oneTime|\botp\b|passcode/i.test(loginKeys)) {
+            throw new Error("Disney+ sign-in needs a one-time verification code — this plugin cannot complete that step");
+        }
+        throw new Error("Disney+ sign-in did not return a token (login fields: " +
+            Object.keys(loginData).join(", ") + "); sign in again");
     }
     // DSS device grant -> device access token (verified anonymously, live).
     var dssReg = dssGraphql(c, doc, "registerDevice", DSS_REGISTER, "registerDevice", { registerDevice: {
