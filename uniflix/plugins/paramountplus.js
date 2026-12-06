@@ -115,7 +115,7 @@ function strField(v) {
     if (typeof v === "number" && isFinite(v)) return String(v);
     return "";
 }
-function parseBodyObject(text, label) {
+function parseBodyObject(text) {
     var parsed = null;
     try { parsed = JSON.parse(text || "{}"); } catch (e) { parsed = null; }
     return isObj(parsed) ? parsed : null;
@@ -185,7 +185,7 @@ function doLogin(config) {
             "User-Agent": ua(c),
         },
         form);
-    var j = parseBodyObject(r && r.text, "login") || {};
+    var j = parseBodyObject(r && r.text) || {};
     if (!r || !r.ok) {
         // A transport/HTML failure carries no usable wire fields; surface it
         // verbatim instead of degrading to "no session cookie returned".
@@ -509,7 +509,7 @@ var TOPAZ_VERSION = "v3.4";
 // TopazSessionRequest; the response carries streamingUrl, the Widevine
 // licence url, and a session token sent as Bearer auth for licence (and
 // stream) requests. Returns {streamUrl, licenseUrl, licenseHeaders, headers}.
-function streamingUrl(c, args, contentId, canRelogin) {
+function streamingUrl(c, contentId, canRelogin) {
     var url = PPLUS_BASE + "/apps-api/" + TOPAZ_VERSION + "/" + c.deviceType +
         "/irdeto-control/session-token.json";
     // One deviceId for the whole resolve: the sign-in and the playback
@@ -615,7 +615,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
     if (!r || typeof r !== "object") {
         throw new Error("Paramount+ playback session failed: Topaz returned no response object for content " + contentId);
     }
-    var j = parseBodyObject(r.text, "topaz") || {};
+    var j = parseBodyObject(r.text) || {};
     // Wire reply (official serializer, sam.<clinit> in classes3.dex):
     // exactly {success, ls_session, url, streamingUrl, daiParams,
     // rulesMatched, ruleIds, invalidIp, isInVPN, message,
@@ -624,9 +624,8 @@ function streamingUrl(c, args, contentId, canRelogin) {
     // postrollStreamingUrls exist only on the separate GET flow's
     // DrmSessionNetworkResponse (ac6), where c9l.i keeps them apart
     // from streamingUrl; a preroll is an ad, not the content, so it
-    // must never be returned as the stream. Accept the Kotlin property
-    // spellings (sessionToken/isInvalidIp/areRulesMatched) too, in
-    // case a gateway variant emits those.
+    // must never be returned as the stream. Only these wire spellings
+    // are read; Kotlin property names are not a gateway variant.
     // pauseAds/clid3 are AdSlot{url} and, with documentId +
     // freewheelParams, form the player's TopazAdConfiguration (nam in
     // c9l.f): pause-ad and CLID3 linear-tracking URLs, not playable
@@ -650,11 +649,9 @@ function streamingUrl(c, args, contentId, canRelogin) {
     function streamOf(o) {
         return strField(o.streamingUrl);
     }
-    function invalidIpOf(o) { return o.invalidIp === true || o.isInvalidIp === true; }
+    function invalidIpOf(o) { return o.invalidIp === true; }
     function rulesMatchedOf(o) {
-        if (typeof o.rulesMatched === "boolean") return o.rulesMatched;
-        if (typeof o.areRulesMatched === "boolean") return o.areRulesMatched;
-        return undefined;
+        return typeof o.rulesMatched === "boolean" ? o.rulesMatched : undefined;
     }
     // Only an auth-shaped failure of a stored cookie (success:false
     // with no geo/rule flags) can mean the cookie expired: re-sign-in
@@ -667,7 +664,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
         j.isInVPN !== true && rulesMatchedOf(j) !== false &&
         // v3.4's anonymous/auth reply also carries isLoggedIn/errors.
         (j.isLoggedIn === false || typeof j.errors === "string" ||
-         (j.invalidIp === undefined && j.isInvalidIp === undefined));
+         j.invalidIp === undefined);
     if (failed && authShaped && canRelogin && c.username && c.password) {
         var fresh = doLogin({ username: c.username, password: c.password,
             deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
@@ -678,7 +675,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
         if (!r || typeof r !== "object") {
             throw new Error("Paramount+ playback session failed: Topaz returned no response object for content " + contentId);
         }
-        j = parseBodyObject(r.text, "topaz") || {};
+        j = parseBodyObject(r.text) || {};
         failed = j.success === false || !streamOf(j);
     }
     if (failed) {
@@ -705,7 +702,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
             " (keys: " + Object.keys(j).join(",") + "): " +
             String(r.text || "").slice(0, 200));
     }
-    var token = strField(j.ls_session) || strField(j.sessionToken);
+    var token = strField(j.ls_session);
     var licenseHeaders = {};
     var streamHeaders = {};
     if (token) {
@@ -743,13 +740,13 @@ function resolve(args) {
     var freshSession = ensureSession(c);
     var title = catalogTitle(args);
     var item = pickContent(c, args, title);
-    var contentId = strField(item.contentId || item.movieContentId || item.episodeContentId);
+    var contentId = strField(item.contentId);
     if (!contentId) {
         throw new Error("Paramount+ match for '" + title + "' carried no content id (keys: " +
             Object.keys(item).join(",") + ")");
     }
-    var playback = streamingUrl(c, args, contentId, !freshSession);
-    var label = item.title || item.videoTitle || item.episodeTitle || title;
+    var playback = streamingUrl(c, contentId, !freshSession);
+    var label = item.title || title;
     // No subtitles field: no pre-playback DTO the app reads carries
     // captions — VideoDataNetworkResponse (ovn: pid/contentId/.../
     // streamingUrl/liveStreamingUrl/daistreamKey, no caption field),

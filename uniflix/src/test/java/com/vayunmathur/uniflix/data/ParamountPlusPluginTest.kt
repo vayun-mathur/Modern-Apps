@@ -420,22 +420,6 @@ class ParamountPlusPluginTest {
     }
 
     @Test
-    fun topaz_variant_with_session_token_spelling_resolves() { runBlocking {
-        val (net, _) = capturing { call ->
-            if (call == 1) FetchResult(
-                status = 200,
-                bytes = """{"success":true,"sessionToken":"tok-alt","url":"https://lic.example/wv","streamingUrl":"https://cdn.example/main.mpd"}"""
-                    .toByteArray(),
-            ) else null
-        }
-        val source = providerWith(net, """{"cookie":"sess=1"}""")
-            .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
-        assertEquals("https://cdn.example/main.mpd", source.streamUrl)
-        assertEquals("Bearer tok-alt", source.drm?.headers?.get("Authorization"))
-    }
-    }
-
-    @Test
     fun preroll_only_post_reply_is_not_returned_as_the_stream() { runBlocking {
         // The POST serializer (sam) has no preroll/postroll fields; those
         // lists belong to the GET flow, and a preroll is an ad, not the
