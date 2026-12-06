@@ -26,11 +26,17 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
-/** First pager page: the watch's own time plus jump chips to the other pages. */
+/**
+ * First pager page (the main clock page): the watch's own time plus
+ * entry chips. World clock and alarms jump the pager to their swipe
+ * pages; timers and stopwatch push their detail routes over the pager.
+ */
 @Composable
 fun WearHomeScreen(
     contentPadding: PaddingValues = PaddingValues(),
     onOpenPage: (WearClockPage) -> Unit,
+    onOpenTimers: () -> Unit,
+    onOpenStopwatch: () -> Unit,
 ) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -39,19 +45,28 @@ fun WearHomeScreen(
             delay(1_000)
         }
     }
-    WearHomeContent(nowMillis = nowMillis, contentPadding = contentPadding, onOpenPage = onOpenPage)
+    WearHomeContent(
+        nowMillis = nowMillis,
+        contentPadding = contentPadding,
+        onOpenPage = onOpenPage,
+        onOpenTimers = onOpenTimers,
+        onOpenStopwatch = onOpenStopwatch,
+    )
 }
 
 /**
  * Stateless home body behind [WearHomeScreen]: the instant is a parameter, so
  * Compose previews (src/screenshotTest) render a fixed, reproducible time.
- * Chips jump the pager; swiping reaches the same pages.
+ * World/alarms chips jump the pager (swiping reaches the same pages);
+ * timers/stopwatch chips push their routes.
  */
 @Composable
 internal fun WearHomeContent(
     nowMillis: Long,
     contentPadding: PaddingValues = PaddingValues(),
     onOpenPage: (WearClockPage) -> Unit,
+    onOpenTimers: () -> Unit,
+    onOpenStopwatch: () -> Unit,
 ) {
     val local =
         remember(nowMillis) {
@@ -76,15 +91,15 @@ internal fun WearHomeContent(
             WearMenuChip(stringResource(R.string.wear_alarms)) { onOpenPage(WearClockPage.ALARMS) }
         }
         item {
-            WearMenuChip(stringResource(R.string.wear_timers)) { onOpenPage(WearClockPage.TIMERS) }
+            WearMenuChip(stringResource(R.string.wear_timers)) { onOpenTimers() }
         }
         item {
-            WearMenuChip(stringResource(R.string.wear_stopwatch)) { onOpenPage(WearClockPage.STOPWATCH) }
+            WearMenuChip(stringResource(R.string.wear_stopwatch)) { onOpenStopwatch() }
         }
     }
 }
 
-/** One home-menu row: a jump to a pager page. */
+/** One home-menu row: a pager jump or a pushed detail route. */
 @Composable
 private fun WearMenuChip(
     label: String,

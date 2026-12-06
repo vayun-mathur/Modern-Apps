@@ -40,17 +40,20 @@ import kotlinx.coroutines.launch
  *   and passes it into its own `TransformingLazyColumn`, with a separate
  *   `rememberTransformingLazyColumnState` inside each page scope.
  *
- * [pagerState] is hoisted by the activity, so swiping away to a pushed
- * detail route and back returns to the same page. All pages stay
- * composed (`beyondViewportPageCount` covers the whole set), so each
- * page keeps its scroll and UI state across swipes; stopwatch/timers
- * keep running from the persisted store regardless.
+ * [pagerState] is hoisted by the activity, so pushing a detail route
+ * (alarm detail, timers, stopwatch) and popping back returns to the
+ * same page. All pages stay composed (`beyondViewportPageCount` covers
+ * the whole set), so each page keeps its scroll and UI state across
+ * swipes; timers/stopwatch keep running from the persisted store
+ * while their detail routes are closed.
  */
 @Composable
 fun WearPagerScreen(
     store: WearClockStore,
     pagerState: PagerState,
     onOpenAlarm: (Long) -> Unit,
+    onOpenTimers: () -> Unit,
+    onOpenStopwatch: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     WearPagerContent(pagerState = pagerState) { page, contentPadding ->
@@ -63,6 +66,8 @@ fun WearPagerScreen(
                             pagerState.animateScrollToPage(WearClockPage.indexOf(target))
                         }
                     },
+                    onOpenTimers = onOpenTimers,
+                    onOpenStopwatch = onOpenStopwatch,
                 )
             WearClockPage.WORLD ->
                 WearWorldClockScreen(
@@ -74,16 +79,6 @@ fun WearPagerScreen(
                     store = store,
                     contentPadding = contentPadding,
                     onOpenAlarm = onOpenAlarm,
-                )
-            WearClockPage.TIMERS ->
-                WearTimersScreen(
-                    store = store,
-                    contentPadding = contentPadding,
-                )
-            WearClockPage.STOPWATCH ->
-                WearStopwatchScreen(
-                    store = store,
-                    contentPadding = contentPadding,
                 )
         }
     }

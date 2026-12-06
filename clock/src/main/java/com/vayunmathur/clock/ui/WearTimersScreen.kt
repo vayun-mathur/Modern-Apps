@@ -36,13 +36,17 @@ import com.vayunmathur.clock.platform.WatchTimerScheduler
 import kotlinx.coroutines.delay
 
 /**
- * Watch-native timers: presets start a real countdown on this watch, armed
- * with its AlarmManager — it rings here even with the phone absent. A timer
- * is only shown running after the scheduler accepted it.
+ * Watch-native timers, a detail route pushed over the pager from the
+ * main clock page: presets start a real countdown on this watch, armed
+ * with its AlarmManager — it rings here even with the phone absent. A
+ * timer is only shown running after the scheduler accepted it. Back
+ * (system back in the shell, or [onBack]) pops back to the pager;
+ * timers keep running from the persisted store either way.
  */
 @Composable
 fun WearTimersScreen(
     store: WearClockStore,
+    onBack: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val persisted by store.state.collectAsState()

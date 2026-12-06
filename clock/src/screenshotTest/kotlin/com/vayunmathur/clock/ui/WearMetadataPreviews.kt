@@ -32,9 +32,11 @@ private const val FIXED_NOW_MILLIS = 1795617660000L
  * `./gradlew :clock:metadata` renders these and copies the PNGs into
  * `metadata_data/photos/clock/wear/` — the merged app's wear bucket — where the release build picks them up.
  *
- * The watch root is a swipe pager: previews 1–2 render [WearPagerContent]
+ * The watch root is a swipe pager over the main clock page, world
+ * clock and alarms: previews 1–2 render [WearPagerContent]
  * (TimeText + page-indicator dots over the page) at a fixed page, the square
- * preview renders the home page body directly.
+ * preview renders the home page body directly. Timers/stopwatch are
+ * detail routes, not pages, so they have no pager preview here.
  *
  * Rules (same as every other module's MetadataPreviews): order comes from the
  * function names, each preview needs `@PreviewTest` plus `group = "wear"`, previews
@@ -55,6 +57,8 @@ class WearMetadataPreviews {
                         nowMillis = FIXED_NOW_MILLIS,
                         contentPadding = contentPadding,
                         onOpenPage = {},
+                        onOpenTimers = {},
+                        onOpenStopwatch = {},
                     )
                 }
             }
@@ -131,7 +135,12 @@ class WearMetadataPreviews {
     fun Preview3HomeSquare() {
         MaterialTheme {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colors.background)) {
-                WearHomeContent(nowMillis = FIXED_NOW_MILLIS, onOpenPage = {})
+                WearHomeContent(
+                    nowMillis = FIXED_NOW_MILLIS,
+                    onOpenPage = {},
+                    onOpenTimers = {},
+                    onOpenStopwatch = {},
+                )
             }
         }
     }

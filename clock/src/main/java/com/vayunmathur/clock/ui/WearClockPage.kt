@@ -1,20 +1,19 @@
 package com.vayunmathur.clock.ui
 
 /**
- * The watch Clock's top-level swipe pages, in swipe order.
+ * The watch Clock's top-level swipe pages, in swipe order: the main
+ * clock face, world clock, alarms.
  *
- * This is the root-level page set of the watch experience: [HOME] is the
- * time face with jump chips, the other four are the clock sections that
- * used to be separate back-stack destinations. Alarm detail is not a
- * page — it pushes over the pager as a [WearRoute.AlarmDetail] route.
+ * This is the root-level page set of the watch experience. Timers and
+ * stopwatch are not pages — they keep their full function as
+ * [WearRoute.Timers] / [WearRoute.Stopwatch] detail routes pushed over
+ * the pager from the main clock page, like [WearRoute.AlarmDetail].
  * Pure (no Compose/Android) so the ordering contract is unit-testable.
  */
 enum class WearClockPage {
     HOME,
     WORLD,
     ALARMS,
-    TIMERS,
-    STOPWATCH,
     ;
 
     companion object {

@@ -9,10 +9,10 @@ import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**
  * Watch clock entry: the root is a swipeable pager over the watch Clock
- * pages (home time face, world clocks, alarms, timers, stopwatch);
- * alarm detail pushes over it on the shell's back stack. Everything
- * renders from the locally persisted store so it works with the phone
- * absent.
+ * pages (main clock face, world clock, alarms). Alarm detail, timers
+ * and stopwatch push over it on the shell's back stack and pop back to
+ * the pager page the user left. Everything renders from the locally
+ * persisted store so it works with the phone absent.
  */
 class WearMainActivity : WearShellActivity<WearRoute, WearClockStore>(WearRoute.Home) {
     // No Bluetooth prompt here: the Watch app owns the conduit link
@@ -30,7 +30,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearClockStore>(WearRoute.
         route: WearRoute,
         navigate: (WearRoute) -> Unit,
     ) {
-        // Hoisted above the route switch: pushing alarm detail and
+        // Hoisted above the route switch: pushing a detail route and
         // popping back returns to the pager page the user left.
         val pagerState = rememberPagerState(initialPage = 0) { WearClockPage.entries.size }
         when (val current = route) {
@@ -39,11 +39,23 @@ class WearMainActivity : WearShellActivity<WearRoute, WearClockStore>(WearRoute.
                     store = store,
                     pagerState = pagerState,
                     onOpenAlarm = { navigate(WearRoute.AlarmDetail(it)) },
+                    onOpenTimers = { navigate(WearRoute.Timers) },
+                    onOpenStopwatch = { navigate(WearRoute.Stopwatch) },
                 )
             is WearRoute.AlarmDetail ->
                 WearAlarmDetailScreen(
                     store = store,
                     alarmId = current.alarmId,
+                    onBack = { navigate(WearRoute.Home) },
+                )
+            WearRoute.Timers ->
+                WearTimersScreen(
+                    store = store,
+                    onBack = { navigate(WearRoute.Home) },
+                )
+            WearRoute.Stopwatch ->
+                WearStopwatchScreen(
+                    store = store,
                     onBack = { navigate(WearRoute.Home) },
                 )
         }

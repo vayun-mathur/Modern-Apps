@@ -31,10 +31,17 @@ import com.vayunmathur.clock.domain.startWatchStopwatch
 import com.vayunmathur.clock.domain.watchStopwatchElapsedMillis
 import kotlinx.coroutines.delay
 
-/** Watch-native stopwatch: dual-base elapsed, laps, persisted across process death. */
+/**
+ * Watch-native stopwatch, a detail route pushed over the pager from
+ * the main clock page: dual-base elapsed, laps, persisted across
+ * process death. Back (system back in the shell, or [onBack]) pops
+ * back to the pager; the stopwatch keeps its persisted state either
+ * way.
+ */
 @Composable
 fun WearStopwatchScreen(
     store: WearClockStore,
+    onBack: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val persisted by store.state.collectAsState()

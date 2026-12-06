@@ -6,23 +6,24 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pager-state contract for the watch Clock root: page order, index
- * round-trips, and the route split (pages at the root, detail pushed).
- * The pager itself is Compose; this pins the pure state it is built from.
+ * Pager-state contract for the watch Clock root: the swipe trio (main
+ * clock page, world clock, alarms), index round-trips, and the route
+ * split (pages at the root, timers/stopwatch/alarm detail pushed over
+ * the pager). The pager itself is Compose; this pins the pure state
+ * it is built from.
  */
 class WearClockPageTest {
     @Test
-    fun pagesAreHomeThenSectionsInMenuOrder() {
+    fun pagesAreMainClockWorldThenAlarms() {
         assertEquals(
             listOf(
                 WearClockPage.HOME,
                 WearClockPage.WORLD,
                 WearClockPage.ALARMS,
-                WearClockPage.TIMERS,
-                WearClockPage.STOPWATCH,
             ),
             WearClockPage.entries.toList(),
         )
+        assertEquals(3, WearClockPage.entries.size)
     }
 
     @Test
@@ -31,16 +32,16 @@ class WearClockPageTest {
             assertEquals(page, WearClockPage.fromIndex(WearClockPage.indexOf(page)))
         }
         assertEquals(0, WearClockPage.indexOf(WearClockPage.HOME))
-        assertEquals(WearClockPage.entries.size - 1, WearClockPage.indexOf(WearClockPage.STOPWATCH))
+        assertEquals(WearClockPage.entries.size - 1, WearClockPage.indexOf(WearClockPage.ALARMS))
     }
 
     @Test
     fun fromIndexNeverGoesOutOfBounds() {
         assertEquals(WearClockPage.HOME, WearClockPage.fromIndex(0))
-        assertEquals(WearClockPage.STOPWATCH, WearClockPage.fromIndex(WearClockPage.entries.size - 1))
+        assertEquals(WearClockPage.ALARMS, WearClockPage.fromIndex(WearClockPage.entries.size - 1))
         // Wrap, never crash, on any index a pager could report mid-fling.
         assertEquals(WearClockPage.HOME, WearClockPage.fromIndex(WearClockPage.entries.size))
-        assertEquals(WearClockPage.STOPWATCH, WearClockPage.fromIndex(-1))
+        assertEquals(WearClockPage.ALARMS, WearClockPage.fromIndex(-1))
     }
 
     @Test
@@ -51,5 +52,24 @@ class WearClockPageTest {
         assertTrue(detail is WearRoute.AlarmDetail)
         assertEquals(42L, (detail as WearRoute.AlarmDetail).alarmId)
         assertFalse(detail == WearRoute.Home)
+    }
+
+    @Test
+    fun timersAndStopwatchAreRoutesNotPages() {
+        // Timers/stopwatch keep full function as detail routes pushed
+        // from the main clock page; they are not swipe pages.
+        val timers: WearRoute = WearRoute.Timers
+        val stopwatch: WearRoute = WearRoute.Stopwatch
+        assertTrue(timers is WearRoute.Timers)
+        assertTrue(stopwatch is WearRoute.Stopwatch)
+        assertFalse(timers == WearRoute.Home)
+        assertFalse(stopwatch == WearRoute.Home)
+        assertFalse(timers == stopwatch)
+        // The trio is exactly the swipe set: three pages, none of them
+        // a timers/stopwatch page.
+        assertEquals(
+            listOf("HOME", "WORLD", "ALARMS"),
+            WearClockPage.entries.map { it.name },
+        )
     }
 }
