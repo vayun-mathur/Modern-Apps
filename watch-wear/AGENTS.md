@@ -72,6 +72,12 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
 - No complication slots or user styles yet; faces render clock-only
   (Modular's and Bold Utility's rows are weekday/date/seconds from
   the clock itself).
+- Watch Face Format versions of all 34 faces live in `watch-faces/`
+  (one resource-only APK per face, `:watch-faces-*`, WFF v4; see
+  `watch-faces/README.md`). The Jetpack services above remain the
+  installed faces until WFF package discovery is verified on a
+  Wear OS 6 device; the catalogue/picker paths below enumerate
+  wallpaper services, which WFF faces do not declare.
 - Face selection: `service/WatchFacesBridge` enumerates installed
   faces from public PackageManager metadata (disabled packages are
   not enumerated, so a disabled provider contributes no faces and is

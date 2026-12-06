@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- Original WFF redraw of the bold_utility face; accent #FFAECBFA, digital layout from WatchFaceSpec. -->
+<WatchFace width="450" height="450">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
+  <Metadata key="PREVIEW_TIME" value="10:08:32"/>
+  <Scene backgroundColor="#FF000000">
+<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="150" width="400" height="130"><Font family="SYNC_TO_DEVICE" size="110" weight="BOLD" color="#FFFFFFFF"/></TimeText></DigitalClock><PartText x="75" y="330" width="300" height="50"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="30" color="#FFBDC1C6"><Template><![CDATA[%s %s]]><Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText><PartText x="150" y="285" width="150" height="45"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="34" weight="BOLD" color="#FFAECBFA"><Template><![CDATA[:%s]]><Parameter expression="[SECOND_Z]"/></Template></Font></Text></PartText>
+  </Scene>
+</WatchFace>

@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Generate resource-only WFF face modules from the WatchFaceSpec catalogue.
+Contract (developer.android.com/training/wearables/wff/setup+build, samples
+SimpleDigital/SimpleAnalog, fetched 2026-12-06): one face per APK,
+resource-only android:hasCode="false", no service; property
+com.google.wear.watchface.format.version=4 (WFF4=Wear OS 6/API36);
+res/raw/watchface.xml <WatchFace width="450" height="450">;
+res/xml/watch_face_info.xml <Preview value="@drawable/preview"/>;
+application label is the face name. Regenerate: python3 watch-faces/generate_wff.py [slug...]
+"""
+import math, os, shutil, sys
+ROOT = os.path.dirname(os.path.abspath(__file__))
+SRC_PREVIEWS = os.path.join(ROOT, "..", "watch-wear", "src", "main", "res", "drawable")
+FACES = [
+    ("analog", "Watch Analog", False, "#FF8AB4F8"), ("pilot", "Watch Pilot", False, "#FF8AB4F8"),
+    ("concentric", "Watch Concentric", False, "#FF8AB4F8"), ("digital_bold", "Watch Digital Bold", True, "#FF8AB4F8"),
+    ("modular", "Watch Modular", True, "#FF8AB4F8"), ("analog_arcs", "Watch Analog Arcs", False, "#FFF9AB78"),
+    ("analog_bold", "Watch Analog Bold", False, "#FFFFFFFF"), ("pilot_bold", "Watch Pilot Bold", False, "#FFFFD54F"),
+    ("adventure", "Watch Adventure", False, "#FF81C995"), ("field", "Watch Field", False, "#FFA8C7FA"),
+    ("expedition", "Watch Expedition", False, "#FFF28B82"), ("pacific", "Watch Pacific", False, "#FF78D9EC"),
+    ("chronograph", "Watch Chronograph", False, "#FFE8EAED"), ("vista", "Watch Vista", False, "#FFF6AEA9"),
+    ("large_scale", "Watch Large Scale", False, "#FFFFFFFF"), ("bold_utility", "Watch Bold Utility", True, "#FFAECBFA"),
+    ("reveal", "Watch Reveal", True, "#FFD7AEFB"), ("prime", "Watch Prime", True, "#FFFDE293"),
+    ("corsa", "Watch Corsa", True, "#FFF28B82"), ("rotation", "Watch Rotation", True, "#FFA8DAB5"),
+    ("create", "Watch Create", True, "#FFF9AB78"), ("active", "Watch Active", False, "#FF7EE787"),
+    ("bedtime", "Watch Bedtime Mode", False, "#FF8E9AAF"), ("downtime", "Watch Downtime", False, "#FFBDC1C6"),
+    ("school", "Watch School", False, "#FFFDE293"), ("track", "Watch Track", False, "#FFF28B82"),
+    ("time_in_time", "Watch TimeInTime", False, "#FFAECBFA"), ("abstract", "Watch Abstract", False, "#FFD7AEFB"),
+    ("arts_culture", "Watch Arts & Culture", False, "#FFF6AEA9"), ("colorform", "Watch Colorform", False, "#FFF28B82"),
+    ("shapes", "Watch Shapes", False, "#FFA8DAB5"), ("ink", "Watch Ink", False, "#FF78D9EC"),
+    ("weave", "Watch Weave", False, "#FFF9AB78"), ("curry", "Watch Stephen Curry", False, "#FFFF9800"),
+]
+def pt(cx, cy, r, deg):
+    a = math.radians(deg - 90); return cx + r * math.cos(a), cy + r * math.sin(a)
+def ticks(color="#FFFFFFFF"):
+    out = []
+    for m in range(60):
+        major = m % 5 == 0
+        x1, y1 = pt(225, 225, 216, m * 6); x2, y2 = pt(225, 225, 216 - (27 if major else 13), m * 6)
+        out.append(f'<Line startX="{x1:.1f}" startY="{y1:.1f}" endX="{x2:.1f}" endY="{y2:.1f}"><Stroke color="{color}" thickness="{5 if major else 2}" cap="ROUND"/></Line>')
+    return '<PartDraw x="0" y="0" width="450" height="450">' + "".join(out) + '</PartDraw>'
+def numerals(labels, dist=145, size=44, color="#FFFFFFFF"):
+    out = []
+    for label, hour in labels:
+        x, y = pt(225, 225, dist, hour * 30)
+        out.append(f'<PartText x="{x-40:.0f}" y="{y-25:.0f}" width="80" height="50"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="{color}"><![CDATA[{label}]]></Font></Text></PartText>')
+    return "".join(out)
+def hands(accent):
+    return (f'<AnalogClock x="0" y="0" width="450" height="450">'
+            f'<HourHand resource="hour_hand" x="215" y="50" width="20" height="190" pivotX="0.5" pivotY="0.92105263157"/>'
+            f'<MinuteHand resource="minute_hand" x="217" y="25" width="16" height="220" pivotX="0.5" pivotY="0.9"/>'
+            f'<SecondHand resource="second_hand" x="221" y="15" width="8" height="245" pivotX="0.5" pivotY="0.85714285714" tintColor="{accent}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand></AnalogClock>'
+            f'<PartDraw x="219" y="219" width="12" height="12"><Ellipse x="0" y="0" width="12" height="12"><Fill color="{accent}"/></Ellipse></PartDraw>')
+def digital(size=110, y=150):
+    return (f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="{y}" width="400" height="130"><Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="#FFFFFFFF"/></TimeText></DigitalClock>')
+def datetext(y=330, size=30, color="#FFBDC1C6"):
+    return (f'<PartText x="75" y="{y}" width="300" height="50"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="{size}" color="{color}"><Template><![CDATA[%s %s]]><Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>')
+def arc(w, start, end, color, thick=14):
+    transform = f'<Transform target="endAngle" value="{end}"/>' if "[" in str(end) else ""
+    return (f'<PartDraw x="{225-w//2}" y="{225-w//2}" width="{w}" height="{w}"><Arc centerX="{w/2}" centerY="{w/2}" width="{w}" height="{w}" startAngle="{start}" endAngle="360">{transform}<Stroke color="{color}" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>')
+def watchface(slug, digital_face, accent):
+    if slug == "concentric":
+        scene = (arc(414, 0, "([HOUR_0_11]*3600+[MINUTE]*60+[SECOND])*0.00833333", "#FFFFFFFF")
+                 + arc(342, 0, "([MINUTE]*60+[SECOND])*0.1", accent) + arc(270, 0, "[SECOND]*6", "#FF80868B")
+                 + digital(84, 175) + datetext(285, 26))
+    elif digital_face:
+        scene = digital(96 if slug == "modular" else 110) + datetext()
+        if slug in ("digital_bold", "bold_utility", "modular"):
+            scene += (f'<PartText x="150" y="285" width="150" height="45"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="34" weight="BOLD" color="{accent}"><Template><![CDATA[:%s]]><Parameter expression="[SECOND_Z]"/></Template></Font></Text></PartText>')
+        if slug in ("reveal", "corsa"):
+            scene = arc(414, 0, "[MINUTE]*6+[SECOND]*0.1", accent, 20) + scene
+    else:
+        scene = ticks()
+        if slug in ("pilot", "pilot_bold"):
+            scene += numerals([("12", 0), ("3", 3), ("6", 6), ("9", 9)], size=52)
+            scene += f'<PartDraw x="205" y="35" width="40" height="40"><Ellipse x="0" y="0" width="40" height="40"><Fill color="{accent}"/></Ellipse></PartDraw>'
+        elif slug in ("analog_bold", "field", "large_scale"):
+            scene += numerals([(str(h), h % 12) for h in range(1, 13)], size=56 if slug == "large_scale" else 34)
+        elif slug in ("adventure", "expedition"):
+            scene += numerals([("N", 0), ("E", 3), ("S", 6), ("W", 9)], dist=150, size=36)
+        elif slug in ("analog_arcs", "active", "curry"):
+            scene += arc(414, 0, "([HOUR_0_11]*3600+[MINUTE]*60+[SECOND])*0.00833333", "#FFFFFFFF") + arc(350, 0, "([MINUTE]*60+[SECOND])*0.1", accent)
+        scene += hands(accent)
+        if slug not in ("pilot", "pilot_bold"):
+            scene += datetext(315, 26)
+    clock = "DIGITAL" if digital_face else "ANALOG"
+    return (f'<?xml version="1.0"?>\n<!-- Original WFF redraw of the {slug} face; accent {accent}, {"digital" if digital_face else "analog"} layout from WatchFaceSpec. -->\n'
+            f'<WatchFace width="450" height="450">\n  <Metadata key="CLOCK_TYPE" value="{clock}"/>\n  <Metadata key="PREVIEW_TIME" value="10:08:32"/>\n  <Scene backgroundColor="#FF000000">\n{scene}\n  </Scene>\n</WatchFace>\n')
+HAND = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="{w}dp" android:height="{h}dp" android:viewportWidth="{w}" android:viewportHeight="{h}"><path android:fillColor="{c}" android:pathData="M{w2},0 L{w},{h} L0,{h} Z"/></vector>\n"""
+def write(path, content):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write(content)
+def main():
+    only = sys.argv[1:] or [f[0] for f in FACES]
+    for slug, label, is_digital, accent in FACES:
+        if slug not in only: continue
+        mod = os.path.join(ROOT, slug); pkg = "com.vayunmathur.watch.face." + slug.replace("_", "") + ("face" if slug == "abstract" else "")
+        gradle = ('plugins {\n    alias(libs.plugins.android.application)\n}\n\n'
+                  '// Resource-only WFF face: no Kotlin/code (android:hasCode=false).\nandroid {\n    enableKotlin = false\n'
+                  '    namespace = "PKG"\n    compileSdk {\n        version = release(37) {\n            minorApiLevel = 1\n        }\n    }\n'
+                  '    defaultConfig {\n        applicationId = "PKG"\n        minSdk = 36\n        targetSdk = 36\n        versionCode = 1\n        versionName = "1.0"\n    }\n'
+                  '    buildTypes {\n        release {\n            isMinifyEnabled = false\n            isShrinkResources = false\n        }\n    }\n}\n').replace("PKG", pkg)
+        write(os.path.join(mod, "build.gradle.kts"), gradle)
+        write(os.path.join(mod, "src/main/AndroidManifest.xml"),
+              '<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-feature android:name="android.hardware.type.watch" android:required="true" />\n    <!-- WFF faces are resource-only: hasCode=false, no service class. -->\n    <application android:hasCode="false" android:label="@string/watch_face_name">\n        <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />\n        <property android:name="com.google.wear.watchface.format.version" android:value="4" />\n    </application>\n</manifest>\n')
+        write(os.path.join(mod, "src/main/res/values/strings.xml"),
+              f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="watch_face_name">{label.replace("&", "&amp;")}</string>\n</resources>\n')
+        write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
+              '<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="false" />\n</WatchFaceInfo>\n')
+        write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))
+        src = os.path.join(SRC_PREVIEWS, f"face_{slug}_preview.xml"); dst = os.path.join(mod, "src/main/res/drawable/preview.xml")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if os.path.exists(src): shutil.copyfile(src, dst)
+        if not is_digital:
+            for name, w, h, c in [("hour_hand", 20, 190, "#FFFFFFFF"), ("minute_hand", 16, 220, "#FFFFFFFF"), ("second_hand", 8, 245, accent)]:
+                write(os.path.join(mod, f"src/main/res/drawable/{name}.xml"), HAND.format(w=w, h=h, w2=w // 2, c=c))
+        gname = "watch-faces-" + slug.replace("_", "")
+        write(os.path.join(mod, "AGENTS.md"),
+              f"# AGENTS.md \u2014 watch-faces/{slug}/ (':{gname}')\n\n> Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.\n\n- WFF v4 (Wear OS 6/API 36), `android:hasCode=\"false\"`, no code/service.\n- Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml` + `res/drawable/preview.xml`.\n- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + `./gradlew :{gname}:assembleRelease`.\n")
+        print("generated", slug)
+if __name__ == "__main__":
+    main()
