@@ -1,0 +1,129 @@
+package com.vayunmathur.library.wearlink.conduit
+
+import android.content.Context
+import android.content.Intent
+import com.vayunmathur.library.wearlink.WEAR_OPEN_ON_PHONE_PATH_SUFFIX
+import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
+import com.vayunmathur.library.wearlink.camera.WearOpKind
+import com.vayunmathur.library.wearlink.camera.decodeWearCameraOp
+
+/**
+ * Contract for the watch "Open on phone" handoff.
+ *
+ * The watch side sends a conduit message on `/<appId>/open-on-phone`
+ * (camera sends an `OPEN_ON_PHONE` op on `/camera/op` instead). A conduit
+ * message alone cannot open a phone app: it is delivered only to a client
+ * that is currently registered with the conduit, and a phone app registers
+ * only while its process and sync are alive. The conduit host therefore
+ * also fires this package-addressed, signature-permission broadcast at the
+ * target app whenever such a request arrives for an app with no live
+ * registration; each app's manifest `OpenOnPhoneReceiver` answers it by
+ * launching its main activity, so no phone process needs to be running
+ * first. A request that does reach a live registration is handled by that
+ * app's sync listener and is never broadcast as well.
+ */
+object OpenOnPhoneContract {
+    /** Broadcast the phone conduit host sends to the target phone app. */
+    const val ACTION = "com.vayunmathur.watch.action.OPEN_ON_PHONE"
+
+    /** Extra carrying the conduit appId being asked to open. */
+    const val EXTRA_APP_ID = ConduitProtocol.KEY_APP_ID
+
+    /** Extra carrying the requested entity id (empty when none). */
+    const val EXTRA_ENTITY_ID = "wear_open_id"
+
+    /** Signature permission guarding every open-on-phone receiver. */
+    const val PERMISSION = ConduitProtocol.PERMISSION
+
+    /** True for the `/<appId>/open-on-phone` conduit message path. */
+    fun isOpenOnPhonePath(path: String): Boolean = path.endsWith(WEAR_OPEN_ON_PHONE_PATH_SUFFIX)
+
+    /** True for a camera op message carrying the open-on-phone handoff. */
+    fun isCameraOpenOnPhone(
+        path: String,
+        body: ByteArray,
+    ): Boolean =
+        path == WearCameraProtocol.OP_PATH &&
+            decodeWearCameraOp(body)?.kind == WearOpKind.OPEN_ON_PHONE
+
+    /** True when a peer conduit message asks its app to open on the phone. */
+    fun isOpenRequest(
+        path: String,
+        body: ByteArray,
+    ): Boolean = isOpenOnPhonePath(path) || isCameraOpenOnPhone(path, body)
+
+    /** Conduit appId a request path is addressed to. */
+    fun appIdForPath(path: String): String = ConduitProtocol.routeKey(path)
+
+    /** Entity id carried by a request (only the suffix path carries one). */
+    fun entityIdFor(
+        path: String,
+        body: ByteArray,
+    ): String = if (isOpenOnPhonePath(path)) body.decodeToString() else ""
+
+    /**
+     * Package the broadcast is addressed to: the package the app registered
+     * from when known, else the `com.vayunmathur.<appId>` convention every
+     * merged app follows.
+     */
+    fun targetPackage(
+        appId: String,
+        registeredPackages: Map<String, String>,
+    ): String = registeredPackages[appId] ?: ConduitSync.defaultPackage(appId)
+
+    /** True when [action]/[appId] ask [expectedAppId] to open. Pure: unit-tested. */
+    fun shouldHandle(
+        action: String?,
+        appId: String?,
+        expectedAppId: String,
+    ): Boolean = action == ACTION && !appId.isNullOrEmpty() && appId == expectedAppId
+
+    /**
+     * Pure launch description for one open request. [flags] always carries
+     * `FLAG_ACTIVITY_NEW_TASK` (the caller is a receiver/application
+     * context, never an activity) plus clear-top/single-top so an app that
+     * is already open is brought forward instead of duplicated.
+     */
+    fun launchSpec(
+        activityClassName: String,
+        entityId: String,
+    ): LaunchSpec =
+        LaunchSpec(
+            activityClassName = activityClassName,
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            entityId = entityId,
+        )
+
+    /** Pure description of the activity launch for one open request. */
+    data class LaunchSpec(
+        val activityClassName: String,
+        val flags: Int,
+        val entityId: String,
+    )
+}
+
+/** Android launcher behind each app's open-on-phone receiver and sync handler. */
+object OpenOnPhoneLauncher {
+    /** Build the launch intent for [activityClass] from a pure [OpenOnPhoneContract.LaunchSpec]. */
+    fun buildIntent(
+        context: Context,
+        activityClass: Class<*>,
+        entityId: String,
+    ): Intent {
+        val spec = OpenOnPhoneContract.launchSpec(activityClass.name, entityId)
+        return Intent(context, activityClass).apply {
+            flags = spec.flags
+            putExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID, spec.entityId)
+        }
+    }
+
+    /** Launch [activityClass] as a new task; false when the platform refuses. */
+    fun launch(
+        context: Context,
+        activityClass: Class<*>,
+        entityId: String,
+    ): Boolean =
+        runCatching { context.startActivity(buildIntent(context, activityClass, entityId)) }.isSuccess
+}

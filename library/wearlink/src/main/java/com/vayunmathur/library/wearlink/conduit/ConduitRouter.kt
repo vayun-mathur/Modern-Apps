@@ -233,6 +233,13 @@ class ConduitRouter(
         val client = clients[appId]
         if (client != null) {
             client.deliverMessage(path, body)
+        } else if (OpenOnPhoneContract.isOpenOnPhonePath(path)) {
+            // An open-on-phone request is a momentary ask, not sync data:
+            // the conduit host wakes the target app with a manifest
+            // broadcast instead (see OpenOnPhoneContract). Queueing it here
+            // would launch the app stale on some later registration, long
+            // after the wearer tapped the button.
+            bump(appId) { it.copy(queuedDropped = it.queuedDropped + 1) }
         } else {
             enqueue(appId, QueuedMessage(path, body))
         }

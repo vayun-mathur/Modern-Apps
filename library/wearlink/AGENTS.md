@@ -58,7 +58,15 @@ routing: registrations with caller packages, latest-data replay,
 bounded queue for unregistered apps, status fan-out, counters),
 `WearLinkClientNode` (drop-in `WearLinkNode` replacement over the
 conduit binding; reports `NotInstalled`/`Unavailable` when the Watch
-app is absent), and `ConduitHost`/`ConduitRuntime` used by the two
+app is absent), `OpenOnPhoneContract`/`OpenOnPhoneLauncher` (the
+watch open-on-phone wake: a `/<appId>/open-on-phone` message, or
+camera's `OPEN_ON_PHONE` op, for an app with no live registration is
+turned by `ConduitHost` into a package-addressed, signature-permission
+broadcast that the app's manifest receiver answers by launching its
+main activity as a new task; a registered app handles the message in
+its sync listener and is not broadcast to, and unregistered open
+requests are never queued for stale replay), and
+`ConduitHost`/`ConduitRuntime` used by the two
 Watch apps' `ConduitService`s. Merged phone/watch pairs ship as
 single APKs whose phone and watch experiences pick their side at
 runtime. This module declares no Bluetooth permissions; only the

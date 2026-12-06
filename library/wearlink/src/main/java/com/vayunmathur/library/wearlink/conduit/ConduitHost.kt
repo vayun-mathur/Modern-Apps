@@ -1,6 +1,7 @@
 package com.vayunmathur.library.wearlink.conduit
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
@@ -102,7 +103,20 @@ class ConduitHost(
                 path: String,
                 body: ByteArray,
             ) {
+                // An open-on-phone request for an app with no live
+                // registration can never be delivered by the router alone
+                // (the app registers only while its sync is alive), so wake
+                // it through its manifest receiver. A registered app gets
+                // the message from the router and is not broadcast to.
+                val openAppId =
+                    if (OpenOnPhoneContract.isOpenRequest(path, body)) {
+                        OpenOnPhoneContract.appIdForPath(path)
+                    } else {
+                        null
+                    }
+                val wasRegistered = openAppId != null && router.isRegistered(openAppId)
                 router.onPeerMessage(path, body)
+                if (openAppId != null && !wasRegistered) dispatchOpenOnPhone(openAppId, path, body)
             }
 
             override fun onData(
@@ -271,6 +285,29 @@ class ConduitHost(
             ConduitProtocol.MSG_STREAM_CLOSE -> handleStreamClose(replyTo, data)
         }
         return true
+    }
+
+    /**
+     * Fire the open-on-phone broadcast at [appId]'s package (registered
+     * package when known, else the merged-app package convention). The
+     * target's manifest receiver launches its main activity; an absent app
+     * is tolerated exactly like a sync trigger to an absent app.
+     */
+    private fun dispatchOpenOnPhone(
+        appId: String,
+        path: String,
+        body: ByteArray,
+    ) {
+        if (appId.isEmpty()) return
+        val targetPackage = OpenOnPhoneContract.targetPackage(appId, router.registeredPackages())
+        val intent =
+            Intent(OpenOnPhoneContract.ACTION).apply {
+                setPackage(targetPackage)
+                putExtra(OpenOnPhoneContract.EXTRA_APP_ID, appId)
+                putExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID, OpenOnPhoneContract.entityIdFor(path, body))
+            }
+        runCatching { context.sendBroadcast(intent, OpenOnPhoneContract.PERMISSION) }
+            .onFailure { Log.status(TAG, "open-on-phone wake for $appId failed: ${it.message}") }
     }
 
     private fun handleRegister(

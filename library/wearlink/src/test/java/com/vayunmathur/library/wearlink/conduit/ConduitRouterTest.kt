@@ -126,6 +126,26 @@ class ConduitRouterTest {
     }
 
     @Test
+    fun `open-on-phone is delivered to a registered app but never queued stale`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        // No registration: the host wakes the app by broadcast instead, so
+        // a later registration must not replay this as a stale launch.
+        router.onPeerMessage("/notes/open-on-phone", bytes("note-1"))
+        val late = FakeDownstream()
+        router.register("notes", late)
+        assertEquals(emptyList(), late.messages.map { it.first })
+        // Registered: delivered at once through the normal message path.
+        router.onPeerMessage("/notes/open-on-phone", bytes("note-2"))
+        assertEquals(listOf("/notes/open-on-phone"), late.messages.map { it.first })
+        assertEquals("note-2", late.messages.single().second.decodeToString())
+        // Non-open messages for unregistered apps still queue as before.
+        router.onPeerMessage("/todo/op", bytes("op"))
+        val todo = FakeDownstream()
+        router.register("todo", todo)
+        assertEquals(listOf("/todo/op"), todo.messages.map { it.first })
+    }
+
+    @Test
     fun `queued messages are bounded with oldest dropped`() {
         val router = ConduitRouter(maxQueuedPerApp = 2, upstream = FakeUpstream())
         router.onPeerMessage("/todo/a", bytes("1"))
