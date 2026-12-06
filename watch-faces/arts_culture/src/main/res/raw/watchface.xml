@@ -4,6 +4,6 @@
   <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
   <Metadata key="PREVIEW_TIME" value="10:08:32"/>
   <Scene backgroundColor="#FF000000">
-<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="230" y="15" width="210" height="90"><Font family="SYNC_TO_DEVICE" size="72" weight="BOLD" color="#FFD9F27E"/></TimeText></DigitalClock><PartText x="150" y="55" width="150" height="40"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" weight="BOLD" color="#FFD9F27E"><Template><![CDATA[%s %s]]><Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>
+<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="230" y="15" width="210" height="90"><Font family="facefont" size="72" weight="BOLD" color="#FFD9F27E"/></TimeText></DigitalClock><PartText x="150" y="55" width="150" height="40"><Text align="CENTER"><Font family="facefont" size="26" weight="BOLD" color="#FFD9F27E"><Template><![CDATA[%s %s]]><Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>
   </Scene>
 </WatchFace>

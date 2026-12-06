@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 NS = "{http://schemas.android.com/apk/res/android}"
 problems = []
 modules = sorted(d for d in os.listdir(ROOT)
-                 if os.path.isdir(os.path.join(ROOT, d)) and d not in ("build", "apks"))
+                 if os.path.isdir(os.path.join(ROOT, d)) and d not in ("build", "apks", "fonts"))
 for slug in modules:
     mod = os.path.join(ROOT, slug)
     wf = os.path.join(mod, "src/main/res/raw/watchface.xml")

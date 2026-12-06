@@ -114,13 +114,18 @@ layout (single, stacked or split hour/minute), and complication
 slots where the stock face shows data (heart rate defaults; the
 device fills the slot, previews render sample values).
 
-Remaining deltas: system font instead of Google Sans Flex;
-per-digit colours on Digital Bold/Create are per-row; Prime's
-word time renders as numerals in the same positions (WFF has no
-word mapping); Arts & Culture's painting and Colorform's blob
-digits are simplified shapes; complication areas are slots, so
-they show the user's chosen complication rather than the stock
-sample data.
+All faces share one bundled rounded font (Fredoka SemiBold,
+OFL — `fonts/`), applied to every text element and preview.
+Digital Bold, Create and Colorform colour each digit
+individually (digit extraction via WFF arithmetic expressions);
+Prime renders the time as words ("Ten Oh Nine") via WFF
+conditions; data circles show live values through built-in
+sources (`[HEART_RATE]`, `[STEP_COUNT]`, `[WEATHER.TEMPERATURE]`,
+seconds), and generic circles are complication slots with text
+and image layouts. Remaining deltas: Arts & Culture's painting
+and Colorform's blob digit shapes are simplified geometry, and
+slot circles show the user's chosen complication rather than
+the stock default provider's data until one is assigned.
 
 ## Why the Jetpack faces remain
 
