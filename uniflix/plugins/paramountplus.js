@@ -227,21 +227,18 @@ function login(config) {
 // just-minted cookie cannot be "expired", so callers must not re-sign-in
 // on its behalf). The sign-in's deviceId is kept on c so the login and
 // the playback session present the same device.
-function ensureSession(c, args) {
+function ensureSession(c) {
     if (c.cookie) return false;
-    if (args && args.config) {
-        try {
-            var raw = JSON.parse(args.config || "{}");
-            if (raw.username && raw.password) {
-                if (!c.deviceId && raw.deviceId) c.deviceId = raw.deviceId;
-                var session = doLogin(raw);
-                c.cookie = session.cookie || "";
-                if (session.deviceId) c.deviceId = session.deviceId;
-                return !!c.cookie;
-            }
-        } catch (e) { /* surfaces via the locked-content error below */ }
-    }
-    return false;
+    if (!c.username || !c.password) return false;
+    // A failed lazy sign-in surfaces its own server error verbatim
+    // (e.g. INVALID_CREDENTIALS), like login() and the other plugins'
+    // ensureSession: masking it here would degrade the resolve to a
+    // generic Topaz auth failure and lose the actionable code.
+    var session = doLogin({ username: c.username, password: c.password,
+        deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
+    c.cookie = session.cookie || "";
+    if (session.deviceId) c.deviceId = session.deviceId;
+    return !!c.cookie;
 }
 
 function pplusHeaders(c) {
@@ -743,7 +740,7 @@ function saveSession(c, originalCookie) {
 function resolve(args) {
     var c = cfg(args);
     var originalCookie = c.cookie;
-    var freshSession = ensureSession(c, args);
+    var freshSession = ensureSession(c);
     var title = catalogTitle(args);
     var item = pickContent(c, args, title);
     var contentId = strField(item.contentId || item.movieContentId || item.episodeContentId);

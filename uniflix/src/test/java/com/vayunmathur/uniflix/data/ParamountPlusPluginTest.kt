@@ -166,6 +166,24 @@ class ParamountPlusPluginTest {
     }
 
     @Test
+    fun lazy_signin_failure_surfaces_the_login_error_not_a_topaz_error() { runBlocking {
+        val net = replacing(
+            "auth/login.json",
+            FetchResult(
+                status = 200,
+                bytes = """{"success":false,"maxLoginAttempts":false,"errorCode":"INVALID_CREDENTIALS"}"""
+                    .toByteArray(),
+            ),
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            providerOn(net, """{"username":"viewer@example.com","password":"wrong"}""")
+                .resolve(tmdbId = 42, mediaType = MediaType.TV, season = 2, episode = 3)
+        }
+        assertTrue(failure.message!!.contains("INVALID_CREDENTIALS"), failure.message)
+    }
+    }
+
+    @Test
     fun expired_cookie_relogs_in_once_and_retries_topaz() { runBlocking {
         var topazCalls = 0
         val base = bridge()
