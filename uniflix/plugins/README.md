@@ -4,6 +4,26 @@ Installable JavaScript plugins are imported in-app (Addons → import `.js`).
 This directory holds the plugins maintained with UniFlix; the app itself
 ships with no provider installed.
 
+## max.js — Max
+
+Import `max.js`, type your Max email and password in its detail screen,
+and tap **Sign in**. The plugin fetches the Bolt HMAC key from the labs
+feature-flags endpoint, signs `POST /login`, exchanges the returned GI
+token at `/v2_token` for a Bolt JWT pair, then searches the CMS and plays
+via `playbackInfo` (DASH manifest + Widevine licence URL). If Max flags
+the sign-in with an Arkose security challenge, the plugin surfaces that
+error — it cannot complete an interactive challenge.
+
+## disneyplus.js — Disney+
+
+Import `disneyplus.js`, type your Disney+ email and password, and tap
+**Sign in**. The plugin fetches the BAM bootstrap config, runs the
+MyDisney OIDC password login (PKCE S256 with a bundled pure-JS SHA-256),
+exchanges the device grant for a DSS access token, then plays via the
+config-templated media endpoint (DASH + Widevine). Server-triggered
+reCAPTCHA, email-code, or consent steps cannot be completed in a plugin
+and are surfaced verbatim.
+
 ## paramountplus.js — Paramount+
 
 Plays Paramount+ in UniFlix with your own subscription. Import
