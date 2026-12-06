@@ -16,8 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.MediaItem
 import com.vayunmathur.uniflix.platform.SearchUiState
@@ -34,16 +33,12 @@ fun SearchScreen(
         title = "Search",
         onNavigateBack = onBack,
         isRefreshing = state.loading,
+        // The search field IS the top app bar (replaces the title), not a
+        // title above a separate search box in the content.
+        search = ScaffoldSearch(query = state.query, onQueryChange = onQueryChange),
     ) { padding ->
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = state.query,
-                    onValueChange = onQueryChange,
-                    label = { Text("Title") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
                 if (state.loading) {
                     return@Column
                 }

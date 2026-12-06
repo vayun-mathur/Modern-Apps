@@ -158,10 +158,6 @@ class MetadataPreviews {
                 ),
                 onOpenDetail = {},
                 onOpenSearch = {},
-                onOpenMovies = {},
-                onOpenSeries = {},
-                onOpenLists = {},
-                onOpenContinue = {},
                 onOpenAddons = {},
             )
         }

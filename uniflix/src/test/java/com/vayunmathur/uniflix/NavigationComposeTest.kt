@@ -2,6 +2,7 @@ package com.vayunmathur.uniflix
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.vayunmathur.library.ui.DynamicTheme
@@ -20,17 +21,17 @@ class NavigationComposeTest {
     @Test fun homeEntryRendersAndOpensMoviesHub() {
         composeRule.setContent { DynamicTheme { Navigation() } }
         composeRule.onNodeWithText("Uniflix").assertIsDisplayed()
-        composeRule.onNodeWithText("Movies").performClick()
+        composeRule.onAllNodesWithText("Movies")[0].performClick()
         // Movies hub (BrowseViewModel) settles offline without crashing.
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Movies").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Movies")[0].assertIsDisplayed()
     }
 
     @Test fun homeEntryOpensSearch() {
         composeRule.setContent { DynamicTheme { Navigation() } }
         composeRule.onNodeWithText("Uniflix").assertIsDisplayed()
-        composeRule.onNodeWithText("Series").performClick()
+        composeRule.onAllNodesWithText("Series")[0].performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Series").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Series")[0].assertIsDisplayed()
     }
 }

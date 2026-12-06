@@ -24,7 +24,7 @@ import com.vayunmathur.uniflix.domain.MediaType
 @Composable
 fun ContinueWatchingContent(
     entries: List<ContinueWatchingEntry>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onResume: (ContinueWatchingEntry) -> Unit = {},
 ) {
     AppScaffold(

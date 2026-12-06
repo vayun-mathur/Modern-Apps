@@ -10,7 +10,7 @@ import com.vayunmathur.uniflix.data.UniflixRepository
 
 /** Resume host: collects saved positions for [ContinueWatchingContent]. */
 @Composable
-fun ContinueWatchingScreen(onBack: () -> Unit, onResume: (ContinueWatchingEntry) -> Unit) {
+fun ContinueWatchingScreen(onBack: (() -> Unit)?, onResume: (ContinueWatchingEntry) -> Unit) {
     val context = LocalContext.current
     val repository = remember(context) { UniflixRepository.get(context) }
     val entries by repository.continueWatching.collectAsState(initial = emptyList())

@@ -9,7 +9,7 @@ import com.vayunmathur.uniflix.platform.ListsViewModel
 
 /** Local user lists host: collects lists and their items for [ListsContent]. */
 @Composable
-fun ListsScreen(onBack: () -> Unit, onOpenDetail: (MediaItem) -> Unit) {
+fun ListsScreen(onBack: (() -> Unit)?, onOpenDetail: (MediaItem) -> Unit) {
     val vm: ListsViewModel = viewModel()
     val lists by vm.lists.collectAsState(initial = emptyList())
     val listsWithItems = lists.map { list ->

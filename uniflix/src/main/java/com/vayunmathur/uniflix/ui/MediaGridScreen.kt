@@ -22,7 +22,7 @@ fun MediaGridScreen(
     title: String,
     loading: Boolean,
     items: List<MediaItem>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenDetail: (MediaItem) -> Unit,
 ) {
     AppScaffold(

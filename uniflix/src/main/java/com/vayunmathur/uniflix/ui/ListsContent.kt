@@ -35,7 +35,7 @@ import com.vayunmathur.uniflix.domain.MediaType
 @Composable
 fun ListsContent(
     lists: List<Pair<UserList, List<UserListItem>>>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onCreateList: (String) -> Unit = {},
     onDeleteList: (UserList) -> Unit = {},
     onDeleteItem: (UserListItem) -> Unit = {},

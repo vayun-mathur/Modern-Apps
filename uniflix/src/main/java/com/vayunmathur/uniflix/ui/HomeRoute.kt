@@ -16,10 +16,6 @@ internal fun HomeRoute(backStack: NavBackStack<Route>) {
             backStack.add(Route.Detail(item.mediaType.name.lowercase(), item.tmdbId))
         },
         onOpenSearch = { backStack.add(Route.Search) },
-        onOpenMovies = { backStack.add(Route.Movies) },
-        onOpenSeries = { backStack.add(Route.Series) },
-        onOpenLists = { backStack.add(Route.Lists) },
-        onOpenContinue = { backStack.add(Route.ContinueWatching) },
         onOpenAddons = { backStack.add(Route.Addons) },
     )
 }

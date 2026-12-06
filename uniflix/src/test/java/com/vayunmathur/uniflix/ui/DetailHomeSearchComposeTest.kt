@@ -29,7 +29,6 @@ class DetailHomeSearchComposeTest {
         MediaItem(tmdbId = id, mediaType = type, title = title, year = 2022)
 
     @Test fun homeShowsRowsAndHubActions() {
-        var movies = 0
         var opened: MediaItem? = null
         composeRule.setContent {
             DynamicTheme {
@@ -38,16 +37,13 @@ class DetailHomeSearchComposeTest {
                         trendingMovies = listOf(item(1, "Trending Film")),
                         trendingTv = listOf(item(2, "Trending Show", MediaType.TV))),
                     onOpenDetail = { opened = it },
-                    onOpenSearch = {}, onOpenMovies = { movies++ },
-                    onOpenSeries = {}, onOpenLists = {}, onOpenContinue = {},
+                    onOpenSearch = {},
                     onOpenAddons = {})
             }
         }
         composeRule.onNodeWithText("Uniflix").assertIsDisplayed()
         composeRule.onNodeWithText("Trending movies").assertIsDisplayed()
         composeRule.onNodeWithText("Trending Film").assertIsDisplayed()
-        composeRule.onNodeWithText("Movies").performClick()
-        assertEquals(1, movies)
         composeRule.onNodeWithText("Trending Film").performClick()
         assertEquals(1, opened?.tmdbId)
     }
@@ -58,12 +54,10 @@ class DetailHomeSearchComposeTest {
                 HomeScreen(
                     state = HomeUiState(loading = true),
                     onOpenDetail = {}, onOpenSearch = {},
-                    onOpenMovies = {}, onOpenSeries = {}, onOpenLists = {},
-                    onOpenContinue = {}, onOpenAddons = {})
+                    onOpenAddons = {})
             }
         }
         composeRule.onNodeWithText("Uniflix").assertIsDisplayed()
-        composeRule.onNodeWithText("Series").assertIsDisplayed()
     }
 
     @Test fun searchTypesQueryAndOpensResult() {
@@ -80,7 +74,7 @@ class DetailHomeSearchComposeTest {
             }
         }
         composeRule.onNodeWithText("Search").assertIsDisplayed()
-        composeRule.onNodeWithText("Title").performTextInput("found")
+        composeRule.onNodeWithText("Search").performTextInput("found")
         assertEquals("found", query)
         composeRule.onNodeWithText("Found Film").assertIsDisplayed()
         composeRule.onNodeWithText("Found Film").performClick()

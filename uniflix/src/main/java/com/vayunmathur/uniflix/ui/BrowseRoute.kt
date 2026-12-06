@@ -17,7 +17,7 @@ internal fun BrowseRoute(backStack: NavBackStack<Route>, movies: Boolean) {
         title = if (movies) "Movies" else "Series",
         loading = browse.loading,
         items = browse.items,
-        onBack = { backStack.pop() },
+        onBack = null,
         onOpenDetail = { item ->
             backStack.add(Route.Detail(item.mediaType.name.lowercase(), item.tmdbId))
         },
