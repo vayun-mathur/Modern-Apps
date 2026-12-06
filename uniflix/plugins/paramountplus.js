@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.2.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.paramountplus name="Paramount+" version=1.2.1
 //
 // Paramount+ for UniFlix. Uses your own Paramount+ session: no credentials
 // are stored in this file and nothing is scraped from the official app.
@@ -406,8 +406,7 @@ function streamingUrl(c, args, contentId) {
     // Wire reply: {success, ls_session, url, streamingUrl, invalidIp,
     // isInVPN, rulesMatched, message}. A failed/geo-blocked session with a
     // stored cookie means it expired: re-sign-in once and retry.
-    var failed = j.success === false || j.invalidIp === true ||
-        j.isInVPN === true || !j.streamingUrl;
+    var failed = j.success === false || !j.streamingUrl;
     if (failed && c.username && c.password) {
         var fresh = doLogin({ username: c.username, password: c.password,
             deviceType: c.deviceType, appVersion: c.appVersion, deviceId: c.deviceId });
@@ -415,12 +414,18 @@ function streamingUrl(c, args, contentId) {
         headers["Cookie"] = c.cookie;
         r = fetchRaw(url, "POST", headers, body);
         try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
-        failed = j.success === false || j.invalidIp === true ||
-            j.isInVPN === true || !j.streamingUrl;
+        failed = j.success === false || !j.streamingUrl;
     }
     if (failed) {
+        // Surface the server reply verbatim: the wire flags explain the
+        // failure (invalidIp/isInVPN/rulesMatched) when message is empty.
         throw new Error("Paramount+ playback session failed: " +
-            (j.message || "sign in again in the addon settings"));
+            (j.message || "sign in again in the addon settings") +
+            " [status " + r.status + ", success=" + j.success +
+            ", invalidIp=" + j.invalidIp + ", isInVPN=" + j.isInVPN +
+            ", rulesMatched=" + j.rulesMatched + ", keys: " +
+            Object.keys(j).join(",") + "]: " +
+            String(r.text || "").slice(0, 300));
     }
     var stream = j.streamingUrl || "";
     if (!stream) {
