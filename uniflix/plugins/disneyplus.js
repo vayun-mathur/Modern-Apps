@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.4
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.5
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -322,23 +322,28 @@ function walkFind(o, want, depth, found, kind) {
 function findTitle(doc, c, title, kind) {
     var want = String(title || "").toLowerCase();
     var found = { value: null };
-    // Explore search page: context selects the "search" endpoint, {version}
-    // fills the href, and variables is a JSON map of strings (queryText is
-    // the app SearchTerm field). No context query param is sent.
+    // Explore search: the context ("search") selects the endpoint key in
+    // the edge EndpointProvider, {version} fills the href, and the app's
+    // ExploreManager serialises every variables/exploreParams entry as
+    // its own flat query param (QueryParam(name, value.toString())) —
+    // there is no nested-JSON "variables" param and no context param.
+    // Anonymous device tokens still get 400 invalid-request for every
+    // shape probed (28 shapes, loop4 notes; a bare getPage call returns
+    // a different error class, so routing works and the search page
+    // itself rejects the anonymous session); an account token with an
+    // active profile is expected to accept the flat shape.
     var ep = endpoint(doc, "explore", "search");
     if (ep.href) {
         try {
             var href = fillTemplate(ep.href, { version: "v1.0" });
-            var res = fetchJson(href + "?variables=" + enc(JSON.stringify({ queryText: title })), edgeHeaders(c, ep));
+            var res = fetchJson(href + "?queryText=" + enc(title) + "&region=" + enc(c.region || "US") +
+                "&locale=" + enc("en-US") + "&contentClass=" + enc("full"), edgeHeaders(c, ep));
             walkFind(res, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
             if (!found.value) {
-                // Second shape: context + region/locale/contentClass
-                // variables plus exploreParams. Anonymous device tokens
-                // still get 400 invalid-request for every shape probed
-                // (see loop notes); an account token may accept this one.
-                var res2 = fetchJson(href + "?context=" + enc("search") + "&variables=" +
-                    enc(JSON.stringify({ queryText: title, region: c.region || "US", locale: "en-US", contentClass: "full" })) +
-                    "&exploreParams=" + enc(JSON.stringify({ region: c.region || "US", locale: "en-US" })), edgeHeaders(c, ep));
+                // Second shape kept for account tokens: nested-JSON
+                // variables (the pre-loop4 guess), in case a deployment
+                // still negotiates it.
+                var res2 = fetchJson(href + "?variables=" + enc(JSON.stringify({ queryText: title })), edgeHeaders(c, ep));
                 walkFind(res2, want, 0, found, kind); if (!found.value && found.fallback) found.value = found.fallback;
             }
         } catch (e) { /* try content search below */ }

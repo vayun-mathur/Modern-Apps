@@ -127,8 +127,9 @@ class DisneyPlusPluginTest {
         assertEquals("Bearer dss-tok", source.drm?.headers?.get("Authorization"))
         // Media URL carries the ctr-regular scenario from bootstrap extras.
         assertTrue(bridge.urls.any { it == "https://media.example/v7/playback/ctr-regular" }, bridge.urls.toString())
-        // Explore search uses the verified variables serialization (no context param).
-        assertTrue(bridge.urls.any { it.startsWith("https://explore.example/v1.0/search?variables=") && "context=" !in it }, bridge.urls.toString())
+        // Explore search uses the app serialization: flat query params
+        // (each variables/exploreParams entry its own param, no context param).
+        assertTrue(bridge.urls.any { it.startsWith("https://explore.example/v1.0/search?queryText=") && "context=" !in it }, bridge.urls.toString())
         // Playback selection carries the content id as playbackId, with no contentIdentifier field.
         assertTrue(bridge.bodies.any { "\"playbackId\":\"mv-1\"" in it && "contentIdentifier" !in it }, bridge.bodies.toString())
     }
