@@ -3,7 +3,7 @@
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `appstore/` + allowed shared modules. Do not root-scan.
 
 _Install: ./install appstore (dev by default)._
-- TV banner: `android:banner="@drawable/tv_banner"` on the application and on `ui.tv.TvMainActivity` (320x180 brand vector: indigo background + `store` launcher-icon symbol); TV rows load that art, phone/watch icons are unchanged.
+- TV banner: `android:banner="@drawable/tv_banner"` on the application and on `ui.tv.TvMainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, indigo accent chip with the `store` launcher-icon symbol, white "App Store" wordmark); TV rows load that art, phone/watch icons are unchanged.
 - Gradle: :appstore / dir: appstore/
 - Package roots present: ui, data, domain, platform, intents, sync
 - Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (home/library/search/sources/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt

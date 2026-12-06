@@ -3,7 +3,7 @@
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `cast/tv/` + allowed shared modules. Do not root-scan.
 
 _Install: ./install cast/tv (dev by default)._
-- TV banner: `android:banner="@drawable/banner"` on the application and on `MainActivity` (320x180 brand vector: indigo background + white `cast` launcher-icon symbol).
+- TV banner: `android:banner="@drawable/banner"` on the application and on `MainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, purple accent chip with the `cast` launcher-icon symbol, white "MA Cast" wordmark).
 - Gradle: :cast:tv / dir: cast/tv/
 - Package roots present: ui, platform, service
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt (receiver shell — NOT a phone app; one-deep Route host, TV panel modes instead)

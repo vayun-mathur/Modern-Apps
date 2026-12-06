@@ -3,7 +3,7 @@
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `youpipe/` + allowed shared modules. Do not root-scan.
 
 _Install: ./install youpipe (dev by default)._
-- TV banner: `android:banner="@drawable/tv_banner"` on the application and on `ui.tv.TvMainActivity` (320x180 brand vector: red background + white `play_arrow` launcher-icon symbol); phone icons are unchanged.
+- TV banner: `android:banner="@drawable/tv_banner"` on the application and on `ui.tv.TvMainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, red accent chip with the `play_arrow` launcher-icon symbol, white "YouPipe" wordmark); phone icons are unchanged.
 - Gradle: :youpipe / dir: youpipe/
 - Package roots present: ui, data, domain, platform, network, nativeext, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt, YouPipeApplication.kt
