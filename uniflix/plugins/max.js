@@ -330,17 +330,28 @@ function resolve(args) {
         editId: editId || null, firstPlay: true, gdpr: false,
         // DeviceMediaCapabilities shape (manifests/codecs/contentProtection/
         // devicePlatform), mirroring a typical Android phone profile.
+        // DeviceMediaCapabilities as the app builds it for a Pixel-class
+        // phone (g67/c0l): codec ids are h264/h265/av1 + aac/eac3, profile
+        // names from oh4, HDR strings hdr10/hlg/dolbyvision*, colour gamut
+        // "standard", Widevine level from MediaDrm (Pixel: L1), manifests
+        // carries dash only (hls is null in ManifestsFormats).
         capabilities: {
-            manifests: { formats: { dash: {}, hls: {} } },
+            manifests: { formats: { dash: {} } },
             codecs: {
-                video: { decoders: [{ codec: "avc1", profiles: ["high"], maxLevel: "5.1",
-                    levelConstraints: { width: { min: 0, max: 3840 }, height: { min: 0, max: 2160 }, framerate: { min: 0, max: 60 } } }], hdrFormats: [] },
-                audio: { decoders: [{ codec: "mp4a", profiles: ["aac-lc"] }] }
+                video: { decoders: [
+                    { codec: "h264", profiles: ["baseline", "main", "high"], maxLevel: "5.1",
+                        levelConstraints: { width: { min: 0, max: 3840 }, height: { min: 0, max: 2160 }, framerate: { min: 0, max: 60 } } },
+                    { codec: "h265", profiles: ["main", "main10"], maxLevel: "5.1",
+                        levelConstraints: { width: { min: 0, max: 3840 }, height: { min: 0, max: 2160 }, framerate: { min: 0, max: 60 } } },
+                    { codec: "av1", profiles: ["main", "main10"], maxLevel: "5.1",
+                        levelConstraints: { width: { min: 0, max: 3840 }, height: { min: 0, max: 2160 }, framerate: { min: 0, max: 60 } } }
+                ], hdrFormats: ["hdr10", "hlg"] },
+                audio: { decoders: [{ codec: "aac", profiles: ["lc", "he", "hev2", "xhe"] }, { codec: "eac3", profiles: ["atmos"] }] }
             },
-            contentProtection: { contentDecryptionModules: [{ drmKeySystem: "widevine", maxSecurityLevel: "L3" }] },
+            contentProtection: { contentDecryptionModules: [{ drmKeySystem: "widevine", maxSecurityLevel: "L1" }] },
             devicePlatform: {
                 network: { capabilities: { protocols: { http: { byteRangeRequests: true } } }, lastKnownStatus: { networkTransportType: "wifi" } },
-                videoSink: { capabilities: { colorGamuts: ["BT709"], hdrFormats: [] }, lastKnownStatus: { width: 3840, height: 2160 } }
+                videoSink: { capabilities: { colorGamuts: ["standard"], hdrFormats: ["hdr10", "hlg"] }, lastKnownStatus: { width: 1344, height: 2992 } }
             }
         },
         playbackSessionId: guid(), applicationSessionId: c.applicationSessionId || guid(),
