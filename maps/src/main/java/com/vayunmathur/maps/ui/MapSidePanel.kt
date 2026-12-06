@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -59,7 +60,10 @@ fun MapSidePanel(
     onShowContactChooser: (List<String>) -> Unit = {},
 ) {
     Surface(modifier = modifier) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).imePadding()) {
+        // One union, not systemBars + imePadding stacked: a visible keyboard
+        // already covers the navigation bar, so stacking the two paddings
+        // lifts the panel a navigation-bar height too far when it opens.
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime))) {
             if (searchOpen) {
                 SearchSheet(searchState, searchActions, Modifier.padding(top = Spacing.sm), onShowContactChooser = onShowContactChooser)
             } else {
