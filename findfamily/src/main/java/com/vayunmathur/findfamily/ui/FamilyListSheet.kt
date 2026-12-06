@@ -45,6 +45,17 @@ fun FamilyListSheet(state: FamilyListUiState, actions: FamilyListActions) {
         // Keys are namespaced per section. All four lists live in one LazyColumn but their
         // ids come from independent tables, so a user and a waypoint that happen to share an
         // id would collide and Compose would throw "Key N was already used".
+        if (state.watchLocation != null) {
+            item(key = "watch-device") {
+                WatchDeviceCard(
+                    watchLocation = state.watchLocation,
+                    ringing = state.isRinging,
+                    onRingWatch = { actions.ringWatch() },
+                    onStopRinging = { actions.stopRinging() },
+                    onFindWatch = { actions.findWatch() },
+                )
+            }
+        }
         items(
             state.connectedUsers,
             key = { "user-${it.id}" }

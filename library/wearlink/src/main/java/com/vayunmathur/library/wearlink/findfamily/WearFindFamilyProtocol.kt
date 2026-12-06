@@ -53,6 +53,21 @@ object WearFindFamilyProtocol {
     /** Message path (watch -> phone): ask the phone to publish a fresh snapshot. */
     const val REQUEST_SYNC_PATH = "/findfamily/request-sync"
 
+    /** Data-item path (watch -> phone): the watch companion's own fix ([WearWatchLocation]). Latest-wins. */
+    const val WATCH_LOCATION_PATH = "/findfamily/watch-location"
+
+    /** Message path (both directions): ring the paired own device ([WearRingRequest]). Fire-and-forget, TTL-bound. */
+    const val RING_PATH = "/findfamily/ring"
+
+    /** Message path (both directions): UWB device-finding session coordination ([WearDeviceUwbMessage]). Ranging itself is local, no backend. */
+    const val DEVICE_UWB_PATH = "/findfamily/device-uwb"
+
+    /** A ring request older than this is stale and must be ignored (conduit may replay queued messages). */
+    const val RING_TTL_MS = 60_000L
+
+    /** A started ring auto-stops after this long. */
+    const val RING_AUTO_STOP_MS = 60_000L
+
     /** Largest snapshot JSON in UTF-8 bytes; summarise/drop-oldest to fit. */
     const val MAX_JSON_BYTES = 90_000
 
@@ -156,6 +171,66 @@ data class WearFindFamilySnapshot(
 data class WearWatchState(
     val appliedGeneratedAtMillis: Long = 0L,
     val peopleCount: Int = 0,
+)
+
+/** Which of the member's own devices supplied / should act. The watch is a companion of the phone, same member. */
+@Serializable
+enum class WearDeviceKind { PHONE, WATCH }
+
+/**
+ * The watch companion's own fix, published at [WearFindFamilyProtocol.WATCH_LOCATION_PATH]
+ * as a latest-wins data item. The phone keeps it as own-device awareness only: the member location
+ * published to other members is always the phone's position, and this
+ * fix never enters that outgoing publish. It never creates a separate person.
+ */
+@Serializable
+data class WearWatchLocation(
+    val latE7: Int,
+    val lonE7: Int,
+    val accuracyMeters: Int = -1,
+    val updatedAtMillis: Long = 0L,
+    val batteryPercent: Int = -1,
+    val deviceKind: WearDeviceKind = WearDeviceKind.WATCH,
+    val deviceLabel: String = "Watch",
+)
+
+/**
+ * Ring the paired own device, sent at [WearFindFamilyProtocol.RING_PATH] as a
+ * conduit message (never a persisted data item). [target] is the device that
+ * should ring: a watch sends target=PHONE, a phone sends target=WATCH.
+ * Receivers ignore requests older than [WearFindFamilyProtocol.RING_TTL_MS].
+ */
+@Serializable
+data class WearRingRequest(
+    val target: WearDeviceKind,
+    val requestedAtMillis: Long = 0L,
+    val ringId: String = "",
+)
+
+/** True when a ring request is fresh enough to act on. */
+fun wearRingIsFresh(request: WearRingRequest, nowMillis: Long): Boolean =
+    request.requestedAtMillis > 0L && nowMillis - request.requestedAtMillis in 0..WearFindFamilyProtocol.RING_TTL_MS
+
+/** UWB device-finding session coordination over the conduit. */
+@Serializable
+enum class WearDeviceUwbKind { FIND_REQUEST, FIND_ACCEPT, FIND_STOP }
+
+/**
+ * Session-parameter exchange for finding the paired own device over UWB.
+ * The controller ([WearDeviceUwbKind.FIND_REQUEST] sender) chooses session
+ * id/channel/preamble/key and its address; the controlee replies
+ * [WearDeviceUwbKind.FIND_ACCEPT] with its address. Addresses/keys are
+ * base64. Ranging then happens locally between the two devices.
+ */
+@Serializable
+data class WearDeviceUwbMessage(
+    val kind: WearDeviceUwbKind,
+    val sessionId: Int = 0,
+    val channel: Int = 9,
+    val preamble: Int = 10,
+    val sessionKeyB64: String = "",
+    val localAddressB64: String = "",
+    val requestedAtMillis: Long = 0L,
 )
 
 /** Watch-originated actions; the phone remains the source of truth for both. */

@@ -44,6 +44,12 @@ import com.vayunmathur.findfamily.data.Waypoint
 import com.vayunmathur.findfamily.data.radians
 import com.vayunmathur.findfamily.data.toGeoPoint
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
+import com.vayunmathur.findfamily.data.WatchDeviceLocationStore
+import com.vayunmathur.library.ui.IconWatch
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment as ComposeAlignment
 import com.vayunmathur.library.ui.invisibleClickable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -76,6 +82,7 @@ fun MapView(
     val users by viewModel.users.collectAsState()
     val waypoints by viewModel.waypoints.collectAsState()
     val userPositions by viewModel.latestLocationByUser.collectAsState()
+    val watchLocation by WatchDeviceLocationStore.get(LocalContext.current).latest.collectAsState()
 
     var initialized by remember { mutableStateOf(false) }
 
@@ -164,6 +171,22 @@ fun MapView(
                         MapMarker(position) {
                             UserPicture(user, 70.dp) {
                                 onUserClick(user.id)
+                            }
+                        }
+                    }
+                    // Owner's watch companion as a device marker — distinct from
+                    // person markers, local to this phone only (never published).
+                    if (selectedUser == null) {
+                        watchLocation?.let { watch ->
+                            val watchPosition = GeoPoint(watch.lonE7 / 1e7, watch.latE7 / 1e7)
+                            MapMarker(watchPosition) {
+                                Column(
+                                    horizontalAlignment = ComposeAlignment.CenterHorizontally,
+                                    modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape).padding(6.dp),
+                                ) {
+                                    IconWatch()
+                                    Text("Your watch", style = MaterialTheme.typography.labelSmall)
+                                }
                             }
                         }
                     }

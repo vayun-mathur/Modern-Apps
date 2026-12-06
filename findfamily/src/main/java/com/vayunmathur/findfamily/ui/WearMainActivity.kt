@@ -3,6 +3,8 @@ package com.vayunmathur.findfamily.ui
 import androidx.compose.runtime.Composable
 import com.vayunmathur.findfamily.data.WearFindFamilyStore
 import com.vayunmathur.findfamily.sync.WearLinkBridge
+import com.vayunmathur.findfamily.sync.WatchLocationPublisher
+import com.vayunmathur.findfamily.sync.WatchLocationWorker
 import com.vayunmathur.library.wearlink.WearShellActivity
 
 /**
@@ -15,6 +17,9 @@ class WearMainActivity : WearShellActivity<WearRoute, WearFindFamilyStore>(WearR
     override fun createStore() = WearFindFamilyStore.get(this).also {
         WearLinkBridge.get(this)
         WearLinkBridge.publishWatchState(this)
+        // Watch companion location: publish on open (cadence-gated) and periodically via WorkManager.
+        WatchLocationPublisher.publishNow(this, force = true)
+        WatchLocationWorker.enqueue(this)
     }
 
     @Composable

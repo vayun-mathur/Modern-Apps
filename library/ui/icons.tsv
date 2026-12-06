@@ -341,3 +341,5 @@ IconBookmarkBorder	S	Filled.BookmarkBorder	Save for later
 IconNewspaper	S	Filled.Newspaper	News	
 IconOpenInNew	S	Filled.OpenInNew	Open in browser	
 IconMobileArrowRight	S	Filled.Smartphone	Open on phone	Open on phone - hand off to the phone app.
+IconWatch	S	Filled.Watch	Your watch	Your watch - the paired watch companion device.
+IconRingDevice	S	Filled.RingVolume	Ring device	Ring device - make the paired phone or watch ring.

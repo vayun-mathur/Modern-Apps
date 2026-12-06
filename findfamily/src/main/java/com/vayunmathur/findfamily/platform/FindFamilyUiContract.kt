@@ -1,6 +1,7 @@
 package com.vayunmathur.findfamily.platform
 
 import com.vayunmathur.findfamily.data.LocationValue
+import com.vayunmathur.library.wearlink.findfamily.WearWatchLocation
 import com.vayunmathur.findfamily.data.TemporaryLink
 import com.vayunmathur.findfamily.data.User
 import com.vayunmathur.findfamily.data.Waypoint
@@ -31,6 +32,9 @@ data class FamilyListUiState(
     val locationByUser: Map<Long, LocationValue> = emptyMap(),
     /** Names of the people currently at each saved place, keyed by place name. */
     val userNamesByLocationName: Map<String, List<String>> = emptyMap(),
+    /** Owner's paired watch companion fix (conduit, local only — never published to members). */
+    val watchLocation: WearWatchLocation? = null,
+    val isRinging: Boolean = false,
 )
 
 /**
@@ -49,6 +53,9 @@ interface FamilyListActions {
     fun copyLink(link: TemporaryLink) {}
     fun deleteTemporaryLink(link: TemporaryLink) {}
     fun beginEditWaypoint(waypoint: Waypoint) {}
+    fun ringWatch() {}
+    fun stopRinging() {}
+    fun findWatch() {}
 
     /** No-op [FamilyListActions] for previews. */
     companion object {
@@ -72,6 +79,9 @@ data class PersonUiState(
      * controls are properties of this device, not of a relationship.
      */
     val connectedUsers: List<User> = emptyList(),
+    /** Owner's watch companion fix, only meaningful on the self sheet. */
+    val watchLocation: WearWatchLocation? = null,
+    val isRinging: Boolean = false,
 )
 
 /** Person-sheet callbacks. Same no-op-default arrangement as [FamilyListActions]. */
@@ -96,6 +106,9 @@ interface PersonActions {
 
     /** Opt in or out of acting as a finder for other people's powered-off devices. */
     fun setCrowdFinding(enabled: Boolean) {}
+    fun ringWatch() {}
+    fun stopRinging() {}
+    fun findWatch() {}
 
     /** No-op [PersonActions] for previews. */
     companion object {

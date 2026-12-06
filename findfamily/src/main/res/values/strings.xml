@@ -372,4 +372,21 @@
     <string name="noshow_save">Watch</string>
     <!-- NoShowAlertDialog: snackbar confirmation after the watch is saved. Sentence -->
     <string name="noshow_scheduled">No-show watch set</string>
+    <string name="your_watch">Your watch</string>
+    <string name="watch_device_location">Watch location %1$s</string>
+    <string name="watch_device_no_location">Watch location not yet received</string>
+    <string name="watch_device_battery">Watch battery %1$d%%</string>
+    <string name="ring_watch">Ring watch</string>
+    <string name="ring_phone">Ring phone</string>
+    <string name="stop_ringing">Stop ringing</string>
+    <string name="ring_notification_title">Find your device</string>
+    <string name="ring_notification_text">Your paired device is ringing it</string>
+    <string name="ring_stop">Stop</string>
+    <string name="ring_sent">Ringing…</string>
+    <string name="ring_no_connection">No connection to the other device</string>
+    <string name="find_watch">Find watch</string>
+    <string name="find_phone">Find phone</string>
+    <string name="uwb_unavailable_pair">UWB is not available on this phone/watch pair, so precision finding is off. Location and ringing still work.</string>
+    <string name="searching_device">Searching for your device…</string>
+    <string name="device_signal_stale">Signal is stale — move a little to refresh it</string>
 </resources>

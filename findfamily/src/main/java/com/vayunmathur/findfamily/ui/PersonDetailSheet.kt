@@ -34,6 +34,16 @@ fun PersonDetailSheet(
         // No per-person hide/sharing toggle on this page: people cannot be
         // hidden or removed from here. Use the Quick Settings tile to pause
         // sharing globally.
+        if (user.id == Networking.userid) {
+            WatchDeviceCard(
+                watchLocation = state.watchLocation,
+                ringing = state.isRinging,
+                onRingWatch = { actions.ringWatch() },
+                onStopRinging = { actions.stopRinging() },
+                onFindWatch = { actions.findWatch() },
+            )
+            Spacer(Modifier.height(4.dp))
+        }
         if (user.id != Networking.userid) {
             // No-show watch (issue 702): expected arrival that never happens.
             OutlinedButton(

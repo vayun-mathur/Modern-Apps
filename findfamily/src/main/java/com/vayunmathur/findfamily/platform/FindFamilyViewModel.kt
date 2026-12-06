@@ -74,6 +74,12 @@ class FindFamilyViewModel(
 
     private val ctx: Context get() = getApplication()
 
+    // Device-only actions are supplied by the sheet hosts (conduit needs a
+    // UI context/scope); the ViewModel's default is honestly inert.
+    override fun ringWatch() {}
+    override fun stopRinging() {}
+    override fun findWatch() {}
+
     // ------------------------------------------------------------------
     // DB-backed exposed flows
     // ------------------------------------------------------------------
