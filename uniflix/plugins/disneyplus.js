@@ -286,18 +286,32 @@ function ensureSession(c, args) {
 }
 
 // --- Content: config-templated search + series enumeration ---
+// Title text, pinned to adapter-proven keys: a PageVisualText entry is
+// keyed by rendition (default/brief/medium/full — PageVisualTextJsonAdapter
+// options), and PageSetItemVisuals/PageVisuals title, episodeTitle and
+// fullEpisodeTitle are themselves PageVisualText objects, not strings.
+// Site-search hit texts carry the same entry shape when populated (they
+// are empty for anonymous tokens, probed live); the plain "text" key is
+// kept for that legacy envelope.
+function visualText(t) {
+    if (!t) return "";
+    if (typeof t === "string") return t;
+    return String(t.default || t.brief || t.medium || t.full || t.text || "");
+}
 function textOf(o) {
     if (!o) return "";
     if (typeof o === "string") return o;
     var texts = o.texts || ((o.visuals || {}).texts) || [];
     for (var i = 0; i < texts.length; i++) {
+        var s = visualText(texts[i]);
+        if (s) return s;
         var tx = texts[i];
-        if (typeof tx === "string" && tx) return tx;
-        var s = (tx && (tx.text || tx.title || tx.name || tx.defaultValue || tx.value)) || "";
-        if (s) return String(s);
+        var alt = (tx && (tx.title || tx.name || tx.value)) || "";
+        if (alt) return visualText(alt) || String(alt);
     }
     var v = o.visuals || {};
-    return String(o.title || o.name || o.displayName || v.title || v.name || v.episodeTitle || "");
+    return visualText(o.title) || visualText(v.title) || visualText(v.episodeTitle) ||
+        String(o.name || o.displayName || v.name || "");
 }
 function kindMatches(type, kind) {
     if (!kind || !type) return true;

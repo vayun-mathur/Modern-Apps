@@ -58,7 +58,7 @@ class DisneyPlusPluginTest {
                 "explore.example" in url && exploreMiss ->
                     """{"containers":[{"items":[]}]}"""
                 "sitesearch" in url && mixedSiteHits ->
-                    """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-series","encodedSeriesId":"enc-series","texts":[{"text":"Space Movie"}]}},{"hit":{"type":"DmcVideo","contentId":"cid-movie","encodedSeriesId":"enc-movie","texts":[{"text":"Space Movie"}]}}]}}}"""
+                    """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-series","encodedSeriesId":"enc-series","texts":[{"default":"Space Movie"}]}},{"hit":{"type":"DmcVideo","contentId":"cid-movie","encodedSeriesId":"enc-movie","texts":[{"default":"Space Movie"}]}}]}}}"""
                 "sitesearch" in url ->
                     """{"data":{"disneysearch":{"hits":[{"hit":{"type":"DmcSeries","contentId":"cid-9","encodedSeriesId":"enc-9","family":{"encodedFamilyId":"fam-9"}}}]}}}"""
                 "explore.example" in url ->
