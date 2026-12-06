@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.6
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.7
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -184,7 +184,11 @@ function selectProfile(c, doc) {
         includeIdentity: false, includeAccountConsentToken: false, includeSubscriber: false });
     var tok = sdkToken(sw);
     if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || tok.refresh_token || c.refreshToken; c.expiresAt = expiryFrom(tok); }
-    var nowActive = ((((sw.data || {}).switchProfile || {}).account || {}).activeProfile || {}).id || chosen.id;
+    // Only a switch the server confirms counts: an error envelope with
+    // no activeProfile must not masquerade as the chosen profile, or
+    // later media calls fail with an unexplained profile-missing 403.
+    var nowActive = ((((sw.data || {}).switchProfile || {}).account || {}).activeProfile || {}).id || "";
+    if (!nowActive) return;
     c.profileId = String(nowActive);
 }
 function expiryFrom(tok, fallbackSec) {
@@ -670,11 +674,21 @@ function resolve(args) {
     // NONE default in the Builder) and every other attribute including
     // protocol is nullable, so it is omitted and the server applies
     // its default.
-    var payload = fetchJson(mediaHref, edgeHeaders(c, mediaEp), "POST", JSON.stringify({
-        playbackId: item.playbackId || item.id,
-        playback: { attributes: { assetInsertionStrategies: { point: "NONE", range: "NONE" } },
-            tracking: { playbackSessionId: guid() } }
-    }));
+    var payload;
+    try {
+        payload = fetchJson(mediaHref, edgeHeaders(c, mediaEp), "POST", JSON.stringify({
+            playbackId: item.playbackId || item.id,
+            playback: { attributes: { assetInsertionStrategies: { point: "NONE", range: "NONE" } },
+                tracking: { playbackSessionId: guid() } }
+        }));
+    } catch (e) {
+        var m = String((e && e.message) || e);
+        if (/\(403\)/.test(m) && /profile/i.test(m)) {
+            throw new Error("Disney+ playback needs an active profile (Profile not present); " +
+                "sign in again to select a profile — server said: " + m.slice(0, 300));
+        }
+        throw e;
+    }
     var stream = (payload.stream || ((payload.data || {}).stream) || {});
     var sources = stream.sources || [];
     var url = sources.length && sources[0].complete ? (sources[0].complete.url || "") : "";

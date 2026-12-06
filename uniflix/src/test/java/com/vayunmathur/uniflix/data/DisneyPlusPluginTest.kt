@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false, var seriesIsMovie: Boolean = false, var switchProfileFails: Boolean = false, var mediaProfileMissing: Boolean = false, var refreshRegion: String? = null) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -46,6 +46,8 @@ class DisneyPlusPluginTest {
                     """{"data":{"getSiteConfig":{"security":{"reCAPTCHA":{"enabled":false}}}}}"""
                 "registerIdentityDevice" in text ->
                     """{"data":{"registerIdentityDevice":{"identityDevice":{"deviceId":"dev-1"},"grant":{"grantType":"device","assertion":"assert-1"}}}}"""
+                "switchProfile" in text && switchProfileFails ->
+                    """{"errors":[{"message":"Profile switch failed","extensions":{"code":"PROFILE_SWITCH_FAILED"}}]}"""
                 "switchProfile" in text ->
                     """{"data":{"switchProfile":{"account":{"activeProfile":{"id":"prof-1"}},"activeSession":{"sessionId":"sess-1"}}}}"""
                 "query me" in text ->
@@ -87,14 +89,17 @@ class DisneyPlusPluginTest {
                     """{"items":[{"id":"ep-01","title":"Special One","seasonNumber":0,"episodeNumber":1}]}"""
                 "/episodes/" in url ->
                     """{"items":[{"id":"ep-21","title":"Second Season Opener","seasonNumber":2,"episodeNumber":1},{"id":"ep-22","mediaId":"ep-22","visuals":{"title":{"default":"Second"},"seasonNumber":"2","episodeNumber":"2"}}]}"""
+                "media.example" in url && mediaProfileMissing ->
+                    return FetchResult(status = 403, bytes = """{"error":"Profile not present"}""".toByteArray())
                 "media.example" in url ->
                     """{"stream":{"sources":[{"complete":{"url":"https://cdn.example/disney.mpd"}}]}}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
             }
-            val respHeaders = if ("token.example" in url && tokenRegion) {
-                mapOf("x-bamtech-region" to listOf("GB"))
-            } else {
-                emptyMap()
+            val respHeaders = when {
+                "token.example" in url && tokenRegion -> mapOf("x-bamtech-region" to listOf("GB"))
+                refreshRegion != null && "\"operationName\":\"refreshToken\"" in text ->
+                    mapOf("x-bamtech-region" to listOf(refreshRegion!!))
+                else -> emptyMap()
             }
             return FetchResult(status = 200, bytes = payload.toByteArray(), headers = respHeaders)
         }
@@ -414,6 +419,56 @@ class DisneyPlusPluginTest {
             bridge.bodies.toString(),
         )
         assertTrue(bridge.headersSeen.any { it["x-dss-client-api-key"] == "old-key" }, bridge.headersSeen.toString())
+    }
+    }
+
+    private fun configJsonOf(values: Map<String, String>): String =
+        values.entries.joinToString(",", "{", "}") { (k, v) ->
+            "\"$k\":\"${v.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        }
+
+    @Test
+    fun journey_cold_login_profile_movie_series_refresh_rotation_and_profile_missing() { runBlocking {
+        // Cold login -> profile switch.
+        val loginBridge = StubBridge()
+        val session = provider(loginBridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        assertEquals("prof-1", session["profileId"])
+        assertEquals("acct-tok", session["accessToken"])
+        val sessionConfig = configJsonOf(session + mapOf("username" to "viewer@example.com", "password" to "secret"))
+        // Movie resolve from the persisted session.
+        val movieBridge = StubBridge()
+        val movie = provider(movieBridge, sessionConfig).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", movie.streamUrl)
+        // Series episode resolve from the same session.
+        val seriesBridge = StubBridge()
+        val episode = provider(seriesBridge, sessionConfig).resolve(tmdbId = 43, mediaType = MediaType.TV, season = 2, episode = 2)
+        assertEquals("Second", episode.title)
+        assertTrue(seriesBridge.bodies.any { "\"playbackId\":\"ep-22\"" in it }, seriesBridge.bodies.toString())
+        // Token past its last-10% refresh deadline -> refresh mutation,
+        // rotated refresh token persisted via the session save.
+        val refreshBridge = StubBridge(refreshRotated = true)
+        val saved = mutableListOf<Map<String, String>>()
+        val expiredConfig = configJsonOf(session + mapOf("expiresAt" to "1", "refreshToken" to "dss-refresh"))
+        val refreshed = provider(refreshBridge, expiredConfig, onSaveConfig = { saved += it })
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", refreshed.streamUrl)
+        assertTrue(refreshBridge.bodies.any { "\"operationName\":\"refreshToken\"" in it }, refreshBridge.bodies.toString())
+        assertTrue(saved.any { it["refreshToken"] == "rotated-refresh" && it["accessToken"] == "refreshed-tok" }, saved.toString())
+        assertTrue(
+            refreshBridge.headersSeen.zip(refreshBridge.urls).any { (h, u) -> "media.example" in u && h["Authorization"] == "Bearer refreshed-tok" },
+            refreshBridge.headersSeen.toString(),
+        )
+        // Profile switch failure leaves no profile, and the media 403
+        // that follows surfaces as a named profile error, not a raw 403.
+        val failBridge = StubBridge(switchProfileFails = true)
+        val failedSession = provider(failBridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        assertEquals("", failedSession["profileId"] ?: "", failedSession.toString())
+        val mediaBridge = StubBridge(mediaProfileMissing = true)
+        val failure = assertFailsWith<IllegalStateException> {
+            provider(mediaBridge, configJsonOf(failedSession)).resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("active profile", ignoreCase = true), failure.message)
+        assertTrue(failure.message!!.contains("Profile not present", ignoreCase = true), failure.message)
     }
     }
 
