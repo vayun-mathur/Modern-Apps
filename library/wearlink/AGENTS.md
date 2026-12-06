@@ -20,6 +20,18 @@
   `WearDeleteButton`, and the `wearOpenOnPhoneItem`/`wearDeleteItem`
   list helpers; the open-on-phone conduit path suffix is
   `WEAR_OPEN_ON_PHONE_PATH_SUFFIX`).
+- Watch detail-screen button order (owner rule): content-specific
+  actions first, then "Open on phone" as the last button, with only
+  the red Delete button allowed directly after it; nothing follows
+  Delete. Delete appears only where the phone can really delete over
+  the app's conduit protocol (add the op end-to-end when missing);
+  never a dead or fake delete button.
+- Watch button theming (owner rule): action buttons follow the watch
+  Material theme (`primary`/`onPrimary`); Delete alone stays red
+  (`error`, white content). Buttons are icon+label pairs wherever the
+  generated icon set has a fitting glyph, and the icon is tinted with
+  `LocalContentColor.current` so it always matches the label text —
+  never a hard-coded or mismatched tint.
 
 ## Purpose
 First-party replacement for the proprietary Play-services Wearable Data

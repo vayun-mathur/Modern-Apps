@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 
@@ -26,6 +28,18 @@ import androidx.wear.compose.material.Text
  * The leading [icon] is supplied by the caller from `library/ui`
  * (`IconMobileArrowRight()` for open-on-phone, `IconDelete()` for delete)
  * so this transport library stays free of the phone icon set.
+ *
+ * Theming (owner rule): the container follows the watch Material theme
+ * (`primary`/`onPrimary` by default) and the delete button alone stays
+ * red (`error` container, white content). Callers tint the leading icon
+ * with `LocalContentColor.current` — provided here as [contentColor] —
+ * so the icon always matches the label text; never hard-code a tint.
+ * Pass a real icon wherever the generated icon set has a fitting glyph:
+ * watch action buttons are icon+label pairs, not text-only.
+ *
+ * Detail-screen ordering (owner rule): content-specific actions first,
+ * then "Open on phone" as the last button, with only the red Delete
+ * button allowed directly after it. Nothing follows Delete.
  */
 @Composable
 fun WearFilledButton(
@@ -44,16 +58,23 @@ fun WearFilledButton(
         ),
         modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp).height(48.dp),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            if (icon != null) {
-                icon()
-                Spacer(Modifier.width(8.dp))
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Row(
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (icon != null) {
+                    icon()
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    text = label,
+                    color = contentColor,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                )
             }
-            Text(text = label, maxLines = 1, textAlign = TextAlign.Center)
         }
     }
 }
@@ -76,7 +97,7 @@ fun WearDeleteButton(
     )
 }
 
-/** Bottom "Open on phone" filled button in a [ScalingLazyListScope]. */
+/** Bottom "Open on phone" filled button in a [ScalingLazyListScope]: the last button on a detail screen (Delete, when present, goes directly after it via [wearDeleteItem]). */
 fun ScalingLazyListScope.wearOpenOnPhoneItem(
     onClick: () -> Unit,
     icon: (@Composable () -> Unit)? = null,
@@ -87,7 +108,7 @@ fun ScalingLazyListScope.wearOpenOnPhoneItem(
     }
 }
 
-/** Bottom red delete filled button in a [ScalingLazyListScope], below open-on-phone. */
+/** Bottom red delete filled button in a [ScalingLazyListScope], directly below open-on-phone; nothing may follow it on a detail screen. */
 fun ScalingLazyListScope.wearDeleteItem(
     label: String,
     onClick: () -> Unit,
