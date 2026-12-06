@@ -346,7 +346,7 @@ function ensureProfile(c) {
         var sel = boltGet(c, "/users/me/profiles/selected");
         var prof = sel.profile || ((sel.data || {}).profile) || sel.data || sel;
         if (prof && prof.id) {
-            if (prof.pinRestricted) throw new Error("Max sign-in failed: the default profile is PIN-locked; unlock it in the official Max app, then try again");
+            if (prof.pinRestricted) throw new Error("Max sign-in failed: the selected profile is PIN-locked; unlock it in the official Max app, then try again");
             return String(prof.id);
         }
     } catch (e) { if (String(e.message || "").indexOf("PIN-locked") >= 0) throw e; }
