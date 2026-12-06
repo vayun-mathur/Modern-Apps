@@ -31,14 +31,21 @@ var BOOTSTRAP_URL = CONFIG_BASE + "/bam-sdk/v7.0/" + DSS_CLIENT_ID + "/android/"
 function cfg(args) {
     var raw = {};
     try { raw = JSON.parse(args.config || "{}"); } catch (e) { raw = {}; }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) raw = {};
+    function s(v) { return typeof v === "string" ? v : ""; }
+    // expiresAt arrives as a JSON number from login() and as a string
+    // after a config round-trip; anything else (bool/object/garbage
+    // string) means "unknown expiry", not a far-future date.
+    var expNum = (typeof raw.expiresAt === "number" || typeof raw.expiresAt === "string") ?
+        Number(raw.expiresAt) : NaN;
     return {
-        username: raw.username || "", password: raw.password || "",
-        accessToken: raw.accessToken || "", refreshToken: raw.refreshToken || "",
-        profileId: raw.profileId || "",
-        deviceId: raw.deviceId || "", deviceAssertion: raw.deviceAssertion || "",
-        apiKey: raw.apiKey || DSS_API_KEY, configJson: raw.configJson || "",
-        configUrl: raw.configUrl || "", region: raw.region || "",
-        expiresAt: raw.expiresAt || 0,
+        username: s(raw.username), password: s(raw.password),
+        accessToken: s(raw.accessToken), refreshToken: s(raw.refreshToken),
+        profileId: s(raw.profileId),
+        deviceId: s(raw.deviceId), deviceAssertion: s(raw.deviceAssertion),
+        apiKey: s(raw.apiKey) || DSS_API_KEY, configJson: s(raw.configJson),
+        configUrl: s(raw.configUrl), region: s(raw.region),
+        expiresAt: (isFinite(expNum) && expNum > 0) ? String(Math.floor(expNum)) : "",
     };
 }
 function utf8(s) { var o=[]; var t=unescape(encodeURIComponent(s)); for (var i=0;i<t.length;i++) o.push(t.charCodeAt(i)&0xff); return new Uint8Array(o); }
@@ -115,6 +122,10 @@ function edgeHeaders(c, ep) {
     }
     if (c.accessToken && !h["Authorization"]) h["Authorization"] = "Bearer " + c.accessToken;
     if (c.apiKey) h["x-dss-client-api-key"] = c.apiKey;
+    // Region stored at login (session location / token response
+    // x-bamtech-region, as the app stores it on its Token) is sent back
+    // on edge calls so region-pinned hrefs and content agree.
+    if (c.region && !h["x-bamtech-region"]) h["x-bamtech-region"] = c.region;
     return h;
 }
 function sdkToken(res) { return (((res || {}).extensions || {}).sdk || {}).token || null; }
@@ -184,7 +195,7 @@ function selectProfile(c, doc) {
         input: { profileId: String(chosen.id) },
         includeIdentity: false, includeAccountConsentToken: false, includeSubscriber: false });
     var tok = sdkToken(sw);
-    if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(tok); }
+    if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || tok.refresh_token || c.refreshToken; c.expiresAt = expiryFrom(tok); }
     var nowActive = ((((sw.data || {}).switchProfile || {}).account || {}).activeProfile || {}).id || chosen.id;
     c.profileId = String(nowActive);
 }
@@ -207,11 +218,18 @@ function tokenServiceExchange(c, doc, subject, subjectType) {
     var href = ep.href || "https://disney.api.edge.bamgrid.com/token";
     var headers = { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
         "Authorization": "Bearer " + c.apiKey };
+    if (c.region) headers["x-bamtech-region"] = c.region;
     var r = fetchRaw(href, "POST", headers, formEncode({
         grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
         subject_token: subject, subject_token_type: subjectType, scope: "openid streaming" }));
     if (!r.ok) throw new Error("Disney+ token exchange failed (" + r.status + "): " + String(r.text || "").slice(0, 200));
-    return JSON.parse(r.text);
+    var rh = r.headers || {};
+    for (var hk in rh) {
+        if (String(hk).toLowerCase() === "x-bamtech-region" && rh[hk]) c.region = String(rh[hk]);
+    }
+    try { return JSON.parse(r.text); } catch (e) {
+        throw new Error("Disney+ token exchange returned non-JSON: " + String(r.text || "").slice(0, 200));
+    }
 }
 // MyDisney GraphQL errors carry extensions{code, category,
 // underlyingServiceCode, inputName} (ErrorExtensions in the app) with
@@ -357,7 +375,7 @@ function ensureSession(c, args) {
             var doc = bootstrap(c);
             var r = dssGraphql(c, doc, "refreshToken", DSS_REFRESH, "refreshToken", { refreshToken: { refreshToken: c.refreshToken } });
             var tok = sdkToken(r);
-            if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(tok); c._dirty = true; saveSession(c); return c; }
+            if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || tok.refresh_token || c.refreshToken; c.expiresAt = expiryFrom(tok); c._dirty = true; saveSession(c); return c; }
         } catch (e) { /* fall through */ }
         // Recoverable invalid-grant: re-exchange the stored device grant.
         if (c.deviceAssertion) {
@@ -366,7 +384,7 @@ function ensureSession(c, args) {
                 var exch = dssGraphql(c, doc2, "exchangeDeviceGrantForAccessToken", DSS_EXCHANGE, "exchangeDeviceGrantForAccessToken",
                     { exchangeDeviceGrantForAccessToken: { deviceGrant: c.deviceAssertion } });
                 var et = sdkToken(exch);
-                if (et && et.accessToken) { c.accessToken = et.accessToken; c.refreshToken = et.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(et); c._dirty = true; saveSession(c); return c; }
+                if (et && et.accessToken) { c.accessToken = et.accessToken; c.refreshToken = et.refreshToken || et.refresh_token || c.refreshToken; c.expiresAt = expiryFrom(et); c._dirty = true; saveSession(c); return c; }
             } catch (e) { /* fall through to full login */ }
         }
     }

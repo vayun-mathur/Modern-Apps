@@ -19,7 +19,7 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null) : NetworkBridge {
+    private class StubBridge(var exploreMiss: Boolean = false, var mixedSiteHits: Boolean = false, var hugeExplore: Boolean = false, var loginPayload: String? = null, var refreshRotated: Boolean = false, var tokenRegion: Boolean = false) : NetworkBridge {
         val urls = mutableListOf<String>()
         val bodies = mutableListOf<String>()
         val headersSeen = mutableListOf<Map<String, String>>()
@@ -56,6 +56,8 @@ class DisneyPlusPluginTest {
                     """{"data":{"exchangeDeviceGrantForAccessToken":{"accepted":true}},"extensions":{"sdk":{"token":{"accessToken":"dss-tok","refreshToken":"dss-refresh","expiresIn":3600}}}}"""
                 "\"operationName\":\"registerDevice\"" in text ->
                     """{"data":{"registerDevice":{"__typename":"RegisterDeviceResult"}},"extensions":{"sdk":{"grant":{"device":{"assertion":"dss-assert","grantType":"urn:ietf:params:oauth:grant-type:jwt-bearer"}}}}}"""
+                "\"operationName\":\"refreshToken\"" in text && refreshRotated ->
+                    """{"data":{"refreshToken":{"activeSession":{"sessionId":"s-1"}}},"extensions":{"sdk":{"token":{"accessToken":"refreshed-tok","refreshToken":"rotated-refresh","expiresIn":3600}}}}"""
                 "\"operationName\":\"refreshToken\"" in text ->
                     """{"data":{"refreshToken":{"activeSession":{"sessionId":"s-1"}}},"extensions":{"sdk":{"token":{"accessToken":"refreshed-tok","expiresIn":3600}}}}"""
                 "mutation login" in text && loginPayload != null -> loginPayload!!
@@ -83,15 +85,25 @@ class DisneyPlusPluginTest {
                     """{"stream":{"sources":[{"complete":{"url":"https://cdn.example/disney.mpd"}}]}}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
             }
-            return FetchResult(status = 200, bytes = payload.toByteArray())
+            val respHeaders = if ("token.example" in url && tokenRegion) {
+                mapOf("x-bamtech-region" to listOf("GB"))
+            } else {
+                emptyMap()
+            }
+            return FetchResult(status = 200, bytes = payload.toByteArray(), headers = respHeaders)
         }
     }
 
-    private fun provider(bridge: StubBridge, config: String) = JsStreamProvider(
+    private fun provider(
+        bridge: StubBridge,
+        config: String,
+        onSaveConfig: ((Map<String, String>) -> Unit)? = null,
+    ) = JsStreamProvider(
         manifest = JsPluginManifest.parse(pluginSource()),
         displayName = "Disney+",
         configJson = config,
         network = bridge,
+        onSaveConfig = onSaveConfig,
         titleFor = { _, type -> if (type == MediaType.TV) "Space Show" to 2024 else "Space Movie" to 2024 },
     )
 
@@ -167,6 +179,53 @@ class DisneyPlusPluginTest {
             .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
         assertTrue(bridge.bodies.any { "\"operationName\":\"refreshToken\"" in it })
+    }
+    }
+
+    @Test
+    fun region_is_sent_on_edge_calls() { runBlocking {
+        val bridge = StubBridge()
+        provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999,"region":"CA"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertTrue(bridge.headersSeen.any { it["x-bamtech-region"] == "CA" }, bridge.headersSeen.toString())
+    }
+    }
+
+    @Test
+    fun token_region_header_is_stored_at_login() { runBlocking {
+        val bridge = StubBridge(tokenRegion = true)
+        val session = provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        assertEquals("GB", session["region"])
+    }
+    }
+
+    @Test
+    fun numeric_expires_at_is_not_treated_as_expired() { runBlocking {
+        val bridge = StubBridge()
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertTrue(bridge.bodies.none { "\"operationName\":\"refreshToken\"" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun garbage_expires_at_triggers_refresh() { runBlocking {
+        val bridge = StubBridge()
+        val source = provider(bridge, """{"accessToken":"old-tok","refreshToken":"dss-refresh","expiresAt":"soon"}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertTrue(bridge.bodies.any { "\"operationName\":\"refreshToken\"" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun refresh_rotates_refresh_token_into_saved_session() { runBlocking {
+        val bridge = StubBridge(refreshRotated = true)
+        val saved = mutableListOf<Map<String, String>>()
+        provider(bridge, """{"accessToken":"old-tok","refreshToken":"dss-refresh","expiresAt":1}""", onSaveConfig = { saved += it })
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertTrue(saved.any { it["refreshToken"] == "rotated-refresh" }, saved.toString())
     }
     }
 
