@@ -39,6 +39,8 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/data/FoodModels.kt
 - com/vayunmathur/health/data/ReferenceCatalog.kt
 - com/vayunmathur/health/data/VaccineCatalog.kt
+- com/vayunmathur/health/data/HealthPrefs.kt — feature-toggle preferences owner (watch passive sensing, default off)
+- com/vayunmathur/health/data/WatchPassiveStore.kt — watch rolling passive-sample store
 ### domain/ — pure FHIR + dose schedule (no Android)
 - com/vayunmathur/health/domain/FhirRecords.kt
 - com/vayunmathur/health/domain/FhirObservations.kt
@@ -48,6 +50,7 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/domain/FhirJson.kt
 - com/vayunmathur/health/domain/DoseSchedule.kt
 - com/vayunmathur/health/domain/SocialHistoryQuestions.kt
+- com/vayunmathur/health/domain/WatchPassiveSummary.kt — pure passive HR/steps summary + JSON codec
 ### platform/ — ViewModel, medical ops, reminders
 - com/vayunmathur/health/platform/MedicalViewModel.kt
 - com/vayunmathur/health/platform/MedicalClinicalOps.kt
@@ -62,6 +65,7 @@ _Install: ./install health (dev by default)._
 - com/vayunmathur/health/platform/DoseActionReceiver.kt
 - com/vayunmathur/health/platform/DoseReminderActivity.kt
 - com/vayunmathur/health/platform/HealthBootReceiver.kt
+- com/vayunmathur/health/platform/WatchPassiveSensing.kt + WatchPassiveListenerService.kt — Wear Health Services passive HR/steps proof (toggle-gated); sync/WatchPassiveSync.kt publishes `/health/passive-summary` over the Watch conduit
 - com/vayunmathur/health/platform/AppBackupAgent.kt — platform backup: `SqlCipherDbCodec` re-keys `passwords-db` into the backup payload (raw encrypted file is excluded by `res/xml/data_extraction_rules.xml` on both channels) and carries `files/medical_attachments/` as extra files; food index and sync bookkeeping are not backed up
 ### intents/ — assistant IPC
 - com/vayunmathur/health/intents/GetMetricSummaryIntent.kt — OpenAssistant `health_get_metric_summary`: validated metric/range over a recent local-calendar window, SQL aggregates only (latest/average/min/max/total/count via `HealthRepository` aggregate queries); no raw records cross in the `library.intents.health` DTO

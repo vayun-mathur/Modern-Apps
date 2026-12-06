@@ -27,6 +27,9 @@ android {
 dependencies {
     // healthconnect
     implementation(libs.androidx.connect.client)
+    implementation(libs.androidx.health.services.client)
+    implementation(project(":library:wearlink"))
+    implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.androidx.work.runtime.ktx)
 

@@ -29,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +58,8 @@ import kotlin.time.Clock
 /** Binds [HealthViewModel] and the back stack to the stateless [TodayScreen]. */
 @Composable
 fun TodayPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var watchPassiveEnabled by remember { mutableStateOf(com.vayunmathur.health.data.HealthPrefs.watchPassiveSensingEnabled(context)) }
     val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
     val today = now.date
 
@@ -120,6 +124,7 @@ fun TodayPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
             wheelchairPushes = wheelchairToday,
             exerciseMinutes = exerciseToday,
             metrics = metrics,
+            watchPassiveSensingEnabled = watchPassiveEnabled,
         ),
         actions = object : TodayActions {
             override fun openSleepDetails() {
@@ -128,6 +133,12 @@ fun TodayPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
 
             override fun openExerciseDetails() {
                 backStack.add(Route.ExerciseDetails)
+            }
+
+            override fun setWatchPassiveSensing(enabled: Boolean) {
+                watchPassiveEnabled = enabled
+                com.vayunmathur.health.data.HealthPrefs.setWatchPassiveSensingEnabled(context, enabled)
+                com.vayunmathur.health.platform.WatchPassiveSensing.apply(context)
             }
 
             override fun openMetric(config: HealthMetricConfig) {

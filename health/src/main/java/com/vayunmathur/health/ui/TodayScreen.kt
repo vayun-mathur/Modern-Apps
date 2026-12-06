@@ -198,5 +198,17 @@ fun TodayScreen(state: TodayUiState, actions: TodayActions) {
                     )
                 }
             }
+
+            item {
+                com.vayunmathur.library.ui.ListItem(
+                    headlineContent = { com.vayunmathur.library.ui.Text(stringResource(R.string.watch_passive_sensing)) },
+                    trailingContent = {
+                        com.vayunmathur.library.ui.Switch(
+                            checked = state.watchPassiveSensingEnabled,
+                            onCheckedChange = { actions.setWatchPassiveSensing(it) },
+                        )
+                    },
+                )
+            }
     }
 }

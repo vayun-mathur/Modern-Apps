@@ -58,6 +58,9 @@
     <uses-permission android:name="android.permission.health.WRITE_HYDRATION" />
     <uses-permission android:name="android.permission.health.WRITE_NUTRITION" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+    <!-- Watch passive sensing proof (Wear Health Services, toggle-gated, default off) -->
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <!--
       Personal Health Record (FHIR) access, for the Medication and Medical History screens.
@@ -186,6 +189,14 @@
                 <action android:name="android.intent.action.TIME_SET" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".platform.WatchPassiveListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.health.services.client.action.PASSIVE_LISTENER" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".service.DoseSoundService"
