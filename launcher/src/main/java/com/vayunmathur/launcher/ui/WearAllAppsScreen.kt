@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
  * navigation from the home grid stays a route change, never selection state.
  */
 @Composable
-fun WearAllAppsScreen(store: WearLauncherStore, onBack: () -> Unit, onOpenSettings: () -> Unit = {}) {
+fun WearAllAppsScreen(store: WearLauncherStore, onBack: () -> Unit) {
     val context = LocalContext.current
     val snapshot by store.snapshot.collectAsState()
     val installed by produceState(initialValue = emptyList<WatchApp>(), context) {
@@ -38,6 +38,5 @@ fun WearAllAppsScreen(store: WearLauncherStore, onBack: () -> Unit, onOpenSettin
             runCatching { context.startActivity(intent) }
         },
         onAppInfo = { app -> runCatching { context.startActivity(InstalledApps.appDetailsIntent(app)) } },
-        onOpenSettings = onOpenSettings,
     )
 }

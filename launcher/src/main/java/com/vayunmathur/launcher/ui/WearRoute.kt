@@ -4,5 +4,4 @@ package com.vayunmathur.launcher.ui
 sealed interface WearRoute {
     data object Home : WearRoute
     data object AllApps : WearRoute
-    data object Settings : WearRoute
 }

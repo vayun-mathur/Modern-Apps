@@ -44,19 +44,23 @@ neither runs on the wrong form factor.
   launcher/HOME filter of its own) routes `ui/WearRoute` over home
   (synced favorites, watch-local recents, companion shortcuts,
   quick actions) / all-apps drawer with local filter and long-press
-  app-info / settings rows that open only system intents resolving
-  on the watch. The watch drawer replicates the stock Pixel Watch
-  global launcher geometry in `domain/WearLauncherSpec` (3-column
-  grid, 48dp circular icon cells — 52dp at sw204dp+ — 6dp margins,
-  no text labels, "Apps" header with 12dp bottom margin, column top
-  padding 13% of screen height, ScalingLazyColumn crown scrolling
-  with scaling/edge fade); the Flashlight grid cell sits at its
+  app-info. The watch drawer replicates the stock Pixel Watch
+  global launcher in `domain/WearLauncherSpec` (3-column grid,
+  circular icon cells at the stock 48/52/54/58dp smallest-width
+  buckets, 6dp margins, no text labels, "Apps" header with 12dp
+  bottom margin, column top padding 13% of screen height,
+  ScalingLazyColumn crown scrolling with scaling/edge fade, focus
+  requested on entry so the crown scrolls immediately, button press
+  indication, and a per-icon extracted-colour cell background
+  derived from the icon's opaque pixels); there is no settings row
+  or screen — the system Settings app is an ordinary alphabetical
+  grid cell, as in stock; the Flashlight grid cell sits at its
   alphabetical stock slot and launches `ui/WearFlashlightActivity`
   by explicit component intent in this APK (our own screen torch:
   max brightness, double-tap white/red, camera torch only when
   `FEATURE_CAMERA_FLASH` exists); the stock Google flashlight
   package is hidden in our drawer. Analysis:
-  `analysis/wear-launcher-spec.md` (gitignored).
+  `analysis/wear-launcher-divergences.md` (gitignored).
 - HOME on watch: `MainActivity`'s single filter already carries
   `HOME + DEFAULT`, so this APK is HOME-resolvable on a watch and
   forwards to `WearMainActivity`. On stock Wear OS there is still
@@ -137,7 +141,7 @@ neither runs on the wrong form factor.
 - com/vayunmathur/launcher/platform/InstalledApps.kt — watch installed-app enumeration + settings targets
 ### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
 - com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (exported=false)
-- com/vayunmathur/launcher/ui/WearRoute.kt, WearLauncherScreen.kt, WearAllAppsScreen.kt, WearSettingsScreen.kt
+- com/vayunmathur/launcher/ui/WearRoute.kt, WearLauncherScreen.kt, WearAllAppsScreen.kt
 - com/vayunmathur/launcher/ui/WearFlashlightActivity.kt + WearFlashlightScreen.kt — our own watch flashlight (drawer hardcoded cell target)
 - com/vayunmathur/launcher/data/WearLauncherStore.kt
 - com/vayunmathur/launcher/domain/WearLauncherModel.kt + WearLauncherSpec.kt (stock drawer geometry/cells) + WearFlashlight.kt (flashlight modes)

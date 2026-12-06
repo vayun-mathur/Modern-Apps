@@ -1,9 +1,14 @@
 package com.vayunmathur.launcher.ui
 
+import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -19,11 +25,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,18 +61,22 @@ import kotlinx.coroutines.withContext
  * Stock-identical watch app drawer: the stock Pixel Watch global launcher
  * is a single ScalingLazyColumn whose first item is the centered "Apps"
  * header (bottom margin 12dp, column top padding 13% of screen height),
- * followed by rows of 3 circular icon cells (48dp icons, 52dp at sw204dp+,
- * 6dp item margins, no text labels; the label is the content description).
- * Crown/rotary scrolling, scaling and edge fade come from ScalingLazyColumn,
- * exactly as in stock. Favorites/recents/settings remain reachable: favorite
- * and recent apps keep their stock drawer cells (they are installed apps),
- * and the Settings cell at the end of the grid opens our settings rows.
+ * followed by rows of 3 circular icon cells (stock 48/52/54/58dp icon
+ * buckets by smallest width, 6dp item margins, no text labels; the label
+ * is the content description). Crown/rotary scrolling, scaling and edge
+ * fade come from ScalingLazyColumn, exactly as in stock; the column
+ * requests focus on entry so the crown scrolls it without a first tap.
+ * Cells are buttons (platform press indication, long-press opens app
+ * info, as stock) painted with the icon's extracted colour, matching
+ * stock's per-icon extractedColor cell background. There is no trailing
+ * settings row: stock's Settings app is an ordinary alphabetical grid
+ * cell, and so is ours. The Flashlight cell launches our own flashlight
+ * activity (required deviation: visual cell identical, target ours).
  */
 @Composable
 fun WearLauncherScreen(
     store: WearLauncherStore,
     onOpenAllApps: () -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val snapshot by store.snapshot.collectAsState()
@@ -83,7 +96,6 @@ fun WearLauncherScreen(
             runCatching { context.startActivity(intent) }
         },
         onAppInfo = { app -> runCatching { context.startActivity(InstalledApps.appDetailsIntent(app)) } },
-        onOpenSettings = onOpenSettings,
     )
 }
 
@@ -99,7 +111,6 @@ internal fun WearLauncherContent(
     onOpenFlashlight: () -> Unit,
     onLaunch: (WatchApp) -> Unit,
     onAppInfo: (WatchApp) -> Unit = {},
-    onOpenSettings: () -> Unit = {},
 ) {
     val configuration = LocalConfiguration.current
     val iconSize = WearLauncherSpec.gridIconSizeDp(configuration.screenWidthDp).dp
@@ -107,10 +118,13 @@ internal fun WearLauncherContent(
     val cells = remember(apps) { buildWearDrawerCells(apps) }
     val rows = remember(cells) { chunkWearDrawerRows(cells) }
     val listState = rememberScalingLazyListState()
+    val focusRequester = remember { FocusRequester() }
     val flashlightLabel = stringResource(R.string.wear_flashlight)
+    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 
     ScalingLazyColumn(
         state = listState,
+        modifier = Modifier.focusRequester(focusRequester).focusable(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             top = WearLauncherSpec.topPaddingDp(configuration.screenHeightDp).dp,
         ),
@@ -158,19 +172,17 @@ internal fun WearLauncherContent(
                     }
                 }
             }
-            item {
-                WearSettingsCell(onClick = onOpenSettings)
-            }
         }
     }
 }
 
 private fun WearDrawerCell.cellKey(): String = when (this) {
-    is WearDrawerCell.AppCell -> "app:${app.packageName}"
+    is WearDrawerCell.AppCell -> "app:${app.packageName}/${app.className}"
     WearDrawerCell.FlashlightCell -> "flashlight"
 }
 
 /** One stock grid cell: circular icon button, label only as content description. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun WearGridCell(
     app: WatchApp,
@@ -179,25 +191,38 @@ internal fun WearGridCell(
     onLongClick: () -> Unit,
 ) {
     val context = LocalContext.current
-    val icon by produceState<Drawable?>(initialValue = null, app.packageName) {
+    val density = LocalDensity.current
+    val iconPx = with(density) { iconSize.toPx() }.toInt().coerceAtLeast(1)
+    val surfaceArgb = MaterialTheme.colors.surface.toArgb()
+    val icon by produceState<Pair<Bitmap, Int>?>(initialValue = null, app.packageName, iconPx) {
         value = withContext(Dispatchers.IO) {
-            runCatching { context.packageManager.getApplicationIcon(app.packageName) }.getOrNull()
+            runCatching {
+                val drawable: Drawable = context.packageManager.getApplicationIcon(app.packageName)
+                val bitmap = drawable.toBitmap(iconPx, iconPx)
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                bitmap to WearLauncherSpec.dominantColorArgb(pixels, surfaceArgb)
+            }.getOrNull()
         }
     }
+    val interaction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(iconSize)
             .clip(CircleShape)
-            .background(MaterialTheme.colors.surface)
+            .background(if (icon != null) Color(icon!!.second) else MaterialTheme.colors.surface)
             .semantics { contentDescription = app.label }
-            .pointerInput(app.packageName) {
-                detectTapGestures(onTap = { onClick() }, onLongPress = { onLongClick() })
-            },
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
     ) {
-        icon?.let { drawable ->
+        icon?.let { (bitmap, _) ->
             Image(
-                bitmap = drawable.toBitmap(96, 96).asImageBitmap(),
+                bitmap = bitmap.asImageBitmap(),
                 contentDescription = null,
                 modifier = Modifier.size(iconSize),
             )
@@ -206,8 +231,10 @@ internal fun WearGridCell(
 }
 
 /** Our flashlight in the stock Flashlight grid slot (own component target). */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun WearFlashlightCell(label: String, iconSize: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -215,21 +242,12 @@ internal fun WearFlashlightCell(label: String, iconSize: androidx.compose.ui.uni
             .clip(CircleShape)
             .background(MaterialTheme.colors.surface)
             .semantics { contentDescription = label }
-            .pointerInput(label) { detectTapGestures(onTap = { onClick() }) },
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            ),
     ) {
-        IconFlashlight(tint = Color.White)
+        IconFlashlight(modifier = Modifier.size(iconSize * 0.58f), tint = Color.White)
     }
-}
-
-/** Trailing settings entry, styled as a stock list-mode chip row. */
-@Composable
-internal fun WearSettingsCell(onClick: () -> Unit) {
-    Text(
-        stringResource(R.string.wear_settings),
-        style = MaterialTheme.typography.button,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .pointerInput(Unit) { detectTapGestures(onTap = { onClick() }) },
-    )
 }

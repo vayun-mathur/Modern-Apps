@@ -11,8 +11,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material.MaterialTheme
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.launcher.domain.WatchApp
-import com.vayunmathur.launcher.domain.WearLauncherSections
-import com.vayunmathur.launcher.domain.WearSettingsTarget
 
 /** Round watch, 454x454px class (227dp at 320dpi). */
 private const val ROUND = "spec:width=227dp,height=227dp,dpi=320"
@@ -24,7 +22,7 @@ private val fixtureApps = listOf(
 )
 
 /**
- * Store listing images for the watch experience of `:launcher` — every top-level screen/route (home, all-apps, settings).
+ * Store listing images for the watch experience of `:launcher` — every top-level screen/route (home, all-apps).
  * `./gradlew :launcher:metadata` copies renders into `metadata_data/photos/launcher/wear/`.
  */
 class WearMetadataPreviews {
@@ -39,7 +37,6 @@ class WearMetadataPreviews {
                 installedEmpty = false,
                 onOpenFlashlight = {},
                 onLaunch = {},
-                onOpenSettings = {},
             )
         }
     }
@@ -56,18 +53,10 @@ class WearMetadataPreviews {
     @Composable
     fun Preview2AllAppsRound() {
         RoundPreview {
-            WearLauncherContent(apps = fixtureApps, installedEmpty = false, onOpenFlashlight = {}, onLaunch = {}, onOpenSettings = {})
+            WearLauncherContent(apps = fixtureApps, installedEmpty = false, onOpenFlashlight = {}, onLaunch = {})
         }
     }
 
-    @PreviewTest
-    @Preview(name = "3-settings-round", device = ROUND, group = "wear")
-    @Composable
-    fun Preview3SettingsRound() {
-        RoundPreview {
-            WearSettingsContent(targets = listOf(WearSettingsTarget.DISPLAY, WearSettingsTarget.SOUND, WearSettingsTarget.CONNECTIVITY), onOpenTarget = {}, onBack = {})
-        }
-    }
 }
 
 /** Round-watch framing: clip Layoutlib's rectangular canvas to the watch shape. */
