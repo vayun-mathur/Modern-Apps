@@ -44,6 +44,11 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
 
     private val packagesChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            // The changed package's cached art predates this broadcast: drop it before the
+            // rebuild re-reads it, or an update install keeps showing the old banner/icon
+            // for as long as this process lives. PACKAGE_REPLACED is the update signal;
+            // ADDED/REMOVED/CHANGED alone do not cover it.
+            intent.data?.schemeSpecificPart?.let { artCache.drop(it) }
             refreshApps()
         }
     }
@@ -52,6 +57,7 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
             addAction(Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
         }
