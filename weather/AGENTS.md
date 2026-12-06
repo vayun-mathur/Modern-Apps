@@ -153,3 +153,4 @@ receivers are a phone-only surface and early-return on a watch.
 ./gradlew :weather:lint
 ./gradlew :weather:checkMetadata
 ```
+- Wear Tile: `service/WeatherTileService` (a `MaTileService` in `:library:weartiles`) renders the primary location's current temperature/condition from `WearWeatherStore`; the store requests a tile update on every new snapshot, plus 15-minute freshness. Tap opens `WearMainActivity`.
