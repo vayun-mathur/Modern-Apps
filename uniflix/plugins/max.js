@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.0.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.max name="Max" version=1.0.1
 //
 // Max (HBO Max) for UniFlix. Sign in with only your Max email + password
 // in the addon settings. Flow (reverse-engineered from com.wbd.stream):
@@ -429,7 +429,8 @@ function searchMax(c, title, mediaType) {
     return pick.obj;
 }
 function episodeId(c, show, season, episode) {
-    // Episodes are CMS collection items (CollectionItemNet wrappers around
+    // Episodes are CMS collection items (page size 100 halves the pages
+    // a long season needs versus 50). CollectionItemNet wrappers around
     // a VideoNet). Discover collection ids from the show, page them, and
     // filter video.season.seasonNumber / video.episodeNumber.
     var collections = [];
@@ -455,7 +456,7 @@ function episodeId(c, show, season, episode) {
       try {
         var seen = {};
         for (var page=1; page<=20; page++) {
-            var res = boltGet(c, "/cms/collections/" + collections[ci] + "?include=default&page[items.number]=" + page + "&page[items.size]=50&decorators=" + DECORATORS);
+            var res = boltGet(c, "/cms/collections/" + collections[ci] + "?include=default&page[items.number]=" + page + "&page[items.size]=100&decorators=" + DECORATORS);
             var root = res.data || res;
             var items = root.items || [];
             var fresh = 0;
