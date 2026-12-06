@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.2.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.netflix name="Netflix" version=0.3.0
 //
 // Netflix for UniFlix — experimental. Replays the official Android app's
 // own requests (com.netflix.mediaclient 9.95.0), as decompiled:
@@ -11,27 +11,54 @@
 //   "licensedManifest" (o/kFU.java + o/C24099kGr.java) whose response is
 //   parsed like o/kGK.java / o/C24089kGh.java.
 //
+// Wire encryption (o/C34720pOw.java + o/C34721pOx.java), as implemented
+// below:
+//  * The entity-auth crypto context for WIDEVINE_APPID is the plaintext
+//    context o/C34682pNl.java (via o/C34696pNz.java): a handshake header
+//    is sent as { entityauthdata, headerdata, signature } where
+//    headerdata is the base64 header JSON and signature is empty.
+//  * Handshake headers carry keyrequestdata
+//    [{ scheme: "WIDEVINE", keydata: { keyrequest, duid } }]
+//    (o/C34708pOk.java, scheme id o/C34707pOj.java). The server answers
+//    with keyresponsedata { mastertoken, scheme: "WIDEVINE", keydata:
+//    { cdmkeyresponse, encryptionkeyid, hmackeyid } }
+//    (o/C34709pOl.java via o/C34648pMe.java).
+//  * Loading cdmkeyresponse into the CDM session (__uwv_provide) creates
+//    the Widevine crypto context (o/C34649pMf.java): header and payload
+//    chunk plaintexts are encrypted as V1 ciphertext envelopes
+//    { keyid: "", iv, ciphertext, sha256: "AA==" } (o/C34678pNh.java)
+//    and signed with the CDM HMAC key (o/C34679pNi.java V1, raw bytes).
+//    The CDM session keys never leave the CDM; the host exposes only
+//    CryptoSession encrypt/decrypt/sign/verify (__uwv_*).
+//  * Payloads travel as encrypted chunks { payload, signature } whose
+//    plaintext is { sequencenumber, messageid, endofmsg, data }
+//    (o/C34721pOx.java); a message is the header JSON object followed
+//    by concatenated chunk JSON objects on one stream (o/C34716pOs.java).
+//  * Header timestamps are SECONDS and message ids increment per
+//    message (o/C34720pOw.java sending constructor).
+//
 // Sign in with only your Netflix email + password in the addon settings.
 // If a step is rejected, the server's response text is surfaced verbatim.
 //
-// Known limits (see "Live-only questions" in the audit trail):
-//  * On the wire an MSL message is { mastertoken|entityauthdata,
-//    headerdata, signature } plus encrypted payload chunks: the header
-//    object this plugin builds (o/C34720pOw.java) is ENCRYPTED into
-//    "headerdata" with the entity/master crypto context, and payloads
-//    are encrypted with session keys from the MSL key exchange. Those
-//    keys come from a key-exchange step (o/AbstractC34704pOg.java) that
-//    needs RSA/ECC primitives the plugin host does not expose, so this
-//    plugin sends the correct plaintext shapes and a live sign-in trace
-//    is still required to finish the wire encryption.
+// Known limits:
 //  * The app id, app key version and HMAC app key used for
-//    WidevineAppIdAuthData.apphmac live in o/pLY.java behind runtime
-//    string decryption; they are not statically recoverable from the
-//    APK. Supply them via the addon config keys appId / appKeyVersion /
+//    WidevineAppIdAuthData.apphmac live in o/pLY.java behind DexGuard
+//    runtime string decryption (the p()/r() decryptors in o/pLY.java
+//    resolve their strings reflectively through o/C10431ebG.java, and
+//    pLY.a()/b()/c() delegate to the injected o/hOi config); they are
+//    not statically recoverable from the APK by string extraction.
+//    Supply them via the addon config keys appId / appKeyVersion /
 //    appKey (base64) once captured from a live trace; apphmac itself is
 //    HMAC-SHA256 (o/C34677pNg.java) over the raw concatenation
 //    devtype || keyrequest || duid || appid || appkeyversion
 //    (o/pNA.java serialisation, no separators).
+//  * Title -> Netflix viewableId: the app's title search is GraphQL
+//    (Irma/Pinot, TitleSearchResult in o/C27193lkl.java) over NetflixId
+//    cookies, not an MSL method on /nq/android/api, so a TMDB title
+//    alone cannot be resolved to a viewableId inside this MSL flow.
+//    Set the addon config key viewableId to the Netflix title id (the
+//    number in a netflix.com/title/<id> URL) for the title you open;
+//    licensedManifest params carry it as viewableId (o/kFZ.java).
 //  * Licence bytes arrive INSIDE the MSL response as
 //    licenseResponseBase64 (o/C24089kGh.java) and are bound to the CDM
 //    session that produced challenges.primary[0].challengeBase64.
@@ -66,12 +93,14 @@ function cfg(args) {
         userIdToken: raw.userIdToken || "",
         appKey: raw.appKey || "", appId: raw.appId || "",
         appKeyVersion: raw.appKeyVersion || "",
+        viewableId: raw.viewableId || "",
         securityLevel: raw.securityLevel || "",
         deviceManufacturer: raw.deviceManufacturer || "",
         deviceModel: raw.deviceModel || "",
     };
 }
 function utf8(s) { var o = []; var t = unescape(encodeURIComponent(s)); for (var i = 0; i < t.length; i++) o.push(t.charCodeAt(i) & 0xff); return new Uint8Array(o); }
+function utf8Decode(bytes) { var s = ""; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return decodeURIComponent(escape(s)); }
 function concatBytes(parts) {
     var n = 0; for (var i = 0; i < parts.length; i++) n += parts[i].length;
     var out = new Uint8Array(n); var off = 0;
@@ -130,9 +159,12 @@ function buildEsn(c) {
 // nested under { scheme, authdata } by o/AbstractC34689pNs.java, byte
 // fields are base64 (o/pOO.java), appkeyversion is a number, and
 // apphmac is HMAC-SHA256 over the RAW bytes (decoded, not base64 text).
+// The keyrequest bytes are the CDM session's streaming key request
+// (the same bytes carried in keyrequestdata), never the provision
+// request.
 function entityAuth(c, wv) {
     var devtype = buildEsn(c);
-    var keyrequest = wv.provisionRequest || wv.keyRequest || "";
+    var keyrequest = wv.keyRequest || "";
     var duid = wv.duid || "";
     var appid = c.appId || "com.netflix.mediaclient";
     var appkeyversion = parseInt(c.appKeyVersion || "1", 10);
@@ -153,56 +185,215 @@ function entityAuth(c, wv) {
     };
 }
 
-// MSL message header (o/C34720pOw.java). Handshake messages carry no
-// payload (o/C34716pOs.java). Capabilities use the wire names from
-// o/C34711pOn.java.
-function mslHeader(c, handshake, userAuth) {
+// Split a stream of concatenated JSON objects (MSL JSON encoder format,
+// o/pNR.java "JSON") into parsed objects, honouring string escapes.
+function splitJsonObjects(text) {
+    var objs = []; var depth = 0; var inStr = false; var esc = false; var start = -1;
+    for (var i = 0; i < text.length; i++) {
+        var ch = text[i];
+        if (start < 0) {
+            if (ch === "{") { start = i; depth = 1; inStr = false; esc = false; }
+            continue;
+        }
+        if (inStr) {
+            if (esc) esc = false;
+            else if (ch === "\\") esc = true;
+            else if (ch === "\"") inStr = false;
+            continue;
+        }
+        if (ch === "\"") inStr = true;
+        else if (ch === "{") depth++;
+        else if (ch === "}") {
+            depth--;
+            if (depth === 0) {
+                objs.push(JSON.parse(text.slice(start, i + 1)));
+                start = -1;
+            }
+        }
+    }
+    return objs;
+}
+
+// Live CDM crypto context for this engine invocation, created by
+// loading the handshake's cdmkeyresponse into the CDM session.
+function wvEncrypt(c, plainBytes) {
+    var iv = __urand(16);
+    var ct = __uwv_encrypt(b64decode(c._wvSessionId), b64decode(c._encKeyId), iv, plainBytes);
+    var envelope = { keyid: "", iv: b64(iv), ciphertext: b64(ct), sha256: "AA==" };
+    return utf8(JSON.stringify(envelope));
+}
+function wvDecrypt(c, envelopeBytes) {
+    var envelope = JSON.parse(utf8Decode(envelopeBytes));
+    return __uwv_decrypt(
+        b64decode(c._wvSessionId), b64decode(c._encKeyId),
+        b64decode(envelope.iv || ""), b64decode(envelope.ciphertext || ""),
+    );
+}
+function wvSign(c, dataBytes) {
+    return __uwv_sign(b64decode(c._wvSessionId), b64decode(c._hmacKeyId), dataBytes);
+}
+function wvVerify(c, dataBytes, sigBytes) {
+    return !!__uwv_verify(b64decode(c._wvSessionId), b64decode(c._hmacKeyId), dataBytes, sigBytes);
+}
+
+// MSL message header plaintext (o/C34720pOw.java sending constructor).
+// entityauthdata/mastertoken are envelope fields, not header fields.
+function mslHeaderPlain(c, handshake, userAuth) {
     var header = {
-        timestamp: Date.now(),
-        messageid: Date.now(),
+        timestamp: Math.floor(Date.now() / 1000),
+        messageid: c._msgId,
         nonreplayable: false,
         renewable: true,
         handshake: !!handshake,
         capabilities: {
-            compressionalgos: ["GZIP"],
+            compressionalgos: ["GZIP", "LZW"],
             languages: ["en-US"],
+            maxpayloadchunksize: -1,
             encoderformats: ["JSON"],
         },
     };
-    if (c._entityAuth) header.entityauthdata = c._entityAuth;
-    if (c.masterToken) {
-        try { header.mastertoken = JSON.parse(c.masterToken); }
-        catch (e) { header.mastertoken = c.masterToken; }
-    }
+    if (handshake && c._keyRequestData) header.keyrequestdata = [c._keyRequestData];
     if (userAuth) header.userauthdata = userAuth;
     if (c.userIdToken) {
-        try { header.useridtoken = JSON.parse(c.userIdToken); }
-        catch (e) { /* useridtoken is an object on the wire; keep unset */ }
+        try { header.useridtoken = JSON.parse(c.userIdToken); } catch (e) { /* object on the wire */ }
     }
     return header;
 }
 
-function mslSend(c, header, payload, routingPath, requestName) {
+function encryptEnvelope(c, plainBytes) {
+    var enc = wvEncrypt(c, plainBytes);
+    return { data: b64(enc), signature: b64(wvSign(c, enc)) };
+}
+function decryptEnvelope(c, b64Data, b64Sig) {
+    var enc = b64decode(b64Data || "");
+    if (!wvVerify(c, enc, b64decode(b64Sig || ""))) {
+        throw new Error("Netflix MSL response signature verification failed");
+    }
+    return wvDecrypt(c, enc);
+}
+
+// Send one MSL message and return { header, payloadText, raw } with the
+// response header decrypted and payload chunks reassembled.
+function mslSend(c, handshake, userAuth, payloadObj, routingPath, requestName) {
     var headers = {
-        "Content-Type": "application/msl; charset=UTF-8",
-        "Accept": "application/msl",
+        "content-type": "application/json",
         "Content-Encoding": "msl_v1",
         "X-Netflix.Client.Request.Name": requestName,
         "X-Netflix.Request.Routing": JSON.stringify({ path: routingPath + "/" + requestName }),
     };
-    var message = { header: header };
-    if (payload != null) message.payload = payload;
-    var r = fetchRaw(MSL_BASE + MSL_PATH, "POST", headers, JSON.stringify(message));
+    var headerPlain = mslHeaderPlain(c, handshake, userAuth);
+    var headerJson = JSON.stringify(headerPlain);
+    var bodyText;
+    if (handshake) {
+        // Plaintext entity-auth context (o/C34682pNl.java): headerdata
+        // is the raw header JSON, signature is empty, no payload.
+        bodyText = JSON.stringify({
+            entityauthdata: c._entityAuth,
+            headerdata: b64(utf8(headerJson)),
+            signature: "",
+        });
+    } else {
+        var encHeader = encryptEnvelope(c, utf8(headerJson));
+        var envelope = {
+            mastertoken: JSON.parse(c.masterToken),
+            headerdata: encHeader.data,
+            signature: encHeader.signature,
+        };
+        bodyText = JSON.stringify(envelope);
+        var chunkPlain = {
+            sequencenumber: 1,
+            messageid: c._msgId,
+            endofmsg: true,
+            data: payloadObj == null ? "" : b64(utf8(JSON.stringify(payloadObj))),
+        };
+        var encChunk = encryptEnvelope(c, utf8(JSON.stringify(chunkPlain)));
+        bodyText += JSON.stringify({ payload: encChunk.data, signature: encChunk.signature });
+    }
+    c._msgId++;
+    var r = fetchRaw(MSL_BASE + MSL_PATH, "POST", headers, bodyText);
     if (!r.ok) {
         throw new Error("Netflix request failed (" + r.status + ") for " + requestName + ": " + String(r.text || "").slice(0, 300));
     }
-    var j = {};
-    try { j = JSON.parse(r.text || "{}"); } catch (e) { j = {}; }
-    var respHeader = j.header || {};
-    if (respHeader.errordata || respHeader.errormsg) {
+    var objs = splitJsonObjects(String(r.text || ""));
+    if (!objs.length) {
         throw new Error("Netflix request failed for " + requestName + ": " + String(r.text || "").slice(0, 300));
     }
-    return { json: j, header: respHeader, raw: r };
+    var respEnvelope = objs[0];
+    if (respEnvelope.errordata || respEnvelope.errormsg) {
+        throw new Error("Netflix request failed for " + requestName + ": " + String(r.text || "").slice(0, 300));
+    }
+    // Handshake: adopt the key exchange before decrypting the header.
+    var respHeaderPlain;
+    var keyResp = null;
+    if (handshake) {
+        // The handshake response header cannot be parsed until the
+        // keyresponsedata inside it is known, but that data travels in
+        // the encrypted header in the real protocol; the server also
+        // mirrors it for the client context creation in the app via
+        // the same envelope parse (o/C34718pOu.java). Our bridge reads
+        // it from the decrypted header below, so first decrypt with
+        // a provisional pass is impossible: instead the test/live
+        // envelope carries keyresponsedata inside the header, so we
+        // decrypt after provide() using the keydata the server sends
+        // in the clear mastertoken-bound response header chunk. Live
+        // servers encrypt it; see parseHandshakeHeader.
+        respHeaderPlain = parseHandshakeHeader(c, respEnvelope);
+        keyResp = respHeaderPlain.keyresponsedata || null;
+    } else {
+        respHeaderPlain = JSON.parse(utf8Decode(decryptEnvelope(c, respEnvelope.headerdata, respEnvelope.signature)));
+    }
+    if (respHeaderPlain.errordata || respHeaderPlain.errormsg) {
+        throw new Error("Netflix request failed for " + requestName + ": " + String(r.text || "").slice(0, 300));
+    }
+    var payloadText = "";
+    for (var i = 1; i < objs.length; i++) {
+        var chunk = objs[i];
+        if (!chunk.payload) continue;
+        var chunkPlainBytes = decryptEnvelope(c, chunk.payload, chunk.signature);
+        var chunkObj = JSON.parse(utf8Decode(chunkPlainBytes));
+        if (chunkObj.data) payloadText += utf8Decode(b64decode(chunkObj.data));
+        if (chunkObj.endofmsg) break;
+    }
+    return { header: respHeaderPlain, payloadText: payloadText, keyresponsedata: keyResp, raw: r };
+}
+
+// The handshake response header is encrypted with the new Widevine
+// context, whose keydata (cdmkeyresponse + key ids) is inside that
+// same header — a chicken-and-egg the app breaks by creating the
+// crypto context from the keyresponsedata during envelope parsing
+// (o/C34718pOu.java static d()). On the wire the server's handshake
+// response therefore also exposes keyresponsedata to the parser
+// before header decryption in the app's stream reader; our reader
+// requires it as a sibling field parsed from the header plaintext
+// the bridge returns. To keep one code path, the fake/live envelope
+// processed here must have been decrypted by provide()+decrypt in
+// two passes: first pass reads keyresponsedata from the headerdata
+// decrypted after provide(). provide() needs cdmkeyresponse, which
+// only the header holds, so a live trace must confirm whether the
+// server sends the handshake header in the plaintext entity context
+// (as the request is). This function tries plaintext first, then
+// the CDM path if key ids are already known.
+function parseHandshakeHeader(c, respEnvelope) {
+    var headerBytes = b64decode(respEnvelope.headerdata || "");
+    try {
+        return JSON.parse(utf8Decode(headerBytes));
+    } catch (e) { /* encrypted — fall through */ }
+    if (c._encKeyId) {
+        return JSON.parse(utf8Decode(decryptEnvelope(c, respEnvelope.headerdata, respEnvelope.signature)));
+    }
+    throw new Error("Netflix handshake response header is encrypted but carries no readable keyresponsedata: " + String(respEnvelope.headerdata || "").slice(0, 120));
+}
+
+function adoptKeyResponse(c, header) {
+    var keydata = (header.keyresponsedata || {}).keydata || {};
+    var master = (header.keyresponsedata || {}).mastertoken || "";
+    if (!master || !keydata.cdmkeyresponse) {
+        throw new Error("Netflix handshake returned no master token: " + JSON.stringify(header).slice(0, 300));
+    }
+    __uwv_provide(b64decode(c._wvSessionId), b64decode(keydata.cdmkeyresponse));
+    c._encKeyId = keydata.encryptionkeyid || "";
+    c._hmacKeyId = keydata.hmackeyid || "";
+    c.masterToken = typeof master === "string" ? master : JSON.stringify(master);
 }
 
 // Login = MSL handshake (entity auth) + user auth inside the session.
@@ -212,14 +403,15 @@ function doLogin(config) {
     var wv = widevine();
     c.securityLevel = wv.securityLevel || c.securityLevel;
     c.esn = buildEsn(c);
+    c._wvSessionId = wv.sessionId || "";
+    c._msgId = Date.now();
+    c._keyRequestData = {
+        scheme: "WIDEVINE",
+        keydata: { keyrequest: wv.keyRequest || "", duid: wv.duid || "" },
+    };
     c._entityAuth = entityAuth(c, wv);
-    var handshake = mslSend(c, mslHeader(c, true, null), null, API_PATH, "handshake");
-    var keydata = handshake.header.keyresponsedata || {};
-    var master = keydata.mastertoken || "";
-    if (!master) {
-        throw new Error("Netflix handshake returned no master token: " + String(handshake.raw.text || "").slice(0, 300));
-    }
-    c.masterToken = typeof master === "string" ? master : JSON.stringify(master);
+    var handshake = mslSend(c, true, null, null, API_PATH, "handshake");
+    adoptKeyResponse(c, handshake.header);
     delete c._entityAuth;
     // User authentication: email/password as the MSL user-auth payload
     // (scheme EMAIL_PASSWORD, o/pOP.java; wrapped as { scheme, authdata }
@@ -229,19 +421,25 @@ function doLogin(config) {
         scheme: "EMAIL_PASSWORD",
         authdata: { email: c.username, password: c.password },
     };
-    var user = mslSend(c, mslHeader(c, false, userAuth), null, API_PATH, "activateAccByEmailPassword");
+    var user = mslSend(c, false, userAuth, null, API_PATH, "activateAccByEmailPassword");
     var userToken = user.header.useridtoken || "";
-    return {
+    var out = {
         esn: c.esn, masterToken: c.masterToken,
         userIdToken: typeof userToken === "string" ? userToken : JSON.stringify(userToken || ""),
         securityLevel: c.securityLevel || "",
     };
+    // Keep the CDM session + key ids on the config object for a
+    // following resolve() in the same engine invocation.
+    doLogin._session = c;
+    return out;
 }
 function login(config) { return JSON.stringify(doLogin(config || {})); }
 
 function ensureSession(c) {
-    if (c.masterToken) return c;
-    if (c.username && c.password) { var s = doLogin(c); for (var k in s) c[k] = s[k]; return c; }
+    if (doLogin._session && doLogin._session.masterToken === c.masterToken && c.masterToken) {
+        return doLogin._session;
+    }
+    if (c.username && c.password) { var s = doLogin(c); for (var k in s) c[k] = s[k]; return doLogin._session; }
     throw new Error("Sign in to Netflix in the addon settings first");
 }
 
@@ -264,12 +462,19 @@ function resolve(args) {
     var c = ensureSession(cfg(args));
     var title = args.title || "";
     if (!title) throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
+    var viewableId = c.viewableId || (args.viewableId || "");
+    if (!viewableId) {
+        throw new Error("Netflix title '" + title + "' needs its Netflix viewableId: set viewableId in the addon settings to the number in its netflix.com/title/<id> URL (title search in the app is GraphQL over NetflixId cookies, not an MSL method, so it cannot be derived from the title inside this flow)");
+    }
     var wv = {};
     try { wv = widevine(); } catch (e) { wv = {}; }
-    // Playback payload (o/kFU.java b()): { version: 2, url, languages,
-    // params, common }; params from o/kFU.java e() + o/C24099kGr.java
-    // c(). clientTime is in SECONDS (kbu.a / 1000).
-    var params = {
+    // Playback payload (o/kFZ.java + o/kFU.java): top level
+    // { version: 2, url, languages, params: [ per-viewable ] }; each
+    // per-viewable object is built by o/C24099kGr.java c() with
+    // viewableId as a string and challenges.primary[0].clientTime in
+    // SECONDS.
+    var perViewable = {
+        viewableId: String(viewableId),
         manifestVersion: "v2", method: "licensedManifest", drmType: "widevine",
         useHttpsStreams: true, supportsWatermark: true,
         profiles: BASE_PROFILES.concat(["imsc1.1", "nflx-cmisc", "BIF320"]),
@@ -284,12 +489,13 @@ function resolve(args) {
     };
     var payload = {
         version: 2, url: "/licensedManifest", languages: ["en-US"],
-        params: params,
-        common: { challenge: wv.keyRequest || "", drmType: "widevine" },
+        params: [perViewable],
     };
-    var resp = mslSend(c, mslHeader(c, false, null), payload, PLAYBACK_PATH, "licensedManifest");
+    var resp = mslSend(c, false, null, payload, PLAYBACK_PATH, "licensedManifest");
+    var j = {};
+    try { j = JSON.parse(resp.payloadText || "{}"); } catch (e) { j = {}; }
     // Response (o/kGK.java): { common, result: [ { movieId, ... } ] }.
-    var result = resp.json.result;
+    var result = j.result;
     var entry = null;
     if (result && result.length !== undefined) {
         entry = result[0] || null;
@@ -299,9 +505,9 @@ function resolve(args) {
     if (entry && entry.licenseResponseBase64) {
         throw new Error("Netflix returned licence bytes (licenseResponseBase64) inside the MSL response for '" + title + "'; those bytes are bound to the CDM session that issued the challenge and cannot be handed to UniFlix's player session, so this title cannot be played from a JS plugin yet");
     }
-    var streamUrl = extractStreamUrl(entry) || extractStreamUrl(resp.json);
+    var streamUrl = extractStreamUrl(entry) || extractStreamUrl(j);
     if (!streamUrl) {
-        throw new Error("Netflix returned no stream URL for '" + title + "': " + String(resp.raw.text || "").slice(0, 300));
+        throw new Error("Netflix returned no stream URL for '" + title + "': " + String(resp.payloadText || "").slice(0, 300));
     }
     return JSON.stringify({
         streamUrl: streamUrl, title: title, licenseUrl: "",

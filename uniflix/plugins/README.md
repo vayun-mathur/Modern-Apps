@@ -87,17 +87,26 @@ Session keys returned by `login()`: `accessToken`, `refreshToken`,
 `deviceId`, `deviceAssertion`, `apiKey`, `configJson`, `expiresAt`
 (millisecond epoch, stored as a string, like every login value).
 
-## netflix.js — Netflix (version 0.1.0, experimental)
+## netflix.js — Netflix (version 0.3.0, experimental)
 
 Import `netflix.js`, type your Netflix email and password, and tap
 **Sign in**. The plugin builds an ESN, performs Widevine entity
 authentication through the host CDM bridge
 (`__udrm_widevine_keyrequest`), takes an MSL master token from the MSL
 handshake, runs MSL user authentication with the email/password, then
-plays via the MSL `licensedManifest` playback call. It returns the
-stream URL with an empty `licenseUrl`: no separate licence URL is
-handed to the player. If a step is rejected, the server's response text
-is surfaced verbatim (status + body excerpt).
+plays via the MSL `licensedManifest` playback call. MSL headers and
+payload chunks after the handshake are encrypted and signed through
+the CDM crypto session (`__uwv_*`); the session keys never leave the
+CDM. It returns the stream URL with an empty `licenseUrl`: no separate
+licence URL is handed to the player. If a step is rejected, the
+server's response text is surfaced verbatim (status + body excerpt).
+
+Two config values cannot be derived inside the flow: `appKey` /
+`appId` / `appKeyVersion` (the Widevine app-id HMAC triple, kept
+behind runtime string decryption in the official app) and
+`viewableId` (the Netflix title id; the app's title search is GraphQL
+over NetflixId cookies, not an MSL method). Set them in the addon
+settings alongside the email/password.
 
 Session keys returned by `login()`: `esn`, `masterToken`,
 `userIdToken`, `securityLevel`.

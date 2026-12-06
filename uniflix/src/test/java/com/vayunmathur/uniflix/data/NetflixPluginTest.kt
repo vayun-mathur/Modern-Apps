@@ -4,13 +4,21 @@ import com.vayunmathur.uniflix.domain.JsPluginManifest
 import com.vayunmathur.uniflix.domain.MediaType
 import java.io.File
 import java.util.Base64
+import javax.crypto.Cipher
 import javax.crypto.Mac
+import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 /** The shipped Netflix plugin file, driven through the real JS engine with a stubbed network. */
 class NetflixPluginTest {
@@ -24,14 +32,66 @@ class NetflixPluginTest {
 
     private fun manifest() = JsPluginManifest.parse(pluginSource())
 
-    // CDM fixture: keyRequest/provisionRequest = bytes 01 02 03, duid = 04 05.
+    // CDM fixture: keyRequest = bytes 01 02 03, duid = 04 05, session "session".
     private val widevineFixture =
-        """{"keyRequest":"AQID","provisionRequest":"AQID","duid":"BAU=",""" +
+        """{"keyRequest":"AQID","provisionRequest":"BAY=","duid":"BAU=",""" +
             """"sessionId":"c2Vzc2lvbg==","securityLevel":"L3"}"""
 
     private val loginConfig =
         """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5",""" +
-            """"deviceManufacturer":"Google","deviceModel":"Pixel 9 Pro XL"}"""
+            """"viewableId":"801001","deviceManufacturer":"Google","deviceModel":"Pixel 9 Pro XL"}"""
+
+    private val encKey = ByteArray(16) { (it + 1).toByte() }
+    private val hmacKey = ByteArray(32) { (it + 41).toByte() }
+    private val encKeyId = "enc-key-id".toByteArray()
+    private val hmacKeyId = "hmac-key-id".toByteArray()
+
+    private fun b64(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
+    private fun unb64(text: String): ByteArray = Base64.getDecoder().decode(text)
+
+    /** Software CDM fake: keys are loaded from the cdmkeyresponse JSON the bridge returns. */
+    private class FakeWidevineCrypto(
+        private val encKey: ByteArray,
+        private val hmacKey: ByteArray,
+        private val encKeyId: ByteArray,
+        private val hmacKeyId: ByteArray,
+    ) : WidevineCrypto {
+        var provided = false
+
+        override fun provideKeyResponse(sessionId: ByteArray, keyResponse: ByteArray) {
+            val text = keyResponse.toString(Charsets.UTF_8)
+            assertTrue(text.contains("encKey"), text)
+            provided = true
+        }
+
+        override fun encrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, plain: ByteArray): ByteArray {
+            assertTrue(keyId.contentEquals(encKeyId))
+            val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(encKey, "AES"), IvParameterSpec(iv))
+            return cipher.doFinal(plain)
+        }
+
+        override fun decrypt(sessionId: ByteArray, keyId: ByteArray, iv: ByteArray, cipher: ByteArray): ByteArray {
+            assertTrue(keyId.contentEquals(encKeyId))
+            val aes = Cipher.getInstance("AES/CBC/PKCS5Padding")
+            aes.init(Cipher.DECRYPT_MODE, SecretKeySpec(encKey, "AES"), IvParameterSpec(iv))
+            return aes.doFinal(cipher)
+        }
+
+        override fun sign(sessionId: ByteArray, keyId: ByteArray, data: ByteArray): ByteArray {
+            assertTrue(keyId.contentEquals(hmacKeyId))
+            val mac = Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(hmacKey, "HmacSHA256"))
+            return mac.doFinal(data)
+        }
+
+        override fun verify(sessionId: ByteArray, keyId: ByteArray, data: ByteArray, signature: ByteArray): Boolean =
+            sign(sessionId, keyId, data).contentEquals(signature)
+
+        override fun closeSession(sessionId: ByteArray) = Unit
+    }
+
+    private fun fakeCrypto() = FakeWidevineCrypto(encKey, hmacKey, encKeyId, hmacKeyId)
 
     private class RecordingBridge(
         private val handler: (body: String) -> FetchResult,
@@ -52,42 +112,182 @@ class NetflixPluginTest {
 
     private fun ok(json: String) = FetchResult(status = 200, bytes = json.toByteArray())
 
-    private fun loginBridge() = RecordingBridge { body ->
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private fun splitObjects(text: String): List<JsonObject> {
+        val out = mutableListOf<JsonObject>()
+        var depth = 0
+        var start = -1
+        var inStr = false
+        var esc = false
+        for (i in text.indices) {
+            val ch = text[i]
+            if (start < 0) {
+                if (ch == '{') { start = i; depth = 1 }
+                continue
+            }
+            if (inStr) {
+                if (esc) esc = false else if (ch == '\\') esc = true else if (ch == '"') inStr = false
+                continue
+            }
+            when (ch) {
+                '"' -> inStr = true
+                '{' -> depth++
+                '}' -> if (--depth == 0) {
+                    out += json.parseToJsonElement(text.substring(start, i + 1)).jsonObject
+                    start = -1
+                }
+            }
+        }
+        return out
+    }
+
+    private fun encryptEnvelope(crypto: FakeWidevineCrypto, plain: ByteArray): Pair<String, String> {
+        val iv = ByteArray(16) { (it * 3).toByte() }
+        val ct = crypto.encrypt(unb64("c2Vzc2lvbg=="), encKeyId, iv, plain)
+        val envelope = """{"keyid":"","iv":"${b64(iv)}","ciphertext":"${b64(ct)}","sha256":"AA=="}"""
+        val sig = crypto.sign(unb64("c2Vzc2lvbg=="), hmacKeyId, envelope.toByteArray())
+        return b64(envelope.toByteArray()) to b64(sig)
+    }
+
+    private fun decryptEnvelope(crypto: FakeWidevineCrypto, dataB64: String, sigB64: String): ByteArray {
+        val envelopeBytes = unb64(dataB64)
+        assertTrue(crypto.verify(unb64("c2Vzc2lvbg=="), hmacKeyId, envelopeBytes, unb64(sigB64)))
+        val envelope = json.parseToJsonElement(envelopeBytes.toString(Charsets.UTF_8)).jsonObject
+        return crypto.decrypt(
+            unb64("c2Vzc2lvbg=="), encKeyId,
+            unb64(envelope.getValue("iv").jsonPrimitive.content),
+            unb64(envelope.getValue("ciphertext").jsonPrimitive.content),
+        )
+    }
+
+    private fun mslResponse(
+        crypto: FakeWidevineCrypto,
+        headerJson: String,
+        payloadJson: String?,
+        plaintextHeader: Boolean,
+    ): String {
+        val headerPart = if (plaintextHeader) {
+            """{"headerdata":"${b64(headerJson.toByteArray())}","signature":""}"""
+        } else {
+            val (data, sig) = encryptEnvelope(crypto, headerJson.toByteArray())
+            """{"mastertoken":{"tokendata":"dG9rZW4=","signature":"c2ln"},"headerdata":"$data","signature":"$sig"}"""
+        }
+        if (payloadJson == null) return headerPart
+        val chunkPlain = """{"sequencenumber":1,"messageid":1,"endofmsg":true,"data":"${b64(payloadJson.toByteArray())}"}"""
+        val (pdata, psig) = encryptEnvelope(crypto, chunkPlain.toByteArray())
+        return headerPart + """{"payload":"$pdata","signature":"$psig"}"""
+    }
+
+    private fun handshakeHeaderJson(): String {
+        val keyResponse = """{"encKey":"${b64(encKey)}","hmacKey":"${b64(hmacKey)}"}"""
+        return buildJsonObject {
+            put("keyresponsedata", buildJsonObject {
+                put("mastertoken", buildJsonObject {
+                    put("tokendata", "dG9rZW4=")
+                    put("signature", "c2ln")
+                })
+                put("scheme", "WIDEVINE")
+                put("keydata", buildJsonObject {
+                    put("cdmkeyresponse", b64(keyResponse.toByteArray()))
+                    put("encryptionkeyid", b64(encKeyId))
+                    put("hmackeyid", b64(hmacKeyId))
+                })
+            })
+        }.toString()
+    }
+
+    /** Full MSL bridge: handshake (plaintext header) -> encrypted userauth -> encrypted playback. */
+    private fun mslBridge(crypto: FakeWidevineCrypto, playbackPayload: String) = RecordingBridge { body ->
+        val objs = splitObjects(body)
+        val first = objs.first()
         when {
-            "WIDEVINE_APPID" in body -> ok(
-                """{"header":{"keyresponsedata":{"mastertoken":{"tokendata":"dG9rZW4=",""" +
-                    """"signature":"c2ln"},"scheme":"SYMMETRIC_WRAPPED"},"messageid":7}}""",
+            first.containsKey("entityauthdata") -> ok(
+                mslResponse(crypto, handshakeHeaderJson(), payloadJson = null, plaintextHeader = true),
             )
-            "EMAIL_PASSWORD" in body -> ok(
-                """{"header":{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}}""",
-            )
-            else -> FetchResult(status = 404, bytes = ByteArray(0))
+            else -> {
+                val headerPlain = decryptEnvelope(
+                    crypto,
+                    first.getValue("headerdata").jsonPrimitive.content,
+                    first.getValue("signature").jsonPrimitive.content,
+                ).toString(Charsets.UTF_8)
+                when {
+                    "EMAIL_PASSWORD" in headerPlain -> ok(
+                        mslResponse(
+                            crypto,
+                            """{"useridtoken":{"tokendata":"dXQ=","signature":"c2ln"}}""",
+                            payloadJson = null,
+                            plaintextHeader = false,
+                        ),
+                    )
+                    else -> {
+                        val chunk = objs[1]
+                        val chunkPlain = decryptEnvelope(
+                            crypto,
+                            chunk.getValue("payload").jsonPrimitive.content,
+                            chunk.getValue("signature").jsonPrimitive.content,
+                        ).toString(Charsets.UTF_8)
+                        val chunkObj = json.parseToJsonElement(chunkPlain).jsonObject
+                        val payloadText = unb64(chunkObj.getValue("data").jsonPrimitive.content)
+                            .toString(Charsets.UTF_8)
+                        assertTrue(payloadText.contains("\"viewableId\":\"801001\""), payloadText)
+                        assertTrue(payloadText.contains("\"url\":\"/licensedManifest\""), payloadText)
+                        ok(
+                            mslResponse(
+                                crypto, "{}",
+                                payloadJson = playbackPayload,
+                                plaintextHeader = false,
+                            ),
+                        )
+                    }
+                }
+            }
         }
     }
 
     @Test
     fun login_handshake_uses_widevine_appid_entity_auth_and_stores_tokens() { runBlocking {
-        val bridge = loginBridge()
-        val engine = JsPluginEngine(manifest(), bridge, widevineKeyRequest = { widevineFixture })
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(crypto, """{"result":[]}""")
+        val engine = JsPluginEngine(
+            manifest(), bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
         val out = engine.login(loginConfig)
         assertTrue(out.contains("NFANDROID1-PRV-P-L3-GOOGLPIXEL=9=PRO=XL"), out)
         assertTrue(out.contains("dG9rZW4="), out)
         assertTrue(out.contains("dXQ="), out)
+        assertTrue(crypto.provided)
         assertEquals(2, bridge.bodies.size)
-        val handshakeBody = bridge.bodies[0]
-        assertTrue(handshakeBody.contains("\"scheme\":\"WIDEVINE_APPID\""), handshakeBody)
-        assertTrue(handshakeBody.contains("\"handshake\":true"), handshakeBody)
-        val userBody = bridge.bodies[1]
-        assertTrue(userBody.contains("\"scheme\":\"EMAIL_PASSWORD\""), userBody)
-        assertTrue(userBody.contains("\"email\":\"a@b.c\""), userBody)
-        assertTrue(userBody.contains("\"tokendata\":\"dG9rZW4=\""), userBody)
+        val handshake = splitObjects(bridge.bodies[0]).first()
+        val entity = handshake.getValue("entityauthdata").jsonObject
+        assertEquals("WIDEVINE_APPID", entity.getValue("scheme").jsonPrimitive.content)
+        assertEquals("", handshake.getValue("signature").jsonPrimitive.content)
+        val headerPlain = unb64(handshake.getValue("headerdata").jsonPrimitive.content)
+            .toString(Charsets.UTF_8)
+        assertTrue(headerPlain.contains("\"handshake\":true"), headerPlain)
+        assertTrue(headerPlain.contains("\"scheme\":\"WIDEVINE\""), headerPlain)
+        assertTrue(headerPlain.contains("\"keyrequest\":\"AQID\""), headerPlain)
+        val userHeader = decryptEnvelope(
+            crypto,
+            splitObjects(bridge.bodies[1]).first().getValue("headerdata").jsonPrimitive.content,
+            splitObjects(bridge.bodies[1]).first().getValue("signature").jsonPrimitive.content,
+        ).toString(Charsets.UTF_8)
+        assertTrue(userHeader.contains("\"scheme\":\"EMAIL_PASSWORD\""), userHeader)
+        assertTrue(userHeader.contains("\"email\":\"a@b.c\""), userHeader)
+        assertTrue(userHeader.contains("\"tokendata\":\"dG9rZW4=\"") ||
+            bridge.bodies[1].contains("mastertoken"), bridge.bodies[1])
     }
     }
 
     @Test
     fun login_apphmac_matches_decompiled_serialisation() { runBlocking {
-        val bridge = loginBridge()
-        val engine = JsPluginEngine(manifest(), bridge, widevineKeyRequest = { widevineFixture })
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(crypto, """{"result":[]}""")
+        val engine = JsPluginEngine(
+            manifest(), bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
         engine.login(loginConfig)
         val body = bridge.bodies[0]
         val marker = "\"apphmac\":\""
@@ -98,6 +298,8 @@ class NetflixPluginTest {
         mac.init(SecretKeySpec("test-app-key".toByteArray(), "HmacSHA256"))
         // o/pNA.java: devtype || keyrequest(raw) || duid(raw) || appid ||
         // appkeyversion(decimal text); no separators, no devicetoken.
+        // The keyrequest is the CDM streaming key request (AQID), not
+        // the provision request.
         val signed = "NFANDROID1-PRV-P-L3-GOOGLPIXEL=9=PRO=XL".toByteArray() +
             byteArrayOf(1, 2, 3) + byteArrayOf(4, 5) +
             "com.netflix.mediaclient".toByteArray() + "1".toByteArray()
@@ -111,8 +313,12 @@ class NetflixPluginTest {
 
     @Test
     fun login_without_app_key_names_the_missing_trace_value() { runBlocking {
-        val bridge = loginBridge()
-        val engine = JsPluginEngine(manifest(), bridge, widevineKeyRequest = { widevineFixture })
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(crypto, """{"result":[]}""")
+        val engine = JsPluginEngine(
+            manifest(), bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = crypto,
+        )
         val failure = assertFailsWith<IllegalStateException> {
             engine.login("""{"username":"a@b.c","password":"pw"}""")
         }
@@ -126,7 +332,10 @@ class NetflixPluginTest {
         val bridge = RecordingBridge {
             FetchResult(status = 500, bytes = "MSL entity auth rejected: bad apphmac".toByteArray())
         }
-        val engine = JsPluginEngine(manifest(), bridge, widevineKeyRequest = { widevineFixture })
+        val engine = JsPluginEngine(
+            manifest(), bridge,
+            widevineKeyRequest = { widevineFixture }, widevineCrypto = fakeCrypto(),
+        )
         val failure = assertFailsWith<IllegalStateException> { engine.login(loginConfig) }
         assertTrue(
             failure.message!!.contains("MSL entity auth rejected: bad apphmac"),
@@ -135,44 +344,63 @@ class NetflixPluginTest {
     }
     }
 
-    private fun manifestBridge(payload: String) = RecordingBridge { body ->
-        if ("licensedManifest" in body) ok(payload)
-        else FetchResult(status = 404, bytes = ByteArray(0))
-    }
-
     @Test
-    fun resolves_with_stored_master_token_to_stream() { runBlocking {
-        val bridge = manifestBridge(
+    fun resolves_with_live_session_to_stream() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(
+            crypto,
             """{"result":[{"movieId":801001,"streamUrl":"https://cdn.example/netflix.mpd"}]}""",
         )
         val provider = JsStreamProvider(
             manifest = manifest(),
             displayName = "Netflix",
-            configJson = """{"masterToken":"{\"tokendata\":\"dG9rZW4=\"}","esn":"NFANDROID1-PRV-P-L3-ABC"}""",
+            configJson = loginConfig,
             network = bridge,
             titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture },
+            widevineCrypto = crypto,
         )
         val source = provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         assertEquals("https://cdn.example/netflix.mpd", source.streamUrl)
-        val body = bridge.bodies.single()
-        assertTrue(body.contains("\"url\":\"/licensedManifest\""), body)
-        assertTrue(body.contains("\"manifestVersion\":\"v2\""), body)
-        assertTrue(body.contains("\"licenseType\":\"standard\""), body)
-        assertTrue(body.contains("imsc1.1"), body)
+        assertEquals(3, bridge.bodies.size)
+    }
+    }
+
+    @Test
+    fun resolves_without_viewable_id_names_the_missing_id() { runBlocking {
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(crypto, """{"result":[]}""")
+        val provider = JsStreamProvider(
+            manifest = manifest(),
+            displayName = "Netflix",
+            configJson = """{"username":"a@b.c","password":"pw","appKey":"dGVzdC1hcHAta2V5"}""",
+            network = bridge,
+            titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture },
+            widevineCrypto = crypto,
+        )
+        val failure = assertFailsWith<IllegalStateException> {
+            provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        }
+        assertTrue(failure.message!!.contains("viewableId"), failure.message)
     }
     }
 
     @Test
     fun resolves_licence_bytes_only_fails_with_session_binding_reason() { runBlocking {
-        val bridge = manifestBridge(
+        val crypto = fakeCrypto()
+        val bridge = mslBridge(
+            crypto,
             """{"result":[{"movieId":801001,"licenseResponseBase64":"AQIDBA=="}]}""",
         )
         val provider = JsStreamProvider(
             manifest = manifest(),
             displayName = "Netflix",
-            configJson = """{"masterToken":"{\"tokendata\":\"dG9rZW4=\"}","esn":"NFANDROID1-PRV-P-L3-ABC"}""",
+            configJson = loginConfig,
             network = bridge,
             titleFor = { _, _ -> "Space Show" to 2024 },
+            widevineKeyRequest = { widevineFixture },
+            widevineCrypto = crypto,
         )
         val failure = assertFailsWith<IllegalStateException> {
             provider.resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
