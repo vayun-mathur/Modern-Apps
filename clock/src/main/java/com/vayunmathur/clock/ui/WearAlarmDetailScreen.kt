@@ -3,8 +3,6 @@ import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.library.ui.IconMobileArrowRight
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import android.content.Intent
 import android.net.Uri
@@ -21,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
@@ -145,7 +144,7 @@ fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Un
                 }
             }
         }
-        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/clock/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = androidx.compose.ui.graphics.Color.White) })
+        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/clock/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = LocalContentColor.current) })
     }
 }
 
