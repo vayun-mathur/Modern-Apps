@@ -4,11 +4,12 @@
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
 // 26.22.0; bootstrap + DSS device flow verified live anonymously):
 // BAM bootstrap config -> MyDisney site-config/device-registration/password
-// login -> DSS device-grant exchange + edge token-service exchange of the
-// login oneIDToken (the federated oidcTokenExchange GraphQL operation is
-// not present on the login GraphQL schema, probed live) -> config-templated
-// content/media calls -> DASH + Widevine licence for
-// the platform CDM (DRM honoured, not bypassed).
+// login -> edge token-service exchange of the login oneIDToken (the
+// federated oidcTokenExchange GraphQL operation is not present on the
+// login GraphQL schema, probed live) -> DSS device-grant registration/
+// exchange (device assertion + fallback token only; it never overwrites
+// the edge account token) -> config-templated content/media calls ->
+// DASH + Widevine licence for the platform CDM (DRM honoured, not bypassed).
 //
 // The app's authorize->code->token PKCE leg cannot be driven here: the host
 // HTTP client follows redirects, so the authorize Location (which carries
@@ -308,27 +309,13 @@ function doLogin(config) {
         throw new Error("Disney+ sign-in did not return a token (login fields: " +
             Object.keys(loginData).join(", ") + "); sign in again");
     }
-    // DSS device grant -> device access token (verified anonymously, live).
-    var dssReg = dssGraphql(c, doc, "registerDevice", DSS_REGISTER, "registerDevice", { registerDevice: {
-        applicationRuntime: "android", deviceFamily: "android", deviceProfile: "phone",
-        deviceLanguage: "en", devicePlatformId: "android", metadata: null,
-        attributes: { manufacturer: "Google", model: "Pixel 9 Pro XL", operatingSystem: "Android",
-            operatingSystemVersion: "17", brand: "google", browserName: "chrome", osDeviceIds: [] } } });
-    var dssAssertion = sdkGrantAssertion(dssReg) || (regData.grant || {}).assertion || "";
-    var access = "", refresh = "", expiresAt = "";
-    var regTok = sdkToken(dssReg);
-    if (regTok && regTok.accessToken) { access = regTok.accessToken; refresh = regTok.refreshToken || ""; expiresAt = expiryFrom(regTok); }
-    if (dssAssertion) {
-        try {
-            var exch = dssGraphql(c, doc, "exchangeDeviceGrantForAccessToken", DSS_EXCHANGE, "exchangeDeviceGrantForAccessToken",
-                { exchangeDeviceGrantForAccessToken: { deviceGrant: dssAssertion } });
-            var et = sdkToken(exch);
-            if (et && et.accessToken) { access = et.accessToken; refresh = et.refreshToken || refresh; expiresAt = expiryFrom(et); }
-        } catch (e) { /* device token from registration still usable */ }
-    }
-    // Edge token-service exchange: upgrade the login oneIDToken (a JWT) to a
-    // streaming access token when accepted (shape probed live anonymously).
+    // Edge token-service exchange first: upgrade the login oneIDToken (a
+    // JWT) to a streaming account token when accepted (shape probed live
+    // anonymously). It is the preferred token, so the DSS steps below
+    // only fill in when it yields nothing — precedence is explicit here
+    // rather than relying on later calls overwriting earlier ones.
     var subject = oneId.access_token || idToken;
+    var access = "", refresh = "", expiresAt = "";
     if (subject) {
         try {
             var ot = tokenServiceExchange(c, doc, subject, "urn:ietf:params:oauth:token-type:jwt");
@@ -337,7 +324,26 @@ function doLogin(config) {
                 refresh = ot.refresh_token || ot.refreshToken || refresh;
                 expiresAt = expiryFrom(ot);
             }
-        } catch (e) { /* fall back to the device token + stored subject */ }
+        } catch (e) { /* fall back to the DSS device token + stored subject */ }
+    }
+    // DSS device grant (verified anonymously, live): registers the device
+    // assertion persisted for refresh recovery and yields a fallback
+    // device token, adopted only when the edge exchange gave none.
+    var dssReg = dssGraphql(c, doc, "registerDevice", DSS_REGISTER, "registerDevice", { registerDevice: {
+        applicationRuntime: "android", deviceFamily: "android", deviceProfile: "phone",
+        deviceLanguage: "en", devicePlatformId: "android", metadata: null,
+        attributes: { manufacturer: "Google", model: "Pixel 9 Pro XL", operatingSystem: "Android",
+            operatingSystemVersion: "17", brand: "google", browserName: "chrome", osDeviceIds: [] } } });
+    var dssAssertion = sdkGrantAssertion(dssReg) || (regData.grant || {}).assertion || "";
+    var regTok = sdkToken(dssReg);
+    if (!access && regTok && regTok.accessToken) { access = regTok.accessToken; refresh = regTok.refreshToken || ""; expiresAt = expiryFrom(regTok); }
+    if (dssAssertion) {
+        try {
+            var exch = dssGraphql(c, doc, "exchangeDeviceGrantForAccessToken", DSS_EXCHANGE, "exchangeDeviceGrantForAccessToken",
+                { exchangeDeviceGrantForAccessToken: { deviceGrant: dssAssertion } });
+            var et = sdkToken(exch);
+            if (!access && et && et.accessToken) { access = et.accessToken; refresh = et.refreshToken || refresh; expiresAt = expiryFrom(et); }
+        } catch (e) { /* device token from registration still usable */ }
     }
     // Device-grant exchange via the same token service as a fallback when
     // the GraphQL exchange above did not yield a token.

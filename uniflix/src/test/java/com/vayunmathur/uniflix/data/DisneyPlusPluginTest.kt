@@ -352,6 +352,48 @@ class DisneyPlusPluginTest {
     }
 
     @Test
+    fun end_to_end_series_resolve_follows_canonical_call_order() { runBlocking {
+        // One resolve with only credentials drives the whole chain in a
+        // single JS call: login steps, profile switch, then content.
+        val bridge = StubBridge()
+        val source = provider(bridge, """{"username":"viewer@example.com","password":"secret"}""")
+            .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 2, episode = 2)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertEquals("Second", source.title)
+        val labels = bridge.urls.indices.map { i ->
+            val url = bridge.urls[i]
+            val body = bridge.bodies[i]
+            when {
+                "client-sdk-configs" in url -> "bootstrap"
+                "getSiteConfig" in url -> "site-config"
+                "registerIdentityDevice" in body -> "registerIdentityDevice"
+                "mutation login" in body -> "login"
+                "token.example" in url -> "edge-token"
+                "\"operationName\":\"registerDevice\"" in body -> "dss-register"
+                "exchangeDeviceGrantForAccessToken" in body -> "dss-exchange"
+                "query me" in body -> "me"
+                "switchProfile" in body -> "switchProfile"
+                "explore.example" in url -> "search"
+                "season-by-number" in url -> "season"
+                "/episodes/" in url -> "episodes"
+                "media.example" in url -> "media"
+                else -> "other:$url"
+            }
+        }
+        assertEquals(
+            listOf(
+                "bootstrap", "site-config", "registerIdentityDevice", "login",
+                "edge-token", "dss-register", "dss-exchange", "me", "switchProfile",
+                "search", "season", "episodes", "media",
+            ),
+            labels,
+        )
+        // The edge account token wins over the DSS device token.
+        assertTrue(bridge.bodies.any { "\"playbackId\":\"ep-22\"" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
     fun site_search_prefers_kind_matching_hit() { runBlocking {
         val bridge = StubBridge(exploreMiss = true, mixedSiteHits = true)
         val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
