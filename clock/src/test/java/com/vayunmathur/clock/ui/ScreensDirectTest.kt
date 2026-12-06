@@ -167,7 +167,7 @@ class ScreensDirectTest {
         assertTrue(stack.backStack.last() is Route.AlarmSettings, stack.backStack.toString())
     }
 
-    @Test fun clockScreenRowsAndAddRoute() {
+    @Test fun worldClockScreenRowsAndAddRoute() {
         val stack = NavBackStack(arrayOf<Route>(Route.Alarm))
         val now = Clock.System.now()
         val state = ClockUiState(
@@ -178,7 +178,7 @@ class ScreensDirectTest {
                 WorldClock("London", TimeZone.of("Europe/London")),
             ),
         )
-        rule.setContent { ClockScreen(stack, state) }
+        rule.setContent { WorldClockScreen(stack, state) }
         rule.waitForIdle()
         rule.onNodeWithText("Tokyo").assertExists()
         rule.onNodeWithText("London").assertExists()
@@ -186,7 +186,7 @@ class ScreensDirectTest {
         assertTrue(stack.backStack.last() is Route.SelectTimeZonesDialog, stack.backStack.toString())
     }
 
-    @Test fun clockScreenDragReordersCities() {
+    @Test fun worldClockScreenDragReordersCities() {
         val stack = NavBackStack(arrayOf<Route>(Route.Alarm))
         val now = Clock.System.now()
         var reordered: List<String>? = null
@@ -198,7 +198,7 @@ class ScreensDirectTest {
                 WorldClock("London", TimeZone.of("Europe/London")),
             ),
         )
-        rule.setContent { ClockScreen(stack, state) { reordered = it } }
+        rule.setContent { WorldClockScreen(stack, state) { reordered = it } }
         rule.waitForIdle()
         // Long-press the first city's drag handle and pull it below the second.
         val handles = rule.onAllNodesWithContentDescription("Reorder").fetchSemanticsNodes()

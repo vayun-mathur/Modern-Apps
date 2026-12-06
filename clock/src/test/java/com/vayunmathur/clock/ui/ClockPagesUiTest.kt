@@ -17,6 +17,7 @@ import com.vayunmathur.clock.platform.AlarmActivity
 import com.vayunmathur.clock.platform.ClockViewModel
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.navigateToSiblingOffset
 import kotlinx.serialization.json.Json
 import org.junit.Before
 import org.junit.Rule
@@ -43,7 +44,7 @@ class ClockPagesUiTest {
     @Test
     fun routeSerializationRoundTrips() {
         val routes: List<Route> = listOf(
-            Route.Alarm, Route.Clock, Route.Timer, Route.Stopwatch,
+            Route.Alarm, Route.Clock, Route.WorldClock, Route.Timer, Route.Stopwatch,
             Route.AlarmSettings, Route.SelectTimeZonesDialog,
             Route.NewTimerDialog(300, "tea"), Route.NewAlarmDialog(7, 30, "wake", arrayListOf(1, 3), false),
         )
@@ -62,8 +63,9 @@ class ClockPagesUiTest {
         val backStack = NavBackStack(arrayOf<Route>(Route.Stopwatch))
         rule.setContent { ClockTabs(backStack, ds(), vm()) }
         rule.waitForIdle()
-        // Bottom navigation labels for the four tabs are composed.
+        // Bottom navigation labels for the five tabs are composed.
         rule.onNodeWithText("Alarm").assertExists()
+        rule.onNodeWithText("World clock").assertExists()
         assertEquals(listOf(Route.Stopwatch), backStack.backStack)
     }
 
@@ -97,9 +99,34 @@ class ClockPagesUiTest {
 
     @Test
     fun clockPageBindsViewModel() {
-        val backStack = NavBackStack(arrayOf<Route>(Route.Alarm))
-        rule.setContent { ClockPage(backStack, ds(), vm()) }
+        rule.setContent { ClockPage() }
         rule.waitForIdle()
+    }
+
+    @Test
+    fun worldClockPageBindsViewModel() {
+        val backStack = NavBackStack(arrayOf<Route>(Route.WorldClock))
+        rule.setContent { WorldClockPage(backStack, ds(), vm()) }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun swipePagesReplaceWithinTrioOnly() {
+        // The swipe group is exactly the clock face, world clock and alarms,
+        // in that order: stepping replaces the top (never pushes), stops at
+        // either end, and does not move off Timer/Stopwatch.
+        val stack = NavBackStack(arrayOf<Route>(Route.Clock))
+        stack.navigateToSiblingOffset(CLOCK_SWIPE_PAGES, 1)
+        assertEquals(listOf(Route.WorldClock), stack.backStack)
+        stack.navigateToSiblingOffset(CLOCK_SWIPE_PAGES, 1)
+        assertEquals(listOf(Route.Alarm), stack.backStack)
+        stack.navigateToSiblingOffset(CLOCK_SWIPE_PAGES, 1)
+        assertEquals(listOf(Route.Alarm), stack.backStack)
+        stack.navigateToSiblingOffset(CLOCK_SWIPE_PAGES, -1)
+        assertEquals(listOf(Route.WorldClock), stack.backStack)
+        val timerStack = NavBackStack(arrayOf<Route>(Route.Timer))
+        timerStack.navigateToSiblingOffset(CLOCK_SWIPE_PAGES, 1)
+        assertEquals(listOf(Route.Timer), timerStack.backStack)
     }
 
     @Test

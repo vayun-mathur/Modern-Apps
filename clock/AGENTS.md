@@ -16,8 +16,8 @@ _Install: ./install clock (dev by default)._
 - Alarms with full-screen lockscreen surface + sound service; timer + stopwatch controllable from notifications
 - World-clock city picker; analog Glance widget (`AnalogClockGlanceWidget` + `AnalogClockWidgetProvider` receiver)
 - Assistant `intents/` (`SetAlarm` / `SetTimer`) wired to the same schedulers as the UI
-**Architecture / data-flow:** `ui/` tab pages → `platform/ClockViewModel` (+ `ClockUiContract`) → `data/ClockRepository` over Room; scheduling via `platform/AlarmScheduler` → `AlarmReceiver` → `AlarmActivity` + `service/AlarmSoundService`, re-armed by `BootReceiver`. Timer/stopwatch actions arrive from notifications via `*ActionReceiver`s.
-**Entry points + reading order:** `Route` (alarm/timer/stopwatch/world-clock tabs) → `MainActivity.kt` → `Navigation.kt` → `ui/ClockTabs.kt` → `platform/ClockViewModel.kt` → `platform/AlarmScheduler.kt`.
+**Architecture / data-flow:** `ui/` tab pages (phone: five sibling tabs — clock face / world clock / alarms / timer / stopwatch — with a horizontal swipe on the content region switching between the clock-face, world-clock and alarm routes only, the bottom bar staying still) → `platform/ClockViewModel` (+ `ClockUiContract`) → `data/ClockRepository` over Room; scheduling via `platform/AlarmScheduler` → `AlarmReceiver` → `AlarmActivity` + `service/AlarmSoundService`, re-armed by `BootReceiver`. Timer/stopwatch actions arrive from notifications via `*ActionReceiver`s.
+**Entry points + reading order:** `Route` (clock-face/world-clock/alarm swipe group plus timer/stopwatch tabs) → `MainActivity.kt` → `Navigation.kt` → `ui/ClockTabs.kt` → `platform/ClockViewModel.kt` → `platform/AlarmScheduler.kt`.
 
 ## One APK, two form factors (phone + watch)
 This module is the single Clock APK for phones and watches: same
@@ -76,9 +76,11 @@ same way — `platform/BootReceiver` (phone) and
 ### service/ — alarm sound
 - com/vayunmathur/clock/service/AlarmSoundService.kt
 ### ui/ + ui/components/ + ui/dialogs/ — tab pages and controls
-- com/vayunmathur/clock/ui/ClockTabs.kt
+- com/vayunmathur/clock/ui/ClockTabs.kt — five route tabs; `CLOCK_SWIPE_PAGES` (clock face, world clock, alarms) is the swipe-between-routes group on its content region
 - com/vayunmathur/clock/ui/ClockPage.kt
 - com/vayunmathur/clock/ui/ClockScreen.kt
+- com/vayunmathur/clock/ui/WorldClockPage.kt
+- com/vayunmathur/clock/ui/WorldClockScreen.kt
 - com/vayunmathur/clock/ui/AlarmPage.kt
 - com/vayunmathur/clock/ui/AlarmScreen.kt
 - com/vayunmathur/clock/ui/AlarmSettingsPage.kt

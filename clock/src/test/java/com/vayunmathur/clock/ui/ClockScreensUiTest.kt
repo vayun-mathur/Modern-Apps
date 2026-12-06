@@ -125,13 +125,13 @@ class ClockScreensUiTest {
     // --- ClockScreen ---
 
     @Test
-    fun clockScreenShowsTimeAndCities() {
+    fun worldClockScreenShowsCities() {
         val now = Clock.System.now()
         val state = ClockUiState(
             now = { now }, zone = TimeZone.UTC, is24Hour = true,
             worldClocks = listOf(WorldClock("Tokyo", TimeZone.of("Asia/Tokyo")), WorldClock("London", TimeZone.of("Europe/London"))),
         )
-        rule.setContent { ClockScreen(backStack(), state) }
+        rule.setContent { WorldClockScreen(backStack(), state) }
         rule.onNodeWithText("Tokyo").assertIsDisplayed()
         rule.onNodeWithText("London").assertIsDisplayed()
     }
@@ -141,7 +141,7 @@ class ClockScreensUiTest {
         // 2024-01-01 15:00 UTC
         val now = kotlin.time.Instant.fromEpochMilliseconds(1704121200000L)
         val state = ClockUiState(now = { now }, zone = TimeZone.UTC, is24Hour = false)
-        rule.setContent { ClockScreen(backStack(), state) }
+        rule.setContent { ClockScreen(state) }
         rule.onAllNodesWithText("PM", substring = true).onFirst().assertIsDisplayed()
     }
 

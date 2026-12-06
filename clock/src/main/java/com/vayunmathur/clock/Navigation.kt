@@ -12,17 +12,18 @@ fun Navigation(
     clockViewModel: ClockViewModel,
     initialRoute: Route?,
 ) {
-    // A tab deep link (Alarm/Clock/Timer/Stopwatch) is the start destination
-    // itself; any other initial route (dialog/settings) is pushed over the
-    // default Alarm tab so back returns to a tab.
+    // A tab deep link (Alarm/Clock/WorldClock/Timer/Stopwatch) is the start
+    // destination itself; any other initial route (dialog/settings) is
+    // pushed over the default Alarm tab so back returns to a tab.
     val startTab = when (initialRoute) {
         is Route.Clock -> Route.Clock
+        is Route.WorldClock -> Route.WorldClock
         is Route.Timer -> Route.Timer
         is Route.Stopwatch -> Route.Stopwatch
         else -> Route.Alarm
     }
     val pushedRoute = when (initialRoute) {
-        is Route.Alarm, is Route.Clock, is Route.Timer, is Route.Stopwatch, null -> null
+        is Route.Alarm, is Route.Clock, is Route.WorldClock, is Route.Timer, is Route.Stopwatch, null -> null
         else -> initialRoute
     }
     val backStack = rememberNavBackStack<Route>(listOfNotNull(startTab, pushedRoute).distinct())

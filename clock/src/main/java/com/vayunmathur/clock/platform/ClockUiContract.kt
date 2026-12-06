@@ -9,7 +9,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /**
- * The UI contract between [ClockViewModel] and the four tabs.
+ * The UI contract between [ClockViewModel] and the tabs.
  *
  * Screens take a state value plus an actions interface rather than the ViewModel itself, so
  * they can be rendered by a `@Preview` — which is what the store listing images are
@@ -51,7 +51,7 @@ interface AlarmActions {
 /** One city on the world-clock list, with its zone already resolved from the city name. */
 data class WorldClock(val city: String, val zone: TimeZone)
 
-/** Everything the clock tab draws. */
+/** Everything the clock face and world-clock tabs draw. */
 data class ClockUiState(
     /**
      * The current instant, as a getter so the tick is read inside the header and the individual

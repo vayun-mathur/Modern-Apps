@@ -26,7 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** ClockPage with real selected cities, and its add-city navigation. */
+/** WorldClockPage with real selected cities, and its add-city navigation. */
 @RunWith(AndroidJUnit4::class)
 class ClockPageDeepTest {
     @Before fun setUp() = FakeAndroidKeyStore.install()
@@ -37,7 +37,7 @@ class ClockPageDeepTest {
     private fun vm() = ClockViewModel(ctx as Application, ClockRepository.get(ctx))
     private fun ds() = DataStoreUtils.getInstance(ctx)
 
-    @Test fun clockPageShowsSelectedWorldClocksAndAddNavigates() {
+    @Test fun worldClockPageShowsSelectedWorldClocksAndAddNavigates() {
         val vm = vm()
         // Terminal signal: the cities StateFlow emits its asset-parsed map.
         awaitValueBlocking(vm.cities) { it != null }
@@ -47,7 +47,7 @@ class ClockPageDeepTest {
         runBlocking { WorldClockCities.set(ds(), picked) }
 
         val backStack = NavBackStack(arrayOf<Route>(Route.Alarm))
-        rule.setContent { ClockPage(backStack, ds(), vm) }
+        rule.setContent { WorldClockPage(backStack, ds(), vm) }
         rule.waitForIdle()
         for (city in picked) rule.onNodeWithText(city).assertExists()
 

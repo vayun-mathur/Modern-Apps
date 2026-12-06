@@ -30,7 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * ClockPage's reorder wiring: dragging a city in the bound page persists the
+ * WorldClockPage's reorder wiring: dragging a city in the bound page persists the
  * new order through WorldClockCities (the stateless screen's own drag is
  * covered in ScreensDirectTest; this is the page-level DataStore half).
  */
@@ -61,7 +61,7 @@ class ClockPageDragTest {
         runBlocking { WorldClockCities.set(ds, listOf("Tokyo", "London")) }
         val vm = ClockViewModel(ctx, ClockRepository.get(ctx))
         val stack = NavBackStack(arrayOf<Route>(Route.Alarm))
-        rule.setContent { ClockPage(stack, ds, vm) }
+        rule.setContent { WorldClockPage(stack, ds, vm) }
         // Cities load from the VM's asset parse; wait for both rows to compose.
         rule.awaitSemantics("both world-clock rows composed") {
             rule.onAllNodesWithContentDescription("Reorder").fetchSemanticsNodes().size == 2
