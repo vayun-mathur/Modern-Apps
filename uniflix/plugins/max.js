@@ -123,7 +123,8 @@ function tokenPair(j2) {
     var access = (((j2.data || {}).attributes) || {}).token || "";
     var inc = j2.included || [];
     var refresh = "";
-    var relId = (((((j2.data || {}).relationships || {}).refreshToken || {}).data) || {}).id || "";
+    var rel = (((j2.data || {}).relationships || {}).refreshToken || {}).data || {};
+    var relId = rel.id || "";
     if (relId) for (var i=0;i<inc.length;i++){ if ((inc[i]||{}).id === relId) refresh = (((inc[i]||{}).attributes)||{}).token || ""; }
     if (!refresh) for (var i=0;i<inc.length;i++){ var ty=String((inc[i]||{}).type||"").toLowerCase(); var t=(((inc[i]||{}).attributes)||{}).token; if (t && t !== access && ty.indexOf("refresh") >= 0) refresh = t; }
     if (!refresh) for (var i=0;i<inc.length;i++){ var t2=(((inc[i]||{}).attributes)||{}).token; if (t2 && t2 !== access) refresh = t2; }
@@ -131,18 +132,35 @@ function tokenPair(j2) {
 }
 // One refresh exchange; mutates c with the new pair. Returns false when
 // the refresh produced no access token (caller keeps its 401 to report).
+// Host bridge merges response headers case-insensitively under the
+// first-seen name, so never index them by exact case.
+function hdrVal(r, name) {
+    var h = (r && r.headers) || {}, want = name.toLowerCase();
+    for (var k in h) if (String(k).toLowerCase() === want) return String(h[k] || "");
+    return "";
+}
+function saveSession(c) {
+    try {
+        if (typeof __usaveconfig === "function") __usaveconfig(JSON.stringify({
+            accessToken: c.accessToken || "", refreshToken: c.refreshToken || "",
+            deviceId: c.deviceId || "", applicationSessionId: c.applicationSessionId || "",
+            keyId: c.keyId || "", hmacKey: c.hmacKey || "", profileId: c.profileId || "" }));
+    } catch (e) { /* persistence is best-effort */ }
+}
 function refreshAccess(c) {
     if (!c.refreshToken) return false;
     var rr2 = fetchRaw(BOLT + "/refreshToken/exchange", "POST",
         { "Authorization": "Bearer " + c.refreshToken, "Content-Type": "application/json" },
         JSON.stringify({ refreshToken: c.refreshToken }));
-    var hdr = String(((rr2.headers || {})["x-wbd-refresh"]) || "");
+    var hdr = hdrVal(rr2, "x-wbd-refresh").toLowerCase();
     if (hdr.indexOf("revoke-user") >= 0) { c.accessToken = ""; c.refreshToken = ""; throw new Error("Max session was revoked; sign in again in the addon settings"); }
+    if (hdr.indexOf("revoke-anon") >= 0 && !c.refreshToken) { c.accessToken = ""; }
     var jj = {}; try { jj = JSON.parse(rr2.text || "{}"); } catch (e) { jj = {}; }
     var pair = tokenPair(jj);
     if (!pair.access) return false;
     c.accessToken = pair.access;
     if (pair.refresh) c.refreshToken = pair.refresh;
+    saveSession(c);
     return true;
 }
 function doLogin(config) {
@@ -231,9 +249,22 @@ function ensureProfile(c) {
     } catch (e) { if (String(e.message || "").indexOf("PIN-locked") >= 0) throw e; }
     return "";
 }
+function jwtExp(token) {
+    try {
+        var seg = String(token || "").split(".")[1] || "";
+        var claims = JSON.parse(utf8Decode(b64decode(seg.replace(/-/g, "+").replace(/_/g, "/"))));
+        return parseInt(claims.exp, 10) || 0;
+    } catch (e) { return 0; }
+}
 function ensureSession(c) {
-    if (c.accessToken) return c;
-    if (c.username && c.password) { var s = doLogin(c); for (var k in s) c[k]=s[k]; return c; }
+    if (c.accessToken) {
+        var exp = jwtExp(c.accessToken);
+        if (exp && exp - Math.floor(Date.now()/1000) < 60 && c.refreshToken) {
+            try { refreshAccess(c); } catch (e) { if (String(e.message||"").indexOf("revoked") >= 0) throw e; }
+        }
+        if (c.accessToken) return c;
+    }
+    if (c.username && c.password) { var s = doLogin(c); for (var k in s) c[k]=s[k]; saveSession(c); return c; }
     throw new Error("Sign in to Max in the addon settings first");
 }
 function norm(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(); }
@@ -382,7 +413,8 @@ function resolve(args) {
     var wv = (((data.drm || {}).schemes || {}).widevine) || {};
     var licenseUrl = (data.drm && data.drm.drmEnabled === false) ? "" : (wv.licenseUrl || "");
     return JSON.stringify({ streamUrl: streamUrl, title: label, licenseUrl: licenseUrl,
-        drmScheme: "widevine", licenseHeaders: {}, headers: { "Authorization": "Bearer " + c.accessToken } });
+        drmScheme: "widevine", licenseHeaders: {}, headers: { "Authorization": "Bearer " + c.accessToken },
+        session: { accessToken: c.accessToken || "", refreshToken: c.refreshToken || "" } });
 }
 function servers() { return JSON.stringify(["Max"]); }
 function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }
