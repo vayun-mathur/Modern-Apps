@@ -17,14 +17,10 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Text
-import com.vayunmathur.camera.R
 import com.vayunmathur.camera.data.WearCameraStore
 import com.vayunmathur.camera.domain.WearCaptureTheme
 import com.vayunmathur.camera.domain.wearCaptureButtonSpec
@@ -69,9 +65,12 @@ fun WearViewfinderScreen(store: WearCameraStore) {
 
 /**
  * Stateless viewfinder behind [WearViewfinderScreen]: the mirrored phone
- * state and the decoded frame (null while waiting) are parameters, so
- * previews render the waiting state with no phone. Only the frame and
- * the one capture button are composed — nothing else.
+ * state and the decoded frame are parameters, so previews render with no
+ * phone. Only the frame and the one capture button are composed —
+ * nothing else. A null frame is the brief moment before the first frame
+ * of a live stream (routing falls back to the open-on-phone screen when
+ * frames do not arrive, see `wearWatchScreen`), so it renders as an
+ * empty viewfinder, never as a waiting message.
  */
 @Composable
 internal fun WearViewfinderContent(
@@ -88,13 +87,6 @@ internal fun WearViewfinderContent(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().rotate(rotation.toFloat()),
-            )
-        } else {
-            Text(
-                stringResource(R.string.wear_viewfinder_waiting),
-                style = MaterialTheme.typography.body2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
             )
         }
 

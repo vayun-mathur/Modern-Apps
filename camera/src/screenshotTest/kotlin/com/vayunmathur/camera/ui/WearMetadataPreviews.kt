@@ -36,7 +36,7 @@ private val fixtureState = WearCameraState(
  *
  * Exception (honest, not faked): the viewfinder's live frame is a JPEG
  * streamed from the phone camera; Layoutlib has no phone camera, so the
- * viewfinder capture renders its real waiting state with the capture
+ * viewfinder capture renders the empty viewfinder with only the capture
  * button visible — no synthetic camera image is invented.
  * `./gradlew :camera:metadata` copies renders into `metadata_data/photos/camera/wear/`.
  */

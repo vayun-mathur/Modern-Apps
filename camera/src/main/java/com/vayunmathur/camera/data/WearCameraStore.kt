@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * offline copy to persist and no fake local state to show. A cold start
  * honestly shows "no phone nearby" until the link publishes again.
  */
-class WearCameraStore {
+class WearCameraStore(private val nowMillis: () -> Long = System::currentTimeMillis) {
 
     private val _linkConnected = MutableStateFlow(false)
     val linkConnected: StateFlow<Boolean> = _linkConnected.asStateFlow()
@@ -29,27 +29,58 @@ class WearCameraStore {
     private val _previewRotation = MutableStateFlow(0)
     val previewRotation: StateFlow<Int> = _previewRotation.asStateFlow()
 
+    private val _lastPreviewFrameAtMillis = MutableStateFlow<Long?>(null)
+    /** Clock time of the newest accepted preview frame; null while none is held. */
+    val lastPreviewFrameAtMillis: StateFlow<Long?> = _lastPreviewFrameAtMillis.asStateFlow()
+
+    private val _awaitingPreviewSinceMillis = MutableStateFlow<Long?>(null)
+
+    /**
+     * Clock time the watch started waiting for the first frame of the
+     * current open-phone session; null once a frame is held or the phone
+     * is closed/unlinked. Republication of the same state never restarts
+     * it, so a stale `phoneOpen` replay times out instead of waiting
+     * forever (see `wearWatchScreen`).
+     */
+    val awaitingPreviewSinceMillis: StateFlow<Long?> = _awaitingPreviewSinceMillis.asStateFlow()
+
     private val _thumbnailJpeg = MutableStateFlow<ByteArray?>(null)
     val thumbnailJpeg: StateFlow<ByteArray?> = _thumbnailJpeg.asStateFlow()
 
     private var lastPreviewSequence = -1L
+    private var lastPreviewTimestampMillis = 0L
 
     var droppedStaleFrames: Long = 0L
         private set
 
     fun setLinkConnected(connected: Boolean) {
+        val wasConnected = _linkConnected.value
         _linkConnected.value = connected
         if (!connected) {
             // Link down: no fake viewfinder. The last mirrored state stays
             // for context, but the live frame is gone.
             clearLivePreview()
+            _awaitingPreviewSinceMillis.value = null
             lastPreviewSequence = -1L
+            lastPreviewTimestampMillis = 0L
+        } else if (!wasConnected && _state.value.phoneOpen && _previewJpeg.value == null) {
+            // (Re)connected with the phone already open (the conduit
+            // replays `/camera/state` on registration): a fresh window
+            // for the stream — re-requested by the UI — to deliver.
+            _awaitingPreviewSinceMillis.value = nowMillis()
         }
     }
 
     /** Applies a mirrored phone state (state mirroring is replace, never merge). */
     fun applyState(state: WearCameraState) {
         _state.value = state
+        if (!state.phoneOpen) {
+            _awaitingPreviewSinceMillis.value = null
+        } else if (_previewJpeg.value == null && _awaitingPreviewSinceMillis.value == null) {
+            // First sight of the open phone with no frame yet: start the
+            // wait window. Later republications leave it untouched.
+            _awaitingPreviewSinceMillis.value = nowMillis()
+        }
         if (!state.previewStreaming) {
             // The phone says it is not streaming: the last frame is stale,
             // not live, so it must not sit in the viewfinder. The sequence
@@ -57,24 +88,40 @@ class WearCameraStore {
             // replay of the frame just cleared) must not resurrect it;
             // the phone's sequence only moves forward within a session.
             clearLivePreview()
+            if (state.phoneOpen && _awaitingPreviewSinceMillis.value == null) {
+                _awaitingPreviewSinceMillis.value = nowMillis()
+            }
         }
     }
 
     private fun clearLivePreview() {
         _previewJpeg.value = null
         _previewRotation.value = 0
+        _lastPreviewFrameAtMillis.value = null
     }
 
     /** Applies one preview frame body; returns false when malformed or stale. */
     fun applyPreviewFrame(body: ByteArray): Boolean {
         val decoded = PreviewFrame.decode(body) ?: return false
-        if (decoded.sequence <= lastPreviewSequence) {
+        // Forward in the current stream, or a restarted phone stream: a
+        // new process/session restarts its sequence low while its frame
+        // timestamps keep moving forward, so a lower sequence carrying a
+        // newer timestamp is a new stream, not a stale replay. Anything
+        // else — a replayed/duplicated frame, or a late frame from before
+        // a restart (old timestamp, whatever its sequence) — is dropped.
+        val forward = decoded.sequence > lastPreviewSequence && decoded.timestampMillis >= lastPreviewTimestampMillis
+        val restarted =
+            decoded.sequence < lastPreviewSequence && decoded.timestampMillis > lastPreviewTimestampMillis
+        if (!forward && !restarted) {
             droppedStaleFrames++
             return false
         }
         lastPreviewSequence = decoded.sequence
+        lastPreviewTimestampMillis = decoded.timestampMillis
         _previewRotation.value = decoded.rotationDegrees
         _previewJpeg.value = decoded.jpeg
+        _lastPreviewFrameAtMillis.value = nowMillis()
+        _awaitingPreviewSinceMillis.value = null
         return true
     }
 

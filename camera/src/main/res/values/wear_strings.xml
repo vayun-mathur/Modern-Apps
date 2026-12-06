@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_open_in_phone">Open in phone</string>
-    <string name="wear_viewfinder_waiting">Waiting for the phone viewfinder…</string>
 </resources>

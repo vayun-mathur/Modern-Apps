@@ -15,11 +15,23 @@ class WearWatchPresentationTest {
         // also what an older phone publishes): only the button.
         assertEquals(
             WearWatchScreen.OpenOnPhone,
-            wearWatchScreen(linkConnected = true, state = WearCameraState(phoneOpen = false)),
+            wearWatchScreen(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = false),
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = null,
+            ),
         )
         assertEquals(
             WearWatchScreen.OpenOnPhone,
-            wearWatchScreen(linkConnected = true, state = WearCameraState()),
+            wearWatchScreen(
+                linkConnected = true,
+                state = WearCameraState(),
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = null,
+            ),
         )
     }
 
@@ -27,7 +39,13 @@ class WearWatchPresentationTest {
     fun phoneOpenShowsViewfinderAndCaptureOnly() {
         assertEquals(
             WearWatchScreen.Viewfinder,
-            wearWatchScreen(linkConnected = true, state = WearCameraState(phoneOpen = true)),
+            wearWatchScreen(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true),
+                hasLiveFrame = true,
+                frameAgeMillis = 100L,
+                awaitingAgeMillis = null,
+            ),
         )
     }
 
@@ -37,7 +55,123 @@ class WearWatchPresentationTest {
         // single button: a stale phoneOpen can never hold the viewfinder.
         assertEquals(
             WearWatchScreen.OpenOnPhone,
-            wearWatchScreen(linkConnected = false, state = WearCameraState(phoneOpen = true)),
+            wearWatchScreen(
+                linkConnected = false,
+                state = WearCameraState(phoneOpen = true),
+                hasLiveFrame = true,
+                frameAgeMillis = 0L,
+                awaitingAgeMillis = null,
+            ),
+        )
+    }
+
+
+    @Test
+    fun firstFrameStillDueShowsViewfinderWithoutWaitingState() {
+        // Phone just opened and the stream was just requested: the brief
+        // window before the first frame is the viewfinder, not a wait.
+        assertEquals(
+            WearWatchScreen.Viewfinder,
+            wearWatchScreen(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true, previewStreaming = true),
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = WEAR_VIEWFINDER_FRAME_TIMEOUT_MS,
+            ),
+        )
+    }
+
+    @Test
+    fun stalePhoneOpenWithoutFramesFallsBackToOpenOnPhone() {
+        // A replayed phoneOpen (dead phone, lost preview request) with
+        // mode/recording state present but no frame past the window must
+        // not hold the viewfinder: the user gets the open button again.
+        val stale = WearCameraState(phoneOpen = true, mode = "VIDEO", recording = true, previewStreaming = true)
+        assertEquals(
+            WearWatchScreen.OpenOnPhone,
+            wearWatchScreen(
+                linkConnected = true,
+                state = stale,
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = WEAR_VIEWFINDER_FRAME_TIMEOUT_MS + 1L,
+            ),
+        )
+        // Never started waiting (no session window at all) is also the button.
+        assertEquals(
+            WearWatchScreen.OpenOnPhone,
+            wearWatchScreen(
+                linkConnected = true,
+                state = stale,
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = null,
+            ),
+        )
+    }
+
+    @Test
+    fun stalledStreamWithFrozenFrameTimingFallsBack() {
+        // A held frame older than the window is no longer live.
+        assertEquals(
+            WearWatchScreen.OpenOnPhone,
+            wearWatchScreen(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true, previewStreaming = true),
+                hasLiveFrame = true,
+                frameAgeMillis = WEAR_VIEWFINDER_FRAME_TIMEOUT_MS + 1L,
+                awaitingAgeMillis = null,
+            ),
+        )
+        assertEquals(
+            WearWatchScreen.Viewfinder,
+            wearWatchScreen(
+                linkConnected = true,
+                state = WearCameraState(phoneOpen = true, previewStreaming = true),
+                hasLiveFrame = true,
+                frameAgeMillis = WEAR_VIEWFINDER_FRAME_TIMEOUT_MS,
+                awaitingAgeMillis = null,
+            ),
+        )
+    }
+
+    @Test
+    fun linkReconnectReplayGetsFreshWindowThenTimesOut() {
+        // Conduit replay on registration: cached phoneOpen arrives with
+        // the link. It earns one short window for frames; if none come
+        // (the replay was from a dead phone) it falls back, and a later
+        // real frame would route straight back to the viewfinder.
+        val replayed = WearCameraState(phoneOpen = true)
+        assertEquals(
+            WearWatchScreen.OpenOnPhone,
+            wearWatchScreen(
+                linkConnected = false,
+                state = replayed,
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = 0L,
+            ),
+        )
+        assertEquals(
+            WearWatchScreen.Viewfinder,
+            wearWatchScreen(
+                linkConnected = true,
+                state = replayed,
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = 0L,
+            ),
+        )
+        assertEquals(
+            WearWatchScreen.OpenOnPhone,
+            wearWatchScreen(
+                linkConnected = true,
+                state = replayed,
+                hasLiveFrame = false,
+                frameAgeMillis = null,
+                awaitingAgeMillis = WEAR_VIEWFINDER_FRAME_TIMEOUT_MS + 1L,
+            ),
         )
     }
 

@@ -25,15 +25,50 @@ enum class WearWatchScreen {
 }
 
 /**
- * The screen for the mirrored truth: the viewfinder exists only while the
- * conduit link is up AND the phone reports its Camera app open. A dropped
- * link, a closed phone app, or state from an older phone (which never
- * publishes `phoneOpen`) all fall back to the open-on-phone button.
+ * How long the watch may sit in the viewfinder without a live frame before
+ * it falls back to the open-on-phone button. At the stream's 2–8 fps a
+ * frame is due every 125–500 ms and camera/link start-up is well under a
+ * second, so three seconds without a frame means the stream is not
+ * coming — a replayed `phoneOpen` from a dead phone, a lost preview
+ * request, or a restarted phone sequence — not a slow first frame.
+ */
+const val WEAR_VIEWFINDER_FRAME_TIMEOUT_MS: Long = 3_000L
+
+/**
+ * The screen for the mirrored truth plus frame liveness: the viewfinder
+ * exists only while the conduit link is up, the phone reports its Camera
+ * app open, AND frames are actually arriving (or are still due within
+ * [WEAR_VIEWFINDER_FRAME_TIMEOUT_MS]). A dropped link, a closed phone
+ * app, state from an older phone (which never publishes `phoneOpen`), a
+ * stale/replayed `phoneOpen` whose stream never starts, and a stream
+ * that stalls all fall back to the open-on-phone button — the watch has
+ * no resting "waiting for the viewfinder" state.
+ *
+ * @param hasLiveFrame a decoded preview frame is currently held.
+ * @param frameAgeMillis age of that frame; ignored without one.
+ * @param awaitingAgeMillis how long the watch has been waiting for the
+ * first frame of this open-phone session; null when not waiting.
  */
 fun wearWatchScreen(
     linkConnected: Boolean,
     state: WearCameraState,
-): WearWatchScreen = if (linkConnected && state.phoneOpen) WearWatchScreen.Viewfinder else WearWatchScreen.OpenOnPhone
+    hasLiveFrame: Boolean,
+    frameAgeMillis: Long?,
+    awaitingAgeMillis: Long?,
+): WearWatchScreen {
+    if (!linkConnected || !state.phoneOpen) return WearWatchScreen.OpenOnPhone
+    return when {
+        hasLiveFrame ->
+            if (frameAgeMillis != null && frameAgeMillis > WEAR_VIEWFINDER_FRAME_TIMEOUT_MS) {
+                WearWatchScreen.OpenOnPhone
+            } else {
+                WearWatchScreen.Viewfinder
+            }
+        awaitingAgeMillis != null && awaitingAgeMillis <= WEAR_VIEWFINDER_FRAME_TIMEOUT_MS ->
+            WearWatchScreen.Viewfinder
+        else -> WearWatchScreen.OpenOnPhone
+    }
+}
 
 /** How the capture button looks: decided by the phone's mode, never by the watch. */
 enum class WearCaptureTheme {

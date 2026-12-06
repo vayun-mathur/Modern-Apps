@@ -9,17 +9,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material.Button
-import androidx.wear.compose.material.Text
 import com.vayunmathur.camera.R
 import com.vayunmathur.camera.sync.WearLinkBridge
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.WearFilledButton
 
 /**
  * The watch's only screen while the phone Camera app is not open: one
- * centred filled button (watch design rule: filled buttons only, on the
- * Wear Material themed background the shell provides). Tapping it sends
- * the conduit open-on-phone handoff; the phone launches Camera, reports
- * `phoneOpen`, and the watch routes to the viewfinder.
+ * centred filled button with its phone icon (watch design rule: filled
+ * buttons only, on the Wear Material themed background the shell
+ * provides). Tapping it sends the conduit open-on-phone handoff; the
+ * phone launches Camera, reports `phoneOpen`, frames arrive, and the
+ * watch routes to the viewfinder. This is also the honest fallback when
+ * an open phone's stream does not deliver frames.
  */
 @Composable
 fun WearOpenOnPhoneScreen() {
@@ -31,8 +33,10 @@ fun WearOpenOnPhoneScreen() {
 @Composable
 internal fun WearOpenOnPhoneContent(onOpenOnPhone: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-        Button(onClick = onOpenOnPhone) {
-            Text(stringResource(R.string.wear_open_in_phone))
-        }
+        WearFilledButton(
+            label = stringResource(R.string.wear_open_in_phone),
+            onClick = onOpenOnPhone,
+            icon = { IconMobileArrowRight() },
+        )
     }
 }
