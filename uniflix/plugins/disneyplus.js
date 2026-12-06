@@ -1,11 +1,11 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.1.0
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.1.1
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
-// 26.22.0): BAM bootstrap config -> MyDisney OIDC (PKCE S256, pure-JS
-// SHA-256 below) password login -> DSS device-grant token exchange ->
-// config-templated content/media calls -> DASH + Widevine licence for the
-// platform CDM (DRM honoured, not bypassed).
+// 26.22.0): BAM bootstrap config -> MyDisney GraphQL password login ->
+// DSS device-grant token exchange -> config-templated content/media
+// calls -> DASH + Widevine licence for the platform CDM (DRM honoured,
+// not bypassed).
 //
 // Server-triggered reCAPTCHA / email-code / consent flows cannot be
 // completed inside a plugin; the server's error text is surfaced verbatim

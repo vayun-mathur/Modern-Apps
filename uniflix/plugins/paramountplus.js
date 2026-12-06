@@ -25,16 +25,14 @@
 //      (TopazSessionRequest) -> streamingUrl for the player.
 
 var PPLUS_BASE = "https://www.paramountplus.com";
-var TMDB_BASE = "https://api.themoviedb.org/3";
 
 function cfg(args) {
     var raw = {};
     try { raw = JSON.parse(args.config || "{}"); } catch (e) { raw = {}; }
     return {
-        tmdbApiKey: raw.tmdbApiKey || "",
-        cookie: raw.cookie || "",
         username: raw.username || "",
         password: raw.password || "",
+        cookie: raw.cookie || "",
         deviceId: raw.deviceId || "",
         deviceType: raw.deviceType || "androidphone",
         licenseUrl: raw.licenseUrl || "",
@@ -114,7 +112,7 @@ function fetchJson(url, headers) {
     try {
         return JSON.parse(r.text);
     } catch (e) {
-        throw new Error("Paramount+ returned non-JSON for " + url.split("?")[0]);
+        throw new Error("Paramount+ returned non-JSON for " + url.split("?")[0] + ": " + String(r.text || "").slice(0, 200));
     }
 }
 
@@ -136,12 +134,12 @@ function cookieFromResponse(r) {
 }
 
 // Signs in with the config's username/password and returns the session
-// details to store: {cookie, licenseUrl?}. Called by the app's Sign in
+// details to store: {cookie, deviceId}. Called by the app's Sign in
 // button, and automatically by resolve() when no cookie is stored yet.
 function doLogin(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
-    var username = (config && config.username) || "";
-    var password = (config && config.password) || "";
+    var username = c.username;
+    var password = c.password;
     if (!username || !password) {
         throw new Error("Enter your Paramount+ email and password, then Sign in");
     }
@@ -229,20 +227,12 @@ function normTitle(s) {
     return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-function tmdbTitle(c, args) {
-    // Preferred: the app passes the catalog title itself, fetched through
-    // its keyless TMDB proxy (the TMDB key stays on the server and never
-    // reaches this plugin or the device config).
+function catalogTitle(args) {
+    // The app passes the catalog title itself, fetched through its keyless
+    // TMDB proxy (the TMDB key stays on the server and never reaches this
+    // plugin or the device config). Like the other maintained plugins,
+    // this plugin never takes a TMDB key of its own.
     if (args.title) return args.title;
-    // Legacy fallback for a manually configured key.
-    if (c.tmdbApiKey) {
-        var kind = args.type === "series" ? "tv" : "movie";
-        var url = TMDB_BASE + "/" + kind + "/" + args.tmdb +
-            "?api_key=" + encodeURIComponent(c.tmdbApiKey);
-        var j = fetchJson(url, {});
-        var title = j.title || j.name || "";
-        if (title) return title;
-    }
     throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
 }
 
@@ -476,7 +466,7 @@ function streamingUrl(c, args, contentId, canRelogin) {
 function resolve(args) {
     var c = cfg(args);
     var freshSession = ensureSession(c, args);
-    var title = tmdbTitle(c, args);
+    var title = catalogTitle(args);
     var item = pickContent(c, args, title);
     var contentId = item.contentId || item.movieContentId || item.episodeContentId;
     var playback = streamingUrl(c, args, contentId, !freshSession);
@@ -485,6 +475,7 @@ function resolve(args) {
         streamUrl: playback.streamUrl,
         title: label,
         licenseUrl: playback.licenseUrl,
+        drmScheme: "widevine",
         licenseHeaders: playback.licenseHeaders || {},
         headers: playback.headers || {},
     });
