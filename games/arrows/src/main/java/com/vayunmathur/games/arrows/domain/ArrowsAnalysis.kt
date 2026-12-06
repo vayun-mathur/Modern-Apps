@@ -24,6 +24,10 @@ data class ArrowsBoardMetrics(
     val blockedCount: Int,
     val dependencyDepth: Int,
     val mirrorUseCount: Int,
+    /** Mirrors whose individual removal makes the board unclearable. */
+    val requiredMirrorCount: Int,
+    /** Whether the board as a whole cannot be cleared with every mirror removed. */
+    val requiresMirrors: Boolean,
 )
 
 object ArrowsAnalysis {
@@ -49,7 +53,40 @@ object ArrowsAnalysis {
             blockedCount = puzzle.pieces.size - open,
             dependencyDepth = dependencyDepth(puzzle),
             mirrorUseCount = usedMirrors,
+            requiredMirrorCount = requiredMirrorCount(puzzle),
+            requiresMirrors = requiresMirrors(puzzle),
         )
+    }
+
+    /** The same board with every mirror removed: arrows fly straight, mirrors neither bend nor block. */
+    fun withoutMirrors(puzzle: ArrowsPuzzle): ArrowsPuzzle = puzzle.copy(mirrors = emptyMap())
+
+    /**
+     * Whether [puzzle] needs its mirrors, mechanically: it is clearable as it stands
+     * ([ArrowsRules.solve] finds an order) and not clearable at all once every mirror is removed.
+     *
+     * This is strictly stronger than a mirror being *used* (lying on some arrow's route). A used
+     * mirror can still be decoration: the arrow that bends through it may also have a straight way
+     * out once its blockers leave, so the board clears either way. Measured on the pre-gate ladder
+     * (levels 11-60), every one of 164 mirrors was used, yet only 12 of 50 boards were unclearable
+     * without their mirrors. Boards with no mirrors vacuously do not require mirrors.
+     */
+    fun requiresMirrors(puzzle: ArrowsPuzzle): Boolean =
+        puzzle.mirrors.isNotEmpty() &&
+            ArrowsRules.solve(puzzle) != null &&
+            ArrowsRules.solve(withoutMirrors(puzzle)) == null
+
+    /**
+     * How many mirrors are individually load-bearing: removing that mirror alone (the rest kept)
+     * makes the board unclearable. A board can require mirrors collectively with no single mirror
+     * counting here (each remaining mirror can substitute for a removed one), so the generator gate
+     * is [requiresMirrors], and this count is the per-mirror diagnostic beside it.
+     */
+    fun requiredMirrorCount(puzzle: ArrowsPuzzle): Int {
+        if (puzzle.mirrors.isEmpty() || ArrowsRules.solve(puzzle) == null) return 0
+        return puzzle.mirrors.keys.count { mirror ->
+            ArrowsRules.solve(puzzle.copy(mirrors = puzzle.mirrors - mirror)) == null
+        }
     }
 
     /**

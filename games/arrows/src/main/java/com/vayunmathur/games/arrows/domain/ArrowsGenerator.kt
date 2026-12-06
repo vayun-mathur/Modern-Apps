@@ -17,9 +17,10 @@ import kotlin.random.Random
  * alternative (paint a board, then search for an order) fails for the overwhelming majority of random
  * layouts.
  *
- * On top of that, two properties are steered for rather than left to chance, because random boards give
- * neither: every mirror lies on some arrow's route, and only a handful of arrows can leave at the start.
- * See [chooseCandidate].
+ * On top of that, three properties are steered for rather than left to chance, because random boards give
+ * none of them: every mirror lies on some arrow's route, a board with mirrors cannot be cleared once
+ * they are removed ([ArrowsAnalysis.requiresMirrors]), and only a handful of arrows can leave at the
+ * start. See [chooseCandidate].
  *
  * A generated board can still have many solutions; nothing here tries to make the order unique.
  */
@@ -67,7 +68,10 @@ object ArrowsGenerator {
      *  2. only then place fewer mirrors.
      *
      * Mirrors are never allowed to go *unused*, whatever the round — that was the whole point of the
-     * exercise. Fewer redirectors that all matter beats four where one is scenery.
+     * exercise. Fewer redirectors that all matter beats four where one is scenery. They are also
+     * never dropped to zero when any were asked for: a level (or daily) that is supposed to have
+     * redirectors must keep at least one, and the necessity gate in [build] then guarantees that
+     * one is load-bearing rather than scenery.
      */
     fun generateSeeded(
         cols: Int,
@@ -98,11 +102,13 @@ object ArrowsGenerator {
                 } else {
                     difficulty
                 }
+            val roundMirrors = (mirrorCount - concession.fewerMirrors)
+                .coerceAtLeast(if (mirrorCount > 0) 1 else 0)
             generate(
                 cols = cols,
                 rows = rows,
                 targetPieces = targetPieces,
-                mirrorCount = (mirrorCount - concession.fewerMirrors).coerceAtLeast(0),
+                mirrorCount = roundMirrors,
                 rng = Random(seed + round * SEED_STRIDE),
                 openSlack = concession.openSlack,
                 difficulty = effective,
@@ -172,8 +178,11 @@ object ArrowsGenerator {
 
         val pieces = mutableListOf<ArrowPiece>()
         // Escape paths depend only on the board's geometry, never on which arrows are present, so each
-        // one can be kept from when its arrow was placed instead of being recomputed.
+        // one can be kept from when its arrow was placed instead of being recomputed. The mirrorless
+        // ("straight") twin of each path is kept beside it: the gap between the two is what candidate
+        // scoring uses to steer boards toward needing their mirrors.
         val paths = mutableListOf<Set<Int>>()
+        val straightPaths = mutableListOf<Set<Int>>()
         val unusedMirrors = mirrors.keys.toMutableSet()
         var failures = 0
 
@@ -185,6 +194,7 @@ object ArrowsGenerator {
                     undrawable = undrawable,
                     blocking = blocking,
                     paths = paths,
+                    straightPaths = straightPaths,
                     unusedMirrors = unusedMirrors,
                     id = pieces.size,
                     rng = rng,
@@ -197,6 +207,7 @@ object ArrowsGenerator {
             }
             pieces += chosen.piece
             paths += chosen.path
+            straightPaths += chosen.straightPath
             undrawable += chosen.piece.cells
             blocking += chosen.piece.cells
             unusedMirrors -= chosen.path
@@ -222,12 +233,18 @@ object ArrowsGenerator {
         ) {
             return null
         }
+        // Necessity gate: a board with mirrors must need them. Lying on some arrow's route (the
+        // unused-mirror check above) is not enough — if the board still clears with every mirror
+        // removed, the mirrors are decoration the player can ignore, so the board is discarded.
+        // Boards without mirrors are unaffected.
+        if (mirrors.isNotEmpty() && !ArrowsAnalysis.requiresMirrors(puzzle)) return null
         return puzzle
     }
 
     private class Candidate(
         val piece: ArrowPiece,
         val path: Set<Int>,
+        val straightPath: Set<Int>,
     )
 
     /**
@@ -239,7 +256,16 @@ object ArrowsGenerator {
      *
      * Scoring, in order of weight:
      *  - routing through a mirror nothing uses yet, since a board with one left over is discarded outright;
+     *  - the chokepoint shape that makes mirrors necessary (see below);
+     *  - a forced bounce on its own: the candidate bends through a mirror because its straight route
+     *    is blocked by arrows already placed, so the bend — not the straight line — is what lets it out;
      *  - crossing existing escape paths, which is what pins other arrows and holds the opening down.
+     *
+     * The chokepoint is a forced bounce whose body also lies on an existing arrow's straight route.
+     * Without mirrors the two arrows then block each other (a cycle no removal order can break),
+     * while with mirrors the new arrow bends away and leaves, freeing the other. Preferring that
+     * shape is what makes the necessity gate in [build] reachable often enough to generate against;
+     * the gate itself, checked with the real solver, is what guarantees it.
      *
      * Deliberately *not* scored: pinning only those arrows that can currently leave. It sounds like the
      * sharper objective, and measurably is not — chasing it concentrates arrows into the same region, which
@@ -250,12 +276,14 @@ object ArrowsGenerator {
         undrawable: Set<Int>,
         blocking: Set<Int>,
         paths: List<Set<Int>>,
+        straightPaths: List<Set<Int>>,
         unusedMirrors: Set<Int>,
         id: Int,
         rng: Random,
         maxLength: Int = MAX_LENGTH,
         depthWeight: Int = 1,
     ): Candidate? {
+        val straightGeometry = ArrowsAnalysis.withoutMirrors(geometry)
         var best: Candidate? = null
         var bestScore = Int.MIN_VALUE
         repeat(CANDIDATES_PER_PIECE) {
@@ -267,13 +295,28 @@ object ArrowsGenerator {
             // insertion order a solution - and must not be turned back into itself, which a mirror can
             // do. An arrow blocked by its own tail can never leave, at which point the board is unwinnable.
             if (path.any { it in blocking || it in piece.cells }) return@repeat
+            val straightPath =
+                ArrowsRules.exitPath(straightGeometry, piece.head, piece.direction).orEmpty()
 
             var score = 0
             if (path.any { it in unusedMirrors }) score += MIRROR_SCORE
+            // Forced bounce: the mirror route is clear, but the straight route runs into arrows
+            // already placed (or the piece's own body) — without the bend this arrow could not
+            // leave past them. The chokepoint adds the return edge: this piece's body also sits
+            // on an existing arrow's straight route, so mirrorless the two block each other.
+            val usesMirror = path.any { it in geometry.mirrors }
+            val straightBlocked =
+                straightPath.any { it in blocking || it in piece.cells }
+            if (usesMirror && straightBlocked) {
+                score += FORCED_BOUNCE_SCORE
+                if (straightPaths.any { existing -> piece.cells.any { it in existing } }) {
+                    score += CHOKEPOINT_SCORE
+                }
+            }
             score += depthWeight * paths.count { existing -> piece.cells.any { it in existing } }
             if (score > bestScore) {
                 bestScore = score
-                best = Candidate(piece, path.toSet())
+                best = Candidate(piece, path.toSet(), straightPath.toSet())
             }
         }
         return best
@@ -351,6 +394,12 @@ object ArrowsGenerator {
 
     /** Outweighs any amount of blocking: a board with an unused mirror is discarded outright. */
     private const val MIRROR_SCORE = 100
+
+    /** A candidate that can only leave by bending through a mirror, not straight. */
+    private const val FORCED_BOUNCE_SCORE = 60
+
+    /** A forced bounce that also blocks an existing arrow's straight route: the necessity shape. */
+    private const val CHOKEPOINT_SCORE = 100
 
     /** Give up on a board once this many placement attempts in a row have failed. */
     private const val MAX_CONSECUTIVE_FAILURES = 200

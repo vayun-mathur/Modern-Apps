@@ -11,6 +11,7 @@ import com.vayunmathur.games.arrows.data.mirrorCountForLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -41,6 +42,24 @@ class GeneratedBoardPropertiesTest {
                 }
             }
             assertTrue(unused.isEmpty(), "level $level has mirrors no arrow uses: $unused")
+        }
+    }
+
+    @Test
+    fun everyBoardWithMirrorsRequiresThem() {
+        // Use is not necessity: a board whose mirrors can all be removed and still clear ships
+        // redirectors the player can ignore. Boards without mirrors owe nothing.
+        for (level in ladder) {
+            val puzzle = boardFor(level) ?: continue
+            if (puzzle.mirrors.isEmpty()) continue
+            assertTrue(
+                ArrowsAnalysis.requiresMirrors(puzzle),
+                "level $level has mirrors but clears without them",
+            )
+            assertNull(
+                ArrowsRules.solve(ArrowsAnalysis.withoutMirrors(puzzle)),
+                "level $level clears with its mirrors removed",
+            )
         }
     }
 
