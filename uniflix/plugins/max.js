@@ -636,7 +636,7 @@ function episodeId(c, show, season, episode) {
         for (var page=1; page<=MAX_COLLECTION_PAGES; page++) {
             if (pagesFetched >= MAX_EPISODE_PAGES_TOTAL) break;
             pagesFetched++;
-            var res = boltGet(c, "/cms/collections/" + collections[ci] + "?include=default&page[items.number]=" + page + "&page[items.size]=50&decorators=" + DECORATORS);
+            var res = boltGet(c, "/cms/collections/" + collections[ci] + "?include=default&page[items.number]=" + page + "&page[items.size]=100&decorators=" + DECORATORS);
             var root = isObj(res.data) ? res.data : res;
             // CollectionNet items live under items or its data field.
             var items = asArr(root.items);
