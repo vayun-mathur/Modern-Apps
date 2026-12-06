@@ -27,7 +27,7 @@ _Install: ./install games/nonogram (dev by default)._
 - com/vayunmathur/games/nonogram/data/NonogramModels.kt
 - com/vayunmathur/games/nonogram/data/NonogramPuzzle.kt
 - com/vayunmathur/games/nonogram/data/NonogramDataStore.kt
-- com/vayunmathur/games/nonogram/domain/NonogramGenerator.kt
+- com/vayunmathur/games/nonogram/domain/NonogramGenerator.kt — picture-like generation (`NonogramDifficulty` EASY/STANDARD/HARD: themed shapes, grown blobs, symmetry, noise, per-tier fill bands), degenerate-board rejection, solver-verified unique line-solvable puzzles, and `NonogramMetrics`
 - com/vayunmathur/games/nonogram/domain/NonogramSolver.kt
 - com/vayunmathur/games/nonogram/domain/NonogramClues.kt
 - com/vayunmathur/games/nonogram/domain/NonogramMoves.kt

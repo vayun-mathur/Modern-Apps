@@ -376,13 +376,20 @@ class NonogramViewModelTest {
     }
 
     @Test fun dragStrokeFillsALineAndChargesOneHeartForAMistake() {
-        val vm = loadedVm()
+        // A 10x10 board, so the generated picture has a row with a blank between fills
+        // (the 5x5 tutorial picture is a plus, which has none).
+        val vm = loadedVm(level = 9)
         val g = vm.uiState.value.game!!
         val n = g.size
-        // Pick a row with a blank somewhere after a picture cell, and drag across the whole row.
+        // Pick a row with a blank between picture cells, and drag across the whole row. The
+        // blank must sit before the row's last picture cell: a blank after the final fill is
+        // auto-crossed by that fill (the row's clues are complete), so the stroke rightly
+        // protects it instead of charging a heart for it.
         val row = (0 until n).first { r ->
             val line = (0 until n).map { g.puzzle.solution[r * n + it] }
-            line.indexOf(true).let { it >= 0 && line.drop(it).contains(false) }
+            val firstTrue = line.indexOf(true)
+            val lastTrue = line.lastIndexOf(true)
+            firstTrue >= 0 && lastTrue > firstTrue && (firstTrue..lastTrue).any { !line[it] }
         }
         val line = (0 until n).map { row * n + it }
         val firstPicture = line.first { g.puzzle.solution[it] }

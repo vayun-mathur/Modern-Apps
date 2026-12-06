@@ -14,7 +14,9 @@ import com.vayunmathur.games.nonogram.data.STARTING_HEARTS
 import com.vayunmathur.games.nonogram.data.StoredBoard
 import com.vayunmathur.games.nonogram.data.sizeForLevel
 import com.vayunmathur.games.nonogram.domain.NonogramClues
+import com.vayunmathur.games.nonogram.domain.NonogramDifficulty
 import com.vayunmathur.games.nonogram.domain.NonogramGenerator
+import com.vayunmathur.games.nonogram.domain.nonogramDifficultyForLevel
 import com.vayunmathur.games.nonogram.domain.NonogramMoves
 import com.vayunmathur.games.nonogram.domain.NonogramStrokes
 import com.vayunmathur.games.nonogram.domain.Stroke
@@ -148,7 +150,7 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 NonogramGenerator.DEFAULT_ROUNDS +
                     session.attempt * NonogramGenerator.RETRY_EXTRA_ROUNDS
                 ).coerceAtMost(MAX_GENERATION_ROUNDS)
-            cached ?: NonogramGenerator.generateSeeded(size, seed, rounds) { coroutineContext.isActive }
+            cached ?: NonogramGenerator.generateSeeded(size, seed, rounds, if (daily) NonogramDifficulty.STANDARD else nonogramDifficultyForLevel(session.level)) { coroutineContext.isActive }
         }
 
         if (puzzle == null) {
