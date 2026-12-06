@@ -46,6 +46,17 @@ class FreeHeightSheetStateTest {
         assertEquals(100f, state.liftPx)
     }
 
+    @Test fun contentCapResetBeforeFirstMeasureStillRestsAtPeek() = scope.runTest {
+        // Regression: the host calls `resetContentCap` when its content is
+        // swapped in, which can land before the first `onMeasured`. Its
+        // `armBounds` installed a [0, 0] bound, and the initial snap to the
+        // peek was clamped to zero — the sheet never opened.
+        val state = FreeHeightSheetState(SheetValue.PartiallyExpanded)
+        state.resetContentCap(peek = 100f)
+        state.onMeasured(peek = 100f, expanded = 600f)
+        assertEquals(100f, state.offsetPx)
+    }
+
     @Test fun initialHiddenRestsAtZero() = scope.runTest {
         val state = FreeHeightSheetState(SheetValue.Hidden)
         state.onMeasured(peek = 100f, expanded = 600f)

@@ -27,6 +27,21 @@ class CameraGesturesTest {
         assertEquals(10.0, c.position.zoom, absoluteTolerance = 1e-9)
     }
 
+    @Test fun pan_shiftsProjectionByExactlyTheDrag() {
+        // One camera source of truth: the native frame and the Compose overlay
+        // both derive from this CameraState (renderer pulls `position`,
+        // overlays read `projection`), so a pan must shift a fixed ground
+        // point's projected screen location by exactly the drag delta. Any
+        // divergence here is the "overlay moves, basemap doesn't" split.
+        val c = camera()
+        val ground = GeoPoint(-122.4194, 37.7749)
+        val before = assertNotNull(c.projection).screenLocationFromPosition(ground)
+        c.onGesture(Offset(200f, 400f), Offset(40f, 25f), 1f, 0f, 2.0, 20.0, scrollEnabled = true, zoomEnabled = true)
+        val after = assertNotNull(c.projection).screenLocationFromPosition(ground)
+        assertEquals(40.0, (after.x - before.x).value.toDouble(), absoluteTolerance = 1e-3)
+        assertEquals(25.0, (after.y - before.y).value.toDouble(), absoluteTolerance = 1e-3)
+    }
+
     @Test fun pan_disabledWhenScrollOff() {
         val c = camera()
         val before = c.position.target

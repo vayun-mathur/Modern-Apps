@@ -9,15 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import com.vayunmathur.library.ui.BottomSheetDefaults
-import com.vayunmathur.library.ui.BottomSheetScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExperimentalMaterial3ExpressiveApi
+import com.vayunmathur.library.ui.FreeHeightBottomSheetScaffold
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.SheetValue
 import com.vayunmathur.library.ui.TopAppBarOverlay
 import com.vayunmathur.library.ui.dynamicLightColorScheme
-import com.vayunmathur.library.ui.rememberBottomSheetScaffoldState
+import com.vayunmathur.library.ui.rememberFreeHeightSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
@@ -45,7 +43,7 @@ fun MainPageContent(
     personContent: @Composable () -> Unit = {},
     waypointContent: @Composable () -> Unit = {},
 ) {
-    val scaffoldState = rememberBottomSheetScaffoldState()
+    val sheetState = rememberFreeHeightSheetState()
 
     // Under Layoutlib (store-listing previews) there is no frame clock or real layout pass,
     // so animation/offset-driven effects either no-op or hang the render. Skip them in
@@ -54,8 +52,6 @@ fun MainPageContent(
     // Expanded windows use the side-panel layout below instead of the bottom sheet.
     val expanded = isExpandedWidth() && !inPreview
 
-    // The peek stays NON-ZERO: a peek of 0.dp crashes (Material3 keeps only
-    // the Expanded anchor while the state targets PartiallyExpanded).
     val peekHeight = SheetPeekHeight
 
     // The FAB sits on top of the always-light map, so color it from a light dynamic
@@ -67,21 +63,16 @@ fun MainPageContent(
     val fabContainerColor = lightScheme.primaryContainer
     val fabContentColor = lightScheme.onPrimaryContainer
 
-    // The sheet's offset when settled at its peek, captured ONCE. Overlays then sit
-    // at their default position plus (currentSheetOffset - peekOffset), clamped <= 0,
-    // so they move 1:1 with the sheet. Peek is constant (128) whenever overlays show,
-    // so a single capture stays correct across list/detail/back-from-history.
-    val collapsedSheetOffset = remember { mutableFloatStateOf(Float.NaN) }
+    // The sheet's visible height when settled at its peek, captured ONCE. Overlays then
+    // sit at their default position minus the height the sheet has grown beyond that,
+    // clamped <= 0, so they move 1:1 with the sheet. The peek is constant whenever
+    // overlays show, so a single capture stays correct across list/detail.
+    val collapsedSheetLift = remember { mutableFloatStateOf(Float.NaN) }
     if (!inPreview) {
-        LaunchedEffect(scaffoldState) {
-            snapshotFlow {
-                val st = scaffoldState.bottomSheetState
-                val settled = st.currentValue == SheetValue.PartiallyExpanded &&
-                    st.targetValue == SheetValue.PartiallyExpanded
-                if (settled) runCatching { st.requireOffset() }.getOrNull() else null
-            }.collect { off ->
-                if (off != null && collapsedSheetOffset.floatValue.isNaN()) {
-                    collapsedSheetOffset.floatValue = off
+        LaunchedEffect(sheetState) {
+            snapshotFlow { sheetState.liftPx }.collect { lift ->
+                if (lift > 0f && collapsedSheetLift.floatValue.isNaN()) {
+                    collapsedSheetLift.floatValue = lift
                 }
             }
         }
@@ -125,14 +116,20 @@ fun MainPageContent(
         return
     }
 
-    BottomSheetScaffold(
-        scaffoldState = scaffoldState,
+    // The repo's own sheet scaffold, not Material 3's BottomSheetScaffold: the
+    // Material 3 scaffold's anchored-draggable sheet consumes the drag gestures
+    // over the whole content area, so the map underneath never pans (the people
+    // overlay, which follows the camera in Compose, still moved — the basemap
+    // did not). FreeHeightBottomSheetScaffold keeps its drag on the sheet itself
+    // and leaves the content's gestures alone, which is why maps uses it over
+    // the same map.
+    FreeHeightBottomSheetScaffold(
+        state = sheetState,
         sheetPeekHeight = peekHeight,
-        sheetSwipeEnabled = true,
-        sheetDragHandle = { BottomSheetDefaults.DragHandle() },
         sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        // No top bar: the chrome floats over the map as a TopAppBarOverlay in the content
-        // slot below, so the map gets the whole window (GitHub #680).
+        // Selection swaps the panel content; a new key makes the sheet re-probe
+        // how tall the new content may grow instead of capping it at the old.
+        contentKey = state.selectedUserId ?: state.selectedWaypointId,
         sheetContent = {
             MainSheetContent(
                 state = state,
@@ -145,13 +142,12 @@ fun MainPageContent(
         // Full-bleed map slot; overlays (FAB, history bar) sit just above the collapsed
         // sheet peek and lift upward as the sheet expands.
         Box(Modifier.fillMaxSize()) {
-            // Lift overlays above their peek baseline as the sheet expands:
-            // (current - settledPeekOffset), clamped to <= 0. Uses the settled peek
-            // offset (sampled above) so transitions never push overlays off-screen.
+            // Lift overlays above their peek baseline as the sheet grows:
+            // -(current - settledPeekHeight), clamped to <= 0. Uses the settled peek
+            // height (sampled above) so transitions never push overlays off-screen.
             val sheetLiftPx: () -> Int = {
-                val base = collapsedSheetOffset.floatValue
-                val cur = runCatching { scaffoldState.bottomSheetState.requireOffset() }.getOrNull()
-                if (cur != null && !base.isNaN()) (cur - base).roundToInt().coerceAtMost(0) else 0
+                val base = collapsedSheetLift.floatValue
+                if (!base.isNaN()) (-(sheetState.liftPx - base)).roundToInt().coerceAtMost(0) else 0
             }
 
             map()

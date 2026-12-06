@@ -156,15 +156,11 @@ internal fun MainSheetContent(
     personContent: @Composable () -> Unit = {},
     waypointContent: @Composable () -> Unit = {},
 ) {
-    // The sheet's own content MUST be taller than the peek, or Material3 emits a single
-    // anchor and the scaffold crashes.
-    //
-    // BottomSheetScaffold places PartiallyExpanded at (container - peek) and Expanded at
-    // (container - sheetHeight). When the content is no taller than the peek those two
-    // coincide, Material3 keeps only Expanded, and the state - which still targets
-    // PartiallyExpanded - throws AnchoredDraggableUninitializedException out of the
-    // measure pass. That is a hard FATAL, and it is reached by an ordinary route: a fresh
-    // install has no family members, so FamilyListSheet is close to empty.
+    // The sheet's own content is kept taller than the peek: the free-height
+    // sheet learns its expansion ceiling from how tall its content measures,
+    // so content no taller than the peek would leave the sheet unable to grow
+    // past it. A fresh install has no family members, so FamilyListSheet is
+    // close to empty without this floor.
     //
     // Bottom-panel host for the selection routes: Route.PersonSheet /
     // Route.WaypointSheet swap this panel to the person/waypoint content

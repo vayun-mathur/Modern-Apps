@@ -119,6 +119,12 @@ class FreeHeightSheetState(private val initialValue: SheetValue) {
         availablePx = expanded
         applyBounds(peek)
         if (!measured) {
+            // A host content swap can call `resetContentCap` before the first
+            // measurement lands; its `armBounds` then installs a [0, 0] bound
+            // (no available height yet), which would clamp this snap to zero
+            // and leave the sheet collapsed for good. Widen to the real bound
+            // first so the resting height does not depend on effect order.
+            offset.updateBounds(0f, expandedPx)
             offset.snapTo(
                 when (initialValue) {
                     SheetValue.Hidden -> 0f
