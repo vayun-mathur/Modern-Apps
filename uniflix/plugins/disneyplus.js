@@ -1,4 +1,4 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.2
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.3
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
@@ -396,37 +396,60 @@ function contentGet(doc, c, key, vars) {
     if (!ep.href) return null;
     var href = fillTemplate(ep.href, { apiVersion: "v2", region: c.region || "US",
         kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
-        pageSize: "50", page: "1", seasonId: vars.seasonId || "", encodedSeriesId: vars.encodedSeriesId || "",
+        pageSize: "50", page: "1", seasonId: vars.seasonId || "", seasonNumber: vars.seasonNumber || "", encodedSeriesId: vars.encodedSeriesId || "",
         encodedFamilyId: vars.encodedFamilyId || "", contentId: vars.contentId || "" });
     return fetchJson(href, edgeHeaders(c, ep));
 }
 function pickEpisode(doc, c, series, seasonNum, episodeNum) {
-    var seasonsRes = contentGet(doc, c, "getDmcSeasons", { encodedSeriesId: series.id });
+    // Pinned from the app/bootstrap: getDmcSeasonByNumber takes
+    // encodedSeriesId + seasonNumber directly, and explore item visuals
+    // carry seasonNumber/episodeNumber/episodeTitle/title (PageSetItem
+    // visuals) with seasonId on download/focus actions. The DMC REST
+    // responses themselves return 404 with an anonymous device token
+    // (probed live with a real series id), so their exact envelope is
+    // credential-only; the walk below accepts both the flat fields and
+    // the visuals-nested forms, and mediaId remains the playable id.
     var seasonId = "";
-    var seasonIds = [];
-    (function walk(o, d) {
-        if (!o || d > 8) return;
-        if (typeof o === "object") {
-            if (o.id && (o.seasonNumber !== undefined || o.number !== undefined)) {
-                seasonIds.push({ id: String(o.id), num: o.seasonNumber !== undefined ? o.seasonNumber : o.number });
+    try {
+        var byNum = contentGet(doc, c, "getDmcSeasonByNumber", { encodedSeriesId: series.id, seasonNumber: String(seasonNum) });
+        (function walk(o, d) {
+            if (!o || d > 8 || seasonId) return;
+            if (typeof o === "object") {
+                if (o.seasonId || o.id) seasonId = String(o.seasonId || o.id);
+                for (var k in o) walk(o[k], d + 1);
             }
-            for (var k in o) walk(o[k], d + 1);
-        }
-    })(seasonsRes, 0);
-    for (var si = 0; si < seasonIds.length; si++) if (seasonIds[si].num === seasonNum) { seasonId = seasonIds[si].id; break; }
-    if (!seasonId && seasonIds.length) seasonId = seasonIds[0].id;
+        })(byNum, 0);
+    } catch (e) { /* fall back to enumerating seasons */ }
+    if (!seasonId) {
+        var seasonsRes = contentGet(doc, c, "getDmcSeasons", { encodedSeriesId: series.id });
+        var seasonIds = [];
+        (function walk(o, d) {
+            if (!o || d > 8) return;
+            if (typeof o === "object") {
+                var sid = o.seasonId || o.id || "";
+                var num = o.seasonNumber !== undefined ? o.seasonNumber : (o.number !== undefined ? o.number :
+                    ((o.visuals || {}).seasonNumber !== undefined ? o.visuals.seasonNumber : undefined));
+                if (sid && num !== undefined) seasonIds.push({ id: String(sid), num: num });
+                for (var k in o) walk(o[k], d + 1);
+            }
+        })(seasonsRes, 0);
+        for (var si = 0; si < seasonIds.length; si++) if (seasonIds[si].num === seasonNum) { seasonId = seasonIds[si].id; break; }
+        if (!seasonId && seasonIds.length) seasonId = seasonIds[0].id;
+    }
     var epsRes = contentGet(doc, c, "getDmcEpisodes", { seasonId: seasonId || series.id, encodedSeriesId: series.id });
     var chosen = null, first = null;
     (function walk(o, d) {
         if (!o || d > 9 || chosen) return;
         if (typeof o === "object") {
-            var id = o.id || o.contentId || ((o.contentIdentifier || {}).id) || "";
-            var nm = o.title || o.name || "";
+            var v = o.visuals || {};
+            var id = o.id || o.contentId || o.mediaId || ((o.contentIdentifier || {}).id) || "";
+            var nm = o.title || o.name || v.title || v.episodeTitle || v.fullEpisodeTitle || "";
+            var epNum = o.episodeNumber !== undefined ? o.episodeNumber : (o.number !== undefined ? o.number : v.episodeNumber);
+            var snNum = o.seasonNumber !== undefined ? o.seasonNumber : v.seasonNumber;
             if (id && nm) {
                 var entry = { id: String(id), playbackId: String(o.mediaId || o.contentId || id), title: String(nm) };
                 if (!first) first = entry;
-                if ((o.episodeNumber === episodeNum || o.number === episodeNum) &&
-                    (o.seasonNumber === undefined || o.seasonNumber === seasonNum)) chosen = first = entry;
+                if (epNum === episodeNum && (snNum === undefined || snNum === seasonNum)) chosen = entry;
             }
             for (var k in o) walk(o[k], d + 1);
         }

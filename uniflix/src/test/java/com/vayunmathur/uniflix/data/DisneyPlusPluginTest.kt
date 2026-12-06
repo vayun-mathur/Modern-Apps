@@ -38,7 +38,7 @@ class DisneyPlusPluginTest {
                         """"orchestration":{"client":{"endpoints":{"registerDevice":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"exchangeDeviceGrantForAccessToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"refreshToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}}}}},""" +
                         """"token":{"client":{"endpoints":{"exchange":{"href":"https://token.example/token","method":"POST"}}}},""" +
                         """"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search","method":"GET","headers":{"Authorization":"Bearer {accessToken}"}}}}},""" +
-                        """"content":{"client":{"endpoints":{"getSiteSearch":{"href":"https://content.example/sitesearch/{query}","method":"GET"},"getSearchResults":{"href":"https://content.example/svc/search/{partner}/version/{apiVersion}/region/{region}/audience/k-{kidsModeEnabled},l-true/maturity/{impliedMaturityRating}/language/{appLanguage}/queryType/{queryType}/pageSize/{pageSize}/query/{query}","method":"GET"},"getDmcSeasons":{"href":"https://content.example/seasons/{encodedSeriesId}","method":"GET"},"getDmcEpisodes":{"href":"https://content.example/episodes/{seasonId}","method":"GET"}}}},""" +
+                        """"content":{"client":{"endpoints":{"getSiteSearch":{"href":"https://content.example/sitesearch/{query}","method":"GET"},"getSearchResults":{"href":"https://content.example/svc/search/{partner}/version/{apiVersion}/region/{region}/audience/k-{kidsModeEnabled},l-true/maturity/{impliedMaturityRating}/language/{appLanguage}/queryType/{queryType}/pageSize/{pageSize}/query/{query}","method":"GET"},"getDmcSeasons":{"href":"https://content.example/seasons/{encodedSeriesId}","method":"GET"},"getDmcSeasonByNumber":{"href":"https://content.example/season-by-number/{encodedSeriesId}/{seasonNumber}","method":"GET"},"getDmcEpisodes":{"href":"https://content.example/episodes/{seasonId}","method":"GET"}}}},""" +
                         """"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}","method":"POST"}}},"extras":{"playbackEncryptionDefault":"ctr","mediaQualityDefault":"regular"}},""" +
                         """"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv","method":"POST"}}}}}}"""
                 "getSiteConfig" in url ->
@@ -65,8 +65,10 @@ class DisneyPlusPluginTest {
                     """{"containers":[{"items":[{"id":"mv-1","title":"Space Movie","type":"movie"},{"id":"sr-1","title":"Space Show","type":"series"}]}]}"""
                 "/seasons/" in url ->
                     """{"seasons":[{"id":"season-1","seasonNumber":1},{"id":"season-2","seasonNumber":2}]}"""
+                "/season-by-number/" in url ->
+                    """{"seasonId":"season-2"}"""
                 "/episodes/" in url ->
-                    """{"items":[{"id":"ep-21","title":"Second Season Opener","seasonNumber":2,"episodeNumber":1},{"id":"ep-22","title":"Second","seasonNumber":2,"episodeNumber":2}]}"""
+                    """{"items":[{"id":"ep-21","title":"Second Season Opener","seasonNumber":2,"episodeNumber":1},{"id":"ep-22","mediaId":"ep-22","visuals":{"title":"Second","seasonNumber":2,"episodeNumber":2}}]}"""
                 "media.example" in url ->
                     """{"stream":{"sources":[{"complete":{"url":"https://cdn.example/disney.mpd"}}]}}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
