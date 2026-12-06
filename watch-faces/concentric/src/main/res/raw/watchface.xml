@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
-<!-- Original WFF redraw of the concentric face; accent #FF8AB4F8, analog layout from WatchFaceSpec. -->
+<!-- Original WFF redraw matching the stock concentric face layout; own fonts/artwork. -->
 <WatchFace width="450" height="450">
-  <Metadata key="CLOCK_TYPE" value="ANALOG"/>
+  <Metadata key="CLOCK_TYPE" value="DIGITAL"/>
   <Metadata key="PREVIEW_TIME" value="10:08:32"/>
   <Scene backgroundColor="#FF000000">
-<PartDraw x="18" y="18" width="414" height="414"><Arc centerX="207.0" centerY="207.0" width="414" height="414" startAngle="0" endAngle="360"><Transform target="endAngle" value="([HOUR_0_11]*3600+[MINUTE]*60+[SECOND])*0.00833333"/><Stroke color="#FFFFFFFF" thickness="14" cap="ROUND"/></Arc></PartDraw><PartDraw x="54" y="54" width="342" height="342"><Arc centerX="171.0" centerY="171.0" width="342" height="342" startAngle="0" endAngle="360"><Transform target="endAngle" value="([MINUTE]*60+[SECOND])*0.1"/><Stroke color="#FF8AB4F8" thickness="14" cap="ROUND"/></Arc></PartDraw><PartDraw x="90" y="90" width="270" height="270"><Arc centerX="135.0" centerY="135.0" width="270" height="270" startAngle="0" endAngle="360"><Transform target="endAngle" value="[SECOND]*6"/><Stroke color="#FF80868B" thickness="14" cap="ROUND"/></Arc></PartDraw><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="175" width="400" height="130"><Font family="SYNC_TO_DEVICE" size="84" weight="BOLD" color="#FFFFFFFF"/></TimeText></DigitalClock><PartText x="75" y="285" width="300" height="50"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="26" color="#FFBDC1C6"><Template><![CDATA[%s %s]]><Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>
+<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="60" y="150" width="180" height="150"><Font family="SYNC_TO_DEVICE" size="120" weight="BOLD" color="#FFFFFFFF"/></TimeText></DigitalClock><DigitalClock x="0" y="0" width="450" height="450"><TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="245" y="185" width="150" height="80"><Font family="SYNC_TO_DEVICE" size="64" weight="BOLD" color="#FFFFFFFF"/></TimeText></DigitalClock>
   </Scene>
 </WatchFace>

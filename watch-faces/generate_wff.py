@@ -36,85 +36,278 @@ FACES = [
     ("shapes", "Watch Shapes", False, "#FFA8DAB5"), ("ink", "Watch Ink", False, "#FF78D9EC"),
     ("weave", "Watch Weave", False, "#FFF9AB78"), ("curry", "Watch Stephen Curry", False, "#FFFF9800"),
 ]
-def pt(cx, cy, r, deg):
-    a = math.radians(deg - 90); return cx + r * math.cos(a), cy + r * math.sin(a)
-def ticks(color="#FFFFFFFF"):
-    out = []
-    for m in range(60):
-        major = m % 5 == 0
-        x1, y1 = pt(225, 225, 216, m * 6); x2, y2 = pt(225, 225, 216 - (27 if major else 13), m * 6)
-        out.append(f'<Line startX="{x1:.1f}" startY="{y1:.1f}" endX="{x2:.1f}" endY="{y2:.1f}"><Stroke color="{color}" thickness="{5 if major else 2}" cap="ROUND"/></Line>')
-    return '<PartDraw x="0" y="0" width="450" height="450">' + "".join(out) + '</PartDraw>'
-def numerals(labels, dist=145, size=44, color="#FFFFFFFF"):
-    out = []
-    for label, hour in labels:
-        x, y = pt(225, 225, dist, hour * 30)
-        out.append(f'<PartText x="{x-40:.0f}" y="{y-25:.0f}" width="80" height="50"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="{color}"><![CDATA[{label}]]></Font></Text></PartText>')
-    return "".join(out)
-def hands(accent):
+
+# Per-face layout specs copied from the stock Create Watch Face (rwf)
+# previews/definitions: dial style, hand colours/shapes and digital
+# text layout. Fonts and artwork are our own (DejaVu/system + PIL
+# geometry); no stock assets ship. Colours are #AARRGGBB.
+# digital: list of (format, x, y, w, h, size, colour) DigitalClocks.
+# slots: (x, y, size) circular complication areas drawn on the dial;
+# preview renders sample values in them, the device shows the slot.
+SPEC = {
+ "analog":       dict(mode="analog", dial="analog", hh="#FF8AB4F8", mh="#FFFFFFFF", sh="#FF4285F4", hw=34, slots=[(170,300,110)]),
+ "pilot":        dict(mode="analog", dial="pilot", hh="#FFE8EAED", mh="#FFFFFFFF", sh="#FFB9D6CE", hw=22, outline_h=True),
+ "concentric":   dict(mode="digital", dial="concentric", digital=[("hh",60,150,180,150,120,"#FFFFFFFF"),("mm",245,185,150,80,64,"#FFFFFFFF")]),
+ "digital_bold": dict(mode="digital", dial="plain", digital=[("hh",45,55,360,190,190,"#FFF6A192"),("mm",45,215,360,190,190,"#FFF2A7D8")]),
+ "modular":      dict(mode="digital", dial="modular", digital=[("hh:mm",25,140,400,140,128,"#FFFFFFFF")], slots=[(55,285,105),(175,315,105),(295,285,105)]),
+ "analog_arcs":  dict(mode="analog", dial="arcs", hh="#FFF1FBFE", mh="#FFFFFFFF", sh="#FF26C6DA", hw=20, outline_h=True, slots=[(150,90,105),(75,215,105),(180,250,105)]),
+ "analog_bold":  dict(mode="analog", dial="analogbold", hh="#FFF8BBF0", mh="#FFFFFFFF", sh="#FFE040FB", hw=36),
+ "pilot_bold":   dict(mode="analog", dial="pilotbold", hh="#FFC4DDD6", mh="#FFFFFFFF", sh="#FF9DB8B0", hw=40),
+ "adventure":    dict(mode="digital", dial="adventure", digital=[("hh:mm",25,95,400,130,112,"#FFF28B82")], slots=[(95,255,120),(235,255,120)]),
+ "field":        dict(mode="analog", dial="field", hh="#FFF8BBF0", mh="#FFF8BBF0", sh="#FFF48FB1", hw=16, outline_h=True, outline_m=True),
+ "expedition":   dict(mode="digital", dial="expedition", digital=[("hh:mm",45,135,360,110,92,"#FFD9EAD3")], slots=[(105,265,110),(235,265,110)]),
+ "pacific":      dict(mode="analog", dial="pacific", hh="#FF8AB4F8", mh="#FFFFFFFF", sh="#FF4285F4", hw=34),
+ "chronograph":  dict(mode="hybrid", dial="chrono", hh="#FF5F6368", mh="#FF202124", sh="#FF202124", hw=18, digital=[("hh:mm",125,95,200,50,38,"#FF202124")]),
+ "vista":        dict(mode="digital", dial="vista", digital=[("hh:mm",65,45,320,110,96,"#FFFFFFFF")]),
+ "large_scale":  dict(mode="digital", dial="largescale", digital=[("hh:mm",10,55,430,170,168,"#FFB9F27E")], slots=[(150,250,150)]),
+ "bold_utility": dict(mode="digital", dial="boldutility", digital=[("hh",85,35,280,160,170,"#FFAECBFA"),("mm",85,255,280,160,170,"#FFAECBFA")], slots=[(330,180,95)]),
+ "reveal":       dict(mode="digital", dial="reveal", digital=[("hh:mm",85,175,280,110,104,"#FFFFFFFF")], slots=[(20,35,100),(330,35,100),(5,180,100),(345,180,100),(45,330,100),(305,330,100)]),
+ "prime":        dict(mode="digital", dial="plain", digital=[("hh",35,105,200,100,88,"#FFF28B82"),("mm",215,285,200,100,88,"#FFFFFFFF")]),
+ "corsa":        dict(mode="hybrid", dial="corsa", hh="#FFC5CAE9", mh="#FFC5CAE9", sh="#FFC5CAE9", hw=14, outline_h=True, outline_m=True, digital=[("hh:mm",35,185,170,60,46,"#FFE8EAED")], slots=[(255,250,110),(150,285,95)]),
+ "rotation":     dict(mode="analog", dial="rotation", hh="#FFE8EAED", mh="#FF304FFE", sh="#FFF28B82", hw=34),
+ "create":       dict(mode="digital", dial="plain", digital=[("hh",45,45,360,180,180,"#FFA8E063"),("mm",45,225,360,180,180,"#FFF2994A")]),
+ "active":       dict(mode="digital", dial="active", digital=[("hh:mm",35,185,320,100,92,"#FFE1BEE7")], slots=[(95,55,105),(285,95,125),(285,255,105),(95,265,105)]),
+ "bedtime":      dict(mode="digital", dial="bedtime", digital=[("hh:mm",15,160,420,160,158,"#FFA62639")]),
+ "downtime":     dict(mode="digital", dial="downtime", digital=[("hh:mm",15,165,420,150,148,"#FFCDDC9E")]),
+ "school":       dict(mode="digital", dial="school", digital=[("hh:mm",10,150,430,170,168,"#FFFFD98A")]),
+ "track":        dict(mode="digital", dial="track", digital=[("hh",125,140,200,120,118,"#FFE3F7C5"),("mm",125,255,200,120,118,"#FF6FE3F7")], slots=[(165,35,120)]),
+ "time_in_time": dict(mode="analog", dial="timeintime", hh="#FFF8BBD0", mh="#FFFFFFFF", sh="#FFF48FB1", hw=26, slots=[(300,45,110),(315,175,95),(300,285,110)]),
+ "abstract":     dict(mode="analog", dial="plain", hh="#FF9E9E9E", mh="#FFFFFFFF", sh="#FFBDBDBD", hw=30),
+ "arts_culture": dict(mode="digital", dial="arts", digital=[("hh:mm",230,15,210,90,72,"#FFD9F27E")]),
+ "colorform":    dict(mode="digital", dial="plain", digital=[("hh:mm",15,140,420,170,164,"#FFF48FB1")]),
+ "shapes":       dict(mode="analog", dial="shapes", hh="#FFEF5350", mh="#FFFFFFFF", sh="#FFF8BBD0", hw=34),
+ "ink":          dict(mode="analog", dial="ink", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFE8EAED", hw=18, outline_h=True),
+ "weave":        dict(mode="digital", dial="weave", digital=[("hh",115,70,220,170,180,"#FFC6FF00"),("mm",115,235,220,170,180,"#FFC6FF00")], slots=[(25,175,110),(315,175,110)]),
+ "curry":        dict(mode="hybrid", dial="curry", hh="#FFFFFFFF", mh="#FFFFFFFF", sh="#FFFF7043", hw=16, digital=[("hh:mm",145,140,160,40,30,"#FFFF7043")], slots=[]),
+}
+def C(color):  # #AARRGGBB -> (R, G, B, A)
+    return tuple(int(color[i:i + 2], 16) for i in (3, 5, 7, 1))
+def dclock(fmt, x, y, w, h, size, color):
+    return (f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="{fmt}" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="{x}" y="{y}" width="{w}" height="{h}">'
+            f'<Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="{color}"/></TimeText></DigitalClock>')
+def datetext(x, y, w, size=28, color="#FFE8EAED"):
+    return (f'<PartText x="{x}" y="{y}" width="{w}" height="{size + 14}"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="{color}">'
+            f'<Template><![CDATA[%s %s]]><Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>')
+def analogclock(spec):
+    hh, mh, sh = spec["hh"], spec["mh"], spec["sh"]; hw = spec.get("hw", 22)
     return (f'<AnalogClock x="0" y="0" width="450" height="450">'
-            f'<HourHand resource="hour_hand" x="215" y="50" width="20" height="190" pivotX="0.5" pivotY="0.92105263157"/>'
-            f'<MinuteHand resource="minute_hand" x="217" y="25" width="16" height="220" pivotX="0.5" pivotY="0.9"/>'
-            f'<SecondHand resource="second_hand" x="221" y="15" width="8" height="245" pivotX="0.5" pivotY="0.85714285714" tintColor="{accent}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand></AnalogClock>'
-            f'<PartDraw x="219" y="219" width="12" height="12"><Ellipse x="0" y="0" width="12" height="12"><Fill color="{accent}"/></Ellipse></PartDraw>')
-def digital(size=110, y=150):
-    return (f'<DigitalClock x="0" y="0" width="450" height="450"><TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="25" y="{y}" width="400" height="130"><Font family="SYNC_TO_DEVICE" size="{size}" weight="BOLD" color="#FFFFFFFF"/></TimeText></DigitalClock>')
-def datetext(y=330, size=30, color="#FFBDC1C6"):
-    return (f'<PartText x="75" y="{y}" width="300" height="50"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="{size}" color="{color}"><Template><![CDATA[%s %s]]><Parameter expression="[DAY_OF_WEEK_S]"/><Parameter expression="[DAY_Z]"/></Template></Font></Text></PartText>')
-def arc(w, start, end, color, thick=14):
-    transform = f'<Transform target="endAngle" value="{end}"/>' if "[" in str(end) else ""
-    return (f'<PartDraw x="{225-w//2}" y="{225-w//2}" width="{w}" height="{w}"><Arc centerX="{w/2}" centerY="{w/2}" width="{w}" height="{w}" startAngle="{start}" endAngle="360">{transform}<Stroke color="{color}" thickness="{thick}" cap="ROUND"/></Arc></PartDraw>')
+            f'<HourHand resource="hour_hand" x="{225 - hw // 2}" y="60" width="{hw}" height="180" pivotX="0.5" pivotY="0.91666666666"/>'
+            f'<MinuteHand resource="minute_hand" x="217" y="30" width="16" height="215" pivotX="0.5" pivotY="0.90697674418"/>'
+            f'<SecondHand resource="second_hand" x="222" y="20" width="6" height="240" pivotX="0.5" pivotY="0.85416666666" tintColor="{sh}"><Variant mode="AMBIENT" target="alpha" value="0"/></SecondHand></AnalogClock>'
+            f'<PartDraw x="217" y="217" width="16" height="16"><Ellipse x="0" y="0" width="16" height="16"><Fill color="{sh}"/></Ellipse></PartDraw>')
+def slots_xml(spec):
+    out = []
+    for i, (x, y, s) in enumerate(spec.get("slots", [])):
+        out.append(f'<ComplicationSlot slotId="{i}" x="{x}" y="{y}" width="{s}" height="{s}" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE"><DefaultProviderPolicy defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT"/><BoundingOval x="0" y="0" width="{s}" height="{s}"/><Complication type="SHORT_TEXT"/><Complication type="MONOCHROMATIC_IMAGE"/></ComplicationSlot>')
+    return "".join(out)
 def watchface(slug, digital_face, accent):
-    if slug == "concentric":
-        scene = (arc(414, 0, "([HOUR_0_11]*3600+[MINUTE]*60+[SECOND])*0.00833333", "#FFFFFFFF")
-                 + arc(342, 0, "([MINUTE]*60+[SECOND])*0.1", accent) + arc(270, 0, "[SECOND]*6", "#FF80868B")
-                 + digital(84, 175) + datetext(285, 26))
-    elif digital_face:
-        scene = digital(96 if slug == "modular" else 110) + datetext()
-        if slug in ("digital_bold", "bold_utility", "modular"):
-            scene += (f'<PartText x="150" y="285" width="150" height="45"><Text align="CENTER"><Font family="SYNC_TO_DEVICE" size="34" weight="BOLD" color="{accent}"><Template><![CDATA[:%s]]><Parameter expression="[SECOND_Z]"/></Template></Font></Text></PartText>')
-        if slug in ("reveal", "corsa"):
-            scene = arc(414, 0, "[MINUTE]*6+[SECOND]*0.1", accent, 20) + scene
-    else:
-        scene = ticks()
-        if slug in ("pilot", "pilot_bold"):
-            scene += numerals([("12", 0), ("3", 3), ("6", 6), ("9", 9)], size=52)
-            scene += f'<PartDraw x="205" y="35" width="40" height="40"><Ellipse x="0" y="0" width="40" height="40"><Fill color="{accent}"/></Ellipse></PartDraw>'
-        elif slug in ("analog_bold", "field", "large_scale"):
-            scene += numerals([(str(h), h % 12) for h in range(1, 13)], size=56 if slug == "large_scale" else 34)
-        elif slug in ("adventure", "expedition"):
-            scene += numerals([("N", 0), ("E", 3), ("S", 6), ("W", 9)], dist=150, size=36)
-        elif slug in ("analog_arcs", "active", "curry"):
-            scene += arc(414, 0, "([HOUR_0_11]*3600+[MINUTE]*60+[SECOND])*0.00833333", "#FFFFFFFF") + arc(350, 0, "([MINUTE]*60+[SECOND])*0.1", accent)
-        scene += hands(accent)
-        if slug not in ("pilot", "pilot_bold"):
-            scene += datetext(315, 26)
-    clock = "DIGITAL" if digital_face else "ANALOG"
-    return (f'<?xml version="1.0"?>\n<!-- Original WFF redraw of the {slug} face; accent {accent}, {"digital" if digital_face else "analog"} layout from WatchFaceSpec. -->\n'
+    spec = SPEC[slug]
+    scene = '<PartImage x="0" y="0" width="450" height="450"><Image resource="bg"/></PartImage>'
+    scene += slots_xml(spec)
+    for el in spec.get("digital", []):
+        scene += dclock(*el)
+    if spec["mode"] in ("analog", "hybrid"):
+        scene += analogclock(spec)
+    if slug in ("pilot_bold", "analog_bold", "pilot"):
+        scene += datetext(330, 200, 90, 34, "#FFFFFFFF")
+    if slug == "modular":
+        scene += datetext(150, 48, 150, 28, "#FFE8EAED")
+    if slug in ("field",):
+        scene += datetext(150, 265, 150, 26, "#FFF8BBF0")
+    if slug in ("adventure", "expedition", "arts_culture", "curry"):
+        scene += datetext(150, 55 if slug != "curry" else 105, 150, 26, spec.get("digital", [[0]*6 + ["#FFE8EAED"]])[0][6] if spec.get("digital") else "#FFE8EAED")
+    clock = "DIGITAL" if spec["mode"] == "digital" else "ANALOG"
+    return (f'<?xml version="1.0"?>\n<!-- Original WFF redraw matching the stock {slug} face layout; own fonts/artwork. -->\n'
             f'<WatchFace width="450" height="450">\n  <Metadata key="CLOCK_TYPE" value="{clock}"/>\n  <Metadata key="PREVIEW_TIME" value="10:08:32"/>\n  <Scene backgroundColor="#FF000000">\n{scene}\n  </Scene>\n</WatchFace>\n')
-def hand_png(w, h, color):
-    # Filled triangle (tip at top-centre, base at bottom), transparent
-    # elsewhere. PNG drawables, not vectors: the Watch Face Push
-    # memory-footprint validator measures hand assets as bitmaps and
-    # does not find vector drawables. 2x pixels for sharpness.
-    scale = 2
-    w, h = w * scale, h * scale
-    r, g, b = (int(color[i:i + 2], 16) for i in (3, 5, 7))
-    raw = b""
-    for y in range(h):
-        raw += b"\x00"
-        half = (y / h) * (w / 2)
-        for x in range(w):
-            inside = abs(x - w / 2) <= half
-            raw += bytes((r, g, b, 255)) if inside else b"\x00\x00\x00\x00"
-    def chunk(tag, data):
-        c = struct.pack(">I", len(data)) + tag + data
-        return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-    png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
-           + chunk(b"IDAT", zlib.compress(raw))
-           + chunk(b"IEND", b""))
-    return png
+def hand_png(w, h, color, outline=False):
+    # Rounded bar hand (tip at top), PNG bitmap: the Push validator
+    # measures hand assets as bitmaps and does not find vectors.
+    from PIL import Image, ImageDraw
+    s = 3
+    img = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    col = C(color)
+    box = [2 * s, 2 * s, (w - 2) * s, (h - 2) * s]
+    if outline:
+        d.rounded_rectangle(box, radius=(w // 2) * s, outline=col, width=3 * s)
+    else:
+        d.rounded_rectangle(box, radius=(w // 2) * s, fill=col)
+    return _png_bytes(img.resize((w, h)))
+def _png_bytes(img):
+    import io
+    buf = io.BytesIO(); img.save(buf, format="PNG"); return buf.getvalue()
+def _ticks(d, color, r_out=212, major=26, minor=12, wmaj=5, wmin=2, rin_major=None):
+    for m in range(60):
+        is_major = m % 5 == 0
+        ln = major if is_major else minor
+        a = math.radians(m * 6 - 90)
+        d.line([225 + (r_out - ln) * math.cos(a), 225 + (r_out - ln) * math.sin(a),
+                225 + r_out * math.cos(a), 225 + r_out * math.sin(a)], fill=color, width=wmaj if is_major else wmin)
+def _numerals(d, labels, dist=150, size=44, color=(255,255,255,255), rotate=False):
+    for label, hour in labels:
+        a = math.radians(hour * 30 - 90)
+        x, y = 225 + dist * math.cos(a), 225 + dist * math.sin(a)
+        if rotate:
+            from PIL import Image, ImageDraw
+            tile = Image.new("RGBA", (120, 80), (0, 0, 0, 0))
+            td = ImageDraw.Draw(tile)
+            _center_text(td, (60, 40), label, _font(size), color)
+            tile = tile.rotate(-(hour * 30 - 90) - 90, resample=Image.BICUBIC, expand=False)
+            d._image.paste(tile, (int(x - 60), int(y - 40)), tile)
+        else:
+            _center_text(d, (x, y), label, _font(size), color)
+def _arc_text(d, text, radius, mid_deg, size, color, flip=False, spacing=1.0):
+    from PIL import Image, ImageDraw
+    total = len(text) * size * 0.62 * spacing
+    step = math.degrees(total / radius) / max(len(text), 1)
+    for i, ch in enumerate(text):
+        ang = mid_deg + (i - (len(text) - 1) / 2) * step * ( -1 if flip else 1)
+        a = math.radians(ang - 90)
+        x, y = 225 + radius * math.cos(a), 225 + radius * math.sin(a)
+        tile = Image.new("RGBA", (90, 90), (0, 0, 0, 0))
+        td = ImageDraw.Draw(tile)
+        _center_text(td, (45, 45), ch, _font(size), color)
+        tile = tile.rotate(-(ang + (180 if flip else 0)), resample=Image.BICUBIC, expand=True)
+        d._image.paste(tile, (int(x - tile.width/2), int(y - tile.height/2)), tile)
+def _slot(d, x, y, s, ring=(255,255,255,255), fillc=(24,24,28,255), width=7):
+    d.ellipse([x, y, x + s, y + s], fill=fillc)
+    if ring: d.arc([x, y, x + s, y + s], -60, 240, fill=ring, width=width)
+def bg_png(slug):
+    from PIL import Image, ImageDraw
+    spec = SPEC[slug]; dial = spec.get("dial", "plain")
+    img = Image.new("RGBA", (450, 450), (0, 0, 0, 255))
+    d = ImageDraw.Draw(img); d._image = img
+    W = (255,255,255,255)
+    if dial == "analog":
+        _slot(d, 170, 300, 110, ring=C(spec["hh"]))
+    elif dial == "pilot":
+        _ticks(d, (185,214,206,255)); _numerals(d, [(str(h), h % 12) for h in range(1,13)], 148, 46, (220,238,232,255), rotate=True)
+        d.rounded_rectangle([335,195,425,245], radius=12, outline=(220,238,232,255), width=4)
+    elif dial == "pilotbold":
+        _ticks(d, (196,221,214,255)); _numerals(d, [("12",0),("9",9),("6",6)], 140, 92, (196,221,214,255))
+        d.rounded_rectangle([335,195,425,245], radius=12, outline=W, width=4)
+    elif dial == "analogbold":
+        _numerals(d, [("12",0),("9",9),("6",6)], 132, 120, (146,110,146,255))
+        d.rounded_rectangle([335,195,425,245], radius=12, outline=(248,187,240,255), width=4)
+    elif dial == "pacific":
+        _ticks(d, (120,150,190,255), major=20, minor=10)
+        for h in range(12):
+            a = math.radians(h * 30 - 90); x, y = 225 + 158 * math.cos(a), 225 + 158 * math.sin(a)
+            if h in (0,): d.polygon([(x,y-24),(x-20,y+14),(x+20,y+14)], fill=(139,180,248,255))
+            elif h in (3,6,9): d.rounded_rectangle([x-26,y-13,x+26,y+13], radius=13, fill=(139,180,248,255))
+            else: d.ellipse([x-14,y-14,x+14,y+14], fill=(38,50,66,255))
+    elif dial == "field":
+        _ticks(d, (200,160,230,255), r_out=205, major=18, minor=10)
+        _numerals(d, [("3",3),("6",6),("9",9)], 165, 52, (220,180,245,255))
+        d.polygon([(225,32),(210,58),(240,58)], fill=(244,143,177,255))
+    elif dial == "rotation":
+        _ticks(d, (52,66,88,255), r_out=208, major=30, minor=30, wmaj=8, wmin=8)
+        d.ellipse([170,335,240,405], fill=(48,79,254,255))
+    elif dial == "shapes":
+        cols = [(186,104,200,255),(33,150,243,255),(255,138,128,255),(255,167,38,255),(129,199,132,255),(255,213,79,255),(239,83,80,255),(100,181,246,255),(126,87,194,255)]
+        shapes = ["pent","tri","dia","cir","bar","cir","sq","tri","pent"]
+        for i in range(9):
+            h = [0,1,3,5,6,7,8,9,11][i]; a = math.radians(h*30-90)
+            x,y = 225+178*math.cos(a), 225+178*math.sin(a); c = cols[i]
+            if shapes[i]=="cir": d.ellipse([x-11,y-11,x+11,y+11], fill=c)
+            elif shapes[i]=="sq": d.rounded_rectangle([x-11,y-11,x+11,y+11], radius=4, fill=c)
+            elif shapes[i]=="tri": d.polygon([(x,y-13),(x-12,y+10),(x+12,y+10)], fill=c)
+            elif shapes[i]=="dia": d.polygon([(x,y-13),(x+12,y),(x,y+13),(x-12,y)], fill=c)
+            elif shapes[i]=="bar": d.rounded_rectangle([x-6,y-14,x+6,y+14], radius=6, fill=c)
+            else: d.polygon([(x,y-13),(x+12,y-4),(x+8,y+12),(x-8,y+12),(x-12,y-4)], fill=c)
+        d.ellipse([180,300,270,390], fill=(30,16,16,255))
+        for r in range(3):
+            for cc in range(4): d.ellipse([206+cc*13,332+r*13,213+cc*13,339+r*13], fill=(239,83,80,255))
+    elif dial == "ink":
+        for i in range(26):
+            x,y = 265 + (i*37)%150, 285 + (i*53)%130
+            d.ellipse([x-70,y-45,x+70,y+45], fill=(26,26,30,255))
+        _numerals(d, [("12",0),("3",3),("6",6),("9",9)], 180, 34, W)
+    elif dial == "timeintime":
+        d.ellipse([15,75,315,375], fill=(28,22,27,255))
+    elif dial == "arcs":
+        _ticks(d, (140,220,235,255), r_out=214, major=30, minor=16)
+        _numerals(d, [(str(h), h % 12) for h in range(1,13)], 168, 26, (190,235,245,255))
+    elif dial == "chrono":
+        d.ellipse([8,8,442,442], fill=(178,188,182,255))
+        d.ellipse([55,55,395,395], fill=(242,243,238,255))
+        _arc_text(d, "TACHYMETER", 196, 20, 20, (32,33,36,255))
+        _numerals(d, [(str(h), h % 12) for h in range(1,13)], 150, 26, (32,33,36,255))
+        for (x,y) in [(105,175),(255,175),(180,255)]:
+            d.ellipse([x,y,x+90,y+90], fill=(24,24,26,255))
+            d.line([x+45,y+45,x+45,y+14], fill=(200,230,80,255), width=4)
+    elif dial == "vista":
+        d.polygon([(30,190),(150,120),(300,150),(430,185),(430,215),(30,225)], fill=(110,160,118,255))
+        d.polygon([(25,235),(425,225),(425,320),(330,330),(300,290),(90,300),(25,275)], fill=(120,175,235,255))
+        d.polygon([(55,330),(260,315),(420,345),(420,375),(140,390),(55,365)], fill=(178,205,130,255))
+        d.ellipse([368,105,408,145], fill=(245,242,205,255))
+    elif dial == "arts":
+        d.rectangle([105,85,330,385], fill=(96,150,160,255))
+        d.polygon([(150,385),(185,180),(215,90),(245,180),(265,385)], fill=(38,86,44,255))
+        d.polygon([(120,385),(165,230),(195,140),(220,230),(240,385)], fill=(52,110,52,255))
+        d.polygon([(105,330),(330,300),(330,385),(105,385)], fill=(150,160,86,255))
+        _center_text(d, (55,225), "MAY", _font(30), (170,220,235,255)); _center_text(d, (55,258), "24", _font(30), (170,220,235,255))
+        _center_text(d, (395,235), "THU", _font(28), (190,230,140,255))
+    elif dial == "weave":
+        import random
+        rnd = random.Random(7)
+        for i in range(420):
+            a = rnd.uniform(0, 360); r = rnd.uniform(95, 215)
+            x, y = 225 + r*math.cos(math.radians(a)), 225 + r*math.sin(math.radians(a))
+            shade = rnd.choice([(70,90,30,255),(96,124,38,255),(130,160,52,255)])
+            d.line([x,y,x+16*math.cos(math.radians(a+40)),y+16*math.sin(math.radians(a+40))], fill=shade, width=5)
+    elif dial == "concentric":
+        _ticks(d, (120,120,128,255), r_out=214, major=18, minor=8)
+        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 188, 24, (210,205,195,255))
+        _numerals(d, [(str((h*5)%60), h % 12) for h in range(12)], 128, 22, (170,165,155,255))
+        d.rounded_rectangle([240,182,405,262], radius=40, outline=(200,195,185,255), width=5)
+    elif dial in ("adventure","expedition"):
+        ring = (216,234,211,255) if dial=="expedition" else (180,180,184,255)
+        _ticks(d, ring, r_out=216, major=16, minor=8)
+        d.ellipse([35,35,415,415], outline=(90,96,92,255), width=3)
+        d.rounded_rectangle([52,205,150,245], radius=10, fill=(52,54,58,255))
+        d.rounded_rectangle([165,205,310,245], radius=10, fill=(52,54,58,255))
+        d.rounded_rectangle([325,205,410,245], radius=10, fill=(52,54,58,255))
+    elif dial == "corsa":
+        _ticks(d, (105,110,140,255), r_out=214, major=14, minor=7)
+        _numerals(d, [(f"{h*5:02d}", h % 12) for h in range(12)], 184, 26, (190,195,220,255))
+        d.ellipse([150,35,270,155], fill=(26,24,34,255)); d.polygon([(225,70),(238,100),(225,130),(212,100)], fill=(196,181,235,255))
+        d.rounded_rectangle([28,182,212,248], radius=30, fill=(38,38,44,255))
+        d.ellipse([115,270,215,370], fill=(30,28,38,255))
+    elif dial == "curry":
+        for (start,end) in [(200,260),(300,350),(20,80),(120,160)]:
+            d.arc([16,16,434,434], start, end, fill=(255,112,67,255), width=16)
+        _ticks(d, (220,220,220,255), r_out=196, major=16, minor=8)
+        _numerals(d, [(str(h), h % 12) for h in range(1,13)], 168, 26, W)
+        _numerals(d, [(str(h*5), h % 12) for h in range(12)], 128, 18, (180,180,184,255))
+    elif dial == "modular":
+        d.rounded_rectangle([150,42,300,88], radius=14, fill=(44,46,52,255))
+        for (x,y,s) in spec.get("slots", []): _slot(d, x, y, s, ring=None)
+        d.arc([14,14,436,436], 200, 300, fill=(255,200,90,255), width=12)
+        d.arc([14,14,436,436], -40, 60, fill=(110,240,140,255), width=12)
+    elif dial in ("active","reveal","boldutility","largescale","track"):
+        if dial == "largescale": _slot(d, 150, 250, 150, ring=(110,240,205,255), width=12)
+        elif dial == "track":
+            d.arc([14,14,436,436], -90, 160, fill=(40,40,44,255), width=20)
+            d.arc([14,14,436,436], -90, 20, fill=(190,195,205,255), width=20)
+        elif dial == "boldutility":
+            d.arc([14,14,436,436], 140, 230, fill=(110,120,200,255), width=14)
+            d.arc([14,14,436,436], -50, 40, fill=(110,120,200,255), width=14)
+            _center_text(d, (128,225), "THU 24", _font(40), (130,160,250,255))
+        elif dial == "reveal":
+            d.rounded_rectangle([70,105,380,345], radius=36, fill=(26,27,32,255))
+        if dial in ("active","reveal"):
+            for (x,y,s) in spec.get("slots", []): _slot(d, x, y, s, ring=(240,130,180,255) if dial=="active" else (120,130,140,255))
+        if dial == "active": d.rounded_rectangle([28,178,365,292], radius=44, fill=(34,26,36,255))
+    elif dial in ("downtime","bedtime","school"):
+        col = C(spec["digital"][0][6])
+        if dial == "downtime": _arc_text(d, "DOWNTIME", 168, 0, 34, col); _arc_text(d, "MAGGIE", 168, 180, 34, col, flip=True)
+        elif dial == "bedtime": _arc_text(d, "BEDTIME", 175, 0, 32, col)
+        else: _arc_text(d, "SCHOOL", 172, 0, 36, col); _arc_text(d, "MAGGIE", 172, 180, 36, col, flip=True)
+    for (x, y, s) in spec.get("slots", []):
+        if dial in ("analog","timeintime") or (dial not in ("modular","active","reveal","largescale")):
+            _slot(d, x, y, s, ring=C(spec.get("hh", "#FFFFFFFF")) if spec.get("hh") else (255,255,255,255))
+    return _png_bytes(img)
 def _font(size, bold=True):
     from PIL import ImageFont
     names = [
@@ -138,66 +331,39 @@ def _center_text(draw, xy, text, font, fill):
 
 def _hand(draw, cx, cy, deg, length, width, fill):
     a = math.radians(deg - 90)
-    draw.line([cx, cy, cx + length * math.cos(a), cy + length * math.sin(a)], fill=fill, width=width)
+    ux, uy = math.cos(a), math.sin(a); px, py = -uy, ux; hw = width / 2
+    draw.polygon([(cx - 12*ux + hw*px, cy - 12*uy + hw*py), (cx + length*ux + hw*px, cy + length*uy + hw*py),
+                  (cx + length*ux - hw*px, cy + length*uy - hw*py), (cx - 12*ux - hw*px, cy - 12*uy - hw*py)], fill=fill)
+    draw.ellipse([cx + length*ux - hw, cy + length*uy - hw, cx + length*ux + hw, cy + length*uy + hw], fill=fill)
 
 def preview_png(slug, is_digital, accent):
-    # Bitmap preview (res/drawable/preview.png). It must be a bitmap,
-    # not a vector: the Wear OS face-selection UI loads the preview
-    # as an Icon and casts it to BitmapDrawable, crashing on vectors.
-    # Renders the face at PREVIEW_TIME 10:08:32, Sun 06.
+    # Bitmap preview (res/drawable/preview.png): the dial background
+    # plus the dynamic elements at PREVIEW_TIME 10:08:32 and sample
+    # complication values, mirroring the original faces' previews.
     from PIL import Image, ImageDraw
-    img = Image.new("RGBA", (450, 450), (0, 0, 0, 255))
-    d = ImageDraw.Draw(img)
-    acc, white, gray = _rgba(accent), (255, 255, 255, 255), (189, 193, 198, 255)
-    cx = cy = 225
-    if slug == "concentric":
-        for r, frac, col in [(186, 0.84, white), (153, 0.14, acc), (121, 0.53, (128, 134, 139, 255))]:
-            d.arc([cx - r, cy - r, cx + r, cy + r], -90, 270, fill=(66, 66, 66, 255), width=12)
-            d.arc([cx - r, cy - r, cx + r, cy + r], -90, -90 + 360 * frac, fill=col, width=12)
-        _center_text(d, (cx, cy - 10), "10:08", _font(76), white)
-        _center_text(d, (cx, cy + 62), "Sun 06", _font(26, False), gray)
-    elif is_digital:
-        if slug in ("reveal", "corsa"):
-            d.arc([18, 18, 432, 432], -90, -90 + 360 * 0.14, fill=acc, width=18)
-        _center_text(d, (cx, 165), "10:08", _font(104), white)
-        if slug in ("digital_bold", "bold_utility", "modular"):
-            _center_text(d, (cx, 292), ":32", _font(42), acc)
-        _center_text(d, (cx, 352), "Sun 06", _font(30, False), gray)
-    else:
-        for m in range(60):
-            major = m % 5 == 0
-            a = math.radians(m * 6 - 90)
-            r1, r2 = 216 - (27 if major else 13), 216
-            d.line([cx + r1 * math.cos(a), cy + r1 * math.sin(a),
-                    cx + r2 * math.cos(a), cy + r2 * math.sin(a)],
-                   fill=white, width=5 if major else 2)
-        if slug in ("analog_arcs", "active", "curry"):
-            d.arc([18, 18, 432, 432], -90, 212, fill=white, width=10)
-            d.arc([50, 50, 400, 400], -90, 140, fill=acc, width=10)
-        if slug in ("pilot", "pilot_bold"):
-            for label, hour in [("12", 0), ("3", 3), ("6", 6), ("9", 9)]:
-                a = math.radians(hour * 30 - 90)
-                _center_text(d, (cx + 140 * math.cos(a), cy + 140 * math.sin(a)), label, _font(52), white)
-            d.ellipse([205, 35, 245, 75], fill=acc)
-        elif slug in ("analog_bold", "field", "large_scale"):
-            for h in range(1, 13):
-                a = math.radians((h % 12) * 30 - 90)
-                _center_text(d, (cx + 145 * math.cos(a), cy + 145 * math.sin(a)), str(h),
-                             _font(54 if slug == "large_scale" else 34), white)
-        elif slug in ("adventure", "expedition"):
-            for label, hour in [("N", 0), ("E", 3), ("S", 6), ("W", 9)]:
-                a = math.radians(hour * 30 - 90)
-                _center_text(d, (cx + 150 * math.cos(a), cy + 150 * math.sin(a)), label, _font(36), white)
-        _hand(d, cx, cy, 304, 95, 14, white)
-        _hand(d, cx, cy, 51, 140, 10, white)
-        _hand(d, cx, cy, 192, 155, 5, acc)
-        d.ellipse([219, 219, 231, 231], fill=acc)
-        if slug not in ("pilot", "pilot_bold"):
-            _center_text(d, (cx, 340), "Sun 06", _font(26, False), gray)
-    import io
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return buf.getvalue()
+    img = Image.open(__import__("io").BytesIO(bg_png(slug))).convert("RGBA")
+    d = ImageDraw.Draw(img); d._image = img
+    spec = SPEC[slug]; W = (255,255,255,255)
+    samples = ["68", "5,275", "28°", "24", "36", "500"]
+    for i, (x, y, s) in enumerate(spec.get("slots", [])):
+        _center_text(d, (x + s/2, y + s/2), samples[i % len(samples)], _font(30 if s < 120 else 40), W)
+    for (fmt, x, y, w, h, size, color) in spec.get("digital", []):
+        text = {"hh": "10", "mm": "08", "hh:mm": "10:08"}[fmt]
+        _center_text(d, (x + w/2, y + h/2), text, _font(size), C(color))
+    if spec["mode"] in ("analog", "hybrid"):
+        _hand(d, 225, 225, 304, 105, spec.get("hw", 22), C(spec["hh"]))
+        _hand(d, 225, 225, 51, 150, 12, C(spec["mh"]))
+        _hand(d, 225, 225, 192, 165, 5, C(spec["sh"]))
+        # outline-style hour hands read as outlines, not filled bars
+        if spec.get("outline_h"):
+            d.ellipse([205,205,245,245], fill=(0,0,0,255))
+    if slug in ("pilot_bold", "analog_bold", "pilot"):
+        _center_text(d, (378, 222), "24", _font(36), W)
+    if slug == "modular":
+        _center_text(d, (225, 66), "THU 24", _font(28), W)
+    if slug in ("bedtime",):
+        _center_text(d, (225, 368), "7:30AM", _font(30), C(spec["digital"][0][6]))
+    return _png_bytes(img)
 
 def write(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -338,19 +504,21 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
         write(os.path.join(mod, "src/main/res/xml/watch_face_info.xml"),
               '<?xml version="1.0" encoding="utf-8"?>\n<WatchFaceInfo>\n    <Preview value="@drawable/preview" />\n    <Category value="CATEGORY_EMPTY" />\n    <Editable value="false" />\n</WatchFaceInfo>\n')
         write(os.path.join(mod, "src/main/res/raw/watchface.xml"), watchface(slug, is_digital, accent))
+        write(os.path.join(mod, "src/main/res/drawable/bg.png"), bg_png(slug))
         # Bitmap preview: the face-selection UI casts the preview
         # Icon to BitmapDrawable and crashes on vector drawables.
         write(os.path.join(mod, "src/main/res/drawable/preview.png"), preview_png(slug, is_digital, accent))
         stale_preview = os.path.join(mod, "src/main/res/drawable/preview.xml")
         if os.path.exists(stale_preview): os.remove(stale_preview)
-        if not is_digital:
-            for name, w, h, c in [("hour_hand", 20, 190, "#FFFFFFFF"), ("minute_hand", 16, 220, "#FFFFFFFF"), ("second_hand", 8, 245, accent)]:
-                write(os.path.join(mod, f"src/main/res/drawable/{name}.png"), hand_png(w, h, c))
+        if SPEC[slug]["mode"] in ("analog", "hybrid"):
+            _spec = SPEC[slug]
+            for name, w, h, c, ol in [("hour_hand", _spec.get("hw", 22), 180, _spec["hh"], _spec.get("outline_h", False)), ("minute_hand", 16, 215, _spec["mh"], _spec.get("outline_m", False)), ("second_hand", 6, 240, "#FFFFFFFF", False)]:
+                write(os.path.join(mod, f"src/main/res/drawable/{name}.png"), hand_png(w, h, c, ol))
                 stale = os.path.join(mod, f"src/main/res/drawable/{name}.xml")
                 if os.path.exists(stale): os.remove(stale)
         gname = "watch-faces-" + slug.replace("_", "")
         write(os.path.join(mod, "AGENTS.md"),
-              f"# AGENTS.md \u2014 watch-faces/{slug}/ (':{gname}')\n\n> Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.\n\n- WFF v4 (Wear OS 6/API 36), `android:hasCode=\"false\"`, no code/service.\n- Package `{pkg}`: Watch Face Push faces for the Watch app (`com.vayunmathur.watch`) must be named `<client>.watchfacepush.<name>`; standalone `adb install` of this APK is not the delivery path.\n- Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml` + `res/drawable/preview.xml`.\n- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`).\n- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + the Push validator (`watch-faces/apks/README.md`) + `./gradlew :{gname}:assembleDev :{gname}:lintVitalRelease`. The validated APK and its token live in `watch-faces/apks/`.\n")
+              f"# AGENTS.md \u2014 watch-faces/{slug}/ (':{gname}')\n\n> Resource-only Watch Face Format face. Global rules in root `AGENTS.md` apply.\n\n- WFF v4 (Wear OS 6/API 36), `android:hasCode=\"false\"`, no code/service.\n- Package `{pkg}`: Watch Face Push faces for the Watch app (`com.vayunmathur.watch`) must be named `<client>.watchfacepush.<name>`; the Watch app pushes it via Watch Face Push; standalone `adb install` also works.\n- Face definition: `src/main/res/raw/watchface.xml`; metadata: `src/main/res/xml/watch_face_info.xml`; dial in `res/drawable/bg.png`, bitmap `res/drawable/preview.png`.\n- Signing/build types mirror `common-conventions-app` without applying it (dev is debug-signed, release needs the `RELEASE_*` properties, version from root `version.txt`).\n- Regenerate from `watch-faces/generate_wff.py`; verify with official wff-validator v4 + the Push validator (`watch-faces/apks/README.md`) + `./gradlew :{gname}:assembleDev :{gname}:lintVitalRelease`. The validated APK and its token live in `watch-faces/apks/`.\n")
         print("generated", slug)
     # Shared Push catalogue (single source: this face table), used by
     # the phone Watch app to offer faces and by :watch:wear to push

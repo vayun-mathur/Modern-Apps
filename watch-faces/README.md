@@ -60,8 +60,11 @@ run against every face here).
 
 ## Layout
 
-- `generate_wff.py` — generator; owns the face table (slug, label,
-  digital/analog, accent) mirroring `watch-wear` `WatchFaceSpec`.
+- `generate_wff.py` — generator; owns the face table and the
+  per-face `SPEC` layouts (dial background rendered to
+  `res/drawable/bg.png`, hand colours/shapes, digital text layout,
+  complication slots) copied from the stock Create Watch Face
+  (rwf) previews/definitions, with our own fonts and artwork.
   Regenerate: `python3 watch-faces/generate_wff.py`
 - `validate_wff.py` — parses every `watchface.xml`, checks manifest
   contract, referenced hand/preview resources exist, labels match.
@@ -90,31 +93,34 @@ come from the root `version.txt` (not a hardcoded `1`/`"1.0"`), and
 version probe and byte-identical (size + SHA-256) skip work as for any
 other app.
 
-Delivery: open the Watch app's face list on the watch and tap a
-face under "Push faces". `WatchFacePushInstaller` (`:watch:wear`)
-adds the bundled APK through `WatchFacePushManager.addWatchFace`
-with the token from `apks/tokens.json` (or updates the existing
-slot for that package), then sets it active; setting active needs
-the runtime-granted `SET_PUSHED_WATCH_FACE_AS_ACTIVE` permission,
-which the installer requests on first use. Faces are watch-only, so
-`./install` never includes them in `all`.
+Delivery: faces are added only from the phone Watch app ("Add a
+watch face"), which sends the face to `WatchFacePushInstaller`
+(`:watch:wear`); it adds the bundled APK through
+`WatchFacePushManager.addWatchFace` with the token from
+`apks/tokens.json` (or updates the existing slot for that
+package). The watch gives this app one Push slot, so adding a face
+replaces the previously pushed non-active face. The same APKs also
+work installed standalone (`adb install`), which puts every face
+in the carousel at once. Faces are watch-only, so `./install`
+never includes them in `all`.
 
 ## Per-face migration status and deltas
 
-All 34 faces are generated, XSD-validated (v4) and assemble. Looks
-are preserved at the level WFF primitives express: black background,
-white ticks/numerals/hands, per-face accent colour, digital
-`hh:mm` + weekday/date (+ seconds where the legacy face showed
-them), concentric/reveal/corsa progress arcs via Transform.
+All 34 faces are generated, Push-validated (all checks pass) and
+assemble. Each face reproduces its stock layout: a rendered dial
+background (`bg.png`: ticks, numerals, rings, subdials, art
+shapes, arc text), matching hand shapes/colours or digital text
+layout (single, stacked or split hour/minute), and complication
+slots where the stock face shows data (heart rate defaults; the
+device fills the slot, previews render sample values).
 
-Approximations (legacy Canvas-only effects WFF cannot express):
-Pilot's triangle marker becomes an accent dot; Chronograph subdials,
-Pacific waves, Vista hills, Track ovals, School rainbow ring,
-Colorform rainbow arcs, Shapes/Ink/Weave/Abstract/Create parametric
-patterns and Curry/Bedtime decorations are reduced to the shared
-tick/numeral/arc + hands/digital treatment in that face's accent.
-Arts & Culture and Create remain static/parametric redraws, as
-before. Each module's `watchface.xml` header names its accent/layout.
+Remaining deltas: system font instead of Google Sans Flex;
+per-digit colours on Digital Bold/Create are per-row; Prime's
+word time renders as numerals in the same positions (WFF has no
+word mapping); Arts & Culture's painting and Colorform's blob
+digits are simplified shapes; complication areas are slots, so
+they show the user's chosen complication rather than the stock
+sample data.
 
 ## Why the Jetpack faces remain
 
