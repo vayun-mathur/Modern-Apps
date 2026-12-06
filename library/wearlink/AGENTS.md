@@ -62,10 +62,14 @@ app is absent), `OpenOnPhoneContract`/`OpenOnPhoneLauncher` (the
 watch open-on-phone wake: a `/<appId>/open-on-phone` message, or
 camera's `OPEN_ON_PHONE` op, for an app with no live registration is
 turned by `ConduitHost` into a package-addressed, signature-permission
-broadcast that the app's manifest receiver answers by launching its
-main activity as a new task; a registered app handles the message in
-its sync listener and is not broadcast to, and unregistered open
-requests are never queued for stale replay), and
+broadcast carrying `FLAG_INCLUDE_STOPPED_PACKAGES` that the app's
+manifest receiver (all fourteen open apps, email and securemail
+included) answers by launching its main activity as a new task through
+a background-start-allowed `PendingIntent` on Android 14+; a
+registered app handles the message in its sync listener and is not
+broadcast to, and unregistered open requests — the camera op included
+— are never queued for stale replay; `OpenOnPhoneManifestContractTest`
+pins every app's receiver, permission, package and send path), and
 `ConduitHost`/`ConduitRuntime` used by the two
 Watch apps' `ConduitService`s. Merged phone/watch pairs ship as
 single APKs whose phone and watch experiences pick their side at

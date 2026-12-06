@@ -51,6 +51,40 @@ class OpenOnPhoneTest {
     }
 
     @Test
+    fun `every watch send site path is an open request for its own app`() {
+        // Literal paths copied from each app's watch send site
+        // (/<appId>/open-on-phone via WearLinkBridge.sendMessage).
+        for (appId in OpenOnPhoneContract.OPEN_APP_IDS) {
+            val path = "/$appId/open-on-phone"
+            assertTrue(OpenOnPhoneContract.isOpenRequest(path, ByteArray(0)), path)
+            assertEquals(appId, OpenOnPhoneContract.appIdForPath(path), path)
+            assertEquals(
+                "com.vayunmathur.$appId",
+                OpenOnPhoneContract.targetPackage(appId, emptyMap()),
+                path,
+            )
+        }
+        // Camera is the one exception: an OPEN_ON_PHONE op on /camera/op.
+        assertEquals("camera", OpenOnPhoneContract.appIdForPath(WearCameraProtocol.OP_PATH))
+    }
+
+    @Test
+    fun `wake broadcast includes stopped packages`() {
+        assertTrue(
+            OpenOnPhoneContract.broadcastFlags() and Intent.FLAG_INCLUDE_STOPPED_PACKAGES != 0,
+        )
+    }
+
+    @Test
+    fun `duplicate launches inside the window are suppressed`() {
+        val activity = "com.vayunmathur.calendar.MainActivity"
+        assertTrue(OpenOnPhoneLauncher.claimLaunch(activity, "evt-1", 10_000L))
+        assertFalse(OpenOnPhoneLauncher.claimLaunch(activity, "evt-1", 11_000L))
+        assertTrue(OpenOnPhoneLauncher.claimLaunch(activity, "evt-2", 11_500L))
+        assertTrue(OpenOnPhoneLauncher.claimLaunch(activity, "evt-2", 14_000L))
+    }
+
+    @Test
     fun `launch spec carries new task, the component and the entity extra`() {
         val spec = OpenOnPhoneContract.launchSpec("com.vayunmathur.notes.MainActivity", "note-3")
         assertEquals("com.vayunmathur.notes.MainActivity", spec.activityClassName)

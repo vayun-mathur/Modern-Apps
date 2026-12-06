@@ -303,6 +303,7 @@ class ConduitHost(
         val intent =
             Intent(OpenOnPhoneContract.ACTION).apply {
                 setPackage(targetPackage)
+                addFlags(OpenOnPhoneContract.broadcastFlags())
                 putExtra(OpenOnPhoneContract.EXTRA_APP_ID, appId)
                 putExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID, OpenOnPhoneContract.entityIdFor(path, body))
             }

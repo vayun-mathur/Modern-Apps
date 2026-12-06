@@ -146,6 +146,21 @@ class ConduitRouterTest {
     }
 
     @Test
+    fun `camera open op is never queued stale`() {
+        val router = ConduitRouter(upstream = FakeUpstream())
+        val openOp =
+            com.vayunmathur.library.wearlink.camera
+                .encodeWearCameraOp(
+                    com.vayunmathur.library.wearlink.camera
+                        .WearCameraOp(com.vayunmathur.library.wearlink.camera.WearOpKind.OPEN_ON_PHONE),
+                )
+        router.onPeerMessage(com.vayunmathur.library.wearlink.camera.WearCameraProtocol.OP_PATH, openOp)
+        val late = FakeDownstream()
+        router.register("camera", late)
+        assertEquals(emptyList(), late.messages.map { it.first })
+    }
+
+    @Test
     fun `queued messages are bounded with oldest dropped`() {
         val router = ConduitRouter(maxQueuedPerApp = 2, upstream = FakeUpstream())
         router.onPeerMessage("/todo/a", bytes("1"))

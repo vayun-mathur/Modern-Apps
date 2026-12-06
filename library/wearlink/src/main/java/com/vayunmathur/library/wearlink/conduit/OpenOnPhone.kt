@@ -1,7 +1,10 @@
 package com.vayunmathur.library.wearlink.conduit
 
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import com.vayunmathur.library.wearlink.WEAR_OPEN_ON_PHONE_PATH_SUFFIX
 import com.vayunmathur.library.wearlink.camera.WearCameraProtocol
 import com.vayunmathur.library.wearlink.camera.WearOpKind
@@ -34,6 +37,34 @@ object OpenOnPhoneContract {
 
     /** Signature permission guarding every open-on-phone receiver. */
     const val PERMISSION = ConduitProtocol.PERMISSION
+
+    /**
+     * Flags for the wake broadcast: without
+     * `FLAG_INCLUDE_STOPPED_PACKAGES` the platform silently drops a
+     * package-addressed broadcast to an app that has never been launched
+     * since install (or was force-stopped) — exactly the state an
+     * open-on-phone tap is meant to recover from.
+     */
+    fun broadcastFlags(): Int = Intent.FLAG_INCLUDE_STOPPED_PACKAGES
+
+    /** Every conduit appId whose watch experience sends an open request. */
+    val OPEN_APP_IDS: List<String> =
+        listOf(
+            "notes",
+            "clock",
+            "calendar",
+            "weather",
+            "music",
+            "contacts",
+            "findfamily",
+            "todo",
+            "communicate",
+            "launcher",
+            "appstore",
+            "camera",
+            "email",
+            "securemail",
+        )
 
     /** True for the `/<appId>/open-on-phone` conduit message path. */
     fun isOpenOnPhonePath(path: String): Boolean = path.endsWith(WEAR_OPEN_ON_PHONE_PATH_SUFFIX)
@@ -119,11 +150,77 @@ object OpenOnPhoneLauncher {
         }
     }
 
-    /** Launch [activityClass] as a new task; false when the platform refuses. */
+    /**
+     * Launch [activityClass] as a new task; false when the platform refuses.
+     *
+     * On Android 14+ (the repo targets SDK 37) a plain `startActivity`
+     * from a manifest broadcast receiver with no foreground/BAL privilege
+     * can be blocked as a background activity start. The durable path is
+     * a self-sent [PendingIntent] whose options explicitly allow the
+     * background start (`MODE_BACKGROUND_ACTIVITY_START_ALLOWED`,
+     * set both as creator and as sender mode — this self-PendingIntent
+     * pattern is the documented way for a receiver/notification-style
+     * caller to earn the BAL grant on Android 14+, confirmed on-device
+     * 2026-12-06 where a plain receiver `startActivity` was logged
+     * `BAL_BLOCK`); the direct start remains as a fallback if the
+     * pending-intent send itself fails. Duplicate taps/retransmits for
+     * the same activity+entity inside [DEDUPE_WINDOW_MS] are suppressed.
+     */
     fun launch(
         context: Context,
         activityClass: Class<*>,
         entityId: String,
-    ): Boolean =
-        runCatching { context.startActivity(buildIntent(context, activityClass, entityId)) }.isSuccess
+    ): Boolean {
+        if (!claimLaunch(activityClass.name, entityId, android.os.SystemClock.elapsedRealtime())) {
+            return true
+        }
+        val intent = buildIntent(context, activityClass, entityId)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val sent =
+                runCatching {
+                    val options =
+                        ActivityOptions.makeBasic()
+                            .setPendingIntentCreatorBackgroundActivityStartMode(
+                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                            )
+                            .setPendingIntentBackgroundActivityStartMode(
+                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                            )
+                    val pending =
+                        PendingIntent.getActivity(
+                            context,
+                            entityId.hashCode(),
+                            intent,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                            options.toBundle(),
+                        )
+                    pending.send(options.toBundle())
+                }.isSuccess
+            if (sent) return true
+        }
+        val direct = runCatching { context.startActivity(intent) }
+        return direct.isSuccess
+    }
+
+    /** Window in which a repeat launch for the same target is a duplicate. */
+    const val DEDUPE_WINDOW_MS: Long = 2_000L
+
+    private var lastLaunchKey: String? = null
+    private var lastLaunchMillis: Long = 0L
+
+    /** True (and recorded) when this launch may proceed; false for a duplicate. */
+    @Synchronized
+    fun claimLaunch(
+        activityClassName: String,
+        entityId: String,
+        nowMillis: Long,
+    ): Boolean {
+        val key = "$activityClassName#$entityId"
+        val duplicate =
+            key == lastLaunchKey && nowMillis - lastLaunchMillis in 0..<DEDUPE_WINDOW_MS
+        if (duplicate) return false
+        lastLaunchKey = key
+        lastLaunchMillis = nowMillis
+        return true
+    }
 }
