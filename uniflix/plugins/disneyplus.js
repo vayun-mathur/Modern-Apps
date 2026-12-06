@@ -1,20 +1,30 @@
-// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.1.1
+// @uniflix-plugin id=com.vayunmathur.uniflix.disneyplus name="Disney+" version=0.2.0
 //
 // Disney+ for UniFlix. Sign in with only your Disney+ email + password in
 // the addon settings. Flow (reverse-engineered from com.disney.disneyplus
-// 26.22.0): BAM bootstrap config -> MyDisney GraphQL password login ->
-// DSS device-grant token exchange -> config-templated content/media
-// calls -> DASH + Widevine licence for the platform CDM (DRM honoured,
-// not bypassed).
+// 26.22.0; bootstrap + DSS device flow verified live anonymously):
+// BAM bootstrap config -> MyDisney site-config/device-registration/password
+// login -> DSS device-grant exchange (+ federated oidcTokenExchange attempt)
+// -> config-templated content/media calls -> DASH + Widevine licence for
+// the platform CDM (DRM honoured, not bypassed).
 //
-// Server-triggered reCAPTCHA / email-code / consent flows cannot be
-// completed inside a plugin; the server's error text is surfaced verbatim
-// in that case.
+// The app's authorize->code->token PKCE leg cannot be driven here: the host
+// HTTP client follows redirects, so the authorize Location (which carries
+// the code) never surfaces to a plugin. The login mutation's oneIDToken is
+// therefore exchanged directly (see doLogin). Server-triggered reCAPTCHA /
+// email-code / consent flows cannot be completed inside a plugin; the
+// server's error text is surfaced verbatim in that case.
 
 var LOGIN_BASE = "https://login.disney.com";
 var CONFIG_BASE = "https://client-sdk-configs.bamgrid.com";
-var CLIENT_ID = "DTCI-DPLUS-PHONE-G.AND";
+var IDENTITY_CLIENT_ID = "DTCI-DPLUS-PHONE-G.AND";
+var DSS_CLIENT_ID = "disney-svod-3d9324fc";
+// Public client credentials shipped in the official app (SdkApplicationCredentials).
+var DSS_API_KEY = "ZGlzbmV5JmFuZHJvaWQmMS4wLjA.bkeb0m230uUhv8qrAXuNu39tbE_mD5EEhM_NAcohjyA";
 var SDK_VERSION = "v27.0.0";
+// Bootstrap template /bam-sdk/{configVersion}/{clientId}/{deviceFamily}/{sdkVersion}/{applicationRuntime}/{deviceProfile}/{environment}.json
+// with the official phone values (configSpecVersion v7.0, runtime google, profile handset, prod).
+var BOOTSTRAP_URL = CONFIG_BASE + "/bam-sdk/v7.0/" + DSS_CLIENT_ID + "/android/" + SDK_VERSION + "/google/handset/prod.json";
 
 function cfg(args) {
     var raw = {};
@@ -23,7 +33,7 @@ function cfg(args) {
         username: raw.username || "", password: raw.password || "",
         accessToken: raw.accessToken || "", refreshToken: raw.refreshToken || "",
         deviceId: raw.deviceId || "", deviceAssertion: raw.deviceAssertion || "",
-        apiKey: raw.apiKey || "", configJson: raw.configJson || "",
+        apiKey: raw.apiKey || DSS_API_KEY, configJson: raw.configJson || "",
         configUrl: raw.configUrl || "", region: raw.region || "",
         expiresAt: raw.expiresAt || 0,
     };
@@ -40,8 +50,9 @@ function fetchJson(url, headers, method, bodyText) {
 }
 function guid() { var b=__urand(16); function h(n){return ("0"+n.toString(16)).slice(-2);} var s=""; for (var i=0;i<b.length;i++) s+=h(b[i]); return s.slice(0,8)+"-"+s.slice(8,12)+"-"+s.slice(12,16)+"-"+s.slice(16,20)+"-"+s.slice(20); }
 function b64url(bytes) { var B="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; var o=""; for (var i=0;i<bytes.length;i+=3){ var a=bytes[i],b=i+1<bytes.length?bytes[i+1]:0,c=i+2<bytes.length?bytes[i+2]:0; o+=B[a>>2]+B[((a&3)<<4)|(b>>4)]; o+=i+1<bytes.length?B[((b&15)<<2)|(c>>6)]:"="; o+=i+2<bytes.length?B[c&63]:"="; } return o.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function enc(s) { return encodeURIComponent(String(s)); }
 
-// --- Pure-JS SHA-256 (PKCE S256 + any PoW challenge) ---
+// --- Pure-JS SHA-256 (any PoW / InvisibleChallenge solving) ---
 var K256=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function rr(x,n){ return (x>>>n)|(x<<(32-n)); }
 function sha256bytes(msg) {
@@ -59,125 +70,259 @@ function sha256bytes(msg) {
     var out=new Uint8Array(32); var od=new DataView(out.buffer); for (var j=0;j<8;j++) od.setUint32(j*4, h[j]>>>0); return out;
 }
 
-// --- BAM bootstrap config (service href templates + apiKey) ---
+// --- BAM bootstrap config (service href templates under services.<svc>.client.endpoints) ---
 function bootstrap(c) {
     if (c.configJson) { try { return JSON.parse(c.configJson); } catch (e) {} }
-    var url = c.configUrl || (CONFIG_BASE + "/bam-sdk/" + SDK_VERSION + "/" + CLIENT_ID + "/android/" + SDK_VERSION + "/android/phone/prod.json");
-    var doc = fetchJson(url, { "Accept": "application/json" });
+    var doc = fetchJson(c.configUrl || BOOTSTRAP_URL, { "Accept": "application/json" });
     c.configJson = JSON.stringify(doc);
-    // apiKey may live in commonValues; keep it if present.
-    try { var cv = doc.commonValues || {}; c.apiKey = c.apiKey || cv.apiKey || cv.api_key || ""; } catch (e) {}
     return doc;
 }
-function serviceEndpoint(doc, service, key) {
-    var services = (doc && doc.services) || {};
-    var svc = services[service] || {};
-    var eps = svc.endpoints || svc.clients || {};
-    var ep = eps[key] || eps[Object.keys(eps)[0]] || {};
-    return ep.href || svc.href || "";
+function endpoint(doc, service, key) {
+    var svc = ((doc && doc.services) || {})[service] || {};
+    var eps = ((svc.client || {}).endpoints) || {};
+    return eps[key] || eps[Object.keys(eps)[0]] || {};
 }
-function edgeHeaders(c) {
+function fillTemplate(href, map) {
+    var out = String(href || "");
+    for (var k in map) out = out.split("{" + k + "}").join(enc(map[k]));
+    return out;
+}
+function edgeHeaders(c, ep) {
     var h = { "Accept": "application/json", "Content-Type": "application/json",
-        "X-BAMSDK-Version": "27.0.0", "X-BAMSDK-Platform": "android-phone" };
-    if (c.accessToken) h["Authorization"] = "Bearer " + c.accessToken;
+        "X-BAMSDK-Version": "27.0.0", "X-BAMSDK-Platform": "android/google/handset",
+        "X-BAMSDK-Platform-Id": "android", "X-BAMSDK-Client-ID": DSS_CLIENT_ID };
+    var tpl = (ep && ep.headers) || {};
+    for (var k in tpl) {
+        var v = String(tpl[k]).split("{accessToken}").join(c.accessToken || "").split("{apiKey}").join(c.apiKey || "");
+        h[k] = v;
+    }
+    if (c.accessToken && !h["Authorization"]) h["Authorization"] = "Bearer " + c.accessToken;
     if (c.apiKey) h["x-dss-client-api-key"] = c.apiKey;
     return h;
 }
+function sdkToken(res) { return (((res || {}).extensions || {}).sdk || {}).token || null; }
+function sdkGrantAssertion(res) {
+    var g = (((res || {}).extensions || {}).sdk || {}).grant || {};
+    return ((g.device || {}).assertion) || "";
+}
 
-// --- Login: site config -> device registration -> OIDC login -> DSS exchange ---
-var LOGIN_MUTATION = "mutation login($input: LoginInput!) { login(input: $input) { user { keys { identityId swid } } tokens { idToken } oneIDToken { access_token refresh_token swid ttl } } }";
-function graphql(c, query, variables, extraHeaders) {
-    var h = { "Content-Type": "application/json", "Accept": "application/json",
-        "x-disney-identity-client-id": CLIENT_ID, "x-bamtech-transaction-id": guid(), "x-bamtech-conversation-id": guid() };
-    if (extraHeaders) for (var k in extraHeaders) h[k] = extraHeaders[k];
-    return fetchJson(LOGIN_BASE + "/api/graphql/", h, "POST", JSON.stringify({ query: query, variables: variables }));
+// --- MyDisney identity (login.disney.com/api/graphql/) ---
+function identityHeaders() {
+    return { "Content-Type": "application/json", "Accept": "application/json",
+        "correlation-id": guid(), "conversation-id": guid(),
+        "x-disney-identity-client-id": IDENTITY_CLIENT_ID,
+        "x-disney-identity-language-preference": "en_US",
+        "User-Agent": "IdentitySDK/5.5.4 (Build 2024; Android 17; Google Pixel 9 Pro XL)" };
+}
+function identityGraphql(query, variables) {
+    return fetchJson(LOGIN_BASE + "/api/graphql/", identityHeaders(), "POST",
+        JSON.stringify({ query: query, variables: variables }));
+}
+var SITE_CONFIG_QUERY = "query getSiteConfig($input: GetSiteConfigInput!) { getSiteConfig(input: $input) { security { reCAPTCHA { enabled siteKey } } } }";
+var REGISTER_IDENTITY_MUTATION = "mutation registerIdentityDevice($input: RegisterIdentityDeviceRequestInput!) {\n          registerIdentityDevice(registerIdentityDeviceRequest: $input) {\n            identityDevice {\n              archived\n              brand\n              browserName\n              browserVersion\n              buildNumber\n              category\n              createdAt\n              deviceId\n              family\n              formFactor\n              friendlyDeviceName\n              manufacturer\n              modelName\n              modelNumber\n              modifiedAt\n              operatingSystem\n              operatingSystemVersion\n              platform\n              registeredClientId\n              registeredUserAgent\n              metadata {\n                isTest\n                ttlInDays\n              }\n              expiresAt\n              fingerprintId\n              profileIds\n              applicationRuntime\n              deviceProfile\n            }\n            grant {\n              grantType\n              assertion\n            }\n          }\n        }";
+var LOGIN_MUTATION = "mutation login($input: LoginInput!) {\n  login(input: $input) {\n    user {\n      keys {\n        identityId\n        swid\n      }\n      identity {\n        id\n        swid\n        email\n        username\n        mobilePhoneNumber {\n          internationalPrefix\n          countryCode\n          number\n          verified\n          created\n          lastModified\n          source\n        }\n      }\n      oneIDGuest {\n        profile {\n          swid\n          username\n          countryCodeDetected\n          region\n          ageBand\n          emailVerified\n          firstName\n        }\n        displayName {\n          namespace\n          displayName\n          proposedDisplayName\n          proposedStatus\n          moderationStatusDate\n        }\n        marketing {\n          code\n          subscribed\n          textID\n        }\n        entitlements {\n          digitalAssetName\n          digitalAssetSourceName\n          productId\n          assetId\n          effectiveDate\n          expirationDate\n          policyType\n        }\n        s2\n        etag\n        payload\n      }\n      assignments {\n        featureId\n        variantId\n        version\n        type\n      }\n    }\n    tokens {\n      idToken\n    }\n    oneIDToken {\n      access_token\n      refresh_token\n      swid\n      ttl\n      refresh_ttl\n      scope\n      sso\n      id_token\n      authenticator\n      loginValue\n      high_trust_expires_in\n      initial_grant_in_chain_time\n      client_id\n      sessionTransferKey\n      exp\n      iat\n      refresh_exp\n      high_trust_exp\n    }\n  }\n}";
+// --- DSS orchestration (device GraphQL; tokens arrive via extensions.sdk) ---
+var DSS_REGISTER = "mutation registerDevice($registerDevice: RegisterDeviceInput!) { registerDevice(registerDevice: $registerDevice) { __typename } }";
+var DSS_EXCHANGE = "mutation exchangeDeviceGrantForAccessToken($exchangeDeviceGrantForAccessToken: ExchangeDeviceGrantForAccessTokenInput!) { exchangeDeviceGrantForAccessToken(exchangeDeviceGrantForAccessToken: $exchangeDeviceGrantForAccessToken) { accepted } }";
+var DSS_REFRESH = "mutation refreshToken($refreshToken: RefreshTokenInput!) { refreshToken(refreshToken: $refreshToken) { activeSession { sessionId } } }";
+var OIDC_EXCHANGE = "mutation oidcTokenExchange($input: OIDCTokenExchangeInput!) { oidcTokenExchange(input: $input) { token { accessToken issuedTokenType tokenType expiresIn refreshToken refreshExpiresIn idToken } } }";
+function dssGraphql(c, doc, epKey, query, opName, variables) {
+    var ep = endpoint(doc, "orchestration", epKey);
+    var href = ep.href || "https://disney.api.edge.bamgrid.com/graph/v1/device/graphql";
+    return fetchJson(href, edgeHeaders(c, ep), "POST",
+        JSON.stringify({ query: query, operationName: opName, variables: variables }));
+}
+function expiryFrom(tok, fallbackSec) {
+    var sec = parseInt((tok && (tok.expiresIn || tok.expires_in)) || fallbackSec || 3600, 10);
+    return String(Date.now() + Math.max(60, sec - 60) * 1000);
 }
 function doLogin(config) {
     var c = cfg({ config: JSON.stringify(config || {}) });
     if (!c.username || !c.password) throw new Error("Enter your Disney+ email and password, then Sign in");
     var doc = bootstrap(c);
-    // Site config: abort early if reCAPTCHA is demanded (plugin cannot mint tokens).
+    // Site config (GET, as in the app): note reCAPTCHA state; attempt login regardless.
     try {
-        var site = graphql(c, "query getSiteConfig($input: GetSiteConfigInput!) { getSiteConfig(input: $input) { security { reCAPTCHA { enabled siteKey } } } }", { input: { countryCode: "US" } });
+        var q = enc(SITE_CONFIG_QUERY), v = enc(JSON.stringify({ input: { countryCode: "US" } }));
+        var site = fetchJson(LOGIN_BASE + "/api/graphql/?query=" + q + "&variables=" + v,
+            { "Content-Type": "application/json", "x-apollo-operation-name": "getSiteConfig",
+              "correlation-id": guid(), "conversation-id": guid(),
+              "x-disney-identity-client-id": IDENTITY_CLIENT_ID,
+              "x-disney-identity-language-preference": "en_US" });
         var rc = (((site.data || {}).getSiteConfig || {}).security || {}).reCAPTCHA || {};
-        if (rc.enabled) { /* still attempt login once: server may not enforce for this client */ }
-    } catch (e) { /* site config is advisory; login surfaces real errors */ }
-    // Device registration (MyDisney): server-issued assertion.
-    var deviceId = c.deviceId || guid();
-    var reg = graphql(c, "mutation registerIdentityDevice($input: RegisterIdentityDeviceRequestInput!) { registerIdentityDevice(registerIdentityDeviceRequest: $input) { identityDevice { deviceId } grant { grantType assertion } } }",
-        { input: { brand: "Google", manufacturer: "Google", modelName: "Pixel 9 Pro XL", modelNumber: "Pixel 9 Pro XL", operatingSystem: "Android", operatingSystemVersion: "17", platform: "Android", browserName: "chrome", registeredClientId: CLIENT_ID, deviceProfile: "phone" } });
+        if (rc.enabled) { /* server may still accept this client; real failure surfaces below */ }
+    } catch (e) { /* advisory only */ }
+    // MyDisney device registration: server-issued assertion.
+    var reg = identityGraphql(REGISTER_IDENTITY_MUTATION, { input: {
+        brand: "google", browserName: "chrome", browserVersion: "126", buildNumber: "126",
+        family: "android", legacyOneIdDeviceId: null, manufacturer: "Google",
+        metadata: { isTest: false }, modelName: "Pixel 9 Pro XL", modelNumber: "Pixel 9 Pro XL",
+        operatingSystem: "Android", operatingSystemVersion: "17", osDeviceIds: [],
+        platform: "Android", profileId: null, registeredClientId: IDENTITY_CLIENT_ID,
+        registeredUserAgent: "IdentitySDK/5.5.4 (Build 2024; Android 17; Google Pixel 9 Pro XL)",
+        applicationRuntime: "android", deviceProfile: "phone" } });
     var regData = ((reg.data || {}).registerIdentityDevice) || {};
-    deviceId = (regData.identityDevice || {}).deviceId || deviceId;
-    var assertion = (regData.grant || {}).assertion || "";
-    // Password login.
-    var loginRes = graphql(c, LOGIN_MUTATION, { input: { loginValue: c.username, password: c.password, metadata: null } });
+    var deviceId = (regData.identityDevice || {}).deviceId || guid();
+    // Password login (verbatim mutation).
+    var loginRes = identityGraphql(LOGIN_MUTATION, { input: { loginValue: c.username, password: c.password, metadata: null } });
     if (loginRes.errors && loginRes.errors.length) {
         throw new Error("Disney+ sign-in failed: " + JSON.stringify(loginRes.errors).slice(0, 300));
     }
     var loginData = ((loginRes.data || {}).login) || {};
     var oneId = loginData.oneIDToken || {};
-    if (!oneId.access_token && !((loginData.tokens || {}).idToken)) {
+    var idToken = (loginData.tokens || {}).idToken || oneId.id_token || "";
+    if (!oneId.access_token && !idToken) {
         throw new Error("Disney+ sign-in failed: " + JSON.stringify(loginRes).slice(0, 300));
     }
-    var subject = oneId.access_token || loginData.tokens.idToken;
-    var subjectType = oneId.access_token ? "urn:ietf:params:oauth:token-type:jwt" : "urn:ietf:params:oauth:token-type:jwt";
-    // DSS orchestration: register device + exchange grant for access token.
-    var orchHref = serviceEndpoint(doc, "orchestration", "federatedGraph") || serviceEndpoint(doc, "federatedGraph", "") || (LOGIN_BASE + "/api/graphql/");
-    function orch(query, variables) { return fetchJson(orchHref, edgeHeaders(c), "POST", JSON.stringify({ query: query, variables: variables })); }
-    var dssReg = orch("mutation registerDevice($registerDevice: RegisterDeviceInput!) { registerDevice(registerDevice: $registerDevice) { grant { assertion grantType } device { id } } }",
-        { registerDevice: { device: { deviceFamily: "android", applicationRuntime: "android", deviceProfile: "phone", attributes: {} } } });
-    var ext = ((dssReg.extensions || {}).sdk) || {};
-    var dssGrant = (ext.grant || {}).device || (((dssReg.data || {}).registerDevice || {}).grant) || {};
-    var dssAssertion = dssGrant.assertion || assertion;
-    var exch = orch("mutation exchangeDeviceGrantForAccessToken($exchangeDeviceGrantForAccessToken: ExchangeDeviceGrantForAccessTokenInput!) { exchangeDeviceGrantForAccessToken(exchangeDeviceGrantForAccessToken: $exchangeDeviceGrantForAccessToken) { accessToken refreshToken expiresIn } }",
-        { exchangeDeviceGrantForAccessToken: { grantType: "urn:ietf:params:oauth:grant-type:token-exchange", subjectToken: dssAssertion, subjectTokenType: "urn:bamtech:params:oauth:token-type:device" } });
-    var ext2 = ((exch.extensions || {}).sdk) || {};
-    var tok = ext2.token || ((exch.data || {}).exchangeDeviceGrantForAccessToken) || {};
-    var access = tok.accessToken || tok.access_token || subject;
-    var refresh = tok.refreshToken || tok.refresh_token || oneId.refresh_token || "";
-    var expiresIn = parseInt(tok.expiresIn || tok.expires_in || oneId.ttl || 3600, 10);
-    return { accessToken: access, refreshToken: refresh, deviceId: deviceId,
-        deviceAssertion: dssAssertion, apiKey: c.apiKey, configJson: c.configJson,
-        expiresAt: String(Date.now() + expiresIn * 900) };
+    // DSS device grant -> device access token (verified anonymously, live).
+    var dssReg = dssGraphql(c, doc, "registerDevice", DSS_REGISTER, "registerDevice", { registerDevice: {
+        applicationRuntime: "android", deviceFamily: "android", deviceProfile: "phone",
+        deviceLanguage: "en", devicePlatformId: "android", metadata: null,
+        attributes: { manufacturer: "Google", model: "Pixel 9 Pro XL", operatingSystem: "Android",
+            operatingSystemVersion: "17", brand: "google", browserName: "chrome", osDeviceIds: [] } } });
+    var dssAssertion = sdkGrantAssertion(dssReg) || (regData.grant || {}).assertion || "";
+    var access = "", refresh = "", expiresAt = "";
+    var regTok = sdkToken(dssReg);
+    if (regTok && regTok.accessToken) { access = regTok.accessToken; refresh = regTok.refreshToken || ""; expiresAt = expiryFrom(regTok); }
+    if (dssAssertion) {
+        try {
+            var exch = dssGraphql(c, doc, "exchangeDeviceGrantForAccessToken", DSS_EXCHANGE, "exchangeDeviceGrantForAccessToken",
+                { exchangeDeviceGrantForAccessToken: { deviceGrant: dssAssertion } });
+            var et = sdkToken(exch);
+            if (et && et.accessToken) { access = et.accessToken; refresh = et.refreshToken || refresh; expiresAt = expiryFrom(et); }
+        } catch (e) { /* device token from registration still usable */ }
+    }
+    // Federated OIDC exchange: upgrade to an account token when accepted.
+    var subject = oneId.access_token || idToken;
+    if (subject) {
+        try {
+            var fedEp = endpoint(doc, "federatedGraph", "query");
+            var fedHref = fedEp.href ? (fedEp.href.endsWith("/") ? fedEp.href : fedEp.href + "/") : (LOGIN_BASE + "/api/graphql/");
+            var fedHeaders = { "Content-Type": "application/json; charset=utf-8", "Accept": "application/json",
+                "Authorization": "Bearer " + subject, "X-Disney-Identity-Client-Id": IDENTITY_CLIENT_ID };
+            var oidc = fetchJson(fedHref, fedHeaders, "POST", JSON.stringify({ query: OIDC_EXCHANGE,
+                variables: { input: { subjectToken: subject, subjectTokenType: "urn:ietf:params:oauth:token-type:jwt",
+                    requestedTokenType: "urn:ietf:params:oauth:token-type:access_token",
+                    clientId: DSS_CLIENT_ID, targetClientId: IDENTITY_CLIENT_ID } } }));
+            var ot = (((oidc.data || {}).oidcTokenExchange || {}).token) || sdkToken(oidc);
+            if (ot && (ot.accessToken || ot.access_token)) {
+                access = ot.accessToken || ot.access_token;
+                refresh = ot.refreshToken || ot.refresh_token || refresh;
+                expiresAt = expiryFrom(ot);
+            }
+        } catch (e) { /* fall back to the device token + stored subject */ }
+    }
+    if (!access) access = subject;
+    var sess = (((dssReg.extensions || {}).sdk || {}).session) || {};
+    return { accessToken: access, refreshToken: refresh || oneId.refresh_token || "",
+        deviceId: ((sess.device || {}).id) || deviceId, deviceAssertion: dssAssertion,
+        apiKey: c.apiKey, configJson: c.configJson,
+        region: ((sess.location || {}).countryCode) || c.region || "",
+        expiresAt: expiresAt || expiryFrom(null, oneId.ttl) };
 }
 function login(config) { return JSON.stringify(doLogin(config || {})); }
 
 function ensureSession(c, args) {
-    if (c.accessToken && c.expiresAt > Date.now()) return c;
+    if (c.accessToken && Number(c.expiresAt) > Date.now()) return c;
     if (c.refreshToken) {
         try {
             var doc = bootstrap(c);
-            var orchHref = serviceEndpoint(doc, "orchestration", "federatedGraph") || (LOGIN_BASE + "/api/graphql/");
-            var r = fetchJson(orchHref, edgeHeaders(c), "POST", JSON.stringify({ query: "mutation refreshToken($refreshToken: RefreshTokenInput!) { refreshToken(refreshToken: $refreshToken) { accessToken refreshToken expiresIn } }", variables: { refreshToken: { refreshToken: c.refreshToken } } }));
-            var tok = (((r.extensions || {}).sdk) || {}).token || ((r.data || {}).refreshToken) || {};
-            if (tok.accessToken || tok.access_token) { c.accessToken = tok.accessToken || tok.access_token; c.expiresAt = Date.now() + (parseInt(tok.expiresIn || 3600, 10) * 900); return c; }
-        } catch (e) { /* fall through to full login */ }
+            var r = dssGraphql(c, doc, "refreshToken", DSS_REFRESH, "refreshToken", { refreshToken: { refreshToken: c.refreshToken } });
+            var tok = sdkToken(r);
+            if (tok && tok.accessToken) { c.accessToken = tok.accessToken; c.refreshToken = tok.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(tok); return c; }
+        } catch (e) { /* fall through */ }
+        // Recoverable invalid-grant: re-exchange the stored device grant.
+        if (c.deviceAssertion) {
+            try {
+                var doc2 = bootstrap(c);
+                var exch = dssGraphql(c, doc2, "exchangeDeviceGrantForAccessToken", DSS_EXCHANGE, "exchangeDeviceGrantForAccessToken",
+                    { exchangeDeviceGrantForAccessToken: { deviceGrant: c.deviceAssertion } });
+                var et = sdkToken(exch);
+                if (et && et.accessToken) { c.accessToken = et.accessToken; c.refreshToken = et.refreshToken || c.refreshToken; c.expiresAt = expiryFrom(et); return c; }
+            } catch (e) { /* fall through to full login */ }
+        }
     }
     if (c.username && c.password) { var s = doLogin(c); for (var k in s) c[k] = s[k]; return c; }
     if (c.accessToken) return c;
     throw new Error("Sign in to Disney+ in the addon settings first");
 }
 
-// --- Content: config-templated explore/content search ---
-function findTitle(doc, c, title, kind) {
-    var href = serviceEndpoint(doc, "explore", "search") || serviceEndpoint(doc, "content", "search") || serviceEndpoint(doc, "explore", "");
-    if (!href) throw new Error("Disney+ bootstrap config has no explore/content endpoint; sign in again");
-    var body = JSON.stringify({ context: "search", version: 1, variables: { searchTerm: title, queryText: title }, exploreParams: {} });
-    var res = fetchJson(href, edgeHeaders(c), "POST", body);
-    var want = String(title || "").toLowerCase();
-    var found = null;
-    function walk(o, depth) {
-        if (!o || depth > 8 || found) return;
-        if (typeof o === "object") {
-            var name = o.title || o.name || o.displayName || "";
-            var id = o.id || o.contentId || ((o.contentIdentifier || {}).id) || "";
-            if (id && name && String(name).toLowerCase() === want) { found = { id: String(id), title: String(name), type: o.type || "" }; return; }
-            for (var k in o) walk(o[k], depth + 1);
+// --- Content: config-templated search + series enumeration ---
+function walkFind(o, want, depth, found) {
+    if (!o || depth > 9 || found.value) return;
+    if (typeof o === "object") {
+        var name = o.title || o.name || o.displayName || "";
+        var id = o.id || o.contentId || o.encodedSeriesId || o.encodedFamilyId || ((o.contentIdentifier || {}).id) || "";
+        if (id && name && String(name).toLowerCase() === want) {
+            found.value = { id: String(id), title: String(name), type: o.type || "" }; return;
         }
+        for (var k in o) walkFind(o[k], want, depth + 1, found);
     }
-    walk(res, 0);
-    if (!found) throw new Error("Disney+ has no match for '" + title + "'");
-    return found;
+}
+function findTitle(doc, c, title, kind) {
+    var want = String(title || "").toLowerCase();
+    var found = { value: null };
+    // Explore search page (GET; href carries {version}).
+    var ep = endpoint(doc, "explore", "search");
+    if (ep.href) {
+        try {
+            var href = fillTemplate(ep.href, { version: "v1.0" });
+            var res = fetchJson(href + "?context=search&variables=" + enc(JSON.stringify({ queryText: title, searchTerm: title })), edgeHeaders(c, ep));
+            walkFind(res, want, 0, found);
+        } catch (e) { /* try content search below */ }
+    }
+    if (found.value) return found.value;
+    // Content REST search: context selects the endpoint key; variables fill the href template.
+    var cep = endpoint(doc, "content", "getSearchResults");
+    if (cep.href) {
+        var chref = fillTemplate(cep.href, { partner: "Disney", apiVersion: "v2", region: c.region || "US",
+            kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
+            queryType: "suggest", pageSize: "20", query: title });
+        var cres = fetchJson(chref, edgeHeaders(c, cep));
+        walkFind(cres, want, 0, found);
+    }
+    if (!found.value) throw new Error("Disney+ has no match for '" + title + "'");
+    return found.value;
+}
+function contentGet(doc, c, key, vars) {
+    var ep = endpoint(doc, "content", key);
+    if (!ep.href) return null;
+    var href = fillTemplate(ep.href, { apiVersion: "v2", region: c.region || "US",
+        kidsModeEnabled: "false", impliedMaturityRating: "185", appLanguage: "en-US",
+        pageSize: "50", page: "1", seasonId: vars.seasonId || "", encodedSeriesId: vars.encodedSeriesId || "",
+        encodedFamilyId: vars.encodedFamilyId || "", contentId: vars.contentId || "" });
+    return fetchJson(href, edgeHeaders(c, ep));
+}
+function pickEpisode(doc, c, series, seasonNum, episodeNum) {
+    var seasonsRes = contentGet(doc, c, "getDmcSeasons", { encodedSeriesId: series.id });
+    var seasonId = "";
+    var seasonIds = [];
+    (function walk(o, d) {
+        if (!o || d > 8) return;
+        if (typeof o === "object") {
+            if (o.id && (o.seasonNumber !== undefined || o.number !== undefined)) {
+                seasonIds.push({ id: String(o.id), num: o.seasonNumber !== undefined ? o.seasonNumber : o.number });
+            }
+            for (var k in o) walk(o[k], d + 1);
+        }
+    })(seasonsRes, 0);
+    for (var si = 0; si < seasonIds.length; si++) if (seasonIds[si].num === seasonNum) { seasonId = seasonIds[si].id; break; }
+    if (!seasonId && seasonIds.length) seasonId = seasonIds[0].id;
+    var epsRes = contentGet(doc, c, "getDmcEpisodes", { seasonId: seasonId || series.id, encodedSeriesId: series.id });
+    var chosen = null, first = null;
+    (function walk(o, d) {
+        if (!o || d > 9 || chosen) return;
+        if (typeof o === "object") {
+            var id = o.id || o.contentId || ((o.contentIdentifier || {}).id) || "";
+            var nm = o.title || o.name || "";
+            if (id && nm) {
+                if (!first) first = { id: String(id), title: String(nm) };
+                if ((o.episodeNumber === episodeNum || o.number === episodeNum) &&
+                    (o.seasonNumber === undefined || o.seasonNumber === seasonNum)) chosen = first = { id: String(id), title: String(nm) };
+            }
+            for (var k in o) walk(o[k], d + 1);
+        }
+    })(epsRes, 0);
+    return chosen || first || series;
 }
 function resolve(args) {
     var c = ensureSession(cfg(args), args);
@@ -185,24 +330,34 @@ function resolve(args) {
     if (!title) throw new Error("UniFlix could not load this title's catalog details; open the title page once and try again");
     var doc = bootstrap(c);
     var item = findTitle(doc, c, title, args.type);
-    // Series: episode id must be refined from the series page in a live
-    // trace; movies use the matched id directly.
-    var mediaHref = serviceEndpoint(doc, "media", "mediaPayload") || serviceEndpoint(doc, "media", "");
-    if (!mediaHref) throw new Error("Disney+ bootstrap config has no media endpoint; sign in again");
-    var payload = fetchJson(mediaHref, edgeHeaders(c), "POST", JSON.stringify({
-        contentIdentifier: { id: item.id, type: args.type === "series" ? "episode" : "movie" },
-        drmType: "widevine", mediaPreferences: {}, playbackInitiationContext: {}
+    if (args.type === "series") {
+        item = pickEpisode(doc, c, item, Number(args.season || 1), Number(args.episode || 1));
+    }
+    var mediaEp = endpoint(doc, "media", "mediaPayload");
+    if (!mediaEp.href) throw new Error("Disney+ bootstrap config has no media endpoint; sign in again");
+    var extras = ((doc.services || {}).media || {}).extras || {};
+    var scenario = (extras.playbackEncryptionDefault || "ctr") + "-" + (extras.mediaQualityDefault || "regular");
+    var mediaHref = fillTemplate(mediaEp.href, { scenario: scenario });
+    var payload = fetchJson(mediaHref, edgeHeaders(c, mediaEp), "POST", JSON.stringify({
+        playbackId: guid(),
+        contentIdentifier: { id: item.id, type: "contentId" },
+        playback: { attributes: { protocol: "dash", assetInsertionStrategies: "NONE" },
+            tracking: { playbackSessionId: guid() }, preferences: {} }
     }));
     var stream = (payload.stream || ((payload.data || {}).stream) || {});
     var sources = stream.sources || [];
     var url = sources.length && sources[0].complete ? (sources[0].complete.url || "") : "";
+    if (!url && sources.length) { // rebuild from UrlInfo parts when url is split
+        var cm = sources[0].complete || {};
+        if (cm.base || cm.path) url = String(cm.base || "") + String(cm.path || "");
+    }
     if (!url) throw new Error("Disney+ returned no stream URL for '" + title + "': " + JSON.stringify(payload).slice(0, 300));
-    var drmHref = serviceEndpoint(doc, "drm", "widevineLicense") || serviceEndpoint(doc, "drm", "");
+    var drmEp = endpoint(doc, "drm", "widevineLicense");
     var licenseHeaders = {};
     if (c.accessToken) licenseHeaders["Authorization"] = "Bearer " + c.accessToken;
     if (c.apiKey) licenseHeaders["x-dss-client-api-key"] = c.apiKey;
     return JSON.stringify({ streamUrl: url, title: item.title || title,
-        licenseUrl: drmHref, drmScheme: "widevine", licenseHeaders: licenseHeaders, headers: {} });
+        licenseUrl: drmEp.href || "", drmScheme: "widevine", licenseHeaders: licenseHeaders, headers: {} });
 }
 function servers() { return JSON.stringify(["Disney+"]); }
 function alternates(args) { try { return JSON.stringify([JSON.parse(resolve(args))]); } catch (e) { return "[]"; } }

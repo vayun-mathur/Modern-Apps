@@ -5,6 +5,7 @@ import com.vayunmathur.uniflix.domain.MediaType
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 /** The shipped Disney+ plugin file, driven through the real JS engine with a stubbed network. */
@@ -17,28 +18,47 @@ class DisneyPlusPluginTest {
         return file.readText()
     }
 
-    private fun bridge() = object : NetworkBridge {
+    private class StubBridge : NetworkBridge {
+        val urls = mutableListOf<String>()
+        val bodies = mutableListOf<String>()
         override suspend fun fetch(
             url: String,
             method: String,
             headers: Map<String, String>,
             body: ByteArray?,
         ): FetchResult {
+            urls += url
+            val text = body?.decodeToString() ?: ""
+            bodies += text
             val payload = when {
                 "client-sdk-configs" in url ->
-                    """{"commonValues":{},"services":{"orchestration":{"endpoints":{"federatedGraph":{"href":"https://orch.example/graphql"}}},"explore":{"endpoints":{"search":{"href":"https://explore.example/search"}}},"media":{"endpoints":{"mediaPayload":{"href":"https://media.example/payload"}}},"drm":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv"}}}}}"""
-                "registerIdentityDevice" in (body?.decodeToString() ?: "") ->
-                    """{"data":{"registerIdentityDevice":{"identityDevice":{"deviceId":"dev-1"},"grant":{"grantType":"device","assertion":"assert-1"}}}}"""
-                "exchangeDeviceGrantForAccessToken" in (body?.decodeToString() ?: "") ->
-                    """{"extensions":{"sdk":{"token":{"accessToken":"dss-tok","refreshToken":"dss-refresh","expiresIn":3600}}}}"""
-                "registerDevice" in (body?.decodeToString() ?: "") ->
-                    """{"data":{"registerDevice":{"grant":{"assertion":"dss-assert"}}}}"""
-                "getSiteConfig" in (body?.decodeToString() ?: "") ->
+                    """{"commonValues":{"platformId":"android"},"services":{""" +
+                        """"orchestration":{"client":{"endpoints":{"registerDevice":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"exchangeDeviceGrantForAccessToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}},"refreshToken":{"href":"https://orch.example/device/graphql","method":"POST","headers":{"Authorization":"Bearer {apiKey}"}}}}},""" +
+                        """"federatedGraph":{"client":{"endpoints":{"query":{"href":"https://login.example/api/graphql","method":"POST"}}}},""" +
+                        """"explore":{"client":{"endpoints":{"search":{"href":"https://explore.example/{version}/search","method":"GET","headers":{"Authorization":"Bearer {accessToken}"}}}}},""" +
+                        """"content":{"client":{"endpoints":{"getSearchResults":{"href":"https://content.example/svc/search/{partner}/version/{apiVersion}/region/{region}/audience/k-{kidsModeEnabled},l-true/maturity/{impliedMaturityRating}/language/{appLanguage}/queryType/{queryType}/pageSize/{pageSize}/query/{query}","method":"GET"},"getDmcSeasons":{"href":"https://content.example/seasons/{encodedSeriesId}","method":"GET"},"getDmcEpisodes":{"href":"https://content.example/episodes/{seasonId}","method":"GET"}}}},""" +
+                        """"media":{"client":{"endpoints":{"mediaPayload":{"href":"https://media.example/v7/playback/{scenario}","method":"POST"}}},"extras":{"playbackEncryptionDefault":"ctr","mediaQualityDefault":"regular"}},""" +
+                        """"drm":{"client":{"endpoints":{"widevineLicense":{"href":"https://lic.example/wv","method":"POST"}}}}}}"""
+                "getSiteConfig" in url ->
                     """{"data":{"getSiteConfig":{"security":{"reCAPTCHA":{"enabled":false}}}}}"""
-                "mutation login" in (body?.decodeToString() ?: "") ->
+                "registerIdentityDevice" in text ->
+                    """{"data":{"registerIdentityDevice":{"identityDevice":{"deviceId":"dev-1"},"grant":{"grantType":"device","assertion":"assert-1"}}}}"""
+                "oidcTokenExchange" in text ->
+                    """{"data":{"oidcTokenExchange":{"token":{"accessToken":"acct-tok","refreshToken":"acct-refresh","expiresIn":3600}}}}"""
+                "exchangeDeviceGrantForAccessToken" in text ->
+                    """{"data":{"exchangeDeviceGrantForAccessToken":{"accepted":true}},"extensions":{"sdk":{"token":{"accessToken":"dss-tok","refreshToken":"dss-refresh","expiresIn":3600}}}}"""
+                "\"operationName\":\"registerDevice\"" in text ->
+                    """{"data":{"registerDevice":{"__typename":"RegisterDeviceResult"}},"extensions":{"sdk":{"grant":{"device":{"assertion":"dss-assert","grantType":"urn:ietf:params:oauth:grant-type:jwt-bearer"}}}}}"""
+                "\"operationName\":\"refreshToken\"" in text ->
+                    """{"data":{"refreshToken":{"activeSession":{"sessionId":"s-1"}}},"extensions":{"sdk":{"token":{"accessToken":"refreshed-tok","expiresIn":3600}}}}"""
+                "mutation login" in text ->
                     """{"data":{"login":{"tokens":{"idToken":"id-tok"},"oneIDToken":{"access_token":"one-tok","refresh_token":"one-refresh","ttl":3600}}}}"""
                 "explore.example" in url ->
-                    """{"containers":[{"items":[{"id":"mv-1","title":"Space Movie","type":"movie"}]}]}"""
+                    """{"containers":[{"items":[{"id":"mv-1","title":"Space Movie","type":"movie"},{"id":"sr-1","title":"Space Show","type":"series"}]}]}"""
+                "/seasons/" in url ->
+                    """{"seasons":[{"id":"season-1","seasonNumber":1},{"id":"season-2","seasonNumber":2}]}"""
+                "/episodes/" in url ->
+                    """{"items":[{"id":"ep-21","title":"Second Season Opener","seasonNumber":2,"episodeNumber":1},{"id":"ep-22","title":"Second","seasonNumber":2,"episodeNumber":2}]}"""
                 "media.example" in url ->
                     """{"stream":{"sources":[{"complete":{"url":"https://cdn.example/disney.mpd"}}]}}"""
                 else -> return FetchResult(status = 404, bytes = ByteArray(0))
@@ -47,29 +67,59 @@ class DisneyPlusPluginTest {
         }
     }
 
-    private fun provider(config: String) = JsStreamProvider(
+    private fun provider(bridge: StubBridge, config: String) = JsStreamProvider(
         manifest = JsPluginManifest.parse(pluginSource()),
         displayName = "Disney+",
         configJson = config,
-        network = bridge(),
-        titleFor = { _, _ -> "Space Movie" to 2024 },
+        network = bridge,
+        titleFor = { _, type -> if (type == MediaType.TV) "Space Show" to 2024 else "Space Movie" to 2024 },
     )
 
     @Test
-    fun login_returns_dss_access_token() { runBlocking {
-        val session = provider("""{"username":"viewer@example.com","password":"secret"}""").login()
-        assertEquals("dss-tok", session["accessToken"])
+    fun login_returns_account_token_after_device_exchange() { runBlocking {
+        val bridge = StubBridge()
+        val session = provider(bridge, """{"username":"viewer@example.com","password":"secret"}""").login()
+        assertEquals("acct-tok", session["accessToken"])
         assertEquals("dev-1", session["deviceId"])
+        assertEquals("dss-assert", session["deviceAssertion"])
+        // Bootstrap must be the verified live URL shape (v7.0 config, DSS client id, google/handset/prod).
+        assertTrue(bridge.urls.any { it == "https://client-sdk-configs.bamgrid.com/bam-sdk/v7.0/disney-svod-3d9324fc/android/v27.0.0/google/handset/prod.json" }, bridge.urls.toString())
+        // DSS exchange input is exactly {deviceGrant: assertion}.
+        assertTrue(bridge.bodies.any { "\"deviceGrant\":\"dss-assert\"" in it }, bridge.bodies.toString())
+    }
+    }
+
+    @Test
+    fun refresh_uses_dss_refresh_token_mutation() { runBlocking {
+        val bridge = StubBridge()
+        val source = provider(bridge, """{"accessToken":"old-tok","refreshToken":"dss-refresh","expiresAt":1}""")
+            .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertTrue(bridge.bodies.any { "\"operationName\":\"refreshToken\"" in it })
     }
     }
 
     @Test
     fun resolves_movie_to_dash_and_widevine() { runBlocking {
-        val source = provider("""{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+        val bridge = StubBridge()
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
             .resolve(tmdbId = 42, mediaType = MediaType.MOVIE)
         assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
         assertEquals("https://lic.example/wv", source.drm?.licenseUrl)
         assertEquals("Bearer dss-tok", source.drm?.headers?.get("Authorization"))
+        // Media URL carries the ctr-regular scenario from bootstrap extras.
+        assertTrue(bridge.urls.any { it == "https://media.example/v7/playback/ctr-regular" }, bridge.urls.toString())
+    }
+    }
+
+    @Test
+    fun resolves_series_episode_by_season_and_episode() { runBlocking {
+        val bridge = StubBridge()
+        val source = provider(bridge, """{"accessToken":"dss-tok","expiresAt":9999999999999}""")
+            .resolve(tmdbId = 43, mediaType = MediaType.TV, season = 2, episode = 2)
+        assertEquals("https://cdn.example/disney.mpd", source.streamUrl)
+        assertEquals("Second", source.title)
+        assertTrue(bridge.bodies.any { "\"id\":\"ep-22\"" in it }, bridge.bodies.toString())
     }
     }
 }
