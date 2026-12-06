@@ -1,7 +1,6 @@
 package com.vayunmathur.findfamily.util
 import com.vayunmathur.findfamily.network.generatePqcIdentityKeyPair
 import com.vayunmathur.findfamily.network.generatePqcLinkKey
-import com.vayunmathur.findfamily.network.myInviteFingerprint
 import com.vayunmathur.findfamily.network.registerTracker
 import com.vayunmathur.findfamily.network.resolveTrackerBundle
 import com.vayunmathur.findfamily.network.uploadTrackerReport
@@ -34,22 +33,13 @@ class NetworkingOfflineTest {
         sendingEnabled = true, requestStatus = RequestStatus.MUTUAL_CONNECTION,
         pqcEncryptionKey = key)
 
-    @Test fun securityCodeWithoutKeyOrIdentityIsNull() = runTest {
-        assertNull(Networking.securityCode(user()))
-        assertNull(Networking.securityCodePqc(user()))
-        // Even with a cached bundle, an uninitialised identity yields null.
-        assertNull(Networking.securityCodePqc(user(key = "a2V5")))
-        assertNull(Networking.myInviteFingerprint())
+    @Test fun signingWithoutIdentityIsNull() = runTest {
         assertNull(Networking.signAsMe("data".encodeToByteArray()))
         assertEquals(0L, Networking.userid)
     }
 
     @Test fun peerCryptoStatusOfflineIsUnknown() = runTest {
-        val check = Networking.peerCryptoStatus(123L)
-        assertEquals(Networking.PeerCrypto.UNKNOWN, check.status)
-        assertNull(check.verifiedBundleB64)
-        val withFingerprint = Networking.peerCryptoStatus(123L, expectedFingerprint = "abc")
-        assertEquals(Networking.PeerCrypto.UNKNOWN, withFingerprint.status)
+        assertEquals(Networking.PeerCrypto.UNKNOWN, Networking.peerCryptoStatus(123L))
     }
 
     @Test fun linkKeyGenerationShape() {

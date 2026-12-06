@@ -138,5 +138,4 @@
     <string name="link_pqc_unavailable">Impossibile creare il link su questo dispositivo.</string>
     <string name="share_invite_link">Condividi link di invito</string>
     <string name="share_invite_link_chooser">Condividi invito FindFamily</string>
-    <string name="security_code">Codice di sicurezza</string>
 </resources>

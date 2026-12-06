@@ -110,17 +110,12 @@ class Y3FinalReportTest {
         val repo = TestFindFamilyRepository.install(ctx)
         if (Networking.userid == 0L) Networking.init(repo, DataStoreUtils.getInstance(ctx), "Me")
         assertTrue(Networking.userid != 0L)
-        val code = Networking.securityCodePqc(
-            com.vayunmathur.findfamily.data.User("Peer", null, "Place", false, com.vayunmathur.findfamily.data.RequestStatus.MUTUAL_CONNECTION, FIXED_NOW, null, 4242L),
-        )
-        // No cached PQC bundle for this peer: no code, no crash.
-        assertTrue(code == null || code.isNotBlank())
         assertFalse(Networking.verifyFrom(4242L, byteArrayOf(1, 2, 3), byteArrayOf(4, 5, 6)))
         val status = Networking.peerCryptoStatus(4242L)
         assertNotNullStatus(status)
     }
 
-    private fun assertNotNullStatus(status: Networking.PeerKeyCheck) {
+    private fun assertNotNullStatus(status: Networking.PeerCrypto) {
         assertTrue(status.toString().isNotEmpty())
     }
 

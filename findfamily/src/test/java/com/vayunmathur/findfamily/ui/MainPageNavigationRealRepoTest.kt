@@ -137,7 +137,7 @@ class MainPageNavigationRealRepoTest {
 
     @Test fun addInviteDeepLinkOpensAddPersonDialog() = runBlocking {
         seedFamily()
-        composeNavigation(deepLinkAddInvite = AddInvite(123L, "fingerprint"))
+        composeNavigation(deepLinkAddInvite = AddInvite(123L))
         assertTrue(rule.onAllNodesWithText("Add Person", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 

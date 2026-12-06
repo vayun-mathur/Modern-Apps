@@ -129,10 +129,6 @@
     <string name="disable_after">Vypnout po</string>
     <string name="enable_after">Zapnout po</string>
     <string name="auto_toggle_never">Nikdy</string>
-    <string name="security_code">Kód zabezpečení</string>
-    <string name="compare_this_code_with_on_their_device_i">Porovnejte tento kód s <xliff:g id="person_name" example="Janem">%1$s</xliff:g> na jeho/jejím zařízení. Pokud jsou kódy stejné, připojení je E2E šifrováno - nikdo vás nesleduje.</string>
-    <string name="computing">Počítání…</string>
-    <string name="couldn_t_compute_yet_s_key_isn_t_availab">Nepodařilo se spočítat - <xliff:g id="person_name" example="Janův">%1$s</xliff:g> klíč není dostupný. Ujistěte se, že jste oba připojeni, poté zkuste znovu.</string>
     <string name="dist">vzdá:</string>
     <string name="az">azm:</string>
     <string name="el">el:</string>

@@ -35,8 +35,8 @@ import com.vayunmathur.library.util.NavBackStack
  * bottom panel (see `MainSheetContent`) while a person is selected, and
  * back returns the panel to the family list. It is not a dialog.
  *
- * Hosts the person detail sheet plus the selection actions: Find Nearby,
- * verify, and entering history mode (the scrubber renders here; the map
+ * Hosts the person detail sheet plus the selection actions: Find Nearby
+ * and entering history mode (the scrubber renders here; the map
  * behind the panel keeps showing the historical pin for [userId]).
  */
 @Composable
@@ -152,10 +152,6 @@ fun PersonSheet(
                                     Modifier.weight(1f),
                                 ) { Text(stringResource(R.string.find_nearby_content_description)) }
                             }
-                            OutlinedButton(
-                                { backStack.add(Route.SecurityCodeDialog(userId)) },
-                                Modifier.weight(1f),
-                            ) { Text(stringResource(R.string.verify_security_code_content_description)) }
                         }
                         OutlinedButton(
                             { ffViewModel.mapState.setShowingPresent(false) },

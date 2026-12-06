@@ -112,7 +112,6 @@ import com.vayunmathur.findfamily.data.Waypoint
 import com.vayunmathur.findfamily.data.toGeoPoint
 import com.vayunmathur.findfamily.ui.dialogs.encodeBase26
 import com.vayunmathur.findfamily.ui.dialogs.GpsFallbackWarningDialog
-import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeDialog
 import com.vayunmathur.findfamily.platform.FamilyListActions
 import com.vayunmathur.findfamily.notifications.FindFamilyNotificationChannels
 import com.vayunmathur.findfamily.platform.FamilyListUiState

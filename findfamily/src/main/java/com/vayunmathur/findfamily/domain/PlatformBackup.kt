@@ -51,7 +51,7 @@ package com.vayunmathur.findfamily.domain
  *   no-show watches. Restored people are reset to
  *   `RequestStatus.AWAITING_REQUEST`: they are remembered, but no location
  *   flows to or from them until the user re-pairs through the existing
- *   Add Person flow, which fingerprint-checks the peer's current bundle,
+ *   Add Person flow,
  *   pins the verified key and mints a fresh outbound pair ID for the new
  *   identity. That is the clean re-pair path; there is deliberately no
  *   silent re-trust of a relay-served bundle for a restored contact.
@@ -95,7 +95,7 @@ object FindFamilyPlatformBackup {
         }
         // People survive as remembered contacts only: no cached peer bundle,
         // no pair-ID secrets, and no location flow until an explicit,
-        // fingerprint-checked re-pair through Add Person.
+        // re-pair through Add Person.
         add(
             "UPDATE `User` SET `encryptionKey` = NULL, `pqcEncryptionKey` = NULL, " +
                 "`inboundPairId` = NULL, `outboundPairId` = NULL, " +

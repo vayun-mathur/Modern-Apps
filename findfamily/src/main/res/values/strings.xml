@@ -310,14 +310,6 @@
     <!-- UwbRangingScreen: Button that requests RANGING (if needed) and starts ranging. Verb phrase -->
     <string name="uwb_start_action">Start Find Nearby</string>
 
-    <!-- SecurityCodeDialog: Title. Noun phrase -->
-    <string name="security_code">Security code</string>
-    <!-- SecurityCodeDialog: Instruction comparing safety number. %1$s = contact name, e.g. Bob. Sentence with E2E explanation -->
-    <string name="compare_this_code_with_on_their_device_i">Compare this code with <xliff:g id="person_name" example="Bob">%1$s</xliff:g> on their device. If the numbers match on both phones, your connection is verified end-to-end — no one is intercepting it.</string>
-    <!-- SecurityCodeDialog: Loading placeholder while computing safety number. Verb, progressive -->
-    <string name="computing">Computing…</string>
-    <!-- SecurityCodeDialog: Error when other party key not available. %1$s = person name. Sentence -->
-    <string name="couldn_t_compute_yet_s_key_isn_t_availab">Couldn\'t compute yet — <xliff:g id="person_name" example="Bob">%1$s</xliff:g>\'s key isn\'t available. Make sure you\'re both connected, then try again.</string>
 
     <!-- UwbRangingScreen: Debug overlay prefix for distance value. Abbreviation noun, keep short, includes trailing space -->
     <string name="dist">dist: </string>
@@ -338,8 +330,6 @@
     <string name="backup_menu_restore">Restore</string>
     <!-- MainPage: Content description for the map overlay button that starts Find Nearby (UWB) for the selected person. Verb phrase -->
     <string name="find_nearby_content_description">Find nearby</string>
-    <!-- MainPage: Content description for the map overlay button that shows the end-to-end encryption security code for the selected person. Verb phrase -->
-    <string name="verify_security_code_content_description">Verify security code</string>
     <!-- MainPage: Content description for the map overlay button that removes the selected person. Verb phrase -->
     <string name="delete_person_content_description">Remove person</string>
     <!-- MainPage: Content description for the map overlay button that deletes the selected saved place. Verb phrase -->
@@ -354,10 +344,6 @@
     <!-- OutdatedPeerDialog: Body telling the user the other person must update their app before sharing can work. Sentence -->
     <string name="outdated_peer_body">This person is using an older version of FindFamily that doesn\'t support quantum-safe encryption. Ask them to update their app, then try connecting again.</string>
 
-    <!-- KeyMismatchDialog: Title shown when a peer's encryption key doesn't match the one their invite link vouched for. Noun phrase -->
-    <string name="key_mismatch_title">Couldn\'t verify this person</string>
-    <!-- KeyMismatchDialog: Body explaining the key check failed and the connection was refused. Sentence -->
-    <string name="key_mismatch_body">The encryption key for this person doesn\'t match the one their invite link listed, so they weren\'t added. Check that you opened the whole link, and ask them to send a new one.</string>
 
     <!-- TrackingTileService: Quick Settings tile label. Short noun phrase -->
     <string name="tile_label">FindFamily tracking</string>

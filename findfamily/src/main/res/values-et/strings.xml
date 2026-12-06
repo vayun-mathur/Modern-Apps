@@ -113,8 +113,6 @@
     <string name="history_step_plus_1m">+1 min</string>
     <string name="history_step_plus_5m">+5 min</string>
     <string name="auto_toggle_never">Mitte kunagi</string>
-    <string name="security_code">Turvakood</string>
-    <string name="computing">Arvutan…</string>
     <string name="disable_after">Lülita antud aja möödumisel välja</string>
     <string name="enable_after">Lülita antud aja möödumisel sisse</string>
     <string name="link_pqc_unavailable">Seadmes lingi loomine ei õnnestunud.</string>
@@ -122,8 +120,6 @@
     <string name="az">as:</string>
     <string name="el">krg:</string>
     <string name="point_the_back_of_your_phone_toward_your">Pööra oma telefoni tagaosa kontakti suunas</string>
-    <string name="couldn_t_compute_yet_s_key_isn_t_availab">Arvutamine veel ei õnnestunud: kasutaja „<xliff:g id="person_name" example="Bob">%1$s</xliff:g>“ võti pole saadaval. Palun kontrolli, et teil mõlemal ühendus toimib ja proovi siis uuesti.</string>
-    <string name="compare_this_code_with_on_their_device_i">Võrdle sead koodi kasutajaga „<xliff:g id="person_name" example="Mati">%1$s</xliff:g>“ tema seadmes kuvatavaga. Kui numbrid on mõlemas seadmes samad, siis on ühendus läbivalt krüptitud ja verifitseeritud ning mitte keegi ei saa seda vahepealt jälgida.</string>
     <string name="share_invite_link">Jaga kutselinki</string>
     <string name="share_invite_link_chooser">Jaga Pere asukoha (FindFamily) rakenduse kutset</string>
     <string name="gps_fallback_warning_content_description">Võrgupõhine tuvastus pole saadaval</string>
@@ -143,8 +139,6 @@
     <string name="add_tracker_scanning">Otsin nutimärgiseid…</string>
     <string name="add_tracker_binding">Seon nutimärgist…</string>
     <string name="add_tracker_failed">Nutimärgise sidumine ei õnnestunud. Proovi uuesti.</string>
-    <string name="key_mismatch_title">Antud isiku verifitseerimine ei õnnestunud</string>
-    <string name="key_mismatch_body">Selle isiku krüptovõti ei vasta tema kutselingis märgitud võtmele, seetõttu teda ei lisatud. Kontrolli, kas avasid lingi tervikuna või palu tal saata uus link.</string>
     <string name="notification_channel_arrival_name"><xliff:g id="person_name" example="Kadri">%1$s</xliff:g> · Saabumised</string>
     <string name="notification_channel_arrival_desc">Teavita, kui <xliff:g id="person_name" example="Kadri">%1$s</xliff:g> saabub asukohta</string>
     <string name="notification_channel_departure_name"><xliff:g id="person_name" example="Kadri">%1$s</xliff:g> · Lahkumised</string>
@@ -156,7 +150,6 @@
     <string name="user_card_network_sighting">Mööduv telefon nägi seda <xliff:g id="last_seen" example="2 tundi tagasi">%1$s</xliff:g>\nKusagil hinnangulises asukohas <xliff:g id="location_name" example="Kodu">%2$s</xliff:g></string>
     <string name="map_menu_content_description">Lisavalikud</string>
     <string name="find_nearby_content_description">Otsi lähedusest</string>
-    <string name="verify_security_code_content_description">Kontrolli turvakoodi</string>
     <string name="delete_person_content_description">Eemalda isik</string>
     <string name="delete_place_content_description">Kustuta lisatud asukoht</string>
     <string name="notification_channel_noshow_name"><xliff:g id="person_name" example="Kadri">%1$s</xliff:g> · Teateid ei kuvata</string>

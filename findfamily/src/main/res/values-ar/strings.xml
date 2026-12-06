@@ -163,10 +163,6 @@
     <string name="uwb_status_peer_disconnected">فقدت الجهاز الآخر. تحرك أقرب.</string>
     <string name="uwb_status_unsupported">البحث القريب (UWB) غير مدعوم على هذا الجهاز.</string>
     <string name="uwb_status_failed">فشل البحث القريب (UWB).</string>
-    <string name="security_code">رمز الأمان</string>
-    <string name="compare_this_code_with_on_their_device_i">قارن هذا الرمز مع <xliff:g id="person_name" example="Bob">%1$s</xliff:g> على جهازه. إذا تطابقت الأرقام على كلا الهاتفين، فاتصالك متحقق منه من طرف-إلى-طرف — لا أحد يعترضه.</string>
-    <string name="computing">جارٍ الحوسبة…</string>
-    <string name="couldn_t_compute_yet_s_key_isn_t_availab">تعذّر الحساب حتى الآن — مفتاح <xliff:g id="person_name" example="Bob">%1$s</xliff:g> غير متاح. تأكد من كلا اتصالكما، ثم حاول مرة أخرى.</string>
     <string name="dist">مسافة:</string>
     <string name="az">سمت:</string>
     <string name="el">ارتفاع:</string>
@@ -174,15 +170,12 @@
     <string name="gps_fallback_warning_content_description">موقع الشبكة غير متاح</string>
     <string name="map_menu_content_description">المزيد من الخيارات</string>
     <string name="find_nearby_content_description">البحث القريب</string>
-    <string name="verify_security_code_content_description">التحقق من رمز الأمان</string>
     <string name="delete_person_content_description">إزالة الشخص</string>
     <string name="delete_place_content_description">حذف المكان المحفوظ</string>
     <string name="gps_fallback_warning_title">استخدام GPS فقط</string>
     <string name="gps_fallback_warning_body">لم يتم تشغيل موقع الشبكة لهذا الجهاز، لذلك يستخدم FindFamily الـ GPS فقط لمواصلة تتبع موقعك. GPS دقته أكبر لكنه قد يتسبب في استنزاف كبير للبطارية. لتقليل استهلاك البطارية، شغّل موقع الشبكة (Wi-Fi وشبكة الهاتف المحمول) في إعدادات جهازك.</string>
     <string name="outdated_peer_title">التحديث مطلوب</string>
     <string name="outdated_peer_body">يستخدم هذا الشخص إصدارًا أقدم من FindFamily لا يدعم التشفير الآمن كميًا. اطلب منه تحديث تطبيقه، ثم حاول الاتصال مرة أخرى.</string>
-    <string name="key_mismatch_title">تعذّر التحقق من هذا الشخص</string>
-    <string name="key_mismatch_body">لا يتطابق مفتاح التشفير الخاص بهذا الشخص مع المفتاح المدرج في رابط الدعوة الخاص به، لذلك لم تتم إضافته. تحقق من أنك فتحت الرابط بأكمله، واطلب منه إرسال رابط جديد.</string>
     <string name="tile_label">FindFamily يتتبع</string>
     <string name="tile_subtitle_on">مفعّل</string>
     <string name="tile_subtitle_off">معطّل</string>

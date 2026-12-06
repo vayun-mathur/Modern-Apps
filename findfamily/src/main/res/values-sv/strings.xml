@@ -132,10 +132,6 @@
     <string name="uwb_status_peer_disconnected">Den andra enheten försvann. Gå närmare.</string>
     <string name="uwb_status_unsupported">Hitta i närheten (UWB) stöds inte på den här enheten.</string>
     <string name="uwb_status_failed">Hitta i närheten (UWB) misslyckades.</string>
-    <string name="security_code">Säkerhetskod</string>
-    <string name="compare_this_code_with_on_their_device_i">Jämför den här koden med <xliff:g id="person_name" example="Bob">%1$s</xliff:g> på personens enhet. Om siffrorna matchar på båda telefonerna är anslutningen verifierad från ände till ände. Ingen avlyssnar den.</string>
-    <string name="computing">Beräknar…</string>
-    <string name="couldn_t_compute_yet_s_key_isn_t_availab">Kan inte beräkna ännu: nyckeln för <xliff:g id="person_name" example="Bob">%1$s</xliff:g> är inte tillgänglig. Kontrollera att ni båda är anslutna och försök sedan igen.</string>
     <string name="dist">avst:</string>
     <string name="az">az:</string>
     <string name="el">el:</string>
@@ -145,8 +141,6 @@
     <string name="gps_fallback_warning_body">Nätverksplats är inte aktiverad på enheten, så Find Family använder endast GPS för att fortsätta spåra din plats. GPS är mer exakt men kan dra mycket batteri. Aktivera nätverksplats (Wi-Fi och mobilnät) i enhetens inställningar för att minska batterianvändningen.</string>
     <string name="outdated_peer_title">Uppdatering krävs</string>
     <string name="outdated_peer_body">Den här personen använder en äldre version av Find Family som inte stöder kvantsäker kryptering. Be personen uppdatera appen och försök sedan ansluta igen.</string>
-    <string name="key_mismatch_title">Kunde inte verifiera den här personen</string>
-    <string name="key_mismatch_body">Krypteringsnyckeln för den här personen stämmer inte med den som personens inbjudningslänk angav, så personen lades inte till. Kontrollera att du öppnade hela länken och be personen skicka en ny.</string>
     <string name="tile_label">Find Family-spårning</string>
     <string name="tile_subtitle_on">På</string>
     <string name="tile_subtitle_off">Av</string>
@@ -156,7 +150,6 @@
     <string name="user_card_network_sighting">Sedd av en passerande telefon <xliff:g id="last_seen" example="2 hours ago">%1$s</xliff:g>\nNågonstans nära <xliff:g id="location_name" example="Home">%2$s</xliff:g> (ungefärligt)</string>
     <string name="map_menu_content_description">Fler alternativ</string>
     <string name="find_nearby_content_description">Hitta i närheten</string>
-    <string name="verify_security_code_content_description">Verifiera säkerhetskod</string>
     <string name="delete_person_content_description">Ta bort person</string>
     <string name="delete_place_content_description">Ta bort sparad plats</string>
     <string name="notification_channel_noshow_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Varningar vid utebliven ankomst</string>

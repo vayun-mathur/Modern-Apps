@@ -19,18 +19,6 @@ fun Networking.generatePqcLinkKey(): Networking.PqcLinkKey {
 }
 
 /**
- * This device's invite fingerprint, as the unpadded base64url `k=` value of a share link.
- * Null when PQC is unavailable — the link then goes out without it and the recipient simply
- * has nothing to pre-verify against, exactly as before this parameter existed.
- */
-fun Networking.myInviteFingerprint(): String? {
-    if (!pqcReady) return null
-    return runCatching {
-        Base64.UrlSafe.encode(Pqc.inviteFingerprint(userid, pqcIdentity.publicBundle)).trimEnd('=')
-    }.onFailure { Log.status(TAG, "invite fingerprint failed", it) }.getOrNull()
-}
-
-/**
  * Generates a full PQC identity (ML-KEM + ML-DSA) for a device we own but that cannot
  * run keygen itself — currently only UWB trackers, whose private bundle we hold on
  * their behalf. Returns (publicBundleBase64, privateBundleBase64) where the private

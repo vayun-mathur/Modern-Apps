@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="computing">Вычисление…</string>
     <string name="notification_channel_battery_desc">Оповещает когда у члена семьи разряжена батарея</string>
     <string name="notification_channel_entry_exit_name">Прибытие и отправление</string>
     <string name="notification_channel_entry_exit_desc">Уведомления о том, когда члены семьи входят или покидают путевые точки</string>
@@ -129,9 +128,6 @@
     <string name="uwb_status_peer_disconnected">Потерял другое устройство. Подойдите ближе.</string>
     <string name="uwb_status_unsupported">Функция «Найти рядом» (UWB) не поддерживается на этом устройстве.</string>
     <string name="uwb_status_failed">«Найти рядом» (UWB) не удалось.</string>
-    <string name="security_code">Код безопасности</string>
-    <string name="compare_this_code_with_on_their_device_i">Сравните этот код с кодом <xliff:g id="person_name" example="Bob">%1$s</xliff:g> на его устройстве. Если они совпадают на обоих телефонах, ваше соединение проверено сквозным шифрование и его никто не перехватывает.</string>
-    <string name="couldn_t_compute_yet_s_key_isn_t_availab">Не удалось вычислить — ключ <xliff:g id="person_name" example="Bob">%1$s</xliff:g> недоступен. Убедитесь, что вы оба подключены, затем повторите попытку.</string>
     <string name="dist">расст:</string>
     <string name="az">азимут:</string>
     <string name="el">высота:</string>

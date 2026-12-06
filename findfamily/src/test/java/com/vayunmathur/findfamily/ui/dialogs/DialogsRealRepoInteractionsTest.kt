@@ -197,28 +197,4 @@ class DialogsRealRepoInteractionsTest {
         assertEquals(Route.MainPage, stack.last())
     }
 
-    @Test fun securityCodeDialogShowsCodeForBundledPeer() = runBlocking {
-        // Networking is initialised by the VM; a peer whose bundle is our own
-        // identity's bundle gets a real, computable security code.
-        com.vayunmathur.findfamily.network.Networking.init(
-            repo, com.vayunmathur.library.util.DataStoreUtils.getInstance(app), "Me",
-        )
-        val bundle = kotlin.io.encoding.Base64.encode(
-            com.vayunmathur.findfamily.network.Networking.pqcIdentity.publicBundle
-        )
-        val peer = user(201L, "Secure Peer").copy(pqcEncryptionKey = bundle)
-        repo.upsertUser(peer)
-        var dismissed = false
-        rule.setContent { DynamicTheme { SecurityCodeDialog(peer, vm) { dismissed = true } } }
-        rule.waitForIdle()
-        Thread.sleep(300)
-        rule.waitForIdle()
-        // Either a code or the unavailable message renders (identity state),
-        // never a stuck "computing" state.
-        val nodes = rule.onAllNodesWithText("Secure Peer", substring = true).fetchSemanticsNodes()
-        assertTrue(nodes.isNotEmpty())
-        rule.onNodeWithText("Done", substring = true).performClick()
-        assertTrue(dismissed)
-        assertEquals("Secure Peer", peer.name)
     }
-}

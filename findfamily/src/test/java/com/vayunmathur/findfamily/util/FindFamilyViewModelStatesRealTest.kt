@@ -3,7 +3,6 @@ package com.vayunmathur.findfamily.util
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.findfamily.network.generatePqcIdentityKeyPair
 import com.vayunmathur.findfamily.network.generatePqcLinkKey
-import com.vayunmathur.findfamily.network.myInviteFingerprint
 import com.vayunmathur.findfamily.network.registerTracker
 import com.vayunmathur.findfamily.network.resolveTrackerBundle
 import com.vayunmathur.findfamily.network.uploadTrackerReport
@@ -41,7 +40,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 
-/** ViewModel derived states, the verified-bundle connect path, and waypoint deletion cascades. */
+/** ViewModel derived states, the connect path, and waypoint deletion cascades. */
 @RunWith(AndroidJUnit4::class)
 class FindFamilyViewModelStatesRealTest {
 
@@ -80,7 +79,7 @@ class FindFamilyViewModelStatesRealTest {
         Unit
     }
 
-    @Test fun connectUserWithVerifiedBundleStoresCheckedKey() = runBlocking {
+    @Test fun connectUserStoresExistingKeyAndMintsPairIdOnce() = runBlocking {
         val repo = TestFindFamilyRepository.install(ctx)
         val vm = FindFamilyViewModel(app, repo)
         Networking.repository = repo
@@ -92,8 +91,8 @@ class FindFamilyViewModelStatesRealTest {
         ))
         val peer = repo.getUser(peerId)!!
         var done = false
-        vm.connectUser(peer, inviteFingerprint = null, onNeedsUpdate = {}, onDone = { done = true })
-        // The verified bundle is stored and the pair id minted once.
+        vm.connectUser(peer, onNeedsUpdate = {}, onDone = { done = true })
+        // The existing bundle is kept and the pair id minted once.
         assertTrue(awaitFamilyCondition {
             val stored = repo.getUser(peerId)
             stored?.pqcEncryptionKey == identity.publicBundleB64 && stored.outboundPairId != null
@@ -102,7 +101,7 @@ class FindFamilyViewModelStatesRealTest {
         // DataStore; the persisted pair id above is the observable outcome.
         val firstPairId = repo.getUser(peerId)!!.outboundPairId
         // Reconnecting must not rotate the pinned pair id.
-        vm.connectUser(repo.getUser(peerId)!!, inviteFingerprint = null, onNeedsUpdate = {}, onDone = {})
+        vm.connectUser(repo.getUser(peerId)!!, onNeedsUpdate = {}, onDone = {})
         assertTrue(awaitFamilyCondition {
             repo.getUser(peerId)?.outboundPairId == firstPairId
         })

@@ -1,7 +1,6 @@
 package com.vayunmathur.findfamily.util
 import com.vayunmathur.findfamily.network.generatePqcIdentityKeyPair
 import com.vayunmathur.findfamily.network.generatePqcLinkKey
-import com.vayunmathur.findfamily.network.myInviteFingerprint
 import com.vayunmathur.findfamily.network.registerTracker
 import com.vayunmathur.findfamily.network.resolveTrackerBundle
 import com.vayunmathur.findfamily.network.uploadTrackerReport
@@ -43,12 +42,10 @@ class NetworkingCodecTest {
         assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), b.map { it.toInt() })
     }
     @Test fun noSocketOrPqcFailsClosed() = runTest {
-        assertNull(Networking.myInviteFingerprint())
         assertNull(Networking.signAsMe(byteArrayOf(1)))
         val user = User(name = "A", photo = null, locationName = "x", sendingEnabled = true,
             requestStatus = RequestStatus.MUTUAL_CONNECTION, id = 7L)
-        assertNull(Networking.securityCodePqc(user))
-        assertEquals(Networking.PeerCrypto.UNKNOWN, Networking.peerCryptoStatus(7L).status)
+        assertEquals(Networking.PeerCrypto.UNKNOWN, Networking.peerCryptoStatus(7L))
         val fix = LocationValue(userid = 7L, coord = Coord(1.0, 2.0), speed = 0f, acc = 1f,
             timestamp = Instant.fromEpochMilliseconds(1000), battery = 50f)
         assertFalse(Networking.publishLocation(fix, user))

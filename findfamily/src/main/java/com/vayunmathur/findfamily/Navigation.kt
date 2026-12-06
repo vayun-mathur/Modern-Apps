@@ -13,7 +13,6 @@ import com.vayunmathur.findfamily.ui.dialogs.AddLinkDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddPersonDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddTrackerDialog
 import com.vayunmathur.findfamily.ui.dialogs.NoShowAlertDialog
-import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeDialog
 import com.vayunmathur.findfamily.platform.PersonActions
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -78,7 +77,7 @@ fun Navigation(
     // accepts, so the connection/crypto flow is unchanged.
     LaunchedEffect(deepLinkAddInvite) {
         if (deepLinkAddInvite != null) {
-            backStack.add(Route.AddPersonDialog(deepLinkAddInvite.id, deepLinkAddInvite.fingerprint))
+            backStack.add(Route.AddPersonDialog(deepLinkAddInvite.id))
             onDeepLinkAddConsumed()
         }
     }
@@ -119,7 +118,7 @@ fun Navigation(
             )
         }
         entry<Route.AddPersonDialog>(metadata = DialogPage()) {
-            AddPersonDialog(backStack, ffViewModel, platform, it.id, it.fingerprint)
+            AddPersonDialog(backStack, ffViewModel, platform, it.id)
         }
         entry<Route.AddLinkDialog>(metadata = DialogPage()) {
             AddLinkDialog(backStack, ffViewModel)
@@ -135,13 +134,6 @@ fun Navigation(
         }
         entry<Route.UwbRangingPage> {
             UwbRangingScreen(backStack, ffViewModel, it.userId)
-        }
-        entry<Route.SecurityCodeDialog>(metadata = DialogPage()) {
-            val users by ffViewModel.users.collectAsState()
-            val user = users.firstOrNull { u -> u.id == it.userId }
-            if (user != null) {
-                SecurityCodeDialog(user, ffViewModel) { backStack.pop() }
-            }
         }
         entry<Route.NoShowAlertDialog>(metadata = DialogPage()) {
             val users by ffViewModel.users.collectAsState()

@@ -1,7 +1,6 @@
 package com.vayunmathur.findfamily.util
 import com.vayunmathur.findfamily.network.generatePqcIdentityKeyPair
 import com.vayunmathur.findfamily.network.generatePqcLinkKey
-import com.vayunmathur.findfamily.network.myInviteFingerprint
 import com.vayunmathur.findfamily.network.registerTracker
 import com.vayunmathur.findfamily.network.resolveTrackerBundle
 import com.vayunmathur.findfamily.network.uploadTrackerReport

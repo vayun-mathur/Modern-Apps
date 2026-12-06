@@ -163,9 +163,9 @@ class MainActivity : MaActivity() {
     }
 
     /**
-     * Decodes a `findfamily://add/<base26Userid>[?k=<fingerprint>]` invite, or null for any
-     * other intent. `k` is a truncated hash of the sender's public bundle, which the connect
-     * flow checks the relay's key against; links from builds before it existed have no `k`.
+     * Decodes a `findfamily://add/<base26Userid>` invite, or null for any
+     * other intent. A `k=` query left by an older invite link is ignored:
+     * pairing no longer verifies a security code or invite fingerprint.
      */
     private fun parseAddDeepLink(intent: Intent?): AddInvite? {
         val data = intent?.data ?: return null
@@ -173,8 +173,6 @@ class MainActivity : MaActivity() {
         val segment = data.lastPathSegment?.trim()?.uppercase() ?: return null
         if (segment.isEmpty() || segment.any { it !in 'A'..'Z' }) return null
         val id = runCatching { segment.decodeBase26() }.getOrNull() ?: return null
-        val fingerprint = runCatching { data.getQueryParameter("k")?.trim() }.getOrNull()
-            ?.takeIf { it.isNotEmpty() && it.all { c -> c.isLetterOrDigit() || c == '-' || c == '_' } }
-        return AddInvite(id, fingerprint)
+        return AddInvite(id)
     }
 }

@@ -29,7 +29,7 @@ sealed interface Route: NavKey {
 
     @Serializable
     /** Dialog for connecting to a person, optionally prefilled from an invite link. */
-    data class AddPersonDialog(val id: Long? = null, val fingerprint: String? = null): Route
+    data class AddPersonDialog(val id: Long? = null): Route
 
     @Serializable
     /** Dialog for creating a temporary share link. */
@@ -46,10 +46,6 @@ sealed interface Route: NavKey {
     /** UWB Find Nearby (UWB) screen for the given peer. Full screen (no DialogPage metadata). */
     @Serializable
     data class UwbRangingPage(val userId: Long): Route
-
-    @Serializable
-    /** Dialog showing the verification security code for the given person. */
-    data class SecurityCodeDialog(val userId: Long): Route
 
     @Serializable
     /** Dialog for setting a no-show watch for the given person. */

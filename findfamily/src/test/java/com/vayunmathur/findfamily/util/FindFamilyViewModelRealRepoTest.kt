@@ -206,12 +206,7 @@ class FindFamilyViewModelRealRepoTest {
         }
     }
 
-    @Test fun securityCodeWithoutPeerBundleIsNull() = runBlocking {
-        val id = repo.upsertUser(user(name = "Alice"))
-        assertNull(vm.securityCodeFor(repo.getUser(id)!!))
-    }
-
-    @Test fun permissionRefreshAndFeatureFlagsRun() {
+        @Test fun permissionRefreshAndFeatureFlagsRun() {
         vm.refreshPermissions()
         // Robolectric grants nothing by default.
         assertFalse(vm.hasForeground.value)

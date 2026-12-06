@@ -94,8 +94,6 @@ class NetworkingDirectBootTest {
         // Documented contract: publish returns false when the peer has no usable
         // bundle; a corrupt stored value is exactly that, not an exception.
         assertFalse(Networking.publishLocation(fix(), bad))
-        assertNull(Networking.securityCode(bad))
-        assertNull(Networking.securityCodePqc(bad))
         val envelope = com.vayunmathur.findfamily.domain.UwbEnvelope(
             sessionId = "s", sender = 1uL, senderPlatform = "android", kind = "request"
         )

@@ -3,7 +3,6 @@ package com.vayunmathur.findfamily.util
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.findfamily.network.generatePqcIdentityKeyPair
 import com.vayunmathur.findfamily.network.generatePqcLinkKey
-import com.vayunmathur.findfamily.network.myInviteFingerprint
 import com.vayunmathur.findfamily.network.registerTracker
 import com.vayunmathur.findfamily.network.resolveTrackerBundle
 import com.vayunmathur.findfamily.network.uploadTrackerReport
@@ -184,13 +183,9 @@ class NetworkingLiveSessionTest {
         assertEquals(listOf(envelope), delivered)
     }
 
-    @Test fun securityCodeAndSignaturesVerify() = runBlocking {
+    @Test fun signaturesVerify() = runBlocking {
         val peer = selfUser(779L)
         repo.upsertUser(peer)
-        val code = Networking.securityCode(peer)
-        assertNotNull(code)
-        assertEquals(code, Networking.securityCodePqc(peer))
-        assertNull(Networking.securityCode(selfUser(780L).copy(pqcEncryptionKey = null)))
         val data = "grant".encodeToByteArray()
         val signature = Networking.signAsMe(data)
         assertNotNull(signature)
@@ -204,52 +199,27 @@ class NetworkingLiveSessionTest {
         val classic = async { Networking.peerCryptoStatus(555L) }
         delay(150)
         dispatchKeyResp(status = 1, target = 555L, bundle = null)
-        assertEquals(Networking.PeerCrypto.NEEDS_UPDATE, classic.await().status)
+        assertEquals(Networking.PeerCrypto.NEEDS_UPDATE, classic.await())
 
         val pqc = async { Networking.peerCryptoStatus(556L) }
         delay(150)
         dispatchKeyResp(status = 2, target = 556L, bundle = Networking.pqcIdentity.publicBundle)
-        val pqcResult = pqc.await()
-        assertEquals(Networking.PeerCrypto.PQC, pqcResult.status)
-        assertNull(pqcResult.verifiedBundleB64)
+        assertEquals(Networking.PeerCrypto.PQC, pqc.await())
         // The looked-up bundle is cached on the user row when one exists.
         val cached = async { Networking.peerCryptoStatus(557L) }
         delay(150)
         val peerRow = repo.upsertUser(selfUser(557L).copy(pqcEncryptionKey = null, outboundPairId = null))
         assertTrue(peerRow > 0)
         dispatchKeyResp(status = 2, target = 557L, bundle = Networking.pqcIdentity.publicBundle)
-        assertEquals(Networking.PeerCrypto.PQC, cached.await().status)
+        assertEquals(Networking.PeerCrypto.PQC, cached.await())
 
         val unknown = async { Networking.peerCryptoStatus(558L) }
         delay(150)
         dispatchKeyResp(status = 0, target = 558L, bundle = null)
-        assertEquals(Networking.PeerCrypto.UNKNOWN, unknown.await().status)
+        assertEquals(Networking.PeerCrypto.UNKNOWN, unknown.await())
     }
 
-    @Test fun peerCryptoStatusRejectsFingerprintMismatch() = runBlocking {
-        val fingerprint = Networking.myInviteFingerprint()
-        assertNotNull(fingerprint)
-        // Our own bundle with our own fingerprint verifies and pins the bundle.
-        val ok = async { Networking.peerCryptoStatus(Networking.userid, fingerprint) }
-        delay(150)
-        dispatchKeyResp(status = 2, target = Networking.userid, bundle = Networking.pqcIdentity.publicBundle)
-        val okResult = ok.await()
-        assertEquals(Networking.PeerCrypto.PQC, okResult.status)
-        assertEquals(Base64.encode(Networking.pqcIdentity.publicBundle), okResult.verifiedBundleB64)
-        // A different bundle does not hash to that fingerprint.
-        val other = Networking.generatePqcIdentityKeyPair()
-        val mismatch = async { Networking.peerCryptoStatus(600L, fingerprint) }
-        delay(150)
-        dispatchKeyResp(status = 2, target = 600L, bundle = Base64.decode(other.publicBundleB64))
-        assertEquals(Networking.PeerCrypto.KEY_MISMATCH, mismatch.await().status)
-        // A malformed fingerprint never verifies.
-        val malformed = async { Networking.peerCryptoStatus(601L, "!!!not-base64!!!") }
-        delay(150)
-        dispatchKeyResp(status = 2, target = 601L, bundle = Networking.pqcIdentity.publicBundle)
-        assertEquals(Networking.PeerCrypto.KEY_MISMATCH, malformed.await().status)
-    }
-
-    private suspend fun dispatchKeyResp(status: Int, target: Long, bundle: ByteArray?) {
+        private suspend fun dispatchKeyResp(status: Int, target: Long, bundle: ByteArray?) {
         val frame = ByteArray(Networking.KEYRESP_HEADER_LEN + (bundle?.size ?: 0))
         frame[0] = Networking.WS_OP_GETKEY_RESP
         frame[Networking.KEYRESP_STATUS_OFFSET] = status.toByte()

@@ -54,17 +54,7 @@ class Base26AndSmallDialogsTest {
         assertEquals(1, dismissed)
     }
 
-    @Test fun keyMismatchDialogDismisses() {
-        var dismissed = 0
-        composeRule.setContent {
-            DynamicTheme { KeyMismatchDialog(onDismiss = { dismissed++ }) }
-        }
-        composeRule.onNodeWithText("Couldn't verify this person").assertIsDisplayed()
-        composeRule.onNodeWithText("Done").performClick()
-        assertEquals(1, dismissed)
-    }
-
-    @Test fun outdatedPeerDialogDismisses() {
+        @Test fun outdatedPeerDialogDismisses() {
         var dismissed = 0
         composeRule.setContent {
             DynamicTheme { OutdatedPeerDialog(onDismiss = { dismissed++ }) }

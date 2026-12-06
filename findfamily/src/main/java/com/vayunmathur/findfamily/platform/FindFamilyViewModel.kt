@@ -153,10 +153,6 @@ class FindFamilyViewModel(
         }
     }
 
-    /** Computes the end-to-end verification security code for a connected [user] (off the main thread). */
-    suspend fun securityCodeFor(user: User): String? =
-        withContext(Dispatchers.IO) { Networking.securityCode(user) }
-
     fun upsertUser(user: User, onDone: () -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.upsertUser(user)
@@ -171,31 +167,24 @@ class FindFamilyViewModel(
      * Unknown (not-yet-registered) peers are allowed through — they may register with PQC
      * once they install the app.
      *
-     * [inviteFingerprint] is the `k=` value of the invite link this started from, if any. The
-     * relay's key must hash to it, otherwise [onKeyMismatch] fires and the peer is not added.
+     * Pairing carries no security-code or invite-fingerprint verification:
+     * a peer who passes the capability check is added directly.
      */
     fun connectUser(
         user: User,
-        inviteFingerprint: String? = null,
         onNeedsUpdate: () -> Unit,
-        onKeyMismatch: () -> Unit = {},
         onDone: () -> Unit,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val check = Networking.peerCryptoStatus(user.id, inviteFingerprint)
-            when (check.status) {
+            when (Networking.peerCryptoStatus(user.id)) {
                 Networking.PeerCrypto.NEEDS_UPDATE -> withContext(Dispatchers.Main) { onNeedsUpdate() }
-                Networking.PeerCrypto.KEY_MISMATCH -> withContext(Dispatchers.Main) { onKeyMismatch() }
                 else -> {
-                    // Store the fingerprint-checked key with the row itself, so the key that was
-                    // verified is the one used from here on rather than a fresh relay lookup.
-                    val withKey = check.verifiedBundleB64?.let { user.copy(pqcEncryptionKey = it) } ?: user
                     // Hidden sender-auth secret (GHSA-x94x-v6f7-wwpp): the outbound pair ID this
                     // device puts in every packet to this peer. Minted once at explicit connect
                     // time — never rotated (the peer pins the first value it sees), never
                     // overwritten here (a re-add must not invalidate the peer's pin).
-                    val withPair = withKey.outboundPairId?.let { withKey }
-                        ?: withKey.copy(
+                    val withPair = user.outboundPairId?.let { user }
+                        ?: user.copy(
                             outboundPairId = com.vayunmathur.findfamily.domain.PairAuth.generatePairId()
                         )
                     repository.upsertUser(withPair)

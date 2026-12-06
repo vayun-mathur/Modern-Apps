@@ -21,9 +21,7 @@ import com.vayunmathur.findfamily.ui.dialogs.AddPersonDialog
 import com.vayunmathur.findfamily.ui.dialogs.AddTrackerDialog
 import com.vayunmathur.findfamily.ui.dialogs.DropdownField
 import com.vayunmathur.findfamily.ui.dialogs.GpsFallbackWarningDialog
-import com.vayunmathur.findfamily.ui.dialogs.KeyMismatchDialog
 import com.vayunmathur.findfamily.ui.dialogs.OutdatedPeerDialog
-import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeDialog
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.Platform
 import com.vayunmathur.findfamily.platform.UwbSessionManager
@@ -101,7 +99,7 @@ class DialogsWithVmTest {
 
     @Test
     fun addPersonDialogWithInviteId() {
-        rule.setContent { AddPersonDialog(backStack = stack(), ffViewModel = vm, platform = Platform(ctx), id = 123L, fingerprint = "abc") }
+        rule.setContent { AddPersonDialog(backStack = stack(), ffViewModel = vm, platform = Platform(ctx), id = 123L) }
         rule.onNodeWithText("Add Person", substring = true).assertExists()
     }
 
@@ -117,25 +115,13 @@ class DialogsWithVmTest {
         rule.waitForIdle()
     }
 
-    @Test
-    fun securityCodeDialogRenders() {
-        rule.setContent { SecurityCodeDialog(user = user(), ffViewModel = vm, onDismiss = {}) }
-        rule.waitForIdle()
-    }
-
-    @Test
+        @Test
     fun gpsWarningDialogRenders() {
         rule.setContent { GpsFallbackWarningDialog(onDismiss = {}) }
         rule.onAllNodesWithText("GPS", substring = true)[0].assertIsDisplayed()
     }
 
-    @Test
-    fun keyMismatchDialogRenders() {
-        rule.setContent { KeyMismatchDialog(onDismiss = {}) }
-        rule.waitForIdle()
-    }
-
-    @Test
+        @Test
     fun outdatedPeerDialogRenders() {
         rule.setContent { OutdatedPeerDialog(onDismiss = {}) }
         rule.waitForIdle()

@@ -40,7 +40,6 @@ import com.vayunmathur.findfamily.ui.dialogs.AddLinkContent
 import com.vayunmathur.findfamily.ui.dialogs.AddPersonContent
 import com.vayunmathur.findfamily.ui.dialogs.AddTrackerContent
 import com.vayunmathur.findfamily.ui.dialogs.NoShowAlertContent
-import com.vayunmathur.findfamily.ui.dialogs.SecurityCodeContent
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.dialog.DatePickerDialog
 import com.vayunmathur.library.util.LocalNavResultRegistry
@@ -397,15 +396,6 @@ class MetadataPreviews {
             MissingFeaturesDialog(
                 rememberNavBackStack<Route>(Route.MainPage, Route.MissingFeaturesDialog),
             )
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "12-security-code-dialog", device = PHONE, group = "phone", showSystemUi = true)
-    @Composable
-    fun Preview12SecurityCodeDialog() {
-        DynamicTheme(darkTheme = true) {
-            SecurityCodeContent(userName = "Maya Chen", code = "123 456 789", loading = false, onDismiss = {})
         }
     }
 

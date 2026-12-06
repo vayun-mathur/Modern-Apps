@@ -36,7 +36,7 @@ class PlatformBackupTest {
             assertTrue("`$column` = NULL" in update, "expected $column nulled in: $update")
         }
         // Restored people are remembered contacts, not live pairings: no
-        // location flows until the fingerprint-checked Add Person re-pair.
+        // location flows until the Add Person re-pair.
         assertTrue("`requestStatus` = 'AWAITING_REQUEST'" in update, update)
     }
 

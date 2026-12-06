@@ -47,15 +47,7 @@ class W5DialogsTest {
         assertTrue(dismissed)
     }
 
-    @Test
-    fun keyMismatchDialogDismisses() {
-        var dismissed = false
-        rule.setContent { KeyMismatchDialog(onDismiss = { dismissed = true }) }
-        rule.onNodeWithText("Done", substring = true).assertIsDisplayed().performClick()
-        assertTrue(dismissed)
-    }
-
-    @Test
+        @Test
     fun outdatedPeerDialogDismisses() {
         var dismissed = false
         rule.setContent { OutdatedPeerDialog(onDismiss = { dismissed = true }) }

@@ -3,7 +3,6 @@ package com.vayunmathur.findfamily.util
 // FIXTURE RELATIVE-TIME EXCEPTION: timestamps are seeded relative to the wall clock the code under test reads internally, so the fresh/expired/relative-time branch under test keeps its meaning; a fixed past instant would silently change that branch.
 import com.vayunmathur.findfamily.network.generatePqcIdentityKeyPair
 import com.vayunmathur.findfamily.network.generatePqcLinkKey
-import com.vayunmathur.findfamily.network.myInviteFingerprint
 import com.vayunmathur.findfamily.network.registerTracker
 import com.vayunmathur.findfamily.network.resolveTrackerBundle
 import com.vayunmathur.findfamily.network.uploadTrackerReport
@@ -191,7 +190,7 @@ class NetworkingFramesRealRepoTest {
                 sessionId = "s", sender = 1uL, senderPlatform = "android", kind = "request",
             ), 42L, user(),
         ))
-        assertEquals(Networking.PeerCrypto.UNKNOWN, Networking.peerCryptoStatus(42L).status)
+        assertEquals(Networking.PeerCrypto.UNKNOWN, Networking.peerCryptoStatus(42L))
         assertFalse(Networking.verifyFrom(424242L, byteArrayOf(1), byteArrayOf(2)))
     }
 
